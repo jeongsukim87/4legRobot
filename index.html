@@ -1743,7 +1743,7 @@ function buildManList(){
 }
 function markManList(){ { const on=$('#pman').style.display==='block'; const b=$('#manBox'); if(b)b.classList.toggle('manOn',on); } document.querySelectorAll('#manList li[data-k]').forEach(li=>li.classList.toggle('cur',+li.dataset.k===manStep&&$('#pman').style.display==='block')); }
 buildManList();
-$('#bLib').onclick=()=>window.open(/^https?:/.test(location.protocol)?'https://sites.google.com/view/4-leg-robot-library':'../사족보행로봇/라이브러리_8_10_11_12/index.html','_blank');   // 웹(GitHub Pages 등)에서는 구글 사이트 라이브러리, 내 컴퓨터에서 파일로 열면 폴더의 라이브러리 페이지
+$('#bLib').onclick=()=>window.open(/^https?:/.test(location.protocol)?'https://sites.google.com/seokchon.ms.kr/4legrobot/library':'../사족보행로봇/라이브러리_8_10_11_12/index.html','_blank');   // 웹(GitHub Pages 등)에서는 구글 사이트 라이브러리, 내 컴퓨터에서 파일로 열면 폴더의 라이브러리 페이지
 /* ---------- 미니 브레드보드 → 네오픽셀 연결판 W 만들기 (조립 설명서 «확장하기» 애니메이션) — 2026-11-22 ----------
    미니 브레드보드(170구멍)의 뒷면 스티커를 떼면 5구멍씩 이어 주는 금속 띠(클립)가 들어 있다. 그 중 3개를 빼서 (3) 번 연결판 W 의 뒷면(핀 구멍 3줄)에 끼운다.
    · 연결판 구멍: 가로 3줄(x −2.6 · 0 · 2.5) × 세로 5칸(2.54 간격) → 줄 하나 = 금속 띠 하나 = S · V · G 줄. 네오픽셀 막대의 핀 3개가 한 칸에 S·V·G 로 꽂힌다.
@@ -3557,7 +3557,7 @@ const LIBRARY=[
     {t:'로봇 프로그램 (.hex)', d:'로봇용 기본 프로그램 — 조립 2단계나 «보정» 탭에서 바로 넣어요', file:'robot_firmware.hex', name:'로봇프로그램.hex'},
     {t:'로봇 조립 영상', d:'유튜브', url:'https://www.youtube.com/watch?v=wKxm_X0SjQ8'}]},
   {cat:'📚 동작·춤', items:[
-    {t:'동작 라이브러리', d:'동작마다 영상과 코드가 있는 페이지 (구글 사이트)', url:'https://sites.google.com/view/4-leg-robot-library'}]},
+    {t:'동작 라이브러리', d:'동작마다 영상과 코드가 있는 페이지 (구글 사이트)', url:'https://sites.google.com/seokchon.ms.kr/4legrobot/library'}]},
   {cat:'🎬 내 유튜브', items:[
     {t:'유튜브 채널 · 재생목록', d:'링크를 넣으면 여기에 나타나요', url:''}]}
 ];
@@ -3812,7 +3812,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="lzma.js"></script>
 <script src="team_no.js?v=3"></script>
 <script src="work_backup.js?v=6"></script>
-<script src="tutorial.js?v=15"></script>
+<script src="tutorial.js?v=16"></script>
 <script src="ctrl_tab.js?v=4"></script>
 <script type="module" src="show_tab.js?v=4"></script>
 <script src="perform_editor.js?v=63"></script>
