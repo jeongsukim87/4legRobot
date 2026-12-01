@@ -1,0 +1,202 @@
+/* 내 작업 — 워드·엑셀처럼 «파일을 열고, 고치고, 저장» 한다.
+   · 📂 열기 / 💾 저장(같은 파일에 덮어쓰기) / 다른 이름으로 저장 / 📄 새 작업
+   · 저장 안 한 변경이 있으면 «● 저장 안 한 변경» 표시, 창을 닫으려 하면 경고
+   · 파일 안: 보정 로봇 목록 · 공연 작업 · 음악 · 내 코드 · 조립 진행 등 (이 브라우저의 작업 전체)
+   · 파일 모양: { format:'4leg-work', version:1, savedAt, ls:{키:값}, idb:{ 저장소:[{key,value}] } }  (음악 같은 Blob 은 base64)
+   · 브라우저에 자동으로 쌓이는 작업은 «복구용 임시 보관함». 진짜 보관은 이 파일이다. */
+(function () {
+  'use strict';
+  const FMT = '4leg-work', VER = 1, DBN = 'robot_show', DOCDB = 'robot_doc';
+  const NAME = 'robot_doc_name', DIRTY = 'robot_doc_dirty', LAST = 'robot_backup_at';
+  /* 이 컴퓨터에서만 의미 있는 값 · 문서 상태 표시용 값은 파일에 넣지 않는다 */
+  const DENY = /^(robot_fw_|robot_slot_dev$|robot_slot_sent$|robot_start_ms$|robot_coach$|robot_dev$|robot_teacher$|robot_backup_at$|robot_doc_)/;
+  /* 사용자가 «작업» 으로 만든 값 — 이 값이 바뀌면 «저장 안 한 변경» 으로 본다 (화면 모양·접기 같은 것은 제외) */
+  const WORKKEY = /^(robot_cal_(saved|working|base|done)$|robot_slot_code$|robot_assembly_v3$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_)/;
+  const $ = id => document.getElementById(id);
+  const t0 = Date.now(); let applying = false;
+  const say = t => { const n = $('wkNote'); if (n) n.innerHTML = t; try { if (typeof toast === 'function') toast(String(t).replace(/<[^>]*>/g, '')); } catch (e) { } };
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
+  const lsSetRaw = (k, v) => { try { _set.call(localStorage, k, v); } catch (e) { } };
+
+  /* ---------- 저장 안 한 변경 표시 ---------- */
+  const isDirty = () => lsGet(DIRTY) === '1';
+  function markDirty() { if (applying || Date.now() - t0 < 5000) return; if (!isDirty()) { lsSetRaw(DIRTY, '1'); } paintDoc(); }      // 페이지를 읽는 처음 5초는 앱이 스스로 하는 저장이라 무시
+  Storage.prototype.setItem = function (k, v) { if (this === localStorage && WORKKEY.test(k) && this.getItem(k) !== String(v)) markDirty(); return _set.apply(this, arguments); };
+  Storage.prototype.removeItem = function (k) { if (this === localStorage && WORKKEY.test(k) && this.getItem(k) != null) markDirty(); return _rem.apply(this, arguments); };
+  ['put', 'add', 'delete', 'clear'].forEach(m => { const o = IDBObjectStore.prototype[m]; IDBObjectStore.prototype[m] = function () { try { if (this.transaction && this.transaction.db && this.transaction.db.name === DBN) markDirty(); } catch (e) { } return o.apply(this, arguments); }; });
+  addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; return ''; } });
+
+  /* ---------- 브라우저 DB (공연 탭이 쓰는 것과 같은 모양) ---------- */
+  const openDb = () => new Promise((ok, no) => {
+    const r = indexedDB.open(DBN, 1);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'name' }); if (!d.objectStoreNames.contains('audio')) d.createObjectStore('audio'); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+  const blobToB64 = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1] || ''); f.onerror = () => no(f.error); f.readAsDataURL(b); });
+  async function enc(v) {
+    if (v instanceof Blob) return { __blob: true, type: v.type || '', data: await blobToB64(v) };
+    if (Array.isArray(v)) { const a = []; for (const x of v) a.push(await enc(x)); return a; }
+    if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[k] = await enc(v[k]); return o; }
+    return v;
+  }
+  function dec(v) {
+    if (v && v.__blob) { const bin = atob(v.data || ''), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: v.type || '' }); }
+    if (Array.isArray(v)) return v.map(dec);
+    if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[k] = dec(v[k]); return o; }
+    return v;
+  }
+  function readStore(db, name) {
+    return new Promise((ok, no) => {
+      const out = [], tx = db.transaction(name, 'readonly'), c = tx.objectStore(name).openCursor();
+      c.onsuccess = () => { const cur = c.result; if (cur) { out.push({ key: cur.key, value: cur.value }); cur.continue(); } };
+      tx.oncomplete = () => ok(out); tx.onerror = () => no(tx.error);
+    });
+  }
+
+  /* ---------- 문서 파일 손잡이(같은 파일에 덮어쓰기용) — 크롬·엣지 ---------- */
+  const openDocDb = () => new Promise((ok, no) => { const r = indexedDB.open(DOCDB, 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  async function putHandle(h) { try { const db = await openDocDb(); await new Promise(ok => { const tx = db.transaction('h', 'readwrite'); if (h) tx.objectStore('h').put(h, 'cur'); else tx.objectStore('h').delete('cur'); tx.oncomplete = ok; tx.onerror = ok; }); db.close(); } catch (e) { } }
+  async function getHandle() { try { const db = await openDocDb(), h = await new Promise(ok => { const r = db.transaction('h', 'readonly').objectStore('h').get('cur'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); db.close(); return h || null; } catch (e) { return null; } }
+
+  /* ---------- 모으기 / 적용하기 ---------- */
+  async function collect() {
+    const ls = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!DENY.test(k)) ls[k] = localStorage.getItem(k); }
+    const idb = {};
+    try {
+      const db = await openDb();
+      for (const name of Array.from(db.objectStoreNames)) { const rows = await readStore(db, name); idb[name] = []; for (const r of rows) idb[name].push({ key: r.key, value: await enc(r.value) }); }
+      db.close();
+    } catch (e) { /* 이 브라우저에서 DB 를 못 쓰면 DB 부분은 빈 채로 */ }
+    return { format: FMT, version: VER, savedAt: new Date().toISOString(), ls, idb };
+  }
+  const summary = d => {
+    const ls = d.ls || {}, p = (d.idb && d.idb.projects) || [], a = (d.idb && d.idb.audio) || [];
+    let cals = 0; try { cals = Object.keys(JSON.parse(ls.robot_cal_saved || '{}')).length; } catch (e) { }
+    return { 보정저장: cals, 코드칸: ls.robot_slot_code ? 1 : 0, 공연작업: p.length, 음악: a.length, 설정: Object.keys(ls).length };
+  };
+  const fmtSum = s => '보정 저장 ' + s.보정저장 + '개 · 공연 작업 ' + s.공연작업 + '개 · 음악 ' + s.음악 + '개 · 내 코드 칸 ' + (s.코드칸 ? '있음' : '없음');
+  function check(d) {
+    if (!d || d.format !== FMT) throw new Error('이 파일은 «내 작업» 파일이 아니에요');
+    if (!(d.version <= VER)) throw new Error('더 새로운 버전에서 만든 파일이에요. 사이트를 새로 고친 뒤 다시 해 보세요');
+    if (!d.ls || typeof d.ls !== 'object') throw new Error('파일 안에 저장된 작업이 없어요');
+  }
+  async function applyData(d) {
+    applying = true;
+    try {
+      if (d.idb && Object.keys(d.idb).length) {
+        const db = await openDb();
+        for (const name of Object.keys(d.idb)) {
+          if (!db.objectStoreNames.contains(name)) continue;
+          await new Promise((ok, no) => {
+            const tx = db.transaction(name, 'readwrite'), st = tx.objectStore(name); st.clear();
+            for (const r of d.idb[name]) { const v = dec(r.value); if (st.keyPath != null) st.put(v); else st.put(v, r.key); }
+            tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error);
+          });
+        }
+        db.close();
+      }
+      for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && !DENY.test(k)) _rem.call(localStorage, k); }
+      for (const k of Object.keys(d.ls)) { if (!DENY.test(k)) _set.call(localStorage, k, d.ls[k]); }
+    } finally { applying = false; }
+  }
+  async function hasWork() {
+    try { if (['robot_cal_saved', 'robot_slot_code', 'robot_cal_working'].some(k => (lsGet(k) || '').length > 5)) return true; } catch (e) { }
+    try { const db = await openDb(), n = await new Promise(ok => { const r = db.transaction('projects', 'readonly').objectStore('projects').count(); r.onsuccess = () => ok(r.result); r.onerror = () => ok(0); }); db.close(); return n > 0; } catch (e) { return false; }
+  }
+
+  /* ---------- 화면 표시 ---------- */
+  function paintDoc() {
+    const nm = $('wkName'), st = $('wkState'); if (!nm || !st) return;
+    const name = lsGet(NAME), dirty = isDirty();
+    nm.textContent = name || '이름 없는 작업';
+    st.className = dirty ? 'wkDirty' : (name ? 'wkOk' : '');
+    st.textContent = dirty ? '● 저장 안 한 변경이 있어요' : (name ? '✓ 저장됨' : '아직 파일로 저장하지 않았어요');
+  }
+  const sizeText = b => b / 1048576 < 1 ? Math.max(1, Math.round(b / 1024)) + 'KB' : (b / 1048576).toFixed(1) + 'MB';
+  const stamp = () => { const dt = new Date(), p2 = n => String(n).padStart(2, '0'); return dt.getFullYear() + '-' + p2(dt.getMonth() + 1) + '-' + p2(dt.getDate()); };
+  const pickerTypes = [{ description: '내 작업 파일', accept: { 'application/json': ['.json'] } }];
+
+  /* ---------- 저장 ---------- */
+  async function saveDoc(asNew) {
+    const d = await collect(), blob = new Blob([JSON.stringify(d)], { type: 'application/json' });
+    let name = lsGet(NAME) || ('내작업_' + stamp() + '.json');
+    if (window.showSaveFilePicker) {
+      let h = asNew ? null : await getHandle();
+      if (h) {      // 이미 열어 둔 파일이면 같은 파일에 덮어쓴다 (크롬이 허락을 다시 물을 수 있다)
+        try { let p = await h.queryPermission({ mode: 'readwrite' }); if (p !== 'granted') p = await h.requestPermission({ mode: 'readwrite' }); if (p !== 'granted') h = null; } catch (e) { h = null; }
+      }
+      if (!h) h = await showSaveFilePicker({ suggestedName: name, types: pickerTypes });      // 취소하면 AbortError
+      const w = await h.createWritable(); await w.write(blob); await w.close(); await putHandle(h); name = h.name;
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+    lsSetRaw(NAME, name); lsSetRaw(DIRTY, '0'); lsSetRaw(LAST, String(Date.now())); paintDoc();
+    return { name, bytes: blob.size, summary: summary(d), data: d };
+  }
+  async function onSave(asNew) {
+    const b = $('wkSave'); if (b) b.disabled = true;
+    try { const r = await saveDoc(asNew); say('✅ «' + r.name + '» 에 저장했어요 (' + sizeText(r.bytes) + ') — ' + fmtSum(r.summary)); }
+    catch (e) { if (e && e.name === 'AbortError') say('저장을 취소했어요'); else say('⚠ 저장하지 못했어요: ' + (e && e.message || e)); }
+    finally { if (b) b.disabled = false; }
+  }
+
+  /* ---------- 열기 ---------- */
+  async function importText(text, opt) {
+    let d; try { d = JSON.parse(text); } catch (e) { throw new Error('파일을 읽을 수 없어요 (내 작업 파일이 맞는지 확인해 주세요)'); }
+    check(d);
+    const s = summary(d), when = d.savedAt ? new Date(d.savedAt).toLocaleString('ko-KR') : '';
+    if (!(opt && opt.skipConfirm) && !confirm('이 파일을 열까요?\n\n저장한 때: ' + when + '\n' + fmtSum(s) + '\n\n⚠ 지금 이 브라우저의 작업이 파일 내용으로 바뀌어요.')) return { cancelled: true };
+    await applyData(d);
+    return { ok: true, summary: s };
+  }
+  async function askLeave() {      // 열기·새 작업 전에: 지금 작업이 사라져도 되는지
+    if (isDirty()) return confirm('저장하지 않은 변경이 있어요.\n이대로 진행하면 그 변경은 사라져요.\n\n계속할까요? (취소하고 먼저 «💾 저장» 을 누를 수 있어요)');
+    if (!lsGet(NAME) && await hasWork()) return confirm('이 브라우저에 파일로 저장한 적 없는 작업이 있어요.\n이대로 진행하면 사라져요.\n\n계속할까요? (취소하고 먼저 «💾 저장» 을 누를 수 있어요)');
+    return true;
+  }
+  async function loadFile(f, handle) {
+    try {
+      if (!(await askLeave())) { say('취소했어요'); return; }
+      const r = await importText(await f.text(), { skipConfirm: true });
+      lsSetRaw(NAME, f.name); lsSetRaw(DIRTY, '0'); lsSetRaw(LAST, String(Date.now())); await putHandle(handle || null);
+      say('✅ «' + f.name + '» 을 열었어요 — ' + fmtSum(r.summary) + ' · 잠시 뒤 화면을 새로 고쳐요');
+      setTimeout(() => location.reload(), 1200);
+    } catch (e) { say('⚠ ' + (e && e.message || e)); }
+  }
+  async function onOpen() {
+    if (window.showOpenFilePicker) {
+      try { const [h] = await showOpenFilePicker({ types: pickerTypes }); await loadFile(await h.getFile(), h); }
+      catch (e) { if (!(e && e.name === 'AbortError')) say('⚠ ' + (e && e.message || e)); }
+    } else $('wkFile').click();
+  }
+  async function onNew() {
+    if (!(await askLeave())) return;
+    if (!confirm('새 작업을 시작할까요?\n\n이 브라우저에 있는 보정 로봇 목록·공연 작업·내 코드가 모두 지워져요.\n(저장해 둔 파일은 그대로예요)')) return;
+    await applyData({ ls: {}, idb: { projects: [], audio: [] } });
+    _rem.call(localStorage, NAME); lsSetRaw(DIRTY, '0'); await putHandle(null);
+    say('새 작업을 시작해요 — 잠시 뒤 화면을 새로 고쳐요'); setTimeout(() => location.reload(), 900);
+  }
+
+  /* ---------- 화면 ---------- */
+  function init() {
+    const tabs = $('modeTabs'); if (!tabs || $('wkSave')) return;
+    const st = document.createElement('style');
+    st.textContent = '#wkBox{margin:2px 0 8px;padding:6px 8px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e}#wkBox .wkTitle{font-size:12.5px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-bottom:5px}#wkName{font-weight:700;word-break:break-all}#wkState{font-size:11.5px;color:#9fb0d4}#wkState.wkDirty{color:#ffd37a}#wkState.wkOk{color:#8fd19e}#wkBox .wkBtns{display:flex;gap:6px}#wkBox .wkBtns button{flex:1;padding:6px 4px;font-size:12.5px;cursor:pointer}#wkBox .wkSub{display:flex;gap:10px;margin-top:3px}#wkBox .wkSub button{margin:0;font-size:11.5px}#wkNote{font-size:11.5px;color:#9fb0d4;margin-top:4px;line-height:1.4}';
+    document.head.appendChild(st);
+    const box = document.createElement('div'); box.id = 'wkBox';
+    box.innerHTML = '<div class="wkTitle"><span>📄</span><span id="wkName"></span><span id="wkState"></span></div>'
+      + '<div class="wkBtns"><button id="wkOpen" type="button" title="저장해 둔 «내 작업» 파일을 열어요 (다른 컴퓨터에서 이어 쓸 때)">📂 열기</button><button id="wkSave" type="button" title="내 작업을 파일에 저장해요 (Ctrl+S). 열어 둔 파일이 있으면 같은 파일에 덮어써요">💾 저장</button></div>'
+      + '<div class="wkSub"><button id="wkSaveAs" class="sbLink" type="button" title="다른 이름이나 다른 위치에 저장해요">다른 이름으로 저장</button><button id="wkNew" class="sbLink" type="button" title="이 브라우저의 작업을 지우고 새로 시작해요">📄 새 작업</button></div>'
+      + '<div id="wkNote"></div><input id="wkFile" type="file" accept=".json,application/json" hidden>';
+    tabs.after(box);
+    $('wkSave').onclick = () => onSave(false); $('wkSaveAs').onclick = () => onSave(true); $('wkOpen').onclick = onOpen; $('wkNew').onclick = onNew;
+    $('wkFile').onchange = ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) loadFile(f, null); };
+    addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 's') { e.preventDefault(); onSave(false); } });
+    paintDoc();
+    if (!lsGet(NAME)) hasWork().then(w => { const n = $('wkNote'); if (n && w && !n.textContent) n.textContent = '💡 파일로 저장해 두면 다른 컴퓨터에서도 «📂 열기» 로 이어 쓸 수 있어요'; });
+  }
+  window.WorkBackup = { collect, saveDoc, importText, summary, isDirty, markDirty };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

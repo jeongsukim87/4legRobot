@@ -214,9 +214,18 @@
       un.push(ln + 1);
     });
     while (depth-- > 0) out.push('E');
-    /* 코드 칸은 글자를 읽는 시간(단계마다 약 2.1ms)이 더 걸려서, 원본(컴파일된) 코드보다 곡이 길어진다 (4번 곡 432단계 → 약 +1초).
-       그 시간만큼 «쉬기(P)» 를 미리 줄여 둔다 — 직전 쉬기 이후 지나온 단계 수 × 2.1ms. 반복 안에서는 근사치다. */
-    { const TK = window.TOKEN_MS || 2.1; let cnt = 0; for (let i = 0; i < out.length; i++) { const k = out[i].charAt(0); if (k === 'P') { cnt++; const ms = Number(out[i].slice(1)); out[i] = 'P' + Math.max(0, Math.round(ms - cnt * TK)); cnt = 0; } else if (k === 'L' || k === 'E') { cnt = k === 'L' ? 0 : cnt; } else cnt++; } }
+    /* 코드 칸은 글자를 읽는 시간(단계마다 1~2ms)이 더 걸려서, 원본(컴파일된) 코드보다 곡이 길어진다 (4번 곡 432단계 → 약 +1초).
+       그 시간만큼 «쉬기(P)» 를 미리 줄여 둔다 — 직전 쉬기 이후 지나온 단계들의 읽는 시간 합(단계 종류마다 다름: window.TOKEN_COST). 반복 안에서는 근사치다. */
+    { const TC = window.TOKEN_COST || { W: 2.1, H: 2.1, P: 2.1, E: 2.1, L: 2.1, D: 2.1, C: 2.1 }, cost = k => (TC[k] != null ? TC[k] : 2.1), stk = [], sums = new Map();
+      let acc = 0, i = 0, g = 0;      /* 로봇이 실제로 실행하는 순서(반복문을 도는 만큼)대로 따라가며, 쉬기마다 «직전 쉬기 이후 읽은 시간» 을 모은다. 같은 쉬기가 여러 번 실행되면 평균을 쓴다 */
+      while (i < out.length && g++ < 200000) {
+        const k = out[i].charAt(0);
+        if (k === 'P') { acc += TC.P; const s = sums.get(i) || { a: 0, n: 0 }; s.a += acc; s.n++; sums.set(i, s); acc = 0; i++; }
+        else if (k === 'L') { acc += TC.L; stk.push({ at: i + 1, left: Number(out[i].slice(1)) || 1 }); i++; }
+        else if (k === 'E') { acc += TC.E; const top = stk[stk.length - 1]; if (top) { top.left--; if (top.left > 0) { i = top.at; continue; } stk.pop(); } i++; }
+        else { acc += cost(k); i++; }
+      }
+      sums.forEach((s, idx) => { const ms = Number(out[idx].slice(1)); out[idx] = 'P' + Math.max(0, Math.round(ms - s.a / s.n)); }); }
     if (out.length && !out.some(x => x.charAt(0) === 'D') && out.some(x => x.charAt(0) === 'W' || x === 'H')) { const dl = Number($('#pDelay') && $('#pDelay').value) || 25; out.unshift('D' + dl); }      // 코드에 delay 줄이 없으면 시뮬과 같은 delay 로 (로봇 기본값 20ms 와 어긋나지 않게)
     return { text: out.join(';'), un, round };
   }
@@ -683,10 +692,10 @@
     const A = typeof STEP_OVERHEAD_MS !== 'undefined' ? STEP_OVERHEAD_MS : 2.1, Bw = typeof SERVO_WRITE_MS !== 'undefined' ? SERVO_WRITE_MS : 0.6;
     let dl = 20, i = 0, guard = 0; const stack = [], seq = [];
     while (i < tk.length && guard++ < 200000) {
-      const t = tk[i], k = t.charAt(0); let ms = 0, kind = 'o';
-      if (k === 'W') { const p = t.slice(1).split(':'), sp = parseFloat(p[0]) || 1, it = Math.floor(Math.max(0, sp)) + 1; let act = 0; (p[1] || '').split(',').forEach(q => { const kv = q.split('='); if (kv.length > 1 && (parseFloat(kv[1]) || 0) !== 0) act++; }); ms = it * (window.iterMs ? window.iterMs(dl, act) : dl + A + act * Bw) + (window.TOKEN_MS || 0); kind = 'W'; }
-      else if (k === 'P') { ms = (parseFloat(t.slice(1)) || 0) + (window.TOKEN_MS || 0); kind = 'P'; }
-      else if (k === 'H') { ms = 5 * (window.iterMs ? window.iterMs(dl, 12) : dl + A + 12 * Bw) + (window.TOKEN_MS || 0); kind = 'H'; }
+      const t = tk[i], k = t.charAt(0); let ms = (window.TOKEN_COST && window.TOKEN_COST[k]) || 0, kind = 'o';
+      if (k === 'W') { const p = t.slice(1).split(':'), sp = parseFloat(p[0]) || 1, it = Math.floor(Math.max(0, sp)) + 1; let act = 0; (p[1] || '').split(',').forEach(q => { const kv = q.split('='); if (kv.length > 1 && (parseFloat(kv[1]) || 0) !== 0) act++; }); ms = it * (window.iterMs ? window.iterMs(dl, act) : dl + A + act * Bw) + ((window.TOKEN_COST && window.TOKEN_COST.W) || 0); kind = 'W'; }
+      else if (k === 'P') { ms = (parseFloat(t.slice(1)) || 0) + ((window.TOKEN_COST && window.TOKEN_COST.P) || 0); kind = 'P'; }
+      else if (k === 'H') { ms = 5 * (window.iterMs ? window.iterMs(dl, 12) : dl + A + 12 * Bw) + ((window.TOKEN_COST && window.TOKEN_COST.H) || 0); kind = 'H'; }
       else if (k === 'D') { dl = parseFloat(t.slice(1)) || dl; }
       else if (k === 'L') { stack.push({ at: i + 1, left: parseFloat(t.slice(1)) || 1 }); }
       else if (k === 'E') { const top = stack[stack.length - 1]; if (top) { top.left--; if (top.left > 0) { seq.push({ kind, ms }); i = top.at; continue; } else stack.pop(); } }

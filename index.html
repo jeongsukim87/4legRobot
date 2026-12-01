@@ -397,14 +397,14 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
       <div id="edGauge" class="edGauge" title="클립이 섹션을 얼마나 채웠는지"><i></i></div>
       <div class="edInfo" style="margin-bottom:0"><b>클립 시작 미세 조정</b> (음악과 어긋날 때)</div>
       <div class="edRow"><button id="edOffM1" type="button" disabled>−0.1초</button><button id="edOffM2" type="button" disabled>−0.02</button><button id="edOffP2" type="button" disabled>+0.02</button><button id="edOffP1" type="button" disabled>+0.1초</button><button id="edOffHere" type="button" disabled title="재생 머리 위치에서 클립이 시작하도록 맞춰요">여기서 시작</button></div>
-      <div class="edRow"><label for="edScale" style="font-size:12.5px" title="실제 로봇보다 시뮬레이터가 빠르거나 느릴 때, 동작 시간을 한꺼번에 곱해서 맞춰요">시뮬레이션 시간 ×</label><input id="edScale" type="number" step="0.01" min="0.2" max="5" value="1" style="width:70px"></div>
+      <div class="edRow"><label for="edScale" style="font-size:12.5px" title="실제 로봇보다 시뮬레이터가 빠르거나 느릴 때, 동작 시간을 한꺼번에 곱해서 맞춰요">시뮬레이션 시간 ×</label><input id="edScale" type="number" step="0.01" min="0.2" max="5" value="1" style="width:70px"><button id="edFitRobot" type="button" title="로봇을 한 번 끝까지 돌려 보고, 시뮬레이터 속도를 실제 로봇에 맞춰요 (곡 길이만큼 걸리고 로봇이 움직여요. 로봇 연결과 «지금 코드로 맞추기» 가 먼저 필요해요)" style="margin-left:6px">🤖 로봇에 맞추기</button></div>
     </details>
     <details id="shSecSave" class="sbSec" data-mode="show">
       <summary>💾 ④ 저장 · 불러오기</summary>
-      <div class="edInfo">자동 저장돼요. 이름으로 저장하거나 파일로 옮길 수도 있어요.</div>
+      <div class="edInfo">자동 저장돼요. 이름으로 저장할 수 있어요. 다른 컴퓨터로 옮기려면 맨 위 <b>«💾 내 작업 저장»</b> 을 써요.</div>
       <div class="edRow"><input id="edProjName" type="text" placeholder="작업 이름 (예: 1번 곡)"><button id="edSave" type="button">💾 저장</button></div>
       <div class="edRow edProj"><select id="edProjList"><option value="">저장한 작업…</option></select><button id="edDel" type="button" title="선택한 저장을 지워요">🗑</button></div>
-      <div class="edRow"><button id="edExport" type="button" title="음악까지 담은 파일(.공연.json)로 저장해요">📤 파일로 내보내기</button><label class="sbOpt" style="cursor:pointer">📥 파일 가져오기 <input id="edImport" type="file" accept=".json,application/json" style="display:none"></label></div>
+      <div class="edRow dev"><button id="edExport" type="button" title="음악까지 담은 파일(.공연.json)로 저장해요">📤 파일로 내보내기</button><label class="sbOpt" style="cursor:pointer">📥 파일 가져오기 <input id="edImport" type="file" accept=".json,application/json" style="display:none"></label></div>
       <div id="edSaveMsg" class="edInfo"></div>
     </details>
     <details id="shSecSend" class="sbSec" open data-mode="show">
@@ -486,11 +486,11 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
       <div class="sbRow"><button id="calStd" type="button" title="기본 자세 표준값(144, 65, 60 …)으로 되돌려요">↺ 초기화 (표준값)</button><button id="calSetBtn" class="pri" type="button" title="지금 값을 이름을 붙여 이 컴퓨터에 저장해 둬요 — 나중에 불러올 수 있어요">✔ 컴퓨터에 저장</button></div>
       <div class="sbRow"><button id="calSaveRobot" class="pri" type="button" disabled title="지금 맞춘 기본 자세를 로봇 프로그램에 넣어 굽습니다 — USB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요">💾 이 기본 자세를 로봇에 저장</button></div>
       <div id="calSaveMsg" class="rbNote"></div>
-      <details class="sbSub"><summary>💾 이름 저장 · 파일로 옮기기</summary>
+      <details class="sbSub"><summary>💾 이름 저장 (다른 컴퓨터로는 맨 위 «내 작업 저장»)</summary>
         <div class="sbRow" style="padding:0 6px"><input id="calName" type="text" placeholder="로봇 이름 (예: 1모둠)" style="flex:1;min-width:0"><button id="calSave" type="button" title="이 이름으로 목록에 저장해요">💾 저장</button></div>
-        <div class="sbRow" style="padding:0 6px"><button id="calExport" type="button" title="저장한 보정값을 파일로 만들어 둬요 (다른 컴퓨터로 옮기거나 백업)">📤 파일로 내보내기</button><button id="calImport" type="button">📥 파일에서 가져오기</button><input id="calFile" type="file" accept=".json,application/json" style="display:none"></div>
+        <div class="sbRow dev" style="padding:0 6px"><button id="calExport" type="button" title="저장한 보정값을 파일로 만들어 둬요 (다른 컴퓨터로 옮기거나 백업)">📤 파일로 내보내기</button><button id="calImport" type="button">📥 파일에서 가져오기</button><input id="calFile" type="file" accept=".json,application/json" style="display:none"></div>
       </details>
-      <div class="rbNote">값은 이 브라우저에 자동 저장돼요 (파일로 내보내면 안전). 로봇 몸체마다 달라서 <b>로봇 이름으로 저장</b>해 두세요.</div>
+      <div class="rbNote">값은 이 브라우저에 자동 저장돼요 (맨 위 «💾 내 작업 저장» 으로 파일에 저장해 두면 안전해요). 로봇 몸체마다 달라서 <b>로봇 이름으로 저장</b>해 두세요.</div>
     </details>
     <details id="lvlSec" class="sbSec" data-mode="robot">
       <summary>⚖ 수평 확인 (선택 · 마지막 점검)</summary>
@@ -1154,8 +1154,14 @@ function resetFlatCache(){items.forEach(i=>{delete i._flat;});}
 /* 실제 로봇 시간 모델 (2026-12-01 진짜 로봇 실측: delay 5~40ms × 서보 4·12개, 14가지가 모두 맞음):
    Work 한 번 = (속도+1)번 반복. 반복 한 번 = 4ms 단위로 올림( delay + A + 움직이는 서보 수 × B ).
    마이크로비트 타이머가 4ms 간격이라서 delay 가 조금만 달라도 반복 시간이 계단처럼 뛴다 (예: 서보 4개 delay 20→24ms, 25→28ms, 30→36ms). */
-let STEP_OVERHEAD_MS=0.35, SERVO_WRITE_MS=0.65; const TICK_MS=4, TOKEN_MS=2.1;      /* TOKEN_MS: 코드 칸(E)에서 단계 하나를 읽고 해석하는 시간 — 원본(컴파일된) 코드에는 없는 시간이라 시뮬 계산에는 넣지 않고, 로봇에 코드를 보낼 때 쉬기에서 미리 빼 준다(robot_ui slotCompile) — 4번 곡(432단계, 단계당 2.45ms)과 10번 곡(228단계, 1.75ms)의 평균 약 2.1ms (2026-12-01 실측) */
-const iterMs=(delay,act)=>TICK_MS*Math.ceil((delay+STEP_OVERHEAD_MS+act*SERVO_WRITE_MS)/TICK_MS-1e-9);
+let STEP_OVERHEAD_MS=0, SERVO_WRITE_MS=0.74;      /* 2026-12-02 서보 1~12개 · delay 20/25 를 로봇에서 하나씩 재서 맞춤: 한 번 도는 시간 = 4ms 단위로 올림(delay + 서보 수×0.74). 예전 값(0.35 + 서보×0.65)은 delay 20·서보 11개, delay 25·서보 10개에서 4ms 짧았다 */ const TICK_MS=4, TOKEN_MS=2.1;      /* TOKEN_MS: 코드 칸(E)에서 단계 하나를 읽고 해석하는 시간 — 원본(컴파일된) 코드에는 없는 시간이라 시뮬 계산에는 넣지 않고, 로봇에 코드를 보낼 때 쉬기에서 미리 빼 준다(robot_ui slotCompile) — 4번 곡(432단계, 단계당 2.45ms)과 10번 곡(228단계, 1.75ms)의 평균 약 2.1ms (2026-12-01 실측) */
+/* Work 한 번 도는 시간(ms) — 서보 1~12개를 로봇에서 재서 만든 표: 4ms 단위로 올린 값(delay 20 · 서보 6·11개 / delay 25 · 서보 10개는 두 값이 섞여 중간값). 다른 delay 는 식으로 계산. (2026-12-02)
+   «반복 하나당 더 걸리는 시간» 은 곡마다 -0.1 ~ +0.5ms 로 달라서 넣지 않았다. 곡마다 남는 0.3% 안팎의 차이는 공연 탭 «🤖 로봇에 맞추기» 로 맞춘다. */
+const ITER_EXTRA=0;
+const ITER_TABLE={20:[0,24,24,24,24,24,26.3,28,28,28,28,30.3,32],25:[0,28,28,28,28,32,32,32,32,32,34.42,36,36]};
+const iterMs=(delay,act)=>{ const tb=ITER_TABLE[delay]; if(tb) return tb[Math.max(1,Math.min(12,Math.round(act)))]+ITER_EXTRA; return TICK_MS*Math.ceil((delay+STEP_OVERHEAD_MS+act*SERVO_WRITE_MS)/TICK_MS-1e-9)+ITER_EXTRA; };
+/* 코드 칸(E)에서 단계(글자 덩어리) 하나를 읽고 해석하는 시간(ms) — 위와 같은 계산으로 구한 값. 쉬기 2.35 · 반복끝 1.95 (구간 자료로 잰 값) · Work·복귀 2.1 (곡마다 달라 예전 값 유지) · 반복시작·delay·불빛 2.0 (재지 못해 가정) */
+window.TOKEN_COST={W:2.1,H:2.1,P:2.35,E:1.95,L:2.0,D:2.0,C:2.0};
 window.iterMs=iterMs; window.TOKEN_MS=TOKEN_MS; window.getTimeModel=()=>({a:STEP_OVERHEAD_MS,b:SERVO_WRITE_MS,tick:TICK_MS}); window.setTimeModel=function(){};
        /* 실제 로봇 한 스텝 = delay + 2.1ms(반복마다) + 움직이는 서보 수 × 0.6ms. 2·3·5·7번 유튜브 영상 속 로봇이 멈췄다 다시 움직이는 순간 4구간을 재서 최소제곱으로 맞춘 값(오차 ±0.3초 안), 6번으로 검증 (2026-11-22) */
 function parseMotion(code,delay){
@@ -3785,9 +3791,10 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="조종기조립.js?v=27"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=3"></script>
+<script src="work_backup.js?v=2"></script>
 <script src="ctrl_tab.js?v=3"></script>
 <script type="module" src="show_tab.js?v=4"></script>
-<script src="perform_editor.js?v=56"></script>
-<script src="robot_ui.js?v=20261202c"></script>
+<script src="perform_editor.js?v=58"></script>
+<script src="robot_ui.js?v=20261202e"></script>
 </body>
 </html>
