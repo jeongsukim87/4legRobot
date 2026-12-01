@@ -52,7 +52,6 @@
     if (a > 50) h += '<div class="warn">출석번호 ' + a + '번은 50 을 넘어서 <b>' + n + '번</b>이 돼요. ' + n + '번 친구와 번호가 겹치니 선생님과 정해요.</div>';
     h += '<div class="step"><b>🎮 조종기</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : 'B 를 <b>빠르게 5번 이상</b> 누르면 +4' + (g ? ' → <b>' + g + '번</b>' : '') + (s ? ', B 를 <b>1번</b>씩 누르면 +1 → <b>' + s + '번</b>' : '') + '. 숫자가 ' + n + ' 이 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + '</span></div>';
     h += '<div class="step"><b>🤖 로봇</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : robotWay + '. 숫자가 ' + n + ' 이 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + '</span></div>';
-    h += '<div class="ctNote">확정되면 ✓ 표시가 떠요. 조종기에는 «−1» 이 없어서 지나치면 50 을 지나 0 부터 다시 올라가요.</div>';
     box.innerHTML = h;
     const ex = $('ctLedEx'); if (ex && CA()) { const rows = CA().glyph('num:' + n); ex.innerHTML = rows.map(r => r.split('').map(c => '<i class="' + (c === '#' ? 'on' : '') + '"></i>').join('')).join(''); }
     return n;

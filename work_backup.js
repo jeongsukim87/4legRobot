@@ -9,19 +9,21 @@
   const FMT = '4leg-work', VER = 1, DBN = 'robot_show', DOCDB = 'robot_doc';
   const NAME = 'robot_doc_name', DIRTY = 'robot_doc_dirty', LAST = 'robot_backup_at';
   /* 이 컴퓨터에서만 의미 있는 값 · 문서 상태 표시용 값은 파일에 넣지 않는다 */
-  const DENY = /^(robot_fw_|robot_slot_dev$|robot_slot_sent$|robot_start_ms$|robot_coach$|robot_dev$|robot_teacher$|robot_backup_at$|robot_doc_)/;
+  const DENY = /^(robot_fw_|robot_slot_dev$|robot_slot_sent$|robot_start_ms$|robot_coach$|robot_dev$|robot_teacher$|robot_backup_at$|robot_doc_|robot_tut_)/;
   /* 사용자가 «작업» 으로 만든 값 — 이 값이 바뀌면 «저장 안 한 변경» 으로 본다 (화면 모양·접기 같은 것은 제외) */
   const WORKKEY = /^(robot_cal_(saved|working|base|done)$|robot_slot_code$|robot_assembly_v3$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_)/;
   const $ = id => document.getElementById(id);
   const t0 = Date.now(); let applying = false;
-  const say = t => { const n = $('wkNote'); if (n) n.innerHTML = t; try { if (typeof toast === 'function') toast(String(t).replace(/<[^>]*>/g, '')); } catch (e) { } };
+  const say = t => { const n = $('wkNote'); if (n) { n.innerHTML = t; n.classList.remove('wkWarn'); } try { if (typeof toast === 'function') toast(String(t).replace(/<[^>]*>/g, '')); } catch (e) { } };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   const lsSetRaw = (k, v) => { try { _set.call(localStorage, k, v); } catch (e) { } };
 
   /* ---------- 저장 안 한 변경 표시 ---------- */
   const isDirty = () => lsGet(DIRTY) === '1';
-  function markDirty() { if (applying || Date.now() - t0 < 5000) return; if (!isDirty()) { lsSetRaw(DIRTY, '1'); } paintDoc(); }      // 페이지를 읽는 처음 5초는 앱이 스스로 하는 저장이라 무시
+  const NUDGE = '⚠ 이 브라우저에만 저장돼 있어요 (새로고침은 괜찮아요). 브라우저를 바꾸거나 기록을 지우면 사라지니, 끝나기 전에 «💾 저장» 으로 파일을 만들어 두세요';
+  function nudge() { const n = $('wkNote'); if (n && !n.textContent && !lsGet(NAME)) { n.textContent = NUDGE; n.classList.add('wkWarn'); } }
+  function markDirty() { if (applying || Date.now() - t0 < 5000) return; if (!isDirty()) { lsSetRaw(DIRTY, '1'); } paintDoc(); nudge(); }      // 페이지를 읽는 처음 5초는 앱이 스스로 하는 저장이라 무시
   Storage.prototype.setItem = function (k, v) { if (this === localStorage && WORKKEY.test(k) && this.getItem(k) !== String(v)) markDirty(); return _set.apply(this, arguments); };
   Storage.prototype.removeItem = function (k) { if (this === localStorage && WORKKEY.test(k) && this.getItem(k) != null) markDirty(); return _rem.apply(this, arguments); };
   ['put', 'add', 'delete', 'clear'].forEach(m => { const o = IDBObjectStore.prototype[m]; IDBObjectStore.prototype[m] = function () { try { if (this.transaction && this.transaction.db && this.transaction.db.name === DBN) markDirty(); } catch (e) { } return o.apply(this, arguments); }; });
@@ -187,7 +189,7 @@
     document.head.appendChild(st);
     const box = document.createElement('div'); box.id = 'wkBox';
     box.innerHTML = '<div class="wkTitle"><span>📄</span><span id="wkName"></span><span id="wkState"></span></div>'
-      + '<div class="wkBtns"><button id="wkOpen" type="button" title="저장해 둔 «내 작업» 파일을 열어요 (다른 컴퓨터에서 이어 쓸 때)">📂 열기</button><button id="wkSave" type="button" title="내 작업을 파일에 저장해요 (Ctrl+S). 열어 둔 파일이 있으면 같은 파일에 덮어써요">💾 저장</button></div>'
+      + '<div class="wkBtns"><button id="wkOpen" type="button" title="저장해 둔 «내 작업» 파일을 열어요 — 다음에 이어 쓸 때, 다른 컴퓨터에서 쓸 때">📂 열기</button><button id="wkSave" type="button" title="내 작업을 파일로 저장해요 (Ctrl+S). 브라우저는 기록을 잊어버릴 수 있어서, 끝나기 전에 꼭 눌러요. 열어 둔 파일이 있으면 같은 파일에 덮어써요">💾 저장</button></div>'
       + '<div class="wkSub"><button id="wkSaveAs" class="sbLink" type="button" title="다른 이름이나 다른 위치에 저장해요">다른 이름으로 저장</button><button id="wkNew" class="sbLink" type="button" title="이 브라우저의 작업을 지우고 새로 시작해요">📄 새 작업</button></div>'
       + '<div id="wkNote"></div><input id="wkFile" type="file" accept=".json,application/json" hidden>';
     tabs.after(box);
@@ -195,7 +197,7 @@
     $('wkFile').onchange = ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) loadFile(f, null); };
     addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 's') { e.preventDefault(); onSave(false); } });
     paintDoc();
-    if (!lsGet(NAME)) hasWork().then(w => { const n = $('wkNote'); if (n && w && !n.textContent) n.textContent = '💡 파일로 저장해 두면 다른 컴퓨터에서도 «📂 열기» 로 이어 쓸 수 있어요'; });
+    if (!lsGet(NAME)) hasWork().then(h => { if (h) nudge(); });
   }
   window.WorkBackup = { collect, saveDoc, importText, summary, isDirty, markDirty };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -85,7 +85,7 @@
       await l.flash(hex, p => say('굽는 중… ' + Math.round(p * 100) + '%  (USB 케이블을 뽑지 마세요)', 'wait'));
       await sleep(800); await l.disconnect().catch(() => 0);
       log('조종기 코드 굽기 끝 ' + ((performance.now() - t0) / 1000).toFixed(1) + '초');
-      say('✅ 조종기 코드가 들어갔어요! 마이크로비트 화면에 <b>숫자 ' + TNN + '</b> 이 보이면 성공이에요 (팀 번호). 같은 번호의 로봇과 바로 통해요 — 확정만 <b>A+B</b> 를 눌러요. USB 를 뽑고 다음 단계로 가요.', 'ok');
+      say('✅ 조종기 코드가 들어갔어요! 마이크로비트 화면에 <b>숫자 ' + TNN + '</b> 이 보이면 성공이에요 (우리 번호). 같은 번호의 로봇과 바로 통해요 — 확정만 <b>A+B</b> 를 눌러요. USB 를 뽑고 다음 단계로 가요.', 'ok');
     } catch (e) {
       log('조종기 코드 넣기 실패: ' + (e && e.message || e));
       say('<b>넣지 못했어요. 잘못하신 게 아니에요.</b><br>① MakeCode 탭을 닫고 ② USB 케이블을 뽑았다 다시 꽂고 ③ 크롬·엣지에서 다시 눌러 보세요. 계속 안 되면 아래 «.hex 받기» 로 받아 마이크로비트 드라이브에 끌어다 놓으세요.<br><small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small>', 'bad');
@@ -323,7 +323,7 @@
     let refreshOpts = () => { SLOT_KEYS.split('').forEach(k => { const o = sel.querySelector('option[value="' + k + '"]'); if (o) o.textContent = optLabel(k); }); };
     const sync = () => { const has = !!cur; ['slotSave', 'slotLoad', 'slotDef'].forEach(i => { if (el(i)) el(i).disabled = !has; }); if (el('slotSend')) el('slotSend').disabled = !!busy; };      // 연결 안 됐을 때도 눌려야 «연결하러 갈까요?» 가 뜬다
     const info2 = () => {
-      if (!cur) { say('① 위 입력창에 코드를 만들고 ▶ 실행으로 확인해요 ② 여기서 칸을 고르고 «칸에 담기» ③ «로봇에 넣기» 를 누르면 로봇의 그 동작이 내 코드로 바뀌어요.'); return; }
+      if (!cur) { say('칸을 고르고 «칸에 담기» → «🤖 로봇에 넣기». 순서는 «❓ 코딩 안내» 에서 볼 수 있어요.'); return; }
       const t = slotCompile(ta.value), n = t.text.length, sv = slotSaved()[cur]; let s = '칸 ' + cur + ' · 입력창 코드는 로봇에 ' + n + ' / ' + slotMax(cur) + '글자' + (n > slotMax(cur) ? '  ⚠ 너무 길어요 — 반복문(for)을 써서 줄여 보세요' : '') + (sv === ta.value ? '  · 저장돼 있어요' : sv != null ? '  · (저장된 것과 달라요)' : '');
       if (t.un.length) s += '  · 로봇이 모르는 줄(건너뜀): ' + t.un.slice(0, 4).join(', ') + '번'; if (t.round) s += '  · 소수는 반올림돼요';
       say(s);
@@ -965,9 +965,9 @@
   /* ---------- «기본 자세로 지정» ---------- */
   function baseMsg() {
     const box = el('calBase'); if (!box) return; const b = baseGet();
-    if (!b) { box.innerHTML = '아직 컴퓨터에 저장한 기본 자세가 없어요. 진짜 로봇이 화면 로봇과 같아졌으면 아래 단추를 눌러 주세요.'; return; }
+    if (!b) { box.innerHTML = '아직 저장한 기본 자세가 없어요. 진짜 로봇이 화면 로봇과 같아졌으면 아래 «✔ 이 로봇 값 저장» 을 눌러 주세요.'; return; }
     const nm = String(b.name || '내 로봇').replace(/</g, '&lt;');
-    if (same(cal, b.cal)) box.innerHTML = '<b style="color:#9be3b8">✔ «' + nm + '» 이름으로 컴퓨터에 저장돼 있어요</b> <small>(이 컴퓨터의 이 브라우저 안에만 있어요)</small>';
+    if (same(cal, b.cal)) box.innerHTML = '<b style="color:#9be3b8">✔ «' + nm + '» 이름으로 저장돼 있어요</b> <small>(이 브라우저에만 있어요 — 브라우저를 바꾸면 사라지니 맨 위 «💾 저장» 으로 파일도 만들어 두세요)</small>';
     else box.innerHTML = '<b style="color:#ffcf6a">⚠ 저장해 둔 값(«' + nm + '»)과 달라졌어요.</b> <button id="calBaseUndo" type="button">저장한 값으로 불러오기</button>';
     const u = el('calBaseUndo'); if (u) u.onclick = () => { cal = b.cal.map(Number); paintCal(); persist(); pushCal(); tst('저장한 기본 자세를 불러왔어요'); };
   }
@@ -975,7 +975,7 @@
     let name = (el('calName').value || '').trim(); const old = baseGet();
     if (!name) { name = (prompt('이 로봇의 이름을 적어 주세요 (예: 1모둠)', old && old.name || '') || '').trim(); if (!name) { tst('이름을 적어야 저장할 수 있어요'); return; } el('calName').value = name; }
     const all = savedAll(); all[name] = { cal: cal.slice(), saved: Date.now() }; lsSet(SK, all); refreshList(name);
-    lsSet(BASE, { name, cal: cal.slice(), at: Date.now() }); lsSet(DONE, true); updateSteps(); persist(); paintCal(); tst('«' + name + '» 이름으로 컴퓨터에 저장했어요 — 화면 로봇도 기본 자세로 돌아와요'); log('기본 자세 지정: ' + name);
+    lsSet(BASE, { name, cal: cal.slice(), at: Date.now() }); lsSet(DONE, true); updateSteps(); persist(); paintCal(); tst('«' + name + '» 이름으로 저장했어요 (이 브라우저에만 있어요 — 파일은 맨 위 «💾 저장») · 화면 로봇도 기본 자세로 돌아와요'); log('기본 자세 지정: ' + name);
   }
 
   /* ---------- 각도 상자(화면 로봇 위 «M# Δ 값 °») — «연결» 탭에서는 진짜 로봇 서보 각도를 보이고 바꾼다 ---------- */

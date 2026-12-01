@@ -456,6 +456,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   /* 로봇에 맞추기: 로봇이 E 칸 코드를 한 번 끝까지 실행한 «실제 시간» 을 재서, 시뮬레이터의 동작 시간 배율(S.scale)을 그에 맞춘다.
      쉬기는 시간 그대로이고 동작(Work·복귀)만 늘리거나 줄이는 값이라, 로봇과의 차이가 곡 전체에 고르게 쌓이는 경우에 잘 맞는다. */
+  const paintScale = () => { const e = $('edScaleTxt'); if (!e) return; e.textContent = S.scale === 1 ? '화면 속도 보정: 없음 (그대로)' : '화면 속도 보정: 동작을 ×' + S.scale + ' 로 맞췄어요 (이 공연 작품에 저장돼요)'; };
   let fitting = false;
   async function fitToRobot() {
     const msg = t => { const e = $('edSaveMsg') || $('edRobotLag'); if (e) e.textContent = t; rLag(t); }, R = window.RobotUI;
@@ -466,6 +467,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const delay = Number($('pDelay') && $('pDelay').value) || 25; let sim = 0, wk = 0;
     try { parseMotion(p.text, delay).forEach(st => { const ms = st.ms || 0; sim += ms; if (st.t === 'work' || st.t === 'home') wk += ms; }); } catch (e) { }
     if (!(wk > 0)) { msg('움직임이 없어서 맞출 수 없어요'); return; }
+    if (!confirm('로봇이 곡 처음부터 끝까지 한 번 움직여요 (약 ' + Math.round(sim / 1000) + '초).\n\n평평하고 넓은 바닥에 놓았고, 서보 전원(건전지)을 켰나요?\n\n끝나면 화면 속 로봇의 속도가 진짜 로봇에 맞춰져요.')) { msg('취소했어요'); return; }
     fitting = true; const b = $('edFitRobot'); if (b) b.disabled = true;
     try {
       msg('🤖 로봇이 처음부터 끝까지 한 번 움직여요… (' + Math.round(sim / 1000) + '초쯤 걸려요)');
@@ -473,7 +475,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       const ms = await done; if (!(ms > 0)) { msg('⚠ 로봇이 끝났다고 알리지 않았어요. 연결과 배터리를 확인해 주세요'); return; }
       const sc = Math.max(0.5, Math.min(2, 1 + (ms - sim) / wk)), old = S.scale;
       S.scale = Math.round(sc * 10000) / 10000; $('edScale').value = S.scale; compute(); syncUI(); S.dirty = true; autosaveSoon();
-      msg('✅ 로봇 ' + (ms / 1000).toFixed(2) + '초 / 시뮬레이터 ' + (sim * (old || 1) / 1000).toFixed(2) + '초 → 시뮬레이션 시간 ×' + S.scale + ' 로 맞췄어요 (이 작업에 저장돼요)');
+      msg('✅ 로봇 ' + (ms / 1000).toFixed(2) + '초 / 시뮬레이터 ' + (sim * (old || 1) / 1000).toFixed(2) + '초 → 시뮬레이션 시간 ×' + S.scale + ' 로 맞췄어요 (이 작업에 저장돼요)' + (S.secs.length > 1 ? ' · ⚠ 구간 사이 쉬는 시간이 바뀌어서 «🤖 로봇에 넣기» 를 다시 눌러 주세요' : ''));
     } catch (e) { msg('⚠ ' + (e && e.message || e)); } finally { fitting = false; if (b) b.disabled = false; }
   }
   function toE() {
@@ -579,11 +581,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     $('edPhys').onclick = async () => { if (!au.paused) return; const was = physOn();      // 재생 중에 켜면 시뮬이 음악·로봇과 어긋나서, 일시정지한 뒤에만 켜고 끈다
       try { localStorage.setItem('show_phys_on', was ? '0' : '1'); } catch (e) { } const b = document.getElementById('pPhys'); if (b) b.click(); await new Promise(r => setTimeout(r, 900)); if (physOn()) physSeekSoon(simT()); S.dirty = true; };      // 켜고 끄는 건 이 컴퓨터에 기억
     setInterval(() => { const g = $('edLag'); if (g) { if (physOn() && PH.run && S.playing) { const lag = au.currentTime - (PH.sim - PH.run.t0); g.textContent = '⏱ 로봇이 음악보다 ' + (lag >= 0 ? lag.toFixed(1) + '초 느림' : (-lag).toFixed(1) + '초 빠름'); g.style.color = Math.abs(lag) > 0.3 ? '#ff9a8a' : '#7CFC9a'; } else g.textContent = ''; } }, 300);
+    setInterval(() => { try { paintScale(); } catch (e) { } }, 700);
     setInterval(() => { try { const run = !au.paused; ['edOne', 'edHalf'].forEach(id => { const b = $(id); if (b) { b.disabled = run; b.title = run ? '재생 중에는 바꿀 수 없어요 — 일시정지한 뒤에 바꿔 주세요 (실제 로봇과 맞지 않아요)' : (id === 'edHalf' ? '음악과 시뮬레이터를 천천히 (로봇은 1배로만 움직여요)' : '보통 속도'); } }); } catch (e) { } }, 300);
     let robotWas = false; setInterval(() => { try { const c = !!(window.RobotUI && RobotUI.connected && RobotUI.connected()), cb = $('edRobotOn'); if (c && !robotWas && cb) { cb.checked = true; cb.dispatchEvent(new Event('change')); } robotWas = c; } catch (e) { } }, 500);      // 로봇이 연결되면 «로봇도 함께» 가 저절로 켜진다 (끄고 싶으면 직접 끈다 — 다시 연결될 때까지 유지)
     setInterval(() => { const b = $('edPhys'); if (b) { const on = physOn(), run = !au.paused; b.disabled = run; b.title = run ? '재생 중에는 바꿀 수 없어요 — 일시정지한 뒤에 켜고 꺼 주세요 (중간에 켜면 음악·로봇과 어긋나요)' : '물리 모드 켜기·끄기'; b.classList.toggle('on', on); b.textContent = on ? '🧱 물리 모드 켜짐' : '🧱 물리 모드 꺼짐'; } }, 400);
     $('edHalf').onclick = () => { if (!au.paused) return; au.playbackRate = .5; $('edHalf').classList.add('on'); $('edOne').classList.remove('on'); }; $('edOne').onclick = () => { if (!au.paused) return; au.playbackRate = 1; $('edOne').classList.add('on'); $('edHalf').classList.remove('on'); };
     if ($('edFitRobot')) $('edFitRobot').onclick = fitToRobot;
+    if ($('edScaleOne')) $('edScaleOne').onclick = () => { S.scale = 1; $('edScale').value = 1; compute(); syncUI(); S.dirty = true; autosaveSoon(); paintScale(); };
     $('edScale').onchange = () => { const v = Number($('edScale').value); S.scale = v > 0.2 && v < 5 ? v : 1; $('edScale').value = S.scale; compute(); syncUI(); S.dirty = true; autosaveSoon(); };
     $('tlZoomIn').onclick = () => zoomAt(1.5, Math.max(0, au.currentTime * cv.width / size() - sc.scrollLeft)); $('tlZoomOut').onclick = () => zoomAt(1 / 1.5, Math.max(0, au.currentTime * cv.width / size() - sc.scrollLeft));
     function zoomAt(f, mx) {                                         // 커서 아래의 시간이 제자리에 있도록 확대·축소
