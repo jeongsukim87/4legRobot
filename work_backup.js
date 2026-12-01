@@ -63,6 +63,7 @@
 
   /* ---------- 모으기 / 적용하기 ---------- */
   async function collect() {
+    try { if (typeof window.__flushDraft === 'function') window.__flushDraft(); } catch (e) { }      // 코딩창 초안을 먼저 저장해 둔다
     const ls = {};
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!DENY.test(k)) ls[k] = localStorage.getItem(k); }
     const idb = {};
