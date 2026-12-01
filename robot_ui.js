@@ -19,7 +19,20 @@
     const t = new Date().toLocaleTimeString(); logLines.push('[' + t + '] ' + msg); if (logLines.length > 150) logLines.shift();
     const p = el('rbLogPre'); if (p) { p.textContent = logLines.join('\n'); p.scrollTop = p.scrollHeight; }
   }
-  function stat(text, cls) { const s = el('rbStatus'); if (s) { s.textContent = text; s.className = 'rbStat ' + (cls || ''); } }
+  function stat(text, cls) { const s = el('rbStatus'); if (s) { s.textContent = text; s.className = 'rbStat ' + (cls || ''); } try { cnPaint(); } catch (e) { } }
+  /* 맨 위 «로봇 연결» 줄 — 어느 탭에서든 같은 곳에서 연결하고 상태를 본다 (자동 재연결이 있어서 처음 한 번만 누르면 된다) */
+  function cnPaint() {
+    const box = el('cnBox'); if (!box) return; const ok = !!(link && link.ready), s = el('rbStatus'), txt = el('cnText'), b = el('cnBtn');
+    const nm = (el('calName') && el('calName').value || '').trim();
+    txt.textContent = ok ? ('로봇 연결됨' + (nm ? ' · 보정 «' + nm + '»' : '')) : (s && /연결 중|다시 연결/.test(s.textContent) ? '연결하는 중…' : '로봇이 연결되지 않았어요');
+    txt.className = ok ? 'cnOk' : ''; b.style.display = ok ? 'none' : ''; box.dataset.on = ok ? '1' : '0';
+  }
+  function cnInit() {
+    const tabs = document.getElementById('modeTabs'); if (!tabs || el('cnBox')) return;
+    const st = document.createElement('style'); st.textContent = '#cnBox{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:5px 8px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12.5px}#cnBox #cnText{flex:1}#cnBox .cnOk{color:#8fd19e}#cnBox button{padding:4px 10px;font-size:12px}'; document.head.appendChild(st);
+    const box = document.createElement('div'); box.id = 'cnBox'; box.innerHTML = '<span>🔌</span><span id="cnText">로봇이 연결되지 않았어요</span><button id="cnBtn" type="button" title="USB 로 꽂은 마이크로비트(V2)를 연결해요. 처음 한 번만 누르면 다음부터는 저절로 연결돼요">연결</button>';
+    tabs.after(box); el('cnBtn').onclick = () => { const r = el('rbConnect'); if (r) r.click(); }; setInterval(() => { try { cnPaint(); } catch (e) { } }, 1500); cnPaint();
+  }
   function warn(html) { const w = el('rbWarn'); if (w) { w.innerHTML = html || ''; w.style.display = html ? '' : 'none'; } }
   function note(text) { const n = el('rbFlashMsg'); if (n) n.textContent = text || ''; }
   const tst = t => { try { toast(t); } catch (_) { } };
@@ -310,7 +323,7 @@
     let refreshOpts = () => { SLOT_KEYS.split('').forEach(k => { const o = sel.querySelector('option[value="' + k + '"]'); if (o) o.textContent = optLabel(k); }); };
     const sync = () => { const has = !!cur; ['slotSave', 'slotLoad', 'slotDef'].forEach(i => { if (el(i)) el(i).disabled = !has; }); if (el('slotSend')) el('slotSend').disabled = !!busy; };      // 연결 안 됐을 때도 눌려야 «연결하러 갈까요?» 가 뜬다
     const info2 = () => {
-      if (!cur) { say('① 위 입력창에 코드를 만들고 ▶ 실행으로 확인해요 ② 여기서 칸을 고르고 «저장» ③ «전송» 을 누르면 로봇의 그 동작이 내 코드로 바뀌어요.'); return; }
+      if (!cur) { say('① 위 입력창에 코드를 만들고 ▶ 실행으로 확인해요 ② 여기서 칸을 고르고 «칸에 담기» ③ «로봇에 넣기» 를 누르면 로봇의 그 동작이 내 코드로 바뀌어요.'); return; }
       const t = slotCompile(ta.value), n = t.text.length, sv = slotSaved()[cur]; let s = '칸 ' + cur + ' · 입력창 코드는 로봇에 ' + n + ' / ' + slotMax(cur) + '글자' + (n > slotMax(cur) ? '  ⚠ 너무 길어요 — 반복문(for)을 써서 줄여 보세요' : '') + (sv === ta.value ? '  · 저장돼 있어요' : sv != null ? '  · (저장된 것과 달라요)' : '');
       if (t.un.length) s += '  · 로봇이 모르는 줄(건너뜀): ' + t.un.slice(0, 4).join(', ') + '번'; if (t.round) s += '  · 소수는 반올림돼요';
       say(s);
@@ -1094,7 +1107,7 @@
     el('camBtn').onclick = () => (camStream ? camOff() : camOn()); el('camOp').oninput = camStyle; el('camMirror').onchange = camStyle; el('camSel').onchange = () => { if (camStream) { camOff(); camOn(); } };
     document.querySelectorAll('#camViews button[data-v]').forEach(b => { b.onclick = () => { showBase(); setView(b.dataset.v); }; });
     el('rbChip').onclick = () => { if (typeof setMode === 'function') setMode('robot', true); };
-    el('rbConnect').onclick = () => connectClick(); setTimeout(autoConnect, 800); setInterval(autoConnect, 4000);
+    cnInit(); el('rbConnect').onclick = () => connectClick(); setTimeout(autoConnect, 800); setInterval(autoConnect, 4000);
     el('rbConnect').onclick = () => connectClick(); if (el('rbMeasure')) el('rbMeasure').onclick = measureTime; if (el('rbSlotTime')) el('rbSlotTime').onclick = measureSlot; if (el('rbAuto')) el('rbAuto').onclick = async () => { const m = el('rbMeasureMsg'); const say = h => { if (m) m.innerHTML = h; }; if (!link || !link.ready || !info) { say('먼저 «🔌 로봇 연결» 을 눌러 주세요.'); return; } if (!confirm('로봇이 바닥에서 약 2분 동안 여러 동작을 해요 (다리가 조금씩 움직이고, 앞으로 조금 걸어요).\n\n평평한 바닥에 놓고 서보 전원을 켜셨나요?')) return; say('🤖 자동 시험 중… 로봇이 여러 동작을 해요 (약 2분). 끝나면 아래에 결과가 나와요.'); try { const R = await autoTest(); say('✅ 끝났어요 — 아래 «📊 시간 어긋남 분석» 의 «📋 결과 복사» 를 눌러 채팅에 붙여 주세요. (' + R.rows.length + '단계 측정)'); } catch (e) { say('⚠ 시험하지 못했어요: ' + String(e && e.message || e).replace(/</g, '&lt;')); } }; if (el('rbAnaCopy')) el('rbAnaCopy').onclick = async () => { try { await navigator.clipboard.writeText(AN.txt || ''); tst('분석 결과를 복사했어요 — 채팅에 붙여 넣어 주세요'); } catch (e) { tst('복사하지 못했어요 — 글자를 직접 선택해서 복사해 주세요'); } }; if (el('rbMeasureReset')) el('rbMeasureReset').onclick = () => { if (window.setTimeModel) window.setTimeModel(null); const m = el('rbMeasureMsg'); if (m) m.textContent = '기본값(2.1 / 0.6)으로 되돌렸어요.'; }; el('rbDisconnect').onclick = disconnectClick; el('rbFlash').onclick = flashClick;
     { /* 다른 사람의 로봇 값 12개를 붙여넣어 내 로봇 목록에 넣기: 12개를 칸에 채운 뒤 이름을 정해 «컴퓨터에 저장» 하면 목록과 «내 작업» 파일에 들어간다 */
       const nums = s => (String(s).match(/-?\d+(?:\.\d+)?/g) || []).map(Number), pm = t => { const m = el('calPasteMsg'); if (m) m.textContent = t; };
@@ -1105,7 +1118,7 @@
         const nv = v.map(x => Math.round(x)), jump = Math.max(...nv.map((x, i) => Math.abs(x - cal[i])));
         if (link && link.ready && jump > 15 && !confirm('로봇이 연결되어 있어요. 값이 한꺼번에 바뀌면 로봇이 갑자기 움직여요 (가장 큰 변화 ' + jump + '°). 계속할까요?')) return;
         cal = nv; paintCal(); persist(); sendCalSoon(); el('calPaste').value = '';
-        pm('✅ 12개 값을 채웠어요 — 위의 «로봇 이름» 칸에 이름(예: 로봇3)을 쓰고 «✓ 컴퓨터에 저장» 을 눌러요'); try { el('calName').focus(); } catch (e) { }
+        pm('✅ 12개 값을 채웠어요 — 위의 «로봇 이름» 칸에 이름(예: 로봇3)을 쓰고 «✔ 이 로봇 값 저장» 을 눌러요'); try { el('calName').focus(); } catch (e) { }
       };
       el('calPaste').onkeydown = e => { if (e.key === 'Enter') el('calPasteGo').click(); };
       el('calCopyNums').onclick = async () => { const t = cal.map(Math.round).join(', '); try { await navigator.clipboard.writeText(t); tst('값 12개를 복사했어요: ' + t); } catch (_) { el('calPaste').value = t; el('calPaste').select(); tst('값을 위 칸에 넣었어요. Ctrl+C 로 복사하세요'); } };
