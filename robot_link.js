@@ -1,0 +1,279 @@
+/* robot_link.js — 시뮬레이터 ↔ 마이크로비트 (USB, WebUSB)
+   · RobotLink: 연결 · 굽기 · 한 줄 명령 보내고 OK 받기 · 대기열 앞서 채우기 · RUN/END 보고 받기
+   · 연습용 «가짜 로봇»(?mockrobot=1): 마이크로비트 없이 같은 약속(프로토콜)으로 움직이는 흉내 — 화면 시험용
+   통신 약속은 설계_로봇실시간연결.md §5, 로봇 쪽은 로봇펌웨어/main.ts [7구역] */
+import { createUSBConnection } from './microbit-connection.js';
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- 가짜 로봇 (펌웨어 main.ts 의 [7구역]을 그대로 흉내) ---------- */
+class MockRobot {
+  constructor(emit) {
+    this.emit = l => setTimeout(() => emit(l), 3); this.cal = [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];
+    this.tilt = [1.8, -2.4];      // 가짜 기울기(도): [앞이 높으면 +, 왼쪽이 높으면 +] — 시험할 때 바꿔 볼 수 있다
+    this.limit = 30; this.q = []; this.running = false; this.fin = false; this.delay = 20; this.t0 = 0; this.busy = false; this.stopFlag = false;
+  }
+  free() { return this.limit - this.q.length; }
+  receive(line) {
+    const p = line.trim().split(','), c = p[0], num = i => parseFloat(p[i]);
+    if (c === 'HELLO') this.emit('HI,1,' + this.limit + ',' + this.cal.join(','));
+    else if (c === 'BOARD') { if (!this.running) this.limit = num(1) === 2 ? 200 : 30; this.emit('OK,0,' + this.free()); }
+    else if (c === 'CAL' || c === 'CALH') {
+      if (p.length < 13) return this.emit('ERR,CAL');
+      if (this.running && c === 'CALH') return this.emit('ERR,BUSY');
+      for (let i = 0; i < 12; i++) this.cal[i] = Math.max(0, Math.min(180, num(i + 1)));
+      if (c === 'CALH') setTimeout(() => this.emit('OK,0,' + this.free()), 5 * (this.delay + 9.3)); else this.emit('OK,0,' + this.free());
+    }
+    else if (c === 'DELAY') { const v = num(1); if (v >= 1 && v <= 100) this.delay = v; this.emit('OK,0,' + this.free()); }
+    else if (['W', 'P', 'C', 'H'].includes(c)) {
+      if (this.q.length >= this.limit) return this.emit('ERR,FULL,' + num(1));
+      if (c === 'W' && p.length < 15) return this.emit('ERR,W,' + num(1));
+      this.q.push({ c, n: num(1), v: p.slice(2).map(Number) }); this.emit('OK,' + num(1) + ',' + this.free());
+    }
+    else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.t0 = performance.now(); this.next(); } this.emit('OK,0,' + this.free()); }
+    else if (c === 'FIN') { this.fin = true; this.emit('OK,0,' + this.free()); if (this.running && !this.busy && !this.q.length) this.next(); }
+    else if (c === 'STOP') { this.stopFlag = true; this.q = []; this.running = false; this.busy = false; clearTimeout(this.timer); setTimeout(() => this.emit('STOPPED'), 5 * (this.delay + 9.3)); }
+    else if (c === 'ACC') {                    // 가짜 센서: 앞 = -y, 위 = -z (마이크로비트가 얼굴을 위로 놓였을 때), 왼쪽 = -x
+      const P = this.tilt[0] * Math.PI / 180, Rr = this.tilt[1] * Math.PI / 180, n = () => Math.round((Math.random() - .5) * 8);
+      const f = Math.sin(P), l = Math.sin(Rr), up = Math.cos(P) * Math.cos(Rr);
+      this.emit('ACC,' + Math.round(-l * 1000 + n()) + ',' + Math.round(-f * 1000 + n()) + ',' + Math.round(-up * 1000 + n()));
+    }
+    else this.emit('ERR,CMD');
+  }
+  next() {
+    if (!this.running) return;
+    if (!this.q.length) { if (this.fin) { this.running = false; this.emit('END'); } else { this.busy = false; setTimeout(() => this.next(), 2); } return; }
+    const e = this.q.shift(); this.busy = true;
+    this.emit('RUN,' + e.n + ',' + Math.round(performance.now() - this.t0) + ',' + this.free());
+    let ms = 0;
+    if (e.c === 'W') { const sp = Math.max(1, e.v[12]); ms = (Math.floor(sp) + 1) * (this.delay + 2.1 + e.v.slice(0, 12).filter(x => x).length * 0.6); }
+    else if (e.c === 'P') ms = e.v[0]; else if (e.c === 'H') ms = 5 * (this.delay + 9.3);
+    this.timer = setTimeout(() => { this.busy = false; this.next(); }, ms);
+  }
+}
+
+/* ---------- 연결 ---------- */
+export class RobotLink {
+  constructor(opt = {}) {
+    this.mock = !!opt.mock; this.conn = null; this.status = 'Disconnected'; this.board = null; this.deviceId = null; this.buf = '';
+    this.handlers = {}; this.waitAck = null; this.waitHello = null; this.waitRun = []; this.sendChain = Promise.resolve();
+    this.free = 0; this.limit = 30; this.tok = 0; this.firmware = null;
+  }
+  on(ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; }
+  emit(ev, d) { (this.handlers[ev] || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); }
+  setStatus(s) { this.status = s; this.emit('status', s); }
+  get ready() { return this.status === 'Connected'; }
+
+  async connect() {
+    this.setStatus('Connecting');
+    try {
+      if (this.mock) {
+        this.mockRobot = this.mockRobot || new MockRobot(l => this._onLine(l)); this.board = 'V2'; this.deviceId = 'MOCK-0001';
+        await sleep(200); this.setStatus('Connected'); return;
+      }
+      if (!navigator.usb) throw new Error('이 브라우저는 USB 연결을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.');
+      if (!this.conn) {
+        this.conn = createUSBConnection({ pauseOnHidden: false });
+        this.conn.addEventListener('status', e => {
+          const s = e.status;
+          if (s === 'Connected') { if (this.deviceId && (this.status === 'Disconnected' || this.status === 'Paused')) this.setStatus('Connected'); return; }   // 굽기 중 잠깐 끊겼다 라이브러리가 다시 이은 경우
+          if (this.status !== 'Connecting' || s === 'Disconnected') this.setStatus(s === 'Paused' ? 'Paused' : 'Disconnected');
+        });
+        this.conn.addEventListener('serialdata', e => this._onData(e.data));
+        this.conn.addEventListener('serialreset', () => this.emit('log', '직렬 통신이 다시 시작되었습니다'));
+        this.conn.addEventListener('backgrounderror', e => this.emit('log', '백그라운드 오류: ' + (e.error && (e.error.message || e.error.code) || e.error)));
+      }
+      this.conn.deviceSelectionMode = this.autoMode ? 'UseAnyAllowed' : 'AlwaysAsk';      // 자동 재연결일 때는 «이미 허용한 기기» 로 선택창 없이 잇는다
+      await Promise.race([this.conn.connect(), sleep(15000).then(() => { throw new Error('연결 시간이 초과되었습니다'); })]);
+      if (this.conn.status !== 'Connected') throw new Error('연결 후 상태: ' + this.conn.status);
+      this.board = this.conn.getBoardVersion(); this.deviceId = this.conn.getDeviceId();
+      this.setStatus('Connected');
+    } catch (e) { this.setStatus('Disconnected'); throw e; }
+  }
+  async disconnect() {
+    this.tok++; try { if (this.conn) await this.conn.disconnect(); } catch (e) { /* 무시 */ }
+    this.buf = ''; this.firmware = null; this.setStatus('Disconnected');
+  }
+
+  /* ---------- 받기 ---------- */
+  _onData(text) {
+    this.buf += String(text ?? '');
+    const lines = this.buf.split(/\r?\n/); this.buf = lines.pop() ?? '';
+    lines.map(l => l.trim()).filter(Boolean).forEach(l => this._onLine(l));
+  }
+  _onLine(line) {
+    this.emit('rx', line);
+    const p = line.split(','), c = p[0];
+    if (c === 'HI') {
+      const info = { ver: +p[1], limit: +p[2], cal: p.slice(3, 15).map(Number) };
+      this.firmware = info; this.limit = info.limit; if (this.waitHello) { this.waitHello(info); this.waitHello = null; }
+    } else if (c === 'OK') {
+      this.free = +p[2]; if (this.waitAck) { const w = this.waitAck; this.waitAck = null; w.res({ n: +p[1], free: this.free }); }
+    } else if (c === 'RUN') {
+      this.free = +p[3]; this.emit('run', { n: +p[1], ms: +p[2], free: this.free });
+      const w = this.waitRun; this.waitRun = []; w.forEach(f => f());
+    } else if (c === 'END' || c === 'LATE' || c === 'STOPPED') {
+      this.emit(c.toLowerCase(), null); if (c !== 'LATE') { const w = this.waitRun; this.waitRun = []; w.forEach(f => f()); }
+    } else if (c === 'ACC') {
+      if (this.waitAcc) { const w = this.waitAcc; this.waitAcc = null; w({ x: +p[1], y: +p[2], z: +p[3] }); }
+    } else if (c === 'ERR') {
+      if (this.waitAcc && p[1] === 'CMD') { const w = this.waitAcc; this.waitAcc = null; w('old'); return; }      // 예전 로봇 프로그램은 ACC 를 모른다
+      if (this.waitAck) { const w = this.waitAck; this.waitAck = null; w.rej(new Error(line)); } else this.emit('error', line);
+    }
+  }
+
+  /* ---------- 보내기: 한 줄 보내고 OK 를 기다린다 (수신 버퍼가 작아서 한 줄씩) ---------- */
+  async _write(text) {
+    if (this.mock) { setTimeout(() => this.mockRobot.receive(text), 1); return; }
+    await this.conn.serialWrite(text + '\n');
+  }
+  send(text, ack = true, timeout = 1500) {
+    const job = this.sendChain.then(async () => {
+      if (!this.ready) throw new Error('로봇이 연결되어 있지 않아요');
+      let p = null, timer = null;
+      if (ack) p = new Promise((res, rej) => { this.waitAck = { res, rej }; timer = setTimeout(() => { if (this.waitAck) { this.waitAck = null; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
+      this.emit('tx', text);
+      await this._write(text);
+      if (!p) return null;
+      try { return await p; } finally { clearTimeout(timer); }
+    });
+    this.sendChain = job.catch(() => {});
+    return job;
+  }
+
+  /* 가속도 센서값 한 번 읽기(mg): {x,y,z} · 못 읽으면 null · 로봇 프로그램이 예전 것이면 'old'. 다른 명령과 섞이지 않게 줄을 선다 */
+  acc(timeout = 700) {
+    const job = this.sendChain.then(async () => {
+      if (!this.ready) return null;
+      const p = new Promise(res => { this.waitAcc = res; setTimeout(() => { if (this.waitAcc === res) { this.waitAcc = null; res(null); } }, timeout); });
+      await this._write('ACC'); return p;
+    });
+    this.sendChain = job.catch(() => {}); return job;
+  }
+
+  /* ---------- 확인 ---------- */
+  async hello(timeout = 1500) {
+    const p = new Promise(res => { this.waitHello = res; setTimeout(() => { if (this.waitHello === res) { this.waitHello = null; res(null); } }, timeout); });
+    await this._write('HELLO'); this.emit('tx', 'HELLO'); return p;
+  }
+  /* 연결 직후: 제어 코드가 있는지 보고, V2 인지 알려 준다. 반환: {ok, info} 또는 {ok:false, why} */
+  async handshake() {
+    if (this.board === 'V1') return { ok: false, why: 'v1' };
+    const info = await this.hello(); if (!info) return { ok: false, why: 'nofirmware' };
+    if (info.limit < 200) await this.send('BOARD,2', true, 15000);     // 200칸을 만드는 데 몇 초 걸려서 넉넉히 기다린다 (이미 200칸이면 다시 보내지 않는다)
+    this.limit = 200; info.limit = 200; return { ok: true, info };   // V2 는 200칸
+  }
+  async setCal(cal, move) { return this.send((move ? 'CALH,' : 'CAL,') + cal.map(v => +v).join(','), true, move ? 2500 : 1500); }
+
+  /* ---------- 굽기 ---------- */
+  /* 로봇 프로그램(hex) 속의 «보정문자»(세 자리씩 12개, 예 "149 070 060 …")를 내 값으로 바꾼 hex 글자를 돌려준다.
+     같은 길이(47글자)로 제자리에서 바꾸므로 프로그램 모양은 그대로이고 줄 검산값만 다시 계산한다. 못 찾거나 여러 곳이면 실패(잘못된 곳을 고치지 않으려고). */
+  static patchCal(text, cal) {
+    if (!Array.isArray(cal) || cal.length !== 12) throw new Error('보정값이 12개가 아니에요');
+    const nl = text.indexOf('\r\n') >= 0 ? '\r\n' : '\n';
+    const L = text.split(/\r?\n/); const ents = []; let sec = 0, ela = 0;
+    L.forEach((x, li) => {
+      if (x.length < 11) return; const n = parseInt(x.substr(1, 2), 16), a = parseInt(x.substr(3, 4), 16), t = x.substr(7, 2);
+      if (t === '0A') { sec++; return; } if (t === '04') { ela = parseInt(x.substr(9, 4), 16) * 65536; return; }
+      if (t === '00' || t === '0D') for (let k = 0; k < n; k++) ents.push({ sec, addr: ela + a + k, li, pos: 9 + 2 * k, ch: String.fromCharCode(parseInt(x.substr(9 + 2 * k, 2), 16)) });
+    });
+    const txt = ents.map(e => e.ch).join(''), touched = new Set();
+    /* 한 줄 글자(re 에 맞는 12개짜리)를 같은 길이로 want 로 바꾼다 — 한 곳이 아니면 null/오류 */
+    const patch = (re, want, must) => {
+      const hits = []; let m; re.lastIndex = 0;
+      while ((m = re.exec(txt))) { const run = ents.slice(m.index, m.index + m[0].length); if (run.every((e, i) => i === 0 || (e.sec === run[0].sec && e.addr === run[i - 1].addr + 1))) hits.push(run); }
+      if (hits.length !== 1) { if (must) throw new Error('이 hex 에서 보정문자를 ' + (hits.length ? '여러 곳에서 찾았어요' : '찾지 못했어요')); return false; }
+      hits[0].forEach((e, i) => { const b = want.charCodeAt(i).toString(16).toUpperCase().padStart(2, '0'); L[e.li] = L[e.li].substr(0, e.pos) + b + L[e.li].substr(e.pos + 2); touched.add(e.li); });
+      return true;
+    };
+    patch(/\d{3}( \d{3}){11}/g, cal.map(v => String(Math.max(0, Math.min(999, Math.round(+v)))).padStart(3, '0')).join(' '), true);       // 보정문자
+    patch(/[+-]\d{2}( [+-]\d{2}){11}/g, '+00 +00 +00 +00 +00 +00 +00 +00 +00 +00 +00 +00', false);                                         // 미세보정문자 — 오차는 보정문자에 합쳐졌으니 0 으로 (새 로봇 프로그램에만 있다)
+    touched.forEach(li => { const x = L[li]; let sum = 0; for (let i = 1; i < x.length - 2; i += 2) sum += parseInt(x.substr(i, 2), 16); L[li] = x.substr(0, x.length - 2) + ((256 - (sum & 255)) & 255).toString(16).toUpperCase().padStart(2, '0'); });
+    return L.join(nl);
+  }
+  /* 코드 칸(1~8·A~G) 15개의 글자를 hex 속 «#칸#.» 자리에 같은 길이(600자)로 끼워 넣는다. slots = { '1': 'W4:2=80;…', …, 'A': '' } — 없는 칸·빈 칸은 비워 둔다(원래 동작) */
+  static patchSlots(text, slots, lens = { E: 20000 }) {      // lens: 칸마다 자리 크기(기본 600자, E 는 20000자)
+    const nl = text.indexOf('\r\n') >= 0 ? '\r\n' : '\n';
+    const L = text.split(/\r?\n/); const ents = []; let sec = 0, ela = 0;
+    L.forEach((x, li) => {
+      if (x.length < 11) return; const n = parseInt(x.substr(1, 2), 16), a = parseInt(x.substr(3, 4), 16), t = x.substr(7, 2);
+      if (t === '0A') { sec++; return; } if (t === '04') { ela = parseInt(x.substr(9, 4), 16) * 65536; return; }
+      if (t === '00' || t === '0D') for (let k = 0; k < n; k++) ents.push({ sec, addr: ela + a + k, li, pos: 9 + 2 * k, ch: String.fromCharCode(parseInt(x.substr(9 + 2 * k, 2), 16)) });
+    });
+    const txt = ents.map(e => e.ch).join(''), touched = new Set();
+    for (const k of '12345678ABCDEFG') {
+      const mark = '#' + k + '#.', at = txt.indexOf(mark);
+      if (at < 0 || txt.indexOf(mark, at + 1) >= 0) throw new Error('이 로봇 프로그램에는 코드 칸 ' + k + ' 가 ' + (at < 0 ? '없어요 (예전 버전이에요)' : '여러 곳 있어요'));
+      let LEN = (lens && lens[k]) || 600; if (k === 'E' && !/^ *$/.test(txt.substr(at + 4, LEN - 4)) && /^ *$/.test(txt.substr(at + 4, 4000 - 4))) LEN = 4000;      /* 예전 로봇 프로그램(E 칸 4000자)도 그대로 쓴다 */ if (!/^ *$/.test(txt.substr(at + 4, LEN - 4))) throw new Error('이 로봇 프로그램의 코드 칸 ' + k + ' 자리가 달라요 (예전 버전이에요)'); const run = ents.slice(at, at + LEN); if (run.length < LEN || !run.every((e, i) => i === 0 || (e.sec === run[0].sec && e.addr === run[i - 1].addr + 1))) throw new Error('코드 칸 ' + k + ' 자리가 끊겨 있어요');
+      const body = String(slots[k] || ''); if (/[^ -~]|\./.test(body)) throw new Error('코드 칸 ' + k + ' 에 쓸 수 없는 글자가 있어요');
+      let want = '#' + k + '#' + body + '.'; if (want.length > LEN) throw new Error('코드 칸 ' + k + ' 가 너무 길어요 (' + body.length + '글자, 최대 ' + (LEN - 4) + ')'); want = want.padEnd(LEN, ' ');
+      run.forEach((e, i) => { const b = want.charCodeAt(i).toString(16).toUpperCase().padStart(2, '0'); L[e.li] = L[e.li].substr(0, e.pos) + b + L[e.li].substr(e.pos + 2); touched.add(e.li); });
+    }
+    touched.forEach(li => { const x = L[li]; let sum = 0; for (let i = 1; i < x.length - 2; i += 2) sum += parseInt(x.substr(i, 2), 16); L[li] = x.substr(0, x.length - 2) + ((256 - (sum & 255)) & 255).toString(16).toUpperCase().padStart(2, '0'); });
+    return L.join(nl);
+  }
+  /* MakeCode 가 hex 끝(0x0E 레코드)에 넣어 둔 «원본 코드»(LZMA 압축)를 읽어 edit(files) 로 고친 뒤 다시 써 넣는다.
+     → 이 hex 를 MakeCode 에서 열면 고친 코드가 그대로 보인다. files = { 'main.ts': '…', … } (edit 가 직접 바꾼다)
+     구조: 매직 8바이트 · JSON 길이(u16) · 압축 길이(u16) · 0 4바이트 · 머리글 JSON · LZMA 덩어리 · 0 채움 (16바이트 줄)
+     전역 LZMA(lzma.js)가 필요하다. 원본이 없으면 null 을 돌려준다(코드는 안 바뀐다). */
+  static async patchSource(text, edit, level = 3) {
+    const LZ = globalThis.LZMA; if (!LZ) throw new Error('lzma.js 를 불러오지 못했어요');
+    const nl = text.indexOf('\r\n') >= 0 ? '\r\n' : '\n', L = text.split(/\r?\n/);
+    const idx = []; L.forEach((x, i) => { if (x.length > 9 && x.substr(7, 2) === '0E') idx.push(i); });
+    if (!idx.length || idx[idx.length - 1] - idx[0] + 1 !== idx.length) return null;
+    const bytes = []; idx.forEach(i => { const x = L[i], n = parseInt(x.substr(1, 2), 16); for (let k = 0; k < n; k++) bytes.push(parseInt(x.substr(9 + 2 * k, 2), 16)); });
+    const MAGIC = [0x41, 0x14, 0x0e, 0x2f, 0xb8, 0x2f, 0xa2, 0xbb]; if (MAGIC.some((v, i) => bytes[i] !== v)) return null;
+    const jl = bytes[8] | (bytes[9] << 8), cl = bytes[10] | (bytes[11] << 8), dec = new TextDecoder();
+    const hdr = JSON.parse(dec.decode(Uint8Array.from(bytes.slice(16, 16 + jl)))), comp = bytes.slice(16 + jl, 16 + jl + cl);
+    const sg = a => a.map(v => (v > 127 ? v - 256 : v)), un = a => a.map(v => v & 255);
+    const full = await new Promise((ok, no) => LZ.decompress(sg(comp), (r, e) => (e ? no(e) : ok(typeof r === 'string' ? r : dec.decode(Uint8Array.from(un(r)))))));
+    const meta = full.slice(0, hdr.headerSize), files = JSON.parse(full.slice(hdr.headerSize));
+    edit(files); const proj = JSON.stringify(files); hdr.textSize = proj.length;
+    const out = await new Promise((ok, no) => LZ.compress(meta + proj, level, (r, e) => (e ? no(e) : ok(un(Array.from(r))))));
+    const js = Array.from(new TextEncoder().encode(JSON.stringify(hdr)));
+    if (out.length > 0xffff || js.length > 0xffff) throw new Error('원본 코드가 너무 커서 hex 에 넣을 수 없어요');
+    const pay = MAGIC.concat([js.length & 255, js.length >> 8, out.length & 255, out.length >> 8, 0, 0, 0, 0], js, out);
+    while (pay.length % 16) pay.push(0);
+    const hx = v => v.toString(16).toUpperCase().padStart(2, '0'), recs = [];
+    for (let o = 0; o < pay.length; o += 16) {
+      const row = pay.slice(o, o + 16), a = [16, (o >> 8) & 255, o & 255, 0x0e].concat(row); let sum = 0; a.forEach(v => (sum += v));
+      recs.push(':' + a.map(hx).join('') + hx((256 - (sum & 255)) & 255));
+    }
+    L.splice(idx[0], idx.length, ...recs); return L.join(nl);
+  }
+  /* 유니버설 hex(V1·V2 두 덩어리, 0x0A 표시줄 포함)에서 V2 덩어리만 꺼내 보통 hex 로 바꾼다 — 연결 라이브러리는 보통 hex 만 읽는다 */
+  static v2Only(text) {
+    const L = text.split(/\r?\n/).filter(x => x.length);
+    if (!L.some(x => x.substr(7, 2) === '0A')) return text;
+    let at = -1; L.forEach((x, i) => { if (x.substr(7, 2) === '0A' && /^99(03|04|05)/i.test(x.substr(9, 4))) at = i; });
+    if (at < 0) throw new Error('이 hex 에는 V2 용 프로그램이 없어요');
+    let from = at; if (at > 0 && L[at - 1].substr(7, 2) === '04') from = at - 1;
+    const fix = x => { const t = x.substr(7, 2); if (t !== '0D' && t !== '0E') return x;   // 유니버설 hex 의 V2 데이터 줄(0D·0E)을 보통 데이터 줄(00)로
+      const body = x.substr(1, 6) + '00' + x.substring(9, x.length - 2); let sum = 0; for (let i = 0; i < body.length; i += 2) sum += parseInt(body.substr(i, 2), 16);
+      return ':' + body + ((256 - (sum & 255)) & 255).toString(16).toUpperCase().padStart(2, '0'); };
+    // 0E = MakeCode 가 덧붙인 «프로젝트 원본» 칸(굽는 데이터가 아니라 주소가 겹친다), 0A·0B·0C = 구분·빈칸 줄
+    return L.slice(from).filter(x => { const t = x.substr(7, 2); return t !== '0A' && t !== '0B' && t !== '0C' && t !== '0E'; }).map(fix).join('\n') + '\n';
+  }
+  async flash(hexText, onProgress) {
+    hexText = RobotLink.v2Only(hexText);
+    if (this.mock) { for (let i = 1; i <= 10; i++) { await sleep(150); onProgress && onProgress(i / 10); } this.firmware = { ver: 1, limit: 30, cal: this.mockRobot.cal.slice() }; return; }
+    this.firmware = null;
+    await this.conn.flash(async () => hexText, { partial: true, progress: p => onProgress && p != null && onProgress(p) });
+  }
+
+  /* ---------- 프로그램 실행: 앞서 채우고 로봇 시계로 돈다 ---------- */
+  _nextRun(ms) { return new Promise(res => { const f = () => res(); this.waitRun.push(f); setTimeout(f, ms); }); }
+  async runProgram(lines, { goAfter = 40 } = {}) {
+    const tok = ++this.tok; this.free = this.limit; let started = false;
+    for (let i = 0; i < lines.length; i++) {
+      if (tok !== this.tok) return false;
+      while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
+      await this.send(lines[i]);
+      if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { await this.send('GO'); started = true; }
+    }
+    if (tok !== this.tok) return false;
+    if (!started) await this.send('GO');
+    await this.send('FIN'); return true;
+  }
+  async stop() { this.tok++; if (this.ready) await this.send('STOP', false); }
+}

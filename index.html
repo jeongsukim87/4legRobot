@@ -50,7 +50,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 #side .sbSec{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:8px 0;background:#1a1f2b}
 #side .sbSec>summary{cursor:pointer;font-weight:700;padding:3px 0}
 #side .sbSec>summary::marker{color:var(--dim)}
-.manList{display:none;margin:6px 0 2px;padding-left:22px;font-size:12px;max-height:260px;overflow:auto}
+.manList{display:none;margin:6px 0 2px;padding-left:0;list-style:none;font-size:12px;max-height:260px;overflow:auto}
+.manList li .mn{display:inline-block;min-width:24px;color:#9aa6c4}
 #manBox.manOn .manList{display:block}
 .manList li{padding:2px 4px;border-radius:5px;cursor:pointer;color:var(--fg)}
 .manList li:hover{background:#262d3c}
@@ -59,7 +60,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 #pman.folded #mDesc,#pman.folded #mParts,#pman.folded .mCode,#pman.folded .mJump{display:none!important}
 #pman .mCode{margin:0 0 8px;padding:6px 8px;background:#0e121a;border:1px solid #2c3550;border-radius:6px;font-size:12px;line-height:1.45;color:#cfe3ff;max-height:150px;overflow:auto;white-space:pre}
 #pman .mJump{background:#2a2410;border:1px solid #c08a2a;color:#ffd27a;margin-left:auto;margin-right:6px}#pman .mJump:hover{background:#3c3214}
-.manList li.ext2{padding-left:10px;color:#c9d6f3}
+.manRowH{margin:6px 0 2px;font-size:12px;font-weight:700;color:#ffd27a}
+.manList li.catH{cursor:default;margin-top:8px;padding:3px 4px;font-weight:700;color:#ffd27a;border-bottom:1px solid #3a4766;border-radius:0}.manList li.catH:hover{background:none}.manList li.catWait{margin-top:0;border:0;font-weight:400;color:#8fa6d8}.manList li.ext2{padding-left:10px;color:#c9d6f3}
 .manList li.ext{margin-top:10px;border-top:1px dashed #4a5a88;padding-top:6px;border-radius:0 0 5px 5px}.manList li.ext::before{content:'🔌 확장하기 (선택)';display:block;font-size:11px;color:#8fa6d8;margin-bottom:2px;font-weight:700}
 #side{background:var(--panel);overflow:auto;padding:10px;min-width:0;scrollbar-width:thin;scrollbar-color:#4a5a88 transparent}
 #side::-webkit-scrollbar{width:5px}#side::-webkit-scrollbar-thumb{background:#4a5a88;border-radius:4px}#side::-webkit-scrollbar-thumb:hover{background:#6d82c4}#side::-webkit-scrollbar-track{background:transparent}
@@ -163,26 +165,59 @@ body.devmode .nodev{display:none}
 .note{color:var(--dim);font-size:12px;margin:4px 2px}
 
 /* ---- 화면 정리 2026-11-26: 모드 탭 · 재생 막대 · 코드 색칠 · 처음 안내 ---- */
-#side .modeTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 10px;padding:4px;background:#10141d;border:1px solid var(--line);border-radius:10px}
+#side .modeTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 10px;padding:4px;background:#10141d;border:1px solid var(--line);border-radius:10px}
 #side .modeTabs button{padding:8px 2px;font-size:14px;font-weight:700;border-radius:7px;background:transparent;border:1px solid transparent;color:#9aa6c4}
 #side .modeTabs button:hover{background:#1b2232;color:#e8ecf5}
 #side .modeTabs button.on{background:#2a3a5c;border-color:#4f9cff;color:#fff}
 #side .sbPhys{background:#1b2a44;border-color:#4f9cff;color:#cfe0ff;font-weight:700}#side .sbPhys.on{background:#4f9cff;color:#fff}
 #side .sbTools .sbToolsIn{padding:0 8px 4px}#side .sbTools .sbRow3,#side .sbTools .sbRow2,#side .sbTools .sbRow{margin:4px 0}
-#side .sbRunNear{display:flex;align-items:center;gap:6px;margin:6px 0 2px}#side .sbRunNear button{flex:0 0 auto;padding:6px 12px;font-size:13px;margin:0;white-space:nowrap}#side .sbRunNear .runBtn{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}#side .sbRunNear .runMsg{flex:1;min-width:0;margin:0}
+#side .sbRunNear{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 2px}#side .sbRunNear .runMsg{flex:1 1 100%;margin:0}#side .sbRunNear button{flex:0 0 auto;padding:6px 12px;font-size:13px;margin:0;white-space:nowrap}#side .sbRunNear .runBtn{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}#side .sbRunNear .runMsg{flex:1;min-width:0;margin:0}
 #side .sbEx>summary{font-weight:700;color:#cfe0ff}#side .sbEx .sbExIn{padding:2px 2px 6px}#side .sbEx .sbMacros{gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}#side .sbEx .sbMacros button{white-space:normal;word-break:keep-all;line-height:1.25;padding:5px 3px;font-size:12.5px;overflow:visible;text-overflow:clip}#side .sbEx .sbH{margin:8px 0 4px}
 #exPick{position:fixed;z-index:1000;width:250px;background:#1d2740;border:2px solid #4f9cff;border-radius:10px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;box-shadow:0 8px 24px #000a}
 #exPick .exT{grid-column:1/-1;font-size:13px;line-height:1.45;color:#e8ecf5}#exPick .exT span{color:#9aa6c4;font-size:12px}#exPick button{padding:6px 4px;font-size:13px}
 #side #exUndo{background:#3d2a0e;border-color:#a8741f;color:#ffd27a}
 #side .sbLineSee{display:block;font-size:12px;color:#b8c3de;margin:0 0 4px}
 #side .sbLink{background:none;border:none;color:#8fb3ff;font-size:12px;text-decoration:underline;cursor:pointer;margin:2px 0 6px;padding:2px}
-.playBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--dock,0px));z-index:21;display:flex;align-items:center;gap:6px;padding:7px 10px;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;box-shadow:0 4px 14px #0007;max-width:calc(100% - 24px)}
+.playBar{position:absolute;left:12px;right:12px;margin:0 auto;width:max-content;bottom:calc(12px + var(--dock,0px));z-index:21;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:7px 10px;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;box-shadow:0 4px 14px #0007;max-width:calc(100% - 24px)}
 .playBar button{white-space:nowrap;padding:7px 10px;font-size:13px}
 .playBar .runBtn{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}.playBar .runBtn:hover{background:#3b82f6}
 .playBar .pbSpeed{display:flex;border:1px solid #3a4560;border-radius:8px;overflow:hidden}.playBar .pbSpeed button{border:0;border-radius:0;padding:7px 8px;background:#1b2232;color:#9aa6c4;font-size:12.5px}.playBar .pbSpeed button+button{border-left:1px solid #3a4560}.playBar .pbSpeed button.on{background:#2a3a5c;color:#fff;font-weight:700}
 .playBar .pbInfo{min-width:150px;display:flex;flex-direction:column;gap:3px}
 .playBar .pbTrack{height:6px;border-radius:3px;background:#2a3346;overflow:hidden}.playBar #pbFill{height:100%;width:0;background:#4f9cff;transition:width .1s linear}
 .playBar .pbTxt{font-size:12px;color:#b8c3de;white-space:nowrap}.playBar .runStat{font-weight:700;color:#e8ecf5;margin:0;padding:0;background:none;border:0;display:inline}
+/* --- 🔌 로봇 탭 (USB 연결 · 보정) --- */
+#side .rbStat{margin:4px 0;padding:6px 8px;border-radius:8px;background:#10141d;border:1px solid var(--line);font-size:13px;line-height:1.5}
+#side .rbStat.ok{border-color:#2f8a58;color:#9be3b8}#side .rbStat.warn{border-color:#d1a028;color:#ffd27a}#side .rbStat.bad{border-color:#d93a2b;color:#ff9a8f}#side .rbStat.wait{border-color:#4f9cff;color:#a9c8ff}
+#side .rbMsg{font-size:12.5px;color:#b8c3de;min-height:16px;margin:2px 0}
+#side .rbNote{font-size:12px;color:var(--dim,#9aa6c4);line-height:1.55;margin:4px 0}
+#side .rbSteps{list-style:none;margin:6px 0;padding:0;display:grid;gap:3px;counter-reset:rs}
+#side .rbSteps li{counter-increment:rs;padding:4px 8px;border-radius:7px;background:#141925;border:1px solid var(--line);font-size:13px;color:#9aa6c4}
+#side .rbSteps li::before{content:counter(rs) ". ";font-weight:700}
+#side .rbSteps li.done{color:#9be3b8;border-color:#2f8a58}#side .rbSteps li.done::before{content:"✔ "}
+#side .rbSteps li.cur{background:#1d2c4a;border-color:#4f9cff;color:#fff;font-weight:700}
+#side .rbSteps li[role=button]{cursor:pointer}#side .rbSteps li[role=button]:hover{border-color:#4f9cff;color:#fff}
+#side .rbRule{margin:6px 0;padding:7px 9px;border:1px solid #3a5a8f;border-radius:8px;background:#14233d;font-size:12.5px;line-height:1.5;color:#dbe6ff}
+#side .rbSteps small{font-weight:400;color:inherit;opacity:.75}
+#side .rbWarn{margin:6px 0;padding:6px 8px;border-radius:8px;background:#2b1f12;border:1px solid #d1a028;color:#ffd27a;font-size:12.5px;line-height:1.55}
+#side button.rbHot{background:#d1a028;border-color:#d1a028;color:#111;font-weight:700;animation:rbPulse 1.2s ease-in-out infinite}@keyframes rbPulse{50%{box-shadow:0 0 0 4px #d1a02855}}
+#side .calLeg{margin:6px 0;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:#141925}
+#side .calLegH{font-size:12.5px;font-weight:700;color:#cfd8ee;margin-bottom:3px}
+#side .calRow{display:flex;align-items:center;gap:3px;margin:2px 0}
+#side .calJ{flex:0 0 62px;font-size:12.5px}#side .calJ small{color:var(--dim,#9aa6c4)}
+#side .calRow button{padding:3px 4px;font-size:12px;min-width:28px}
+#side .calRow input{width:56px;text-align:center;padding:3px 2px}
+#side .calDiff{font-size:11.5px;color:#ffd27a;min-width:22px}
+#side #calGrid.calOff .calJ::after{content:''}
+#side .calBar{position:relative;height:7px;margin:0 0 5px 62px;border-radius:4px;background:linear-gradient(90deg,#5a2a2a 0,#2a3346 9%,#2a3346 91%,#5a2a2a 100%)}
+#side .calNeed{position:absolute;top:1px;bottom:1px;border-radius:3px;background:#2f8a58cc}#side .calNeed.bad{background:#d93a2bcc}
+#side .calMark{position:absolute;top:-2px;width:3px;height:11px;background:#fff;border-radius:2px;box-shadow:0 0 3px #000}
+#side .calRow input.calYel{border-color:#d1a028;color:#ffd27a}#side .calRow input.calRed{border-color:#d93a2b;color:#ff9a8f}
+#side .calWiz{margin:6px 0;padding:8px;border:1px solid #4f9cff;border-radius:8px;background:#13203a}
+#side .calWizT{font-weight:700;margin-bottom:4px;color:#a9c8ff}#side .calWizB{font-size:13px;line-height:1.65;color:#d6dff2;margin-bottom:6px}
+#side .calWizB button{margin-top:4px}
+#side #calLine{width:100%;font-size:12px}
+.playBar .rbChip{background:#1b2232;color:#9aa6c4;border:1px dashed #4a5878;font-size:12.5px}.playBar .rbChip:hover{color:#fff;border-color:#4f9cff}
+.playBar .rbPlayLb{display:flex;align-items:center;gap:4px;font-size:12.5px;color:#cfd8ee;white-space:nowrap;padding:0 4px}
 #hint{bottom:calc(64px + var(--dock,0px))!important}body[data-mode="asm"] #hint{bottom:calc(10px + var(--dock,0px))!important}
 .phHead{display:flex;align-items:center;gap:6px;margin-bottom:2px}.phHead b{color:#e8ecf5}.phHead #pPhT{color:#9aa6c0}.phHead #pPhMore{margin-left:auto;padding:2px 8px;font-size:12px}
 #side .taWrap{position:relative}
@@ -193,44 +228,94 @@ body.devmode .nodev{display:none}
 #side #segClip{z-index:2}
 #side #pGut{position:absolute;z-index:2;overflow:hidden;pointer-events:none;box-sizing:border-box;font:12px/1.4 Consolas,monospace;padding:6px 8px 6px 0;white-space:pre;text-align:right;color:#4f5a75;background:#0e121a;border-radius:6px 0 0 6px}
 #pHl .hW{color:#7dd3fc;font-weight:700}#pHl .hP{color:#c4b5fd;font-weight:700}#pHl .hH{color:#86efac;font-weight:700}#pHl .hK{color:#f0abfc;font-weight:400}#pHl .hN{color:#fca5a5}#pHl .hC{color:#6b7a99}
+.libCat{margin:10px 0 4px;font-weight:700;color:#ffd27a;font-size:13px;border-bottom:1px solid #3a4766;padding-bottom:2px}
+.libItem{display:block;margin:4px 0;padding:7px 9px;border:1px solid #3a4766;border-radius:8px;background:#161d2e;color:#e8ecf5;text-decoration:none;font-size:13px;line-height:1.4}
+a.libItem:hover{background:#1f2a45;border-color:#4f9cff}
+.libItem small{display:block;color:#9aa6c4;font-size:11.5px}
+.libItem.wait{opacity:.55;cursor:default}
+.hwRow{display:flex;gap:6px;margin:3px 6px;align-items:center;font-size:12.5px}
+.hwStat{margin:2px 6px 0;padding:5px 8px;border-radius:7px;background:#1a2133;border:1px solid #2f3a58;font-size:12.5px;line-height:1.45;color:#c9d6f3}
+.hwStat.ok{border-color:#2f8a58;color:#7CFC9a}.hwStat.wait{border-color:#c08a2a;color:#ffd27a}.hwStat.bad{border-color:#a04040;color:#ff9a9a}
+.hwDl{display:block;flex:1;padding:8px 10px;border-radius:8px;background:#1b2a4a;border:1px solid #3a5a8f;color:#e8ecf5;text-decoration:none;font-size:13px;font-weight:700}
+.hwDl:hover{background:#243a63;border-color:#4f9cff}
+button.hwDl{cursor:pointer;text-align:left;font-family:inherit}.hwDl:disabled{opacity:.45;cursor:not-allowed}
+.why{margin:4px 6px;padding:5px 8px;border-radius:7px;border-left:4px solid #888;background:#171e2f;font-size:12.5px;line-height:1.45;color:#dbe4ff}
+.why b{display:block;margin-bottom:1px}.why.w1{border-color:#ff8a65}.why.w1 b{color:#ffab91}.why.w2{border-color:#4fc3f7}.why.w2 b{color:#81d4fa}.why.w3{border-color:#ffd54f}.why.w3 b{color:#ffe082}.why.w4{border-color:#81c784}.why.w4 b{color:#a5d6a7}
+#slotBox{margin:4px 6px 6px;padding:6px;border:1px solid #3a4a78;border-radius:8px;background:#141a2b}#slotBox .sbRow{margin:3px 0}#slotBox select{max-width:100%}#slotMsg{margin-top:3px;font-size:12px;line-height:1.4}
+body[data-mode="lab"] #side{display:flex;flex-direction:column}body[data-mode="lab"] #side>*{order:0}body[data-mode="lab"] #labSec{order:1}body[data-mode="lab"] #pcode{order:2}body[data-mode="lab"] #side>.sbFoot{order:3}
+body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode="robot"] #side>*{order:0}body[data-mode="robot"] #pcode{order:1}body[data-mode="robot"] #lvlSec,body[data-mode="robot"] #camSec,body[data-mode="robot"] #rbLog{order:2}body[data-mode="robot"] #side>.sbFoot,body[data-mode="robot"] #libSec{order:3}
+.taWrap.allView{outline:2px solid #ffd166;border-radius:6px}.taWrap.allView #pText{cursor:not-allowed}
+#slotCard{position:absolute;right:12px;bottom:76px;z-index:24;width:210px;max-width:44%;background:#141a2bee;border:1px solid #3a4a78;border-radius:10px;padding:6px;box-shadow:0 4px 16px #0008;font-size:12.5px}
+#slotCard .scHead{color:#cfe0ff;font-weight:700;padding:2px 4px 5px;cursor:grab;user-select:none;touch-action:none}#slotCard.min .scRow{display:none}body[data-mode="show"] #slotCard{bottom:228px}#slotCard .scHead small{font-weight:400;color:#9fb0d8;margin-left:4px}
+#slotCard .scRow{display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin:3px 0;padding:5px 7px;border-radius:7px;border:1px solid #33406a;background:#1b2440;color:#e8ecf5;cursor:pointer}
+#slotCard .scRow:hover{background:#26335c}#slotCard .scRow b{flex:none;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:#3b82f6;color:#fff}
+#slotCard .scRow span{display:flex;flex-direction:column;line-height:1.3}#slotCard .scRow small{font-size:11px}#slotCard .scRow.ok small{color:#8be0a8}#slotCard .scRow.wait small{color:#ffcf6a}
 #coach{position:fixed;z-index:1000;width:290px;background:#1d2740;border:2px solid #4f9cff;border-radius:12px;padding:12px 14px;color:#e8ecf5;font-size:14px;line-height:1.5;box-shadow:0 8px 28px #000a}
 #coach .cBtn{display:flex;align-items:center;gap:6px;margin-top:10px}#coach .cBtn span{color:#9aa6c4;font-size:12px;margin-right:auto}#coach .cBtn button{padding:5px 12px;font-size:13px}
 .coachRing{outline:3px solid #4f9cff!important;outline-offset:3px;border-radius:8px}
+#bDev.on{color:#8fd19e}
+.rgBar{position:relative;display:inline-block;width:96px;height:8px;background:#2b3552;border-radius:4px;vertical-align:middle;margin:0 4px;overflow:hidden}.rgBar i{position:absolute;top:0;height:100%;border-radius:4px}.rgBar i.g{background:#4caf7a}.rgBar i.r{background:#ef5350;width:7px}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="side">
-    <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Simulator 🤖</span><small>🔧 조립 · ⌨ 코딩 · 🔬 실험</small></div>
-    <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코딩</button><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실">🔬 실험</button></div>
+    <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Simulator 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코딩 · 🔬 실험</small></div>
+    <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코딩 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코딩 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코딩</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리 · Big공연">📁 자료</button></div>
     <details id="manBox" class="sbSec" open data-mode="asm">
       <summary>🔧 조립 설명서</summary>
-      <div style="display:flex;gap:6px;margin:2px 0 6px"><button id="bMan" class="pri sbBig" style="flex:1;width:auto;margin:0;padding:8px 4px;white-space:nowrap;font-size:12.5px">▶ 설명서 시작/닫기</button><button id="bVid" class="sbBig" type="button" title="조립 과정 영상을 유튜브에서 새 창으로 엽니다" style="flex:1;width:auto;margin:0;padding:8px 4px;white-space:nowrap;font-size:12.5px;background:transparent;border-color:#e0524c;color:#ff9a90" onclick="window.open('https://www.youtube.com/watch?v=wKxm_X0SjQ8','_blank','noopener')">조립 영상 보기</button></div>
+      <div class="manRowH">🎮 조종기</div>
+      <div style="display:flex;gap:6px;margin:2px 0 6px"><button id="bManC" class="pri sbBig" style="flex:1;width:auto;margin:0;padding:8px 4px;white-space:nowrap;font-size:12.5px" title="조종기 조립 설명서를 처음부터 한 단계씩 봅니다. 다시 누르면 닫혀요">▶ 조종기 조립 설명서</button><button id="bVidC" class="sbBig" type="button" title="조종기 조립 영상" style="flex:1;width:auto;margin:0;padding:8px 4px;white-space:nowrap;font-size:12.5px;background:transparent;border-color:#e0524c;color:#ff9a90">조종기 조립 영상</button></div>
+      <div class="manRowH">🤖 로봇</div>
+      <div style="display:flex;gap:6px;margin:2px 0 6px"><button id="bMan" class="pri sbBig" style="flex:1;width:auto;margin:0;padding:8px 4px;white-space:nowrap;font-size:12.5px" title="로봇 조립 설명서를 처음부터 한 단계씩 봅니다. 다시 누르면 닫혀요">▶ 로봇 조립 설명서</button><button id="bVid" class="sbBig" type="button" title="로봇 조립 과정 영상을 유튜브에서 새 창으로 엽니다" style="flex:1;width:auto;margin:0;padding:8px 4px;white-space:nowrap;font-size:12.5px;background:transparent;border-color:#e0524c;color:#ff9a90" onclick="window.open('https://www.youtube.com/watch?v=wKxm_X0SjQ8','_blank','noopener')">로봇 조립 영상</button></div>
       <ol id="manList" class="manList"></ol>
     </details>
-    <details id="pcode" class="sbSec" open data-mode="code">
+    <details id="hwSec" class="sbSec" open data-mode="asm">
+      <summary>🔌 마이크로비트 · 코드</summary>
+      <div class="hwRow"><b>마이크로비트 연결하기</b></div>
+      <div class="hwRow"><button id="hwConnect" class="pri" type="button" title="USB 로 꽂은 마이크로비트를 연결해요 (조립 설명서의 «코드 넣기» 단계에서도 연결할 수 있어요)">🔌 연결하기</button><button id="hwDisconnect" type="button" style="display:none">연결 끊기</button></div>
+      <div id="hwStat" class="hwStat">● 연결되지 않음</div>
+      <div class="hwRow" style="margin-top:8px"><b>코드 넣기</b> <small style="color:#9aa6c4">(연결한 마이크로비트에 웹 USB 로 바로 보내요)</small></div>
+      <div class="hwRow"><label style="font-weight:700">📡 팀 번호</label> <select class="teamSel" title="0~50. 조종기·로봇을 이 번호에서 시작하게 넣어 줘요"></select> <small style="color:#9aa6c4">조종기·로봇 모두 이 번호로 시작해요</small></div>
+      <div class="hwRow"><button id="hwFlashCtrl" class="hwDl" type="button" disabled title="먼저 «연결하기» 를 눌러 주세요">🎮 조종기 코드 넣기</button></div>
+      <div class="hwRow"><button id="hwFlashRobot" class="hwDl" type="button" disabled title="먼저 «연결하기» 를 눌러 주세요">🤖 로봇 코드 넣기</button></div>
+      <div id="hwMsg" class="hwStat" style="display:none"></div>
+      <div class="rbNote">① 마이크로비트를 <b>하나만</b> 꽂고 «연결하기» ② 조종기용이면 «조종기 코드 넣기», 로봇용이면 «로봇 코드 넣기». .프로그램 파일(.hex)은 «📁 자료» 에 있어요.</div>
+    </details>
+    <details id="pcode" class="sbSec" open data-mode="code robot show lab">
       <summary>⌨ 로봇 코드 실행</summary>
       <div class="sbRow"><button id="bLib" class="sbLib" title="코드 조각과 동작 영상이 모여 있는 라이브러리 페이지를 새 창으로 엽니다">라이브러리 ↗</button><button id="bBig" title="코드 입력창을 크게 봅니다">⛶ 크게 보기</button></div>
       <label class="sbLineSee" title="켜 두면 입력창의 Work 줄을 마우스로 누를 때 로봇이 그 줄이 끝난 자세가 됩니다. 실행 대기 중에는 물리 계산 없이 자세만, ⏸ 멈춘 실행 중에는 물리까지 계산한 자세예요"><input type="checkbox" id="lineSee" checked> 줄 누르면 자세 보기</label>
       <div class="taWrap"><textarea id="pText" spellcheck="false" placeholder="Work(...)&#10;basic.pause(3000)&#10;Work(...) 여러 줄 입력 (Work(), basic.pause() ...)"></textarea><div id="segClip"><div id="segMarks"></div></div></div>
-      <div class="sbRunNear"><button id="pRun2" class="runBtn" type="button" title="입력창의 코드를 처음 자세부터 실행합니다 (입력창에서 Ctrl+Enter 도 돼요) — 3D 화면 아래 재생 막대와 같아요">▶ 실행</button><button id="pStop2" type="button" title="실행을 끝냅니다">■ 중지</button><button id="exUndo" type="button" hidden title="예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다">↶ 내 코드 되돌리기</button><div id="runMsg" class="runMsg">코드를 입력하면 실행 가능 여부를 확인합니다.</div></div>
-      <div class="runInfoRow"><div id="runInfo" class="runInfo">Work 0개 · 대기 0초 · 예상 실행시간 0초</div><span id="sumBadge" class="sumBadge" hidden></span></div>
+      <div class="sbRunNear"><button id="pRun2" class="runBtn" type="button" title="입력창의 코드를 처음 자세부터 실행합니다 (입력창에서 Ctrl+Enter 도 돼요) — 3D 화면 아래 재생 막대와 같아요">▶ 실행</button><button id="pStop2" type="button" title="실행을 끝냅니다">■ 중지</button><button id="exUndo" type="button" hidden title="예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다">↶ 되돌리기</button><div id="runMsg" class="runMsg">코드를 입력하면 실행 가능 여부를 확인합니다.</div></div>
+      <div class="runInfoRow"><div id="runInfo" class="runInfo">움직임 0개 · 쉬는 시간 0초 · 예상 시간 0초</div><span id="sumBadge" class="sumBadge" hidden></span></div>
       <div class="sbOutBox">
         <div class="sbOutHead" title="3D 화면에서 다리를 마우스로 끌면 여기에 코드가 생겨요">다리를 끌어 만든 Work</div>
         <input type="text" id="outWork" readonly placeholder="다리를 드래그하면 Work 코드가 생성됩니다">
         <div class="sbRow2"><button id="bCopyWork">복사</button><button id="bAppendWork" class="sbBlue" disabled>여러 줄에 추가</button></div>
       </div>
-      <div class="sbRow sbOpt"><label title="켜면 3D 로봇의 아랫다리에 네오픽셀 막대 4개와 몸통판의 연결판(W)을 달고, 곡을 불러올 때 strip.showColor(...) 같은 네오픽셀 코드도 입력창에 넣습니다. 끄면 막대와 코드가 모두 빠집니다"><input type="checkbox" id="neoCode"> 네오픽셀 (막대·연결판 달기 + 코드 넣기)</label><label>실제 로봇 속도 <select id="pDelay"><option value="20">delay 20ms</option><option value="25" selected>delay 25ms</option></select></label></div>
+      <div class="sbRow sbOpt"><label title="켜면 3D 로봇의 아랫다리에 네오픽셀 막대 4개와 몸통판의 연결판(W)을 달고, 곡을 불러올 때 strip.showColor(...) 같은 네오픽셀 코드도 입력창에 넣습니다. 끄면 막대와 코드가 모두 빠집니다"><input type="checkbox" id="neoCode"> 네오픽셀 (막대·연결판 달기 + 코드 넣기)</label><label>실제 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label></div>
       <details id="exBox" class="sbSub sbEx"><summary title="동작 예시와 예제 음악 — 내 코드에 이어 붙이거나 미리 볼 수 있어요">📚 예시 가져오기 (동작 예시 · 예제 음악)</summary><div class="sbExIn">
         <select id="songSel" class="sbFull"><option value="">예제 음악 불러오기...</option></select>
         <div class="sbH">동작 예시</div>
         <div id="pMacros" class="sbMacros"></div>
       </div></details>
+      <details id="slotDet" class="sbSub sbEx"><summary title="입력창에 만든 코드를 로봇의 동작 칸(1~8·A~F)에 넣어요 — 코드를 만들고 실행해 본 뒤에 쓰는 기능이에요">🤖 내 코드를 로봇 동작 칸에 넣기</summary>
+      <div class="slotBox" id="slotBox">
+        <div class="sbRow"><select id="slotSel" class="sbFull"><option value="">칸 고르기…</option>
+          <optgroup label="기본 걷기 (조종기 A + 기울이기)"><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></optgroup>
+          <optgroup label="빈 칸 (조종기 A 를 누르고 대각선으로 기울이면 실행)"><option value="5"></option><option value="6"></option><option value="7"></option><option value="8"></option></optgroup>
+          <optgroup label="기능 키 (조종기 B 로 불러요)"><option value="A"></option><option value="B"></option><option value="C"></option><option value="D"></option><option value="E"></option><option value="F"></option><option value="G" disabled></option></optgroup></select></div>
+        <div class="sbRow"><button id="slotSave" type="button" disabled title="입력창의 코드를 이 칸에 저장해요 (이 컴퓨터에)">💾 저장</button><button id="slotLoad" type="button" disabled title="이 칸의 저장한 코드(없으면 기본 동작 코드)를 입력창에 불러와요">📄 불러오기</button></div>
+        <div class="sbRow"><button id="slotSend" type="button" class="pri" disabled title="저장해 둔 모든 칸을 로봇 프로그램에 넣어 굽습니다 (로봇 연결 필요 · 전원을 껐다 켜도 남아요)">📤 전송</button><button id="slotDef" type="button" disabled title="이 칸의 저장을 지워요 (전송하면 로봇도 기본 동작으로)">↺ 기본으로</button></div>
+        <div class="sbRow"><button id="slotHex" type="button" title="내 코드가 들어 있는 로봇 프로그램(hex)을 파일로 저장해요 — MakeCode 에서 열면 내 코드가 보여요">📥 프로그램 파일(.hex)로 저장 (MakeCode 에서 열기)</button></div>
+        <div id="slotMsg" class="rbNote"></div>
+      </div></details>
       <div id="musBox" hidden style="margin:4px 0 6px;padding:6px;border:1px solid #3a4560;border-radius:8px;background:#171c28">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;margin-bottom:4px"><b style="color:#ffd166">🎵 음악과 함께 재생</b><button id="musPlay" type="button" title="음악과 로봇을 처음부터 함께 재생합니다 («처음부터 실행» 과 같아요)" style="padding:1px 9px;font-size:13px;line-height:1.3;border-radius:6px;background:#ff3b3b;color:#fff;border:none">▶</button><label><input type="checkbox" id="musOn" checked> 켜기</label><label title="로봇이 음악보다 늦으면 +, 빠르면 − 로 맞춥니다 (이 컴퓨터에만 저장)">싱크 <input id="musOff" type="number" step="50" value="0" style="width:58px">ms</label></div>
-        <div style="height:200px;border-radius:6px;overflow:hidden;background:#000"><div id="musPlayer"></div></div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin-top:4px"><label title="시뮬레이터가 곡 끝에서 이만큼(초) 빨리 끝나면, 곡 전체를 고르게 늘려 맞춥니다 (+ = 로봇을 느리게). 이 컴퓨터에만 저장">끝 맞춤 <input id="musEnd" type="number" step="0.1" value="0" style="width:56px">초</label><button id="musMark" type="button" title="음악과 함께 실행하는 중에, 유튜브 영상 속 로봇이 마지막 동작을 마치는 순간 누르면 «끝 맞춤» 값을 자동으로 잽니다" style="font-size:12px;padding:2px 6px">⏱ 영상 로봇이 끝난 순간</button></div>
-        <div id="musMsg" style="font-size:12px;margin-top:4px;color:#9fd4ff">곡을 고르면 유튜브 음악이 준비돼요</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;margin-bottom:4px"><b style="color:#ffd166">🎵 음악과 함께 재생</b><button id="musPlay" type="button" title="음악과 로봇을 처음부터 함께 재생합니다 («처음부터 실행» 과 같아요)" style="padding:1px 9px;font-size:13px;line-height:1.3;border-radius:6px;background:#ff3b3b;color:#fff;border:none">▶</button><label title="켜면 유튜브 음악이 나오고, ▶ 를 누를 때 로봇이 음악과 함께 시작해요. 꺼 두면 코드만 실행돼요"><input type="checkbox" id="musOn"> 음악도 같이 켜기</label><label title="로봇이 음악보다 늦으면 +, 빠르면 − 로 맞춥니다 (이 컴퓨터에만 저장)">싱크 <input id="musOff" type="number" step="50" value="0" style="width:58px">ms</label></div>
+        <div class="musDet" style="height:200px;border-radius:6px;overflow:hidden;background:#000;display:none"><div id="musPlayer"></div></div>
+        <div class="musDet" style="display:none;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin-top:4px"><label title="시뮬레이터가 곡 끝에서 이만큼(초) 빨리 끝나면, 곡 전체를 고르게 늘려 맞춥니다 (+ = 로봇을 느리게). 이 컴퓨터에만 저장">끝 맞춤 <input id="musEnd" type="number" step="0.1" value="0" style="width:56px">초</label><button id="musMark" type="button" title="음악과 함께 실행하는 중에, 유튜브 영상 속 로봇이 마지막 동작을 마치는 순간 누르면 «끝 맞춤» 값을 자동으로 잽니다" style="font-size:12px;padding:2px 6px">⏱ 영상 로봇이 끝난 순간</button></div>
+        <div id="musMsg" style="font-size:12px;margin-top:4px;color:#9fd4ff">코드만 불러왔어요. 음악도 듣고 싶으면 «음악도 같이 켜기» 를 눌러요.</div>
       </div>
       <details class="sbSub sbTools"><summary title="자세 초기화 · GIF 저장 · 입력 지우기 · 복귀() 추가 · 보정 Work 추가">🛠 도구</summary><div class="sbToolsIn">
         <div class="sbRow3"><button id="pReset">↺ 자세 초기화</button><button id="bGif" disabled title="다음 단계에서 연결해요">GIF 저장</button><button id="pClear">입력 지우기</button></div>
@@ -247,16 +332,192 @@ body.devmode .nodev{display:none}
       <details class="sbSub"><summary>M1~M12 값 직접 입력 (고급)</summary><div id="motorGrid" class="motorGrid"></div></details>
       <div class="sbNote2">현재 변화값을 여러 줄 코드에 추가하면 그 자세가 확정되고 다음 동작을 이어서 만들 수 있습니다.</div>
     </details>
-    <details id="labSec" class="sbSec" open data-mode="lab">
-      <summary>🔬 실험 · 분석</summary>
+    <details id="labSec" class="sbSec" data-mode="lab" open>
+      <summary>🔬 실험 · 분석 (물리 · 부하 · 과학 실험실)</summary>
       <button id="bPhys2" class="sbBig sbPhys" type="button" title="중력·마찰을 계산하는 물리 모드를 켜고 끕니다. 넘어지거나 미끄러지는지 볼 수 있어요">물리 모드 켜기 / 끄기</button>
       <div class="sbRow2 sbAna"><button id="pLoad" class="pri">부하 분석</button><button id="bLab" class="sbLab" title="무게중심·중력·바닥 재질·로봇 무게를 바꿔 보며 결과를 표로 비교합니다">과학 실험실</button></div>
       <details class="sbSub"><summary>부하 분석 설정</summary>
         <div class="sbRow sbOpt" style="padding:0 8px"><span>위험선 <input id="pLimit" type="number" value="50" style="width:48px">%</span><span title="서보모터가 낼 수 있는 최대 힘(kgf·cm)">서보 최대 힘 <input id="pStall" type="number" step="0.1" value="2.2" style="width:50px"></span><span>미끄럼 μ <input id="pMu" type="number" step="0.05" value="0.3" style="width:50px"></span></div>
         <div class="sbRow sbOpt" style="padding:0 8px 6px"><label><input type="checkbox" id="pStab"> 안정 영역 보기</label><label title="안전하게 줄이기가 넘어질 듯한 줄도 줄입니다"><input type="checkbox" id="pStabLim"> 넘어짐도 막기</label></div>
-        <div style="padding:0 8px 6px"><button id="pSafe" style="width:100%">안전하게 줄이기</button></div>
+        <div style="padding:0 8px 2px"><button id="pSafe" style="width:100%">안전하게 줄이기</button></div>
+        <div class="rbNote" style="padding:0 8px 6px">서보 힘이 위험선(기본 50%) 이하가 되도록 각도를 줄여 입력창 코드를 고쳐요. 마음에 안 들면 바로 되돌릴 수 있어요.</div>
+        <div id="pSafeUndoRow" style="padding:0 8px 6px;display:none"><button id="pSafeUndo" style="width:100%">↶ 줄이기 되돌리기 (원래 코드로)</button></div>
         <div class="sbDev dev" style="padding:0 8px 6px"><button id="pOne">Work 1줄만 적용</button></div>
       </details>
+    </details>
+    <details id="ctSec1" class="sbSec" open data-mode="ctrl">
+      <summary>🔢 ① 우리 번호 맞추기</summary>
+      <div class="ctTxt">조종기와 로봇은 <b>같은 번호(0~50)</b>여야 말이 통해요. 다른 모둠과 겹치면 안 돼요.</div>
+      <div class="ctTip">💡 <b>출석번호 = 우리 번호.</b> 코드를 넣을 때 번호가 같이 들어가서, 켜면 그 번호 → <b>A+B</b> 만 누르면 돼요.</div>
+      <div class="ctRow"><label for="ctAtt">내 출석번호</label><input id="ctAtt" type="number" min="0" max="60" step="1" value="5"><button id="ctPlayNum" class="pri" type="button" title="3D 조종기가 번호를 맞추는 모습을 보여 줘요">▶ 3D 로 보기</button></div>
+      <div id="ctNumOut" class="ctOut"></div>
+      <details class="sbSub"><summary>LED 에 번호가 이렇게 보여요</summary>
+        <div class="ctTxt">0~9 숫자 · 10 «10» 모양 · 11~50 점(왼쪽 줄 = 십의 자리, 오른쪽 두 줄 = 일의 자리). 예) 17 = 왼쪽 1개 + 오른쪽 7개</div>
+        <div id="ctLedEx" class="ctLedEx"></div>
+      </details>
+    </details>
+    <details id="ctSec2" class="sbSec" open data-mode="ctrl">
+      <summary>🚶 ② 조종기로 걷게 하기</summary>
+      <div class="ctTxt"><b>A 를 누른 채</b> 기울이면 그 방향으로 걸어요. 눌러서 3D 로 봐요.</div>
+      <div id="ctDirs" class="ctDirs"></div>
+      <div class="ctNote">대각선(↖ ↗ ↙ ↘)은 비어 있어요 — 코드 칸 5~8 에 내 코드를 넣어요.</div>
+    </details>
+    <details id="ctSec3" class="sbSec" open data-mode="ctrl">
+      <summary>⚡ ③ 기능 키 (특별한 동작)</summary>
+      <div class="ctTxt"><b>B 버튼</b>으로 특별한 동작을 불러요. 눌러서 3D 로 봐요.</div>
+      <div id="ctFns" class="ctFns"></div>
+      <div class="ctNote">기능 A~F 는 코드 칸에서 내 코드로 바꿀 수 있어요 (G 속도 조절 제외).</div>
+    </details>
+    <details id="ctSec4" class="sbSec" data-mode="ctrl">
+      <summary>🛠 ④ 안 움직일 때</summary>
+      <ol class="ctList">
+        <li>로봇과 조종기의 <b>번호가 같은가요?</b> 둘 다 LED 의 번호를 확인해요.</li>
+        <li>번호를 맞춘 뒤 <b>A 와 B 를 같이 눌러서 확정(✓)</b> 했나요?</li>
+        <li>로봇이 <b>시뮬레이터에 USB 로 연결된 채</b>면 조종기를 못 들어요. 🎯 «연결 끊기» 후 15초쯤 기다리거나 로봇 전원을 껐다 켜요.</li>
+        <li>같은 번호를 쓰는 <b>다른 모둠</b>이 있으면 서로 섞여요. 출석번호로 다시 맞춰요.</li>
+        <li>건전지가 약하면 움직임이 이상해져요. 새 건전지로 바꿔 봐요.</li>
+        <li>조종기를 <b>평평한 상태에서 시작</b>하고, 기울일 때는 천천히 충분히 기울여요.</li>
+      </ol>
+    </details>
+    <details id="shSecMusic" class="sbSec" open data-mode="show">
+      <summary>🎵 ① 음악</summary>
+      <div class="edInfo">음악 한 곡을 골라요 (약 3분까지).</div>
+      <div class="sbRow"><input id="edFile" type="file" accept="audio/*" style="flex:1;min-width:0"></div>
+      <div id="edSongName" class="edInfo"></div>
+      <audio id="edAudio" controls preload="auto" style="width:calc(100% - 12px);margin:4px 6px"></audio>
+      <div class="edRow"><label for="edDelay" style="font-size:12.5px" title="로봇(과 화면 시뮬레이터)이 음악보다 늦게 출발하면 + 값, 일찍 출발하면 − 값 (소리가 늦게 나오는 만큼 보통 100~200ms)">로봇 시차(ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0" style="width:84px"><span class="edInfo" style="margin:0">+ : 로봇이 늦게 출발</span></div>
+    </details>
+    <details id="shSecEd" class="sbSec" open data-mode="show">
+      <summary>✂ ② 섹션 · 클립</summary>
+      <div id="edSteps" class="edSteps"></div>
+      <div class="edInfo">섹션 = 음악 구간, 클립 = 그 구간의 코드. 경계는 시간표에서 끌어요.</div>
+      <div class="edRow"><button id="edSplit" type="button" disabled title="재생 머리(빨간 선) 위치에서 섹션을 둘로 나눠요">✂ 여기서 섹션 나누기</button><button id="edMerge" type="button" disabled title="선택한 섹션을 앞 섹션과 합쳐요">↩ 앞과 합치기</button></div>
+      <div class="edRow"><label for="edName" style="font-size:12.5px">선택한 섹션 이름</label><input id="edName" type="text" disabled></div>
+      <div id="edSecInfo" class="edInfo">음악을 고르면 섹션이 만들어져요.</div>
+      <div id="edGauge" class="edGauge" title="클립이 섹션을 얼마나 채웠는지"><i></i></div>
+      <div class="edInfo" style="margin-bottom:0"><b>클립 시작 미세 조정</b> (음악과 어긋날 때)</div>
+      <div class="edRow"><button id="edOffM1" type="button" disabled>−0.1초</button><button id="edOffM2" type="button" disabled>−0.02</button><button id="edOffP2" type="button" disabled>+0.02</button><button id="edOffP1" type="button" disabled>+0.1초</button><button id="edOffHere" type="button" disabled title="재생 머리 위치에서 클립이 시작하도록 맞춰요">여기서 시작</button></div>
+      <div class="edRow"><label for="edScale" style="font-size:12.5px" title="실제 로봇보다 시뮬레이터가 빠르거나 느릴 때, 동작 시간을 한꺼번에 곱해서 맞춰요">시뮬레이션 시간 ×</label><input id="edScale" type="number" step="0.01" min="0.2" max="5" value="1" style="width:70px"></div>
+    </details>
+    <details id="shSecSave" class="sbSec" data-mode="show">
+      <summary>💾 ④ 저장 · 불러오기</summary>
+      <div class="edInfo">자동 저장돼요. 이름으로 저장하거나 파일로 옮길 수도 있어요.</div>
+      <div class="edRow"><input id="edProjName" type="text" placeholder="작업 이름 (예: 1번 곡)"><button id="edSave" type="button">💾 저장</button></div>
+      <div class="edRow edProj"><select id="edProjList"><option value="">저장한 작업…</option></select><button id="edDel" type="button" title="선택한 저장을 지워요">🗑</button></div>
+      <div class="edRow"><button id="edExport" type="button" title="음악까지 담은 파일(.공연.json)로 저장해요">📤 파일로 내보내기</button><label class="sbOpt" style="cursor:pointer">📥 파일 가져오기 <input id="edImport" type="file" accept=".json,application/json" style="display:none"></label></div>
+      <div id="edSaveMsg" class="edInfo"></div>
+    </details>
+    <details id="shSecSend" class="sbSec" open data-mode="show">
+      <summary>🤖 ⑤ 로봇에 넣기 (창작 · 기능 E)</summary>
+      <div class="edInfo">코드 칸 E에 넣고 전송해요. 조종기 <b>B 짧게 2번</b>으로 시작해요.</div>
+      <div id="eGauge" class="edGauge" title="코드 칸 E 에 들어가는 글자 수"><i></i></div>
+      <div id="eInfo" class="edInfo"></div>
+      <div id="eRobot" class="edInfo"></div>
+      <div class="edRow"><button id="edRobotConn" type="button" title="로봇(마이크로비트 V2)을 USB 로 꽂고 눌러요">🔌 로봇 연결</button><button id="edToE" type="button" class="pri">📥 E 칸에 넣기</button><button id="edSendE" type="button" class="pri" title="칸 E 를 포함해 저장해 둔 모든 칸을 로봇 프로그램에 구워 넣어요 (몇 초)">📤 전송</button></div>
+      <div id="edSendMsg" class="edInfo"></div>
+    </details>
+    <details id="shSecMulti" class="sbSec" data-mode="show">
+      <summary>🤖🤖 ⑥ 여러 대 함께 공연하기</summary>
+      <div class="edInfo">로봇 2~3대 · 보정은 로봇마다, 코드는 똑같이.</div>
+      <ol class="ctList">
+        <li>로봇 한 대씩 🎯 보정 값을 불러오고 → «로봇 연결» → ⑤ «📤 전송».</li>
+        <li>로봇·조종기를 <b>같은 번호</b>로 (아래). 켜면 그 번호 → <b>A+B</b> 로 확정.</li>
+        <li>USB 를 빼고 로봇을 나란히 두고 켠 뒤, 아래 «▶ 공연 시작».</li>
+      </ol>
+      <div class="edRow"><label for="mTeam" style="font-weight:700">📡 번호</label><select id="mTeam" class="teamSel" title="0~50. 로봇과 조종기를 모두 이 번호로 맞춰요"></select><button id="mTeamSet" type="button" title="USB 로 연결된 조종기에 이 번호를 넣어요">조종기에 넣기</button></div>
+      <div id="mTeamInfo" class="edInfo" style="color:#9aa6c4"></div>
+      <div id="mStat" class="shStat off" style="margin:4px 6px">● 조종기 연결되지 않음</div>
+      <div class="edRow"><button id="mCtlConn" type="button" title="공연 조종기(마이크로비트)를 USB 로 꽂고 눌러요">🔌 조종기 연결</button><button id="mGo" type="button" class="pri" disabled title="음악 · 3D 로봇 · 로봇 신호(기능 E)를 함께 시작해요">▶ 공연 시작</button><button id="mStop" type="button" title="음악을 멈춰요 (로봇은 하던 동작이 끝나야 멈춰요)">■ 정지</button></div>
+      <details class="sbSub"><summary>조종기 없이 시작 (수동)</summary>
+        <div class="edInfo">3초 세기 → 0 에 음악이 시작돼요. 그 순간 조종기 <b>B 를 짧게 2번</b> 눌러요 (자동보다 0.4초쯤 늦어요).</div>
+        <div class="edRow"><button id="mManual" type="button">⏱ 3초 뒤 음악 시작</button></div>
+      </details>
+      <div id="mMsg" class="edInfo"></div>
+    </details>
+    <details id="whySec" class="sbSec" data-mode="robot">
+      <summary>📌 왜 기본 자세를 맞출까요?</summary>
+      <div class="rbNote" style="line-height:1.5">기본 자세가 <b>화면의 로봇과 똑같아야</b> 동작이 정확해요.</div>
+      <div class="why w1"><b>⚖ 무게중심</b> 몸 중심이 네 발 안에 있어야 안 넘어져요</div>
+      <div class="why w2"><b>🦶 발 높이</b> 네 발이 모두 바닥에 닿아야 안 흔들려요</div>
+      <div class="why w3"><b>📐 다리 길이·각도</b> 시작 자세가 틀리면 걸음이 모두 틀어져요</div>
+      <div class="why w4"><b>🖥 시뮬레이션 = 진짜 로봇</b> 화면에서 본 춤이 그대로 나와요</div>
+    </details>
+    <details id="robotSec" class="sbSec" open data-mode="robot">
+      <summary>🔌 진짜 로봇 연결 확인 (USB) · 보정</summary>
+      <div id="rbMockNote" class="rbNote" style="display:none">🧪 연습 모드: 마이크로비트 없이 «가짜 로봇»으로 화면만 시험하고 있어요.</div>
+      <div class="sbRow"><button id="rbConnect" class="pri sbBig" type="button" title="USB 로 꽂은 마이크로비트(V2)를 연결해요">🔌 로봇 연결</button><button id="rbDisconnect" type="button">연결 끊기</button></div>
+      <div id="rbStatus" class="rbStat">● 연결되지 않음</div>
+      <div id="rbFw" class="rbNote" style="padding:0 6px;font-size:12px"></div>
+      <div id="rbWarn" class="rbWarn" style="display:none"></div>
+      <div class="sbRow dev"><label style="font-weight:700">📡 팀 번호</label> <select class="teamSel" title="0~50. 조종기·로봇을 이 번호에서 시작하게 넣어 줘요"></select></div>
+      
+      <details id="rbAdv" class="sbSub dev"><summary>🔧 고급 · 시간 맞추기 (시험용)</summary>
+      <div class="sbRow"><button id="rbSlotTime" type="button" title="로봇에 넣은 E 칸 코드(공연 코드)를 로봇이 처음부터 끝까지 실행해 보고, 실제로 걸린 시간을 시뮬 계산과 비교해요 (곡 길이만큼 걸려요)">⏱ E 칸(공연 코드) 시간 재기</button></div>
+      <div class="sbRow"><button id="rbAuto" type="button" title="여러 종류의 동작을 로봇에서 차례로 돌려 시간이 어디서 어긋나는지 모아 줘요 (약 2분, 다리가 조금씩 움직여요)">🤖 자동 시험 (어긋남 분석)</button></div>
+      <div id="rbMeasureMsg" class="rbMsg"></div>
+      <details id="rbAnaBox" class="sbSub" style="display:none" open><summary>📊 시간 어긋남 분석 (로봇 ↔ 시뮬)</summary><pre id="rbAnaPre" style="max-height:260px;overflow:auto;font-size:11px;margin:4px 6px;white-space:pre-wrap"></pre><div class="sbRow"><button id="rbAnaCopy" type="button">📋 결과 복사</button></div></details>
+      </details>
+      <div class="sbRow"><button id="rbFlash" type="button" title="마이크로비트에 «로봇 프로그램»(컴퓨터 명령을 받는 프로그램)를 넣어요">⬇ 로봇 프로그램 넣기 (처음 한 번)</button></div>
+      <div id="rbFlashMsg" class="rbMsg"></div>
+      <details id="calNumBox" class="sbSub"><summary>🔢 숫자로 맞추기 · 초기화 (눌러서 펼치기)</summary>
+      <div id="calGrid"></div>
+      <div class="sbRow"><button id="calCopy" type="button" title="MakeCode main.ts 맨 위 «보정문자» 줄에 붙여 넣을 글">📋 코드에 넣을 줄 복사</button></div>
+      <input id="calLine" type="text" readonly>
+      </details>
+      <ol id="rbSteps" class="rbSteps"><li data-s="1">USB 로 로봇 연결</li><li data-s="2">로봇 프로그램 넣기 <small>(처음 한 번)</small></li><li data-s="3">기본 자세 맞추기 <small>(아래)</small></li><li data-s="4">«⌨ 코딩» 탭에서 ▶ 실행</li><li data-s="5" id="calHex" role="button" tabindex="0" title="지금 값이 들어 있는 로봇 프로그램 파일(.hex)을 내려받아요. 마이크로비트 드라이브(MICROBIT)에 끌어다 놓아 쓸 수 있어요">⬇ 이 값이 들어간 로봇 프로그램(.hex) 받기 <small>(선택 · 눌러요)</small></li></ol>
+      <details class="sbSub"><summary>처음이라면: 자세한 안내</summary>
+        <div class="rbNote" style="padding:0 6px">① 로봇의 마이크로비트(<b>V2</b>)를 USB 로 꽂고 서보 전원(배터리)을 켜요.<br>② «로봇 연결» → 장치 선택창에서 <b>BBC micro:bit</b> 를 골라요.<br>③ «로봇 프로그램이 아직 없어요» 라고 나오면 «로봇 프로그램 넣기» 를 눌러요. (이미 들어 있으면 건너뛰어요)<br>④ 아래 «기본 자세 맞추기» 로 진짜 로봇 모양을 화면의 로봇과 같게 맞춰요.<br>⑤ «코딩» 탭에서 코드를 쓰고 «🔌 진짜 로봇도 같이» 를 켠 채로 ▶ 를 눌러요.<br>MakeCode 탭이 열려 있으면 연결이 안 돼요. 크롬·엣지에서만 됩니다.</div>
+      </details>
+    </details>
+    <details id="calSec" class="sbSec" open data-mode="robot">
+      <summary>🎚 기본 자세 맞추기 (보정)</summary>
+      <div class="sbRow"><button id="calWizBtn" class="pri" type="button" title="허리 → 허벅지 → 무릎 → 점검 순서로 하나씩 안내해요">▶ 따라 하기 (처음이라면 여기부터)</button></div>
+      <div id="calWiz" class="calWiz" style="display:none"><div id="calWizT" class="calWizT"></div><div id="calWizB" class="calWizB"></div><div class="sbRow"><button id="calWizPrev" type="button">◀ 이전</button><button id="calWizNext" class="pri" type="button">다음 ▶</button><button id="calWizEnd" type="button">그만하기</button></div></div>
+      <details class="sbSub"><summary>ⓘ 설명 (눌러서 보기)</summary>
+      <div id="calMsg" class="rbNote"></div>
+      <div class="rbNote">화면 로봇의 다리 <b>허리·허벅지·무릎</b>을 마우스로 잡고 <b>끌면</b> 진짜 로봇의 그 관절이 따라 움직여요. (Shift 를 누르고 끌면 아주 조금씩) 아래 «화면 로봇도 같이 움직이기» 를 끄면 화면 로봇은 <b>목표 모양</b>으로 고정돼서, 거기에 맞춰 볼 수 있어요.</div>
+      <div class="rbNote"><b>💾 로봇에 저장</b>: 전원을 껐다 켜도 이 자세로 시작하게 로봇 프로그램에 넣어요 (몇 초, 로봇 연결 필요). 시뮬레이터 없이 손으로 맞춰 볼 때는 로봇 코드 맨 위의 «미세보정문자» 숫자를 고쳐도 돼요 (예: 서보 3번이 2도 모자라면 세 번째를 +02). 이 단추를 누르면 그 값이 합쳐져 +00 으로 돌아와요.</div>
+      </details>
+      <div id="calAsk" class="rbWarn" style="display:none"></div>
+      <div id="calRange" class="rbWarn" style="display:none"></div>
+      <div class="sbRow" style="padding:0 6px"><label style="display:flex;gap:6px;align-items:center;cursor:pointer" title="켜면 끄는 대로 화면 로봇도 같이 움직여요. 진짜 로봇과 같은 방향으로 움직이는지 볼 때 켜세요"><input type="checkbox" id="calFollow" checked> 🔄 화면 로봇도 같이 움직이기 <small>(방향 확인용)</small></label></div>
+      <div id="calBase" class="rbNote"></div>
+      <div class="sbRow" title="전에 저장해 둔 로봇의 기본 자세를 불러와요"><span style="font-size:14px" title="저장된 로봇">📂</span><select id="calList" style="flex:1;min-width:0"></select><button id="calLoad" type="button">불러오기</button><button id="calDel" type="button">삭제</button></div>
+      <div class="sbRow"><button id="calStd" type="button" title="기본 자세 표준값(144, 65, 60 …)으로 되돌려요">↺ 초기화 (표준값)</button><button id="calSetBtn" class="pri" type="button" title="지금 값을 이름을 붙여 이 컴퓨터에 저장해 둬요 — 나중에 불러올 수 있어요">✔ 컴퓨터에 저장</button></div>
+      <div class="sbRow"><button id="calSaveRobot" class="pri" type="button" disabled title="지금 맞춘 기본 자세를 로봇 프로그램에 넣어 굽습니다 — USB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요">💾 이 기본 자세를 로봇에 저장</button></div>
+      <div id="calSaveMsg" class="rbNote"></div>
+      <details class="sbSub"><summary>💾 이름 저장 · 파일로 옮기기</summary>
+        <div class="sbRow" style="padding:0 6px"><input id="calName" type="text" placeholder="로봇 이름 (예: 1모둠)" style="flex:1;min-width:0"><button id="calSave" type="button" title="이 이름으로 목록에 저장해요">💾 저장</button></div>
+        <div class="sbRow" style="padding:0 6px"><button id="calExport" type="button" title="저장한 보정값을 파일로 만들어 둬요 (다른 컴퓨터로 옮기거나 백업)">📤 파일로 내보내기</button><button id="calImport" type="button">📥 파일에서 가져오기</button><input id="calFile" type="file" accept=".json,application/json" style="display:none"></div>
+      </details>
+      <div class="rbNote">값은 이 브라우저에 자동 저장돼요 (파일로 내보내면 안전). 로봇 몸체마다 달라서 <b>로봇 이름으로 저장</b>해 두세요.</div>
+    </details>
+    <details id="lvlSec" class="sbSec" data-mode="robot">
+      <summary>⚖ 수평 확인 (선택 · 마지막 점검)</summary>
+      <div class="sbRow" style="padding:0 6px"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="lvlOn" checked> 화면에 수평계 보이기</label></div>
+      <div id="lvlStat" class="rbNote">나사 규칙대로 조립했다면 이건 «마지막 점검» 이에요. 로봇을 연결하면 몸통이 많이 기울었는지 알려 줘요. <b>±3° 안이면 괜찮아요</b>(서보 혼 한 칸이 약 5° 라서 더 정밀하게 맞출 필요는 없어요). 네 발이 바닥에 모두 닿고 눈으로 똑바르면 충분해요.</div>
+      <details class="sbSub"><summary>🧑‍🏫 선생님 설정 · 방향 알려주기 · 영점</summary>
+      <div class="sbRow"><button id="lvlMapBtn" type="button" title="마이크로비트가 몸통에 어느 방향으로 붙어 있는지 알려 주는 단계예요 (한 번만 하면 돼요)">🧭 방향 알려주기 (앞쪽 들어 올리기)</button></div>
+      <div id="lvlMapMsg" class="rbNote"></div>
+      <details class="sbSub"><summary>ⓘ 설명 · 영점 (눌러서 보기)</summary>
+        <div class="rbNote" style="padding:0 6px">① 로봇을 <b>평평한 바닥</b>에 다리로 세워 놓고 보세요. ② 처음 한 번 «방향 알려주기» 로 앞쪽을 알려 주면, 화면 오른쪽 위의 <b>수평계</b>에서 점이 높은 쪽으로 움직여요. ③ 점이 <b>가운데 원 안(±1°)</b>에 들어오면 초록색이 돼요.<br>마이크로비트가 몸통에 살짝 기울어 붙어 있어서 수평인데도 기울어 보이면, 수평이라고 확인한 뒤 «지금을 수평으로(영점)» 을 눌러요.<br>서보가 움직이는 동안에는 값이 흔들려요. 멈춘 뒤에 보세요.</div>
+        <div class="sbRow" style="padding:0 6px"><button id="lvlZero" type="button">지금을 수평으로(영점)</button><button id="lvlClr" type="button">영점 지우기</button></div>
+      </details>
+      </details>
+    </details>
+    <details id="camSec" class="sbSec" data-mode="robot">
+      <summary>📷 카메라 겹쳐 보기</summary>
+      <div class="rbNote">진짜 로봇을 카메라로 비추면, 그 영상 위에 <b>화면의 3D 로봇</b>이 겹쳐 보여요. 두 모양이 겹치도록 로봇 자세를 맞춰 보세요. (3D 화면은 마우스로 돌려서 같은 각도로 맞춰요)</div>
+      <div class="sbRow"><button id="camBtn" type="button">📷 카메라 켜기</button><select id="camSel" style="flex:1;min-width:0"></select></div>
+      <div id="camCtl" style="display:none">
+        <div class="sbRow"><span style="font-size:12.5px">영상 투명도</span><input id="camOp" type="range" min="10" max="90" value="50" style="flex:1"><label style="font-size:12.5px"><input id="camMirror" type="checkbox"> 좌우 뒤집기</label></div>
+        <div id="camViews" class="sbRow"><span style="font-size:12.5px">화면 로봇 보기</span><button data-v="front" type="button">앞</button><button data-v="side" type="button">옆</button><button data-v="top" type="button">위</button><button data-v="iso" type="button">비스듬히</button></div>
+        <div class="rbNote">팁: 카메라를 로봇 <b>정면이나 옆면에 수평</b>으로 두면 맞추기 쉬워요. «앞/옆/위»를 누르면 화면 로봇이 기본 자세로 서요.</div>
+      </div>
+    </details>
+    <details id="rbLog" class="sbSec dev" data-mode="robot">
+      <summary>📜 로봇과 주고받은 기록</summary>
+      <pre id="rbLogPre" style="max-height:200px;overflow:auto;font-size:11.5px;margin:4px 0;white-space:pre-wrap"></pre>
     </details>
     <details id="devParts" class="sbSec dev" data-mode="asm">
       <summary>🛠 부품 목록 (개발자)</summary>
@@ -268,11 +529,63 @@ body.devmode .nodev{display:none}
       <h3>지금 화면에 있는 부품 <span id="cnt"></span></h3>
       <div class="list" id="list"></div>
     </details>
+    <details id="libSec" class="sbSec" open data-mode="lib">
+      <summary>📁 자료</summary>
+      <div class="rbNote">수업에 쓰는 코드·영상·링크를 한곳에 모아 뒀어요.</div>
+      <div id="libList"></div>
+    </details>
+    <details id="bigSec" class="sbSec dev" data-mode="lib">
+      <summary>🎪 Big공연 (여러 곡 · 행사용)</summary>
+      <div class="rbNote">자주 쓰지 않는 기능이에요. <b>공연 조종기 한 대</b>로 <b>여러 대의 로봇</b>을 음악에 맞춰 함께 움직여요. 곡을 한 번에 여러 개 고르고 지연값을 맞춘 뒤 시작해요.</div>
+    <details id="shSec1" class="sbSub">
+      <summary>🔌 ① 공연 조종기 연결</summary>
+      <div class="shTxt">공연용 코드가 들어 있는 <b>조종기(마이크로비트)</b>를 USB 로 꽂고 «조종기 연결» 을 눌러요. 조종기 한 대가 <b>여러 대의 로봇</b>에게 같은 신호를 보내서 함께 춤춰요.</div>
+      <div id="shStat" class="shStat off">● 연결되지 않음</div>
+      <div class="sbRow"><button id="shConnect" class="pri" type="button">🔌 조종기 연결</button><button id="shCheck" type="button" disabled title="조종기에 «CHECK» 를 보내 응답(READY)을 확인해요">✔ 확인</button><button id="shDisconnect" type="button" disabled>연결 끊기</button></div>
+      <div id="shConnMsg" class="shMsg"></div>
+      <div class="shNote">연결이 안 되면: MakeCode 탭을 닫고, USB 를 뺐다 다시 꽂고, 크롬·엣지에서 다시 눌러 보세요.</div>
+    </details>
+    <details id="shSec2" class="sbSub">
+      <summary>🎵 ② 공연 음악 등록 · 지연값</summary>
+      <div class="shTxt">음악 파일 이름 <b>맨 앞에 공연 번호(1~12)</b>를 붙여요. 예) <b>1. 곡이름.mp3</b></div>
+      <div class="sbRow"><input id="shFile" type="file" accept="audio/*" multiple style="flex:1;min-width:0"><button id="shAdd" type="button">등록</button></div>
+      <div id="shMusicMsg" class="shMsg"></div>
+      <div id="shList" class="shList"></div>
+      <div class="sbRow"><button id="shAllZero" type="button" title="모든 곡의 지연값을 0 으로">지연값 모두 0 으로</button></div>
+      <div class="shNote"><b>음악 지연값</b>: 음악이 로봇보다 먼저 나오면 <b>+ 값</b>(음악을 늦춰요), 로봇이 음악보다 먼저 움직이면 <b>− 값</b>(로봇 신호를 늦춰요)을 넣어요. 곡마다 저장돼요.</div>
+    </details>
+    <details id="shSec3" class="sbSub">
+      <summary>▶ ③ 공연 시작</summary>
+      <audio id="shAudio" controls preload="auto"></audio>
+      <div class="sbRow"><button id="shPlay" class="pri" type="button" disabled title="로봇 신호(PLAY)와 음악을 지연값에 맞춰 함께 시작해요">▶ 공연 시작</button><button id="shStop" type="button" disabled>■ 음악 정지</button></div>
+      <div id="shPlayMsg" class="shMsg"></div>
+      <div class="shNote">조종기의 <b>A·B 버튼</b>으로 곡 번호를 바꾸면 화면도 따라가요. 조종기에서 <b>A+B</b> 를 눌러도 선택한 공연이 시작돼요(음악은 따로 틀어야 해요).</div>
+    </details>
+    <details id="shSec4" class="sbSub">
+      <summary>🔥 ④ 로봇에 공연 파일 넣기 (보정 자동)</summary>
+      <div class="shTxt">MakeCode 로 만든 <b>공연 hex</b> 파일을 고르고, <b>로봇을 한 대씩</b> USB 로 연결해서 굽는 곳이에요. 굽을 때 이 로봇의 <b>보정 값이 자동으로</b> 들어가요.</div>
+      <div id="shCalInfo" class="shMsg"></div>
+      <div class="sbRow"><button id="shGoCal" type="button" title="🎯 보정 탭에서 저장해 둔 로봇 값을 불러와 로봇과 맞춰요">🎯 보정 탭에서 값 불러오기</button></div>
+      <div class="sbRow"><input id="shHexFile" type="file" accept=".hex" style="flex:1;min-width:0"></div>
+      <div class="sbRow"><button id="shFlash" class="pri" type="button" disabled title="로봇을 연결(🎯 보정 탭)한 뒤 눌러요">🔥 이 로봇에 굽기</button></div>
+      <div id="shFlashMsg" class="shMsg"></div>
+      <div class="shNote">순서: ① 🎯 보정 탭에서 이 로봇의 값을 불러오고 «로봇 연결» ② 여기서 프로그램 파일(.hex)을 고르고 «굽기». 공연 코드에는 <b>let 보정문자 = "…"</b> 한 줄이 있어야 값이 들어가요. 굽고 나면 컴퓨터 연결은 끊겨요.</div>
+      <details class="sbSub"><summary>기록 (문제가 있을 때)</summary><div id="shLog"></div></details>
+    </details>
+      <details id="edProgBox" class="sbSub"><summary>📋 합친 공연 코드 만들기 (MakeCode 용)</summary>
+        <div class="edInfo">섹션 순서대로 클립 코드를 이어 붙이고, 각 섹션이 시작하는 시각에 맞게 <b>basic.pause</b> 를 넣어 줘요. 곡 지연값도 반영돼요.</div>
+        <div class="edRow"><button id="edProgBtn" class="pri" type="button">📋 만들어서 복사</button></div>
+        <div id="edProgMsg" class="edInfo"></div>
+        <textarea id="edProgText" readonly spellcheck="false" style="width:calc(100% - 12px);margin:0 6px 6px;height:140px;font-size:11.5px"></textarea>
+      </details>
+      <div class="rbNote">위 «합친 공연 코드» 는 🎭 공연 탭에서 편집 중인 작업(섹션·클립)을 MakeCode 용으로 합쳐 줘요.</div>
+    </details>
     <div class="sbFoot">
       <p class="ft">🤖 생각대로 메이커</p>
       <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko" target="_blank" rel="noopener noreferrer" title="CC BY-NC-SA 4.0"><img src="https://licensebuttons.net/l/by-nc-sa/4.0/88x31.png" alt="CC BY-NC-SA" height="24"></a>
       <p>본 시뮬레이터는 크리에이티브 커먼즈<br>저작자표시-비영리-동일조건변경허락<br>라이선스에 따라 이용할 수 있습니다.</p>
       <button id="btnPrivacy" class="sbBig">개인정보 처리방침 보기</button>
+      <button id="bDev" class="sbLink" type="button" title="선생님·개발자용 도구를 보이거나 숨겨요: 부품 편집·조립 도구, 시간 맞추기 시험, 통신 기록, Big공연 등">🛠 개발자 모드 <small>(선생님·개발자용)</small></button>
       <button id="bCoach" class="sbLink" type="button" title="처음 열었을 때 나오는 말풍선 안내를 다시 봅니다">처음 안내 다시 보기</button>
     </div>
     <div id="privacyModal" class="pvOv" hidden>
@@ -345,6 +658,7 @@ body.devmode .nodev{display:none}
         <select id="snapR"><option value="0">회전 자유</option><option value="5">5°</option><option value="15">15°</option><option value="45">45°</option><option value="90" selected>90°</option></select>
       </div>
       <div class="grp"><button id="helpBtn">? 조작 도움말</button><label style="font-size:12px"><input type="checkbox" id="angChk"> 각도 상자 모두</label><label style="font-size:12px" title="바닥 격자(그리드)를 보이거나 숨깁니다. GIF 에도 그대로 적용돼요"><input type="checkbox" id="gridChk" checked> 그리드</label><label style="font-size:12px" title="물리로 실행할 때 로봇이 멀리 가면 화면이 따라갑니다"><input type="checkbox" id="followChk" checked> 로봇 따라가기</label><label class="dev" style="font-size:12px" title="(개발자) 1·4·7·10번 서보 선을 관절 축 위에서 홈으로 잡을 자리 후보를 점으로 보여줍니다"><input type="checkbox" id="clipChk"> 선 홈 자리</label><button id="clipMax" class="dev" title="4번 서보 선이 가장 길어지는 자세로 만들고 구간 길이를 적어 줍니다 (끈으로 재 볼 때 비교용)" style="font-size:12px;padding:2px 6px">4번 선 최장</button><button id="clipMin" class="dev" title="4번 서보 선이 가장 짧아지는 자세" style="font-size:12px;padding:2px 6px">최단</button></div>
+      <div class="grp"><button id="bTour" title="처음 열었을 때 나오는 안내를 다시 봐요 · 각 탭이 무엇인지 알려 줘요">🎓 튜토리얼</button></div>
       <div class="grp"><b>시점</b>
         <select id="viewSel" title="보는 방향을 바꿉니다"><option value="iso">비스듬히</option><option value="top">위</option><option value="front">앞</option><option value="side">옆</option></select>
       </div>
@@ -379,19 +693,31 @@ body.devmode .nodev{display:none}
           <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px">직접 고르기 <input type="color" id="colPick" style="width:36px;height:24px;padding:0;border:0;background:none"></label>
         </div>
       </div>
-      <div class="grp"><button id="bDev" title="부품 편집·조립 도구(조작·배치·보기·부품 목록 등)를 보이거나 숨겨요">개발자 모드</button></div>
     </div>
     <div id="mBadge" style="display:none;position:absolute;left:18px;top:74px;z-index:22;font-size:38px;font-weight:800;color:#ffd166;background:#171c28dd;border:3px solid #c08a2a;border-radius:14px;padding:6px 18px;pointer-events:none"></div>
     <div id="pman" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(46px + var(--dock,0px));z-index:21;width:560px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:12px 14px;font-size:13px">
       <div style="display:flex;align-items:flex-start;gap:8px"><div id="mTitle" style="flex:1;font-weight:700;font-size:15px;color:#ffd27a;margin-bottom:4px"></div><button id="mFold" title="설명을 아래로 접어 화면을 넓게 봅니다" style="padding:1px 8px;font-size:12px">▾ 접기</button></div>
       <div id="mDesc" style="line-height:1.5;margin-bottom:6px"></div>
       <div id="mParts" style="color:#9fd4ff;margin-bottom:8px"></div>
+      <div id="mCtrlCode" style="display:none;margin:0 0 8px;padding:8px;border:1px solid #3a5a8f;border-radius:8px;background:#14233d">
+        <div style="margin-bottom:6px"><label style="font-weight:700">📡 팀 번호</label> <select class="teamSel" title="0~50. 조종기·로봇을 이 번호에서 시작하게 넣어 줘요"></select> <small style="color:#9aa6c4">넣고 나면 켜자마자 이 번호예요 → A+B 만 누르면 돼요</small></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="mcCtrlFlash" class="pri" type="button">🎮 조종기용 마이크로비트 연결하고 코드 넣기</button></div>
+        <div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:#3a2a1a;border:1px solid #c08a2a;font-size:12.5px;line-height:1.5;color:#ffd9a0">⚠ <b>마이크로비트를 한 번에 하나만</b> 꽂으세요. 지금 꽂은 것이 <b>조종기용</b>이 돼요. 로봇용은 뽑아 두세요.</div>
+        <div id="mcCtrlStat" style="margin-top:6px;font-size:12.5px;line-height:1.5"></div>
+        <div style="margin-top:8px;font-size:12px;color:#9aa6c4">연결이 안 될 때는 파일로 넣어요:</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><a id="mcCtrlHex" class="pri" href="controller_firmware.hex" data-team-hex="controller_firmware.hex" download="조종기프로그램.hex" style="display:inline-block;padding:7px 12px;border-radius:8px;background:#4f9cff;color:#fff;text-decoration:none;font-size:13px;font-weight:700">⬇ 조종기 코드(.hex) 받기</a><button id="mcCtrlView" type="button">📖 조종기 코드 읽어 보기</button></div>
+        <div style="margin-top:6px;font-size:12px;line-height:1.5;color:#9aa6c4">받은 파일을 꽂은 마이크로비트의 <b>MICROBIT</b> 드라이브로 끌어다 놓으면 돼요. (조종기용 마이크로비트에만!)</div>
+      </div>
+      <div id="mConn" style="display:none;margin:0 0 8px;padding:8px;border:1px solid #3a5a8f;border-radius:8px;background:#14233d">
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="mcConnect" class="pri" type="button">🔌 로봇 연결 (페어링)</button><button id="mcFlash" type="button">⬇ 로봇 프로그램 넣기 (처음 한 번)</button></div>
+        <div id="mcStat" style="margin-top:6px;font-size:12.5px;line-height:1.5"></div>
+      </div>
       <div style="display:flex;gap:6px"><button id="mPrev">◀ 이전</button><button id="mReplay">↺ 다시 보기</button><button id="mNext" class="pri">다음 ▶</button><button id="mEnd" style="margin-left:auto">설명서 닫기</button></div>
     </div>
     <div id="pLoadBox" style="display:none;position:absolute;right:12px;top:150px;z-index:23;width:380px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:10px 12px;font-size:12px"></div>
     <div id="pStabBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;font-size:13px;background:#171c28dd;border:1px solid #3a4560;border-radius:10px;padding:6px 12px;pointer-events:none"></div>
     <div id="pPhBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;width:330px;max-width:60%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
-    <div id="playBar" class="playBar"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행합니다">▶ 처음부터 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 갑니다">⏸ 일시정지</button><button id="pStop" title="실행을 끝냅니다">■ 중지</button><div id="pbSpeed" class="pbSpeed" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button><button type="button" data-s="0.25">¼배</button></div><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div></div>
+    <div id="playBar" class="playBar"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행합니다">▶ 처음부터 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 갑니다">⏸ 일시정지</button><button id="pStop" title="실행을 끝냅니다">■ 중지</button><button id="rbChip" type="button" class="rbChip" title="진짜 로봇을 연결하면 ▶ 를 누를 때 로봇도 같이 움직여요 — 누르면 «연결» 탭으로 가요">🔌 로봇</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button><button type="button" data-s="0.25">¼배</button></div><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div></div>
     <div id="hint"><span class="nodev">오른쪽 버튼 드래그 = 화면 돌리기 · 휠 누르고 드래그 = 화면 옮기기 · 휠 = 확대</span><span class="dev">오른쪽 버튼 드래그 = 화면 돌리기 · 휠 누르고 드래그(또는 Shift+오른쪽) = 화면 옮기기 · 휠 = 확대 · 부품 클릭 = 선택 후 화살표/고리를 끌어 이동·회전 · Del = 삭제 · Ctrl+D = 복제</span></div>
     <div id="info"><h4 id="iname">부품을 클릭하세요</h4><div id="ibody"></div></div>
   </div>
@@ -411,7 +737,7 @@ body.devmode .nodev{display:none}
 <script src="TransformControls.js"></script>
 <script src="parts_data.js?v=20261124a"></script>
 <script src="rapier.js"></script>
-<script src="songs_data.js"></script>
+<script src="songs_data.js?v=2"></script>
 <script>
 /* ---------- 기본 ---------- */
 const $=s=>document.querySelector(s);
@@ -502,10 +828,11 @@ function makeMicrobit(){        // 52×42×1.6 — 세로로 꽂으면(X축 90°
   const g=new THREE.Group();
   g.add(box(52,42,1.6,0x24262d));
   g.add(box(52,5,.3,0xd7b45a,0,-18.5,.9)); g.add(box(52,5,.3,0xd7b45a,0,-18.5,-.9));      // 금색 edge 접점(양면)
-  g.add(box(6,6,2,0xcccccc,-17,3,-1.8)); g.add(box(6,6,2,0xcccccc,17,3,-1.8));            // 버튼 A·B (앞면)
+  const bxn=box(6,6,2,0xcccccc,-17,3,-1.8), bxp=box(6,6,2,0xcccccc,17,3,-1.8); g.add(bxn); g.add(bxp);            // 버튼 A·B (앞면)
   g.add(box(14,14,.3,0x111114,0,6,-.95));                                                   // LED 판
-  for(let i=0;i<5;i++) for(let j=0;j<5;j++) g.add(box(1.5,1.5,.35,0xff3b3b,-4.8+i*2.4,6-4.8+j*2.4,-1.05));   // 5×5 LED
+  const leds=[]; for(let i=0;i<5;i++) for(let j=0;j<5;j++){ const l=box(1.5,1.5,.35,0xff3b3b,-4.8+i*2.4,6-4.8+j*2.4,-1.05); leds.push(l); g.add(l); }   // 5×5 LED (leds[i*5+j])
   g.add(box(6,3,.5,0x555a66,0,-8,-.95));                                                    // 로고 자리
+  g.userData.ui={bxn,bxp,leds};      // 조종 탭 3D 가 버튼 눌림·LED 를 바꿀 때 쓴다
   return g;
 }
 function makeBattery(d){
@@ -772,10 +1099,13 @@ $('#bSwap').onclick=()=>{
    시뮬레이터 기준: 다리마다 어깨(M3·6·9·12, 위아래 축) → 관절(M2·5·8·11) → 무릎(M1·4·7·10) 3단,
    Work(...) 값은 «기본 자세에서의 변화값 누적». 조립도의 다리 수평 모양 = Work(D_REF) 자세(선생님 확인).
    좌표 대응: 시뮬레이터 앞=-z → 조립도 앞=-X, 시뮬레이터 왼쪽=-x → 조립도 왼쪽=-Y, 위=+y → +Z */
-const SIM={core:[110,70,90,110,70,90,110,70,90,110,70,90],ui:[149,70,60,40,95,58,33,90,85,141,69,83],dir:[1,1,1,1,1,1,1,-1,1,-1,1,1]};
-const D_REF=[-132,-42,45,132,42,0,132,42,-45,-132,-42,0];   // 조립도 수평 자세 = 시뮬레이터 Work(D_REF). 기본 자세(Work 0)에서 왼쪽 다리 2개 ±45°(앞다리 앞으로·뒤다리 뒤로), 오른쪽 다리 2개 수평·평행, 허벅지 들림 42°, 정강이 수직이 되도록 계산
+const SIM={core:[110,70,90,110,70,90,110,70,90,110,70,90],ui:[144,65,60,45,100,58,38,95,85,136,64,83],dir:[1,1,1,1,1,1,1,-1,1,-1,1,1]};
+const D_REF=[-127,-37,45,127,37,0,127,37,-45,-127,-37,0];   // 조립도 수평 자세 = 시뮬레이터 Work(D_REF). 기본 자세(Work 0)에서 왼쪽 다리 2개 ±45°(앞다리 앞으로·뒤다리 뒤로), 오른쪽 다리 2개 수평·평행, 정강이 수직. /* 2026-11-29 기본 자세 변경: 허벅지·무릎을 ±5° 옮겨 «허벅지 서보 위 나사와 무릎 서보 아래 나사가 수평 · 아랫다리는 바닥에 수직» 이 되게 함(이전: ui 149,70,60,40,95,58,33,90,85,141,69,83 · D_REF -132,-42,45,132,42,0,132,42,-45,-132,-42,0). 백업: 백업_20261129_기본자세변경전/ */
 const JAXES={"앞왼쪽":{"m":[2,1,0],"axis":[[0,0,1],[-1,0,0],[1,0,0]]},"앞오른쪽":{"m":[5,4,3],"axis":[[0,0,1],[-1,0,0],[1,0,0]]},"뒤왼쪽":{"m":[8,7,6],"axis":[[0,0,1],[-1,0,0],[-1,0,0]]},"뒤오른쪽":{"m":[11,10,9],"axis":[[0,0,1],[1,0,0],[1,0,0]]}};
 const MACROS={"앉았다 서기": "Work(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 10)\nWork(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 10)", "앉아 벌리기": "Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, -45, 9)\nWork(-108, -36, 0, 108, 36, 0, 108, 36, 0, -108, -36, 0, 12)\npause(3000)\nWork(108, 36, 0, -108, -36, 0, -108, -36, 0, 108, 36, 0, 12)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 0, 0, 0, 45, 9)", "서서 벌리기": "Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, -45, 9)\nWork(-108, -72, 0, 108, 72, 0, 108, 72, 0, -108, -72, 0, 12)\npause(3000)\nWork(108, 72, 0, -108, -72, 0, -108, -72, 0, 108, 72, 0, 12)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 0, 0, 0, 45, 9)", "앞으로 걷기": "Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)", "뒤로 걷기": "Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, -45, 0, 0, 0, 9)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)", "왼쪽 돌기": "Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 90, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, -45, 0, 0, -45, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)", "오른쪽 돌기": "Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, -45, 0, 0, 0, 9)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, -45, 0, 0, 45, 0, 0, 45, 4)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)", "손인사 1": "Work(20, 20, 0, 0, 0, 0, -20, -20, 0, -20, 0, 0, 10)\nWork(0, 0, 0, 0, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\nfor (let index = 0; index < 3; index++) {\nWork(0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 5)\nWork(0, 0, 0, 0, 0, -20, 0, 0, 0, 0, 0, 0, 5)\n}\nWork(0, 0, 0, 0, 0, -45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(-20, -20, 0, 0, 0, 0, 20, 20, 0, 20, 0, 0, 10)", "손인사 2": "Work(20, 20, 0, 0, 0, 0, -20, -20, 0, -20, 0, 0, 10)\nWork(0, 0, 0, 0, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\nfor (let index = 0; index < 3; index++) {\nWork(0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 5)\nWork(0, 0, 0, -20, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n}\nWork(0, 0, 0, 0, 0, -45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(-20, -20, 0, 0, 0, 0, 20, 20, 0, 20, 0, 0, 10)", "일어나 만세": "Work(1, 1, 40, 1, 1, 1, 1, 1, -40, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, -50, 1, 1, 50, 1, 2)\nWork(-60, -60, 1, 60, 60, 1, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 30, 1, 1, -30, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 35, 90, 1, -35, -90, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, 1, 50, 1, 1, -50, 1)\nWork(-60, 20, 1, 60, -20, 1, -10, 1, 1, 10, 1, -10, 1)\nbasic.pause(500)\nWork(0, 0, -120, 0, 0, 120, 0, 0, 0, 0, 0, 0, 25)\nbasic.pause(2500)\nWork(0, 0, 120, 0, 0, -120, 0, 0, 0, 0, 0, 0, 25)\nWork(1, 1, 1, 1, 1, 1, -40, 1, 1, 40, 1, 1, 1)\nWork(113, 33, -77, -127, -47, 22, 9, -47, -16, -21, 33, 54, 10)", "앞으로 기어가기": "Work(-50, -20, 50, 50, 20, 0, 50, 20, 50, -50, -20, -100, 5)\nfor (let index = 0; index < 6; index++) {\nWork(0, 70, 0, 0, -70, 0, 0, -70, 0, 0, 70, 0, 5)\nWork(0, 0, -100, 0, 0, 100, 0, 0, -100, 0, 0, 100, 10)\nWork(0, -70, 0, 0, 70, 0, 0, 70, 0, 0, -70, 0, 5)\nWork(0, 0, 100, 0, 0, -100, 0, 0, 100, 0, 0, -100, 10)\n}\nWork(50, 20, -50, -50, -20, 0, -50, -20, -50, 50, 20, 100, 10)", "왼쪽으로 이동": "Work(0, 0, -45, 10, 0, 90, 10, 0, 0, 0, 0, -45, 5)\nfor (let index = 0; index < 2; index++) {\nWork(0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(0, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n}\nWork(0, 0, 45, -10, 0, -90, -10, 0, 0, 0, 0, 45, 1)", "오른쪽으로 이동": "Work(0, 0, 0, 0, 0, 45, 0, 0, 45, 0, 0, -90, 5)\nfor (let index = 0; index < 2; index++) {\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -80, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, -45, 0, 0, 0, 9)\nWork(0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(0, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 4)\n}\nWork(0, 0, 0, 0, 0, -45, 0, 0, -45, 0, 0, 90, 1)", "장애물 넘어가기": "Work(-70, -60, 0, 70, 60, 0, 70, 60, 0, -70, -60, 0, 10)\nfor (let index = 0; index < 2; index++) {\nWork(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\n}\nWork(70, 60, 0, -70, -60, 0, -70, -60, 0, 70, 60, 0, 10)", "높은 곳 잔해물 치우기": "Work(-80, -70, -45, 80, 70, 0, 80, 70, 0, -80, -70, 0, 10)\nWork(0, 0, 0, 60, -130, 90, 0, 0, 0, 0, 0, 0, 9)\nfor (let index = 0; index < 4; index++) {\nWork(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\nWork(0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n}\nWork(0, 0, 0, -60, 130, -90, 0, 0, 0, 0, 0, 0, 9)\nWork(80, 70, 45, -80, -70, 0, -80, -70, 0, 80, 70, 0, 10)"};
+/* 로봇 기본 기능 A~F 의 동작을 «동작 예시» 로 + «코드 칸» 예시 (로봇펌웨어/main.ts 의 함수와 같은 값) */
+Object.assign(MACROS,{"A 옆으로 비켜가기": "Work(0, 0, -45, 10, 0, 90, 10, 0, 0, 0, 0, -45, 3)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n}\nWork(0, 0, 45, -10, 0, -90, -10, 0, 0, 0, 0, 45, 1)", "B 장애물 넘어가기": "Work(-70, -60, 0, 70, 60, 0, 70, 60, 0, -70, -60, 0, 10)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\n    Work(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\n}\nWork(70, 60, 0, -70, -60, 0, -70, -60, 0, 70, 60, 0, 10)", "C 낮은 터널 통과하기": "Work(-50, -20, 50, 50, 20, 0, 50, 20, 50, -50, -20, -100, 5)\nfor (let index = 0; index < 6; index++) {\n    Work(0, 70, 0, 0, -70, 0, 0, -70, 0, 0, 70, 0, 5)\n    Work(0, 0, -100, 0, 0, 100, 0, 0, -100, 0, 0, 100, 10)\n    Work(0, -70, 0, 0, 70, 0, 0, 70, 0, 0, -70, 0, 5)\n    Work(0, 0, 100, 0, 0, -100, 0, 0, 100, 0, 0, -100, 10)\n}\nWork(50, 20, -50, -50, -20, 0, -50, -20, -50, 50, 20, 100, 10)", "D 높은 곳 잔해물 치우기": "Work(-80, -70, -45, 80, 70, 0, 80, 70, 0, -80, -70, 0, 10)\nWork(0, 0, 0, 60, -130, 90, 0, 0, 0, 0, 0, 0, 9)\nfor (let index = 0; index < 4; index++) {\n    Work(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n    Work(0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n}\nWork(0, 0, 0, -60, 130, -90, 0, 0, 0, 0, 0, 0, 9)\nWork(80, 70, 45, -80, -70, 0, -80, -70, 0, 80, 70, 0, 10)", "E 창작 예시": "복귀()\nWork(-40, -70, 0, 40, 70, 0, 40, 70, 0, -40, -70, 0, 8)\nbasic.pause(1200)\nWork(60, 110, 0, -60, -110, 0, -60, -110, 0, 60, 110, 0, 6)\nbasic.pause(1000)\nWork(-110, 20, 0, 110, -20, 0, 110, -20, 0, -110, 20, 0, 1)\nbasic.pause(2500)\nfor (let index = 0; index < 2; index++) {\n    Work(-70, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(70, 40, 0, 70, 40, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, -70, -40, 0, 70, 40, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, -70, -40, 0, -70, -40, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 40, 0, 7)\n    basic.pause(50)\n}\nbasic.pause(100)\nWork(110, -20, 0, -110, 20, 0, -110, 20, 0, 110, -20, 0, 1)\nbasic.pause(700)\nWork(-110, -80, 0, 110, 80, 0, 110, 80, 0, -110, -80, 0, 1)\nbasic.pause(700)\nWork(90, 40, 0, -90, -40, 0, -90, -40, 0, 90, 40, 0, 1)\nbasic.pause(400)\n복귀()", "F 일어서 만세": "Work(1, 1, 40, 1, 1, 1, 1, 1, -40, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, -50, 1, 1, 50, 1, 2)\nWork(-60, -60, 1, 60, 60, 1, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 30, 1, 1, -30, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 35, 90, 1, -35, -90, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, 1, 50, 1, 1, -50, 1)\nWork(-60, 20, 1, 60, -20, 1, -10, 1, 1, 10, 1, -10, 1)\nbasic.pause(500)\nWork(0, 0, -120, 0, 0, 120, 0, 0, 0, 0, 0, 0, 25)\nbasic.pause(2500)\nWork(0, 0, 120, 0, 0, -120, 0, 0, 0, 0, 0, 0, 25)\nWork(1, 1, 1, 1, 1, 1, -40, 1, 1, 40, 1, 1, 1)\nWork(113, 33, -77, -127, -47, 22, 9, -47, -16, -21, 33, 54, 10)"});
+const SLOTEX={"1": "Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)", "2": "Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, -45, 0, 0, 0, 9)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)", "3": "Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 90, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, -45, 0, 0, -45, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)", "4": "Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, -45, 0, 0, 0, 9)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, -45, 0, 0, 45, 0, 0, 45, 4)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)", "A": "Work(0, 0, -45, 10, 0, 90, 10, 0, 0, 0, 0, -45, 3)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n}\nWork(0, 0, 45, -10, 0, -90, -10, 0, 0, 0, 0, 45, 1)", "B": "Work(-70, -60, 0, 70, 60, 0, 70, 60, 0, -70, -60, 0, 10)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\n    Work(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\n}\nWork(70, 60, 0, -70, -60, 0, -70, -60, 0, 70, 60, 0, 10)", "C": "Work(-50, -20, 50, 50, 20, 0, 50, 20, 50, -50, -20, -100, 5)\nfor (let index = 0; index < 6; index++) {\n    Work(0, 70, 0, 0, -70, 0, 0, -70, 0, 0, 70, 0, 5)\n    Work(0, 0, -100, 0, 0, 100, 0, 0, -100, 0, 0, 100, 10)\n    Work(0, -70, 0, 0, 70, 0, 0, 70, 0, 0, -70, 0, 5)\n    Work(0, 0, 100, 0, 0, -100, 0, 0, 100, 0, 0, -100, 10)\n}\nWork(50, 20, -50, -50, -20, 0, -50, -20, -50, 50, 20, 100, 10)", "D": "Work(-80, -70, -45, 80, 70, 0, 80, 70, 0, -80, -70, 0, 10)\nWork(0, 0, 0, 60, -130, 90, 0, 0, 0, 0, 0, 0, 9)\nfor (let index = 0; index < 4; index++) {\n    Work(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n    Work(0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n}\nWork(0, 0, 0, -60, 130, -90, 0, 0, 0, 0, 0, 0, 9)\nWork(80, 70, 45, -80, -70, 0, -80, -70, 0, 80, 70, 0, 10)", "E": "복귀()\nWork(-40, -70, 0, 40, 70, 0, 40, 70, 0, -40, -70, 0, 8)\nbasic.pause(1200)\nWork(60, 110, 0, -60, -110, 0, -60, -110, 0, 60, 110, 0, 6)\nbasic.pause(1000)\nWork(-110, 20, 0, 110, -20, 0, 110, -20, 0, -110, 20, 0, 1)\nbasic.pause(2500)\nfor (let index = 0; index < 2; index++) {\n    Work(-70, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(70, 40, 0, 70, 40, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, -70, -40, 0, 70, 40, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, -70, -40, 0, -70, -40, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 40, 0, 7)\n    basic.pause(50)\n}\nbasic.pause(100)\nWork(110, -20, 0, -110, 20, 0, -110, 20, 0, 110, -20, 0, 1)\nbasic.pause(700)\nWork(-110, -80, 0, 110, 80, 0, 110, 80, 0, -110, -80, 0, 1)\nbasic.pause(700)\nWork(90, 40, 0, -90, -40, 0, -90, -40, 0, 90, 40, 0, 1)\nbasic.pause(400)\n복귀()", "F": "Work(1, 1, 40, 1, 1, 1, 1, 1, -40, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, -50, 1, 1, 50, 1, 2)\nWork(-60, -60, 1, 60, 60, 1, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 30, 1, 1, -30, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 35, 90, 1, -35, -90, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, 1, 50, 1, 1, -50, 1)\nWork(-60, 20, 1, 60, -20, 1, -10, 1, 1, 10, 1, -10, 1)\nbasic.pause(500)\nWork(0, 0, -120, 0, 0, 120, 0, 0, 0, 0, 0, 0, 25)\nbasic.pause(2500)\nWork(0, 0, 120, 0, 0, -120, 0, 0, 0, 0, 0, 0, 25)\nWork(1, 1, 1, 1, 1, 1, -40, 1, 1, 40, 1, 1, 1)\nWork(113, 33, -77, -127, -47, 22, 9, -47, -16, -21, 33, 54, 10)", "G": "// G 칸이 비어 있으면 «속도 조절» 이에요. 여기에 코드를 넣어 보내면 속도 조절 대신 이 동작을 해요.\nWork(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 10)\nWork(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 10)", "5": "", "6": "", "7": "", "8": ""};
 let curD=D_REF.slice(), groundOn=true;
 const simVisible=(i,w)=>{const off=SIM.ui[i]-SIM.core[i];return Math.max(0,Math.min(180,w+off))-off;};
 const simAngle=(i,D)=>(simVisible(i,SIM.core[i]+D[i])-SIM.core[i])*SIM.dir[i];       // 도
@@ -821,7 +1151,13 @@ function applyD(D){
 function flatten(){ items.forEach(i=>{if(i._flat){i.obj.position.copy(i._flat.p);i.obj.quaternion.copy(i._flat.q);}}); }
 function resetFlatCache(){items.forEach(i=>{delete i._flat;});}
 // ---- 코드 해석: Work(12개, 속도) · basic.pause(ms) · pause(ms) · 복귀()
-const SERVO_WRITE_MS=0.6, STEP_OVERHEAD_MS=2.1;       /* 실제 로봇 한 스텝 = delay + 2.1ms(반복마다) + 움직이는 서보 수 × 0.6ms. 2·3·5·7번 유튜브 영상 속 로봇이 멈췄다 다시 움직이는 순간 4구간을 재서 최소제곱으로 맞춘 값(오차 ±0.3초 안), 6번으로 검증 (2026-11-22) */
+/* 실제 로봇 시간 모델 (2026-12-01 진짜 로봇 실측: delay 5~40ms × 서보 4·12개, 14가지가 모두 맞음):
+   Work 한 번 = (속도+1)번 반복. 반복 한 번 = 4ms 단위로 올림( delay + A + 움직이는 서보 수 × B ).
+   마이크로비트 타이머가 4ms 간격이라서 delay 가 조금만 달라도 반복 시간이 계단처럼 뛴다 (예: 서보 4개 delay 20→24ms, 25→28ms, 30→36ms). */
+let STEP_OVERHEAD_MS=0.35, SERVO_WRITE_MS=0.65; const TICK_MS=4, TOKEN_MS=2.1;      /* TOKEN_MS: 코드 칸(E)에서 단계 하나를 읽고 해석하는 시간 — 원본(컴파일된) 코드에는 없는 시간이라 시뮬 계산에는 넣지 않고, 로봇에 코드를 보낼 때 쉬기에서 미리 빼 준다(robot_ui slotCompile) — 4번 곡(432단계, 단계당 2.45ms)과 10번 곡(228단계, 1.75ms)의 평균 약 2.1ms (2026-12-01 실측) */
+const iterMs=(delay,act)=>TICK_MS*Math.ceil((delay+STEP_OVERHEAD_MS+act*SERVO_WRITE_MS)/TICK_MS-1e-9);
+window.iterMs=iterMs; window.TOKEN_MS=TOKEN_MS; window.getTimeModel=()=>({a:STEP_OVERHEAD_MS,b:SERVO_WRITE_MS,tick:TICK_MS}); window.setTimeModel=function(){};
+       /* 실제 로봇 한 스텝 = delay + 2.1ms(반복마다) + 움직이는 서보 수 × 0.6ms. 2·3·5·7번 유튜브 영상 속 로봇이 멈췄다 다시 움직이는 순간 4구간을 재서 최소제곱으로 맞춘 값(오차 ±0.3초 안), 6번으로 검증 (2026-11-22) */
 function parseMotion(code,delay){
   // for (let i = 0; i < 3; i++) { ... } 는 안의 줄을 반복 횟수만큼 펼친다(중첩 가능). 각 단계에 원래 줄 번호 ln 을 붙인다.
   const root={n:1,items:[]}, stack=[root], MAXS=4000; let cur=root;
@@ -833,11 +1169,11 @@ function parseMotion(code,delay){
     if(l==='}'){ if(stack.length>1){ const f=stack.pop(), par=stack[stack.length-1]; for(let r=0;r<f.n&&par.items.length<MAXS;r++)f.items.forEach(o=>par.items.push(Object.assign({},o))); cur=par; } return; }
     m=l.match(/^(?:await\s+)?Work\s*\(([^)]*)\)/);
     if(m){const a=m[1].split(',').map(x=>Number(x.trim())); if(a.length>=12&&a.slice(0,12).every(isFinite)){ const sp=(a[12]!==undefined&&isFinite(a[12]))?a[12]:10, it=Math.floor(Math.max(0,sp))+1, act=a.slice(0,12).filter(v=>v!==0).length;
-      add({t:'work',d:a.slice(0,12),ms:it*(delay+STEP_OVERHEAD_MS+act*SERVO_WRITE_MS),ln}); } return;}       // 실제 로봇: 스텝 floor(speed)+1 번 × (delay + 2.1ms + 움직이는 서보 수 × 0.6ms)
+      add({t:'work',d:a.slice(0,12),sp,ms:it*iterMs(delay,act),ln}); } return;}       // 실제 로봇: 스텝 floor(speed)+1 번 × (delay + 2.1ms + 움직이는 서보 수 × 0.6ms)
     m=l.match(/(?:basic\.)?pause\s*\(\s*([\d.]+)\s*\)/); if(m){add({t:'pause',ms:Number(m[1]),ln});return;}
     m=l.match(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)/); if(m){add({t:'led',c:[+m[1],+m[2],+m[3]],ms:0,ln});return;}      // 네오픽셀 색
     m=l.match(/strip\.setBrightness\s*\(\s*(\d+)\s*\)/); if(m){add({t:'bright',v:+m[1],ms:0,ln});return;}
-    if(/복귀\s*\(/.test(l))add({t:'home',ms:(4+1)*delay*1.5,ln});
+    if(/복귀\s*\(/.test(l))add({t:'home',ms:(4+1)*iterMs(delay,12),ln});
     if(/^WorkLst\s*=\s*\[/.test(l))add({t:'reset',ms:0,ln});       // 실제 로봇 코드의 «WorkLst = [기본 각도]» : 서보 기준값을 처음 자세로 되돌린다 (복귀와 같은 뜻, 다음 Work 가 그 자리에서 시작)
   });
   while(stack.length>1){ const f=stack.pop(), par=stack[stack.length-1]; for(let r=0;r<f.n&&par.items.length<MAXS;r++)f.items.forEach(o=>par.items.push(Object.assign({},o))); }   // 닫는 } 가 빠진 경우
@@ -1039,6 +1375,7 @@ const isPlate=n=>/^[ABCDEFGHIM] /.test(n)||/^P /.test(n)||/^Q /.test(n)||/^R /.t
 const rankOf=n=>/^B /.test(n)?-1:/^[ACDEFGHIM] /.test(n)||/^[PQR] /.test(n)?0:/^S /.test(n)?1:/^L /.test(n)?2:/^[VT] /.test(n)?3:/^U /.test(n)?4:1;   // B 가 가장 먼저(바닥), 그 위에 A
 const STEPS=[
  {t:'만들 로봇 — 기본 자세',d:'이 4족 보행 로봇을 만들 거예요. 3D 출력물(A·B·C·D·E·F·G·H·I·L·M), 서보모터 12개, 서보 혼 12개, 5694 보드, 코딩된 마이크로비트, 배터리, 나사(서보에 딸린 8mm, 재료의 Ø2×10), 십자 드라이버가 필요해요. 영상 순서대로 작은 부분(유닛)부터 하나씩 만들어서 마지막에 합칠 거예요.',type:'all',pose:'basic',wires:'all'},
+ {t:'마이크로비트 연결하고 기본 코드 넣기',connect:true,d:'조립을 시작하기 전에 먼저, 마이크로비트를 컴퓨터에 USB 로 연결해서 기본 코드를 넣어요(처음 한 번만). 이 기본 코드가 전원을 켤 때 서보 12개를 «초기 각도»(기본 보정값)로 맞춰 줘요. 이 코드가 있어야 서보가 정해진 초기 각도로 가고, 나중에 기본 자세 값도 바꿀 수 있어요. 아래 단추로 바로 해요(«연결» 탭의 따라 하기와 같아요): ① 마이크로비트를 USB 선으로 컴퓨터에 연결 ② «로봇 연결(페어링)» 을 눌러 목록에서 마이크로비트를 골라 «연결» ③ «로봇 프로그램 넣기(처음 한 번)» ④ 끝나면 «연결됨 · 로봇 프로그램» 이 떠요.',type:'real',show:[MG3.mb],hi:[MG3.mb],cam:{t:V3(-21,0,25),d:150,dir:V3(-.6,-.8,.6)}},
  {t:'어깨 막대 유닛 만들기',d:'(영상 4단계)\n① D 막대를 놓아요\n② 서보를 전선 나온 쪽부터 D 의 홈에 넣어요 — 서보 뒤쪽 튀어나온 부분이 D 에 닿게\n③ 서보에 딸려 온 8mm 둥근머리 나사로 좌우 구멍을 조여요 (힘을 주어 밀면서)\n💡 앞 막대와 뒤 막대는 같은 모양이에요. 방향만 180° 달라요',type:'unit',units:[pU('D')],badge:'×2',mult:'2개 만들어요 (앞 막대 1 · 뒤 막대 1)'},
  {t:'관절 유닛 만들기 (F 와 거울 짝 E)',d:'(영상 4단계)\n① 관절 부품 F 를 놓아요\n② 서보를 큰 창에 끼워요 — 회전축은 판 바깥쪽, 전선도 회전축과 같은 쪽\n③ 8mm 나사 2개로 고정해요\n④ 거울 짝 E 도 똑같이 만들어요\n💡 왼쪽·오른쪽 다리가 반대 모양이라 F 와 E 두 가지가 필요해요',type:'unit',units:[pU('F'),pU('E')],badge:'F ×2  +  E ×2  =  관절 유닛 4개',mult:'F 유닛 2개 + E 유닛 2개 = 4개'},
  {t:'아랫다리 유닛 만들기 (G 와 거울 짝 H)',d:'(영상 4단계) ① 뾰족한 아랫다리 날 G 를 놓아요. ② 서보를 창에 끼워요. ③ 8mm 나사 2개로 조여요. 거울 짝 H 도 같은 방법으로 만들어요.',type:'unit',units:[pU('G'),pU('H')],badge:'G ×2  +  H ×2  =  아랫다리 유닛 4개',mult:'G 유닛 2개 + H 유닛 2개 = 4개'},
@@ -1055,12 +1392,12 @@ const STEPS=[
  {t:'코딩된 마이크로비트 끼우기',d:'미리 코딩(프로그램 넣기)을 해 둔 마이크로비트를 5694 보드의 홈에 세로로 꽂아요. LED 면이 위쪽(앞쪽)을 향해요.',type:'real',show:[...BASE,MG3.mb],hi:[MG3.mb],wires:'all',cam:{t:V3(-21,0,25),d:150,dir:V3(-.6,-.8,.6)}},
  {t:'배터리 끼우기',d:'배터리(903052)를 배터리 홀더의 걸쇠 사이에 끼워요. 두께 9mm 쪽이 걸쇠 사이로 들어가고, 선이 나온 쪽이 보드 전원 단자 쪽을 향해요.',type:'real',show:[...BASE,MG3.mb,MG3.bat],hi:[MG3.bat],wires:'all',cam:{t:V3(-5,5,25),d:150,dir:V3(-.6,-.8,.6)}},
  {t:'배터리 선 연결하기 (검은선 · 빨간선 · 빈 핀)',d:'① 보드의 3핀 단자(가로로 나란히)를 확인해요. 가운데가 «+», 양쪽이 «−» 예요. ② 배터리 선 끝의 하얀 몰렉스 커넥터는 2구(두 핀)짜리예요. 보드 쪽은 벽이 없는 핀 3개라서 방향은 선 색으로 맞춰요. 검은 선이 가장 바깥쪽 핀, 빨간 선이 가운데 핀에 꽂히고 나머지 한 핀은 비어서 그대로 보여요. 끝까지 눌러 꽂아요.',type:'real',show:[...BASE,MG3.mb,MG3.bat],hi:[],wires:'all',batwire:'anim',cam:()=>{const b=boardItem();return {t:b?b.obj.localToWorld(V3(-26,-11.7,10)):V3(0,0,10),d:85,dir:V3(-.2,-.5,.85)};}},
- {t:'전원 켜기 — 서보를 가운데 위치로',d:'보드 왼쪽 위의 작은 슬라이드 스위치를 ON 쪽(보드 끝 쪽)으로 밀어요. 서보 12개가 «지지지» 소리를 내며 가운데(기본) 위치로 돌아가 멈춰요. 아직 혼이 없어서 다리는 지금 만든 모양 그대로예요(로봇이 스스로 기본 자세가 되지는 않아요). 소리가 나지 않거나 한 서보만 떨면 선 연결(번호·색)과 배터리를 다시 확인해요.',type:'real',show:[...BASE,MG3.mb,MG3.bat],hi:[],wires:'all',batwire:'all',power:true,cam:()=>{const b=boardItem();return {t:b?b.obj.localToWorld(V3(-18,-18,4)):V3(0,0,10),d:90,dir:V3(-.2,-.55,.8)};}},
+ {t:'전원 켜기 — 서보를 가운데 위치로',d:'보드 왼쪽 위의 작은 슬라이드 스위치를 ON 쪽(보드 끝 쪽)으로 밀어요. 서보 12개가 «지지지» 소리를 내며 기본 코드의 초기 각도로 돌아가 멈춰요. 아직 혼이 없어서 다리는 지금 만든 모양 그대로예요(로봇이 스스로 기본 자세가 되지는 않아요). 소리가 나지 않거나 한 서보만 떨면 선 연결(번호·색)과 배터리를 다시 확인해요.',type:'real',show:[...BASE,MG3.mb,MG3.bat],hi:[],wires:'all',batwire:'all',power:true,cam:()=>{const b=boardItem();return {t:b?b.obj.localToWorld(V3(-18,-18,4)):V3(0,0,10),d:90,dir:V3(-.2,-.55,.8)};}},
  {t:'몸통(어깨) 각도 만들고 서보 혼 끼우기',d:'서보가 가운데 위치인 채로 다리 4개를 손으로 돌려 기본 자세의 몸통 각도를 만들어요. 왼쪽 다리는 앞다리를 앞으로, 뒤다리를 뒤로 45°, 오른쪽 다리 두 개는 몸과 수직으로 나란히 해요. 각도가 되면 어깨 서보 혼 4개를 하나씩 끼워요. 혼은 빨간 가로 막대 아래로 밀어 넣어 빠지지 않게 하고, 서보에 들어 있는 작은 혼 나사는 쓰지 않아요(꼭 필요할 때만 나중에 조여요).',type:'phase',phase:0,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
- {t:'중간 관절 모양 만들고 서보 혼 끼우기',d:'이어서 윗다리를 하나씩 위로 들어 올려 기본 자세 모양(약 42°)을 만들어요. 모양이 되면 관절 서보 혼 4개를 하나씩 끼워요.',type:'phase',phase:1,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
- {t:'아랫다리 관절 모양 만들고 서보 혼 끼우기',d:'마지막으로 아랫다리를 하나씩 아래로 굽혀 땅과 수직이 되게 해요. 모양이 되면 아랫다리 서보 혼 4개를 하나씩 끼워요. 혼은 가능한 한 45°에 맞추고 안 들어가면 롱노즈를 써요.',type:'phase',phase:2,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
+ {t:'중간 관절 모양 만들고 서보 혼 끼우기',d:'이어서 윗다리를 하나씩 위로 들어 올려 기본 자세 모양(약 37°)을 만들어요. 옆에서 보아 허벅지 서보 위쪽 나사와 무릎 서보 아래쪽 나사가 같은 높이(수평)가 되면 돼요. 모양이 되면 관절 서보 혼 4개를 하나씩 끼워요.',type:'phase',phase:1,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
+ {t:'아랫다리 관절 모양 만들고 서보 혼 끼우기',d:'마지막으로 아랫다리를 하나씩 아래로 굽혀 땅과 수직이 되게 해요(옆에서 보아 똑바로 아래로). 모양이 되면 아랫다리 서보 혼 4개를 하나씩 끼워요. 혼은 가능한 한 45°에 맞추고 안 들어가면 롱노즈를 써요. 혼은 한 칸에 약 5°라서 한 칸 정도 차이는 괜찮아요.',type:'phase',phase:2,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
  {t:'(선택) 네오픽셀 막대 달기 — 핀 3개 납땜 (S · V · G)',d:'아랫다리에 LED 막대(8×1)를 붙이는 단계예요. 달지 않으려면 건너뛰어도 돼요. ① 막대 한쪽 끝의 구멍 3개에 핀 3개를 꽂고 뒷면에서 납땜해요. 핀 순서는 서보 선과 같아요: S(신호) · V(+) · G(−) 순서로 안쪽에서 가장자리 쪽이에요. 핀은 막대 앞면(LED 쪽)으로 튀어나오게 해요. ② 막대를 아랫다리 날의 바깥쪽 레일 옆면에 핀이 무릎 쪽을 향하게 대요. 4개 모두 같은 방법이에요. ③ 막대의 나사 구멍 2개(한쪽으로 치우친 구멍)를 판 가장자리 레일의 구멍 2개에 맞추고 Ø2×10 나사 2개를 바깥쪽에서 조여요. ④ 네오픽셀 연결판 W(핀 구멍 3×5)를 몸통판 A 가장자리의 높은 기둥 2개 위에 올리고 Ø2×10 나사 2개로 조여요. ⑤ 막대의 핀 3개(S·V·G)를 연결판의 구멍에 꽂고, 연결판에서 보드의 신호 핀(P0)으로 이어 주면 코드의 strip.showColor(...) 로 색이 켜져요. 사이드바의 «💡 네오픽셀 (막대·연결판 달기 + 코드 넣기)» 체크로 달고 뺄 수 있어요.',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns,MG3.neo],hi:[MG3.neo],wires:'all',batwire:'all',neo:true,mult:'막대 4개 (핀 3개씩: S · V · G) + 연결판 W 1개 + 나사 Ø2×10 2개',cam:{t:V3(-90,-78,25),d:190,dir:V3(-.9,-.55,.45)}},
- {t:'완성 — 기본 자세로 작동시키기',d:'완성이에요! 서보 혼까지 끼웠으니 마이크로비트 라디오로 움직여요. 아래 «동작 코드» 에서 걷기·인사 동작을 실행해 보세요. 더 꾸미고 싶으면 다음 «네오픽셀 확장하기» 단계에서 LED 막대를 달 수 있어요.',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns],hi:[],pose:'basic',wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:420}},
+ {t:'완성 — 기본 자세로 작동시키기',goCal:true,d:'조립이 끝났어요! 🎉 이제 «🎯 보정» 탭에서 진짜 로봇의 기본 자세를 화면의 로봇과 똑같이 맞춰요. 나사 기준으로 맞춘 것을 마지막으로 다듬는 단계예요. 보정이 끝나면 «⌨ 코딩» 탭에서 걷기·인사 동작을 실행해 보세요. 더 꾸미고 싶으면 «네오픽셀 확장하기» 단계에서 LED 막대를 달 수 있어요.',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns],hi:[],pose:'basic',wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:420}},
 ];
 { const k=STEPS.findIndex(s=>/네오픽셀 막대 달기/.test(s.t)); if(k>=0){ const N=STEPS.splice(k,1)[0];
   const wcam=()=>{ const w=items.find(i=>i.key==='P_W'), c=w?meshBox(w.obj).getCenter(new THREE.Vector3()):V3(24,14,40); return {t:c,d:150,dir:V3(-.45,-.65,.6)}; };
@@ -1070,14 +1407,45 @@ const STEPS=[
   N.t='확장하기 ⑤ 네오픽셀 막대 달기 (아랫다리 4개)'; N.hi=[MG3.neoBar]; delete N.wires;       /* 서보 선은 앞에서 이미 연결 — 확장 단계에서는 숨긴다 */ N.ext=true; N.bbStrips=true; N.cam={t:V3(-30,-20,30),d:330,dir:V3(-.6,-.55,.55)};
   N.d=N.d.replace('달지 않으려면 건너뛰어도 돼요.','기본 로봇이 «완성» 된 뒤에 더하는 선택 단계라서 꼭 하지 않아도 돼요.').replace('④ 선을 보드의 신호 핀(P0)에 연결하면','④ 막대의 핀 3개(S·V·G)를 연결판 W 의 구멍 한 칸에 꽂아요(줄마다 S · V · G 한 개씩). ⑤ 연결판에서 보드로 선을 이어 주면');
   N.d=N.d.replace(/④ 네오픽셀 연결판 W\(핀 구멍 3×5\)를[^⑤]*⑤ 막대의 핀 3개\(S·V·G\)를 연결판의 구멍에 꽂고, 연결판에서 보드의 신호 핀\(P0\)으로 이어 주면/,'④ 막대의 핀 3개(S·V·G)를 연결판 W 의 구멍 한 칸에 꽂아요(줄마다 S · V · G 한 개씩). ⑤ 연결판에서 보드의 신호 핀(P0)으로 선을 이어 주면');
-  N.d=N.d.replace(/④ 막대의 핀 3개\(S·V·G\)를 연결판 W 의 구멍[\s\S]*?색이 켜져요\./,'④ 선 연결은 다음 «⑥ 네오픽셀 선 연결하기» 단계에서 해요.').replace(/① 막대 한쪽 끝의 구멍 3개에 핀 3개를 꽂고 뒷면에서 납땜해요\.[^②]*/,'① 2번 «(선택) 미리 하는 납땜» 에서 핀 3개(S·V·G)를 납땜해 둔 막대를 준비해요. ');
+  N.d=N.d.replace(/④ 막대의 핀 3개\(S·V·G\)를 연결판 W 의 구멍[\s\S]*?색이 켜져요\./,'④ 선 연결은 다음 «⑥ 네오픽셀 선 연결하기» 단계에서 해요.').replace(/① 막대 한쪽 끝의 구멍 3개에 핀 3개를 꽂고 뒷면에서 납땜해요\.[^②]*/,'① 3번 «(선택) 미리 하는 납땜» 에서 핀 3개(S·V·G)를 납땜해 둔 막대를 준비해요. ');
   N.mult='막대 4개 (핀 3개씩: S · V · G)';
   const E0={t:'(선택) 미리 하는 납땜 — 5694 Link 핀 · 네오픽셀 막대 핀',d:'선택 사항이에요. 나중에 «확장하기»에서 네오픽셀(LED 막대)을 달 생각이 있으면 지금 미리 해 두면 좋아요 — 기본형을 다 조립한 뒤에 하려면 보드 나사를 풀고 서보 선 12개를 모두 빼야 하거든요. 네오픽셀을 달 생각이 없으면 이 단계는 건너뛰어요. ① 5694 보드 앞쪽 가장자리(마이크로비트 홈 옆)의 Link 구멍 21개에 핀 헤더를 꽂고, 보드를 뒤집어 뒷면에서 납땜해요. 이 중 초록으로 표시한 P0 핀이 네오픽셀 데이터 핀이에요. ② 네오픽셀 막대(1×8) 4개를 먼저 뒤집어 뒷면(납땜 패드 쪽)이 위로 오게 하고, 한쪽 끝 구멍 3개(S · V · G, 안쪽부터)에 3핀 헤더(검은 받침에 핀 3개)를 꽂은 뒤 패드에서 납땜해요. 핀은 막대와 나란히 끝으로 내밀어요.',type:'solder',mult:'(선택) 핀 헤더 21핀 1개 + 핀 3개 × 막대 4개'};
-  const EC={t:'확장하기 ① 납땜 확인 — 5694 Link 핀 · 막대 핀',d:'2번 «(선택) 미리 하는 납땜»을 했다면 다음으로 넘어가요. 안 했다면 지금 해야 해요: 보드 나사를 풀고 서보 선을 빼서 5694 앞쪽 Link 구멍 21개에 핀 헤더를 뒷면에서 납땜한 뒤 다시 조립해요(2번 단계의 애니메이션을 다시 보면 돼요). 초록으로 표시한 P0 핀이 네오픽셀 데이터 핀이에요. 네오픽셀 막대 4개에도 핀 3개(S · V · G)가 납땜되어 있어야 해요.',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns],hi:[],ext:true,p0lab:true,mult:'확인: Link 핀 21개(P0 초록) · 막대 핀 3개 × 4',cam:()=>{const b=boardItem();return {t:b?b.obj.localToWorld(V3(14,21,6)):V3(-30,10,10),d:120,dir:V3(-.55,-.35,.75)};}};
+  const EC={t:'확장하기 ① 납땜 확인 — 5694 Link 핀 · 막대 핀',d:'3번 «(선택) 미리 하는 납땜»을 했다면 다음으로 넘어가요. 안 했다면 지금 해야 해요: 보드 나사를 풀고 서보 선을 빼서 5694 앞쪽 Link 구멍 21개에 핀 헤더를 뒷면에서 납땜한 뒤 다시 조립해요(2번 단계의 애니메이션을 다시 보면 돼요). 초록으로 표시한 P0 핀이 네오픽셀 데이터 핀이에요. 네오픽셀 막대 4개에도 핀 3개(S · V · G)가 납땜되어 있어야 해요.',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns],hi:[],ext:true,p0lab:true,mult:'확인: Link 핀 21개(P0 초록) · 막대 핀 3개 × 4',cam:()=>{const b=boardItem();return {t:b?b.obj.localToWorld(V3(14,21,6)):V3(-30,10,10),d:120,dir:V3(-.55,-.35,.75)};}};
   const E5={t:'확장하기 ⑥ 네오픽셀 선 연결하기',d:'브레드보드는 세로 한 줄(5칸)이 안에서 금속 띠 하나로 이어져 있어서, 같은 줄에 꽂은 선끼리 연결돼요. 연결판 W 도 똑같이 S 줄 · V 줄 · G 줄 3줄이에요. ① 막대마다 점퍼선 3개(S·V·G)를 연결판의 가로 한 칸에 꽂아요 — S 는 S 줄, V 는 V 줄, G 는 G 줄. 막대 4개가 가로 4칸을 써요. ② 남은 첫 칸: 보드 Link 핀의 P0(초록 핀, 네오픽셀 데이터) → S 줄. ③ 보드 SV13 서보 핀의 V(가운데 핀)·G(바깥 핀) → V 줄 · G 줄 (막대 전원). ④ 그러면 S·V·G 줄마다 5칸이 모두 차요 (막대 4 + 보드 1). 이미 꽂아 둔 서보 선 1~12번은 그대로 둬요.',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns,MG3.neo],hi:[],neo:true,neowire:true,bbStrips:true,ext:true,batwire:'all',mult:'점퍼선 15개 = 막대 4개 × 3 + P0 1 + SV13 V·G 2',cam:{t:V3(-5,0,10),d:470}};
   const E7={t:'확장하기 ⑦ 완성 — 네오픽셀 켜 보기',d:'완성이에요! 아래 코드를 마이크로비트에 넣으면 P0 핀으로 네오픽셀에 색이 전달돼요. 로봇이 앉았다 일어서는 동안 막대 4개가 빨강 → 파랑으로 두 번 바뀌고, 마지막에 초록으로 켜졌다가 꺼져요. «코드를 입력창에 넣기» 를 누르면 사이드바 입력창에서 직접 실행해 볼 수 있어요.',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns,MG3.neo],hi:[],neo:true,neodemo:true,bbStrips:true,ext:true,pose:'basic',code:'let strip = neopixel.create(DigitalPin.P0, 8, NeoPixelMode.RGB)\nstrip.setBrightness(120)\nfor (let index = 0; index < 2; index++) {\nstrip.showColor(neopixel.rgb(255, 0, 0))\nWork(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 10)\nstrip.showColor(neopixel.rgb(0, 120, 255))\nWork(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 10)\n}\nstrip.showColor(neopixel.rgb(0, 255, 80))\nbasic.pause(1500)\nstrip.showColor(neopixel.rgb(0, 0, 0))',mult:'strip.showColor(neopixel.rgb(빨강, 초록, 파랑)) — 숫자 0~255 로 색을 정해요',cam:{t:V3(0,0,18),d:420}};
-  STEPS.splice(1,0,E0); STEPS.push(EC,E1,E2,E3,N,E5,E7); } }       // 기본 조립은 «완성» 에서 끝내고, 네오픽셀은 «확장하기» 단계 5개로 맨 뒤에 둔다
+  STEPS.splice(2,0,E0); STEPS.push(EC,E1,E2,E3,N,E5,E7); } }       // 기본 조립은 «완성» 에서 끝내고, 네오픽셀은 «확장하기» 단계 5개로 맨 뒤에 둔다
+
+/* ---------- 🎮 조종기 조립 — 영상 「2026 마이크로비트 조종기 조립」 해석 (2026-11-29) · 3D 는 조종기조립.js ---------- */
+const CTRL_STEPS=[
+ {t:'코드 넣기',cs:'code',d:'조종기로 쓸 마이크로비트에 조종기 코드를 먼저 넣어요. 마이크로비트를 USB 로 꽂고(한 번에 하나만!) 아래 «조종기용 마이크로비트 연결하고 코드 넣기» 를 누르면 돼요. 조종기와 로봇은 코드가 달라서 마이크로비트가 2개 필요해요. 연결이 안 되면 .프로그램 파일(.hex)을 받아 MICROBIT 드라이브에 끌어다 놓아도 돼요. 코드가 어떻게 동작하는지는 «조종기 코드 읽어 보기» 에서 볼 수 있어요.'},
+ {t:'마이크로비트 분리',cs:'sep',d:'조종기 코드를 넣은 마이크로비트를 USB 에서 뽑아 따로 둬요. 로봇에 쓸 마이크로비트와 섞이지 않게 «조종기용» 이라고 표시해 두면 좋아요. (로봇용 코드는 «로봇 조립»의 2번째 단계에서 넣어요.)'},
+ {t:'재료 확인',cs:'mat',d:'(영상 1단계) 3D 출력물 4개: 본체 · 배터리 홀더 · 핸들 L · 핸들 R. 그리고 고무줄 1개, 마이크로비트, AAA 배터리팩(뚜껑과 스위치, 선이 달려 있어요), AAA 건전지 2개, 10mm 나사 6개, + 드라이버를 준비해요.',mult:'본체 1 · 홀더 1 · 핸들 2 · 고무줄 1 · 배터리팩 1 · 건전지 2 · 10mm 나사 6'},
+ {t:'배터리 홀더에 고무줄 걸기',cs:'band',d:'(영상 2단계) 배터리 홀더의 열린 쪽이 위로 오게 놓고, 고무줄을 세워서 벌려요. 홀더 양 끝벽 아래쪽 가운데에는 두 날개 사이에 가는 틈이 하나씩 있어요. 고무줄의 양 끝을 그 틈 두 곳에 끼우면, 고무줄이 홀더 가운데 위로 아치처럼 걸려요.'},
+ {t:'홀더를 뒤집고 본체 얹어 나사 ① 끼우기',cs:'join',d:'고무줄이 걸린 홀더를 뒤집어 놓아요(양쪽 날개가 위로). 그 위에 본체(마이크로비트 홈이 위로)를 얹어요. 나사 ①: 홀더의 튀어나온 원통에 맞춰 양 끝에 하나씩 2개를 10mm 나사로 «위에서 아래로» 끼워요. 나사는 튀어나온 부분(원통) 위에 머리가 얹히는 곳까지만 넣어요. 나사 머리는 윗면에 와요.'},
+ {t:'핸들 L·R 끼우기',cs:'handles',d:'핸들(L·R) 안쪽 구멍을 본체 양끝의 나사 구멍에 맞춰 꾹 끼워요. 왼쪽·오른쪽이 바뀌지 않게 L·R 글자를 확인해요.'},
+ {t:'나사 ②·③ 끼우기',cs:'screws23',d:'본체 양 끝의 나머지 구멍 4개 — 바깥쪽 구멍 2개와 안쪽 줄 구멍 2개 — 에 10mm 나사를 위에서 아래로 끼워요. 핸들과 본체가 함께 고정돼요. 너무 세게 조이면 3D 출력물이 갈라질 수 있으니 «멈추는 느낌» 까지만 돌려요.'},
+ {t:'뒤집어서 고무줄 걷어 올리기',cs:'bandUp',d:'조종기를 뒤집어 홀더 쪽이 위로 오게 해요. 걸려 있던 고무줄을 홈에서 위로 걷어 올려서 배터리팩이 들어갈 자리를 비워요.'},
+ {t:'건전지 넣고 뚜껑 닫기',cs:'cells',d:'AAA 배터리팩의 슬라이드 뚜껑(스위치 반대쪽 면)을 밀어 열고 건전지 2개를 넣어요. + − 방향을 꼭 확인해요. 뚜껑을 닫아요. 팩의 OFF·ON 스위치는 OFF 로 두어요.'},
+ {t:'배터리팩 끼우고 고무줄 내리기',cs:'insert',d:'배터리팩을 뒤집어서(스위치가 있는 면이 위로) 홀더 안에 끼워요. 걷어 올렸던 고무줄을 내려 팩 위로 지나가게 하고 홀더 끝의 홈에 걸어, 팩이 빠지지 않게 고정해요. 선은 홀더 끝의 홈으로 나와요.'},
+ {t:'마이크로비트 연결하고 홈에 끼우기 — 완성',cs:'mb',d:'먼저 팩 바깥면의 스위치를 ON 으로 밀어요. 조종기를 뒤집어 앞면(마이크로비트 홈)이 위로 오게 하고, 배터리팩 선의 흰 소켓을 마이크로비트 뒷면 왼쪽 위의 배터리 소켓에 꽂은 뒤, 마이크로비트를 본체 홈 위에 끼우면 조종기가 완성돼요. 🎮 쓰는 법: A 를 누른 채 기울이면 그 방향으로 로봇이 가요. B 를 누른 채 위·오른쪽·아래·왼쪽으로 기울여 글자가 뜨면 B 를 떼서 기능 A·B·C·D 실행, B 짧게 2·3·4번 = 기능 E·F·G, B 1번 = 채널 +1, A+B = 채널 확정.'},
+];
+CTRL_STEPS.forEach(c=>{c.type='ctrl';c.cat='ctrl';});
+STEPS.unshift(...CTRL_STEPS);
+const CTRL_N=CTRL_STEPS.length;
+const stepNo=k=>(STEPS[k]&&STEPS[k].cat==='ctrl')?[k+1,CTRL_N]:[k-CTRL_N+1,STEPS.length-CTRL_N];      // [몇 번째, 모두 몇 개] — 🎮 조종기와 🤖 로봇은 따로 센다
+const stepTitle=k=>{ const n=stepNo(k); return (STEPS[k].cat==='ctrl'?'🎮 ':'🤖 ')+n[0]+' / '+n[1]+'  '+STEPS[k].t; };
 let manStep=-1, manAnim=0;
+/* 조립 설명서 «연결하고 기본 코드 넣기» 단계 안의 단추 — 연결 탭의 단추를 대신 눌러 주고, 상태를 그대로 보여 준다 */
+(function(){ const g=id=>document.getElementById(id);
+  const proxy=(mine,real)=>{ const b=g(mine); if(b)b.onclick=()=>{ const t=g(real); if(t&&!t.disabled)t.click(); else if(!t&&typeof toast==='function')toast('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요'); }; };
+  if(g('mcCtrlFlash'))g('mcCtrlFlash').onclick=()=>{ const st=g('mcCtrlStat'), say=(h,c)=>{ st.innerHTML=h; st.style.color=c==='ok'?'#7CFC9a':c==='bad'?'#ff9a9a':c==='warn'?'#ffcf6a':'#cfe3ff'; }; if(window.RobotUI&&RobotUI.flashController)RobotUI.flashController(say); else say('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요','warn'); };
+  if(g('mcCtrlView'))g('mcCtrlView').onclick=()=>codeView('조종기 코드 (원리 이해)','조종기_코드.txt');
+  proxy('mcConnect','rbConnect'); proxy('mcFlash','rbFlash');
+  setInterval(()=>{ const box=g('mConn'); if(!box)return; const on=manStep>=0&&STEPS[manStep]&&STEPS[manStep].connect&&g('pman')&&g('pman').style.display==='block'; box.style.display=on?'':'none'; if(!on)return;
+    const st=g('rbStatus'), w=g('rbWarn'), n=g('rbFlashMsg'), c=g('rbConnect'), f=g('rbFlash'), d=g('rbDisconnect');
+    const ok=st&&/연결됨|●\s*연결.*프로그램/.test(st.textContent)&&!/연결되지/.test(st.textContent);
+    g('mcStat').innerHTML=(st?st.textContent:'')+(n&&n.textContent?'<br>'+n.textContent:'')+(w&&w.style.display!=='none'&&w.textContent?'<br><span style="color:#ff9a9a">'+w.textContent+'</span>':'');
+    g('mcConnect').disabled=!!(c&&c.disabled); g('mcFlash').disabled=!!(f&&f.disabled); if(f)g('mcFlash').textContent=f.textContent; },400); })();
 const ptype=it=>(it.key&&it.key.startsWith('P_'))?it.key.slice(2):({HW_SERVO:'서보 S',HW_BOARD:'보드 P',HW_MB:'마이크로비트 Q',HW_BAT:'배터리 R',HW_SCREW:'나사 Ø2×10 (U)',HW_SCREW8:'나사 8mm (V)',HW_HORN:'서보 혼 T',HW_NEO:'네오픽셀 N'})[it.key]||it.key;
 function setEmissive(o,hex){o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive)m.material.emissive.setHex(hex);});}
 function manOrig(it){ if(!it._manO)it._manO={p:it.obj.position.clone(),q:it.obj.quaternion.clone()}; return it._manO; }
@@ -1185,8 +1553,22 @@ function showPliers(S,target,my){   // 대각선으로 들어와 벌렸다 오�
   })();
 }
 function showBadge(txt){ const b=$('#mBadge'); if(!b)return; b.textContent=txt||''; b.style.display=txt?'block':'none'; }
+let ctrlShown=false;
+function ctrlStep(S,k){       // 🎮 조종기 단계 — 로봇은 숨기고 조종기 장면을 보여 준다
+  stopMotion(); flatten(); resetFlatCache(); manRestore(); select(null); clearLabs();
+  manStep=k; setTimeout(markManList,30); const my=++manAnim; const nT=STEPS.length;
+  items.forEach(it=>{it.obj.visible=false;}); wireG.visible=false; ctrlShown=true;
+  const last=!STEPS[k+1]||STEPS[k+1].cat!=='ctrl';
+  $('#mNext').textContent=last?'끝 ✓':'다음 ▶';
+  $('#mTitle').textContent=stepTitle(k); $('#mDesc').textContent=(typeof DESC2!=='undefined'&&DESC2[S.t])||S.d; $('#mParts').textContent=S.mult||''; showBadge('');
+  $('#pman').style.display='block'; if(typeof neoReset==='function')neoReset(); if($('#mConn'))$('#mConn').style.display='none'; if($('#mCtrlCode'))$('#mCtrlCode').style.display=(S.cs==='code')?'':'none';
+  if(window.CtrlAsm)CtrlAsm.run(S,my);
+}
 function showStep(k){
-  if(!ensureRobot())return;
+  if(!ensureRobot())return; if($('#mCtrlCode'))$('#mCtrlCode').style.display='none';
+  { const _k=Math.max(0,Math.min(STEPS.length-1,k)), _S=STEPS[_k];
+    if(_S.type==='ctrl'){ ctrlStep(_S,_k); return; }
+    if(ctrlShown){ ctrlShown=false; if(window.CtrlAsm)CtrlAsm.hide(); items.forEach(it=>{it.obj.visible=true;}); wireG.visible=true; } }
   stopMotion(); flatten(); resetFlatCache(); manRestore(); curD=D_REF.slice(); select(null); clearLabs();       // 앞 단계의 임시 물체(글자·브레드보드·금속 띠)를 먼저 지운다
   manStep=Math.max(0,Math.min(STEPS.length-1,k)); setTimeout(markManList,30); const S=STEPS[manStep]; const my=++manAnim;
   if(S.neoW||S.type==='bb1'||S.type==='bb2'){ if(neoAttachW())ensureFlat(); }
@@ -1194,10 +1576,10 @@ function showStep(k){
   items.forEach(it=>manOrig(it)); items.forEach(it=>{delete it._fin;setEmissive(it.obj,0);}); wireG.visible=true;
   const nT=STEPS.length;
   $('#mNext').textContent=manStep>=STEPS.length-1?'끝 ✓':'다음 ▶';       /* 마지막 단계(단계가 늘어나도 맨 끝)는 «끝» — 누르면 설명서를 닫는다 */
-  $('#mTitle').textContent=(manStep+1)+' / '+nT+'  '+S.t; $('#mDesc').textContent=(typeof DESC2!=='undefined'&&DESC2[S.t])||S.d;       /* 개조식 설명문(설명문.js) 이 있으면 그것을 */ $('#mParts').textContent=S.mult||''; showBadge(S.badge||'');
+  $('#mTitle').textContent=stepTitle(manStep); $('#mDesc').textContent=(typeof DESC2!=='undefined'&&DESC2[S.t])||S.d;       /* 개조식 설명문(설명문.js) 이 있으면 그것을 */ $('#mParts').textContent=S.mult||''; showBadge(S.badge||'');
   $('#pman').style.display='block';
   manCodeBox(S); if(typeof neoReset==='function')neoReset();       // 네오픽셀은 단계마다 꺼진 상태로 시작
-  manJumpBtn(S);       // 24번 «납땜 확인» ↔ 2번 «미리 하는 납땜» 오가기 단추
+  manJumpBtn(S);       // 24번 «납땜 확인» ↔ 3번 «미리 하는 납땜» 오가기 단추
   wState.tagServo=(S.wires==='anim'); wState.tagBat=(S.batwire==='anim'); wState.hideServo=(S.batwire==='anim'||!!S.power); wState.tagSw=!!S.power;   // 배터리 단자를 잘 보이게 서보 선은 잠깐 숨김
   { const iP=STEPS.findIndex(s=>s.power); setSwitch(manStep>iP?1:0); }
   // 선 상태
@@ -1262,7 +1644,7 @@ function showStep(k){
   if(hiList.length) setTimeout(()=>{ if(my===manAnim)runReveal(S,hiList,my); },700);
   if(S.wires==='anim'||S.batwire==='anim'||S.power) setTimeout(()=>{ if(my===manAnim)runAnim(S,my); },S.power?400:1100);
 }
-function endManual(){ manReturn=null; if(typeof neoReset==='function')neoReset(); setTimeout(markManList,30); setSwitch(1); if(manLabelsWas&&!labelsOn)$('#bLabel').click(); manLabelsWas=null; manAnim++; manStep=-1; manRestore(); wireClear(); showBadge(''); STEPS.forEach(s=>{(s._labs||[]).forEach(l=>(l.parent||scene).remove(l));s._labs=null;}); items.forEach(it=>{it.obj.visible=true;setEmissive(it.obj,0);delete it._manO;delete it._fin;}); $('#pman').style.display='none'; resetFlatCache(); ensureFlat(); applyD(new Array(12).fill(0)); wireG.visible=true; if(!items.some(i=>i.key==='HW_NEO')&&typeof neoRemoveAll==='function')neoRemoveAll(); linkPinsShow(items.some(i=>i.key==='HW_NEO')); }       // 막대를 달지 않았으면 단계 보려고 달아 둔 연결판·나사도 치운다
+function endManual(){ if(window.CtrlAsm)CtrlAsm.hide(); ctrlShown=false; manReturn=null; if(typeof neoReset==='function')neoReset(); setTimeout(markManList,30); setSwitch(1); if(manLabelsWas&&!labelsOn)$('#bLabel').click(); manLabelsWas=null; manAnim++; manStep=-1; manRestore(); wireClear(); showBadge(''); STEPS.forEach(s=>{(s._labs||[]).forEach(l=>(l.parent||scene).remove(l));s._labs=null;}); items.forEach(it=>{it.obj.visible=true;setEmissive(it.obj,0);delete it._manO;delete it._fin;}); $('#pman').style.display='none'; resetFlatCache(); ensureFlat(); applyD(new Array(12).fill(0)); wireG.visible=true; if(!items.some(i=>i.key==='HW_NEO')&&typeof neoRemoveAll==='function')neoRemoveAll(); linkPinsShow(items.some(i=>i.key==='HW_NEO')); }       // 막대를 달지 않았으면 단계 보려고 달아 둔 연결판·나사도 치운다
 function clearLabs(){ STEPS.forEach(s=>{(s._labs||[]).forEach(l=>(l.parent||scene).remove(l));s._labs=null;}); }
 let manLabelsWas=null, manReturn=null;
 function manCodeBox(S){ let c=$('#mCode'); if(!c){ c=document.createElement('pre'); c.id='mCode'; c.className='mCode'; const d=$('#mDesc'); d.parentNode.insertBefore(c,d.nextSibling); } c.style.display=S.code?'':'none'; c.textContent=S.code||''; }
@@ -1279,25 +1661,34 @@ async function runNeoDemo(S,my){       // 30번: 코드를 그대로 읽어(pars
 function manJumpBtn(S){       // 확장 «납땜 확인» 에서 2번 납땜 애니메이션을 보러 갔다가, 그 화면에서 다시 돌아오는 단추
   let b=$('#mJump'); if(!b){ b=document.createElement('button'); b.id='mJump'; b.className='mJump'; const end=$('#mEnd'); end.parentNode.insertBefore(b,end); }
   const kS=STEPS.findIndex(s=>s.type==='solder');
+  if(S.goCal){ b.textContent='🎯 보정 탭으로 가서 맞추기'; b.style.display=''; b.onclick=()=>{ endManual(); setMode('robot',true); }; return; }
   if(S.neodemo){ b.textContent='⌨ 코드를 입력창에 넣기'; b.style.display=''; b.onclick=()=>{ showCode(S.code); toast('코드를 입력창에 넣었어요 — «처음부터 실행» 을 눌러 보세요'); }; return; }
-  if(S.p0lab&&kS>=0){ b.textContent='▶ 2번 납땜 애니메이션 보기'; b.style.display=''; b.onclick=()=>{ manReturn=manStep; clearLabs(); showStep(kS); }; }
-  else if(S.type==='solder'&&manReturn!=null){ const k=manReturn; b.textContent='↩ '+(k+1)+'번 «네오픽셀 확장하기»로 돌아가기'; b.style.display=''; b.onclick=()=>{ manReturn=null; clearLabs(); showStep(k); }; }
+  if(S.p0lab&&kS>=0){ b.textContent='▶ 3번 납땜 애니메이션 보기'; b.style.display=''; b.onclick=()=>{ manReturn=manStep; clearLabs(); showStep(kS); }; }
+  else if(S.type==='solder'&&manReturn!=null){ const k=manReturn; b.textContent='↩ '+stepNo(k)[0]+'번 «네오픽셀 확장하기»로 돌아가기'; b.style.display=''; b.onclick=()=>{ manReturn=null; clearLabs(); showStep(k); }; }
   else { b.style.display='none'; if(S.type!=='solder')manReturn=null; }
 }
-$('#bMan').onclick=()=>{ if($('#pman').style.display==='block'){endManual();return;} manLabelsWas=labelsOn; if(labelsOn)$('#bLabel').click(); showStep(0); };
+/* 설명서 시작 단추 2개 — 🎮 조종기 · 🤖 로봇. 같은 «설명서 패널» 을 쓰고, 시작하는 단계만 다르다 */
+function startManual(cat){ const open=$('#pman').style.display==='block', k=STEPS.findIndex(s=>(s.cat==='ctrl')===(cat==='ctrl'));
+  if(k<0){ toast('조종기 조립 설명서는 준비 중이에요'); return; }
+  if(open&&manStep>=0&&((STEPS[manStep].cat==='ctrl')===(cat==='ctrl'))){ endManual(); return; }       // 같은 쪽 설명서가 열려 있으면 닫고, 다른 쪽이면 그쪽 처음으로 넘어간다
+  if(!open){ manLabelsWas=labelsOn; if(labelsOn)$('#bLabel').click(); } showStep(k); }
+$('#bMan').onclick=()=>startManual('robot'); $('#bManC').onclick=()=>startManual('ctrl');
+$('#bVidC').onclick=()=>{ const u=(typeof CTRL_VIDEO_URL!=='undefined'&&CTRL_VIDEO_URL)||''; if(u)window.open(u,'_blank','noopener'); else toast('조종기 조립 영상은 준비 중이에요 (곧 올라와요)'); };
 $('#mFold').onclick=()=>{ const p=$('#pman'); p.classList.toggle('folded'); $('#mFold').textContent=p.classList.contains('folded')?'▴ 펴기':'▾ 접기'; try{localStorage.setItem('man_folded',p.classList.contains('folded')?'1':'');}catch(e){} };
 try{ if(localStorage.getItem('man_folded')==='1'){ $('#pman').classList.add('folded'); $('#mFold').textContent='▴ 펴기'; } }catch(e){}
-$('#mPrev').onclick=()=>{clearLabs();showStep(manStep-1);};
-$('#mNext').onclick=()=>{ clearLabs(); if(manStep>=STEPS.length-1){endManual();return;} showStep(manStep+1); };
+$('#mPrev').onclick=()=>{clearLabs(); if(manStep>0&&STEPS[manStep].cat!=='ctrl'&&STEPS[manStep-1].cat==='ctrl')return; showStep(manStep-1);};       // 로봇 첫 단계에서 조종기로 넘어가지 않는다
+$('#mNext').onclick=()=>{ clearLabs(); const c=STEPS[manStep]&&STEPS[manStep].cat==='ctrl'; if(manStep>=STEPS.length-1||(c&&STEPS[manStep+1].cat!=='ctrl')){endManual();return;} showStep(manStep+1); };
 $('#mReplay').onclick=()=>{clearLabs();showStep(manStep);};
 $('#mEnd').onclick=endManual;
 
 /* ---------- 사이드바: 조립 설명서 단계 목록 · 동작 라이브러리 단추 ---------- */
 function buildManList(){
   const ol=$('#manList'); if(!ol)return; ol.innerHTML='';
-  STEPS.forEach((S,k)=>{ const li=document.createElement('li'); li.textContent=S.t; if(S.ext)li.className=(STEPS[k-1]&&STEPS[k-1].ext)?'ext2':'ext'; li.title='이 단계 보기'; li.onclick=()=>{ if($('#pman').style.display!=='block'){ manLabelsWas=labelsOn; if(labelsOn)$('#bLabel').click(); } clearLabs(); showStep(k); }; ol.appendChild(li); });   // 앞 단계의 3D 글자(D ×2 등)가 남지 않게 먼저 지운다
+  const head=(t,cls)=>{ const h=document.createElement('li'); h.className='catH'+(cls?' '+cls:''); h.innerHTML=t; ol.appendChild(h); return h; };
+  /* 조립의 큰 갈래: 🎮 조종기 조립 · 🤖 로봇 조립 — 번호는 갈래마다 따로 센다 */
+  STEPS.forEach((S,k)=>{ if(k===0||(!!S.cat)!==(!!STEPS[k-1].cat))head(S.cat==='ctrl'?'🎮 조종기 조립':'🤖 로봇 조립'); const li=document.createElement('li'); li.dataset.k=k; li.innerHTML='<span class="mn">'+stepNo(k)[0]+'.</span>'; li.appendChild(document.createTextNode(S.t)); if(S.ext)li.className=(STEPS[k-1]&&STEPS[k-1].ext)?'ext2':'ext'; li.title='이 단계 보기'; li.onclick=()=>{ if($('#pman').style.display!=='block'){ manLabelsWas=labelsOn; if(labelsOn)$('#bLabel').click(); } clearLabs(); showStep(k); }; ol.appendChild(li); });   // 앞 단계의 3D 글자(D ×2 등)가 남지 않게 먼저 지운다
 }
-function markManList(){ { const on=$('#pman').style.display==='block'; const b=$('#manBox'); if(b)b.classList.toggle('manOn',on); } document.querySelectorAll('#manList li').forEach((li,k)=>li.classList.toggle('cur',k===manStep&&$('#pman').style.display==='block')); }
+function markManList(){ { const on=$('#pman').style.display==='block'; const b=$('#manBox'); if(b)b.classList.toggle('manOn',on); } document.querySelectorAll('#manList li[data-k]').forEach(li=>li.classList.toggle('cur',+li.dataset.k===manStep&&$('#pman').style.display==='block')); }
 buildManList();
 $('#bLib').onclick=()=>window.open(/^https?:/.test(location.protocol)?'https://sites.google.com/view/4-leg-robot-library':'../사족보행로봇/라이브러리_8_10_11_12/index.html','_blank');   // 웹(GitHub Pages 등)에서는 구글 사이트 라이브러리, 내 컴퓨터에서 파일로 열면 폴더의 라이브러리 페이지
 /* ---------- 미니 브레드보드 → 네오픽셀 연결판 W 만들기 (조립 설명서 «확장하기» 애니메이션) — 2026-11-22 ----------
@@ -1794,7 +2185,8 @@ function ldOverlayTick(){
 }
 $('#pStab').onchange=e=>{ if(e.target.checked){ if(ensureRobot())ldOverlayOn(); } else ldOverlayOff(); };
 $('#pLoad').onclick=async()=>{ if(!ensureRobot())return; toast('부하 계산 중… 잠시만요'); await ldAnalyzeAndShow($('#pText').value); };
-$('#pSafe').onclick=async()=>{ if(!ensureRobot())return; LD.limitPct=Number($('#pLimit').value)||50; toast('안전하게 줄이는 중…'); const r=await ldLimit($('#pText').value); $('#pText').value=r.code; toast(r.report.length?('줄인 곳: '+r.report.join(' · ')):'이미 위험선 아래예요 — 바꿀 곳이 없어요'); await ldAnalyzeAndShow(r.code); };
+$('#pSafe').onclick=async()=>{ if(!ensureRobot())return; LD.limitPct=Number($('#pLimit').value)||50; toast('안전하게 줄이는 중…'); const prev=$('#pText').value; const r=await ldLimit(prev); $('#pText').value=r.code; window.__safePrev=prev; $('#pSafeUndoRow').style.display=''; toast(r.report.length?('줄인 곳: '+r.report.join(' · ')):'이미 위험선 아래예요 — 바꿀 곳이 없어요'); await ldAnalyzeAndShow(r.code); };
+$('#pSafeUndo').onclick=async()=>{ if(window.__safePrev==null)return; $('#pText').value=window.__safePrev; window.__safePrev=null; $('#pSafeUndoRow').style.display='none'; try{ $('#pText').dispatchEvent(new Event('input',{bubbles:true})); }catch(e){} toast('원래 코드로 되돌렸어요'); try{ await ldAnalyzeAndShow($('#pText').value); }catch(e){} };
 $('#pLimit').onchange=()=>{ LD.limitPct=Number($('#pLimit').value)||50; };
 $('#pMu').onchange=()=>{ LD.mu=Number($('#pMu').value)||0.5; };
 $('#pStall').onchange=()=>{ LD.stall=Number($('#pStall').value)||2.2; };
@@ -2061,7 +2453,7 @@ function phUi(m){
 function phFrame(now){
   if(!PH.on)return; const dtReal=Math.min(0.05,(now-PH.last)/1000||0.016); PH.last=now;
   const mc=(PH.run&&!PH.paused&&!PH.seeking&&typeof musClock==='function')?musClock():null;       // 음악과 함께 재생 중이면 유튜브 재생 시간이 시계 (광고·버퍼링·일시정지 동안은 기다린다)
-  if(PH.paused||PH.seeking)PH.acc=0; else if(mc!=null)PH.acc=Math.max(0,Math.min(0.25,mc-(PH.sim-PH.run.t0))); else PH.acc+=dtReal*PH.speed; let n=0; while(PH.acc>=PH.dt&&n<(mc!=null?260:64)){ phApplyRun(); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; PH.acc-=PH.dt; phLogTick(); n++; }
+  if(PH.paused||PH.seeking)PH.acc=0; else if(mc!=null)PH.acc=Math.max(0,Math.min(0.25,mc-(PH.sim-PH.run.t0))); else PH.acc+=dtReal*PH.speed; let n=0; while(PH.acc>=PH.dt&&n<(mc!=null?(document.body.dataset.mode==='show'?90:260):64)){ phApplyRun(); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; PH.acc-=PH.dt; phLogTick(); n++; }
   phSync(); phFollow(); if(typeof ldHeadTick==='function')ldHeadTick(); PH.uiT+=dtReal; if(PH.uiT>0.12){ const m=phMeasure(); phUpdateState(m,PH.uiT); phUi(m); PH.uiT=0; }
   PH.raf=requestAnimationFrame(phFrame);
 }
@@ -2134,13 +2526,13 @@ function buildAngleBoxes(){
     const inp=w.querySelector('input');
     ['pointerdown','pointerup','click','dblclick','wheel'].forEach(t=>w.addEventListener(t,e=>e.stopPropagation()));
     inp.addEventListener('focus',()=>setTimeout(()=>inp.select(),0));
-    inp.addEventListener('input',()=>{ if(!prepareEdit())return; const v=Number(inp.value); if(!isFinite(v))return; setMotorD(m,poseBase()[m]+v); poseOutput(); });
+    inp.addEventListener('input',()=>{ const H=window.RobotUI&&RobotUI.angHook; if(H&&H.on()){ H.input(m,inp); return; } if(!prepareEdit())return; const v=Number(inp.value); if(!isFinite(v))return; setMotorD(m,poseBase()[m]+v); poseOutput(); });
     inp.addEventListener('change',()=>{ angRefresh(true); });
     w.addEventListener('pointermove',()=>{ angFocus.t=performance.now(); });      // 상자 위에 마우스가 있는 동안은 계속 보이게
     host.appendChild(w); angBoxes.push({w,inp,m});
   }
 }
-function angRefresh(force){ const d=poseDelta(); angBoxes.forEach(b=>{ const v=d[b.m]; if(force||document.activeElement!==b.inp)b.inp.value=String(v); b.w.classList.toggle('on',v!==0); }); }
+function angRefresh(force){ const H=window.RobotUI&&RobotUI.angHook; if(H&&H.on()){ H.refresh(angBoxes,force); return; } if(H)H.restore(angBoxes); const d=poseDelta(); angBoxes.forEach(b=>{ const v=d[b.m]; if(force||document.activeElement!==b.inp)b.inp.value=String(v); b.w.classList.toggle('on',v!==0); }); }
 function angTick(){
   const host=$('#angLayer'); if(!host){ requestAnimationFrame(angTick); return; }
   const hide=(typeof PH!=='undefined'&&(PH.on||PH.run))||$('#pman').style.display==='block'||!items.some(i=>/^T /.test(i.name));
@@ -2248,7 +2640,7 @@ const f1=v=>(Math.round(v*10)/10).toString();
 function codeStats(){
   const code=$('#pText').value, delay=Number($('#pDelay').value)||25, steps=parseMotion(code,delay), w=steps.filter(s=>s.t==='work'), p=steps.filter(s=>s.t==='pause');
   const wait=p.reduce((a,s)=>a+s.ms,0)/1000, total=steps.reduce((a,s)=>a+(s.t==='pause'?s.ms:s.ms),0)/1000;
-  $('#runInfo').textContent='Work '+w.length+'개 · 대기 '+f1(wait)+'초 · 예상 실행시간 '+f1(total)+'초';
+  $('#runInfo').textContent='움직임 '+w.length+'개 · 쉬는 시간 '+f1(wait)+'초 · 예상 시간 '+f1(total)+'초';
   $('#runMsg').textContent=!code.trim()?'코드를 입력하면 실행 가능 여부를 확인합니다.':w.length?'실행할 수 있어요.':'Work(...) 줄을 찾지 못했어요.';
   $('#runMsg').style.color=!code.trim()?'':w.length?'#7dff9a':'#ff9a8a';
   // 모터별 합계(복귀() 뒤로는 0부터) · 서보 범위를 넘는 줄
@@ -2326,7 +2718,7 @@ $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]')
 
 /* ---------- 마우스를 올리면 뜨는 설명 (설명이 없는 단추·칸에만 넣는다. 동작 예시 단추는 빼고) ---------- */
 (function(){ const T={
-  bMan:'조립 설명서를 처음부터 한 단계씩 봅니다. 다시 누르면 닫혀요',
+  bMan:'로봇 조립 설명서를 처음부터 한 단계씩 봅니다. 다시 누르면 닫혀요',
   songSel:'예제 곡의 로봇 코드를 입력창에 불러옵니다. 유튜브 음악과 함께 재생할 수 있어요',
   bCopyWork:'다리를 끌어 만든 Work 한 줄을 복사합니다',
   bAppendWork:'다리를 끌어 만든 Work 를 아래 코드 입력창에 넣습니다. 실행을 멈춘 상태였다면 멈춘 줄 바로 뒤에 들어가요',
@@ -2881,7 +3273,7 @@ const DESC2={
 ① 아래에서 위로 쌓아요: 몸통판 → 5694 보드 → 둥근 스페이서 2개 → 배터리 홀더
 ② 위에서 Ø2×10 나사 2개로 한 번에 조여요
 💡 마이크로비트와 배터리는 선을 연결한 뒤에 끼워요
-💡 2번 납땜을 했다면 보드 앞쪽에 Link 핀 21개가 꽂혀 있어요 (안 했어도 괜찮아요)`,
+💡 3번 납땜을 했다면 보드 앞쪽에 Link 핀 21개가 꽂혀 있어요 (안 했어도 괜찮아요)`,
 '어깨에 관절 유닛 달기 (4개)':`(영상 8단계)
 ① 관절 유닛을 어깨 서보에 끼워요
 ② 유닛의 위·아래 두 귀를 롱노즈로 살짝 벌리면서 서보 축과 L 돌기에 «딸깍» 끼워요 (손으로 들어가면 그냥 끼워요)
@@ -2895,6 +3287,13 @@ const DESC2={
 ② 한쪽 다리는 G, 반대쪽은 거울 짝 H 예요
 ③ 안 끼워지면 롱노즈로 C 의 볼을 살짝 벌려요
 ⚠ 서보 금속 기어는 바깥(앞다리는 앞, 뒤다리는 뒤), 길게 휘어진 날도 바깥쪽(위)으로`,
+'마이크로비트 연결하고 기본 코드 넣기':`① 마이크로비트를 USB 선으로 컴퓨터에 연결해요
+② 아래 «로봇 연결(페어링)» 단추 → 목록에서 마이크로비트를 골라 «연결»
+③ 아래 «로봇 프로그램 넣기(처음 한 번)» 단추를 눌러요
+④ «연결됨» 이 뜨면 끝 — 처음 한 번만 하면 돼요
+💡 Chrome · Edge 에서 해요 (파일을 그냥 열지 말고 «시뮬레이터_열기» 로 열어요)
+💡 이 코드가 전원을 켤 때 서보를 초기 각도로 맞춰 줘요
+⚠ 이 코드가 없으면 전원을 켜도 서보가 초기 각도로 가지 않아요`,
 '코딩된 마이크로비트 끼우기':`① 미리 코딩해 둔 마이크로비트를 5694 보드 홈에 세로로 꽂아요
 ⚠ LED 면이 위쪽(앞쪽)을 향해요`,
 '배터리 끼우기':`① 배터리(903052)를 배터리 홀더 걸쇠 사이에 끼워요 — 두께 9mm 쪽이 걸쇠 사이로
@@ -2904,26 +3303,31 @@ const DESC2={
 ③ 끝까지 눌러 꽂아요 — 나머지 한 핀은 비어 보여요
 ⚠ 보드 쪽 핀에 벽이 없어서 방향은 선 색으로 맞춰요`,
 '전원 켜기 — 서보를 가운데 위치로':`① 보드 왼쪽 위 작은 스위치를 ON 쪽(보드 끝 쪽)으로 밀어요
-② 서보 12개가 «지지지» 소리를 내며 가운데 위치로 돌아가 멈춰요
+② 서보 12개가 «지지지» 소리를 내며 기본 코드의 초기 각도로 돌아가 멈춰요
 💡 아직 혼이 없어서 다리 모양은 그대로예요 (스스로 기본 자세가 되지 않아요)
 ⚠ 소리가 안 나거나 한 서보만 떨면 선 번호·색과 배터리를 다시 확인해요`,
 '몸통(어깨) 각도 만들고 서보 혼 끼우기':`서보가 가운데 위치인 채로 해요
-① 다리 4개를 손으로 돌려 몸통 각도를 만들어요
- · 왼쪽: 앞다리는 앞으로, 뒤다리는 뒤로 45°
- · 오른쪽: 두 다리 모두 몸과 수직으로 나란히
+① 다리 4개를 손으로 돌려 몸통 각도를 만들어요 (위에서 보세요)
+ · 오른쪽: 두 다리 모두 몸과 수직(직각)으로 나란히
+ · 왼쪽: 직각에서 45°씩 벌려서, 앞다리는 앞으로 · 뒤다리는 뒤로
 ② 어깨 서보 혼 4개를 하나씩 끼워요 — 빨간 가로 막대 아래로 밀어 넣어 빠지지 않게
 💡 서보에 든 작은 혼 나사는 쓰지 않아요 (꼭 필요할 때만 나중에)`,
-'중간 관절 모양 만들고 서보 혼 끼우기':`① 윗다리를 하나씩 위로 들어 올려 기본 자세 모양(약 42°)을 만들어요
+'중간 관절 모양 만들고 서보 혼 끼우기':`① 윗다리를 하나씩 위로 들어 올려 기본 자세 모양(약 37°)을 만들어요
+ · 옆에서 보아 허벅지 서보 위쪽 나사와 무릎 서보 아래쪽 나사가 같은 높이(수평)
 ② 관절 서보 혼 4개를 하나씩 끼워요`,
 '아랫다리 관절 모양 만들고 서보 혼 끼우기':`① 아랫다리를 하나씩 아래로 굽혀 땅과 수직이 되게 해요
+ · 옆에서 보아 아랫다리가 바닥과 수직(똑바로 아래로)
 ② 아랫다리 서보 혼 4개를 하나씩 끼워요
-💡 혼은 되도록 45°에 맞추고, 안 들어가면 롱노즈를 써요`,
-'완성 — 기본 자세로 작동시키기':`완성이에요! 🎉
-① 마이크로비트 라디오로 움직여요
-② 사이드바 «동작 예시» 에서 걷기·인사 동작을 실행해 보세요
-💡 더 꾸미고 싶으면 다음 «확장하기» 에서 네오픽셀 LED 막대를 달 수 있어요`,
-'확장하기 ① 납땜 확인 — 5694 Link 핀 · 막대 핀':`① 2번 «(선택) 미리 하는 납땜» 을 했다면 다음으로 넘어가요
-② 안 했다면 지금 해요: 보드 나사를 풀고 서보 선을 뺀 뒤 Link 구멍 21개에 핀 헤더를 납땜하고 다시 조립해요 (2번 애니메이션 참고)
+💡 혼은 되도록 45°에 맞추고, 안 들어가면 롱노즈를 써요
+💡 혼은 한 칸에 약 5°라서 한 칸 정도 차이는 괜찮아요
+💡 끝나면 «🎯 보정» 탭에서 마지막으로 다듬어요`,
+'완성 — 기본 자세로 작동시키기':`조립이 끝났어요! 🎉
+① 아래 단추로 «🎯 보정» 탭에 가요 — 기본 자세를 화면과 똑같이 맞춰요
+② 보정이 끝나면 «⌨ 코딩» 탭에서 걷기·인사 동작을 실행해 보세요
+💡 나사 기준으로 맞춘 것을 보정 탭에서 마지막으로 다듬는 거예요
+💡 더 꾸미고 싶으면 «확장하기» 에서 네오픽셀 LED 막대를 달 수 있어요`,
+'확장하기 ① 납땜 확인 — 5694 Link 핀 · 막대 핀':`① 3번 «(선택) 미리 하는 납땜» 을 했다면 다음으로 넘어가요
+② 안 했다면 지금 해요: 보드 나사를 풀고 서보 선을 뺀 뒤 Link 구멍 21개에 핀 헤더를 납땜하고 다시 조립해요 (3번 애니메이션 참고)
 ③ 네오픽셀 막대 4개에도 핀 3개(S·V·G)가 납땜되어 있어야 해요
 💡 초록 P0 핀이 네오픽셀 데이터 핀이에요`,
 '확장하기 ② 미니 브레드보드에서 금속 띠 빼기':`연결판 W 는 미니 브레드보드의 금속 띠를 옮겨 만들어요
@@ -2938,7 +3342,7 @@ const DESC2={
 ② Ø2×10 나사 2개로 조여요
 ⚠ 뒷면(금속 띠)이 몸통판 쪽을 보게 해요`,
 '확장하기 ⑤ 네오픽셀 막대 달기 (아랫다리 4개)':`기본 로봇 완성 뒤에 더하는 선택 단계예요
-① 2번 단계에서 핀 3개(S·V·G)를 납땜해 둔 막대를 준비해요
+① 3번 단계에서 핀 3개(S·V·G)를 납땜해 둔 막대를 준비해요
 ② 막대를 아랫다리 날 바깥쪽 레일 옆면에 대요 — 핀이 무릎 쪽으로
 ③ 막대의 나사 구멍 2개를 레일 구멍 2개에 맞추고 Ø2×10 나사 2개를 바깥쪽에서 조여요
 ④ 4개 모두 같은 방법이에요
@@ -2981,6 +3385,8 @@ function musApi(){
 }
 async function musCue(){
   const v=musVideo(), box=$('#musBox'); if(!box)return; box.hidden=!v; if(!v){ musStop(); return; }
+  const on=$('#musOn').checked; document.querySelectorAll('#musBox .musDet').forEach(d=>{ d.style.display=on?(d.classList.contains('musDet')&&d.querySelector('#musPlayer')?'block':'flex'):'none'; });
+  if(!on){ musStop(); musMsg('코드만 불러왔어요. 음악도 듣고 싶으면 «음악도 같이 켜기» 를 눌러요.'); return; }       // 음악을 켜기 전에는 유튜브를 불러오지 않는다 — ▶ 는 코드만 실행한다
   $('#musOff').value=String(musSync(v.n)); $('#musEnd').value=String(musEnd(v.n));
   if(!/^https?:$/.test(location.protocol)){ musFileNote(); return; }       // 파일로 열면 유튜브가 «주소(Referer)가 없다» 며 막는다
   musMsg('유튜브 연결 중…');
@@ -3003,10 +3409,11 @@ function musArm(){             // «처음부터 실행» 을 누른 순간: 영
   MUS.n=v.n; MUS.off=musUserOff(v.n)/1000; MUS.base=null; MUS.codeEnd=musCodeEnd(); MUS.endAdj=musEnd(v.n); MUS.rate=MUS.codeEnd>1?MUS.codeEnd/Math.max(1,MUS.codeEnd+MUS.endAdj):1; MUS.active=true; MUS.vidOn=false; MUS.run=null; MUS.kPaused=false; MUS.wall0=performance.now(); MUS.lastT=0; MUS.lastWall=MUS.wall0;
   try{ MUS.yt.seekTo(0,true); }catch(e){}
   const lead=Math.max(0,MUS.off); if(lead>0){ try{ MUS.yt.pauseVideo(); }catch(e){} setTimeout(()=>{ if(MUS.active)try{ MUS.yt.playVideo(); }catch(e){} },lead*1000); } else { try{ MUS.yt.playVideo(); }catch(e){} }
-  setTimeout(()=>{ if(MUS.active&&!MUS.vidOn)musMsg('음악이 시작되지 않으면 유튜브 창의 ▶ 단추를 한 번 눌러 주세요 — 로봇은 음악을 기다려요',true); },2500+lead*1000);
+  setTimeout(()=>{ if(MUS.active&&!MUS.vidOn){ musStop(); musMsg('음악이 시작되지 않아서 로봇만 움직여요 — 음악도 들으려면 유튜브 창의 ▶ 를 한 번 누르고 다시 «처음부터 실행» 을 눌러요',true); } },4000+lead*1000);       // 음악을 기다리다 로봇이 멈춰 보이지 않게: 4초 안에 안 시작되면 로봇만 움직인다
   musMsg('음악과 함께 시작해요 ♪'); return true;
 }
 function musClock(){            // 코드 시간(초). 음악과 함께 재생 중이 아니면 null → 원래 시계로 돈다
+  if(window.EXTCLK){ const v=window.EXTCLK(); if(v!=null)return v; }       // 공연 탭: 편집기 음악이 시계
   if(!MUS.active||!MUS.ready||!MUS.yt)return null;
   if(typeof PH!=='undefined'&&PH.run){ if(!MUS.run)MUS.run=PH.run; else if(MUS.run!==PH.run){ musStop(); return null; } }       // 타임라인을 옮기는 등 다른 실행으로 바뀌면 음악 맞춤을 끈다
   let t=0,st=-1; try{ t=MUS.yt.getCurrentTime()||0; st=MUS.yt.getPlayerState(); }catch(e){ return null; }
@@ -3043,28 +3450,77 @@ function musSetEnd(n,v){ v=Math.round(v*10)/10; $('#musEnd').value=String(v); tr
 $('#musEnd').addEventListener('change',()=>{ const n=musSongNo(); if(!n)return; musSetEnd(n,Number($('#musEnd').value)||0); toast('끝 맞춤 '+$('#musEnd').value+'초 — 다음 실행부터 적용돼요'); });
 $('#musMark').addEventListener('click',()=>{ const n=musSongNo(); if(!n||!MUS.active||!MUS.vidOn||MUS.raw==null){ toast('음악과 함께 실행하는 중에, 영상 속 로봇이 마지막 동작을 마치는 순간 누르세요'); return; }
   const x=MUS.raw-MUS.codeEnd; musSetEnd(n,x); toast('끝 맞춤 '+(x>0?'+':'')+x.toFixed(1)+'초로 저장했어요 — «처음부터 실행» 을 다시 누르면 적용돼요'); });
-$('#musPlay').addEventListener('click',()=>{ if(!$('#musOn').checked){ $('#musOn').checked=true; } $('#pRun').click(); });       /* 음악 상자 안 ▶ = «처음부터 실행» (음악과 로봇이 함께 시작) */
-$('#musOn').addEventListener('change',()=>{ if(!$('#musOn').checked)musStop(); });
+$('#musPlay').addEventListener('click',async()=>{ if(!$('#musOn').checked){ $('#musOn').checked=true; await musCue(); for(let i=0;i<50&&!MUS.ready;i++)await new Promise(r=>setTimeout(r,100)); } $('#pRun').click(); });       /* 음악 상자 안 ▶ = «처음부터 실행» (음악과 로봇이 함께 시작) */
+$('#musOn').addEventListener('change',()=>{ if(!$('#musOn').checked)musStop(); musCue(); });
 /* 3D 화면 위 안내: 음악과 함께 재생 중임을 크게 보여 준다 */
 (function(){ const b=document.createElement('div'); b.id='musBadge'; b.style.cssText='position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:20;padding:6px 14px;border-radius:999px;background:#1b2236e6;border:1px solid #ffd166;color:#ffd166;font-weight:700;font-size:14px;pointer-events:none;display:none;white-space:nowrap';
   ($('#main')||document.body).appendChild(b);
   setInterval(()=>{ let on=false; try{ on=MUS.active&&MUS.vidOn&&MUS.yt&&MUS.yt.getPlayerState()===1; }catch(e){} const s=musSongNo(); b.style.display=on?'block':'none'; if(on)b.textContent='🎵 음악에 맞춰 춤추는 중 · '+((SONGS.find(x=>(x.n||'').startsWith(s+'.'))||{}).n||''); },300); })();
 /* ---------- 화면 정리 (2026-11-26) — 중고등학생이 한 번에 보는 정보를 줄인다 ----------
-   · 모드 탭: 🔧 조립 · ⌨ 코딩 · 🔬 실험 — 고른 탭의 사이드바 구역만 보인다 (이 컴퓨터에 기억)
+   · 모드 탭: 🔧 조립 · 🎯 보정 · ⌨ 코딩 · 🔬 실험 · 📁 자료 — 고른 탭의 사이드바 구역만 보인다 (이 컴퓨터에 기억)
    · 재생 막대: ▶ ⏸ ■ 를 3D 화면 아래 가운데로 — 로봇을 보면서 누른다. 진행 막대·시간
    · 코드 입력창: 줄 번호 · Work / pause / 복귀 / 반복문 / 주석 색칠 (글자는 textarea 그대로, 뒤에 색칠한 판을 깐다)
    · 처음 열었을 때 말풍선 3개 안내 (한 번만, 사이드바 맨 아래 «처음 안내 다시 보기») */
 
+
+/* ---------- 📁 자료실 ----------
+   목록은 아래 LIBRARY 만 고치면 돼요.  url = 새 창으로 열기 · file = 내려받기 · 둘 다 없으면 «준비 중» */
+/* ---------- 코드 읽기 창 (자료실 · 조종기 조립 ① 단계) ---------- */
+function codeView(title,url){
+  let ov=document.getElementById('codeView'); if(ov)ov.remove();
+  ov=document.createElement('div'); ov.id='codeView'; ov.style.cssText='position:fixed;inset:0;z-index:1500;background:#000a;display:flex;align-items:center;justify-content:center';
+  ov.innerHTML='<div style="width:min(900px,94vw);height:min(80vh,760px);background:#141a29;border:1px solid #4f9cff;border-radius:12px;display:flex;flex-direction:column;padding:12px 14px;gap:8px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px;color:#ffd27a"></b><button type="button" class="cvCopy">복사</button><button type="button" class="pri cvClose">닫기</button></div><pre class="cvPre" style="flex:1;margin:0;overflow:auto;background:#0d1220;border:1px solid #2a3552;border-radius:8px;padding:10px;font:12.5px/1.55 Consolas,monospace;color:#dfe8ff;white-space:pre">불러오는 중…</pre></div>';
+  document.body.appendChild(ov); ov.querySelector('b').textContent=title;
+  const pre=ov.querySelector('.cvPre'); ov.querySelector('.cvClose').onclick=()=>ov.remove(); ov.addEventListener('click',e=>{ if(e.target===ov)ov.remove(); });
+  ov.querySelector('.cvCopy').onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(pre.textContent):Promise.reject()).then(()=>toast('코드를 복사했어요'),()=>{ const r=document.createRange(); r.selectNodeContents(pre); const sl=getSelection(); sl.removeAllRanges(); sl.addRange(r); document.execCommand('copy'); toast('코드를 복사했어요'); }); };
+  fetch(url+'?'+Date.now()).then(r=>{ if(!r.ok)throw 0; return r.text(); }).then(t=>{ pre.textContent=t; },()=>{ pre.textContent='코드를 불러오지 못했어요. «시뮬레이터_열기.bat» 로 열었는지 확인해 주세요.'; });
+}
+/* ---------- 조립 탭 아래쪽 «마이크로비트 · 코드» 칸: 연결 단추와 상태 (연결 탭의 단추를 대신 눌러 주고 상태를 그대로 보여 준다) ---------- */
+(function(){ const g=id=>document.getElementById(id);
+  const click=id=>{ const t=g(id); if(t&&!t.disabled)t.click(); else if(!t&&typeof toast==='function')toast('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요'); };
+  if(g('hwConnect'))g('hwConnect').onclick=()=>click('rbConnect'); if(g('hwDisconnect'))g('hwDisconnect').onclick=()=>click('rbDisconnect');
+  setInterval(()=>{ const st=g('rbStatus'), box=g('hwStat'); if(!box)return; const t=st?st.textContent.trim():'● 연결되지 않음', cls=st?st.className:'';
+    const noPrg=/로봇 프로그램이 아직 없어요/.test(t);      // 이 상자는 조종기·로봇 둘 다 넣는 곳이라, «로봇 프로그램이 없다» 는 경고 대신 «어느 코드를 넣을지» 안내로 바꿔 보인다
+    box.textContent=noPrg?t.replace(/·\s*로봇 프로그램이 아직 없어요/,'· 넣을 코드를 골라 주세요'):t; box.className='hwStat'+(/ok/.test(cls)?' ok':noPrg||/wait/.test(cls)?' wait':/bad|warn/.test(cls)?' bad':'');
+    const on=/연결됨/.test(t)&&!/연결되지/.test(t); if(g('hwDisconnect'))g('hwDisconnect').style.display=on?'':'none'; if(g('hwConnect')){ g('hwConnect').disabled=!!(g('rbConnect')&&g('rbConnect').disabled); g('hwConnect').textContent=on?'🔌 다시 연결':'🔌 연결하기'; }
+    ['hwFlashCtrl','hwFlashRobot'].forEach(id=>{ const b=g(id); if(b){ b.disabled=!on; b.title=on?'연결한 마이크로비트에 코드를 보내요':'먼저 «연결하기» 를 눌러 주세요'; } });
+    const rb=g('rbFlashMsg'), m=g('hwMsg'); if(rb&&m&&rb.textContent!==hwLast){ hwLast=rb.textContent; if(hwLast){ m.style.display=''; const shown=hwLast.replace('아래 «로봇 프로그램 넣기» 를 눌러 주세요.','위의 «🎮 조종기 코드 넣기» 또는 «🤖 로봇 코드 넣기» 중 하나를 눌러 주세요.'); m.innerHTML=shown; m.className='hwStat'+(/✅/.test(shown)?' ok':/없어요|실패/.test(shown)?' bad':' wait'); } } },500);
+  let hwLast=''; const say=(h,c)=>{ const m=g('hwMsg'); if(!m)return; m.style.display=''; m.innerHTML=h; m.className='hwStat'+(c==='ok'?' ok':c==='bad'?' bad':c==='warn'?' wait':' wait'); };
+  if(g('hwFlashCtrl'))g('hwFlashCtrl').onclick=()=>{ if(window.RobotUI&&RobotUI.flashController)RobotUI.flashController(say); else say('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요','warn'); };
+  if(g('hwFlashRobot'))g('hwFlashRobot').onclick=()=>click('rbFlash'); })();
+const CTRL_VIDEO_URL='https://www.youtube.com/watch?v=Vtqlc1NxSTs';        // 조종기 조립 영상(유튜브) 주소 — 올리면 여기에 적으면 «조종기 조립 영상» 단추가 열어 줘요
+const LIBRARY=[
+  {cat:'🎮 조종기', items:[
+    {t:'조종기 코드 (.hex)', d:'마이크로비트에 넣는 조종기용 프로그램 — 홈페이지에서 바로 넣으려면 조립 «조종기 코드 넣기» 로, 파일로 넣으려면 받아서 MICROBIT 드라이브에 끌어다 놓으세요', file:'controller_firmware.hex', name:'조종기프로그램.hex'},
+    {t:'조종기 코드 읽어 보기', d:'조종기 코드의 원리 — 줄마다 설명이 달려 있어요 (기울기로 방향 읽기 · 버튼 · 무선 신호)', view:'조종기_코드.txt', vt:'조종기 코드 (원리 이해)'},
+    {t:'조종기 조립 영상', d:'조종기 만드는 과정', url:CTRL_VIDEO_URL}]},
+  {cat:'🤖 로봇', items:[
+    {t:'로봇 코드 (.hex)', d:'마이크로비트에 넣는 로봇용 기본 프로그램 — USB 로 직접 넣으려면 조립 2단계(또는 «보정» 탭)', file:'robot_firmware.hex', name:'로봇프로그램.hex'},
+    {t:'로봇 조립 영상', d:'유튜브', url:'https://www.youtube.com/watch?v=wKxm_X0SjQ8'}]},
+  {cat:'📚 동작·춤', items:[
+    {t:'동작 라이브러리', d:'동작마다 영상과 코드가 있는 페이지 (구글 사이트)', url:'https://sites.google.com/view/4-leg-robot-library'}]},
+  {cat:'🎬 내 유튜브', items:[
+    {t:'유튜브 채널 · 재생목록', d:'링크를 넣으면 여기에 나타나요', url:''}]}
+];
+(function(){ const box=document.getElementById('libList'); if(!box)return;
+  LIBRARY.forEach(c=>{ const h=document.createElement('div'); h.className='libCat'+(c.items.some(it=>it.url||it.file||it.view)?'':' dev'); h.textContent=c.cat; box.appendChild(h);
+    c.items.forEach(it=>{ const ok=!!(it.url||it.file||it.view); const a=document.createElement(ok?'a':'div'); a.className='libItem'+(ok?'':' wait dev');
+      a.innerHTML='<b>'+it.t+(ok?'':' <span style="font-weight:400">· 준비 중</span>')+'</b><small>'+(it.d||'')+'</small>';
+      if(it.url){ a.href=it.url; a.target='_blank'; a.rel='noopener'; } else if(it.file){ a.href=it.file; a.download=it.name||it.file; if(/\.hex$/i.test(it.file))a.setAttribute('data-team-hex',it.file); } else if(it.view){ a.href='#'; a.onclick=e=>{ e.preventDefault(); codeView(it.vt||it.t,it.view); }; }
+      box.appendChild(a); }); }); })();
+/* --- 오래 걸리는 버튼은 먼저 «계산 중» 을 보여 준다 --- */
+(function(){ const b=document.getElementById('pSafe'); if(!b)return; b.addEventListener('click',e=>{ if(b._go){ b._go=false; return; } e.stopImmediatePropagation(); e.preventDefault(); const t0=b.textContent; b.textContent='⏳ 계산 중… (몇 초 걸려요)'; b.disabled=true; try{ toast('⏳ 안전하게 줄이는 중이에요 — 몇 초 걸려요'); }catch(_){} setTimeout(()=>{ b.disabled=false; b._go=true; try{ b.click(); } finally { b._go=false; b.textContent=t0; } },80); },true); })();
 /* --- 모드 탭 --- */
 const MODE={cur:null};
 function setMode(m,save){
-  if(!['asm','code','lab'].includes(m))m='code'; MODE.cur=m;
+  if(!['asm','code','robot','ctrl','show','lab','lib'].includes(m))m='code'; const prevM=MODE.cur; MODE.cur=m;      // «실험» 도 다시 메인 탭 (2026-11-30)
   document.querySelectorAll('#modeTabs button').forEach(b=>{ const on=b.dataset.m===m; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
-  document.querySelectorAll('#side [data-mode]').forEach(d=>{ d.style.display=d.dataset.mode===m?'':'none'; });
+  document.querySelectorAll('#side [data-mode]').forEach(d=>{ d.style.display=d.dataset.mode.split(' ').includes(m)?'':'none'; });
   document.body.dataset.mode=m;
-  const pb=$('#playBar'); if(pb)pb.style.display=m==='asm'?'none':'';
+  const pb=$('#playBar'); if(pb)pb.style.display=(m==='asm'||m==='lib')?'none':'';
   if(save){ try{ localStorage.setItem('robot_mode',m); }catch(_){} }
-  if(m==='code'&&typeof positionSegMarks==='function')setTimeout(positionSegMarks,0);
+  try{ if(window.CtrlAsm&&CtrlAsm.control&&prevM!==m){ if(m==='ctrl')CtrlAsm.control.show(); else if(prevM==='ctrl')CtrlAsm.control.hide(); } }catch(e){}      // 조종 탭에서만 3D 조종기를 보여 준다
+  if((m==="code"||m==="robot"||m==="lab")&&typeof positionSegMarks==='function')setTimeout(positionSegMarks,0);
 }
 (function(){ const t=$('#modeTabs'); if(!t)return; t.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(b)setMode(b.dataset.m,true); });
   let m=null; try{ m=localStorage.getItem('robot_mode'); }catch(_){} setMode(m||'code',false); })();
@@ -3077,13 +3533,13 @@ setInterval(()=>{ const b=$('#bPhys2'); if(!b)return; const on=typeof PH!=='unde
 let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 시간 — runMotion 이 채운다
 (function(){ const bar=$('#playBar'), fill=$('#pbFill'), tm=$('#pbTime'); if(!bar)return;
   const f1=v=>(Math.round(v*10)/10).toFixed(1);
-  const tick=()=>{ const man=$('#pman')&&$('#pman').style.display==='block'; bar.style.display=(MODE.cur==='asm'||man)?'none':'';
+  const tick=()=>{ const man=$('#pman')&&$('#pman').style.display==='block'; bar.style.display=(MODE.cur==='asm'||MODE.cur==='lib'||man)?'none':'';
     const hint=$('#hint'); if(hint){ const dk=parseFloat(getComputedStyle($('#main')).getPropertyValue('--dock'))||0; hint.style.visibility=dk>0?'hidden':''; }      // 부하 창이 열리면 3D 화면이 좁아진다 — 조작 안내는 숨긴다 (? 조작 도움말에 같은 내용)
     let t=null, T=null, w=null, W=null;
     if(typeof PH!=='undefined'&&PH.on&&PH.run){ t=Math.max(0,PH.sim-PH.run.t0); T=PH.run.end; const seq=PH.run.seq; W=seq.length?Math.max(...seq.map(x=>x.w))+1:0; w=PH.at&&!PH.at.done?PH.at.w+1:W; }
     else if(RUNINFO&&typeof RUNPOS!=='undefined'&&RUNPOS.active){ t=(Math.min(performance.now(),(RUNINFO.live||RUNINFO.t0)+60)-RUNINFO.t0)/1000*(RUNINFO.sp||1);      /* ■ 중지하면 시간도 멈춘다 */ T=RUNINFO.total; W=RUNINFO.nW; w=Math.min(W,RUNPOS.w+1); }
     if(t===null){ fill.style.width='0%'; tm.textContent=''; }
-    else { const k=T>0?Math.min(1,t/T):1; fill.style.width=(k*100).toFixed(1)+'%'; tm.textContent='Work '+w+'/'+W+' · '+f1(Math.min(t,T))+' / '+f1(T)+'초'; if((window.PLAYSPEED||1)!==1)tm.textContent+=' · '+(window.PLAYSPEED===0.5?'½':'¼')+'배'; const pp=typeof pcProgress==='function'?pcProgress():null; if(pp!==null&&pp<1)tm.textContent+=' · 미리 계산 '+Math.round(pp*100)+'%'; }
+    else { const k=T>0?Math.min(1,t/T):1; fill.style.width=(k*100).toFixed(1)+'%'; tm.textContent='움직임 '+w+'/'+W+' · '+f1(Math.min(t,T))+' / '+f1(T)+'초'; if((window.PLAYSPEED||1)!==1)tm.textContent+=' · '+(window.PLAYSPEED===0.5?'½':'¼')+'배'; const pp=typeof pcProgress==='function'?pcProgress():null; if(pp!==null&&pp<1)tm.textContent+=' · 미리 계산 '+Math.round(pp*100)+'%'; }
     requestAnimationFrame(tick); };
   requestAnimationFrame(tick); })();
 
@@ -3106,22 +3562,39 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
   render(); })();
 
 /* --- 처음 열었을 때 안내 (말풍선 3개) --- */
+/* ---------- 🎓 튜토리얼 (처음 열었을 때 · «🎓 튜토리얼» 단추) — 수업 흐름 순서: 조립 → 연결·보정 → 조종 → 코딩(실험) → 자료실 ---------- */
 const COACH=[
-  {sel:'#modeTabs button[data-m="asm"]', txt:'<b>여기서 조립을 봐요</b><br>«🔧 조립» 탭에 조립 설명서와 조립 영상이 있어요.'},
+  {sel:'#cv', center:true, w:380, txt:'<b>🎓 처음 오셨나요?</b><br>이 화면에서 <b>4족 보행 로봇</b>을 만들고, 코드로 움직여 봐요. 순서는 이래요.<br>① 🔧 <b>조립</b> — 3D 설명서를 따라 로봇을 만들어요<br>② 🎯 <b>보정</b> — 로봇을 USB 로 연결해 둔 채, 기본 자세를 화면과 똑같이 맞춰요<br>③ 🎮 <b>조종</b> — 조종기와 로봇의 번호를 맞추고 조종기로 움직여요<br>④ ⌨ <b>코딩</b> — 코드를 쓰면 화면 로봇이, 연결했다면 진짜 로봇도 같이 움직여요 (🔬 실험도 여기에)<br>⑤ 🎭 <b>공연</b> — 음악에 맞춰 여러 로봇이 함께 춤추게 편집해요 · 📁 <b>자료</b><br><small>오른쪽 위 «🎓 튜토리얼» 단추로 언제든 다시 볼 수 있어요.</small>'},
+  {sel:'#manBox', mode:'asm', txt:'<b>🔧 조립</b><br>조립 설명서와 조립 영상이 있어요.<br>🎮 <b>조종기</b>와 🤖 <b>로봇</b>을 따로 볼 수 있고, 단계마다 3D 애니메이션이 나와요. 아래 단계 이름을 누르면 그 단계로 바로 가요. 로봇 조립이 끝나면 <b>🎯 보정</b> 으로 이어져요.'},
+  {sel:'#whySec', mode:'robot', txt:'<b>🎯 보정 ① 왜 맞출까요?</b><br>진짜 로봇의 <b>기본 자세</b>가 화면의 로봇과 똑같아야 동작이 정확하게 나와요. 이유(무게중심 · 발 높이 · 각도 · 서보 힘)가 여기에 적혀 있어요.'},
+  {sel:'#robotSec', mode:'robot', txt:'<b>🎯 보정 ② 연결 확인하고 맞추기</b><br>조립 2단계에서 연결했다면 «연결됨» 인지만 확인하고(끊겼으면 «로봇 연결»), «따라 하기» 순서로 진짜 로봇을 화면의 기본 자세에 맞춰요. 조립이 끝난 뒤, <b>코딩 전에 한 번</b> 해 두면 돼요.'},
+  {sel:'#pcode', mode:'code', txt:'<b>⌨ 코딩</b><br>코드를 입력하고 «▶ 실행» 을 누르면 화면 로봇이 움직여요. 로봇을 연결했다면 <b>진짜 로봇도 같이</b> 움직여요.'},
   {sel:'#pMacros', mode:'code', open:'#exBox', txt:'<b>동작 예시를 가져다 써 보세요</b><br>«📚 예시 가져오기» 안에 있어요. 내 코드가 있으면 뒤에 이어 붙이거나 미리 보기만 할 수 있어요.'},
-  {sel:'#cv', mode:'code', center:true, txt:'<b>다리를 끌어 직접 만들어요</b><br>로봇 다리를 마우스로 끌면, 사이드바 «다리를 끌어 만든 Work» 에 코드가 생겨요.'}];
+  {sel:'#cv', mode:'code', center:true, txt:'<b>다리를 끌어 직접 만들어요</b><br>로봇 다리를 마우스로 끌면, 사이드바 «다리를 끌어 만든 Work» 에 코드가 생겨요.'},
+  {sel:'#bAppendWork', mode:'code', demo:'append', txt:'<b>여러 줄에 추가</b><br>다리를 끌어 만든 자세가 <b>Work 한 줄</b>로 만들어졌어요. «여러 줄에 추가» 를 누르면 입력창에 한 줄이 더해져요. <small>(지금 눌러 볼게요…)</small>'},
+  {sel:'#modeTabs button[data-m="ctrl"]', mode:'ctrl', txt:'<b>🎮 조종</b><br>조종기와 로봇의 <b>번호</b>를 맞추는 법(출석번호 사용), 조종기로 로봇을 걷게 하고 기능 키를 쓰는 법을 3D 조종기로 보여 줘요.'},
+  {sel:'#labSec', mode:'lab', open:'#labSec', txt:'<b>🔬 실험</b><br>물리 모드, 부하 분석, 과학 실험실이에요. 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 확인해 봐요.'},
+  {sel:'#shSec1', mode:'show', txt:'<b>🎭 공연</b><br>공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요. 음악을 등록하고, <b>섹션</b>으로 나눠 <b>클립(코드)</b>을 채우고, 재생하며 박자를 맞춰요.'},
+  {sel:'#libSec', mode:'lib', open:'#libSec', txt:'<b>📁 자료</b><br>사이드바 맨 아래에 있어요. 조종기·로봇 코드(.hex), 조립 영상, 동작 라이브러리 링크를 모아 둔 곳이에요.'},
+  {sel:'#cv', mode:'asm', center:true, w:340, last:true, txt:'<b>시작해 볼까요?</b><br>🔧 조립 탭의 «로봇 조립 설명서» 부터 따라 하면 돼요.<br>막히면 오른쪽 위 «🎓 튜토리얼» 을 눌러요.'}];
 function coachStart(){ let k=0; const old=$('#coach'); if(old)old.remove(); const box=document.createElement('div'); box.id='coach'; document.body.appendChild(box);
-  const end=()=>{ box.remove(); document.querySelectorAll('.coachRing').forEach(e=>e.classList.remove('coachRing')); try{ localStorage.setItem('robot_coach','1'); }catch(_){} };
-  const show=()=>{ document.querySelectorAll('.coachRing').forEach(e=>e.classList.remove('coachRing')); const S=COACH[k]; if(S.mode&&MODE.cur!==S.mode)setMode(S.mode,true); if(S.open&&$(S.open))$(S.open).open=true;
+  const keep={ code:$('#pText')?$('#pText').value:'', demo:false };      // «여러 줄에 추가» 시연이 내 코드를 바꾸지 않게 처음 값을 기억해 둔다
+  const restore=()=>{ if(!keep.demo)return; keep.demo=false; try{ const ta=$('#pText'); ta.value=keep.code; ta.dispatchEvent(new Event('input')); ta.scrollTop=0; POSE.base=null; POSE.insertW=null; ensureFlat(); applyD(new Array(12).fill(0)); angRefresh(true); poseOutput(); }catch(e){} };
+  const end=fin=>{ box.remove(); document.querySelectorAll('.coachRing').forEach(e=>e.classList.remove('coachRing')); restore(); try{ localStorage.setItem('robot_coach','1'); }catch(_){} if(fin===true&&typeof setMode==='function')setMode('asm',true); };
+  const demoAppend=()=>{ try{ if(!ensureRobot())return; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); POSE.base=curD.slice(); keep.demo=true;
+      const d=curD.slice(); d[1]+=14; d[2]-=10; d[4]+=14; d[5]-=10; applyD(d); angRefresh(true); poseOutput();
+      setTimeout(()=>{ if(!$('#coach')||!keep.demo)return; const b=$('#bAppendWork'); if(b&&!b.disabled){ b.click(); const t=box.querySelector('.cTxt'); if(t)t.innerHTML='<b>여러 줄에 추가</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 이렇게 자세를 만들고 «추가» 를 반복하면 동작이 한 줄씩 쌓여요.<br><small>(튜토리얼이 끝나면 원래 코드로 돌아가요)</small>'; const ta=$('#pText'); ta.classList.add('coachRing'); } },1700); }catch(e){} };
+  const show=()=>{ document.querySelectorAll('.coachRing').forEach(e=>e.classList.remove('coachRing')); if(k>0&&COACH[k-1].demo&&COACH[k].demo!==COACH[k-1].demo)restore(); const S=COACH[k]; if(S.mode&&MODE.cur!==S.mode)setMode(S.mode,true); if(S.open&&$(S.open))$(S.open).open=true;
+    if(S.demo==='append')demoAppend();
     const el=$(S.sel); if(!el){ end(); return; } if(!S.center){ el.classList.add('coachRing'); el.scrollIntoView({block:'nearest'}); }
     box.innerHTML='<div class="cTxt">'+S.txt+'</div><div class="cBtn"><span>'+(k+1)+' / '+COACH.length+'</span><button type="button" class="cSkip">건너뛰기</button><button type="button" class="pri cNext">'+(k<COACH.length-1?'다음 ▶':'시작하기')+'</button></div>';
-    box.querySelector('.cSkip').onclick=end; box.querySelector('.cNext').onclick=()=>{ k++; k<COACH.length?show():end(); };
-    const r=el.getBoundingClientRect(), bw=290, bh=box.offsetHeight||110; let x, y;
-    if(S.center){ x=r.left+r.width/2-bw/2; y=r.top+r.height*0.62; box.className='cCenter'; }
+    box.querySelector('.cSkip').onclick=()=>end(false); box.querySelector('.cNext').onclick=()=>{ k++; k<COACH.length?show():end(true); };
+    const bw=S.w||290; box.style.width=bw+'px'; const r=el.getBoundingClientRect(), bh=box.offsetHeight||110; let x, y;
+    if(S.center){ x=r.left+r.width/2-bw/2; y=r.top+r.height*0.62-(S.last?80:0); box.className='cCenter'; }
     else { x=r.right+12; y=r.top+r.height/2-bh/2; box.className='cRight'; if(x+bw>innerWidth-8){ x=Math.max(8,r.left); y=r.bottom+10; box.className='cBelow'; } }
     box.style.left=Math.max(8,Math.min(innerWidth-bw-8,x))+'px'; box.style.top=Math.max(8,Math.min(innerHeight-bh-8,y))+'px'; };
   show(); }
-(function(){ const b=$('#bCoach'); if(b)b.onclick=()=>coachStart(); let seen=false; try{ seen=localStorage.getItem('robot_coach')==='1'; }catch(_){} if(!seen)setTimeout(coachStart,1200); })();
+(function(){ const b=$('#bCoach'); if(b)b.onclick=()=>coachStart(); const tb=$('#bTour'); if(tb)tb.onclick=()=>coachStart(); let seen=false; try{ seen=localStorage.getItem('robot_coach')==='1'; }catch(_){} if(!seen)setTimeout(coachStart,1200); })();
 
 /* --- 입력창 바로 아래 실행 단추 · Ctrl+Enter (코드를 쓰다가 멀리 가지 않게) --- */
 (function(){ const r=$('#pRun2'), st=$('#pStop2'), ta=$('#pText'); if(r)r.onclick=()=>$('#pRun').click(); if(st)st.onclick=()=>$('#pStop').click();
@@ -3168,13 +3641,14 @@ const PC={run:null,snaps:[],ghost:null,iv:0.5,hand:null,jh:null,timer:0};
 const pcPrim=J=>{ const o={}; for(const k in J){ const v=J[k]; if(v===null||typeof v!=='object')o[k]=v; } return o; };
 function pcBind(W,js){ PH.bodies.forEach((b,i)=>{ b.rb=W.getRigidBody(PC.hand[i]); }); PH.body=PH.bodies[0]; PH.joints.forEach((J,i)=>{ J.parent=W.getRigidBody(PC.jh[i][0]); J.child=W.getRigidBody(PC.jh[i][1]); J.jt=W.getImpulseJoint(PC.jh[i][2]); if(js)Object.assign(J,js[i]); }); }
 function pcStop(){ clearTimeout(PC.timer); if(PC.ghost){ try{ PC.ghost.W.free(); }catch(e){} } PC.ghost=null; }
-function pcOnRun(){ pcStop(); PC.run=null; PC.snaps=[];
+function pcOnRun(){ pcStop(); PC.run=null; PC.snaps=[]; if(document.body.dataset.mode==='show')return;       // 공연 탭: 뒤에서 한 번 더 계산하는 «미리 계산» 은 하지 않는다 (물리를 두 번 돌리면 버벅거려서)
   if(!PH.on||!PH.run||PH.seeking||(typeof LAB!=='undefined'&&LAB.busy)||(typeof gifBusy!=='undefined'&&gifBusy))return;      // 실험실 빠른 계산·GIF 만들 때는 하지 않는다
   try{ PC.run=PH.run; PC.iv=Math.max(0.5,PH.run.end/240); PC.hand=PH.bodies.map(b=>b.rb.handle); PC.jh=PH.joints.map(J=>[J.parent.handle,J.child.handle,J.jt.handle]);
     const t=PH.sim-PH.run.t0, sn={t,bytes:PH.world.takeSnapshot(),js:PH.joints.map(pcPrim)}; PC.snaps.push(sn);
     PC.ghost={W:PH.R.World.restoreSnapshot(sn.bytes),js:sn.js,sim:PH.sim,next:t+PC.iv,done:false}; PC.ghost.W.timestep=PH.dt;
     PC.timer=setTimeout(pcChunk,30); }catch(e){ console.warn('미리 계산 시작 실패',e); PC.run=null; pcStop(); } }
 function pcChunk(){ const g=PC.ghost; if(!g)return; if(PC.run!==PH.run||!PH.on||!PH.world){ pcStop(); return; }
+  if(window.EDPLAYING&&document.body.dataset.mode==='show'){ PC.timer=setTimeout(pcChunk,400); return; }       // 공연 탭에서 재생 중에는 «미리 계산» 을 쉰다 (물리 모드가 버벅거리지 않게) — 멈추면 이어서 한다
   if(PH.seeking||(typeof LAB!=='undefined'&&LAB.busy)){ PC.timer=setTimeout(pcChunk,200); return; }
   const live={world:PH.world,js:PH.joints.map(pcPrim),sim:PH.sim,en:PH.en,at:PH.at}, run=PH.run, seq=run.seq; let i=0;
   try{ PH.en=null; PH.world=g.W; pcBind(g.W,g.js); PH.sim=g.sim; const T0=performance.now();
@@ -3245,7 +3719,7 @@ $('#bSpread').onclick=()=>{pushUndo();restore([]);defaultLayout();refresh();appl
 $('#bClear').onclick=()=>{if(items.length&&confirm('화면의 부품을 모두 치울까요? (되돌리기로 복구 가능)')){pushUndo();restore([]);save();}};
 $('#viewSel').onchange=e=>{
   const t=orbit.target.clone(), v=e.target.value, D=420;
-  const p={iso:[-.6,-.8,.55],top:[-.001,0,1],front:[-1,0,.08],side:[0,-1,.08]}[v];   // 로봇의 앞 = -x 방향(2026-11-16 선생님 기준)
+  const p={iso:[-.85,-.45,.45],top:[-.001,0,1],front:[-1,0,.08],side:[0,-1,.08]}[v];   // 로봇의 앞 = -x 방향(2026-11-16 선생님 기준)
   camera.position.copy(t).add(new THREE.Vector3(...p).normalize().multiplyScalar(D)); orbit.update();
 };
 $('#bShot').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='조립화면.png';a.href=cv.toDataURL('image/png');a.click();};
@@ -3253,7 +3727,7 @@ function setDev(v){ DEV=!!v; document.body.classList.toggle('devmode',DEV); $('#
   try{ localStorage.setItem('robot_dev',DEV?'1':'0'); }catch(e){}
   if(!DEV){ select(null); }
   axes.visible=DEV&&$('#bAxes').classList.contains('on'); applyLook(); resize(); }
-$('#bDev').onclick=()=>setDev(!DEV);
+$('#bDev').onclick=()=>setDev(!DEV); if(/[?&]dev=1/.test(location.search)) setDev(true);      // 주소 끝에 ?dev=1 을 붙이면 켜진 채로 열린다
 { const PRE=[['#e3dfd6','흰색'],['#b9bec8','연회색'],['#2b2d33','검정'],['#d9534f','빨강'],['#ee8a3a','주황'],['#e8c547','노랑'],['#4fae6a','초록'],['#4f8fe0','파랑'],['#9a6fd0','보라'],['#e88aa8','분홍']];
   const setCol=hex=>{ STL_UNI=parseInt(hex.slice(1),16); $('#colPick').value=hex; try{ localStorage.setItem('robot_color',hex); }catch(e){} applyLook(); };
   $('#colSw').innerHTML=PRE.map(c=>'<button class="sm" data-c="'+c[0]+'" title="'+c[1]+'" style="width:26px;height:26px;padding:0;border-radius:50%;background:'+c[0]+'"></button>').join('');
@@ -3299,8 +3773,21 @@ addBars();
 refresh();
 if(items.some(i=>/^T /.test(i.name))&&items.some(i=>/^C /.test(i.name))){ ensureFlat(); applyD(new Array(12).fill(0)); }   // 저장본으로 열어도 처음엔 기본 자세
 try{ setDev(localStorage.getItem('robot_dev')==='1'); }catch(e){ setDev(false); }
-resize(); camera.position.set(260,-380,300); orbit.target.set(-60,-40,0); orbit.update();
-(function loop(){requestAnimationFrame(loop);orbit.update();if(typeof clipTick==='function')clipTick(); renderer.render(scene,camera);})();
+resize(); orbit.target.set(-60,-40,0); camera.position.copy(orbit.target).add(new THREE.Vector3(-.85,-.45,.45).normalize().multiplyScalar(560)); orbit.update();      // 처음 시점 = «비스듬히»(앞에서 비스듬하게) — 예전엔 뒤에서 보는 자리였다 (2026-11-27 선생님)
+/* 저사양 자동 감지 — 화면이 초당 38번보다 느리면 3D 를 가볍게 한다. 1단계: 해상도 배율 1 · 2단계: 두 프레임에 한 번만 그림(초당 30번). 이 컴퓨터가 빠르면 아무 일도 하지 않는다. */
+window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
+  set(l,quiet){ if(l===this.lvl)return; this.lvl=l; try{ renderer.setPixelRatio(l>=1?1:Math.min(devicePixelRatio,2)); resize(); }catch(e){} if(!quiet&&l>0)try{ toast(l===1?'화면이 느려서 3D 해상도를 낮췄어요':'화면이 느려서 3D 를 초당 30번으로 줄였어요 (컴퓨터에 부담이 적어져요)'); }catch(e){} },
+  tick(now){ if(this.last){ const dt=now-this.last; if(dt<250&&!document.hidden)this.ema=this.ema*.9+dt*.1; } this.last=now;
+    if(now-this.chk>1000){ this.chk=now; if(now<12000||document.hidden||!document.hasFocus()){ this.slow=0; this.ema=16.7; return; } this.slow=this.ema>28?this.slow+1:0; if(this.slow>=6&&this.lvl<2){ this.slow=0; this.set(this.lvl+1); this.ema=16.7; } } } };      // 페이지를 읽는 처음 12초 · 화면이 가려졌거나 다른 창을 보는 동안은 재지 않는다. 6초 연속 느릴 때만 낮춘다
+(function loop(now){requestAnimationFrame(loop);PERF.tick(now||performance.now());orbit.update();if(typeof clipTick==='function')clipTick(); if(PERF.lvl>=2&&((PERF.skip^=1)))return; renderer.render(scene,camera);})();
 </script>
+<script src="조종기_data.js"></script>
+<script src="조종기조립.js?v=27"></script>
+<script src="lzma.js"></script>
+<script src="team_no.js?v=3"></script>
+<script src="ctrl_tab.js?v=3"></script>
+<script type="module" src="show_tab.js?v=4"></script>
+<script src="perform_editor.js?v=56"></script>
+<script src="robot_ui.js?v=20261202c"></script>
 </body>
 </html>
