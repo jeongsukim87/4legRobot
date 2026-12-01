@@ -198,19 +198,25 @@
   const SLOT_KEYS = '12345678ABCDEFG', SLK = 'robot_slot_code', SLOT_LEN = { E: 20000 }, slotMax = k => (SLOT_LEN[k] || 600) - 5;      // 칸 글자 자리: 기본 600자, E(1곡 모드 · 약 3분 반)는 4000자
   const SLOT_NAME = { 1: '앞으로 걷기', 2: '뒤로 걷기', 3: '왼쪽으로 걷기', 4: '오른쪽으로 걷기', 5: '빈 칸 · A + ↖ 기울이기', 6: '빈 칸 · A + ↗ 기울이기', 7: '빈 칸 · A + ↙ 기울이기', 8: '빈 칸 · A + ↘ 기울이기', A: '옆으로 비켜가기', B: '장애물 넘어가기', C: '낮은 터널 통과하기', D: '높은 곳 잔해물 치우기', E: '창작 · 1곡 모드', F: '일어서 만세', G: '속도 조절 (비우면)' };
   function slotCompile(code) {
-    const out = [], un = []; let depth = 0, skip = 0, round = false; const R = v => { if (Math.abs(v - Math.round(v)) > 0.001) round = true; return Math.round(v); };
+    const out = [], un = [], notes = []; let depth = 0, skip = 0, round = false; let D = new Array(12).fill(0), pend = false; const lst = [];      /* D: 지금까지 쌓인 각도 변화(미리보기와 같은 계산) · pend: «WorkLst = […]» 뒤 첫 Work */
+    const R = v => { if (Math.abs(v - Math.round(v)) > 0.001) round = true; return Math.round(v); };
     code.split('\n').forEach((raw, ln) => {
       const l = raw.replace(/\/\/.*$/, '').trim(); if (!l) return;
       let m = l.match(/^for\s*\(\s*(?:let|var|const)?\s*\w+\s*=\s*(\d+)\s*;\s*\w+\s*(<=|<)\s*(\d+)\s*;\s*\w+\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/);
-      if (m) { const n = Number(m[3]) - Number(m[1]) + (m[2] === '<=' ? 1 : 0); if (skip || n < 1) { skip++; return; } out.push('L' + n); depth++; return; }
-      if (l === '}') { if (skip) { skip--; return; } if (depth > 0) { out.push('E'); depth--; } return; }
+      if (m) { const n = Number(m[3]) - Number(m[1]) + (m[2] === '<=' ? 1 : 0); if (skip || n < 1) { skip++; return; } out.push('L' + n); depth++; lst.push({ n, D0: D.slice() }); return; }
+      if (l === '}') { if (skip) { skip--; return; } if (depth > 0) { out.push('E'); depth--; const f = lst.pop(); if (f) for (let k = 0; k < 12; k++) D[k] = f.D0[k] + f.n * (D[k] - f.D0[k]); } return; }
       if (skip) return;
       m = l.match(/^(?:await\s+)?Work\s*\(([^)]*)\)/);
-      if (m) { const a = m[1].split(',').map(x => Number(x.trim())); if (a.length >= 12 && a.slice(0, 12).every(isFinite)) { const sp = a[12] !== undefined && isFinite(a[12]) ? Math.max(1, Math.floor(a[12] + 1e-9)) : 10, pr = []; a.slice(0, 12).forEach((v, i) => { const q = R(v); if (q) pr.push((i + 1) + '=' + q); }); out.push('W' + sp + ':' + pr.join(',')); } else un.push(ln + 1); return; }
+      if (m) { const a = m[1].split(',').map(x => Number(x.trim())); if (a.length >= 12 && a.slice(0, 12).every(isFinite)) { const sp = a[12] !== undefined && isFinite(a[12]) ? Math.max(1, Math.floor(a[12] + 1e-9)) : 10, pr = [];
+          let d12 = a.slice(0, 12);
+          if (pend) { pend = false; if (depth === 0) d12 = d12.map((v, i) => v - D[i]); else notes.push({ ln: ln + 1, msg: '반복문 안에서는 «WorkLst» 뒤의 자세를 로봇에서 맞추지 못해요' }); }      /* 로봇 코드 칸에는 «WorkLst 되돌리기» 가 없어서, 미리보기처럼 다음 Work 의 변화량에서 쌓인 값을 미리 빼 둔다 → 끝 자세가 같다 */
+          for (let k = 0; k < 12; k++) D[k] += d12[k];
+          d12.forEach((v, i) => { const q = R(v); if (q) pr.push((i + 1) + '=' + q); }); out.push('W' + sp + ':' + pr.join(',')); } else un.push(ln + 1); return; }
+      if (/^WorkLst\s*=\s*\[/.test(l)) { if (depth === 0) pend = true; else { un.push(ln + 1); notes.push({ ln: ln + 1, msg: '반복문 안의 «WorkLst» 는 로봇에서 처리하지 못해요' }); } return; }
       m = l.match(/(?:basic\.)?pause\s*\(\s*([\d.]+)\s*\)/); if (m) { out.push('P' + R(+m[1])); return; }
       m = l.match(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)/); if (m) { out.push('C' + m[1] + ',' + m[2] + ',' + m[3]); return; }
       m = l.match(/^delay\s*=\s*(\d+)$/); if (m) { out.push('D' + m[1]); return; }
-      if (/복귀\s*\(/.test(l)) { out.push('H'); return; }
+      if (/복귀\s*\(/.test(l)) { out.push('H'); D.fill(0); pend = false; return; }
       un.push(ln + 1);
     });
     while (depth-- > 0) out.push('E');
@@ -227,7 +233,7 @@
       }
       sums.forEach((s, idx) => { const ms = Number(out[idx].slice(1)); out[idx] = 'P' + Math.max(0, Math.round(ms - s.a / s.n)); }); }
     if (out.length && !out.some(x => x.charAt(0) === 'D') && out.some(x => x.charAt(0) === 'W' || x === 'H')) { const dl = Number($('#pDelay') && $('#pDelay').value) || 25; out.unshift('D' + dl); }      // 코드에 delay 줄이 없으면 시뮬과 같은 delay 로 (로봇 기본값 20ms 와 어긋나지 않게)
-    return { text: out.join(';'), un, round };
+    return { text: out.join(';'), un, round, notes };
   }
   const SLSENT = 'robot_slot_sent'; let lastSent = null, slotCardRefresh = () => { };      // SLSENT: 마지막으로 로봇에 구워 넣은 칸 글자
   let slotRefreshExt = () => { };      // 🎭 공연 탭이 칸을 바꾼 뒤 목록·카드를 다시 그리게
@@ -1090,6 +1096,20 @@
     el('rbChip').onclick = () => { if (typeof setMode === 'function') setMode('robot', true); };
     el('rbConnect').onclick = () => connectClick(); setTimeout(autoConnect, 800); setInterval(autoConnect, 4000);
     el('rbConnect').onclick = () => connectClick(); if (el('rbMeasure')) el('rbMeasure').onclick = measureTime; if (el('rbSlotTime')) el('rbSlotTime').onclick = measureSlot; if (el('rbAuto')) el('rbAuto').onclick = async () => { const m = el('rbMeasureMsg'); const say = h => { if (m) m.innerHTML = h; }; if (!link || !link.ready || !info) { say('먼저 «🔌 로봇 연결» 을 눌러 주세요.'); return; } if (!confirm('로봇이 바닥에서 약 2분 동안 여러 동작을 해요 (다리가 조금씩 움직이고, 앞으로 조금 걸어요).\n\n평평한 바닥에 놓고 서보 전원을 켜셨나요?')) return; say('🤖 자동 시험 중… 로봇이 여러 동작을 해요 (약 2분). 끝나면 아래에 결과가 나와요.'); try { const R = await autoTest(); say('✅ 끝났어요 — 아래 «📊 시간 어긋남 분석» 의 «📋 결과 복사» 를 눌러 채팅에 붙여 주세요. (' + R.rows.length + '단계 측정)'); } catch (e) { say('⚠ 시험하지 못했어요: ' + String(e && e.message || e).replace(/</g, '&lt;')); } }; if (el('rbAnaCopy')) el('rbAnaCopy').onclick = async () => { try { await navigator.clipboard.writeText(AN.txt || ''); tst('분석 결과를 복사했어요 — 채팅에 붙여 넣어 주세요'); } catch (e) { tst('복사하지 못했어요 — 글자를 직접 선택해서 복사해 주세요'); } }; if (el('rbMeasureReset')) el('rbMeasureReset').onclick = () => { if (window.setTimeModel) window.setTimeModel(null); const m = el('rbMeasureMsg'); if (m) m.textContent = '기본값(2.1 / 0.6)으로 되돌렸어요.'; }; el('rbDisconnect').onclick = disconnectClick; el('rbFlash').onclick = flashClick;
+    { /* 다른 사람의 로봇 값 12개를 붙여넣어 내 로봇 목록에 넣기: 12개를 칸에 채운 뒤 이름을 정해 «컴퓨터에 저장» 하면 목록과 «내 작업» 파일에 들어간다 */
+      const nums = s => (String(s).match(/-?\d+(?:\.\d+)?/g) || []).map(Number), pm = t => { const m = el('calPasteMsg'); if (m) m.textContent = t; };
+      el('calPasteGo').onclick = () => {
+        const v = nums(el('calPaste').value);
+        if (v.length !== 12) { pm('⚠ 숫자가 ' + v.length + '개예요 — 서보 1번~12번 순서로 12개가 필요해요'); return; }
+        const bad = v.findIndex(x => !(x >= 0 && x <= 180)); if (bad >= 0) { pm('⚠ ' + (bad + 1) + '번째 값(' + v[bad] + ')이 0~180 범위를 벗어났어요'); return; }
+        const nv = v.map(x => Math.round(x)), jump = Math.max(...nv.map((x, i) => Math.abs(x - cal[i])));
+        if (link && link.ready && jump > 15 && !confirm('로봇이 연결되어 있어요. 값이 한꺼번에 바뀌면 로봇이 갑자기 움직여요 (가장 큰 변화 ' + jump + '°). 계속할까요?')) return;
+        cal = nv; paintCal(); persist(); sendCalSoon(); el('calPaste').value = '';
+        pm('✅ 12개 값을 채웠어요 — 위의 «로봇 이름» 칸에 이름(예: 로봇3)을 쓰고 «✓ 컴퓨터에 저장» 을 눌러요'); try { el('calName').focus(); } catch (e) { }
+      };
+      el('calPaste').onkeydown = e => { if (e.key === 'Enter') el('calPasteGo').click(); };
+      el('calCopyNums').onclick = async () => { const t = cal.map(Math.round).join(', '); try { await navigator.clipboard.writeText(t); tst('값 12개를 복사했어요: ' + t); } catch (_) { el('calPaste').value = t; el('calPaste').select(); tst('값을 위 칸에 넣었어요. Ctrl+C 로 복사하세요'); } };
+    }
     el('calStd').onclick = resetCal; el('calSave').onclick = saveNamed; el('calLoad').onclick = loadNamed; el('calDel').onclick = delNamed; el('calCopy').onclick = copyLine;
     el('calExport').onclick = exportCal; el('calImport').onclick = () => el('calFile').click(); el('calFile').onchange = e => { if (e.target.files[0]) importCal(e.target.files[0]); e.target.value = ''; };
     el('calName').addEventListener('input', persist);
