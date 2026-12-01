@@ -1186,8 +1186,9 @@ function parseMotion(code,delay){
     let m=l.match(/^for\s*\(\s*(?:let|var|const)?\s*\w+\s*=\s*(\d+)\s*;\s*\w+\s*(<=|<)\s*(\d+)\s*;\s*\w+\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/);
     if(m){ const n=Math.max(0,Number(m[3])-Number(m[1])+(m[2]==='<='?1:0)); cur={n,items:[]}; stack.push(cur); return; }
     if(l==='}'){ if(stack.length>1){ const f=stack.pop(), par=stack[stack.length-1]; for(let r=0;r<f.n&&par.items.length<MAXS;r++)f.items.forEach(o=>par.items.push(Object.assign({},o))); cur=par; } return; }
+    m=l.match(/^delay\s*=\s*(\d+)\s*;?$/); if(m){ delay=Number(m[1])||delay; return; }      // 코드의 delay 줄 — 로봇 전송용 코드(slotCompile)와 같은 값을 쓴다
     m=l.match(/^(?:await\s+)?Work\s*\(([^)]*)\)/);
-    if(m){const a=m[1].split(',').map(x=>Number(x.trim())); if(a.length>=12&&a.slice(0,12).every(isFinite)){ const sp=Math.max(1,(a[12]!==undefined&&isFinite(a[12]))?a[12]:10), it=Math.floor(sp)+1, act=a.slice(0,12).filter(v=>v!==0).length;
+    if(m){const a=m[1].split(',').map(x=>{ const q=x.trim(); return q===''?NaN:Number(q); }); if(a.length>=12&&a.slice(0,12).every(isFinite)){ const sp=Math.max(1,(a[12]!==undefined&&isFinite(a[12]))?a[12]:10), it=Math.floor(sp)+1, act=a.slice(0,12).filter(v=>v!==0).length;
       add({t:'work',d:a.slice(0,12),sp,ms:it*iterMs(delay,act),ln}); } return;}       // 실제 로봇: 스텝 floor(speed)+1 번 × (delay + 2.1ms + 움직이는 서보 수 × 0.6ms)
     m=l.match(/(?:basic\.)?pause\s*\(\s*([\d.]+)\s*\)/); if(m){add({t:'pause',ms:Number(m[1]),ln});return;}
     m=l.match(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)/); if(m){add({t:'led',c:[+m[1],+m[2],+m[3]],ms:0,ln});return;}      // 네오픽셀 색
@@ -1230,7 +1231,7 @@ function lintMotion(code){
     if(/복귀\s*\(/.test(l)) return;
     if(/^WorkLst\s*=\s*\[/.test(l)){ if(depth>0) add('warn','반복문 안의 WorkLst 는 로봇에서 처리하지 못해요','반복문 밖으로 옮겨요'); return; }
     if(/^strip\s*\.\s*showColor\s*\(\s*neopixel\.rgb\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)\s*\)/.test(l)) return;
-    if(/^strip\s*\./.test(l)||/^(?:let|var|const)\s+\w+\s*=/.test(l)||/^strip\s*=/.test(l)||/^delay\s*=\s*\d+$/.test(l)||/^neopixel\./.test(l)) return;
+    if(/^strip\s*\./.test(l)||/^(?:let|var|const)\s+\w+\s*=/.test(l)||/^strip\s*=/.test(l)||/^delay\s*=\s*\d+\s*;?$/.test(l)||/^neopixel\./.test(l)) return;
     const w=(l.match(/^[A-Za-z가-힣_.]+/)||[''])[0]; let best=null; WORDS.forEach(c=>{ const d=lev(w.toLowerCase(),c.toLowerCase()); if(d<=2&&w!==c&&(!best||d<best.d))best={c,d}; });
     if(/^Work\b/.test(l)) add('error','Work 뒤에 ( 가 필요해요','Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10)  처럼 써요');
     else if(best) add('error','«'+w+'» 은(는) 알 수 없는 명령이에요','«'+best.c+'» 라고 쓰려던 게 아닌가요?');
@@ -1238,8 +1239,12 @@ function lintMotion(code){
   });
   return out;
 }
+/* 실행을 막아야 하는 오류(level 'error') — 화면 실행 · 실물 실행 · 칸 전송이 같은 규칙을 쓴다. 고치기 전에는 실행하지 않는다 */
+function lintErrors(code){ try{ return lintMotion(code).filter(x=>x.level==='error'); }catch(e){ return []; } }
+function lintBlock(code,quiet){ const e=lintErrors(code); if(!e.length)return false; const x=e[0]; if(!quiet){ try{ toast('⚠ 고친 뒤에 실행할 수 있어요 — '+x.ln+'번째 줄: '+x.msg+(x.fix?' → '+x.fix:'')+(e.length>1?' (외 '+(e.length-1)+'곳)':'')); }catch(_){} } return true; }
 let motionTok=0;
 async function runMotion(code,delay){
+  if(lintBlock(code))return;
   const tok=++motionTok, steps=parseMotion(code,delay||25); if(!steps.length){toast('Work(...) 코드를 찾지 못했어요');return;}
   ensureFlat(); let D=curD.slice(), n=0, wc=0;
   RUNINFO={sp:window.PLAYSPEED||1, t0:performance.now(), total:steps.reduce((a,s)=>a+(s.t==='pause'?Math.min(s.ms,4000):(s.t==='work'||s.t==='home')?Math.max(s.ms,30):0),0)/1000, nW:steps.filter(s=>s.t==='work').length};      /* 재생 막대가 진행을 그린다 */
@@ -2544,6 +2549,7 @@ $('#pStab').addEventListener('change',e=>{ if(PH.on&&e.target.checked){ e.target
 /* 동작 코드를 다루면 물리가 켜지고, 실행은 바로 물리로 한다 (부하 분석은 «부하 분석» 버튼을 눌렀을 때만). 「물리 끄기」를 누르면 예전처럼 단순 재생 */
 { const _rm=runMotion; let busy=false;
   runMotion=async function(code,delay){
+    if(lintBlock(code))return;      // 물리 모드(기본)로 실행하는 길도 같은 코드 점검을 따른다
     if(PH.userOff)return _rm(code,delay);
     if(busy)return; busy=true;
     try{ if(!PH.on)await phOn(true); if(!PH.on)return _rm(code,delay); phRun(code,delay); }finally{ busy=false; }
@@ -2700,8 +2706,9 @@ function codeStats(){
   const wait=p.reduce((a,s)=>a+s.ms,0)/1000, total=steps.reduce((a,s)=>a+(s.t==='pause'?s.ms:s.ms),0)/1000;
   $('#runInfo').textContent='움직임 '+w.length+'개 · 쉬는 시간 '+f1(wait)+'초 · 예상 시간 '+f1(total)+'초';
   try{ paintLint(code); }catch(e){}
-  $('#runMsg').textContent=!code.trim()?'코드를 입력하면 실행 가능 여부를 확인합니다.':w.length?'실행할 수 있어요.':'Work(...) 줄을 찾지 못했어요.';
-  $('#runMsg').style.color=!code.trim()?'':w.length?'#7dff9a':'#ff9a8a';
+  const lerr=lintErrors(code).length;
+  $('#runMsg').textContent=!code.trim()?'코드를 입력하면 실행 가능 여부를 확인합니다.':lerr?'고칠 곳 '+lerr+'곳을 고치면 실행할 수 있어요.':w.length?'실행할 수 있어요.':'Work(...) 줄을 찾지 못했어요.';
+  $('#runMsg').style.color=!code.trim()?'':(lerr||!w.length)?'#ff9a8a':'#7dff9a';
   // 모터별 합계(복귀() 뒤로는 0부터) · 서보 범위를 넘는 줄
   let D=new Array(12).fill(0); const over=[], segs=[]; let sg={first:null,last:null,works:0,ms:0}, moved=false;
   const closeSeg=(ln,closed)=>{ segs.push({no:segs.length+1,first:sg.first,last:sg.last,end:ln,works:sg.works,ms:sg.ms,closed}); sg={first:null,last:null,works:0,ms:0}; moved=false; };
@@ -2726,6 +2733,13 @@ function codeStats(){
 }
 let statT=0; const statSoon=()=>{ clearTimeout(statT); statT=setTimeout(codeStats,150); };
 $('#pText').addEventListener('input',statSoon); $('#pDelay').addEventListener('change',codeStats); codeStats();
+/* --- 코딩창 초안 · 속도 자동 저장 (새로고침해도 남고, «내 작업» 파일에도 들어간다) --- */
+(function(){ const ta=$('#pText'), dl=$('#pDelay'); if(!ta||!dl)return; const KC='robot_code_draft', KD='robot_code_delay';
+  try{ const v=localStorage.getItem(KC); if(v!=null&&!ta.value.trim()&&v.trim()){ ta.value=v; ta.dispatchEvent(new Event('input')); } const d=localStorage.getItem(KD); if(d&&[...dl.options].some(o=>o.value===d)){ dl.value=d; dl.dispatchEvent(new Event('change')); } }catch(e){}
+  let last=ta.value, tm=0; const flush=()=>{ clearTimeout(tm); if(window.__tourDemo||ta.value===last)return; last=ta.value; try{ localStorage.setItem(KC,ta.value); }catch(e){} };      // 처음(또는 복원한) 값에서 바뀐 때만 — 저장 파일을 열고 다시 불러올 때 빈 창이 파일 속 초안을 덮어쓰지 않는다      // 안내(튜토리얼)가 잠깐 넣는 예시 줄은 저장하지 않는다
+  ta.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(flush,400); });
+  dl.addEventListener('change',()=>{ try{ localStorage.setItem(KD,dl.value); }catch(e){} });
+  addEventListener('pagehide',flush); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')flush(); }); })();
 
 /* --- 단추들 --- */
 $('#pClear').onclick=()=>{ $('#pText').value=''; $('#songSel').value=''; curSong=null; codeStats(); };
@@ -3127,11 +3141,16 @@ function labSettingText(){ const e=LAB.exp, tipN=LAB_TIPS.find(t=>t[0]===LAB.tip
 /* ---------- 실험 실행 · 기록 ---------- */
 function labDone(S){ if(!LAB.pending||!S)return; const top=S.top&&S.top[0]; LAB.rows.push({exp:LAB.pending.exp,set:LAB.pending.set,code:LAB.pending.code,fwd:S.fwd,right:S.right,slip:S.slip,tilt:S.tilt,load:top?top.v/LD.stall*100:0,loadAbs:top?top.v:0,mg:S.mgMin,end:S.end,en:S.en,dur:S.dur}); LAB.pending=null; labRender(); }
 async function labRun(){ if(LAB.busy||!ensureRobot())return; PH.userOff=false; if(!PH.on)await phOn(true); LAB.lifts=[0,0,0,0]; LAB.pose=0; labRebuild(); const c=LAB.codeBy[LAB.exp], text=labCode(c); if(c!=='cur'){ if(typeof exMine==='function'&&exMine())window.EXPREVIEW=true; else { showCode(text); if(typeof exMark==='function')exMark(); } }      // 내가 쓴 코드가 있으면 입력창은 그대로 두고 실험 코드만 돌린다
-  LAB.pending={exp:LAB.exp,set:labSettingText(),code:labCodeName(c)}; labRender(); const delay=LAB.exp==='speed'?LAB.delay:(Number($('#pDelay').value)||25);
-  if(LAB.fast)return labRunFast(text,delay); runMotion(text,delay); }
+  const delay=LAB.exp==='speed'?LAB.delay:(Number($('#pDelay').value)||25);
+  if(lintBlock(text)){ LAB.pending=null; labRender(); return; }      // 고칠 곳이 있으면 시작하지 않는다 (안내는 lintBlock 이 띄운다)
+  if(!parseMotion(text,delay).some(s=>s.t==='work')){ toast('Work(...) 코드를 찾지 못했어요 — 코딩창에 코드를 넣고 다시 눌러 주세요'); LAB.pending=null; labRender(); return; }
+  LAB.pending={exp:LAB.exp,set:labSettingText(),code:labCodeName(c)}; labRender();
+  if(LAB.fast)return labRunFast(text,delay);
+  try{ const r=runMotion(text,delay); if(r&&r.catch)r.catch(()=>{ LAB.pending=null; labRender(); }); }catch(e){ LAB.pending=null; labRender(); } }
 async function labRunFast(text,delay){ LAB.busy=true; PH.paused=true; labRender(); let n=0;       // 화면에 그리지 않고 곧바로 계산한다 (긴 곡도 빨리 끝난다). 끝나면 labDone 이 표에 쌓는다
   try{ phRun(text,delay); if(!PH.run){ LAB.pending=null; return; }
     while(PH.run&&LAB.pending){ phStepN(500); n+=500; if(n%5000===0&&PH.run){ const b=$('#labRunBtn'); if(b)b.textContent='⚡ 계산 중… '+Math.max(0,PH.sim-PH.run.t0).toFixed(0)+'초 / '+PH.run.end.toFixed(0)+'초'; await labSleep(); } } }
+  catch(e){ LAB.pending=null; try{ toast('실험을 끝까지 하지 못했어요 — 다시 눌러 주세요'); }catch(_){} }
   finally{ PH.paused=false; LAB.busy=false; if(PH.run&&!LAB.pending)PH.run=null; labRender(); } }
 function labSnap(){ if(!PH.on||!PH.body){ toast('물리 모드가 아직 켜지지 않았어요 — 잠시 뒤 다시 눌러 주세요'); return; } const m=phMeasure(); LAB.rows.push({exp:LAB.exp,set:labSettingText(),h:m.comH,mg:m.margin,state:PH.state,tilt:m.tilt}); labRender(); }
 async function labSteps(n){ for(let i=0;i<n;i++){ phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; PH.nextLog=1e9; if(i%400===399)await labSleep(); } }
@@ -3485,6 +3504,7 @@ function musClock(){            // 코드 시간(초). 음악과 함께 재생 �
   MUS.raw=t+MUS.off; return Math.max(0,(t+MUS.off)*(MUS.rate||1));       // «끝 맞춤» 이 있으면 곡 전체를 고르게 늘인다
 }
 async function musKinematic(code,delay){      // 물리를 끈 «단순 재생» 에서도 음악 시간에 맞춰 자세를 정한다
+  if(lintBlock(code))return;
   const tok=++motionTok, steps=parseMotion(code,delay||25); if(!steps.length){ toast('Work(...) 코드를 찾지 못했어요'); return; }
   ensureFlat(); let D=curD.slice(), t=0; const seg=[], leds=[];
   steps.forEach(s=>{ if(s.t==='led'||s.t==='bright'){ leds.push({t,s}); return; } if(s.t==='pause'){ seg.push({t0:t,t1:t+s.ms/1000,from:D,to:D}); t+=s.ms/1000; return; }
@@ -3555,9 +3575,17 @@ const LIBRARY=[
     {t:'조종기 조립 영상', d:'조종기 만드는 과정', url:CTRL_VIDEO_URL}]},
   {cat:'🤖 로봇', items:[
     {t:'로봇 프로그램 (.hex)', d:'로봇용 기본 프로그램 — 조립 2단계나 «보정» 탭에서 바로 넣어요', file:'robot_firmware.hex', name:'로봇프로그램.hex'},
-    {t:'로봇 조립 영상', d:'유튜브', url:'https://www.youtube.com/watch?v=wKxm_X0SjQ8'}]},
+    {t:'로봇 조립 영상', d:'유튜브', url:'https://www.youtube.com/watch?v=wKxm_X0SjQ8'},
+    {t:'사족보행 거미로봇 재료 목록', d:'로봇을 만들 때 필요한 재료와 구매처 목록 (구글 스프레드시트)', url:'https://docs.google.com/spreadsheets/d/1g7jFPif7ZdfBl2fH9alYmouUr3UYhrtftwkudAaFZ3g/edit?usp=sharing'}]},
   {cat:'📚 동작·춤', items:[
     {t:'동작 라이브러리', d:'동작마다 영상과 코드가 있는 페이지 (구글 사이트)', url:'https://sites.google.com/seokchon.ms.kr/4legrobot/library'}]},
+  {cat:'🗺 미션', items:[
+    {t:'7단계 미션 지도', d:'구조 미션 코스 지도 (그림) — 눌러서 크게 보고, 저장해서 인쇄할 수도 있어요', url:'미션맵.png'}]},
+  {cat:'📦 수업 일반화 자료 패키지 (FUSION 로보틱스 프로젝트)', items:[
+    {t:'디지털 포트폴리오 양식', d:'활동 기록을 담는 포트폴리오 양식', url:'https://joo.is/디지털-포트폴리오-양식'},
+    {t:'학생 포트폴리오 예시 1', d:'학생이 만든 포트폴리오 예시', url:'https://joo.is/학생-포트폴리오-예시1'},
+    {t:'학생 포트폴리오 예시 2', d:'학생이 만든 포트폴리오 예시', url:'https://joo.is/학생-포트폴리오-예시2'},
+    {t:'학생 포트폴리오 예시 3', d:'학생이 만든 포트폴리오 예시', url:'https://joo.is/학생-포트폴리오-예시3'}]},
   {cat:'🎬 내 유튜브', items:[
     {t:'유튜브 채널 · 재생목록', d:'링크를 넣으면 여기에 나타나요', url:''}]}
 ];
@@ -3811,11 +3839,11 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="조종기조립.js?v=27"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=3"></script>
-<script src="work_backup.js?v=6"></script>
-<script src="tutorial.js?v=16"></script>
+<script src="work_backup.js?v=7"></script>
+<script src="tutorial.js?v=17"></script>
 <script src="ctrl_tab.js?v=4"></script>
 <script type="module" src="show_tab.js?v=4"></script>
-<script src="perform_editor.js?v=63"></script>
-<script src="robot_ui.js?v=20261202o"></script>
+<script src="perform_editor.js?v=64"></script>
+<script src="robot_ui.js?v=20261202or"></script>
 </body>
 </html>

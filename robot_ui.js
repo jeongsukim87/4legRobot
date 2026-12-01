@@ -220,7 +220,7 @@
       if (l === '}') { if (skip) { skip--; return; } if (depth > 0) { out.push('E'); depth--; const f = lst.pop(); if (f) for (let k = 0; k < 12; k++) D[k] = f.D0[k] + f.n * (D[k] - f.D0[k]); } return; }
       if (skip) return;
       m = l.match(/^(?:await\s+)?Work\s*\(([^)]*)\)/);
-      if (m) { const a = m[1].split(',').map(x => Number(x.trim())); if (a.length >= 12 && a.slice(0, 12).every(isFinite)) { const sp = a[12] !== undefined && isFinite(a[12]) ? Math.max(1, Math.floor(a[12] + 1e-9)) : 10, pr = [];
+      if (m) { const a = m[1].split(',').map(x => { const q = x.trim(); return q === '' ? NaN : Number(q); }); if (a.length >= 12 && a.slice(0, 12).every(isFinite)) { const sp = a[12] !== undefined && isFinite(a[12]) ? Math.max(1, Math.floor(a[12] + 1e-9)) : 10, pr = [];
           let d12 = a.slice(0, 12);
           if (pend) { pend = false; if (depth === 0) d12 = d12.map((v, i) => v - D[i]); else notes.push({ ln: ln + 1, msg: '반복문 안에서는 «WorkLst» 뒤의 자세를 로봇에서 맞추지 못해요' }); }      /* 로봇 코드 칸에는 «WorkLst 되돌리기» 가 없어서, 미리보기처럼 다음 Work 의 변화량에서 쌓인 값을 미리 빼 둔다 → 끝 자세가 같다 */
           for (let k = 0; k < 12; k++) D[k] += d12[k];
@@ -228,7 +228,7 @@
       if (/^WorkLst\s*=\s*\[/.test(l)) { if (depth === 0) pend = true; else { un.push(ln + 1); notes.push({ ln: ln + 1, msg: '반복문 안의 «WorkLst» 는 로봇에서 처리하지 못해요' }); } return; }
       m = l.match(/(?:basic\.)?pause\s*\(\s*([\d.]+)\s*\)/); if (m) { out.push('P' + R(+m[1])); return; }
       m = l.match(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)/); if (m) { out.push('C' + m[1] + ',' + m[2] + ',' + m[3]); return; }
-      m = l.match(/^delay\s*=\s*(\d+)$/); if (m) { out.push('D' + m[1]); return; }
+      m = l.match(/^delay\s*=\s*(\d+)\s*;?$/); if (m) { out.push('D' + m[1]); return; }
       if (/복귀\s*\(/.test(l)) { out.push('H'); D.fill(0); pend = false; return; }
       un.push(ln + 1);
     });
@@ -246,7 +246,7 @@
       }
       sums.forEach((s, idx) => { const ms = Number(out[idx].slice(1)); out[idx] = 'P' + Math.max(0, Math.round(ms - s.a / s.n)); }); }
     if (out.length && !out.some(x => x.charAt(0) === 'D') && out.some(x => x.charAt(0) === 'W' || x === 'H')) { const dl = Number($('#pDelay') && $('#pDelay').value) || 25; out.unshift('D' + dl); }      // 코드에 delay 줄이 없으면 시뮬과 같은 delay 로 (로봇 기본값 20ms 와 어긋나지 않게)
-    return { text: out.join(';'), un, round, notes };
+    return { text: out.join(';'), un, round, notes, errors: (typeof lintErrors === 'function' ? lintErrors(code) : []) };
   }
   const SLSENT = 'robot_slot_sent'; let lastSent = null, slotCardRefresh = () => { };      // SLSENT: 마지막으로 로봇에 구워 넣은 칸 글자
   let slotRefreshExt = () => { };      // 🎭 공연 탭이 칸을 바꾼 뒤 목록·카드를 다시 그리게
@@ -255,7 +255,7 @@
   function slotInfo(k, code) { const t = slotCompile(code || ''); return { len: t.text.length, max: slotMax(k), un: t.un }; }
   function slotAllCompiled() {      // 저장해 둔 칸을 모두 글자로 — 너무 길면 오류
     const all = slotSaved(), res = {};
-    SLOT_KEYS.split('').forEach(k => { const c = all[k]; if (!c || !c.trim()) return; const t = slotCompile(c); if (!t.text) return; if (t.text.length > slotMax(k)) throw new Error('코드 칸 ' + k + ' 가 너무 길어요 (' + t.text.length + '/' + slotMax(k) + '글자)'); res[k] = t.text; });
+    SLOT_KEYS.split('').forEach(k => { const c = all[k]; if (!c || !c.trim()) return; const t = slotCompile(c); if (t.errors && t.errors.length) throw new Error('코드 칸 ' + k + ' 에 고칠 곳이 있어요 (' + t.errors[0].ln + '번째 줄: ' + t.errors[0].msg + ') — 고친 뒤에 다시 넣어 주세요'); if (!t.text) return; if (t.text.length > slotMax(k)) throw new Error('코드 칸 ' + k + ' 가 너무 길어요 (' + t.text.length + '/' + slotMax(k) + '글자)'); res[k] = t.text; });
     return res;
   }
   /* ---------- hex 안의 원본 코드(MakeCode 가 열었을 때 보이는 코드)도 내 코드로 바꾸기 ----------
@@ -333,7 +333,8 @@
     const save = () => {
       if (!cur) { tst('먼저 칸(1~8·A~F)을 골라 주세요'); return false; }
       if (!ta.value.trim()) { tst('입력창이 비어 있어요 — 코드를 먼저 만들어 주세요'); return false; }
-      const t = slotCompile(ta.value); if (t.text.length > slotMax(cur)) { say('⚠ 너무 길어서 저장할 수 없어요 (' + t.text.length + '/' + slotMax(cur) + '글자) — 반복문(for)을 써서 줄여 보세요'); return false; }
+      const t = slotCompile(ta.value); if (t.errors && t.errors.length) { const x = t.errors[0]; say('⚠ 고칠 곳이 있어서 칸에 담을 수 없어요 — ' + x.ln + '번째 줄: ' + x.msg + (x.fix ? ' → ' + x.fix : '') + (t.errors.length > 1 ? ' (외 ' + (t.errors.length - 1) + '곳)' : '')); return false; }
+      if (t.text.length > slotMax(cur)) { say('⚠ 너무 길어서 저장할 수 없어요 (' + t.text.length + '/' + slotMax(cur) + '글자) — 반복문(for)을 써서 줄여 보세요'); return false; }
       const all = slotSaved(); all[cur] = ta.value;
       if (!lsSet(SLK, all)) { tst('이 브라우저에서는 저장할 수 없어요 (시크릿 창이면 일반 창에서 열어 주세요)'); return false; }
       refreshOpts(); say('💾 칸 ' + cur + ' 에 저장했어요 (' + t.text.length + '/' + slotMax(cur) + '글자). 로봇에 넣으려면 «전송» 을 누르세요.'); tst('칸 ' + cur + ' 저장했어요'); return true;
@@ -778,6 +779,7 @@
     opt = opt || {}; startScreen = opt.screen || null;
     const code = opt.code != null ? opt.code : $('#pText').value, delay = opt.delay || Number($('#pDelay').value) || 25, steps = parseMotion(code, delay);
     if (!steps.length) { tst('Work(...) 코드를 찾지 못했어요'); return; }
+    if (typeof lintBlock === 'function' && lintBlock(code)) return;      // 고칠 곳이 있으면 로봇을 움직이지 않는다
     try { await link.stop(); await sleep(700); } catch (_) { }      // 지난번 실행이 남긴 줄(대기열)을 비운다 — 안 그러면 «ERR,FULL» 로 멈춘다
     const msgs = opt.code != null ? [] : precheck(code, steps); warn(msgs.length ? '⚠ ' + msgs.join('<br>⚠ ') : '');
     const lines = ['H,0']; let t = 0; Tn = [0]; nSteps = steps.length; const longLines = []; Fe = [null]; AN = { rep: [], delay };

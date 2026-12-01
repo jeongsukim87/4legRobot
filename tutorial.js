@@ -110,7 +110,7 @@
     document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing'));
     const box = document.createElement('div'); box.id = 'coach'; document.body.appendChild(box); activeBox = box;
     const keep = { code: $('#pText') ? $('#pText').value : '', demo: false };
-    const restore = () => { if (!keep.demo) return; keep.demo = false; try { const ta = $('#pText'); ta.value = keep.code; ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; POSE.base = null; POSE.insertW = null; ensureFlat(); applyD(new Array(12).fill(0)); angRefresh(true); poseOutput(); } catch (e) { } };
+    const restore = () => { if (!keep.demo) return; keep.demo = false; window.__tourDemo = false; try { const ta = $('#pText'); ta.value = keep.code; ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; POSE.base = null; POSE.insertW = null; ensureFlat(); applyD(new Array(12).fill(0)); angRefresh(true); poseOutput(); } catch (e) { } };
     let k = 0;
     const finish = done => {
       box.remove(); activeBox = null; document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing')); restore();
@@ -121,7 +121,7 @@
     };
     const demoAppend = () => {
       try {
-        if (!ensureRobot()) return; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); POSE.base = curD.slice(); keep.demo = true;
+        if (!ensureRobot()) return; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); POSE.base = curD.slice(); keep.demo = true; window.__tourDemo = true;
         const d = curD.slice(); d[1] += 14; d[2] -= 10; d[4] += 14; d[5] -= 10; applyD(d); angRefresh(true); poseOutput();
         setTimeout(() => { if (!$('#coach') || !keep.demo) return; const b = $('#bAppendWork'); if (b && !b.disabled) { b.click(); const t = box.querySelector('.cTxt'); if (t) t.innerHTML = '<b>여러 줄에 추가</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 이렇게 자세를 만들고 «추가»를 반복하면 동작이 한 줄씩 쌓여요.<br><small>(안내가 끝나면 원래 코드로 돌아가요)</small>'; } }, 1500);
       } catch (e) { }

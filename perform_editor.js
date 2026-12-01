@@ -299,6 +299,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const sleepMs = ms => new Promise(res => setTimeout(res, ms));
   function robotDiff() {          // 로봇에 마지막으로 넣은 E 칸 코드와 지금 공연 코드를 견줘서, 같으면 '' 다르면 이유를 돌려준다
     try {
+      const R0 = window.RobotUI, dev = R0 && R0.deviceId && R0.deviceId(), sd = R0 && R0.slotDev && R0.slotDev();
+      if (sd && dev && sd !== dev) return '지금 연결한 로봇이 아니라 다른 로봇에 넣은 기록이에요';      // A 로봇에 넣은 기록으로 B 로봇을 «같다» 고 보지 않는다
       const sent = JSON.parse(localStorage.getItem('robot_slot_sent') || '{}').E || ''; if (!sent) return '로봇에 넣은 E 칸 코드가 없어요';
       const now = RobotUI.slotCompile(program().text).text; if (sent === now) return '';
       const a = sent.split(';'), b = now.split(';'); let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
@@ -311,9 +313,11 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const R = window.RobotUI; let now; try { now = R.slotSum(R.slotCompile(program().text).text); } catch (e) { return { state: 'unknown', why: '코드를 해석하지 못했어요' }; }
     let rv; try { rv = await Promise.race([R.slotQuery(), sleepMs(1200).then(() => undefined)]); } catch (e) { rv = null; }
     if (rv && typeof rv === 'object') { eRemote.val = rv; return rv.len === now.len && rv.sum === now.sum ? { state: 'same' } : { state: 'diff', why: rv.len === 0 ? '로봇 E 칸이 비어 있어요' : '로봇 ' + rv.len + '글자 / 지금 ' + now.len + '글자' }; }
-    const d = robotDiff();
-    if (!d) return { state: 'same' };
+    /* 로봇에게 물어보지 못한 경우: 기록과 같아도 «확인됨» 으로 보지 않는다. 다만 예전 로봇 프로그램(물어보는 기능이 없는 것)이고 같은 로봇에 넣은 기록이 같을 때만 같다고 본다 */
+    const d = robotDiff(), fw = R.fwState ? R.fwState() : 'unknown';
+    if (!d) return { state: 'unknown', why: fw === 'old' ? '로봇 프로그램이 예전 버전이라 E 칸을 물어볼 수 없어요 — 로봇 프로그램을 새로 넣어 주세요' : '로봇이 E 칸 조회에 답하지 않았어요 (시간 초과)' };      // 기록이 같아도 «지금 연결한 로봇이 확인해 준 것» 이 아니면 시작하지 않는다
     if (/넣은 E 칸 코드가 없어요/.test(d)) return { state: 'unknown', why: '이 컴퓨터에서 로봇에 넣은 기록이 없어요' };
+    if (/다른 로봇에 넣은 기록/.test(d)) return { state: 'unknown', why: d };
     return { state: 'diff', why: d };
   }
   async function startAll(tok) {      // 음악 · (물리) 시뮬 · 연결된 로봇을 같이 시작한다 (로봇은 처음부터만). tok: 시작 번호표 — 기다리는 동안 정지를 누르면 번호가 바뀌어 여기서 멈춘다
@@ -328,7 +332,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (au.playbackRate !== 1) { au.playbackRate = 1; try { $('edOne').classList.add('on'); $('edHalf').classList.remove('on'); } catch (e) { } }      // 로봇은 느리게 움직일 수 없으니 1배로 맞춘다
     const st = await eState(); if (!alive()) return;
     if (st.state === 'diff') { rLag('⚠ 로봇에는 예전 안무가 들어 있어서 로봇은 움직이지 않았어요 (' + st.why + ') — «🔄 지금 코드로 맞추기» 를 누른 뒤 다시 ▶ 재생해요. 이번에는 음악과 화면만 나와요'); return go(); }
-    if (st.state === 'unknown') rLag('ℹ 로봇의 코드가 지금 코드와 같은지 확인할 수 없어요 (' + st.why + '). «전송» 을 한 번 해 두면 안전해요');
+    if (st.state === 'unknown') { rLag('⚠ 로봇 안무가 지금 코드와 같은지 확인할 수 없어서 로봇은 움직이지 않았어요 (' + st.why + ') — «🔄 지금 코드로 맞추기» 로 한 번 넣은 뒤 다시 ▶ 재생해요. 이번에는 음악과 화면만 나와요'); return go(); }
     const ms = Math.round(delaySec() * 1000), cb = r => {
       if (r.end) { robotRun = false; robotTried = false; rLag('🔌 로봇 끝남'); return; } const lag = simT() - r.ms / 1000;
       rLag('🔌 로봇이 시뮬레이터보다 ' + (lag >= 0 ? Math.round(lag * 1000) + 'ms 늦음' : Math.round(-lag * 1000) + 'ms 빠름') + ' (시뮬은 로봇 시차 ' + Math.round(delaySec() * 1000) + 'ms 반영)');
@@ -343,6 +347,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       await RobotUI.runE(cb, { skipCal: true }); if (!alive()) { RobotUI.stopRobot(); return; } robotRun = true; await sleepMs(left()); if (!alive()) return; return go();
     } catch (e) { if (alive()) { rLag('⚠ ' + (e && e.message || e)); return go(); } }
   }
+  if (/mockrobot/.test(location.search)) window.__perf = () => ({ eState, startAll, setPlay, program, S, au, st: () => ({ startTok, starting, robotTried, robotRun }) });      // 모의 테스트용 (주소에 ?mockrobot=1 이 있을 때만)
   function setPlay(on) {
     if (on) { if (starting) return; const tok = ++startTok; starting = true; syncPlay(); S.pps = 0; size(); sc.scrollLeft = 0; S.dirty = true; (physOn() ? physPlay() : Promise.resolve()).then(() => (tok === startTok ? startAll(tok) : null)).catch(() => { if (tok === startTok) { starting = false; syncPlay(); } }); }
     else { startTok++; starting = false; au.pause(); stopRobotToo(); if (physOn() && PH.run) PH.paused = true; syncPlay(); }      // 정지: 대기 중이던 시작도 취소하고, 로봇에 시작 신호를 보냈으면 정지 신호도 보낸다

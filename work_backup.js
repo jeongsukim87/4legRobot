@@ -11,7 +11,7 @@
   /* 이 컴퓨터에서만 의미 있는 값 · 문서 상태 표시용 값은 파일에 넣지 않는다 */
   const DENY = /^(robot_fw_|robot_slot_dev$|robot_slot_sent$|robot_start_ms$|robot_coach$|robot_dev$|robot_teacher$|robot_backup_at$|robot_doc_|robot_tut_)/;
   /* 사용자가 «작업» 으로 만든 값 — 이 값이 바뀌면 «저장 안 한 변경» 으로 본다 (화면 모양·접기 같은 것은 제외) */
-  const WORKKEY = /^(robot_cal_(saved|working|base|done)$|robot_slot_code$|robot_assembly_v3$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_)/;
+  const WORKKEY = /^(robot_cal_(saved|working|base|done)$|robot_slot_code$|robot_assembly_v3$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_|robot_code_draft$|robot_code_delay$)/;
   const $ = id => document.getElementById(id);
   const t0 = Date.now(); let applying = false;
   const say = t => { const n = $('wkNote'); if (n) { n.innerHTML = t; n.classList.remove('wkWarn'); } try { if (typeof toast === 'function') toast(String(t).replace(/<[^>]*>/g, '')); } catch (e) { } };
@@ -104,7 +104,7 @@
     } finally { applying = false; }
   }
   async function hasWork() {
-    try { if (['robot_cal_saved', 'robot_slot_code', 'robot_cal_working'].some(k => (lsGet(k) || '').length > 5)) return true; } catch (e) { }
+    try { if (['robot_cal_saved', 'robot_slot_code', 'robot_cal_working', 'robot_code_draft'].some(k => (lsGet(k) || '').length > 5)) return true; } catch (e) { }
     try { const db = await openDb(), n = await new Promise(ok => { const r = db.transaction('projects', 'readonly').objectStore('projects').count(); r.onsuccess = () => ok(r.result); r.onerror = () => ok(0); }); db.close(); return n > 0; } catch (e) { return false; }
   }
 
