@@ -25,13 +25,13 @@
     const box = el('cnBox'); if (!box) return; const ok = !!(link && link.ready), s = el('rbStatus'), txt = el('cnText'), b = el('cnBtn');
     const nm = (el('calName') && el('calName').value || '').trim();
     txt.textContent = ok ? ('로봇 연결됨' + (nm ? ' · 보정 «' + nm + '»' : '')) : (s && /연결 중|다시 연결/.test(s.textContent) ? '연결하는 중…' : '로봇이 연결되지 않았어요');
-    txt.className = ok ? 'cnOk' : ''; b.style.display = ok ? 'none' : ''; box.dataset.on = ok ? '1' : '0';
+    txt.className = ok ? 'cnOk' : ''; b.style.display = ok ? 'none' : ''; el('cnOff').style.display = ok ? '' : 'none'; box.dataset.on = ok ? '1' : '0';
   }
   function cnInit() {
     const tabs = document.getElementById('modeTabs'); if (!tabs || el('cnBox')) return;
     const st = document.createElement('style'); st.textContent = '#cnBox{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:5px 8px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12.5px}#cnBox #cnText{flex:1}#cnBox .cnOk{color:#8fd19e}#cnBox button{padding:4px 10px;font-size:12px}'; document.head.appendChild(st);
-    const box = document.createElement('div'); box.id = 'cnBox'; box.innerHTML = '<span>🔌</span><span id="cnText">로봇이 연결되지 않았어요</span><button id="cnBtn" type="button" title="USB 로 꽂은 마이크로비트(V2)를 연결해요. 처음 한 번만 누르면 다음부터는 저절로 연결돼요">연결</button>';
-    tabs.after(box); el('cnBtn').onclick = () => { const r = el('rbConnect'); if (r) r.click(); }; setInterval(() => { try { cnPaint(); } catch (e) { } }, 1500); cnPaint();
+    const box = document.createElement('div'); box.id = 'cnBox'; box.innerHTML = '<span>🔌</span><span id="cnText">로봇이 연결되지 않았어요</span><button id="cnBtn" type="button" title="USB 로 꽂은 마이크로비트(V2)를 연결해요. 처음 한 번만 누르면 다음부터는 저절로 연결돼요">연결</button><button id="cnOff" type="button" style="display:none" title="로봇 연결을 끊어요 (끊으면 저절로 다시 연결하지 않아요)">끊기</button>';
+    tabs.after(box); el('cnBtn').onclick = () => { const r = el('rbConnect'); if (r) r.click(); }; el('cnOff').onclick = () => { const r = el('rbDisconnect'); if (r) r.click(); }; setInterval(() => { try { cnPaint(); } catch (e) { } }, 1500); cnPaint();
   }
   function warn(html) { const w = el('rbWarn'); if (w) { w.innerHTML = html || ''; w.style.display = html ? '' : 'none'; } }
   function note(text) { const n = el('rbFlashMsg'); if (n) n.textContent = text || ''; }
@@ -352,7 +352,7 @@
       if (!(link && link.ready && info)) {
         if (confirm('로봇이 연결(페어링)되어 있지 않아요.\n\n🎯 보정 탭의 «로봇 연결» 로 이동할까요?')) {
           if (typeof setMode === 'function') setMode('robot', true);
-          const b = el('rbConnect'); if (b) { b.scrollIntoView({ block: 'center', behavior: 'smooth' }); b.classList.add('rbHot'); setTimeout(() => b.classList.remove('rbHot'), 6000); }
+          const b = el('cnBtn') || el('rbConnect'); if (b) { b.scrollIntoView({ block: 'center', behavior: 'smooth' }); b.classList.add('rbHot'); setTimeout(() => b.classList.remove('rbHot'), 6000); }
         }
         return;
       }
@@ -704,7 +704,7 @@
     if (busy || active) { msg('다른 작업이 진행 중이에요.'); return; }
     if (!link || !link.ready || !info) { msg('먼저 «🔌 로봇 연결» 을 눌러 주세요.'); return; }
     const sent = lsGet(SLSENT, {}) || {}, body = String(sent.E || '');
-    if (!body.trim()) { msg('로봇에 넣은 E 칸 코드가 없어요. 공연 탭 ⑤ 에서 «📤 전송» 을 먼저 해 주세요 (이 컴퓨터에서 보낸 코드를 기준으로 비교해요).'); return; }
+    if (!body.trim()) { msg('로봇에 넣은 E 칸 코드가 없어요. 공연 탭 ④ 에서 «🤖 로봇에 넣기» 를 먼저 눌러 주세요 (이 컴퓨터에서 보낸 코드를 기준으로 비교해요).'); return; }
     if (!opt_skipConfirm && !confirm('로봇이 E 칸 코드(공연 코드)를 처음부터 끝까지 한 번 움직여요. 곡 길이만큼 걸리고 로봇이 앞으로 걸어갈 수 있어요.\n\n평평하고 넓은 바닥에 놓고 서보 전원을 켜셨나요?')) return;
     /* 실행 순서대로 펼치기 (로봇 글자 읽기와 같은 규칙) */
     const tk = body.split(';'); if (tk.length && tk[tk.length - 1] === '') tk.pop();

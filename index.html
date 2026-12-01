@@ -255,6 +255,7 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
 .coachRing{outline:3px solid #4f9cff!important;outline-offset:3px;border-radius:8px}
 #bDev.on{color:#8fd19e}
 .rgBar{position:relative;display:inline-block;width:96px;height:8px;background:#2b3552;border-radius:4px;vertical-align:middle;margin:0 4px;overflow:hidden}.rgBar i{position:absolute;top:0;height:100%;border-radius:4px}.rgBar i.g{background:#4caf7a}.rgBar i.r{background:#ef5350;width:7px}
+body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 </style>
 </head>
 <body>
@@ -272,15 +273,15 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
     </details>
     <details id="hwSec" class="sbSec" open data-mode="asm">
       <summary>🔌 마이크로비트 · 코드</summary>
-      <div class="hwRow"><b>마이크로비트 연결하기</b></div>
-      <div class="hwRow"><button id="hwConnect" class="pri" type="button" title="USB 로 꽂은 마이크로비트를 연결해요 (조립 설명서의 «코드 넣기» 단계에서도 연결할 수 있어요)">🔌 연결하기</button><button id="hwDisconnect" type="button" style="display:none">연결 끊기</button></div>
-      <div id="hwStat" class="hwStat">● 연결되지 않음</div>
+      <div class="hwRow dev"><b>마이크로비트 연결하기</b></div>
+      <div class="hwRow dev"><button id="hwConnect" class="pri" type="button" title="USB 로 꽂은 마이크로비트를 연결해요 (조립 설명서의 «코드 넣기» 단계에서도 연결할 수 있어요)">🔌 연결하기</button><button id="hwDisconnect" type="button" style="display:none">연결 끊기</button></div>
+      <div id="hwStat" class="hwStat dev">● 연결되지 않음</div>
       <div class="hwRow" style="margin-top:8px"><b>코드 넣기</b> <small style="color:#9aa6c4">(연결한 마이크로비트에 웹 USB 로 바로 보내요)</small></div>
       <div class="hwRow"><label style="font-weight:700">📡 팀 번호</label> <select class="teamSel" title="0~50. 조종기·로봇을 이 번호에서 시작하게 넣어 줘요"></select> <small style="color:#9aa6c4">조종기·로봇 모두 이 번호로 시작해요</small></div>
-      <div class="hwRow"><button id="hwFlashCtrl" class="hwDl" type="button" disabled title="먼저 «연결하기» 를 눌러 주세요">🎮 조종기 프로그램 넣기</button></div>
-      <div class="hwRow"><button id="hwFlashRobot" class="hwDl" type="button" disabled title="먼저 «연결하기» 를 눌러 주세요">🤖 로봇 프로그램 넣기</button></div>
+      <div class="hwRow"><button id="hwFlashCtrl" class="hwDl" type="button" disabled title="먼저 맨 위 «🔌 연결» 을 눌러 주세요">🎮 조종기 프로그램 넣기</button></div>
+      <div class="hwRow"><button id="hwFlashRobot" class="hwDl" type="button" disabled title="먼저 맨 위 «🔌 연결» 을 눌러 주세요">🤖 로봇 프로그램 넣기</button></div>
       <div id="hwMsg" class="hwStat" style="display:none"></div>
-      <div class="rbNote">① 마이크로비트를 <b>하나만</b> 꽂고 «연결하기» ② 조종기용이면 «조종기 프로그램 넣기», 로봇용이면 «로봇 프로그램 넣기». 프로그램 파일(.hex)은 «📁 자료» 에 있어요.</div>
+      <div class="rbNote">① 마이크로비트를 <b>하나만</b> 꽂고 맨 위 «🔌 연결» 을 눌러요 ② 조종기용이면 «조종기 프로그램 넣기», 로봇용이면 «로봇 프로그램 넣기». 프로그램 파일(.hex)은 «📁 자료» 에 있어요.</div>
     </details>
     <details id="pcode" class="sbSec" open data-mode="code lab">
       <summary>⌨ 로봇 코드 실행</summary>
@@ -295,7 +296,7 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
         <input type="text" id="outWork" readonly placeholder="다리를 드래그하면 Work 코드가 생성됩니다">
         <div class="sbRow2"><button id="bCopyWork">복사</button><button id="bAppendWork" class="sbBlue" disabled>여러 줄에 추가</button></div>
       </div>
-      <div class="sbRow sbOpt"><label title="켜면 3D 로봇의 아랫다리에 네오픽셀 막대 4개와 몸통판의 연결판(W)을 달고, 곡을 불러올 때 strip.showColor(...) 같은 네오픽셀 코드도 입력창에 넣습니다. 끄면 막대와 코드가 모두 빠집니다"><input type="checkbox" id="neoCode"> 네오픽셀 (막대·연결판 달기 + 코드 넣기)</label><label>실제 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label></div>
+      <div class="sbRow sbOpt"><label>실제 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label></div>
       <details id="exBox" class="sbSub sbEx"><summary title="동작 예시와 예제 음악 — 내 코드에 이어 붙이거나 미리 볼 수 있어요">📚 예시 가져오기 (동작 예시 · 예제 음악)</summary><div class="sbExIn">
         <select id="songSel" class="sbFull"><option value="">예제 음악 불러오기...</option></select>
         <div class="sbH">동작 예시</div>
@@ -321,12 +322,13 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
       <details class="sbSub sbTools"><summary title="자세 초기화 · GIF 저장 · 입력 지우기 · 복귀() 추가 · 보정 Work 추가">🛠 도구</summary><div class="sbToolsIn">
         <div class="sbRow3"><button id="pReset">↺ 자세 초기화</button><button id="bGif" class="dev" disabled title="다음 단계에서 연결해요">GIF 저장</button><button id="pClear">입력 지우기</button></div>
         <div class="sbRow dev"><button id="bGifSeg" title="입력창의 하늘색 점선(모든 모터 합이 0이 되는 지점)마다 나눠서 구간별 GIF 여러 개로 저장합니다">GIF 0 지점 구간별 내보내기</button><label class="sbOpt" title="0 지점으로 나누되, 조각이 이 시간보다 짧으면 다음 조각과 합칩니다" style="white-space:nowrap">최소 <input id="gifMin" type="number" min="0" max="60" step="1" value="8" style="width:42px">초</label></div>
+        <div class="sbRow sbOpt"><label title="켜면 3D 로봇의 아랫다리에 네오픽셀 막대 4개와 몸통판의 연결판(W)을 달고, 곡을 불러올 때 strip.showColor(...) 같은 네오픽셀 코드도 입력창에 넣습니다. 끄면 막대와 코드가 모두 빠집니다"><input type="checkbox" id="neoCode"> 네오픽셀 (막대·연결판 달기 + 코드 넣기)</label></div>
         <div class="sbRow2"><button id="pAddHome">복귀() 추가</button><button id="pAddFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 끝에 붙입니다">보정 Work 추가</button></div>
-      </div></details>
       <details class="sbSub sbFileBox"><summary>내 코드 파일 추가(.txt)</summary><label class="sbFile"><input type="file" id="pFile" accept=".txt,text/plain" multiple></label></details>
       <details class="sbSub"><summary id="sumTitle">모터별 분석 자세히</summary>
         <div id="sumBox" class="sumBox">코드를 입력하면 모터별 Work 합계를 확인합니다.</div>
       </details>
+      </div></details>
     </details>
     <details class="sbSec" data-mode="code">
       <summary>🎚 모터 각도 제어 <span class="sbNote">3D 화면에서 직접 조정</span></summary>
@@ -386,7 +388,6 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
       <div class="sbRow"><input id="edFile" type="file" accept="audio/*" style="flex:1;min-width:0"></div>
       <div id="edSongName" class="edInfo"></div>
       <audio id="edAudio" controls preload="auto" style="width:calc(100% - 12px);margin:4px 6px"></audio>
-      <div class="edRow"><label for="edDelay" style="font-size:12.5px" title="로봇(과 화면 시뮬레이터)이 음악보다 늦게 출발하면 + 값, 일찍 출발하면 − 값 (소리가 늦게 나오는 만큼 보통 100~200ms)">로봇 시차(ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0" style="width:84px"><span class="edInfo" style="margin:0">+ : 로봇이 늦게 출발</span></div>
     </details>
     <details id="shSecEd" class="sbSec" open data-mode="show">
       <summary>✂ ② 섹션 · 클립</summary>
@@ -398,30 +399,33 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
       <div id="edGauge" class="edGauge" title="클립이 섹션을 얼마나 채웠는지"><i></i></div>
       <div class="edInfo" style="margin-bottom:0"><b>클립 시작 미세 조정</b> (음악과 어긋날 때)</div>
       <div class="edRow"><button id="edOffM1" type="button" disabled>−0.1초</button><button id="edOffM2" type="button" disabled>−0.02</button><button id="edOffP2" type="button" disabled>+0.02</button><button id="edOffP1" type="button" disabled>+0.1초</button><button id="edOffHere" type="button" disabled title="재생 머리 위치에서 클립이 시작하도록 맞춰요">여기서 시작</button></div>
-      <div class="edRow"><label for="edScale" style="font-size:12.5px" title="실제 로봇보다 시뮬레이터가 빠르거나 느릴 때, 동작 시간을 한꺼번에 곱해서 맞춰요">시뮬레이션 시간 ×</label><input id="edScale" type="number" step="0.01" min="0.2" max="5" value="1" style="width:70px"><button id="edFitRobot" type="button" title="로봇을 한 번 끝까지 돌려 보고, 시뮬레이터 속도를 실제 로봇에 맞춰요 (곡 길이만큼 걸리고 로봇이 움직여요. 로봇 연결과 «지금 코드로 맞추기» 가 먼저 필요해요)" style="margin-left:6px">🤖 로봇에 맞추기</button></div>
     </details>
     <details id="shSecSave" class="sbSec" data-mode="show">
-      <summary>💾 ④ 저장 · 불러오기</summary>
-      <div class="edInfo">자동 저장돼요. 이름으로 저장할 수 있어요. 다른 컴퓨터로 옮기려면 맨 위 <b>«💾 내 작업 저장»</b> 을 써요.</div>
+      <summary>💾 ③ 공연 작품 (이름으로 저장)</summary>
+      <div class="edInfo">자동 저장돼요. 이름으로 저장할 수 있어요. 다른 컴퓨터로 옮기려면 맨 위 <b>«💾 저장»</b> 을 써요.</div>
       <div class="edRow"><input id="edProjName" type="text" placeholder="작업 이름 (예: 1번 곡)"><button id="edSave" type="button">💾 저장</button></div>
       <div class="edRow edProj"><select id="edProjList"><option value="">저장한 작업…</option></select><button id="edDel" type="button" title="선택한 저장을 지워요">🗑</button></div>
       <div class="edRow dev"><button id="edExport" type="button" title="음악까지 담은 파일(.공연.json)로 저장해요">📤 파일로 내보내기</button><label class="sbOpt" style="cursor:pointer">📥 파일 가져오기 <input id="edImport" type="file" accept=".json,application/json" style="display:none"></label></div>
       <div id="edSaveMsg" class="edInfo"></div>
     </details>
     <details id="shSecSend" class="sbSec" open data-mode="show">
-      <summary>🤖 ⑤ 로봇에 넣기 (창작 · 기능 E)</summary>
-      <div class="edInfo">코드 칸 E에 넣고 전송해요. 조종기 <b>B 짧게 2번</b>으로 시작해요.</div>
+      <summary>🤖 ④ 로봇에 넣기</summary>
+      <div class="edInfo">공연 코드를 로봇에 넣어요. 조종기 <b>B 짧게 2번</b>으로 시작해요.</div>
       <div id="eGauge" class="edGauge" title="코드 칸 E 에 들어가는 글자 수"><i></i></div>
       <div id="eInfo" class="edInfo"></div>
       <div id="eRobot" class="edInfo"></div>
-      <div class="edRow"><button id="edRobotConn" class="dev" type="button" title="로봇(마이크로비트 V2)을 USB 로 꽂고 눌러요">🔌 로봇 연결</button><button id="edToE" type="button" class="pri">📥 E 칸에 넣기</button><button id="edSendE" type="button" class="pri" title="칸 E 를 포함해 저장해 둔 모든 칸을 로봇 프로그램에 구워 넣어요 (몇 초)">📤 전송</button></div>
+      <div class="edRow"><button id="edRobotConn" class="dev" type="button" title="로봇(마이크로비트 V2)을 USB 로 꽂고 눌러요">🔌 로봇 연결</button><button id="edToE" type="button" class="pri dev">📥 E 칸에 넣기</button><button id="edSendE" type="button" class="pri" title="칸 E 를 포함해 저장해 둔 모든 칸을 로봇 프로그램에 구워 넣어요 (몇 초)">🤖 로봇에 넣기</button></div>
       <div id="edSendMsg" class="edInfo"></div>
+      <details class="sbSub"><summary>⏱ 로봇과 시간 맞추기 (고급)</summary>
+      <div class="edRow"><label for="edDelay" style="font-size:12.5px" title="로봇(과 화면 시뮬레이터)이 음악보다 늦게 출발하면 + 값, 일찍 출발하면 − 값 (소리가 늦게 나오는 만큼 보통 100~200ms)">로봇 시차(ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0" style="width:84px"><span class="edInfo" style="margin:0">+ : 로봇이 늦게 출발</span></div>
+      <div class="edRow"><label for="edScale" style="font-size:12.5px" title="실제 로봇보다 시뮬레이터가 빠르거나 느릴 때, 동작 시간을 한꺼번에 곱해서 맞춰요">시뮬레이션 시간 ×</label><input id="edScale" type="number" step="0.01" min="0.2" max="5" value="1" style="width:70px"><button id="edFitRobot" type="button" title="로봇을 한 번 끝까지 돌려 보고, 시뮬레이터 속도를 실제 로봇에 맞춰요 (곡 길이만큼 걸리고 로봇이 움직여요. 로봇 연결과 «지금 코드로 맞추기» 가 먼저 필요해요)" style="margin-left:6px">🤖 로봇에 맞추기</button></div>
+      </details>
     </details>
     <details id="shSecMulti" class="sbSec" data-mode="show">
-      <summary>🤖🤖 ⑥ 여러 대 함께 공연하기</summary>
+      <summary>🤖🤖 ⑤ 여러 대 함께 공연하기</summary>
       <div class="edInfo">로봇 2~3대 · 보정은 로봇마다, 코드는 똑같이.</div>
       <ol class="ctList">
-        <li>로봇 한 대씩 🎯 보정 값을 불러오고 → «로봇 연결» → ⑤ «📤 전송».</li>
+        <li>로봇 한 대씩 🎯 보정 값을 불러오고 → «로봇 연결» → ④ «🤖 로봇에 넣기».</li>
         <li>로봇·조종기를 <b>같은 번호</b>로 (아래). 켜면 그 번호 → <b>A+B</b> 로 확정.</li>
         <li>USB 를 빼고 로봇을 나란히 두고 켠 뒤, 아래 «▶ 공연 시작».</li>
       </ol>
@@ -436,17 +440,23 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
       <div id="mMsg" class="edInfo"></div>
     </details>
     <details id="whySec" class="sbSec" data-mode="robot">
-      <summary>📌 왜 기본 자세를 맞출까요?</summary>
+      <summary>📖 안내 · 왜 기본 자세를 맞출까요?</summary>
       <div class="rbNote" style="line-height:1.5">기본 자세가 <b>화면의 로봇과 똑같아야</b> 동작이 정확해요.</div>
       <div class="why w1"><b>⚖ 무게중심</b> 몸 중심이 네 발 안에 있어야 안 넘어져요</div>
       <div class="why w2"><b>🦶 발 높이</b> 네 발이 모두 바닥에 닿아야 안 흔들려요</div>
       <div class="why w3"><b>📐 다리 길이·각도</b> 시작 자세가 틀리면 걸음이 모두 틀어져요</div>
       <div class="why w4"><b>🖥 시뮬레이션 = 진짜 로봇</b> 화면에서 본 춤이 그대로 나와요</div>
+      <div class="rbNote" style="margin-top:6px"><b>🔰 처음이라면</b></div>
+        <div class="rbNote" style="padding:0 6px">① 로봇의 마이크로비트(<b>V2</b>)를 USB 로 꽂고 서보 전원(배터리)을 켜요.<br>② «로봇 연결» → 장치 선택창에서 <b>BBC micro:bit</b> 를 골라요.<br>③ «로봇 프로그램이 아직 없어요» 라고 나오면 «로봇 프로그램 넣기» 를 눌러요. (이미 들어 있으면 건너뛰어요)<br>④ 아래 «기본 자세 맞추기» 로 진짜 로봇 모양을 화면의 로봇과 같게 맞춰요.<br>⑤ «코딩» 탭에서 코드를 쓰고 «🔌 진짜 로봇도 같이» 를 켠 채로 ▶ 를 눌러요.<br>MakeCode 탭이 열려 있으면 연결이 안 돼요. 크롬·엣지에서만 됩니다.</div>
+      <div class="rbNote" style="margin-top:6px"><b>🖱 화면 로봇 끌기 · 🤖 로봇에 굽기</b></div>
+      <div id="calMsg" class="rbNote"></div>
+      <div class="rbNote">화면 로봇의 다리 <b>허리·허벅지·무릎</b>을 마우스로 잡고 <b>끌면</b> 진짜 로봇의 그 관절이 따라 움직여요. (Shift 를 누르고 끌면 아주 조금씩) 아래 «화면 로봇도 같이 움직이기» 를 끄면 화면 로봇은 <b>목표 모양</b>으로 고정돼서, 거기에 맞춰 볼 수 있어요.</div>
+      <div class="rbNote"><b>🤖 로봇에 굽기</b>: 전원을 껐다 켜도 이 자세로 시작하게 로봇 프로그램에 넣어요 (몇 초, 로봇 연결 필요). 시뮬레이터 없이 손으로 맞춰 볼 때는 로봇 코드 맨 위의 «미세보정문자» 숫자를 고쳐도 돼요 (예: 서보 3번이 2도 모자라면 세 번째를 +02). 이 단추를 누르면 그 값이 합쳐져 +00 으로 돌아와요.</div>
     </details>
     <details id="robotSec" class="sbSec" open data-mode="robot">
       <summary>🔌 진짜 로봇 연결 확인 (USB) · 보정</summary>
       <div id="rbMockNote" class="rbNote" style="display:none">🧪 연습 모드: 마이크로비트 없이 «가짜 로봇»으로 화면만 시험하고 있어요.</div>
-      <div class="sbRow"><button id="rbConnect" class="pri sbBig" type="button" title="USB 로 꽂은 마이크로비트(V2)를 연결해요">🔌 로봇 연결</button><button id="rbDisconnect" type="button">연결 끊기</button></div>
+      <div class="sbRow dev"><button id="rbConnect" class="pri sbBig" type="button" title="USB 로 꽂은 마이크로비트(V2)를 연결해요">🔌 로봇 연결</button><button id="rbDisconnect" type="button">연결 끊기</button></div>
       <div id="rbStatus" class="rbStat">● 연결되지 않음</div>
       <div id="rbFw" class="rbNote" style="padding:0 6px;font-size:12px"></div>
       <div id="rbWarn" class="rbWarn" style="display:none"></div>
@@ -460,30 +470,15 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
       </details>
       <div class="sbRow"><button id="rbFlash" type="button" title="마이크로비트에 «로봇 프로그램»(컴퓨터 명령을 받는 프로그램)를 넣어요">⬇ 로봇 프로그램 넣기 (처음 한 번)</button></div>
       <div id="rbFlashMsg" class="rbMsg"></div>
-      <details id="calNumBox" class="sbSub"><summary>🔢 숫자로 맞추기 · 초기화 (눌러서 펼치기)</summary>
-      <div class="rbNote" style="padding:0 6px"><b>📥 다른 로봇의 값을 가져오기</b> — 친구가 보내 준 값 12개를 붙여넣고, 로봇 이름을 정해 저장해요</div>
-      <div class="sbRow" style="padding:0 6px"><input id="calPaste" type="text" placeholder="값 12개 붙여넣기 (예: 149, 73, 67, 48, …)" style="flex:1;min-width:0"><button id="calPasteGo" type="button" title="서보 1번~12번 순서의 숫자 12개를 아래 칸에 채워요">채우기</button></div>
-      <div id="calPasteMsg" class="rbNote" style="padding:0 6px"></div>
-      <div class="rbNote" style="padding:0 6px"><b>📤 내 값을 다른 사람에게 보내기</b></div>
-      <div class="sbRow" style="padding:0 6px"><button id="calCopyNums" type="button" title="지금 값 12개를 «149, 73, 67, …» 한 줄로 복사해요. 메신저로 보내면 받는 사람이 위 칸에 붙여넣을 수 있어요">📋 값 12개 복사 (다른 사람에게 보내기)</button></div>
-      <div class="sbRow"><button id="calCopy" type="button" title="MakeCode main.ts 맨 위 «보정문자» 줄에 붙여 넣을 글">📋 코드에 넣을 줄 복사</button></div>
-      <input id="calLine" type="text" readonly>
+      <details id="calNumBox" class="sbSub"><summary>🔢 숫자로 맞추기 (눌러서 펼치기)</summary>
       <div id="calGrid"></div>
       </details>
-      <ol id="rbSteps" class="rbSteps"><li data-s="1">USB 로 로봇 연결</li><li data-s="2">로봇 프로그램 넣기 <small>(처음 한 번)</small></li><li data-s="3">기본 자세 맞추기 <small>(아래)</small></li><li data-s="4">«⌨ 코딩» 탭에서 ▶ 실행</li><li data-s="5" id="calHex" role="button" tabindex="0" title="지금 값이 들어 있는 로봇 프로그램 파일(.hex)을 내려받아요. 마이크로비트 드라이브(MICROBIT)에 끌어다 놓아 쓸 수 있어요">⬇ 이 값이 들어간 로봇 프로그램(.hex) 받기 <small>(선택 · 눌러요)</small></li></ol>
-      <details class="sbSub"><summary>처음이라면: 자세한 안내</summary>
-        <div class="rbNote" style="padding:0 6px">① 로봇의 마이크로비트(<b>V2</b>)를 USB 로 꽂고 서보 전원(배터리)을 켜요.<br>② «로봇 연결» → 장치 선택창에서 <b>BBC micro:bit</b> 를 골라요.<br>③ «로봇 프로그램이 아직 없어요» 라고 나오면 «로봇 프로그램 넣기» 를 눌러요. (이미 들어 있으면 건너뛰어요)<br>④ 아래 «기본 자세 맞추기» 로 진짜 로봇 모양을 화면의 로봇과 같게 맞춰요.<br>⑤ «코딩» 탭에서 코드를 쓰고 «🔌 진짜 로봇도 같이» 를 켠 채로 ▶ 를 눌러요.<br>MakeCode 탭이 열려 있으면 연결이 안 돼요. 크롬·엣지에서만 됩니다.</div>
-      </details>
+      <ol id="rbSteps" class="rbSteps"><li data-s="1">USB 로 로봇 연결</li><li data-s="2">로봇 프로그램 넣기 <small>(처음 한 번)</small></li><li data-s="3">기본 자세 맞추기 <small>(아래)</small></li><li data-s="4">«⌨ 코딩» 탭에서 ▶ 실행</li><li class="dev" data-s="5" id="calHex" role="button" tabindex="0" title="지금 값이 들어 있는 로봇 프로그램 파일(.hex)을 내려받아요. 마이크로비트 드라이브(MICROBIT)에 끌어다 놓아 쓸 수 있어요">⬇ 이 값이 들어간 로봇 프로그램(.hex) 받기 <small>(선택 · 눌러요)</small></li></ol>
     </details>
     <details id="calSec" class="sbSec" open data-mode="robot">
       <summary>🎚 기본 자세 맞추기 (보정)</summary>
       <div class="sbRow"><button id="calWizBtn" class="pri" type="button" title="허리 → 허벅지 → 무릎 → 점검 순서로 하나씩 안내해요">▶ 따라 하기 (처음이라면 여기부터)</button></div>
       <div id="calWiz" class="calWiz" style="display:none"><div id="calWizT" class="calWizT"></div><div id="calWizB" class="calWizB"></div><div class="sbRow"><button id="calWizPrev" type="button">◀ 이전</button><button id="calWizNext" class="pri" type="button">다음 ▶</button><button id="calWizEnd" type="button">그만하기</button></div></div>
-      <details class="sbSub"><summary>ⓘ 설명 (눌러서 보기)</summary>
-      <div id="calMsg" class="rbNote"></div>
-      <div class="rbNote">화면 로봇의 다리 <b>허리·허벅지·무릎</b>을 마우스로 잡고 <b>끌면</b> 진짜 로봇의 그 관절이 따라 움직여요. (Shift 를 누르고 끌면 아주 조금씩) 아래 «화면 로봇도 같이 움직이기» 를 끄면 화면 로봇은 <b>목표 모양</b>으로 고정돼서, 거기에 맞춰 볼 수 있어요.</div>
-      <div class="rbNote"><b>🤖 로봇에 굽기</b>: 전원을 껐다 켜도 이 자세로 시작하게 로봇 프로그램에 넣어요 (몇 초, 로봇 연결 필요). 시뮬레이터 없이 손으로 맞춰 볼 때는 로봇 코드 맨 위의 «미세보정문자» 숫자를 고쳐도 돼요 (예: 서보 3번이 2도 모자라면 세 번째를 +02). 이 단추를 누르면 그 값이 합쳐져 +00 으로 돌아와요.</div>
-      </details>
       <div id="calAsk" class="rbWarn" style="display:none"></div>
       <div id="calRange" class="rbWarn" style="display:none"></div>
       <div class="sbRow" style="padding:0 6px"><label style="display:flex;gap:6px;align-items:center;cursor:pointer" title="켜면 끄는 대로 화면 로봇도 같이 움직여요. 진짜 로봇과 같은 방향으로 움직이는지 볼 때 켜세요"><input type="checkbox" id="calFollow" checked> 🔄 화면 로봇도 같이 움직이기 <small>(방향 확인용)</small></label></div>
@@ -493,11 +488,20 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
       <div class="sbRow"><button id="calStd" type="button" title="기본 자세 표준값(144, 65, 60 …)으로 되돌려요">↺ 초기화 (표준값)</button><button id="calSetBtn" class="pri" type="button" title="지금 값 12개에 위의 로봇 이름을 붙여 이 브라우저의 로봇 목록에 저장해요. 다음에 목록에서 불러올 수 있고, «내 작업» 파일에도 들어가요">✔ 이 로봇 값 저장</button></div>
       <div class="sbRow"><button id="calSaveRobot" class="pri" type="button" disabled title="지금 맞춘 기본 자세를 로봇 프로그램에 넣어 굽습니다 — USB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요">🤖 로봇에 굽기 (전원을 꺼도 유지)</button></div>
       <div id="calSaveMsg" class="rbNote"></div>
+      <details class="sbSub"><summary>🔁 다른 로봇 값 가져오기 · 보내기</summary>
+      <div class="rbNote" style="padding:0 6px"><b>📥 다른 로봇의 값을 가져오기</b> — 친구가 보내 준 값 12개를 붙여넣고, 로봇 이름을 정해 저장해요</div>
+      <div class="sbRow" style="padding:0 6px"><input id="calPaste" type="text" placeholder="값 12개 붙여넣기 (예: 149, 73, 67, 48, …)" style="flex:1;min-width:0"><button id="calPasteGo" type="button" title="서보 1번~12번 순서의 숫자 12개를 아래 칸에 채워요">채우기</button></div>
+      <div id="calPasteMsg" class="rbNote" style="padding:0 6px"></div>
+      <div class="rbNote" style="padding:0 6px"><b>📤 내 값을 다른 사람에게 보내기</b></div>
+      <div class="sbRow" style="padding:0 6px"><button id="calCopyNums" type="button" title="지금 값 12개를 «149, 73, 67, …» 한 줄로 복사해요. 메신저로 보내면 받는 사람이 위 칸에 붙여넣을 수 있어요">📋 값 12개 복사 (다른 사람에게 보내기)</button></div>
+      <div class="sbRow"><button id="calCopy" type="button" title="MakeCode main.ts 맨 위 «보정문자» 줄에 붙여 넣을 글">📋 코드에 넣을 줄 복사</button></div>
+      <input id="calLine" type="text" readonly>
+      </details>
       <details class="sbSub dev"><summary>💾 이름 저장 · 파일 (개발자용)</summary>
         <div class="sbRow" style="padding:0 6px"><button id="calSave" type="button" title="이 이름으로 목록에 저장해요 (✔ 이 로봇 값 저장 과 같은 목록)">💾 저장</button></div>
         <div class="sbRow dev" style="padding:0 6px"><button id="calExport" type="button" title="저장한 보정값을 파일로 만들어 둬요 (다른 컴퓨터로 옮기거나 백업)">📤 파일로 내보내기</button><button id="calImport" type="button">📥 파일에서 가져오기</button><input id="calFile" type="file" accept=".json,application/json" style="display:none"></div>
       </details>
-      <div class="rbNote">값은 이 브라우저에 자동 저장돼요 (맨 위 «💾 내 작업 저장» 으로 파일에 저장해 두면 안전해요). 로봇 몸체마다 달라서 <b>✔ 이 로봇 값 저장</b> 으로 이름을 붙여 두세요.</div>
+      <div class="rbNote">값은 이 브라우저에 자동 저장돼요 (맨 위 «💾 저장» 으로 파일에 저장해 두면 안전해요). 로봇 몸체마다 달라서 <b>✔ 이 로봇 값 저장</b> 으로 이름을 붙여 두세요.</div>
     </details>
     <details id="lvlSec" class="sbSec" data-mode="robot">
       <summary>⚖ 수평 확인 (선택 · 마지막 점검)</summary>
@@ -3536,7 +3540,7 @@ function codeView(title,url){
     const noPrg=/로봇 프로그램이 아직 없어요/.test(t);      // 이 상자는 조종기·로봇 둘 다 넣는 곳이라, «로봇 프로그램이 없다» 는 경고 대신 «어느 코드를 넣을지» 안내로 바꿔 보인다
     box.textContent=noPrg?t.replace(/·\s*로봇 프로그램이 아직 없어요/,'· 넣을 코드를 골라 주세요'):t; box.className='hwStat'+(/ok/.test(cls)?' ok':noPrg||/wait/.test(cls)?' wait':/bad|warn/.test(cls)?' bad':'');
     const on=/연결됨/.test(t)&&!/연결되지/.test(t); if(g('hwDisconnect'))g('hwDisconnect').style.display=on?'':'none'; if(g('hwConnect')){ g('hwConnect').disabled=!!(g('rbConnect')&&g('rbConnect').disabled); g('hwConnect').textContent=on?'🔌 다시 연결':'🔌 연결하기'; }
-    ['hwFlashCtrl','hwFlashRobot'].forEach(id=>{ const b=g(id); if(b){ b.disabled=!on; b.title=on?'연결한 마이크로비트에 코드를 보내요':'먼저 «연결하기» 를 눌러 주세요'; } });
+    ['hwFlashCtrl','hwFlashRobot'].forEach(id=>{ const b=g(id); if(b){ b.disabled=!on; b.title=on?'연결한 마이크로비트에 코드를 보내요':'먼저 맨 위 «🔌 연결» 을 눌러 주세요'; } });
     const rb=g('rbFlashMsg'), m=g('hwMsg'); if(rb&&m&&rb.textContent!==hwLast){ hwLast=rb.textContent; if(hwLast){ m.style.display=''; const shown=hwLast.replace('아래 «로봇 프로그램 넣기» 를 눌러 주세요.','위의 «🎮 조종기 프로그램 넣기» 또는 «🤖 로봇 프로그램 넣기» 중 하나를 눌러 주세요.'); m.innerHTML=shown; m.className='hwStat'+(/✅/.test(shown)?' ok':/없어요|실패/.test(shown)?' bad':' wait'); } } },500);
   let hwLast=''; const say=(h,c)=>{ const m=g('hwMsg'); if(!m)return; m.style.display=''; m.innerHTML=h; m.className='hwStat'+(c==='ok'?' ok':c==='bad'?' bad':c==='warn'?' wait':' wait'); };
   if(g('hwFlashCtrl'))g('hwFlashCtrl').onclick=()=>{ if(window.RobotUI&&RobotUI.flashController)RobotUI.flashController(say); else say('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요','warn'); };
@@ -3841,7 +3845,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=2"></script>
 <script src="ctrl_tab.js?v=3"></script>
 <script type="module" src="show_tab.js?v=4"></script>
-<script src="perform_editor.js?v=59"></script>
-<script src="robot_ui.js?v=20261202i"></script>
+<script src="perform_editor.js?v=61"></script>
+<script src="robot_ui.js?v=20261202k"></script>
 </body>
 </html>

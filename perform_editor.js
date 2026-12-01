@@ -197,7 +197,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   function syncUI() {
     const sec = curSec(), set = (id, v) => { const el = $(id); if (el) el.disabled = v; };
     set('edSplit', !S.secs.length); set('edMerge', !sec || S.secs.indexOf(sec) === 0); set('edName', !sec); ['edOffM1', 'edOffM2', 'edOffP2', 'edOffP1', 'edOffHere'].forEach(i => set(i, !sec));
-    $('edSteps') && ($('edSteps').innerHTML = '<span class="' + (au.src ? '' : 'on') + '">① 음악 넣기</span><span class="' + (au.src && S.secs.length < 2 ? 'on' : '') + '">② 섹션 나누기</span><span class="' + (S.secs.length > 1 ? 'on' : '') + '">③ 클립 채우기</span>');
+    $('edSteps') && ($('edSteps').innerHTML = '<span class="' + (au.src ? '' : 'on') + '">🎵 음악 넣기</span><span class="' + (au.src && S.secs.length < 2 ? 'on' : '') + '">✂ 섹션 나누기</span><span class="' + (S.secs.length > 1 ? 'on' : '') + '">🧩 클립 채우기</span>');
     eUpdate();
     if (S.cur === ALL) { showAll(); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } info('edSecInfo', '📜 <b>전체 코드</b> (읽기 전용) — 모든 클립을 섹션 순서대로 이어 붙이고, 각 섹션이 시작하는 시각에 맞춘 <b>basic.pause</b>(클립 시작 미세 조정 포함)를 넣었어요.<br>▶ 실행으로 <b>전체를 한 번에</b> 볼 수 있어요. 고치려면 섹션을 눌러요.'); $('tlSel') && ($('tlSel').innerHTML = '선택: <b>📜 전체 코드</b>'); return; }
     if (!sec) { info('edSecInfo', '음악을 고르면 섹션이 만들어져요.'); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } return; }
@@ -294,7 +294,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   /* ---------- 재생 ---------- */
   let robotRun = false;
   let startTok = 0, starting = false, robotTried = false;      // startTok: 시작 번호표(정지하면 올라가서 대기 중이던 시작이 취소된다) · starting: 시작 준비·대기 중 · robotTried: 로봇에 시작 신호를 보냈거나 보내는 중
-  function stopRobotToo() { if (!robotRun && !robotTried) return; robotRun = false; robotTried = false; try { if (window.RobotUI && RobotUI.stopRobot) { RobotUI.stopRobot(); rLag(RobotUI.fwState && RobotUI.fwState() === 'old' ? '⚠ 로봇 프로그램이 예전 버전이라 바로 멈추지 않을 수 있어요 — ⑤ «전송» 으로 새 버전을 넣어요' : '🔌 로봇도 멈췄어요'); } } catch (e) { } }
+  function stopRobotToo() { if (!robotRun && !robotTried) return; robotRun = false; robotTried = false; try { if (window.RobotUI && RobotUI.stopRobot) { RobotUI.stopRobot(); rLag(RobotUI.fwState && RobotUI.fwState() === 'old' ? '⚠ 로봇 프로그램이 예전 버전이라 바로 멈추지 않을 수 있어요 — ④ «로봇에 넣기» 으로 새 버전을 넣어요' : '🔌 로봇도 멈췄어요'); } } catch (e) { } }
   const rLag = t => { const e = $('edRobotLag'); if (e) { e.textContent = t || ''; } };
   const sleepMs = ms => new Promise(res => setTimeout(res, ms));
   function robotDiff() {          // 로봇에 마지막으로 넣은 E 칸 코드와 지금 공연 코드를 견줘서, 같으면 '' 다르면 이유를 돌려준다
@@ -451,7 +451,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const p = program(), conn = R.connected && R.connected() ? 1 : 0; if (eUpdate.last === p.text && eUpdate.conn === conn && eUpdate.key === sentKey()) return; eUpdate.last = p.text; eUpdate.conn = conn; eUpdate.key = sentKey();      // 코드와 로봇 연결이 그대로면 다시 계산하지 않는다
     const i = R.slotInfo('E', p.text), pct = Math.min(100, i.len / Math.max(1, i.max) * 100);
     gg.className = 'edGauge' + (i.len > i.max ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
-    inf.innerHTML = '코드 칸 E 글자: <b>' + i.len + ' / ' + i.max + '</b>' + (i.len > i.max ? ' <span class="edWarn">⚠ 너무 길어요 — 클립을 줄이거나 반복문(for)을 써요</span>' : i.len === 0 ? ' <span class="edWarn">· 아직 코드가 없어요</span>' : ' <span class="edOk">· 들어가요</span>') + lintHtml();
+    inf.innerHTML = '코드 길이: <b>' + i.len + ' / ' + i.max + '</b> 글자' + (i.len > i.max ? ' <span class="edWarn">⚠ 너무 길어요 — 클립을 줄이거나 반복문(for)을 써요</span>' : i.len === 0 ? ' <span class="edWarn">· 아직 코드가 없어요</span>' : ' <span class="edOk">· 들어가요</span>') + lintHtml();
     const rb = $('eRobot'); if (rb) rb.innerHTML = R.connected && R.connected() ? '🤖 로봇 연결됨 ✔ · ' + eMatch() : '🤖 로봇이 연결되지 않았어요 — «로봇 연결» 을 눌러요';
   }
   /* 로봇에 맞추기: 로봇이 E 칸 코드를 한 번 끝까지 실행한 «실제 시간» 을 재서, 시뮬레이터의 동작 시간 배율(S.scale)을 그에 맞춘다.
@@ -482,7 +482,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (i.len > i.max) { m.textContent = '⚠ 너무 길어서 넣을 수 없어요 (' + i.len + '/' + i.max + '글자). 클립을 줄여 주세요.'; return false; }
     R.slotPut('E', p.text); m.textContent = '✅ 칸 E 에 넣었어요 (' + i.len + '/' + i.max + '글자)' + (p.warn ? ' · ⚠ 겹치는 섹션 ' + p.warn + '곳' : '') + '. 이제 «전송» 을 눌러 로봇에 넣어요.'; return true;
   }
-  /* ---------- ⑥ 여러 대 함께 공연하기 (자동: 조종기를 USB 로 / 수동: 3초 세기) ----------
+  /* ---------- ⑤ 여러 대 함께 공연하기 (자동: 조종기를 USB 로 / 수동: 3초 세기) ----------
      모든 로봇이 같은 번호(라디오 그룹)이면 조종기의 «기능 E» 신호를 동시에 받아서 같이 움직인다.
      자동: 컴퓨터가 조종기에 FN:13 을 보내고(조종기가 로봇들에게 전파로 E 를 보냄) 같은 순간 음악을 튼다. 음악 지연(ms)만큼 순서를 바꾼다. */
   const MC = { c: null, ok: false, ready: false, buf: '', busy: false, team: -1 };
