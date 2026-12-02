@@ -1,4 +1,4 @@
-# 🕷️ 4Leg Spider Robot Simulator
+# 🕷️ 4Leg Spider Robot Studio
 
 다관절 4족 보행 로봇(MG90S 서보 12개, 3D 프린트 PLA 부품)의 **조립 설명서 + 동작 시뮬레이터 + 부하 분석**을 한 화면에 합친 웹 앱입니다.
 
@@ -49,3 +49,7 @@
 - `examples/` — 예제 음악 코드 원본(.txt)
 
 이전 버전(단일 파일 시뮬레이터)은 태그 `old-simulator-2026-11-14` 에 남아 있습니다.
+
+## 라이선스
+비영리 목적으로는 자유롭게 쓰고 고쳐 쓸 수 있습니다 (CC BY-NC-SA 4.0). 상업적 이용은 허락이 필요합니다 — 문의: salladin0717@naver.com
+자세한 내용은 [LICENSE.md](LICENSE.md), 외부 자료는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 를 보세요.
