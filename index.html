@@ -1262,8 +1262,8 @@ let motionTok=0;
 async function runMotion(code,delay){
   if(lintBlock(code))return;
   const tok=++motionTok, steps=parseMotion(code,delay||25); if(!steps.length){toast('Work(...) 코드를 찾지 못했어요');return;}
-  ensureFlat(); let D=curD.slice(), n=0, wc=0;
-  RUNINFO={sp:window.PLAYSPEED||1, t0:performance.now(), total:steps.reduce((a,s)=>a+(s.t==='pause'?Math.min(s.ms,4000):(s.t==='work'||s.t==='home')?Math.max(s.ms,30):0),0)/1000, nW:steps.filter(s=>s.t==='work').length};      /* 재생 막대가 진행을 그린다 */
+  ensureFlat(); applyD(new Array(12).fill(0)); let D=new Array(12).fill(0), n=0, wc=0;      /* 언제나 기본 자세에서 시작 — 진짜 로봇도 «H,0»(기본 자세)부터 한다. 멈춘 자세에서 이어 가면 화면·로봇이 어긋나고 다리가 계속 꺾였다 (2026-12-02) */
+  RUNINFO={tok, sp:window.PLAYSPEED||1, t0:performance.now(), total:steps.reduce((a,s)=>a+(s.t==='pause'?Math.min(s.ms,4000):(s.t==='work'||s.t==='home')?Math.max(s.ms,30):0),0)/1000, nW:steps.filter(s=>s.t==='work').length};      /* 재생 막대가 진행을 그린다 */
   for(const st of steps){
     if(tok!==motionTok)return; n++; if(Number.isFinite(st.ln))RUNLN=st.ln;
     if(st.t==='led'||st.t==='bright'){ neoCmd(st); continue; }
@@ -2766,7 +2766,7 @@ $('#pAddFix').onclick=()=>{ codeStats(); const D=window.__resid||[]; if(!D.some(
 $('#pReset').onclick=()=>{ $('#pBasic').click(); };
 $('#pPause').onclick=()=>{ if(typeof PH!=='undefined'&&PH.run){ PH.paused=!PH.paused; if(typeof ldHeadTick==='function')ldHeadTick(); } else toast('실행 중일 때 누르면 멈춰요 (물리 모드)'); };
 $('#bBig').onclick=e=>{ const on=$('#app').classList.toggle('bigSide'); $('#app').style.removeProperty('--sw'); try{localStorage.removeItem('robot_sw');}catch(_){} e.target.textContent=on?'⛶ 작게 보기':'⛶ 크게 보기'; resize(); };
-setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=typeof PH!=='undefined'&&PH.run; const t=run?(PH.paused?'일시정지':'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기'); statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(PH.paused?' pz':' go'):''); const pb=$('#pPause'); if(pb)pb.textContent=run&&PH.paused?'▶ 계속':'⏸ 일시정지'; },250);
+setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=(typeof PH!=='undefined'&&PH.run)||(typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||!!(window.RobotUI&&RobotUI.active&&RobotUI.active());      /* 물리 · 보통 실행 · 진짜 로봇 실행 모두 */ const t=run?(PH.run&&PH.paused?'일시정지':'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기'); statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(PH.run&&PH.paused?' pz':' go'):''); const pb=$('#pPause'); if(pb)pb.textContent=run&&PH.run&&PH.paused?'▶ 계속':'⏸ 일시정지'; },250);
 let statLast='';
 $('#pRun').addEventListener('click',()=>{ statLast='start'; });
 
@@ -3522,7 +3522,7 @@ function musClock(){            // 코드 시간(초). 음악과 함께 재생 �
 async function musKinematic(code,delay){      // 물리를 끈 «단순 재생» 에서도 음악 시간에 맞춰 자세를 정한다
   if(lintBlock(code))return;
   const tok=++motionTok, steps=parseMotion(code,delay||25); if(!steps.length){ toast('Work(...) 코드를 찾지 못했어요'); return; }
-  ensureFlat(); let D=curD.slice(), t=0; const seg=[], leds=[];
+  ensureFlat(); applyD(new Array(12).fill(0)); let D=new Array(12).fill(0), t=0; const seg=[], leds=[];      // 기본 자세에서 시작 (runMotion 과 같음)
   steps.forEach(s=>{ if(s.t==='led'||s.t==='bright'){ leds.push({t,s}); return; } if(s.t==='pause'){ seg.push({t0:t,t1:t+s.ms/1000,from:D,to:D}); t+=s.ms/1000; return; }
     const to=s.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+s.d[i]), dur=Math.max(s.ms,30)/1000; seg.push({t0:t,t1:t+dur,from:D,to}); t+=dur; D=to; });
   const end=t; let li=0, k=0, cur=null, cPrev=null;
