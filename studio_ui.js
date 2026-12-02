@@ -25,7 +25,11 @@
     '.sbHintRun{font-size:12px;color:#9fb0d4;margin:2px 0 4px}',
     '#pbTarget{font-size:11.5px;color:#9fd0ff;padding:0 4px;white-space:nowrap}',
     'body[data-mode="lab"] #pPhys{display:none}',
-    '#ctNav{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}#ctNav button{padding:5px 9px;font-size:12.5px;border-radius:14px}',
+    '#ctNav{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px;position:sticky;top:calc(var(--sbTopH,150px) - 4px);z-index:25;padding:4px 0;background:var(--panel,#11161f)}#ctNav button{padding:5px 9px;font-size:12.5px;border-radius:14px}',
+    '#calWiz .sbRow:last-child{position:sticky;bottom:0;z-index:25;padding:6px 4px;background:#141b2e;border-top:1px solid #2f3b5c}',      // 보정 안내의 이전/다음은 스크롤해도 아래에 붙어 있다
+    '#pPhOff{display:none!important}',      // 물리 끄기는 사이드바(실험 탭)·위쪽 줄(다른 탭)의 단추 한 곳에서만
+    '#exBox[open] .sbExIn{max-height:24vh;overflow:auto}',      // 예시 목록이 길어도 코딩창을 아래로 밀어내지 않는다
+
     '@media (max-height:700px){#side .sbTitle{display:none}}'
   ].join('\n');
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -35,7 +39,8 @@
   const goTo = el => {      // 고정 메뉴에 가리지 않게 맞춰서 스크롤
     if (!el) return; if (el.tagName === 'DETAILS') el.open = true;
     const sr = sd.getBoundingClientRect(), tr = el.getBoundingClientRect();
-    sd.scrollTo({ top: Math.max(0, sd.scrollTop + (tr.top - sr.top) - stickyH() - 6), behavior: 'smooth' });
+    const nav = $('ctNav'), extra = (nav && nav.offsetParent !== null) ? nav.offsetHeight + 4 : 0;
+    sd.scrollTo({ top: Math.max(0, sd.scrollTop + (tr.top - sr.top) - stickyH() - extra - 6), behavior: 'smooth' });
   };
 
   /* 1) 고정 메뉴 */
@@ -92,10 +97,32 @@
     const burn = $('calSaveRobot'); if (burn && !/적용/.test(burn.textContent)) burn.textContent = '🤖 로봇에 굽기 (로봇에 적용 · 전원을 꺼도 유지)';
   }
 
-  function tick() { try { build(); codeTab(); calTab(); ctrlTab(); labels(); paintTarget(); } catch (e) { } }
+  /* 6) 예시를 고르면 목록을 접고 코딩창이 바로 보이게 */
+  function exFlow() {
+    const ex = $('exBox'), ta = $('pText'); if (!ex || !ta || ex.dataset.flow) return; ex.dataset.flow = '1';
+    const settle = () => setTimeout(() => { if ($('exPick')) return; ex.open = false; goTo(ta.parentElement); }, 120);
+    const mac = $('pMacros'); if (mac) mac.addEventListener('click', e => { if (e.target.closest('button')) settle(); });
+    const song = $('songSel'); if (song) song.addEventListener('change', () => { if (song.value) settle(); });
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#exPick button[data-a]'); if (b) setTimeout(() => { ex.open = false; goTo(ta.parentElement); }, 150); }, true);
+  }
+  /* 7) 과학 실험실이 열리면 물리 상태창을 접어서 접기 단추가 가려지지 않게 (닫으면 원래대로) */
+  let autoFold = false;
+  function labFold() {
+    const lb = $('labBox'), tab = $('pPhTab'); if (!tab || typeof PH === 'undefined') return;
+    const open = !!(lb && lb.offsetParent !== null);
+    if (open && !autoFold && !PH.hidePanel) { tab.click(); autoFold = true; }
+    else if (!open && autoFold) { if (PH.hidePanel) tab.click(); autoFold = false; }
+  }
+  /* 8) 보정 «따라 하기» 를 시작하면 안내가 보이게 */
+  function calFlow() {
+    const b = $('calWizBtn'); if (!b || b.dataset.flow) return; b.dataset.flow = '1';
+    b.addEventListener('click', () => setTimeout(() => { const w = $('calWiz'); if (w && w.offsetParent !== null) goTo(w); }, 150));
+  }
+
+  function tick() { try { build(); codeTab(); calTab(); ctrlTab(); labels(); paintTarget(); exFlow(); calFlow(); labFold(); } catch (e) { } }
   let n = 0; const iv = setInterval(() => { tick(); if (++n > 50 && done) clearInterval(iv); }, 200);
-  tick(); setInterval(paintTarget, 500);
-  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { const t = $('sbTop'); if (t) sd.style.scrollPaddingTop = (t.offsetHeight + 8) + 'px'; }); const wait = setInterval(() => { const t = $('sbTop'); if (t) { ro.observe(t); clearInterval(wait); } }, 300); }      // 사이드바를 끌어 늘리면 고정 영역 높이도 따라간다
+  tick(); setInterval(paintTarget, 500); setInterval(() => { try { labFold(); } catch (e) { } }, 400);
+  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { const t = $('sbTop'); if (t) { sd.style.scrollPaddingTop = (t.offsetHeight + 8) + 'px'; document.documentElement.style.setProperty('--sbTopH', t.offsetHeight + 'px'); } }); const wait = setInterval(() => { const t = $('sbTop'); if (t) { ro.observe(t); clearInterval(wait); } }, 300); }      // 사이드바를 끌어 늘리면 고정 영역 높이도 따라간다
   addEventListener('resize', () => { const t = $('sbTop'); if (t) sd.style.scrollPaddingTop = (t.offsetHeight + 8) + 'px'; });
   window.studioGoTo = goTo;
   const tb = $('modeTabs'); if (tb) tb.addEventListener('click', e => { if (e.target.closest('button[data-m]')) sd.scrollTop = 0; }, true);      // 탭을 바꾸면 그 탭의 맨 위부터
