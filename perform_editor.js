@@ -1,9 +1,9 @@
 /* ==========================================================================
    ✂ 공연 편집기 (🎭 공연 탭) — 프리미어 프로처럼 «음악 → 섹션 → 클립» 순서로 쌓는다
    · 섹션 = 음악을 의미 단위로 쪼갠 구간. 경계를 끌어서 늘이고 줄인다 (가능하면 로봇 자세의 합이 0 으로 돌아오는 곳에)
-   · 클립 = 섹션 하나를 채우는 코드 덩어리. 시뮬레이터로 시간을 계산해서 섹션의 몇 %가 찼는지·얼마나 더 채워야 하는지 게이지로 보여 준다
+   · 클립 = 섹션 하나를 채우는 코드 덩어리. 화면 로봇으로 시간을 계산해서 섹션의 몇 %가 찼는지·얼마나 더 채워야 하는지 게이지로 보여 준다
      클립은 섹션 길이를 넘을 수 없다(넘으면 빨갛게 경고, 경계를 줄이려 해도 막는다)
-   · 재생하면 음악과 시뮬레이터가 같이 돈다 (음악이 시계). 멈춰서 섹션별 시작 위치와 시뮬레이션 시간 배율로 미세 조정한다
+   · 재생하면 음악과 화면 로봇가 같이 돈다 (음악이 시계). 멈춰서 섹션별 시작 위치와 시뮬레이션 시간 배율로 미세 조정한다
    · 코드 시간 = 음악 시간 + 곡 지연값(공연 탭 ②).  섹션 클립은 앞 클립이 끝난 자세에서 이어진다(Work 는 변화량이니까)
    · 작업 저장: 자동 저장(이 브라우저의 IndexedDB, 음악 파일 포함) · 이름 저장 · 파일 내보내기/가져오기
    ========================================================================== */
@@ -34,7 +34,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
 `;
   document.head.appendChild(css);
   const tl = document.createElement('div'); tl.id = 'shTl';
-  tl.innerHTML = '<div class="tlGrip" id="tlGrip" title="위로 끌면 시간표가 커져요"></div><div class="tlHead"><span id="tlTime"><b>0.00</b> / 0.00 초</span><span id="tlSel"></span><span style="margin-left:auto"><button id="tlZoomOut" type="button" title="시간표 줄이기 (마우스 휠)">－</button> <button id="tlZoomIn" type="button" title="시간표 늘리기 (마우스 휠)">＋</button> <label><input type="checkbox" id="tlFollow" checked> 따라가기</label></span></div><div class="tlScroll" id="tlScroll"><canvas id="tlCv" height="150"></canvas></div><div class="tlBar"><button id="edStart" type="button" title="처음으로 (Home)">⏮</button><button id="edPlay" class="pri" type="button" title="음악과 시뮬레이터가 함께 돌아가요 (스페이스)">▶ 재생</button><button id="edOne" class="on" type="button">1배</button><button id="edHalf" type="button" title="음악을 반 속도로 — 미세 조정할 때">½배</button><button id="edPhys" type="button" title="물리 모드 — 켜면 로봇이 바닥·무게·마찰대로 움직여요 (넘어지는지 볼 수 있어요)">🧱 물리 모드</button><label style="margin-left:8px;font-size:12px;cursor:pointer" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 시작해요 (로봇에 넣은 E 칸 코드를 써요)"><input type="checkbox" id="edRobotOn"> 🔌 연결된 로봇도 함께</label><span id="edRobotLag" style="margin-left:6px;font-size:12px"></span><span id="edLag" style="margin-left:6px;font-size:12px;color:#9aa6c4"></span><small>오른쪽 클릭: 섹션 나누기·합치기 · 휠: 확대/축소 · 스페이스 재생 · ←→ 0.5초(Shift 0.05)</small></div>';
+  tl.innerHTML = '<div class="tlGrip" id="tlGrip" title="위로 끌면 시간표가 커져요"></div><div class="tlHead"><span id="tlTime"><b>0.00</b> / 0.00 초</span><span id="tlSel"></span><span style="margin-left:auto"><button id="tlZoomOut" type="button" title="시간표 줄이기 (마우스 휠)">－</button> <button id="tlZoomIn" type="button" title="시간표 늘리기 (마우스 휠)">＋</button> <label><input type="checkbox" id="tlFollow" checked> 따라가기</label></span></div><div class="tlScroll" id="tlScroll"><canvas id="tlCv" height="150"></canvas></div><div class="tlBar"><button id="edStart" type="button" title="처음으로 (Home)">⏮</button><button id="edPlay" class="pri" type="button" title="음악과 화면 로봇가 함께 돌아가요 (스페이스)">▶ 재생</button><button id="edOne" class="on" type="button">1배</button><button id="edHalf" type="button" title="음악을 반 속도로 — 미세 조정할 때">½배</button><button id="edPhys" type="button" title="물리 모드 — 켜면 로봇이 바닥·무게·마찰대로 움직여요 (넘어지는지 볼 수 있어요)">🧱 물리 모드</button><label style="margin-left:8px;font-size:12px;cursor:pointer" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 시작해요 (로봇에 넣은 E 칸 코드를 써요)"><input type="checkbox" id="edRobotOn"> 🔌 연결된 로봇도 함께</label><span id="edRobotLag" style="margin-left:6px;font-size:12px"></span><span id="edLag" style="margin-left:6px;font-size:12px;color:#9aa6c4"></span><small>오른쪽 클릭: 섹션 나누기·합치기 · 휠: 확대/축소 · 스페이스 재생 · ←→ 0.5초(Shift 0.05)</small></div>';
   main.appendChild(tl);
   const cv = $('tlCv'), sc = $('tlScroll'), g = cv.getContext('2d');
   /* 시간표 높이: 위쪽 손잡이를 끌어서 키운다 (기억해 둔다) */
@@ -335,7 +335,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (st.state === 'unknown') { rLag('⚠ 로봇 안무가 지금 코드와 같은지 확인할 수 없어서 로봇은 움직이지 않았어요 (' + st.why + ') — «🔄 지금 코드로 맞추기» 로 한 번 넣은 뒤 다시 ▶ 재생해요. 이번에는 음악과 화면만 나와요'); return go(); }
     const ms = Math.round(delaySec() * 1000), cb = r => {
       if (r.end) { robotRun = false; robotTried = false; rLag('🔌 로봇 끝남'); return; } const lag = simT() - r.ms / 1000;
-      rLag('🔌 로봇이 시뮬레이터보다 ' + (lag >= 0 ? Math.round(lag * 1000) + 'ms 늦음' : Math.round(-lag * 1000) + 'ms 빠름') + ' (시뮬은 로봇 시차 ' + Math.round(delaySec() * 1000) + 'ms 반영)');
+      rLag('🔌 로봇이 화면 로봇보다 ' + (lag >= 0 ? Math.round(lag * 1000) + 'ms 늦음' : Math.round(-lag * 1000) + 'ms 빠름') + ' (시뮬은 로봇 시차 ' + Math.round(delaySec() * 1000) + 'ms 반영)');
     };
     try {
       if (st.state === 'same') rLag('🔌 로봇 시작…');
@@ -459,7 +459,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     inf.innerHTML = '코드 길이: <b>' + i.len + ' / ' + i.max + '</b> 글자' + (i.len > i.max ? ' <span class="edWarn">⚠ 너무 길어요 — 클립을 줄이거나 반복문(for)을 써요</span>' : i.len === 0 ? ' <span class="edWarn">· 아직 코드가 없어요</span>' : ' <span class="edOk">· 들어가요</span>') + lintHtml();
     const rb = $('eRobot'); if (rb) rb.innerHTML = R.connected && R.connected() ? '🤖 로봇 연결됨 ✔ · ' + eMatch() : '🤖 로봇이 연결되지 않았어요 — «로봇 연결» 을 눌러요';
   }
-  /* 로봇에 맞추기: 로봇이 E 칸 코드를 한 번 끝까지 실행한 «실제 시간» 을 재서, 시뮬레이터의 동작 시간 배율(S.scale)을 그에 맞춘다.
+  /* 로봇에 맞추기: 로봇이 E 칸 코드를 한 번 끝까지 실행한 «실제 시간» 을 재서, 화면 로봇의 동작 시간 배율(S.scale)을 그에 맞춘다.
      쉬기는 시간 그대로이고 동작(Work·복귀)만 늘리거나 줄이는 값이라, 로봇과의 차이가 곡 전체에 고르게 쌓이는 경우에 잘 맞는다. */
   const paintScale = () => { const e = $('edScaleTxt'); if (!e) return; e.textContent = S.scale === 1 ? '화면 속도 보정: 없음 (그대로)' : '화면 속도 보정: 동작을 ×' + S.scale + ' 로 맞췄어요 (이 공연 작품에 저장돼요)'; };
   let fitting = false;
@@ -480,7 +480,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       const ms = await done; if (!(ms > 0)) { msg('⚠ 로봇이 끝났다고 알리지 않았어요. 연결과 배터리를 확인해 주세요'); return; }
       const sc = Math.max(0.5, Math.min(2, 1 + (ms - sim) / wk)), old = S.scale;
       S.scale = Math.round(sc * 10000) / 10000; $('edScale').value = S.scale; compute(); syncUI(); S.dirty = true; autosaveSoon();
-      msg('✅ 로봇 ' + (ms / 1000).toFixed(2) + '초 / 시뮬레이터 ' + (sim * (old || 1) / 1000).toFixed(2) + '초 → 시뮬레이션 시간 ×' + S.scale + ' 로 맞췄어요 (이 작업에 저장돼요)' + (S.secs.length > 1 ? ' · ⚠ 구간 사이 쉬는 시간이 바뀌어서 «🤖 로봇에 넣기» 를 다시 눌러 주세요' : ''));
+      msg('✅ 로봇 ' + (ms / 1000).toFixed(2) + '초 / 화면 로봇 ' + (sim * (old || 1) / 1000).toFixed(2) + '초 → 시뮬레이션 시간 ×' + S.scale + ' 로 맞췄어요 (이 작업에 저장돼요)' + (S.secs.length > 1 ? ' · ⚠ 구간 사이 쉬는 시간이 바뀌어서 «🤖 로봇에 넣기» 를 다시 눌러 주세요' : ''));
     } catch (e) { msg('⚠ ' + (e && e.message || e)); } finally { fitting = false; if (b) b.disabled = false; }
   }
   function toE() {
@@ -587,7 +587,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       try { localStorage.setItem('show_phys_on', was ? '0' : '1'); } catch (e) { } const b = document.getElementById('pPhys'); if (b) b.click(); await new Promise(r => setTimeout(r, 900)); if (physOn()) physSeekSoon(simT()); S.dirty = true; };      // 켜고 끄는 건 이 컴퓨터에 기억
     setInterval(() => { const g = $('edLag'); if (g) { if (physOn() && PH.run && S.playing) { const lag = au.currentTime - (PH.sim - PH.run.t0); g.textContent = '⏱ 로봇이 음악보다 ' + (lag >= 0 ? lag.toFixed(1) + '초 느림' : (-lag).toFixed(1) + '초 빠름'); g.style.color = Math.abs(lag) > 0.3 ? '#ff9a8a' : '#7CFC9a'; } else g.textContent = ''; } }, 300);
     setInterval(() => { try { paintScale(); } catch (e) { } }, 700);
-    setInterval(() => { try { const run = !au.paused; ['edOne', 'edHalf'].forEach(id => { const b = $(id); if (b) { b.disabled = run; b.title = run ? '재생 중에는 바꿀 수 없어요 — 일시정지한 뒤에 바꿔 주세요 (실제 로봇과 맞지 않아요)' : (id === 'edHalf' ? '음악과 시뮬레이터를 천천히 (로봇은 1배로만 움직여요)' : '보통 속도'); } }); } catch (e) { } }, 300);
+    setInterval(() => { try { const run = !au.paused; ['edOne', 'edHalf'].forEach(id => { const b = $(id); if (b) { b.disabled = run; b.title = run ? '재생 중에는 바꿀 수 없어요 — 일시정지한 뒤에 바꿔 주세요 (실제 로봇과 맞지 않아요)' : (id === 'edHalf' ? '음악과 화면 로봇를 천천히 (로봇은 1배로만 움직여요)' : '보통 속도'); } }); } catch (e) { } }, 300);
     let robotWas = false; setInterval(() => { try { const c = !!(window.RobotUI && RobotUI.connected && RobotUI.connected()), cb = $('edRobotOn'); if (c && !robotWas && cb) { cb.checked = true; cb.dispatchEvent(new Event('change')); } robotWas = c; } catch (e) { } }, 500);      // 로봇이 연결되면 «로봇도 함께» 가 저절로 켜진다 (끄고 싶으면 직접 끈다 — 다시 연결될 때까지 유지)
     setInterval(() => { const b = $('edPhys'); if (b) { const on = physOn(), run = !au.paused; b.disabled = run; b.title = run ? '재생 중에는 바꿀 수 없어요 — 일시정지한 뒤에 켜고 꺼 주세요 (중간에 켜면 음악·로봇과 어긋나요)' : '물리 모드 켜기·끄기'; b.classList.toggle('on', on); b.textContent = on ? '🧱 물리 모드 켜짐' : '🧱 물리 모드 꺼짐'; } }, 400);
     $('edHalf').onclick = () => { if (!au.paused) return; au.playbackRate = .5; $('edHalf').classList.add('on'); $('edOne').classList.remove('on'); }; $('edOne').onclick = () => { if (!au.paused) return; au.playbackRate = 1; $('edOne').classList.add('on'); $('edHalf').classList.remove('on'); };

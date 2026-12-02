@@ -1,9 +1,9 @@
-/* robot_ui.js — 시뮬레이터 «🔌 로봇» 탭: 연결 · 로봇 프로그램 넣기 · 보정 · «진짜 로봇도 같이 실행»
+/* robot_ui.js — 로봇 스튜디오 «🔌 로봇» 탭: 연결 · 로봇 프로그램 넣기 · 보정 · «진짜 로봇도 같이 실행»
    robot_link.js(USB 연결)를 처음 쓸 때 불러온다. 설계: 설계_로봇실시간연결.md
    주소 끝에 ?mockrobot=1 을 붙이면 마이크로비트 없이 «가짜 로봇»으로 같은 화면을 시험할 수 있다. */
 (function () {
   'use strict';
-  const STD = (typeof SIM !== 'undefined' && SIM.ui && SIM.ui.length === 12) ? SIM.ui.slice() : [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];   // 기본 자세의 서보 값 (시뮬레이터 SIM.ui 와 같게)
+  const STD = (typeof SIM !== 'undefined' && SIM.ui && SIM.ui.length === 12) ? SIM.ui.slice() : [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];   // 기본 자세의 서보 값 (로봇 스튜디오 SIM.ui 와 같게)
   const LEGS = [['앞왼쪽', [3, 2, 1]], ['앞오른쪽', [6, 5, 4]], ['뒤왼쪽', [9, 8, 7]], ['뒤오른쪽', [12, 11, 10]]];   // 허리·허벅지·무릎 의 서보 번호
   const JOINT = ['허리', '허벅지', '무릎'];
   const MOCK = /[?&]mockrobot=1/.test(location.search);
@@ -70,7 +70,7 @@
      한 번에 마이크로비트 하나만 꽂게 하고, 넣기 전에 한 번 더 확인을 받는다(로봇용과 섞이지 않게) */
   async function flashController(say) {
     if (busy) { say('다른 작업이 진행 중이에요. 잠시 뒤에 다시 눌러 주세요', 'warn'); return; }
-    if (location.protocol === 'file:' && !MOCK) { say('파일을 더블클릭해서 열면 USB 연결이 안 돼요. «시뮬레이터_열기.bat» 로 열어 주세요.', 'bad'); return; }
+    if (location.protocol === 'file:' && !MOCK) { say('파일을 더블클릭해서 열면 USB 연결이 안 돼요. «로봇스튜디오_열기.bat» 로 열어 주세요.', 'bad'); return; }
     const reuse = !!(link && link.ready);       // 이미 연결해 둔 마이크로비트가 있으면 그것에 바로 넣는다 (사이드바 «연결하기» 다음 순서)
     if (!confirm('지금 USB 에 꽂은 마이크로비트를 «조종기용» 으로 만듭니다.\n\n⚠ 로봇용 마이크로비트는 뽑아 두셨나요? (한 번에 하나만 꽂아요)\n지금 들어 있던 프로그램은 바뀝니다.\n\n계속할까요?')) return;
     busy = true;
@@ -111,7 +111,7 @@
     if (busy) { if (link && link.ready) { tst('로봇이 다른 일을 하고 있어요'); return; } resetStuck(); }      // 연결이 없는데 «작업 중» 으로 남아 있으면 풀고 다시 연결한다
     busy = true; el('rbConnect').disabled = true; warn(''); note('');
     try {
-      if (location.protocol === 'file:' && !MOCK) throw new Error('파일을 더블클릭해서 열면 USB 연결이 안 돼요. «시뮬레이터_열기.bat» 로 열거나 웹 주소(깃허브 페이지)로 들어오세요.');
+      if (location.protocol === 'file:' && !MOCK) throw new Error('파일을 더블클릭해서 열면 USB 연결이 안 돼요. «로봇스튜디오_열기.bat» 로 열거나 웹 주소(깃허브 페이지)로 들어오세요.');
       const l = await getLink(); stat(silent ? '● 다시 연결하는 중…' : '● 연결 중… (USB 장치 선택창에서 «BBC micro:bit» 를 고르세요)', 'wait');
       l.autoMode = silent; await l.connect(); noAuto = false; log((silent ? '자동으로 다시 ' : '') + '연결됨: ' + l.board + ' · ' + l.deviceId);
       await afterConnect();
@@ -273,7 +273,7 @@
     }
     return -1;
   }
-  function codeToTs(code) {      // 시뮬레이터 코드 → MakeCode 가 컴파일하는 모양 (pause( → basic.pause( , await 빼기)
+  function codeToTs(code) {      // 로봇 스튜디오 코드 → MakeCode 가 컴파일하는 모양 (pause( → basic.pause( , await 빼기)
     const L = String(code).replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, '').replace(/^(\s*)await\s+/, '$1').replace(/^(\s*)pause\s*\(/, '$1basic.pause('));
     while (L.length && !L[0].trim()) L.shift(); while (L.length && !L[L.length - 1].trim()) L.pop();
     return L.map(l => (l.trim() ? '    ' + l : '')).join('\n');
@@ -286,7 +286,7 @@
       const m = new RegExp('function ' + SLOT_FN[k] + '\\(\\) \\{').exec(ts); if (!m) return;
       const open = m.index + m[0].length - 1, end = tsBlockEnd(ts, open); if (end < 0) return;
       const nl = ts.indexOf('\r\n') >= 0 ? '\r\n' : '\n';
-      const body = '\n    if (슬롯실행(' + SLOT_KEYS.indexOf(k) + ')) { return } /* 코드 칸 ' + k + ' 에 전송한 코드가 있으면 그것을 실행 */\n    // ▼ 시뮬레이터에서 만든 내 코드 (칸 ' + k + ')\n' + codeToTs(code) + '\n';
+      const body = '\n    if (슬롯실행(' + SLOT_KEYS.indexOf(k) + ')) { return } /* 코드 칸 ' + k + ' 에 전송한 코드가 있으면 그것을 실행 */\n    // ▼ 로봇 스튜디오에서 만든 내 코드 (칸 ' + k + ')\n' + codeToTs(code) + '\n';
       ts = ts.slice(0, open + 1) + body.replace(/\n/g, nl) + ts.slice(end);
     });
     if (calUsed && calUsed.length === 12) {
@@ -587,21 +587,21 @@
   }
   function precheck(code, steps) {
     const msgs = [], un = unsupported(code);
-    if (un.length) msgs.push('이 줄은 로봇에 보내지 않아요(시뮬레이터도 실행하지 않는 줄): ' + un.slice(0, 6).join(', ') + '번' + (un.length > 6 ? ' 외 ' + (un.length - 6) + '줄' : ''));
+    if (un.length) msgs.push('이 줄은 로봇에 보내지 않아요(화면 로봇도 실행하지 않는 줄): ' + un.slice(0, 6).join(', ') + '번' + (un.length > 6 ? ' 외 ' + (un.length - 6) + '줄' : ''));
     let D = new Array(12).fill(0); const bad = [];
     steps.forEach(s => { if (s.t === 'home') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { const a = cal[i] + 1 + v; if (a < 0 || a > 180) bad.push((s.ln + 1) + '번 줄 서보 ' + (i + 1) + ' → ' + Math.round(a) + '°'); }); } });
     if (bad.length) msgs.push('서보 각도가 0~180° 를 벗어나요(로봇이 끝까지만 가고 멈춰요): ' + bad.slice(0, 3).join(' / ') + (bad.length > 3 ? ' 외 ' + (bad.length - 3) + '곳' : ''));
     return msgs;
   }
   /* ---------- ⏱ 로봇 시간 재기 (동기화) ----------
-     시뮬레이터의 시간 계산(index.html parseMotion): 한 동작 = (속도+1)번 × (delay + A + 움직이는 서보 수 × B) ms.
+     로봇 스튜디오의 시간 계산(index.html parseMotion): 한 동작 = (속도+1)번 × (delay + A + 움직이는 서보 수 × B) ms.
      A(반복마다 붙는 시간)·B(서보 1개 쓰는 시간)를 이 로봇에서 직접 재서 저장한다 → 모든 시뮬 시간(코딩·공연 탭)이 실제 로봇과 맞는다.
      방법: 실시간 연결(RUN 보고)로 몇 가지 동작을 실행시켜, 로봇이 «n번 단계 시작» 이라고 알린 시각의 차이를 잰다. */
   async function measureTime() {
     const msg = t => { const m = el('rbMeasureMsg'); if (m) m.innerHTML = t; };
     if (busy || active) { msg('다른 작업이 진행 중이에요. 끝난 뒤에 다시 눌러 주세요.'); return; }
     if (!link || !link.ready || !info) { msg('먼저 «🔌 로봇 연결» 을 눌러 주세요 (로봇 프로그램이 들어 있어야 해요).'); return; }
-    if (!confirm('로봇이 바닥에서 약 10초 동안 다리를 움직여요.\n\n· 로봇을 평평한 바닥에 놓고 서보 전원(배터리)을 켜 주세요.\n· 끝나면 시뮬레이터가 이 로봇의 시간에 맞춰져요.\n\n시작할까요?')) return;
+    if (!confirm('로봇이 바닥에서 약 10초 동안 다리를 움직여요.\n\n· 로봇을 평평한 바닥에 놓고 서보 전원(배터리)을 켜 주세요.\n· 끝나면 로봇 스튜디오가 이 로봇의 시간에 맞춰져요.\n\n시작할까요?')) return;
     busy = true; lvl.hold = true; clearInterval(hbTimer); for (let i = 0; i < 20 && lvl.reading; i++) await sleep(100);
     const D = 20, AMP = 25, ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], THI = [1, 4, 7, 10], TK = [0, 1, 3, 4, 6, 7, 9, 10];
     const tests = [[ALL, 10], [ALL, 30], [THI, 10], [THI, 30], [TK, 20], [ALL, 20], [THI, 20]];
@@ -628,7 +628,7 @@
     } catch (e) { log('시간 측정 실패: ' + (e && e.message || e)); msg('⚠ 재지 못했어요: ' + String(e && e.message || e).replace(/</g, '&lt;')); }
     finally { measuring = false; try { await link.stop(); } catch (_) { } busy = false; lvl.hold = false; }
   }
-  /* ---------- 📊 시간 어긋남 분석: 로봇이 알려 준 단계 시작 시각 ↔ 시뮬레이터 계산 시각 ----------
+  /* ---------- 📊 시간 어긋남 분석: 로봇이 알려 준 단계 시작 시각 ↔ 로봇 스튜디오 계산 시각 ----------
      어느 종류의 동작(쉬기·속도·서보 수·움직임 크기)에서 시간이 얼마나 어긋나는지 모아서 보여 준다. */
   function analyze() {
     const R = AN.rep.slice().sort((a, b) => a.n - b.n), rows = [];
