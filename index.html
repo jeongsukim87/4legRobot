@@ -164,7 +164,6 @@ body.devmode .nodev{display:none}
 .angBox b{min-width:18px;text-align:center}
 .angBox input{width:38px;background:transparent;border:0;border-bottom:1px solid #6b7280;border-radius:0;color:#e5e7eb;padding:0 2px;font-size:12px;text-align:right}
 .angBox.on{border-color:#facc15;box-shadow:0 0 7px rgba(250,204,21,.75)}.angBox.on input{color:#fde047}
-#helpBox{display:none;position:absolute;left:10px;top:64px;z-index:25;max-width:300px;background:rgba(17,24,39,.94);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.6}
 
 .on{background:var(--acc)!important;color:#04101f!important;border-color:var(--acc)!important}
 #info{position:absolute;right:10px;bottom:calc(10px + var(--dock,0px));width:270px;background:rgba(31,36,48,.94);border:1px solid var(--line);border-radius:10px;padding:10px}
@@ -685,7 +684,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
         <select id="snapT"><option value="0">이동 자유</option><option value="0.5">0.5mm</option><option value="1" selected>1mm</option><option value="5">5mm</option></select>
         <select id="snapR"><option value="0">회전 자유</option><option value="5">5°</option><option value="15">15°</option><option value="45">45°</option><option value="90" selected>90°</option></select>
       </div>
-      <div class="grp"><button id="helpBtn">? 조작 도움말</button><label style="font-size:12px"><input type="checkbox" id="angChk"> 각도 상자 모두</label><label style="font-size:12px" title="바닥 격자(그리드)를 보이거나 숨깁니다. GIF 에도 그대로 적용돼요"><input type="checkbox" id="gridChk" checked> 그리드</label><label style="font-size:12px" title="물리로 실행할 때 로봇이 멀리 가면 화면이 따라갑니다"><input type="checkbox" id="followChk" checked> 로봇 따라가기</label><label class="dev" style="font-size:12px" title="(개발자) 1·4·7·10번 서보 선을 관절 축 위에서 홈으로 잡을 자리 후보를 점으로 보여줍니다"><input type="checkbox" id="clipChk"> 선 홈 자리</label><button id="clipMax" class="dev" title="4번 서보 선이 가장 길어지는 자세로 만들고 구간 길이를 적어 줍니다 (끈으로 재 볼 때 비교용)" style="font-size:12px;padding:2px 6px">4번 선 최장</button><button id="clipMin" class="dev" title="4번 서보 선이 가장 짧아지는 자세" style="font-size:12px;padding:2px 6px">최단</button></div>
+      <div class="grp"><label style="font-size:12px"><input type="checkbox" id="angChk"> 각도 상자 모두</label><label style="font-size:12px" title="바닥 격자(그리드)를 보이거나 숨깁니다. GIF 에도 그대로 적용돼요"><input type="checkbox" id="gridChk" checked> 그리드</label><label style="font-size:12px" title="물리로 실행할 때 로봇이 멀리 가면 화면이 따라갑니다"><input type="checkbox" id="followChk" checked> 로봇 따라가기</label><label class="dev" style="font-size:12px" title="(개발자) 1·4·7·10번 서보 선을 관절 축 위에서 홈으로 잡을 자리 후보를 점으로 보여줍니다"><input type="checkbox" id="clipChk"> 선 홈 자리</label><button id="clipMax" class="dev" title="4번 서보 선이 가장 길어지는 자세로 만들고 구간 길이를 적어 줍니다 (끈으로 재 볼 때 비교용)" style="font-size:12px;padding:2px 6px">4번 선 최장</button><button id="clipMin" class="dev" title="4번 서보 선이 가장 짧아지는 자세" style="font-size:12px;padding:2px 6px">최단</button></div>
       <div class="grp"><button id="bTour" title="이 로봇 스튜디오 전체가 어떻게 쓰이는지 처음부터 알려 줘요">🎓 전체 안내</button><button id="bTabTour" title="지금 보고 있는 탭에서 할 일을 순서대로 알려 줘요">❓ 안내</button></div>
       <div class="grp"><b>시점</b>
         <select id="viewSel" title="보는 방향을 바꿉니다"><option value="iso">비스듬히</option><option value="top">위</option><option value="front">앞</option><option value="side">옆</option></select>
@@ -2682,7 +2681,6 @@ $('#pRun').addEventListener('click',()=>{ POSE.base=null; POSE.insertW=null; });
 $('#angChk').onchange=e=>{ angOn=e.target.checked; };
 $('#angChk').addEventListener('click',()=>{ if(typeof PH==='undefined'||!PH.on)return;       // 물리 모드에서는 각도 상자가 숨겨져 있다 — 왜 안 보이는지, 어떻게 하면 되는지 알려 준다
   toast('물리모드를 꺼야 다리를 끌어서 각도를 조절할 수 있어요 — 물리 패널의 «물리 끄기»를 눌러 주세요'); clearTimeout(toast.t); toast.t=setTimeout(()=>{ $('#toast').style.display='none'; },5000); const b=$('#pPhOff'); if(b){ b.classList.add('flash'); setTimeout(()=>b.classList.remove('flash'),2600); } });
-$('#helpBtn').onclick=()=>{ const b=$('#helpBox'); b.style.display=b.style.display==='block'?'none':'block'; };
 buildAngleBoxes(); angRefresh(true); poseOutput(); requestAnimationFrame(angTick);
 
 $('#followChk').onchange=e=>{ PH.opt.follow=e.target.checked; if(!e.target.checked&&typeof grid!=='undefined'&&PH.on)grid.position.set(0,0,PH.floorMm); };   // 로봇 따라가기 켜기·끄기 (끄면 화면은 가만히, 로봇만 움직인다)
@@ -2828,7 +2826,6 @@ $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]')
   pStall:'서보모터가 낼 수 있는 최대 힘(kgf·cm). MG90S 는 약 2.2',
   pMu:'바닥 마찰계수 μ — 클수록 덜 미끄러져요 (PLA·책상 0.25~0.4)',
   btnPrivacy:'이 로봇 스튜디오의 개인정보 처리방침을 봅니다',
-  helpBtn:'마우스·키보드로 화면을 다루는 방법을 봅니다',
   angChk:'켜면 모터 12개의 각도 상자를 모두 보여 줍니다. 끄면 마우스를 올린 다리의 상자 3개만 보여요',
   pBasic:'로봇을 기본 자세(모든 모터 0)로 놓습니다',
   pAsm:'조립할 때의 자세(다리를 수평으로 편 자세)로 놓습니다',
