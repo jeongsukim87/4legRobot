@@ -15,8 +15,8 @@
 ## 참고한 3D 디자인
 - **Spider robot (quad robot, quadruped) – SG90**, regishsu, 2015
   https://www.thingiverse.com/thing:1009659 — 라이선스: **GNU GPL** (Thingiverse 표시)
-- 이 로봇의 3D 부품(12관절, MG90S 서보)은 위 디자인을 **참고하여** 직접 모델링했습니다.
-  (참고한 범위와 라이선스 적용 여부는 확인 중입니다 — 상품화 전에 정리합니다.)
+- 이 로봇의 3D 부품 중 **일부는 위 디자인을 그대로 쓰거나 고쳐서** 만들었고, 나머지는 직접 모델링했습니다.
+- 위 디자인에서 온 부품(원본 그대로이거나 고친 것)은 **GNU GPL** 조건을 따릅니다. 어떤 부품이 해당하는지는 정리 중이며, 정리되면 이 문서에 부품 목록을 적습니다.
 
 ## 이름 표시
 - micro:bit 은 Micro:bit Educational Foundation 의 상표입니다.

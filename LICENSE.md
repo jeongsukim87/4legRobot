@@ -17,6 +17,9 @@
 
 **상업 이용 문의: salladin0717@naver.com**
 
+## 3D 부품 도면의 예외
+3D 부품 중 Thingiverse 「Spider robot (quad robot, quadruped)-SG90」(regishsu, GNU GPL)에서 가져오거나 고친 부분은 위 조건이 아니라 **GNU GPL** 을 따릅니다 (→ [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+
 ## 이 라이선스가 다루지 않는 것
 - 이름·로고(「4Leg Spider Robot Studio」「생각대로 메이커」)의 사용 권리는 이 라이선스에 포함되지 않습니다.
 - 외부 부품·참고 자료는 각각의 라이선스를 따릅니다 → [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
