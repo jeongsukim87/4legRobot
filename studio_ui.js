@@ -23,6 +23,7 @@
     '#wkBox .wkTitle,#wkBox .wkBtns{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
     '#pRun2,#pStop2{display:none!important}',
     '.sbHintRun{font-size:12px;color:#9fb0d4;margin:2px 0 4px}',
+    '#side .sbRunNear{display:flex;flex-wrap:wrap;align-items:flex-start}#side .sbRunNear .sbHintRun,#side .sbRunNear #runMsg{flex:1 1 100%;min-width:0;margin-left:0;writing-mode:horizontal-tb;word-break:keep-all}',      // «크게 보기» 에서 글자가 세로로 쪼개지지 않게
     '#pbTarget{font-size:11.5px;color:#9fd0ff;padding:0 4px;white-space:nowrap}',
     'body[data-mode="lab"] #pPhys{display:none}',
     '#ctNav{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px;position:sticky;top:calc(var(--sbTopH,150px) - 4px);z-index:25;padding:4px 0;background:var(--panel,#11161f)}#ctNav button{padding:5px 9px;font-size:12.5px;border-radius:14px}',
