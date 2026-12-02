@@ -11,12 +11,15 @@ class MockRobot {
   constructor(emit) {
     this.emit = l => setTimeout(() => emit(l), 3); this.cal = [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];
     this.tilt = [1.8, -2.4];      // 가짜 기울기(도): [앞이 높으면 +, 왼쪽이 높으면 +] — 시험할 때 바꿔 볼 수 있다
+    this.ver = /[?&]mockold=1/.test(location.search) ? 1 : 99999999;      // 시험용: ?mockold=1 이면 예전 로봇 코드(1) — 굽고 나면 최신(가장 큰 날짜로 흉내)
     this.limit = 30; this.q = []; this.running = false; this.fin = false; this.delay = 20; this.t0 = 0; this.busy = false; this.stopFlag = false;
   }
   free() { return this.limit - this.q.length; }
   receive(line) {
     const p = line.trim().split(','), c = p[0], num = i => parseFloat(p[i]);
-    if (c === 'HELLO') this.emit('HI,1,' + this.limit + ',' + this.cal.join(','));
+    if (/[?&]mockrobot=ctrl/.test(location.search)) { if (c === 'CHECK') this.emit('READY'); return; }      // 시험용 «가짜 조종기»: HELLO 에는 답하지 않고 CHECK 에만 READY
+    if (c === 'HELLO') this.emit('HI,' + this.ver + ',' +      // 시험용: ?mockold=1 이면 예전 로봇 프로그램(버전 1)
+       this.limit + ',' + this.cal.join(','));
     else if (c === 'BOARD') { if (!this.running) this.limit = num(1) === 2 ? 200 : 30; this.emit('OK,0,' + this.free()); }
     else if (c === 'CAL' || c === 'CALH') {
       if (p.length < 13) return this.emit('ERR,CAL');
@@ -256,7 +259,7 @@ export class RobotLink {
   }
   async flash(hexText, onProgress) {
     hexText = RobotLink.v2Only(hexText);
-    if (this.mock) { for (let i = 1; i <= 10; i++) { await sleep(150); onProgress && onProgress(i / 10); } this.firmware = { ver: 1, limit: 30, cal: this.mockRobot.cal.slice() }; return; }
+    if (this.mock) { for (let i = 1; i <= 10; i++) { await sleep(150); onProgress && onProgress(i / 10); } this.mockRobot.ver = 99999999; this.firmware = { ver: 99999999, limit: 30, cal: this.mockRobot.cal.slice() }; return; }
     this.firmware = null;
     await this.conn.flash(async () => hexText, { partial: true, progress: p => onProgress && p != null && onProgress(p) });
   }

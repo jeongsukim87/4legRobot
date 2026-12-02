@@ -3576,9 +3576,16 @@ function codeView(title,url){
   if(g('hwConnect'))g('hwConnect').onclick=()=>click('rbConnect'); if(g('hwDisconnect'))g('hwDisconnect').onclick=()=>click('rbDisconnect');
   setInterval(()=>{ const st=g('rbStatus'), box=g('hwStat'); if(!box)return; const t=st?st.textContent.trim():'● 연결되지 않음', cls=st?st.className:'';
     const noPrg=/로봇 프로그램이 아직 없어요/.test(t);      // 이 상자는 조종기·로봇 둘 다 넣는 곳이라, «로봇 프로그램이 없다» 는 경고 대신 «어느 코드를 넣을지» 안내로 바꿔 보인다
-    box.textContent=noPrg?t.replace(/·\s*로봇 프로그램이 아직 없어요/,'· 넣을 코드를 골라 주세요'):t; box.className='hwStat'+(/ok/.test(cls)?' ok':noPrg||/wait/.test(cls)?' wait':/bad|warn/.test(cls)?' bad':'');
-    const on=/연결됨/.test(t)&&!/연결되지/.test(t); if(g('hwDisconnect'))g('hwDisconnect').style.display=on?'':'none'; if(g('hwConnect')){ g('hwConnect').disabled=!!(g('rbConnect')&&g('rbConnect').disabled); g('hwConnect').textContent=on?'🔌 다시 연결':'🔌 연결하기'; }
+    const K=window.RobotUI&&RobotUI.kind?RobotUI.kind():{k:''};      // 꽂힌 마이크로비트에 무슨 코드가 있는지 직접 물어본 결과 (2026-12-02 선생님: «꼭 넣어야 하는 것처럼 보인다» → 이미 있으면 있다고 알려 준다)
+    const say2=(x,c)=>{ box.textContent=x; box.className='hwStat '+c; };
+    if(K.k==='robot') K.fw==='old'?say2('⚠ 🤖 예전 로봇 코드('+K.ver+')가 들어 있어요 — 아래 «🤖 로봇 프로그램 넣기» 로 새 코드를 넣어 주세요','bad'):K.fw==='new'?say2('✅ 🤖 최신 로봇 코드('+K.ver+')가 들어 있어요 — 다시 넣지 않아도 돼요','ok'):say2('🤖 로봇 코드가 들어 있어요 · 최신인지 확인하는 중…','wait');
+    else if(K.k==='ctrl') say2('✅ 🎮 조종기 코드가 들어 있어요 — 다시 넣지 않아도 돼요 (우리 번호를 바꿀 때만 다시 넣어요)','ok');
+    else if(K.k==='checking') say2('🔎 마이크로비트에 어떤 코드가 있는지 확인하는 중…','wait');
+    else if(K.k==='none') say2('micro:bit 연결됨 · 로봇·조종기 코드가 없어요 (예전 조종기 코드일 수도 있어요) — 넣을 코드를 골라 주세요','wait');
+    else { box.textContent=noPrg?t.replace(/·\s*로봇 프로그램이 아직 없어요/,'· 넣을 코드를 골라 주세요'):t; box.className='hwStat'+(/ok/.test(cls)?' ok':noPrg||/wait/.test(cls)?' wait':/bad|warn/.test(cls)?' bad':''); }
+    const on=(/연결됨/.test(t)&&!/연결되지/.test(t))||K.k==='ctrl';      // 조종기는 확인 뒤 연결을 놓아 주지만, 다시 넣기는 할 수 있게 if(g('hwDisconnect'))g('hwDisconnect').style.display=on?'':'none'; if(g('hwConnect')){ g('hwConnect').disabled=!!(g('rbConnect')&&g('rbConnect').disabled); g('hwConnect').textContent=on?'🔌 다시 연결':'🔌 연결하기'; }
     ['hwFlashCtrl','hwFlashRobot'].forEach(id=>{ const b=g(id); if(b){ b.disabled=!on; b.title=on?'연결한 마이크로비트에 코드를 보내요':'먼저 맨 위 «🔌 연결» 을 눌러 주세요'; } });
+    { const bc=g('hwFlashCtrl'), br=g('hwFlashRobot'); if(bc)bc.textContent=K.k==='ctrl'?'🎮 조종기 프로그램 다시 넣기 (번호를 바꿀 때만)':'🎮 조종기 프로그램 넣기'; if(br)br.textContent=K.k==='robot'&&K.fw!=='old'?'🤖 로봇 프로그램 다시 넣기 (필요할 때만)':'🤖 로봇 프로그램 넣기'; }
     const rb=g('rbFlashMsg'), m=g('hwMsg'); if(rb&&m&&rb.textContent!==hwLast){ hwLast=rb.textContent; if(hwLast){ m.style.display=''; const shown=hwLast.replace('아래 «로봇 프로그램 넣기» 를 눌러 주세요.','위의 «🎮 조종기 프로그램 넣기» 또는 «🤖 로봇 프로그램 넣기» 중 하나를 눌러 주세요.'); m.innerHTML=shown; m.className='hwStat'+(/✅/.test(shown)?' ok':/없어요|실패/.test(shown)?' bad':' wait'); } } },500);
   let hwLast=''; const say=(h,c)=>{ const m=g('hwMsg'); if(!m)return; m.style.display=''; m.innerHTML=h; m.className='hwStat'+(c==='ok'?' ok':c==='bad'?' bad':c==='warn'?' wait':' wait'); };
   if(g('hwFlashCtrl'))g('hwFlashCtrl').onclick=()=>{ if(window.RobotUI&&RobotUI.flashController)RobotUI.flashController(say); else say('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요','warn'); };
@@ -3867,6 +3874,6 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="ctrl_tab.js?v=5"></script>
 <script type="module" src="show_tab.js?v=4"></script>
 <script src="perform_editor.js?v=65"></script>
-<script src="robot_ui.js?v=20261202orn"></script>
+<script src="robot_ui.js?v=20261202date"></script>
 </body>
 </html>
