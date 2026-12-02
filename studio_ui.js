@@ -22,6 +22,8 @@
     '#wkBar button{padding:4px 8px;font-size:12px;white-space:nowrap}',
     '#wkBox .wkTitle,#wkBox .wkBtns{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
     '#pRun2,#pStop2{display:none!important}',
+    'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode .sbHintRun,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt{display:none!important}',      // 공연 탭의 코드 칸은 «클립 코드» 만 — 동작 칸·도구는 코딩 탭에서
+
     '.sbHintRun{font-size:12px;color:#9fb0d4;margin:2px 0 4px}',
     '#side .sbRunNear{display:flex;flex-wrap:wrap;align-items:flex-start}#side .sbRunNear .sbHintRun,#side .sbRunNear #runMsg{flex:1 1 100%;min-width:0;margin-left:0;writing-mode:horizontal-tb;word-break:keep-all}',      // «크게 보기» 에서 글자가 세로로 쪼개지지 않게
     '#pbTarget{font-size:11.5px;color:#9fd0ff;padding:0 4px;white-space:nowrap}',
@@ -120,11 +122,22 @@
     b.addEventListener('click', () => setTimeout(() => { const w = $('calWiz'); if (w && w.offsetParent !== null) goTo(w); }, 150));
   }
 
-  function tick() { try { build(); codeTab(); calTab(); ctrlTab(); labels(); paintTarget(); exFlow(); calFlow(); labFold(); } catch (e) { } }
+  /* 9) 공연 탭: 클립 코드를 쓰는 코드 칸을 ② 섹션 · 클립 바로 아래에 둔다 (다른 탭에서는 원래 자리) */
+  let pcHome = null;
+  function showCodeBox() {
+    const pc = $('pcode'), ed = $('shSecEd'); if (!pc || !ed) return;
+    if (!pcHome) pcHome = pc.nextElementSibling;
+    const show = document.body.dataset.mode === 'show';
+    if (show && pc.previousElementSibling !== ed) ed.after(pc);
+    else if (!show && pcHome && pc.nextElementSibling !== pcHome && pc.previousElementSibling === ed) pcHome.before(pc);
+  }
+  function tick() { try { build(); codeTab(); calTab(); ctrlTab(); labels(); paintTarget(); exFlow(); calFlow(); labFold(); showCodeBox(); } catch (e) { } }
   let n = 0; const iv = setInterval(() => { tick(); if (++n > 50 && done) clearInterval(iv); }, 200);
-  tick(); setInterval(paintTarget, 500); setInterval(() => { try { labFold(); } catch (e) { } }, 400);
+  tick(); setInterval(paintTarget, 500); setInterval(() => { try { labFold(); showCodeBox(); } catch (e) { } }, 300);
   if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { const t = $('sbTop'); if (t) { sd.style.scrollPaddingTop = (t.offsetHeight + 8) + 'px'; document.documentElement.style.setProperty('--sbTopH', t.offsetHeight + 'px'); } }); const wait = setInterval(() => { const t = $('sbTop'); if (t) { ro.observe(t); clearInterval(wait); } }, 300); }      // 사이드바를 끌어 늘리면 고정 영역 높이도 따라간다
   addEventListener('resize', () => { const t = $('sbTop'); if (t) sd.style.scrollPaddingTop = (t.offsetHeight + 8) + 'px'; });
+  /* 10) 브라우저가 «저장 공간이 모자랄 때 지우는 대상» 에서 빠지도록 한 번 부탁해 둔다 (지원하는 브라우저에서만) */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   window.studioGoTo = goTo;
   const tb = $('modeTabs'); if (tb) tb.addEventListener('click', e => { if (e.target.closest('button[data-m]')) sd.scrollTop = 0; }, true);      // 탭을 바꾸면 그 탭의 맨 위부터
 })();
