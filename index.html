@@ -3732,10 +3732,12 @@ function pcOnRun(){ pcStop(); PC.run=null; PC.snaps=[]; if(document.body.dataset
     PC.timer=setTimeout(pcChunk,30); }catch(e){ console.warn('미리 계산 시작 실패',e); PC.run=null; pcStop(); } }
 function pcChunk(){ const g=PC.ghost; if(!g)return; if(PC.run!==PH.run||!PH.on||!PH.world){ pcStop(); return; }
   if(window.EDPLAYING&&document.body.dataset.mode==='show'){ PC.timer=setTimeout(pcChunk,400); return; }       // 공연 탭에서 재생 중에는 «미리 계산» 을 쉰다 (물리 모드가 버벅거리지 않게) — 멈추면 이어서 한다
+  if(PH.run&&!PH.paused&&(window.EDPLAYING||(typeof MUS!=='undefined'&&MUS.active)||(window.RobotUI&&RobotUI.active&&RobotUI.active()))){ PC.timer=setTimeout(pcChunk,400); return; }      // 음악·진짜 로봇과 함께 실행하는 동안에도 쉰다 — 화면·음악·로봇이 어긋나지 않는 게 먼저 (2026-12-02). 멈추면 이어서 한다
+  const pcSlow=typeof PERF!=='undefined'&&PERF.ema>20, pcBudget=pcSlow?3:8;      // 화면이 초당 50번보다 느린 컴퓨터는 «미리 계산» 을 조금씩만 (물리 계산 자체는 그대로)
   if(PH.seeking||(typeof LAB!=='undefined'&&LAB.busy)){ PC.timer=setTimeout(pcChunk,200); return; }
   const live={world:PH.world,js:PH.joints.map(pcPrim),sim:PH.sim,en:PH.en,at:PH.at}, run=PH.run, seq=run.seq; let i=0;
   try{ PH.en=null; PH.world=g.W; pcBind(g.W,g.js); PH.sim=g.sim; const T0=performance.now();
-    while(performance.now()-T0<8){ for(let n=0;n<40;n++){ const t=PH.sim-run.t0; if(t>=run.end){ g.done=true; break; }
+    while(performance.now()-T0<pcBudget){ for(let n=0;n<40;n++){ const t=PH.sim-run.t0; if(t>=run.end){ g.done=true; break; }
         while(i<seq.length&&!(t>=seq[i].t0&&t<seq[i].t1))i++; if(i>=seq.length)i=seq.findIndex(x=>t>=x.t0&&t<x.t1); const sg=seq[i];
         if(sg){ const k=(t-sg.t0)/(sg.t1-sg.t0); PH.joints.forEach((J,j)=>{ J.target=sg.from[j]+(sg.to[j]-sg.from[j])*k; }); phSlew(); }      // phApplyRun 과 똑같이
         phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt;
@@ -3744,7 +3746,7 @@ function pcChunk(){ const g=PC.ghost; if(!g)return; if(PC.run!==PH.run||!PH.on||
     g.js=PH.joints.map(pcPrim); g.sim=PH.sim; }
   catch(e){ console.warn('미리 계산 중 오류',e); g.done=true; }
   finally{ PH.world=live.world; pcBind(live.world,live.js); PH.sim=live.sim; PH.en=live.en; PH.at=live.at; }
-  if(g.done){ pcStop(); PC.ghost=null; PC.full=true; } else PC.timer=setTimeout(pcChunk,4); }
+  if(g.done){ pcStop(); PC.ghost=null; PC.full=true; } else PC.timer=setTimeout(pcChunk,pcSlow&&PH.run&&!PH.paused?30:4); }
 const pcProgress=()=>PC.run&&PC.run===PH.run&&PH.run?(PC.ghost?Math.min(0.99,(PC.ghost.sim-PH.run.t0)/PH.run.end):1):null;
 async function pcSeek(T){      // 실행 시각 T 초로 간다 (멈춘 채로). 미리 계산한 저장 지점을 쓴다
   if(!PC.run||PC.run!==PH.run||!PC.snaps.length)return false; const run=PH.run, liveT=PH.sim-run.t0;
