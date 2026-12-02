@@ -207,12 +207,14 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     $('tlSel') && ($('tlSel').innerHTML = '선택: <b>' + sec.name + '</b>');
   }
   function allView(on) { ta.readOnly = !!on; if (ta.parentElement) ta.parentElement.classList.toggle('allView', !!on); }
-  function showAll() { const t = program().text; if (ta.value !== t) { S.loading = true; ta.value = t; ta.dispatchEvent(new Event('input')); S.loading = false; } allView(true); }
+  const inShow = () => document.body.dataset.mode === 'show';      // 입력창은 코딩 탭과 같이 쓰므로, 공연 탭에 있을 때만 클립을 입력창에 넣는다 (코딩 초안을 덮지 않게)
+  function loadTa() { if (!inShow()) return; if (S.cur === ALL && S.secs.length) { showAll(); return; } allView(false); const sec = curSec(), v = sec ? sec.code || '' : ''; if (ta.value !== v) { S.loading = true; ta.value = v; ta.dispatchEvent(new Event('input')); S.loading = false; } }
+  function showAll() { if (!inShow()) return; const t = program().text; if (ta.value !== t) { S.loading = true; ta.value = t; ta.dispatchEvent(new Event('input')); S.loading = false; } allView(true); }
   function select(id) {
-    if (id === ALL) { if (!S.secs.length) return; S.cur = ALL; showAll(); syncUI(); S.dirty = true; ta.scrollTop = 0; return; }
-    const sec = S.secs.find(s => s.id === id); if (!sec) return; S.cur = id; allView(false); S.loading = true; ta.value = sec.code || ''; ta.dispatchEvent(new Event('input')); S.loading = false; syncUI(); S.dirty = true;
+    if (id === ALL) { if (!S.secs.length) return; S.cur = ALL; showAll(); syncUI(); S.dirty = true; if (inShow()) ta.scrollTop = 0; return; }
+    const sec = S.secs.find(s => s.id === id); if (!sec) return; S.cur = id; if (inShow()) { allView(false); S.loading = true; ta.value = sec.code || ''; ta.dispatchEvent(new Event('input')); S.loading = false; } syncUI(); S.dirty = true;
   }
-  ta.addEventListener('input', () => { if (S.loading) return; const sec = curSec(); if (!sec) return; sec.code = ta.value; compute(); syncUI(); S.dirty = true; autosaveSoon(); });
+  ta.addEventListener('input', () => { if (S.loading || !inShow()) return; const sec = curSec(); if (!sec) return; sec.code = ta.value; compute(); syncUI(); S.dirty = true; autosaveSoon(); });
   ta.addEventListener('input', () => { if (document.body.dataset.mode !== 'show') return; const m = ta.value.match(/delay\s*(\d+)\s*ms/), pdl = $('pDelay'); if (m && pdl && pdl.value !== m[1] && [...pdl.options].some(o => o.value === m[1])) { pdl.value = m[1]; pdl.dispatchEvent(new Event('change')); } });
   /* 예제 곡을 불러오면 delay 만 곡 코드에 적힌 값으로 맞춘다. 클립 시작 위치(+0.85초 같은 곡별 시작 차이)와 «끝 맞춤» 배율은 넣지 않는다 —
      선생님이 진짜 로봇·음악으로 확인했을 때 «아무것도 안 넣은 상태(0ms, 배율 1)» 가 정확했다 (2026-12-01). 어긋나면 «클립 시작 미세 조정» 으로 직접 맞춘다. */
@@ -609,8 +611,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     let prevSlot = null; const setSlot = on => { const sl = $('slotSel'); if (!sl) return; if (on) { if (prevSlot === null) prevSlot = sl.value; if (sl.value !== 'E') { sl.value = 'E'; sl.dispatchEvent(new Event('change')); } const d = $('slotDet'); if (d) d.open = true; } else if (prevSlot !== null) { if (sl.value !== prevSlot) { sl.value = prevSlot; sl.dispatchEvent(new Event('change')); } prevSlot = null; } };
     const codeDelay = () => { const all = S.secs.map(q => q.code).concat([ta && ta.value]).join('\n'), m = all.match(/delay\s*(\d+)\s*ms/); const sel = $('pDelay'); return m && sel && [...sel.options].some(o => o.value === m[1]) ? m[1] : '20'; };      // 곡 코드에 «delay 25ms 기준» 이 적혀 있으면 그 값(1~7번 곡 = 25ms), 없으면 20ms
     let prevDelay = null; const setDelay = on => { const sel = $('pDelay'); if (!sel) return; if (on) { if (prevDelay === null) prevDelay = sel.value; const w = codeDelay(); if (sel.value !== w) { sel.value = w; sel.dispatchEvent(new Event('change')); } } else if (prevDelay !== null) { sel.value = prevDelay; prevDelay = null; sel.dispatchEvent(new Event('change')); } };
-    new MutationObserver(() => { if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused) au.pause(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
-    if (document.body.dataset.mode === 'show') { setDelay(true); setTimeout(() => setSlot(true), 600); setTimeout(autoPhys, 1500); }
+    new MutationObserver(() => { if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; loadTa(); setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused) au.pause(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+    if (document.body.dataset.mode === 'show') { loadTa(); setDelay(true); setTimeout(() => setSlot(true), 600); setTimeout(autoPhys, 1500); }
     addEventListener('resize', () => { S.dirty = true; });
     await listProjects(); syncUI();
     try { const rec = await idbDo('projects', 'readonly', st => st.get('(자동 저장)')); if (rec && rec.state && rec.state.secs && rec.state.secs.length) { const audio = rec.state.songName ? await idbDo('audio', 'readonly', st => st.get(rec.state.songName)).catch(() => null) : null; await applyState(rec.state, audio); $('edSaveMsg').textContent = '이전 작업(자동 저장)을 불러왔어요'; } } catch (e) { }

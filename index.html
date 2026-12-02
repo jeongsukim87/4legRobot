@@ -1258,6 +1258,7 @@ function lintMotion(code){
 /* 실행을 막아야 하는 오류(level 'error') — 화면 실행 · 실물 실행 · 칸 전송이 같은 규칙을 쓴다. 고치기 전에는 실행하지 않는다 */
 function lintErrors(code){ try{ return lintMotion(code).filter(x=>x.level==='error'); }catch(e){ return []; } }
 function lintBlock(code,quiet){ const e=lintErrors(code); if(!e.length)return false; const x=e[0]; if(!quiet){ try{ toast('⚠ 고친 뒤에 실행할 수 있어요 — '+x.ln+'번째 줄: '+x.msg+(x.fix?' → '+x.fix:'')+(e.length>1?' (외 '+(e.length-1)+'곳)':'')); }catch(_){} } return true; }
+function runBlocked(code,delay,quiet){ if(lintBlock(code,quiet))return true; if(!parseMotion(code,delay||25).some(s=>s.t==='work')){ if(!quiet)toast('Work(...) 코드를 찾지 못했어요 — 코딩창에 코드를 넣고 다시 눌러 주세요'); return true; } return false; }      // 하단 실행·실험실 측정이 같이 쓰는 «실행할 수 있는 코드인가» 점검 (빈 코드 · 틀린 줄 · Work 없음)
 let motionTok=0;
 async function runMotion(code,delay){
   if(lintBlock(code))return;
@@ -1288,7 +1289,7 @@ $('#pBasic').onclick=()=>{ if(!ensureRobot())return; stopMotion(); ensureFlat();
 $('#pRun').onclick=()=>{ if(!ensureRobot())return; ensureFlat(); runMotion($('#pText').value,Number($('#pDelay').value)||25); };
 $('#pStop').onclick=stopMotion;
 $('#pOne').onclick=()=>{ const m=$('#pText').value.match(/Work\s*\(([^)]*)\)/); if(!m){toast('Work(...) 가 없어요');return;} const a=m[1].split(',').map(Number); if(a.length<12){toast('값이 12개 필요해요');return;} if(!ensureRobot())return; stopMotion(); ensureFlat(); applyD(a.slice(0,12)); toast('Work 자세 적용'); };
-const pm=$('#pMacros'); Object.keys(MACROS).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.title=k;b.onclick=()=>{ if(typeof exampleClick==='function')return exampleClick(k,b); const dm=(MACROS[k].match(/delay\s*(\d+)\s*ms/)||[])[1]||'20'; if(dm&&[...$('#pDelay').options].some(o=>o.value===dm))$('#pDelay').value=dm; $('#pText').value=MACROS[k]; $('#pText').dispatchEvent(new Event('input')); $('#pRun').click(); };       /* 기본 동작(예시)은 모두 delay 20ms 가 기본 — 동작 안에 «delay ○○ms» 가 적혀 있으면 그 값 */pm.appendChild(b);});
+const pm=$('#pMacros'); Object.keys(MACROS).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.title=k;b.onclick=()=>{ if(typeof exampleClick==='function')return exampleClick(k,b); const dm=(MACROS[k].match(/delay\s*(\d+)\s*ms/)||[])[1]||'20'; if(dm&&[...$('#pDelay').options].some(o=>o.value===dm)&&$('#pDelay').value!==dm){ $('#pDelay').value=dm; $('#pDelay').dispatchEvent(new Event('change')); } $('#pText').value=MACROS[k]; $('#pText').dispatchEvent(new Event('input')); $('#pRun').click(); };       /* 기본 동작(예시)은 모두 delay 20ms 가 기본 — 동작 안에 «delay ○○ms» 가 적혀 있으면 그 값 */pm.appendChild(b);});
 $('#pGround').onchange=e=>{groundOn=e.target.checked;};
 
 /* ---------- 조립 설명서 v3 : 조립 영상 순서 · 유닛 1개씩(×개수, 거울 짝은 따로) · 선 연결·배터리 확대 · 전원 → 기본 자세 → 혼 ---------- */
@@ -2690,7 +2691,7 @@ $('#gridChk').onchange=e=>{ grid.visible=e.target.checked; };   // 바닥 그리
 const userSongs=[]; let curSong=null;   // curSong: {t:원본 코드}
 function neoFilter(t){ return $('#neoCode').checked?t:t.split('\n').filter(l=>!/^\s*let\s+strip\b|\bstrip\.|\bneopixel\./.test(l)).join('\n').replace(/\n{3,}/g,'\n\n'); }
 function showCode(t){
-  curSong={t}; const d=(t.match(/delay\s*(\d+)\s*ms/)||[])[1]; if(d&&[...$('#pDelay').options].some(o=>o.value===d))$('#pDelay').value=d;      // 곡 안내에 적힌 delay 로 맞춘다
+  curSong={t}; const d=(t.match(/delay\s*(\d+)\s*ms/)||[])[1]; if(d&&[...$('#pDelay').options].some(o=>o.value===d)&&$('#pDelay').value!==d){ $('#pDelay').value=d; $('#pDelay').dispatchEvent(new Event('change')); }      // 곡 안내에 적힌 delay 로 맞춘다 (change 까지 보내야 코드와 함께 저장된다)
   $('#pText').value=neoFilter(t); $('#pText').dispatchEvent(new Event('input')); $('#pText').scrollTop=0; if(typeof POSE!=='undefined'){ POSE.base=null; }
 }
 (function buildSongs(){
@@ -2749,13 +2750,15 @@ function codeStats(){
 }
 let statT=0; const statSoon=()=>{ clearTimeout(statT); statT=setTimeout(codeStats,150); };
 $('#pText').addEventListener('input',statSoon); $('#pDelay').addEventListener('change',codeStats); codeStats();
+const CODEDRAFT={v:null};      // 공연 탭에 있는 동안 맡아 두는 코딩 초안 (입력창은 그동안 공연 클립을 보여 준다)
 /* --- 코딩창 초안 · 속도 자동 저장 (새로고침해도 남고, «내 작업» 파일에도 들어간다) --- */
 (function(){ const ta=$('#pText'), dl=$('#pDelay'); if(!ta||!dl)return; const KC='robot_code_draft', KD='robot_code_delay';
   try{ const v=localStorage.getItem(KC); if(v!=null&&!ta.value.trim()&&v.trim()){ ta.value=v; ta.dispatchEvent(new Event('input')); } const d=localStorage.getItem(KD); if(d&&[...dl.options].some(o=>o.value===d)){ dl.value=d; dl.dispatchEvent(new Event('change')); } }catch(e){}
-  let last=ta.value, tm=0; const flush=()=>{ clearTimeout(tm); if(window.__tourDemo||ta.value===last)return; last=ta.value; try{ localStorage.setItem(KC,ta.value); }catch(e){} };      // 처음(또는 복원한) 값에서 바뀐 때만 — 저장 파일을 열고 다시 불러올 때 빈 창이 파일 속 초안을 덮어쓰지 않는다      // 안내(튜토리얼)가 잠깐 넣는 예시 줄은 저장하지 않는다
+  const inShow=()=>document.body.dataset.mode==='show', cur=()=>inShow()?CODEDRAFT.v:ta.value;      // 공연 탭에서는 입력창이 «클립» 을 보여 주므로, 코딩 초안은 CODEDRAFT 에 따로 둔다
+  let last=ta.value, tm=0; const flush=()=>{ clearTimeout(tm); const v=cur(); if(window.__tourDemo||v==null||v===last)return; last=v; try{ localStorage.setItem(KC,v); }catch(e){} };      // 처음(또는 복원한) 값에서 바뀐 때만 — 저장 파일을 열고 다시 불러올 때 빈 창이 파일 속 초안을 덮어쓰지 않는다      // 안내(튜토리얼)가 잠깐 넣는 예시 줄은 저장하지 않는다
   window.__flushDraft=flush;      // 내 작업 파일을 만들기 직전에 부른다 (예시·라이브러리처럼 코드가 «입력 없이» 바뀐 경우도 담기도록)
-  ta.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(flush,400); });
-  dl.addEventListener('change',()=>{ try{ localStorage.setItem(KD,dl.value); }catch(e){} });
+  ta.addEventListener('input',()=>{ if(inShow())return; clearTimeout(tm); tm=setTimeout(flush,400); });      // 공연 클립 입력은 코딩 초안이 아니다
+  dl.addEventListener('change',()=>{ if(inShow())return; try{ localStorage.setItem(KD,dl.value); }catch(e){} });      // 공연 탭이 잠깐 바꾸는 속도도 코딩 속도로 저장하지 않는다
   addEventListener('pagehide',flush); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')flush(); }); })();
 
 /* --- 단추들 --- */
@@ -3158,11 +3161,13 @@ function labSettingText(){ const e=LAB.exp, tipN=LAB_TIPS.find(t=>t[0]===LAB.tip
 function labDone(S){ if(!LAB.pending||!S)return; const top=S.top&&S.top[0]; LAB.rows.push({exp:LAB.pending.exp,set:LAB.pending.set,code:LAB.pending.code,fwd:S.fwd,right:S.right,slip:S.slip,tilt:S.tilt,load:top?top.v/LD.stall*100:0,loadAbs:top?top.v:0,mg:S.mgMin,end:S.end,en:S.en,dur:S.dur}); LAB.pending=null; labRender(); }
 async function labRun(){ if(LAB.busy||!ensureRobot())return; PH.userOff=false; if(!PH.on)await phOn(true); LAB.lifts=[0,0,0,0]; LAB.pose=0; labRebuild(); const c=LAB.codeBy[LAB.exp], text=labCode(c); if(c!=='cur'){ if(typeof exMine==='function'&&exMine())window.EXPREVIEW=true; else { showCode(text); if(typeof exMark==='function')exMark(); } }      // 내가 쓴 코드가 있으면 입력창은 그대로 두고 실험 코드만 돌린다
   const delay=LAB.exp==='speed'?LAB.delay:(Number($('#pDelay').value)||25);
-  if(lintBlock(text)){ LAB.pending=null; labRender(); return; }      // 고칠 곳이 있으면 시작하지 않는다 (안내는 lintBlock 이 띄운다)
-  if(!parseMotion(text,delay).some(s=>s.t==='work')){ toast('Work(...) 코드를 찾지 못했어요 — 코딩창에 코드를 넣고 다시 눌러 주세요'); LAB.pending=null; labRender(); return; }
-  LAB.pending={exp:LAB.exp,set:labSettingText(),code:labCodeName(c)}; labRender();
+  if(runBlocked(text,delay)){ LAB.pending=null; LAB.armed=null; labRender(); return; }      // 고칠 곳이 있으면 시작하지 않는다 (안내는 runBlocked 가 띄운다)
+  labArm({exp:LAB.exp,set:labSettingText(),code:labCodeName(c)});      // 기록 칸은 «물리 실행이 실제로 시작된 순간» 에만 연다 (labArm → phRun)
   if(LAB.fast)return labRunFast(text,delay);
-  try{ const r=runMotion(text,delay); if(r&&r.catch)r.catch(()=>{ LAB.pending=null; labRender(); }); }catch(e){ LAB.pending=null; labRender(); } }
+  try{ const r=runMotion(text,delay); if(r&&r.catch)r.catch(()=>{ LAB.pending=null; LAB.armed=null; labRender(); }); }catch(e){ LAB.pending=null; LAB.armed=null; labRender(); } }
+/* 실험 기록은 «실행이 진짜 시작됐을 때» 만 — 시작 전에 걸러지면(빈 코드·틀린 줄·로봇 없음) 버튼이 «실행 중…» 으로 남지 않는다 */
+function labArm(info){ LAB.armed=info; clearTimeout(LAB.armT); LAB.armT=setTimeout(()=>{ if(LAB.armed===info){ LAB.armed=null; labRender(); } },15000); }
+{ const _phRun=phRun; phRun=function(code,delay){ const a=LAB.armed, r0=PH.run; LAB.armed=null; const r=_phRun.apply(this,arguments); if(a&&PH.run&&PH.run!==r0){ LAB.pending=a; labRender(); } return r; }; }
 async function labRunFast(text,delay){ LAB.busy=true; PH.paused=true; labRender(); let n=0;       // 화면에 그리지 않고 곧바로 계산한다 (긴 곡도 빨리 끝난다). 끝나면 labDone 이 표에 쌓는다
   try{ phRun(text,delay); if(!PH.run){ LAB.pending=null; return; }
     while(PH.run&&LAB.pending){ phStepN(500); n+=500; if(n%5000===0&&PH.run){ const b=$('#labRunBtn'); if(b)b.textContent='⚡ 계산 중… '+Math.max(0,PH.sim-PH.run.t0).toFixed(0)+'초 / '+PH.run.end.toFixed(0)+'초'; await labSleep(); } } }
@@ -3262,8 +3267,8 @@ async function labOpen(){ LAB.open=true; labBadge(); labWrap(); labSetHide(false
 function labClose(){ if(LAB.busy)return; LAB.open=false; $('#labWrap').style.display='none'; $('#bLab').classList.remove('on'); clearInterval(LAB.timer); labBadge(); }      // 닫아도 바꾼 값·기록은 그대로 둔다 (잘못 눌러도 손해가 없게) — 되돌리기는 «↺ 처음 값으로»
 function labBadge(){ const b=$('#bLab'); if(!b)return; const n=labChanged().length; b.textContent=(n&&!LAB.open)?'과학 실험실 (바꾼 값 '+n+'개 유지 중)':'과학 실험실'; b.classList.toggle('dirty',n>0&&!LAB.open); }
 $('#bLab').onclick=()=>{ LAB.open?labClose():labOpen(); };
-$('#pStop').addEventListener('click',()=>{ LAB.pending=null; });
-$('#pRun').addEventListener('click',()=>{ if(!LAB.open||LAB.busy||LAB.pending||!LAB_RUNEXP.includes(LAB.exp))return; LAB.pending={exp:LAB.exp,set:labSettingText(),code:labNameOf($('#pText').value)}; labRender(); });       // 이 탭이 열려 있을 때 사이드바에서 돌린 실행도 표에 쌓는다
+$('#pStop').addEventListener('click',()=>{ const had=LAB.pending||LAB.armed; LAB.pending=null; LAB.armed=null; if(had)labRender(); });      // 멈추면 버튼도 바로 대기 상태로
+$('#pRun').addEventListener('click',()=>{ if(!LAB.open||LAB.busy||LAB.pending||!LAB_RUNEXP.includes(LAB.exp))return; const t=$('#pText').value; if(runBlocked(t,Number($('#pDelay').value)||25,true))return; labArm({exp:LAB.exp,set:labSettingText(),code:labNameOf(t)}); },true);      // 하단 실행도 같은 점검 — 실제로 시작되면(phRun) 표에 쌓는다. 안내 글은 실행 쪽(runMotion)이 띄운다       // 이 탭이 열려 있을 때 사이드바에서 돌린 실행도 표에 쌓는다
 document.addEventListener('change',e=>{ if(!LAB.open)return; if(e.target.id==='pMu'||e.target.id==='pPhMu'){ const v=Number(e.target.value); if(v)labSetMu(v); } if(e.target.id==='pStall'){ const v=Number(e.target.value), M=LAB_MOTORS.find(x=>x[1]===v); if(M)labSetMotor(M[0]); } });
 /* ---------- 서보 선 홈 위치 표시 (선 정리 설계용) — 2026-11-22 ----------
    · 1·4·7·10번(아랫다리) 서보 선은 관절 3개를 건너 보드까지 가므로, «관절 축 위»에서 홈으로 잡아 주면 길이 변화가 15mm 로 줄어든다 (모델 계산)
@@ -3632,7 +3637,10 @@ function setMode(m,save){
   if(!['asm','code','robot','ctrl','show','lab','lib'].includes(m))m='code'; const prevM=MODE.cur; MODE.cur=m;      // «실험» 도 다시 메인 탭 (2026-11-30)
   document.querySelectorAll('#modeTabs button').forEach(b=>{ const on=b.dataset.m===m; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
   document.querySelectorAll('#side [data-mode]').forEach(d=>{ d.style.display=d.dataset.mode.split(' ').includes(m)?'':'none'; });
+  const ta=$('#pText'), toShow=m==='show'&&prevM!=='show', fromShow=prevM==='show'&&m!=='show';
+  if(toShow&&ta){ try{ if(window.__flushDraft)window.__flushDraft(); }catch(e){} CODEDRAFT.v=ta.value; }      // 공연 탭으로 갈 때 코딩 초안을 맡겨 두고
   document.body.dataset.mode=m;
+  if(fromShow&&ta&&CODEDRAFT.v!=null){ const v=CODEDRAFT.v; CODEDRAFT.v=null; ta.readOnly=false; if(ta.parentElement)ta.parentElement.classList.remove('allView'); if(ta.value!==v){ ta.value=v; ta.dispatchEvent(new Event('input')); } }      // 돌아오면 그대로 꺼내 놓는다 (클립 내용은 공연 쪽에만 남는다)
   const pb=$('#playBar'); if(pb)pb.style.display=(m==='asm'||m==='lib'||m==='robot'||m==='ctrl')?'none':'';
   if(save){ try{ localStorage.setItem('robot_mode',m); }catch(_){} }
   try{ if(window.CtrlAsm&&CtrlAsm.control&&prevM!==m){ if(m==='ctrl')CtrlAsm.control.show(); else if(prevM==='ctrl')CtrlAsm.control.hide(); } }catch(e){}      // 조종 탭에서만 3D 조종기를 보여 준다
@@ -3691,7 +3699,7 @@ const exMine=()=>{ const v=$('#pText').value.trim(); return !!v&&v!==EX_LAST.tri
 function exMark(){ EX_LAST=$('#pText').value; }
 function exUndoShow(prev){ EX_UNDO=prev; const u=$('#exUndo'); if(u)u.hidden=false; }
 function exKeepMine(){ if(!exMine())return true; const prev=$('#pText').value; const ok=confirm('입력창에 내가 쓴 코드가 있어요.\n예제 음악 코드로 바꿀까요? (바꾼 뒤 «↶ 내 코드 되돌리기» 로 되돌릴 수 있어요)'); if(ok)setTimeout(()=>{ exUndoShow(prev); exMark(); },0); return ok; }
-function exReplace(k){ const ta=$('#pText'), dm=(MACROS[k].match(/delay\s*(\d+)\s*ms/)||[])[1]||'20'; if(dm&&[...$('#pDelay').options].some(o=>o.value===dm))$('#pDelay').value=dm;
+function exReplace(k){ const ta=$('#pText'), dm=(MACROS[k].match(/delay\s*(\d+)\s*ms/)||[])[1]||'20'; if(dm&&[...$('#pDelay').options].some(o=>o.value===dm)&&$('#pDelay').value!==dm){ $('#pDelay').value=dm; $('#pDelay').dispatchEvent(new Event('change')); }
   ta.value=MACROS[k]; ta.dispatchEvent(new Event('input')); exMark(); $('#pRun').click(); }
 function exAppend(k){ const ta=$('#pText'), cur=ta.value.replace(/\s+$/,''), start=cur.split('\n').length+1;
   ta.value=cur+'\n// ▼ 예시: '+k+'\n'+MACROS[k]; ta.dispatchEvent(new Event('input')); const lh=parseFloat(getComputedStyle(ta).lineHeight)||16.8; ta.scrollTop=Math.max(0,(start-3)*lh);
@@ -3875,7 +3883,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="studio_ui.js?v=7"></script>
 <script src="ctrl_tab.js?v=5"></script>
 <script type="module" src="show_tab.js?v=4"></script>
-<script src="perform_editor.js?v=65"></script>
+<script src="perform_editor.js?v=66"></script>
 <script src="robot_ui.js?v=20261202date"></script>
 </body>
 </html>
