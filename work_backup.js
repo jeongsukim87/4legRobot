@@ -16,6 +16,8 @@
   const t0 = Date.now(); let applying = false, userEdited = false;
   /* 처음 5초는 앱이 스스로 하는 복원·저장이라 무시하지만, 그 사이 사용자가 직접 고친 것(진짜 키보드·입력 이벤트)은 변경으로 본다 (2026-12-03) */
   ['input', 'change'].forEach(ev => addEventListener(ev, e => { if (e.isTrusted) userEdited = true; }, true));
+  /* 단추로 코드를 바꾸는 것(«복귀() 추가»·동작 예시 등)도 사용자의 편집이다. 다만 탭 바꾸기·이 상자(열기·저장) 단추는 앱이 스스로 값을 맞추는 것이라 빼 둔다 */
+  addEventListener('click', e => { if (!e.isTrusted) return; const b = e.target && e.target.closest && e.target.closest('button,[role="button"],input,select,a'); if (b && !b.closest('#modeTabs,#wkBox')) userEdited = true; }, true);
   const say = t => { const n = $('wkNote'); if (n) { n.innerHTML = t; n.classList.remove('wkWarn'); } try { if (typeof toast === 'function') toast(String(t).replace(/<[^>]*>/g, '')); } catch (e) { } };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;

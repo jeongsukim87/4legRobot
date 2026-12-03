@@ -157,8 +157,20 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   function ensureSections() {                                          // 음악이 들어오면 처음엔 섹션 하나(전체) — 지금 입력창 코드를 그 클립으로
     if (S.loading) return; const d = dur(); if (!S.secs.length) { S.secs = [newSec('섹션 1', 0, d, ta.value)]; S.cur = S.secs[0].id; }
-    else { const last = S.secs[S.secs.length - 1]; if (last.end < d - .01 || last.end > d + .01) last.end = d; }
-    compute(); syncUI();
+    else {
+      /* 더 짧은 곡으로 바꾸면(2026-12-03): 새 곡 끝보다 뒤에서 시작하는 섹션은 없앤다 — «8초~5초» 처럼 뒤집히지 않게.
+         그 섹션에 쓴 코드는 버리지 않고 남는 마지막 섹션 클립 끝에 주석과 함께 옮겨 두고, 무엇을 했는지 알려 준다 */
+      const out = S.secs.filter((s, i) => i > 0 && s.start >= d - 0.05);
+      if (out.length) {
+        S.secs = S.secs.filter(s => !out.includes(s)); const keep = S.secs[S.secs.length - 1], moved = out.filter(s => String(s.code || '').trim());
+        if (moved.length) keep.code = String(keep.code || '').replace(/\s+$/, '') + moved.map(s => '\n\n// ↓ 곡이 짧아져서 옮겨 온 «' + s.name + '» (' + f1(s.start) + '~' + f1(s.end) + '초) 코드 — 필요 없으면 지워요\n' + String(s.code).replace(/\s+$/, '')).join('');
+        if (!S.secs.some(s => s.id === S.cur)) S.cur = keep.id;
+        const t = '⚠ 새 곡(' + f1(d) + '초)이 더 짧아서 ' + out.map(s => '«' + s.name + '»').join(', ') + ' 섹션을 없앴어요' + (moved.length ? ' — 그 코드는 «' + keep.name + '» 클립 끝으로 옮겨 두었어요' : '') + '. 시간표에서 섹션을 다시 나눠 주세요';
+        S.trimNote = t; if (typeof toast === 'function') toast(t); autosaveSoon();      // 섹션 정보 맨 위에 남겨 둔다 (섹션을 다시 나누거나 다른 곡을 고르면 지운다)
+      }
+      const last = S.secs[S.secs.length - 1]; if (last.end < d - .01 || last.end > d + .01) last.end = d;
+    }
+    compute(); syncUI(); if (inShow()) loadTa();
   }
 
   /* ---------- 그리기 ---------- */
@@ -208,7 +220,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (!sec) { info('edSecInfo', '음악을 고르면 섹션이 만들어져요.'); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } return; }
     const len = sec.end - sec.start, use = sec.clipDur + sec.off / 1000, pct = len > 0 ? Math.min(100, use / len * 100) : 0, over = use > len + .01;
     $('edName').value = sec.name; const gg = $('edGauge'); gg.className = 'edGauge' + (over ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
-    info('edSecInfo', '<b>' + sec.name + '</b> · ' + f1(sec.start) + ' ~ ' + f1(sec.end) + '초 (길이 ' + f1(len) + '초)<br>클립 ' + f1(sec.clipDur) + '초 · ' + (over ? '<span class="edWarn">⚠ 섹션보다 ' + f1(use - len) + '초 길어요 — 코드를 줄이거나 섹션을 늘려요</span>' : sec.clipDur <= 0 ? '<span class="edWarn">아직 빈 클립이에요 — 아래 입력창에 코드를 써요</span>' : '<span class="edOk">' + pct.toFixed(0) + '% 찼어요 · 남은 ' + f1(len - use) + '초</span>') + '<br>' + (sec.clipDur <= 0 ? '' : sec.zero ? '<span class="edOk">✔ 끝 자세가 시작 자세와 같아요 (합 0)</span>' : '<span class="edWarn">끝 자세가 시작과 달라요 — 다음 클립이 이 자세에서 이어져요</span>') + (sec.off ? '<br>시작 미세 조정 ' + (sec.off > 0 ? '+' : '') + sec.off + 'ms' : ''));
+    info('edSecInfo', (S.trimNote ? '<span class="edWarn">' + S.trimNote + '</span><br>' : '') + '<b>' + sec.name + '</b> · ' + f1(sec.start) + ' ~ ' + f1(sec.end) + '초 (길이 ' + f1(len) + '초)<br>클립 ' + f1(sec.clipDur) + '초 · ' + (over ? '<span class="edWarn">⚠ 섹션보다 ' + f1(use - len) + '초 길어요 — 코드를 줄이거나 섹션을 늘려요</span>' : sec.clipDur <= 0 ? '<span class="edWarn">아직 빈 클립이에요 — 아래 입력창에 코드를 써요</span>' : '<span class="edOk">' + pct.toFixed(0) + '% 찼어요 · 남은 ' + f1(len - use) + '초</span>') + '<br>' + (sec.clipDur <= 0 ? '' : sec.zero ? '<span class="edOk">✔ 끝 자세가 시작 자세와 같아요 (합 0)</span>' : '<span class="edWarn">끝 자세가 시작과 달라요 — 다음 클립이 이 자세에서 이어져요</span>') + (sec.off ? '<br>시작 미세 조정 ' + (sec.off > 0 ? '+' : '') + sec.off + 'ms' : ''));
     $('tlSel') && ($('tlSel').innerHTML = '선택: <b>' + sec.name + '</b>');
   }
   function allView(on) { ta.readOnly = !!on; if (ta.parentElement) ta.parentElement.classList.toggle('allView', !!on); }
@@ -286,7 +298,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   /* ---------- 편집 동작 ---------- */
   function split(t0) {
     const t = t0 == null ? au.currentTime : t0, sec = S.secs.find(s => t > s.start + .2 && t < s.end - .2); if (!sec) { info('edSecInfo', '⚠ 자를 위치가 섹션 한가운데(양 끝에서 0.2초 이상)여야 해요.'); return; }
-    const i = S.secs.indexOf(sec), nb = newSec('섹션 ' + (S.nextId), t, sec.end, ''); sec.end = t; S.secs.splice(i + 1, 0, nb); renumber(); compute(); select(sec.id); S.dirty = true; autosaveSoon();
+    S.trimNote = ''; const i = S.secs.indexOf(sec), nb = newSec('섹션 ' + (S.nextId), t, sec.end, ''); sec.end = t; S.secs.splice(i + 1, 0, nb); renumber(); compute(); select(sec.id); S.dirty = true; autosaveSoon();
     info('edSecInfo', '✂ ' + f1(t) + '초에서 나눴어요. 새 섹션은 비어 있어요 — 섹션을 눌러 코드를 채워요.');
   }
   function merge(target) {
@@ -354,7 +366,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       await RobotUI.runE(cb, { skipCal: true }); if (!alive()) { RobotUI.stopRobot(); return; } robotRun = true; await sleepMs(left()); if (!alive()) return; return go();
     } catch (e) { if (alive()) { rLag('⚠ ' + (e && e.message || e)); return go(); } }
   }
-  if (/mockrobot/.test(location.search)) window.__perf = () => ({ eState, startAll, setPlay, program, S, au, st: () => ({ startTok, starting, robotTried, robotRun }) });      // 모의 테스트용 (주소에 ?mockrobot=1 이 있을 때만)
+  if (/mockrobot/.test(location.search)) window.__perf = () => ({ eState, startAll, setPlay, program, S, au, MC, mTok: () => mTok, st: () => ({ startTok, starting, robotTried, robotRun }) });      // 모의 테스트용 (주소에 ?mockrobot=1 이 있을 때만)
   /* 재생 전 코드 검사 (2026-12-03): 클립에 «오류»(오타·괄호 등)가 있으면 그 줄을 건너뛰고 재생해 버리지 않게, 재생을 멈추고 어디를 고칠지 알려 준다.
      빈 클립(음악만 흐르는 구간)과 «주의»(warn)는 막지 않는다 */
   function lintErrors() { if (typeof lintMotion !== 'function') return []; const out = []; S.secs.forEach(sec => { try { lintMotion(sec.code || '').forEach(x => { if (x.level === 'error') out.push({ sec, x }); }); } catch (e) { } }); return out; }
@@ -368,9 +380,10 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         return;
       }
     }
-    if (on) { if (starting) return; const tok = ++startTok; starting = true; syncPlay(); S.pps = 0; size(); sc.scrollLeft = 0; S.dirty = true; (physOn() ? physPlay() : Promise.resolve()).then(() => (tok === startTok ? startAll(tok) : null)).catch(() => { if (tok === startTok) { starting = false; syncPlay(); } }); }
-    else { startTok++; starting = false; au.pause(); stopRobotToo(); if (physOn() && PH.run) PH.paused = true; syncPlay(); }      // 정지: 대기 중이던 시작도 취소하고, 로봇에 시작 신호를 보냈으면 정지 신호도 보낸다
+    if (on) { if (starting) return; mCancel(); const tok = ++startTok; starting = true; syncPlay(); S.pps = 0; size(); sc.scrollLeft = 0; S.dirty = true; (physOn() ? physPlay() : Promise.resolve()).then(() => (tok === startTok ? startAll(tok) : null)).catch(() => { if (tok === startTok) { starting = false; syncPlay(); } }); }
+    else { startTok++; mCancel(); starting = false; au.pause(); stopRobotToo(); if (physOn() && PH.run) PH.paused = true; syncPlay(); }      // 정지: 대기 중이던 시작도 취소하고, 로봇에 시작 신호를 보냈으면 정지 신호도 보낸다
   }
+  function togglePlay() { setPlay(starting ? false : !S.playing); }      // ▶ 단추와 스페이스바가 같은 길로 — 시작 준비 중에 누르면 취소 (2026-12-03)
   let lastDraw = 0;
   function loop() { if (document.body.dataset.mode === 'show' && (S.playing || S.dirty)) { const now = performance.now(); if (!S.playing || now - lastDraw > (physOn() || (window.PERF && PERF.lvl) ? 66 : 30)) { lastDraw = now; render(); draw(); follow(); } else { render(); } } requestAnimationFrame(loop); }      // 물리 모드로 재생 중에는 시간표 그림을 초당 15번만 (물리 계산에 힘을 몰아 준다)
   requestAnimationFrame(loop);
@@ -413,10 +426,14 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const e = song(); if (e && e.blob) { const k = await audioKey(e); await idbDo('audio', 'readwrite', st => st.put(e.blob, k)).catch(() => { }); }
     const rec = { name, updated: Date.now(), state: Object.assign(state(), { name }) }; await idbDo('projects', 'readwrite', st => st.put(rec)); return rec;
   }
-  let asT = 0; const autoDone = () => { const el = $('edSaveMsg'); if (el) el.textContent = '자동 저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour12: false }); };
-  function autosaveSoon() { clearTimeout(asT); asT = setTimeout(() => { asT = 0; saveAs('(자동 저장)').then(autoDone).catch(() => { }); }, 1200); }
-  /* 상단 «💾 저장»(work_backup.js) 이 파일을 만들기 전에 부른다 — 기다리던 자동 저장을 바로 해서, 방금 고친 클립·음악이 파일에 들어가게 (2026-12-03) */
-  window.__flushShow = async () => { if (!asT) return; clearTimeout(asT); asT = 0; await saveAs('(자동 저장)'); autoDone(); };
+  /* 자동 저장 — 한 번에 하나씩 차례로 (앞 저장이 음악 지문을 만드는 동안 다음 저장이 끼어들지 않게).
+     asDirty: 마지막 자동 저장 뒤에 바뀐 것이 있음 (저장을 «시작할 때» 내려놓아서, 저장 도중에 바뀐 것은 다음 저장에 들어간다) */
+  let asT = 0, asP = Promise.resolve(), asDirty = false; const autoDone = () => { const el = $('edSaveMsg'); if (el) el.textContent = '자동 저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour12: false }); };
+  function runAuto() { clearTimeout(asT); asT = 0; asP = asP.catch(() => { }).then(() => { asDirty = false; return saveAs('(자동 저장)'); }).then(autoDone, e => { asDirty = true; throw e; }); return asP; }
+  function autosaveSoon() { asDirty = true; clearTimeout(asT); asT = setTimeout(() => { runAuto().catch(() => { }); }, 1200); }
+  /* 상단 «💾 저장»(work_backup.js) 이 파일을 만들기 전에 부른다 — 하고 있던 자동 저장을 끝까지 기다리고, 그 뒤에 바뀐 것이 있으면 한 번 더 저장해서
+     방금 고친 클립·바꾼 음악이 파일에 들어가게 (2026-12-03 · 진행 중이던 저장도 기다리도록 보강) */
+  window.__flushShow = async () => { clearTimeout(asT); asT = 0; await asP.catch(() => { }); if (asDirty) await runAuto(); };
   async function applyState(st, audioBlob) {
     S.loading = true;
     try {
@@ -448,6 +465,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
 
   /* ---------- 음악 (이 탭 전용: 한 곡) ---------- */
   function setSong(blob, name, delayMs) {
+    if (starting || S.playing || robotRun || robotTried) setPlay(false); else mCancel(); S.trimNote = '';      // 음악을 바꾸면 앞 음악으로 예약된 시작(로봇 신호 포함)을 모두 취소 (2026-12-03)
     if (S.song && S.song.url) { try { URL.revokeObjectURL(S.song.url); } catch (_) { } }
     S.song = { name, blob, url: URL.createObjectURL(blob), delayMs: Number(delayMs) || 0 }; au.src = S.song.url; S.pps = 0;      // 0 = 꽉 채우기에서 시작
     const nm = $('edSongName'); if (nm) nm.textContent = '🎵 ' + name; const dl = $('edDelay'); if (dl) dl.value = S.song.delayMs; S.peaks = null; S.dur = 0; S.dirty = true; syncUI();
@@ -585,25 +603,36 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   function mAuto() { const R = window.RobotUI; if (document.body.dataset.mode !== 'show' || MC.ok || MC.connecting) return; if (R && R.lastKind && R.lastKind() === 'ctrl') mConnect(true); }
   function mRelease() { if (MC.c && MC.ok) { try { MC.c.disconnect(); } catch (e) { } } MC.ok = false; MC.ready = false; mStat(); }      // 다른 탭에서 같은 마이크로비트에 코드를 넣을 수 있게 놓아 준다
   window.ShowCtl = { ok: () => MC.ok, ready: () => MC.ready };
+  /* 여러 대 공연의 시작 번호표 (2026-12-03): ⏹ 정지 · 공연 탭 떠나기 · 음악 바꾸기 · 한 대 재생 시작 때 번호가 바뀌어,
+     기다리던 «기능 E» 신호와 3초 세기 뒤 음악 시작이 취소된다 */
+  let mTok = 0; const hud = t => { const h = $('ctrlHud'); if (h) { h.textContent = t || ''; h.style.display = t ? 'block' : 'none'; } };
+  function mCancel() { mTok++; hud(''); }
   async function mGo() {
     if (!au.src) { mMsg('먼저 ① 에서 음악을 골라 주세요.'); return; }
+    if (lintErrors().length) { setPlay(true); return; }      // 오타가 있으면 한 대 재생과 같은 안내를 보여 주고 시작하지 않는다
+    const tok = ++mTok, alive = () => tok === mTok && document.body.dataset.mode === 'show', sleep = t => new Promise(r => setTimeout(r, t));
+    setPlay(false); mTok = tok;      // 한 대 재생·준비 중이던 것은 멈춘다 (setPlay 가 번호표를 바꾸지 않게 다시 맞춘다)
     const ms = Math.round(delaySec() * 1000); MC.busy = true; mStat();
     try {
       au.pause(); au.currentTime = 0;
       /* 조종기 → 로봇은 신호를 받고 LED 모양(0.3초) + 전파로 약 0.4초 뒤에 출발한다고 본다(아직 재지 못한 값 — «로봇 시차» 로 맞춘다).
          로봇이 «음악 시작 + 시차» 에 출발하도록: 신호는 그보다 Lc 일찍 보낸다. */
       const Lc = (() => { try { const x = Number(localStorage.getItem('robot_start_ctl_ms')); return x > 0 ? x : 400; } catch (e) { return 400; } })(), d = ms - Lc, t0 = performance.now(), left = () => Math.max(0, Math.abs(d) - (performance.now() - t0));
-      if (d >= 0) { rebase(); const pl = au.play(); await new Promise(r => setTimeout(r, left())); await mSend('FN:13'); await pl; }
-      else { await mSend('FN:13'); await new Promise(r => setTimeout(r, left())); rebase(); await au.play(); }
+      if (d >= 0) { rebase(); const pl = au.play(); await sleep(left()); if (!alive()) { au.pause(); return; } await mSend('FN:13'); if (!alive()) { au.pause(); mMsg('⏹ 정지했지만 신호가 이미 나갔어요 — 로봇은 하던 동작이 끝나야 멈춰요.'); return; } await pl; }
+      else { await mSend('FN:13'); await sleep(left()); if (!alive()) { mMsg('⏹ 정지했어요 — 신호는 이미 나가서 로봇은 하던 동작이 끝나야 멈춰요. 음악은 틀지 않았어요.'); return; } rebase(); await au.play(); }
+      if (!alive()) { au.pause(); return; }
       mMsg('▶ 공연 중! 음악 · 3D 로봇(코드) · 로봇 신호(기능 E, ' + teamNo() + ' 번)를 함께 시작했어요 · 음악 지연 ' + ms + 'ms');
-    } catch (e) { mMsg('⚠ 시작하지 못했어요: ' + (e && e.message || e)); }
+    } catch (e) { if (alive()) mMsg('⚠ 시작하지 못했어요: ' + (e && e.message || e)); }
     finally { MC.busy = false; mStat(); }
   }
   async function mManual() {
     if (!au.src) { mMsg('먼저 ① 에서 음악을 골라 주세요.'); return; }
-    const say = t => { const h = $('ctrlHud'); if (h) { h.textContent = t || ''; h.style.display = t ? 'block' : 'none'; } };
-    au.pause(); au.currentTime = 0; for (let k = 3; k >= 1; k--) { say('⏱ ' + k); mMsg('조종기 B 를 짧게 2번 누를 준비… ' + k); await new Promise(r => setTimeout(r, 1000)); }
-    say('0 — 지금 B 를 2번 눌러요!'); await au.play(); mMsg('▶ 음악을 시작했어요. 조종기 B 를 짧게 2번 눌렀다면 로봇들이 함께 움직여요.'); setTimeout(() => say(''), 1500);
+    if (lintErrors().length) { setPlay(true); return; }
+    const tok = ++mTok, alive = () => tok === mTok && document.body.dataset.mode === 'show';
+    setPlay(false); mTok = tok;
+    au.pause(); au.currentTime = 0; for (let k = 3; k >= 1; k--) { if (!alive()) return; hud('⏱ ' + k); mMsg('조종기 B 를 짧게 2번 누를 준비… ' + k); await new Promise(r => setTimeout(r, 1000)); }
+    if (!alive()) { hud(''); return; }
+    hud('0 — 지금 B 를 2번 눌러요!'); rebase(); await au.play(); mMsg('▶ 음악을 시작했어요. 조종기 B 를 짧게 2번 눌렀다면 로봇들이 함께 움직여요.'); setTimeout(() => { if (tok === mTok) hud(''); }, 1500);
   }
   function mInit() {
     if (!$('mCtlConn')) return; const ts = $('mTeam'); if (ts && !ts.options.length) { for (let i = 0; i <= 50; i++) ts.add(new Option(i + ' 번', i)); ts.value = String(teamNo()); ts.onchange = () => { try { localStorage.setItem('team_no', ts.value); } catch (e) { } }; }
@@ -613,7 +642,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     $('mCtlConn').onclick = () => mConnect();
     addEventListener('mbchange', e => { const t = e.detail && e.detail.type;      // 마이크로비트를 뽑거나 바꿔 꽂으면 앞 조종기의 «준비 완료 · 응답했어요» 를 지우고, 새로 꽂은 것이 조종기면 저절로 잇는다
       if (t === 'gone' || t === 'new') { if (!(MC.c && MC.c.status === 'Connected')) { MC.ok = false; MC.ready = false; } mMsg(''); mStat(); eRemote.key = ''; eRemote.val = undefined; eUpdate.last = null; }
-      if (t === 'ctrl') setTimeout(mAuto, 300); }); $('mGo').onclick = mGo; $('mStop').onclick = () => { au.pause(); au.currentTime = 0; mMsg('음악을 멈췄어요. 로봇은 하던 동작이 끝나야 멈춰요.'); }; $('mManual').onclick = mManual; mStat();
+      if (t === 'ctrl') setTimeout(mAuto, 300); }); $('mGo').onclick = mGo; $('mStop').onclick = () => { mCancel(); setPlay(false); au.currentTime = 0; mMsg('음악을 멈췄어요. 기다리던 시작도 취소했어요. 이미 신호를 받은 로봇은 하던 동작이 끝나야 멈춰요.'); }; $('mManual').onclick = mManual; mStat();
   }
 
   /* ---------- 연결 ---------- */
@@ -634,11 +663,11 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     setInterval(() => { if (document.body.dataset.mode === 'show' && !S.playing) { refreshRemote(); eUpdate(); } }, 1500); mInit();
     addEventListener('keydown', e => {      // 영상 편집처럼: 스페이스 재생·정지, 방향키로 미세 이동
       if (document.body.dataset.mode !== 'show' || !au.src) return; const tg = e.target, tag = tg && tg.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (tg && tg.isContentEditable)) return;
-      if (e.code === 'Space') { e.preventDefault(); setPlay(!S.playing); }
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
       else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); seek(au.currentTime + (e.code === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? .05 : .5)); }
       else if (e.code === 'Home') { e.preventDefault(); seek(0); }
     });
-    $('edPlay').onclick = () => { if (!au.src) { info('edSecInfo', '먼저 ② 에서 음악을 등록하고 골라 주세요.'); return; } setPlay(starting ? false : !S.playing); };
+    $('edPlay').onclick = () => { if (!au.src) { info('edSecInfo', '먼저 ② 에서 음악을 등록하고 골라 주세요.'); return; } togglePlay(); };
     $('edStart').onclick = () => seek(0); $('edSplit').onclick = () => split(); $('edMerge').onclick = () => merge();
     $('edName').onchange = () => { const s = curSec(); if (s) { s.name = $('edName').value.trim() || s.name; S.dirty = true; syncUI(); autosaveSoon(); } };
     $('edOffM1').onclick = () => offBy(-100); $('edOffM2').onclick = () => offBy(-20); $('edOffP2').onclick = () => offBy(20); $('edOffP1').onclick = () => offBy(100); $('edOffHere').onclick = () => offHere();
@@ -668,7 +697,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     let prevSlot = null; const setSlot = on => { const sl = $('slotSel'); if (!sl) return; if (on) { if (prevSlot === null) prevSlot = sl.value; if (sl.value !== 'E') { sl.value = 'E'; sl.dispatchEvent(new Event('change')); } const d = $('slotDet'); if (d) d.open = true; } else if (prevSlot !== null) { if (sl.value !== prevSlot) { sl.value = prevSlot; sl.dispatchEvent(new Event('change')); } prevSlot = null; } };
     const codeDelay = () => { const all = S.secs.map(q => q.code).concat([ta && ta.value]).join('\n'), m = all.match(/delay\s*(\d+)\s*ms/); const sel = $('pDelay'); return m && sel && [...sel.options].some(o => o.value === m[1]) ? m[1] : '20'; };      // 곡 코드에 «delay 25ms 기준» 이 적혀 있으면 그 값(1~7번 곡 = 25ms), 없으면 20ms
     let prevDelay = null; const setDelay = on => { const sel = $('pDelay'); if (!sel) return; if (on) { if (prevDelay === null) prevDelay = sel.value; const w = codeDelay(); if (sel.value !== w) { sel.value = w; sel.dispatchEvent(new Event('change')); } } else if (prevDelay !== null) { sel.value = prevDelay; prevDelay = null; sel.dispatchEvent(new Event('change')); } };
-    new MutationObserver(() => { if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; loadTa(); setTimeout(mAuto, 200); setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused || starting || robotRun || robotTried) setPlay(false); mRelease(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+    new MutationObserver(() => { if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; loadTa(); setTimeout(mAuto, 200); setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused || starting || robotRun || robotTried) setPlay(false); mCancel(); mRelease(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
     if (document.body.dataset.mode === 'show') { loadTa(); setDelay(true); setTimeout(() => setSlot(true), 600); setTimeout(mAuto, 2500); setTimeout(autoPhys, 1500); }
     addEventListener('resize', () => { S.dirty = true; });
     await listProjects(); syncUI();
