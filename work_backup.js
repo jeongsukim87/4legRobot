@@ -13,7 +13,9 @@
   /* 사용자가 «작업» 으로 만든 값 — 이 값이 바뀌면 «저장 안 한 변경» 으로 본다 (화면 모양·접기 같은 것은 제외) */
   const WORKKEY = /^(robot_cal_(saved|working|base|done)$|robot_slot_code$|robot_assembly_v3$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_|robot_code_draft$|robot_code_delay$)/;
   const $ = id => document.getElementById(id);
-  const t0 = Date.now(); let applying = false;
+  const t0 = Date.now(); let applying = false, userEdited = false;
+  /* 처음 5초는 앱이 스스로 하는 복원·저장이라 무시하지만, 그 사이 사용자가 직접 고친 것(진짜 키보드·입력 이벤트)은 변경으로 본다 (2026-12-03) */
+  ['input', 'change'].forEach(ev => addEventListener(ev, e => { if (e.isTrusted) userEdited = true; }, true));
   const say = t => { const n = $('wkNote'); if (n) { n.innerHTML = t; n.classList.remove('wkWarn'); } try { if (typeof toast === 'function') toast(String(t).replace(/<[^>]*>/g, '')); } catch (e) { } };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
@@ -23,7 +25,7 @@
   const isDirty = () => lsGet(DIRTY) === '1';
   const NUDGE = '⚠ 이 브라우저에만 저장돼 있어요 (새로고침은 괜찮아요). 브라우저를 바꾸거나 기록을 지우면 사라지니, 끝나기 전에 «💾 저장» 으로 파일을 만들어 두세요';
   function nudge() { const n = $('wkNote'); if (n && !n.textContent && !lsGet(NAME)) { n.textContent = NUDGE; n.classList.add('wkWarn'); } }
-  function markDirty() { if (applying || Date.now() - t0 < 5000) return; if (!isDirty()) { lsSetRaw(DIRTY, '1'); } paintDoc(); nudge(); }      // 페이지를 읽는 처음 5초는 앱이 스스로 하는 저장이라 무시
+  function markDirty() { if (applying || (Date.now() - t0 < 5000 && !userEdited)) return; if (!isDirty()) { lsSetRaw(DIRTY, '1'); } paintDoc(); nudge(); }      // 페이지를 읽는 처음 5초는 앱이 스스로 하는 저장이라 무시
   Storage.prototype.setItem = function (k, v) { if (this === localStorage && WORKKEY.test(k) && this.getItem(k) !== String(v)) markDirty(); return _set.apply(this, arguments); };
   Storage.prototype.removeItem = function (k) { if (this === localStorage && WORKKEY.test(k) && this.getItem(k) != null) markDirty(); return _rem.apply(this, arguments); };
   ['put', 'add', 'delete', 'clear'].forEach(m => { const o = IDBObjectStore.prototype[m]; IDBObjectStore.prototype[m] = function () { try { if (this.transaction && this.transaction.db && this.transaction.db.name === DBN) markDirty(); } catch (e) { } return o.apply(this, arguments); }; });
@@ -64,6 +66,7 @@
   /* ---------- 모으기 / 적용하기 ---------- */
   async function collect() {
     try { if (typeof window.__flushDraft === 'function') window.__flushDraft(); } catch (e) { }      // 코딩창 초안을 먼저 저장해 둔다
+    try { if (typeof window.__flushShow === 'function') await window.__flushShow(); } catch (e) { }      // 공연 클립·음악도 (자동 저장을 기다리던 것까지) — 2026-12-03
     const ls = {};
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!DENY.test(k)) ls[k] = localStorage.getItem(k); }
     const idb = {};
