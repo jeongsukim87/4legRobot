@@ -97,6 +97,10 @@ button:hover{border-color:var(--acc)}
 button.pri{background:var(--acc);color:#04101f;border-color:var(--acc);font-weight:700}
 button.sm{padding:1px 7px}
 #main{position:relative;min-width:0;overflow:hidden}
+/* 💡 네오픽셀 버튼 (3D 화면 위, 코딩·공연·실험 탭에서만) — 2026-12-03 사이드바 체크를 옮겨 왔다 */
+#neoGrp{display:none}body[data-mode="code"] #neoGrp,body[data-mode="show"] #neoGrp,body[data-mode="lab"] #neoGrp{display:flex}#neoRow{display:none!important}
+#bNeo.on{background:#f5c542!important;border-color:#ffe08a!important;color:#2a1d00!important;box-shadow:0 0 8px #ffd54a99}
+@keyframes neoHint{0%,100%{box-shadow:0 0 0 0 #ffd54a00}50%{box-shadow:0 0 0 3px #ffd54acc}}#bNeo.hint{animation:neoHint 1.4s ease-in-out infinite;border-color:#ffd54a}
 @keyframes phFlash{0%,100%{box-shadow:0 0 0 0 #ffd27a00}50%{box-shadow:0 0 0 4px #ffd27acc;background:#5a4410}}#pPhOff.flash{animation:phFlash .6s 4}
 #pPhBox{transition:transform .28s ease}
 #pPhScroll{overflow-y:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:6px}
@@ -337,7 +341,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
       <details id="toolsDet" class="sbSub sbTools"><summary title="자세 초기화 · GIF 저장 · 입력 지우기 · 복귀() 추가 · 보정 Work 추가">🛠 도구</summary><div class="sbToolsIn">
         <div class="sbRow3"><button id="pReset">↺ 자세 초기화</button><button id="bGif" class="dev" disabled title="다음 단계에서 연결해요">GIF 저장</button><button id="pClear">입력 지우기</button></div>
         <div class="sbRow dev"><button id="bGifSeg" title="입력창의 하늘색 점선(모든 모터 합이 0이 되는 지점)마다 나눠서 구간별 GIF 여러 개로 저장합니다">GIF 0 지점 구간별 내보내기</button><label class="sbOpt" title="0 지점으로 나누되, 조각이 이 시간보다 짧으면 다음 조각과 합칩니다" style="white-space:nowrap">최소 <input id="gifMin" type="number" min="0" max="60" step="1" value="8" style="width:42px">초</label></div>
-        <div id="neoRow" class="sbRow sbOpt"><label title="켜면 3D 로봇의 아랫다리에 네오픽셀 막대 4개와 몸통판의 연결판(W)을 달고, 곡을 불러올 때 strip.showColor(...) 같은 네오픽셀 코드도 입력창에 넣습니다. 끄면 막대와 코드가 모두 빠집니다"><input type="checkbox" id="neoCode"> 네오픽셀 (막대·연결판 달기 + 코드 넣기)</label></div>
+        <div id="neoRow" class="sbRow sbOpt"><label title="켜면 3D 로봇의 아랫다리에 네오픽셀 막대 4개와 몸통판의 연결판(W)을 달아, 코드의 strip.showColor(...) 색이 화면에서 켜져요. 끄면 막대만 빠지고 코드는 그대로예요 (막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요)"><input type="checkbox" id="neoCode"> 💡 네오픽셀 막대 보기 (3D)</label></div>
         <div class="sbRow2"><button id="pAddHome">복귀() 추가</button><button id="pAddFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 끝에 붙입니다">보정 Work 추가</button></div>
       <details class="sbSub sbFileBox"><summary>내 코드 파일 추가(.txt)</summary><label class="sbFile"><input type="file" id="pFile" accept=".txt,text/plain" multiple></label></details>
       <details class="sbSub"><summary id="sumTitle">모터별 분석 자세히</summary>
@@ -722,6 +726,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
           <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px">직접 고르기 <input type="color" id="colPick" style="width:36px;height:24px;padding:0;border:0;background:none"></label>
         </div>
       </div>
+      <div class="grp" id="neoGrp"><button id="bNeo" type="button" title="3D 로봇의 아랫다리에 네오픽셀(LED) 막대 4개를 달거나 떼요. 달면 코드의 strip.showColor(...) 색이 화면에서 켜져요. 코드는 그대로예요 — 막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요">💡 네오픽셀</button></div>
     </div>
     <div id="mBadge" style="display:none;position:absolute;left:18px;top:74px;z-index:22;font-size:38px;font-weight:800;color:#ffd166;background:#171c28dd;border:3px solid #c08a2a;border-radius:14px;padding:6px 18px;pointer-events:none"></div>
     <div id="pman" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(46px + var(--dock,0px));z-index:21;width:560px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:12px 14px;font-size:13px">
@@ -2691,7 +2696,7 @@ $('#followChk').onchange=e=>{ PH.opt.follow=e.target.checked; if(!e.target.check
 $('#gridChk').onchange=e=>{ grid.visible=e.target.checked; };   // 바닥 그리드 보이기·숨기기 (GIF 도 이 상태를 따른다)
 /* ---------- 사이드바(로봇 코드 실행): 곡 목록 · 파일 추가 · 코드 점검 · 상태 표시 ---------- */
 const userSongs=[]; let curSong=null;   // curSong: {t:원본 코드}
-function neoFilter(t){ return $('#neoCode').checked?t:t.split('\n').filter(l=>!/^\s*let\s+strip\b|\bstrip\.|\bneopixel\./.test(l)).join('\n').replace(/\n{3,}/g,'\n\n'); }
+function neoFilter(t){ return t; }      /* 2026-12-03 선생님: 예시 코드에는 네오픽셀 줄을 늘 넣는다(체크와 상관없이). 막대가 없는 로봇에서도 그 줄은 그냥 지나가서 괜찮다. 체크는 3D 막대만 달고 뗀다 */
 function showCode(t){
   curSong={t}; const d=(t.match(/delay\s*(\d+)\s*ms/)||[])[1]; if(d&&[...$('#pDelay').options].some(o=>o.value===d)&&$('#pDelay').value!==d){ $('#pDelay').value=d; $('#pDelay').dispatchEvent(new Event('change')); }      // 곡 안내에 적힌 delay 로 맞춘다 (change 까지 보내야 코드와 함께 저장된다)
   $('#pText').value=neoFilter(t); $('#pText').dispatchEvent(new Event('input')); $('#pText').scrollTop=0; if(typeof POSE!=='undefined'){ POSE.base=null; }
@@ -2709,9 +2714,8 @@ $('#pFile').onchange=ev=>{
       if(k===files.length-1){ sel.value=o.value; sel.onchange(); } }; r.readAsText(f); });
   ev.target.value='';
 };
-$('#neoCode').onchange=()=>{       // 하나로 합친 체크: 3D 막대 달기·빼기 + 곡 코드의 네오픽셀 줄 넣기·빼기
-  const on=$('#neoCode').checked; if(on){ const n=neoAttachAll(); toast(n?'네오픽셀: 막대 4개를 아랫다리에 달았어요':'네오픽셀 막대는 이미 달려 있어요'); } else { const n=neoRemoveAll(); toast(n?'네오픽셀: 막대를 뺐어요':'네오픽셀을 껐어요'); }
-  if(curSong&&$('#songSel').value){ const keep=$('#songSel').value; showCode(curSong.t); $('#songSel').value=keep; } };
+$('#neoCode').onchange=()=>{       // 3D 막대 달기·빼기만 (코드의 네오픽셀 줄은 늘 그대로 — 2026-12-03)
+  const on=$('#neoCode').checked; if(on){ const n=neoAttachAll(); toast(n?'네오픽셀: 막대 4개를 아랫다리에 달았어요':'네오픽셀 막대는 이미 달려 있어요'); } else { const n=neoRemoveAll(); toast(n?'네오픽셀: 막대를 뺐어요 (코드는 그대로예요)':'네오픽셀을 껐어요'); } };
 
 /* --- 실행 정보 · 코드 점검 --- */
 const f1=v=>(Math.round(v*10)/10).toString();
@@ -3082,6 +3086,14 @@ function neoStepLabels(S){   // 조립 설명서: 핀 3개에 S · V · G 글자
 }
 (function(){      // 막대가 달려 있으면(저장된 상태 포함) 체크도 켜 둔다 — 체크 켜기·끄기는 사이드바.js 의 #neoCode 가 처리
   const cb=$('#neoCode'); if(!cb)return; setInterval(()=>{ if(document.activeElement!==cb)cb.checked=items.some(i=>i.key==='HW_NEO'); },600);
+  /* 💡 네오픽셀 버튼 (3D 화면 위) — 숨은 체크(#neoCode)를 대신 눌러 준다. 켜져 있으면 노랑,
+     꺼져 있는데 입력창 코드에 네오픽셀 색(strip.showColor)이 있으면 깜빡여 «이 코드에 색이 있어요» 를 알린다 (2026-12-03) */
+  const b=$('#bNeo'); if(!b)return;
+  b.onclick=()=>{ cb.checked=!items.some(i=>i.key==='HW_NEO'); cb.onchange&&cb.onchange(); paint(); };
+  function paint(){ const on=items.some(i=>i.key==='HW_NEO'), has=/strip\s*\.\s*showColor/.test(($('#pText')||{}).value||'');
+    b.classList.toggle('on',on); b.classList.toggle('hint',!on&&has); b.textContent=on?'💡 네오픽셀 켜짐':'💡 네오픽셀';
+    b.title=(on?'네오픽셀 막대를 떼요 (코드는 그대로예요)':has?'이 코드에 네오픽셀 색이 있어요 — 눌러서 막대를 달면 화면에서 색이 켜져요':'3D 로봇의 아랫다리에 네오픽셀(LED) 막대 4개를 달아요. 코드의 strip.showColor(...) 색이 화면에서 켜져요')+' · 막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요'; }
+  setInterval(paint,600); paint();
 })();
 
 addEventListener('load',()=>{ try{ neoRemoveAll(); const cb=$('#neoCode'); if(cb)cb.checked=false; }catch(e){} });   // 처음 열 때는 네오픽셀을 꺼 둔다 (예전에 저장돼 있던 막대도 치운다). 필요하면 사이드바 체크로 켠다
@@ -3447,7 +3459,7 @@ const DESC2={
 ② 막대를 아랫다리 날 바깥쪽 레일 옆면에 대요 — 핀이 무릎 쪽으로
 ③ 막대의 나사 구멍 2개를 레일 구멍 2개에 맞추고 Ø2×10 나사 2개를 바깥쪽에서 조여요
 ④ 4개 모두 같은 방법이에요
-💡 선 연결은 다음 ⑥ 단계에서 해요. 사이드바 «💡 네오픽셀» 체크로 달고 뺄 수 있어요`,
+💡 선 연결은 다음 ⑥ 단계에서 해요. 코딩 탭 3D 화면 위 «💡 네오픽셀» 버튼으로 달고 뺄 수 있어요`,
 '확장하기 ⑥ 네오픽셀 선 연결하기':`연결판 W 는 S 줄 · V 줄 · G 줄 3줄이고, 같은 줄에 꽂은 선끼리 이어져요
 ① 막대마다 점퍼선 3개를 연결판 가로 한 칸에 꽂아요 — S→S 줄, V→V 줄, G→G 줄 (막대 4개 = 4칸)
 ② 남은 첫 칸: 보드 Link 핀 P0(초록) → S 줄
@@ -3884,10 +3896,10 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="team_no.js?v=3"></script>
 <script src="work_backup.js?v=8"></script>
 <script src="tutorial.js?v=19"></script>
-<script src="studio_ui.js?v=9"></script>
+<script src="studio_ui.js?v=10"></script>
 <script src="ctrl_tab.js?v=5"></script>
 <script type="module" src="show_tab.js?v=4"></script>
-<script src="perform_editor.js?v=68"></script>
+<script src="perform_editor.js?v=69"></script>
 <script src="robot_ui.js?v=20261203a"></script>
 </body>
 </html>

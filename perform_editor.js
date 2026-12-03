@@ -68,7 +68,11 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         D = o.to.slice(); t += o.dur; return o;
       });
       sec.clipDur = t; sec.endD = D.slice(); sec.zero = sec.endD.every((v, i) => Math.abs(v - sec.startD[i]) < .6);       // 클립 처음과 끝의 자세가 같으면 «합이 0»
+      sec.leds = []; steps.forEach((st, i) => { if (st.t === 'led' || st.t === 'bright') sec.leds.push({ t: sec.steps[i].start, s: st }); });      // 네오픽셀 색 바꾸기 (클립 안 시각)
     });
+  }
+  function ledList() {      // 공연 전체(음악 시각) 네오픽셀 색 목록 — 물리 모드가 꺼진 «시간표 보기» 에서 3D 막대 색을 켠다 (2026-12-03). 클립을 끌어 옮겨도 맞게 매번 만든다(클립 몇 개라 가볍다)
+    const l = []; S.secs.forEach(sec => (sec.leds || []).forEach(e => l.push({ t: clipStart(sec) + e.t, s: e.s }))); l.sort((a, b) => a.t - b.t); return l;
   }
   const clipStart = sec => sec.start + sec.off / 1000, clipEnd = sec => clipStart(sec) + sec.clipDur;
   function poseAt(tc) {                                              // tc: 코드 시간이 아니라 «음악 시간» 기준 시계(편집기 안에서는 음악 시간으로 계산하고 지연값은 로봇 신호에만 쓴다)
@@ -135,6 +139,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (physOn()) { lastD = null; return; }
     try {
       if (typeof ensureRobot === 'function' && !ensureRobot()) return; if (typeof ensureFlat === 'function') ensureFlat();
+      if (typeof neoAt === 'function') neoAt(ledList(), simT());      // 네오픽셀 색 (자세가 그대로여도 색은 바뀔 수 있어서 먼저)
       const D = poseAt(simT()); if (lastD && D.length === lastD.length && D.every((v, i) => Math.abs(v - lastD[i]) < 1e-6) && typeof curD !== 'undefined' && curD.length === D.length && curD.every((v, i) => Math.abs(v - D[i]) < 1e-6)) return;      // 자세가 그대로(쉬는 구간 등)면 3D 부품을 다시 놓지 않는다
       lastD = D.slice(); if (typeof applyD === 'function') applyD(D);
     } catch (e) { }
