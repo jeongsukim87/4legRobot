@@ -22,7 +22,8 @@
     '#wkBar button{padding:4px 8px;font-size:12px;white-space:nowrap}',
     '#wkBox .wkTitle,#wkBox .wkBtns{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
     '#pRun2,#pStop2{display:none!important}',
-    'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode .sbHintRun,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt{display:none!important}',      // 공연 탭의 코드 칸은 «클립 코드» 만 — 동작 칸·도구는 코딩 탭에서
+    'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode .sbHintRun,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt{display:none!important}',
+    'body[data-mode="show"] #pcode #neoRow{display:flex!important}',      // 공연 탭에서도 네오픽셀(LED) 켜기는 보이게 (2026-12-03 선생님: 공연에 LED 켜는 곳이 없다)      // 공연 탭의 코드 칸은 «클립 코드» 만 — 동작 칸·도구는 코딩 탭에서
 
     '.sbHintRun{font-size:12px;color:#9fb0d4;margin:2px 0 4px}',
     '#side .sbRunNear{display:flex;flex-wrap:wrap;align-items:flex-start}#side .sbRunNear .sbHintRun,#side .sbRunNear #runMsg{flex:1 1 100%;min-width:0;margin-left:0;writing-mode:horizontal-tb;word-break:keep-all}',      // «크게 보기» 에서 글자가 세로로 쪼개지지 않게
@@ -78,10 +79,11 @@
     s.textContent = usb ? '실행 대상: 🖥 화면 + 🔌 USB 로봇' : '실행 대상: 🖥 화면 (로봇 연결 안 함)';
   }
 
-  /* 3) 보정 탭: 기본 자세 맞추기가 맨 위 */
+  /* 3) 보정 탭: «🔌 진짜 로봇 연결 확인 · 프로그램 넣기» → «🎚 기본 자세 맞추기 · 저장 · 굽기» 순서 (2026-12-03 선생님: 저장·굽기가 연결 확인보다 위에 있어서
+        아래로 내려가 «로봇 프로그램 넣기» 를 누른 뒤 다시 올라와 저장해야 했다). 예전에는 기본 자세 맞추기를 맨 위에 올렸었다 */
   function calTab() {
-    const cal = $('calSec'), first = $('whySec'); if (!cal || !first || cal.dataset.moved) return;
-    first.before(cal); cal.dataset.moved = '1'; cal.open = true;
+    const cal = $('calSec'), rob = $('robotSec'), why = $('whySec'); if (!cal || !rob || cal.dataset.moved) return;
+    if (why) why.after(rob); rob.after(cal);      // 📖 안내(접힘) → 🔌 연결 확인 → 🎚 기본 자세·저장 cal.dataset.moved = '1'; cal.open = true;
   }
 
   /* 4) 조종 탭 바로가기 */

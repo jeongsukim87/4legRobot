@@ -333,8 +333,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (au.currentTime > 0.5) { rLag('⚠ 로봇은 처음부터만 시작해요 — ⏮ 로 처음으로 간 뒤 눌러 주세요 (이번엔 음악과 화면만)'); return go(); }
     if (au.playbackRate !== 1) { au.playbackRate = 1; try { $('edOne').classList.add('on'); $('edHalf').classList.remove('on'); } catch (e) { } }      // 로봇은 느리게 움직일 수 없으니 1배로 맞춘다
     const st = await eState(); if (!alive()) return;
-    if (st.state === 'diff') { rLag('⚠ 로봇에는 예전 안무가 들어 있어서 로봇은 움직이지 않았어요 (' + st.why + ') — «🔄 지금 코드로 맞추기» 를 누른 뒤 다시 ▶ 재생해요. 이번에는 음악과 화면만 나와요'); return go(); }
-    if (st.state === 'unknown') { rLag('⚠ 로봇 안무가 지금 코드와 같은지 확인할 수 없어서 로봇은 움직이지 않았어요 (' + st.why + ') — «🔄 지금 코드로 맞추기» 로 한 번 넣은 뒤 다시 ▶ 재생해요. 이번에는 음악과 화면만 나와요'); return go(); }
+    if (st.state === 'diff') { rLag('⚠ 로봇에는 예전 안무가 들어 있어서 로봇은 움직이지 않았어요 (' + st.why + ') — «🤖 로봇에 넣기» 를 누른 뒤 다시 ▶ 재생해요. 이번에는 음악과 화면만 나와요'); return go(); }
+    if (st.state === 'unknown') { rLag('⚠ 로봇 안무가 지금 코드와 같은지 확인할 수 없어서 로봇은 움직이지 않았어요 (' + st.why + ') — «🤖 로봇에 넣기» 로 한 번 넣은 뒤 다시 ▶ 재생해요. 이번에는 음악과 화면만 나와요'); return go(); }
     const ms = Math.round(delaySec() * 1000), cb = r => {
       if (r.end) { robotRun = false; robotTried = false; rLag('🔌 로봇 끝남'); return; } const lag = simT() - r.ms / 1000;
       rLag('🔌 로봇이 화면 로봇보다 ' + (lag >= 0 ? Math.round(lag * 1000) + 'ms 늦음' : Math.round(-lag * 1000) + 'ms 빠름') + ' (시뮬은 로봇 시차 ' + Math.round(delaySec() * 1000) + 'ms 반영)');
@@ -425,12 +425,12 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   function refreshRemote() {
     try {
       const R = window.RobotUI; if (!R || !R.slotQuery || !R.connected || !R.connected() || S.playing) return;
-      const key = R.deviceId() + '|' + sentKey(); if (eRemote.key === key && eRemote.val !== undefined) return; eRemote.key = key;
+      const key = R.deviceId() + '|' + sentKey(); if (eRemote.key === key && eRemote.val !== undefined) return; if (eRemote.key !== key) eRemote.val = undefined; eRemote.key = key;      // 로봇이나 넣은 코드가 바뀌었으면 예전 답(«로봇 3713글자») 을 버리고 다시 묻는다
       R.slotQuery().then(v => { if (v === undefined) { eRemote.key = ''; return; } eRemote.val = v; eUpdate.last = null; eUpdate(); });
     } catch (e) { }
   }
   function eMatch() {
-    const btn = ' <button type="button" class="eFix" style="margin-left:4px">🔄 지금 코드로 맞추기</button>';
+    const btn = ' <small>— 아래 <b>«🤖 로봇에 넣기»</b> 를 누르면 지금 코드로 바뀌어요</small>';      // 예전 «🔄 지금 코드로 맞추기» 단추는 아래 단추와 같은 일을 해서 헷갈렸다 (2026-12-03) — 안내 글로 바꾸고 아래 단추를 빛나게 한다
     try {
       if (eRemote.val && typeof eRemote.val === 'object') {      // 로봇에게 직접 물어본 결과 — 가장 정확하다
         const now = RobotUI.slotSum(RobotUI.slotCompile(program().text).text), rv = eRemote.val;
@@ -459,7 +459,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const i = R.slotInfo('E', p.text), pct = Math.min(100, i.len / Math.max(1, i.max) * 100);
     gg.className = 'edGauge' + (i.len > i.max ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
     inf.innerHTML = '코드 길이: <b>' + i.len + ' / ' + i.max + '</b> 글자' + (i.len > i.max ? ' <span class="edWarn">⚠ 너무 길어요 — 클립을 줄이거나 반복문(for)을 써요</span>' : i.len === 0 ? ' <span class="edWarn">· 아직 코드가 없어요</span>' : ' <span class="edOk">· 들어가요</span>') + lintHtml();
-    const rb = $('eRobot'); if (rb) rb.innerHTML = R.connected && R.connected() ? '🤖 로봇 연결됨 ✔ · ' + eMatch() : '🤖 로봇이 연결되지 않았어요 — «로봇 연결» 을 눌러요';
+    const rb = $('eRobot'), conn2 = R.connected && R.connected(), mh = conn2 ? eMatch() : ''; if (rb) rb.innerHTML = conn2 ? '🤖 로봇 연결됨 ✔ · ' + mh : '🤖 로봇이 연결되지 않았어요 — 맨 위 «연결» 을 눌러요';
+    { const sb = $('edSendE'); if (sb) sb.classList.toggle('rbHot', !!conn2 && /edWarn/.test(mh)); }      // 넣어야 할 때만 «로봇에 넣기» 를 빛나게
   }
   /* 로봇에 맞추기: 로봇이 E 칸 코드를 한 번 끝까지 실행한 «실제 시간» 을 재서, 화면 로봇의 동작 시간 배율(S.scale)을 그에 맞춘다.
      쉬기는 시간 그대로이고 동작(Work·복귀)만 늘리거나 줄이는 값이라, 로봇과의 차이가 곡 전체에 고르게 쌓이는 경우에 잘 맞는다. */
@@ -470,7 +471,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (fitting) return; if (!R || !R.connected || !R.connected()) { msg('먼저 로봇을 연결해 주세요'); return; }
     if (S.playing) { msg('재생을 멈춘 뒤에 눌러 주세요'); return; }
     const p = program(), now = R.slotSum(R.slotCompile(p.text).text), rv = eRemote.val;
-    if (rv && typeof rv === 'object' ? !(rv.len === now.len && rv.sum === now.sum) : !!robotDiff()) { msg('⚠ 로봇 E 칸의 코드가 지금 코드와 달라요 — «🔄 지금 코드로 맞추기» 를 먼저 눌러 주세요'); return; }
+    if (rv && typeof rv === 'object' ? !(rv.len === now.len && rv.sum === now.sum) : !!robotDiff()) { msg('⚠ 로봇 E 칸의 코드가 지금 코드와 달라요 — «🤖 로봇에 넣기» 를 먼저 눌러 주세요'); return; }
     const delay = Number($('pDelay') && $('pDelay').value) || 25; let sim = 0, wk = 0;
     try { parseMotion(p.text, delay).forEach(st => { const ms = st.ms || 0; sim += ms; if (st.t === 'work' || st.t === 'home') wk += ms; }); } catch (e) { }
     if (!(wk > 0)) { msg('움직임이 없어서 맞출 수 없어요'); return; }
@@ -508,28 +509,48 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const mMsg = t => { const el = $('mMsg'); if (el) el.textContent = t || ''; };
   function mStat() {
     const el = $('mStat'), go = $('mGo'); if (!el) return;
-    if (!MC.ok) { el.className = 'shStat off'; el.textContent = '● 조종기 연결되지 않음'; }
+    if (!MC.ok) { el.className = 'shStat off'; el.textContent = '● 조종기 연결되지 않음 — 조종기를 USB 로 꽂으면 저절로 이어져요'; }
     else if (!MC.ready) { el.className = 'shStat wait'; el.textContent = '● 조종기 연결됨 · 응답 확인 중…'; }
-    else { el.className = 'shStat ok'; el.textContent = '● 조종기 준비 완료 (READY)'; }
+    else { el.className = 'shStat ok'; el.textContent = '● 🎮 조종기 연결됨 · 공연 준비 완료'; }
+    { const b = $('mCtlConn'); if (b) b.textContent = MC.ok ? '🔌 조종기 다시 연결' : '🔌 조종기 연결'; }
     if (go) go.disabled = !(MC.ok && MC.ready) || MC.busy;
   }
   const mSend = async cmd => { if (!MC.c || MC.c.status !== 'Connected') throw new Error('조종기가 연결되지 않았어요'); await MC.c.serialWrite(cmd + '\n'); };
-  async function mConnect() {
+  /* 시험용(?mockrobot): 진짜 USB 대신 «가짜 조종기» — CHECK 에 READY, GROUP:n 에 같은 번호로 답한다 */
+  function mockCtl() {
+    const h = {}, c = { status: 'NoAuthorizedDevice', deviceSelectionMode: 'AlwaysAsk', addEventListener: (k, f) => { (h[k] = h[k] || []).push(f); }, fire: (k, d) => (h[k] || []).forEach(f => f(d)),
+      async connect() { if (globalThis.__mockKind !== 'ctrl') throw new Error('조종기가 아니에요 (가짜)'); c.status = 'Connected'; c.fire('status', { status: 'Connected' }); },
+      async disconnect() { c.status = 'Disconnected'; c.fire('status', { status: 'Disconnected' }); },
+      async serialWrite(t) { if (globalThis.__mockKind !== 'ctrl') return; t = t.trim(); setTimeout(() => { if (t === 'CHECK') c.fire('serialdata', { data: 'READY\n' }); else if (t.startsWith('GROUP:')) c.fire('serialdata', { data: t + '\n' }); }, 20); } };
+    addEventListener('mbchange', e => { if (e.detail && e.detail.type === 'gone' && c.status === 'Connected') { c.status = 'NoAuthorizedDevice'; c.fire('status', { status: 'NoAuthorizedDevice' }); } });      // 진짜 연결처럼: 뽑히면 끊긴다
+    return c;
+  }
+  const MOCKC = /mockrobot/.test(location.search);
+  async function mConnect(silent) {
+    silent = silent === true;      // 저절로 잇기(꽂혀 있는 조종기를 선택창 없이) — 실패해도 겁주는 글을 띄우지 않는다
+    if (MC.connecting) return; MC.connecting = true;
     try {
-      mMsg('조종기를 고르는 창이 열려요…'); const mod = await import('./microbit-connection.js');
+      if (!silent) mMsg('조종기를 고르는 창이 열려요…'); else mMsg('🎮 꽂혀 있는 조종기에 이어 보는 중…');
+      const mod = MOCKC ? null : await import('./microbit-connection.js');
       if (!MC.c) {
-        MC.c = mod.createUSBConnection({ pauseOnHidden: false });
+        MC.c = MOCKC ? mockCtl() : mod.createUSBConnection({ pauseOnHidden: false });
         MC.c.addEventListener('status', d => { MC.ok = d.status === 'Connected'; if (!MC.ok) MC.ready = false; mStat(); });
         MC.c.addEventListener('serialdata', p => { MC.buf += typeof p.data === 'string' ? p.data : String(p.data == null ? '' : p.data); const L = MC.buf.split(/\r?\n/); MC.buf = L.pop() || ''; L.forEach(l => { l = l.trim(); if (l === 'READY') { MC.ready = true; mStat(); } else if (l.startsWith('GROUP:')) { MC.team = Number(l.slice(6)); mTeamInfo(); } }); });
       }
+      MC.c.deviceSelectionMode = silent ? 'UseAnyAllowed' : 'AlwaysAsk';      // 저절로 이을 때는 이미 허용한 기기로 (선택창 없이)
       await Promise.race([MC.c.connect(), new Promise((_, no) => setTimeout(() => no(new Error('연결 시간이 초과되었어요')), 15000))]);
       MC.ok = MC.c.status === 'Connected'; mStat(); MC.ready = false; await mSend('CHECK');
       for (let i = 0; i < 20 && !MC.ready; i++) await new Promise(r => setTimeout(r, 100)); if (!MC.ready) await mSend('CHECK');
       for (let i = 0; i < 15 && !MC.ready; i++) await new Promise(r => setTimeout(r, 100)); mStat();
       if (MC.ready) { await mTeamSend(); }
-      mMsg(MC.ready ? '✅ 조종기가 응답했어요. «▶ 공연 시작» 을 쓸 수 있어요.' + (MC.team === teamNo() ? ' 조종기 번호도 ' + teamNo() + ' 번으로 맞췄어요.' : ' (조종기 번호 확인은 아래 «공연 번호»)') : '⚠ 조종기가 응답하지 않아요. 조종기에 «컴퓨터 명령» 기능이 있는 새 프로그램(조종기 hex)이 필요해요. 그동안은 아래 «수동»을 써요.');
-    } catch (e) { MC.ok = false; MC.ready = false; mStat(); mMsg('조종기에 연결하지 못했어요. 잘못하신 게 아니에요.\n① MakeCode 탭을 닫아요 ② USB 를 뺐다 다시 꽂아요 ③ 크롬·엣지에서 다시 눌러요.\n(' + (e && (e.message || e.code) || e) + ')'); }
+      mMsg(MC.ready ? '✅ 조종기가 ' + (silent ? '꽂혀 있어서 저절로 연결했어요' : '응답했어요') + '. «▶ 공연 시작» 을 쓸 수 있어요.' + (MC.team === teamNo() ? ' 조종기 번호도 ' + teamNo() + ' 번으로 맞췄어요.' : ' (조종기 번호 확인은 아래 «공연 번호»)') : '⚠ 조종기가 응답하지 않아요. 조종기에 «컴퓨터 명령» 기능이 있는 새 프로그램(조종기 hex)이 필요해요. 그동안은 아래 «수동»을 써요.');
+    } catch (e) { MC.ok = false; MC.ready = false; mStat(); if (silent) mMsg('조종기를 저절로 잇지 못했어요 — 아래 «🔌 조종기 연결» 을 눌러 주세요.'); else mMsg('조종기에 연결하지 못했어요. 잘못하신 게 아니에요.\n① MakeCode 탭을 닫아요 ② USB 를 뺐다 다시 꽂아요 ③ 크롬·엣지에서 다시 눌러요 (그래도 안 되면 🔄 새로고침(F5) 뒤 다시).\n(' + (e && (e.message || e.code) || e) + ')'); }
+    finally { MC.connecting = false; }
   }
+  /* 공연 탭에 들어왔을 때 · 조종기를 꽂았을 때: 맨 위 연결이 «조종기» 라고 알아보면 이 탭의 조종기 연결로 저절로 잇는다 (2026-12-03 선생님: 조종기 연결을 또 누르는 게 번거롭다) */
+  function mAuto() { const R = window.RobotUI; if (document.body.dataset.mode !== 'show' || MC.ok || MC.connecting) return; if (R && R.lastKind && R.lastKind() === 'ctrl') mConnect(true); }
+  function mRelease() { if (MC.c && MC.ok) { try { MC.c.disconnect(); } catch (e) { } } MC.ok = false; MC.ready = false; mStat(); }      // 다른 탭에서 같은 마이크로비트에 코드를 넣을 수 있게 놓아 준다
+  window.ShowCtl = { ok: () => MC.ok, ready: () => MC.ready };
   async function mGo() {
     if (!au.src) { mMsg('먼저 ① 에서 음악을 골라 주세요.'); return; }
     const ms = Math.round(delaySec() * 1000); MC.busy = true; mStat();
@@ -555,7 +576,10 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (window.TeamNo) window.TeamNo.onChange(() => { mTeamInfo(); if (MC.ok && MC.ready) mTeamSend().catch(() => { }); });
     else if (ts) ts.addEventListener('change', () => { mTeamInfo(); if (MC.ok && MC.ready) mTeamSend().catch(() => { }); });
     $('mTeamSet').onclick = () => mTeamSend().catch(e => mMsg('⚠ ' + (e && e.message || e))); mTeamInfo();
-    $('mCtlConn').onclick = mConnect; $('mGo').onclick = mGo; $('mStop').onclick = () => { au.pause(); au.currentTime = 0; mMsg('음악을 멈췄어요. 로봇은 하던 동작이 끝나야 멈춰요.'); }; $('mManual').onclick = mManual; mStat();
+    $('mCtlConn').onclick = () => mConnect();
+    addEventListener('mbchange', e => { const t = e.detail && e.detail.type;      // 마이크로비트를 뽑거나 바꿔 꽂으면 앞 조종기의 «준비 완료 · 응답했어요» 를 지우고, 새로 꽂은 것이 조종기면 저절로 잇는다
+      if (t === 'gone' || t === 'new') { if (!(MC.c && MC.c.status === 'Connected')) { MC.ok = false; MC.ready = false; } mMsg(''); mStat(); eRemote.key = ''; eRemote.val = undefined; eUpdate.last = null; }
+      if (t === 'ctrl') setTimeout(mAuto, 300); }); $('mGo').onclick = mGo; $('mStop').onclick = () => { au.pause(); au.currentTime = 0; mMsg('음악을 멈췄어요. 로봇은 하던 동작이 끝나야 멈춰요.'); }; $('mManual').onclick = mManual; mStat();
   }
 
   /* ---------- 연결 ---------- */
@@ -573,7 +597,6 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       if (!(R.connected && R.connected())) { m.textContent = '먼저 «🔌 로봇 연결» 을 눌러 로봇을 연결해 주세요.'; return; }
       if (!toE()) return; const sb = $('slotSend'); if (sb) sb.click();
     };
-    { const er = $('eRobot'); if (er) er.addEventListener('click', e => { if (e.target.closest('.eFix')) { const b = $('edSendE'); if (b) b.click(); } }); }
     setInterval(() => { if (document.body.dataset.mode === 'show' && !S.playing) { refreshRemote(); eUpdate(); } }, 1500); mInit();
     addEventListener('keydown', e => {      // 영상 편집처럼: 스페이스 재생·정지, 방향키로 미세 이동
       if (document.body.dataset.mode !== 'show' || !au.src) return; const tg = e.target, tag = tg && tg.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (tg && tg.isContentEditable)) return;
@@ -611,8 +634,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     let prevSlot = null; const setSlot = on => { const sl = $('slotSel'); if (!sl) return; if (on) { if (prevSlot === null) prevSlot = sl.value; if (sl.value !== 'E') { sl.value = 'E'; sl.dispatchEvent(new Event('change')); } const d = $('slotDet'); if (d) d.open = true; } else if (prevSlot !== null) { if (sl.value !== prevSlot) { sl.value = prevSlot; sl.dispatchEvent(new Event('change')); } prevSlot = null; } };
     const codeDelay = () => { const all = S.secs.map(q => q.code).concat([ta && ta.value]).join('\n'), m = all.match(/delay\s*(\d+)\s*ms/); const sel = $('pDelay'); return m && sel && [...sel.options].some(o => o.value === m[1]) ? m[1] : '20'; };      // 곡 코드에 «delay 25ms 기준» 이 적혀 있으면 그 값(1~7번 곡 = 25ms), 없으면 20ms
     let prevDelay = null; const setDelay = on => { const sel = $('pDelay'); if (!sel) return; if (on) { if (prevDelay === null) prevDelay = sel.value; const w = codeDelay(); if (sel.value !== w) { sel.value = w; sel.dispatchEvent(new Event('change')); } } else if (prevDelay !== null) { sel.value = prevDelay; prevDelay = null; sel.dispatchEvent(new Event('change')); } };
-    new MutationObserver(() => { if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; loadTa(); setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused) au.pause(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
-    if (document.body.dataset.mode === 'show') { loadTa(); setDelay(true); setTimeout(() => setSlot(true), 600); setTimeout(autoPhys, 1500); }
+    new MutationObserver(() => { if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; loadTa(); setTimeout(mAuto, 200); setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused) au.pause(); mRelease(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+    if (document.body.dataset.mode === 'show') { loadTa(); setDelay(true); setTimeout(() => setSlot(true), 600); setTimeout(mAuto, 2500); setTimeout(autoPhys, 1500); }
     addEventListener('resize', () => { S.dirty = true; });
     await listProjects(); syncUI();
     try { const rec = await idbDo('projects', 'readonly', st => st.get('(자동 저장)')); if (rec && rec.state && rec.state.secs && rec.state.secs.length) { const audio = rec.state.songName ? await idbDo('audio', 'readonly', st => st.get(rec.state.songName)).catch(() => null) : null; await applyState(rec.state, audio); $('edSaveMsg').textContent = '이전 작업(자동 저장)을 불러왔어요'; } } catch (e) { }

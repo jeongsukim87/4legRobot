@@ -17,7 +17,9 @@ class MockRobot {
   free() { return this.limit - this.q.length; }
   receive(line) {
     const p = line.trim().split(','), c = p[0], num = i => parseFloat(p[i]);
-    if (/[?&]mockrobot=ctrl/.test(location.search)) { if (c === 'CHECK') this.emit('READY'); return; }      // 시험용 «가짜 조종기»: HELLO 에는 답하지 않고 CHECK 에만 READY
+    const mk = globalThis.__mockKind || (/[?&]mockrobot=ctrl/.test(location.search) ? 'ctrl' : 'robot');      // 시험용: 'ctrl' = 가짜 조종기 · 'none' = 코드 없는 마이크로비트 (바꿔 꽂기 시험은 RobotUI.__sim)
+    if (mk === 'none') return;
+    if (mk === 'ctrl') { if (c === 'CHECK') this.emit('READY'); return; }      // «가짜 조종기»: HELLO 에는 답하지 않고 CHECK 에만 READY      // 시험용 «가짜 조종기»: HELLO 에는 답하지 않고 CHECK 에만 READY
     if (c === 'HELLO') this.emit('HI,' + this.ver + ',' +      // 시험용: ?mockold=1 이면 예전 로봇 프로그램(버전 1)
        this.limit + ',' + this.cal.join(','));
     else if (c === 'BOARD') { if (!this.running) this.limit = num(1) === 2 ? 200 : 30; this.emit('OK,0,' + this.free()); }
@@ -71,7 +73,7 @@ export class RobotLink {
     this.setStatus('Connecting');
     try {
       if (this.mock) {
-        this.mockRobot = this.mockRobot || new MockRobot(l => this._onLine(l)); this.board = 'V2'; this.deviceId = 'MOCK-0001';
+        this.mockRobot = this.mockRobot || new MockRobot(l => this._onLine(l)); this.board = 'V2'; this.deviceId = globalThis.__mockDev || 'MOCK-0001';
         await sleep(200); this.setStatus('Connected'); return;
       }
       if (!navigator.usb) throw new Error('이 브라우저는 USB 연결을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.');
@@ -259,7 +261,7 @@ export class RobotLink {
   }
   async flash(hexText, onProgress) {
     hexText = RobotLink.v2Only(hexText);
-    if (this.mock) { for (let i = 1; i <= 10; i++) { await sleep(150); onProgress && onProgress(i / 10); } this.mockRobot.ver = 99999999; this.firmware = { ver: 99999999, limit: 30, cal: this.mockRobot.cal.slice() }; return; }
+    if (this.mock) { for (let i = 1; i <= 10; i++) { await sleep(150); onProgress && onProgress(i / 10); } globalThis.__mockKind = globalThis.__mockFlashKind || 'robot';      /* 가짜: 굽고 나면 그 코드가 든 마이크로비트 */ globalThis.__mockFlashKind = null; this.mockRobot.ver = 99999999; this.firmware = { ver: 99999999, limit: 30, cal: this.mockRobot.cal.slice() }; return; }
     this.firmware = null;
     await this.conn.flash(async () => hexText, { partial: true, progress: p => onProgress && p != null && onProgress(p) });
   }
