@@ -22,7 +22,7 @@
     '#wkBar button{padding:4px 8px;font-size:12px;white-space:nowrap}',
     '#wkBox .wkTitle,#wkBox .wkBtns{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
     '#pRun2,#pStop2{display:none!important}',
-    'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode .sbHintRun,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt{display:none!important}',
+    'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode .sbHintRun,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt,body[data-mode="show"] #pcode #musBox{display:none!important}',
     '',      // 네오픽셀 켜기는 3D 화면 위 💡 버튼으로 옮김 (2026-12-03)      // 공연 탭의 코드 칸은 «클립 코드» 만 — 동작 칸·도구는 코딩 탭에서
 
     '.sbHintRun{font-size:12px;color:#9fb0d4;margin:2px 0 4px}',

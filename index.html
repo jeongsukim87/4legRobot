@@ -179,7 +179,7 @@ body.devmode .nodev{display:none}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:10}
 #dlg>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;width:min(720px,92vw)}
 #dlg textarea{width:100%;height:260px;background:#12151c;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 Consolas,monospace}
-#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ok);color:#03150c;padding:6px 14px;border-radius:8px;font-weight:700;display:none;z-index:20}
+#toast{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px);transform:translateX(-50%);background:var(--ok);color:#03150c;padding:6px 14px;border-radius:8px;font-weight:700;display:none;z-index:20}
 .note{color:var(--dim);font-size:12px;margin:4px 2px}
 
 /* ---- 화면 정리 2026-11-26: 모드 탭 · 재생 막대 · 코드 색칠 · 처음 안내 ---- */
@@ -236,7 +236,7 @@ body.devmode .nodev{display:none}
 #side #calLine{width:100%;font-size:12px}
 .playBar .rbChip{background:#1b2232;color:#9aa6c4;border:1px dashed #4a5878;font-size:12.5px}.playBar .rbChip:hover{color:#fff;border-color:#4f9cff}
 .playBar .rbPlayLb{display:flex;align-items:center;gap:4px;font-size:12.5px;color:#cfd8ee;white-space:nowrap;padding:0 4px}
-#hint{bottom:calc(64px + var(--dock,0px))!important}body[data-mode="asm"] #hint{bottom:calc(10px + var(--dock,0px))!important}
+#hint{bottom:calc(var(--hintB,64px) + var(--dock,0px))!important}body[data-mode="asm"] #hint{bottom:calc(10px + var(--dock,0px))!important}#pman[style*="display: block"]~#hint,body[data-mode="show"] #hint{display:none!important}
 .phHead{display:flex;align-items:center;gap:6px;margin-bottom:2px}.phHead b{color:#e8ecf5}.phHead #pPhT{color:#9aa6c0}.phHead #pPhMore{margin-left:auto;padding:2px 8px;font-size:12px}
 #side .taWrap{position:relative}
 #side #pHl{position:absolute;margin:0;overflow:hidden;pointer-events:none;box-sizing:border-box;font:12px/1.4 Consolas,monospace;padding:6px;white-space:pre;color:#e8ecf5;background:#0e121a;border:1px solid transparent;border-radius:6px;tab-size:8}
@@ -328,7 +328,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
           <optgroup label="빈 칸 (조종기 A 를 누르고 대각선으로 기울이면 실행)"><option value="5"></option><option value="6"></option><option value="7"></option><option value="8"></option></optgroup>
           <optgroup label="기능 키 (조종기 B 로 불러요)"><option value="A"></option><option value="B"></option><option value="C"></option><option value="D"></option><option value="E"></option><option value="F"></option><option value="G" disabled></option></optgroup></select></div>
         <div class="sbRow"><button id="slotSave" type="button" disabled title="입력창의 코드를 이 칸에 담아 둬요 (이 브라우저에 보관 · «내 작업» 파일에도 들어가요)">💾 칸에 담기</button><button id="slotLoad" type="button" disabled title="이 칸에 담아 둔 코드(없으면 기본 동작 코드)를 입력창으로 꺼내요">📄 칸에서 꺼내기</button></div>
-        <div class="sbRow"><button id="slotSend" type="button" class="pri" disabled title="저장해 둔 모든 칸을 로봇 프로그램에 넣어 굽습니다 (로봇 연결 필요 · 전원을 껐다 켜도 남아요)">🤖 로봇에 넣기</button><button id="slotDef" type="button" disabled title="이 칸의 저장을 지워요 (전송하면 로봇도 기본 동작으로)">↺ 기본으로</button></div>
+        <div class="sbRow"><button id="slotSend" type="button" class="pri" disabled title="저장해 둔 모든 칸을 로봇 프로그램에 넣어 굽습니다 (로봇 연결 필요 · 전원을 껐다 켜도 남아요)">🤖 로봇에 넣기</button><button id="slotDef" type="button" disabled title="이 칸의 저장을 지워요 («🤖 로봇에 넣기» 를 하면 로봇도 기본 동작으로)">↺ 기본으로</button></div>
         <div class="sbRow dev"><button id="slotHex" type="button" title="내 코드가 들어 있는 로봇 프로그램(hex)을 파일로 저장해요 — MakeCode 에서 열면 내 코드가 보여요">📥 프로그램 파일(.hex)로 저장 (MakeCode 에서 열기)</button></div>
         <div id="slotMsg" class="rbNote"></div>
       </div></details>
@@ -395,7 +395,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
       <ol class="ctList">
         <li>로봇과 조종기의 <b>번호가 같은가요?</b> 둘 다 LED 의 번호를 확인해요.</li>
         <li>번호를 맞춘 뒤 <b>A 와 B 를 같이 눌러서 확정(✓)</b> 했나요?</li>
-        <li>로봇이 <b>로봇 스튜디오에 USB 로 연결된 채</b>면 조종기를 못 들어요. 🎯 «연결 끊기» 후 15초쯤 기다리거나 로봇 전원을 껐다 켜요.</li>
+        <li>로봇이 <b>로봇 스튜디오에 USB 로 연결된 채</b>면 조종기를 못 들어요. 맨 위 «끊기» 후 15초쯤 기다리거나 로봇 전원을 껐다 켜요.</li>
         <li>같은 번호를 쓰는 <b>다른 모둠</b>이 있으면 서로 섞여요. 출석번호로 다시 맞춰요.</li>
         <li>건전지가 약하면 움직임이 이상해져요. 새 건전지로 바꿔 봐요.</li>
         <li>조종기를 <b>평평한 상태에서 시작</b>하고, 기울일 때는 천천히 충분히 기울여요.</li>
@@ -439,7 +439,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
       <div class="edInfo"><b>① 처음부터 어긋날 때</b> — 로봇이 음악보다 <b>먼저</b> 움직이면 숫자를 <b>키워요</b> (보통 100~200). 1000ms = 1초예요.</div>
       <div class="edRow"><label for="edDelay" style="font-size:12.5px" title="로봇(과 화면 속 로봇)을 음악보다 이만큼 늦게 출발시켜요. 소리가 늦게 나오는 컴퓨터에서 보통 100~200ms 가 필요해요">로봇 출발을 늦추기 (ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0" style="width:84px"></div>
       <div class="edInfo" style="margin-top:6px"><b>② 곡 끝으로 갈수록 어긋날 때</b> — 화면 속 로봇이 진짜 로봇보다 <b>먼저 끝나면</b> 눌러요. 진짜 로봇이 한 번 끝까지 움직여 보고, 화면 로봇의 속도를 자동으로 맞춰 줘요 (곡 길이만큼 걸리고 로봇이 움직여요).</div>
-      <div class="edRow"><button id="edFitRobot" type="button" title="로봇을 한 번 끝까지 돌려 보고, 화면 속 로봇의 속도를 진짜 로봇에 맞춰요. 로봇 연결과 «🔄 지금 코드로 맞추기» 가 먼저 필요해요">🤖 로봇에 맞추기</button><button id="edScaleOne" type="button" title="화면 속도 보정을 없애요 (×1)">↩ 되돌리기</button></div>
+      <div class="edRow"><button id="edFitRobot" type="button" title="로봇을 한 번 끝까지 돌려 보고, 화면 속 로봇의 속도를 진짜 로봇에 맞춰요. 먼저 맨 위 «연결» 로 로봇을 이어 주세요">🤖 로봇에 맞추기</button><button id="edScaleOne" type="button" title="화면 속도 보정을 없애요 (×1)">↩ 되돌리기</button></div>
       <div id="edScaleTxt" class="edInfo"></div>
       <div class="edRow dev"><label for="edScale" style="font-size:12.5px" title="화면 속 로봇의 동작 시간에 곱하는 배율 (1 = 그대로, 1.0049 = 0.49% 느리게)">시뮬레이션 시간 ×</label><input id="edScale" type="number" step="0.01" min="0.2" max="5" value="1" style="width:70px"></div>
       </details>
@@ -448,7 +448,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
       <summary>🤖🤖 ⑤ 여러 대 함께 공연하기</summary>
       <div class="edInfo">로봇 2~3대 · 보정은 로봇마다, 코드는 똑같이.</div>
       <ol class="ctList">
-        <li>로봇 한 대씩 🎯 보정 값을 불러오고 → «로봇 연결» → ④ «🤖 로봇에 넣기».</li>
+        <li>로봇 한 대씩 🎯 보정 값을 불러오고 → 맨 위 «연결» → ④ «🤖 로봇에 넣기».</li>
         <li>로봇·조종기를 <b>같은 번호</b>로 (아래). 켜면 그 번호 → <b>A+B</b> 로 확정.</li>
         <li>USB 를 빼고 로봇을 나란히 두고 켠 뒤, 아래 «▶ 공연 시작».</li>
       </ol>
@@ -488,10 +488,6 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
       <div class="sbRow"><button id="rbFlash" type="button" title="마이크로비트에 «로봇 프로그램»(컴퓨터 명령을 받는 프로그램)를 넣어요">⬇ 로봇 프로그램 넣기 (처음 한 번)</button></div>
       <div id="rbFlashMsg" class="rbMsg"></div>
       <div class="rbNote" style="padding:0 6px;font-size:12px">💡 코드를 넣은 마이크로비트를 로봇 몸통에 옮겨 꽂았는데 <b>모터가 움직이지 않으면</b> → 마이크로비트 뒷면의 <b>리셋 버튼</b>을 한 번 눌러요. (켜질 때 보내는 «기본 자세» 신호가 서보 전원이 들어오기 전에 지나가서 그래요)</div>
-      <details id="calNumBox" class="sbSub"><summary>🔢 숫자로 맞추기 (눌러서 펼치기)</summary>
-      <div class="calLegend"><b>막대 보는 법</b> — 막대 하나가 서보가 움직이는 길(0°~180°)이에요<br><i class="lgMark"></i>흰 표시 = <b>지금 각도</b> · <i class="lgOk"></i>초록 = <b>이 코드가 쓰는 범위</b><br><i class="lgBad"></i>빨강 = 코드가 <b>0°~180° 밖</b>까지 가려 해서 끝에서 멈춰요 · <i class="lgEnd"></i>양 끝 붉은 띠 = 끝에 가까운 곳<br><span style="color:#ffd27a">+7</span> = 표준값과 차이 · 숫자 칸이 노랑/빨강이면 끝에 가까워요 <small>(코드가 있을 때만 초록·빨강이 보여요)</small></div>
-      <div id="calGrid"></div>
-      </details>
       <ol id="rbSteps" class="rbSteps"><li data-s="1">USB 로 로봇 연결</li><li data-s="2">로봇 프로그램 넣기 <small>(처음 한 번)</small></li><li data-s="3">기본 자세 맞추기 <small>(아래)</small></li><li data-s="4">«⌨ 코딩» 탭에서 ▶ 실행</li><li class="dev" data-s="5" id="calHex" role="button" tabindex="0" title="지금 값이 들어 있는 로봇 프로그램 파일(.hex)을 내려받아요. 마이크로비트 드라이브(MICROBIT)에 끌어다 놓아 쓸 수 있어요">⬇ 이 값이 들어간 로봇 프로그램(.hex) 받기 <small>(선택 · 눌러요)</small></li></ol>
     </details>
     <details id="calSec" class="sbSec" open data-mode="robot">
@@ -503,6 +499,11 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
       <div id="calRange" class="rbWarn" style="display:none"></div>
       <div class="sbRow" style="padding:0 6px"><label style="display:flex;gap:6px;align-items:center;cursor:pointer" title="켜면 끄는 대로 화면 로봇도 같이 움직여요. 진짜 로봇과 같은 방향으로 움직이는지 볼 때 켜세요"><input type="checkbox" id="calFollow" checked> 🔄 화면 로봇도 같이 움직이기 <small>(방향 확인용)</small></label></div>
       <div id="calMsg" class="rbNote" style="padding:0 6px"></div>
+      <!-- 🔢 숫자로 맞추기 — «▶ 따라 하기» 의 «아래 숫자» 가 정말 아래에 있게 연결 확인 칸에서 옮겨 왔다 (공통검토 #36) -->
+      <details id="calNumBox" class="sbSub"><summary>🔢 숫자로 맞추기 (눌러서 펼치기)</summary>
+      <div class="calLegend"><b>막대 보는 법</b> — 막대 하나가 서보가 움직이는 길(0°~180°)이에요<br><i class="lgMark"></i>흰 표시 = <b>지금 각도</b> · <i class="lgOk"></i>초록 = <b>이 코드가 쓰는 범위</b><br><i class="lgBad"></i>빨강 = 코드가 <b>0°~180° 밖</b>까지 가려 해서 끝에서 멈춰요 · <i class="lgEnd"></i>양 끝 붉은 띠 = 끝에 가까운 곳<br><span style="color:#ffd27a">+7</span> = 표준값과 차이 · 숫자 칸이 노랑/빨강이면 끝에 가까워요 <small>(코드가 있을 때만 초록·빨강이 보여요)</small></div>
+      <div id="calGrid"></div>
+      </details>
       <div id="calBase" class="rbNote"></div>
       <div class="sbRow" title="전에 저장해 둔 로봇의 기본 자세를 불러와요"><span style="font-size:14px" title="저장된 로봇">📂</span><select id="calList" style="flex:1;min-width:0"></select><button id="calLoad" type="button">불러오기</button><button id="calDel" type="button">삭제</button></div>
       <div class="sbRow" style="padding:0 6px"><input id="calName" type="text" placeholder="로봇 이름 (예: 1모둠)" style="flex:1;min-width:0" title="이 로봇의 이름 — 같은 이름으로 저장하면 덮어써요"></div>
@@ -602,7 +603,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
       <div class="sbRow"><input id="shHexFile" type="file" accept=".hex" style="flex:1;min-width:0"></div>
       <div class="sbRow"><button id="shFlash" class="pri" type="button" disabled title="로봇을 연결(🎯 보정 탭)한 뒤 눌러요">🔥 이 로봇에 굽기</button></div>
       <div id="shFlashMsg" class="shMsg"></div>
-      <div class="shNote">순서: ① 🎯 보정 탭에서 이 로봇의 값을 불러오고 «로봇 연결» ② 여기서 프로그램 파일(.hex)을 고르고 «굽기». 공연 코드에는 <b>let 보정문자 = "…"</b> 한 줄이 있어야 값이 들어가요. 굽고 나면 컴퓨터 연결은 끊겨요.</div>
+      <div class="shNote">순서: ① 🎯 보정 탭에서 이 로봇의 값을 불러오고 맨 위 «연결» ② 여기서 프로그램 파일(.hex)을 고르고 «굽기». 공연 코드에는 <b>let 보정문자 = "…"</b> 한 줄이 있어야 값이 들어가요. 굽고 나면 컴퓨터 연결은 끊겨요.</div>
       <details class="sbSub"><summary>기록 (문제가 있을 때)</summary><div id="shLog"></div></details>
     </details>
       <details id="edProgBox" class="sbSub"><summary>📋 합친 공연 코드 만들기 (MakeCode 용)</summary>
@@ -743,6 +744,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
         <div style="margin-top:6px;font-size:12px;line-height:1.5;color:#9aa6c4">받은 파일을 꽂은 마이크로비트의 <b>MICROBIT</b> 드라이브로 끌어다 놓으면 돼요. (조종기용 마이크로비트에만!)</div>
       </div>
       <div id="mConn" style="display:none;margin:0 0 8px;padding:8px;border:1px solid #3a5a8f;border-radius:8px;background:#14233d">
+        <div style="margin-bottom:6px"><label style="font-weight:700">📡 우리 번호</label> <select class="teamSel" title="0~50. 조종기와 로봇이 같은 번호여야 무선(라디오)으로 말이 통해요"></select> <small style="color:#9aa6c4">조종기와 같은 번호인지 보고 넣어요</small></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="mcConnect" class="pri" type="button">🔌 로봇 연결 (페어링)</button><button id="mcFlash" type="button">⬇ 로봇 프로그램 넣기 (처음 한 번)</button></div>
         <div id="mcStat" style="margin-top:6px;font-size:12.5px;line-height:1.5"></div>
       </div>
@@ -792,6 +794,13 @@ const frontArrow=new THREE.ArrowHelper(new THREE.Vector3(-1,0,0),new THREE.Vecto
 const tc=new THREE.TransformControls(camera,cv); scene.add(tc);
 tc.setTranslationSnap(1); tc.setRotationSnap(Math.PI/2); tc.setSize(.8);
 
+/* 3D 위 툴바·아래 재생 막대의 실제 높이를 재서 알림·조종 안내(HUD)·조작 안내가 겹치지 않게 한다 — 툴바가 두 줄, 재생 막대가 두 줄이 되면 고정 숫자로는 가렸다 (공통검토 #44) */
+(function(){ const fit=()=>{ const b=$('#bar'), pb=$('#playBar'), m=$('#main'); if(!m)return;
+  const mr=m.getBoundingClientRect(); document.documentElement.style.setProperty('--mainCX',Math.round(mr.left+mr.width/2)+'px');      // 알림은 3D 화면 가운데에 — 좁은 화면에서 왼쪽 창 단추를 덮었다
+  document.documentElement.style.setProperty('--barB',(b&&b.offsetParent?Math.round(b.getBoundingClientRect().bottom):6)+'px');
+  m.style.setProperty('--hintB',(pb&&pb.offsetParent?pb.offsetHeight+24:10)+'px'); };
+  const go=()=>{ fit(); if(window.ResizeObserver){ const ro=new ResizeObserver(fit); ['#bar','#playBar'].forEach(s=>{ const e=$(s); if(e)ro.observe(e); }); } addEventListener('resize',fit); };
+  if(document.readyState==='loading')addEventListener('DOMContentLoaded',go); else setTimeout(go,0); })();
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800);}
 function resize(){const r=$('#main').getBoundingClientRect(), dk=parseFloat(getComputedStyle($('#main')).getPropertyValue('--dock'))||0;renderer.setSize(r.width,Math.max(100,r.height-dk),false);camera.aspect=r.width/Math.max(100,r.height-dk);camera.updateProjectionMatrix();}
 addEventListener('resize',resize);
@@ -1522,12 +1531,13 @@ let manStep=-1, manAnim=0;
   const proxy=(mine,real)=>{ const b=g(mine); if(b)b.onclick=()=>{ const t=g(real); if(t&&!t.disabled)t.click(); else if(!t&&typeof toast==='function')toast('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요'); }; };
   if(g('mcCtrlFlash'))g('mcCtrlFlash').onclick=()=>{ const st=g('mcCtrlStat'), say=(h,c)=>{ st.innerHTML=h; st.style.color=c==='ok'?'#7CFC9a':c==='bad'?'#ff9a9a':c==='warn'?'#ffcf6a':'#cfe3ff'; }; if(window.RobotUI&&RobotUI.flashController)RobotUI.flashController(say); else say('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요','warn'); };
   if(g('mcCtrlView'))g('mcCtrlView').onclick=()=>codeView('조종기 코드 (원리 이해)','조종기_코드.txt');
-  proxy('mcConnect','rbConnect'); proxy('mcFlash','rbFlash');
+  proxy('mcFlash','rbFlash');
+  if(g('mcConnect'))g('mcConnect').onclick=()=>{ if(window.RobotUI&&RobotUI.connect)RobotUI.connect(); else { const t=g('rbConnect'); if(t&&!t.disabled)t.click(); else if(typeof toast==='function')toast('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요'); } };      // 자동 연결 중에도 눌리게 — 맨 위 «연결»·조립 탭과 같은 방법 (공통검토 #42)
   setInterval(()=>{ const box=g('mConn'); if(!box)return; const on=manStep>=0&&STEPS[manStep]&&STEPS[manStep].connect&&g('pman')&&g('pman').style.display==='block'; box.style.display=on?'':'none'; if(!on)return;
     const st=g('rbStatus'), w=g('rbWarn'), n=g('rbFlashMsg'), c=g('rbConnect'), f=g('rbFlash'), d=g('rbDisconnect');
     const ok=st&&/연결됨|●\s*연결.*프로그램/.test(st.textContent)&&!/연결되지/.test(st.textContent);
     g('mcStat').innerHTML=(st?st.textContent:'')+(n&&n.textContent?'<br>'+n.textContent:'')+(w&&w.style.display!=='none'&&w.textContent?'<br><span style="color:#ff9a9a">'+w.textContent+'</span>':'');
-    g('mcConnect').disabled=!!(c&&c.disabled); g('mcFlash').disabled=!!(f&&f.disabled); if(f)g('mcFlash').textContent=f.textContent; },400); })();
+    g('mcFlash').disabled=!!(f&&f.disabled); if(f)g('mcFlash').textContent=f.textContent; },400); })();
 const ptype=it=>(it.key&&it.key.startsWith('P_'))?it.key.slice(2):({HW_SERVO:'서보 S',HW_BOARD:'보드 P',HW_MB:'마이크로비트 Q',HW_BAT:'배터리 R',HW_SCREW:'나사 Ø2×10 (U)',HW_SCREW8:'나사 8mm (V)',HW_HORN:'서보 혼 T',HW_NEO:'네오픽셀 N'})[it.key]||it.key;
 function setEmissive(o,hex){o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive)m.material.emissive.setHex(hex);});}
 function manOrig(it){ if(!it._manO)it._manO={p:it.obj.position.clone(),q:it.obj.quaternion.clone()}; return it._manO; }
@@ -1638,6 +1648,7 @@ function showBadge(txt){ const b=$('#mBadge'); if(!b)return; b.textContent=txt||
 let ctrlShown=false;
 function ctrlStep(S,k){       // 🎮 조종기 단계 — 로봇은 숨기고 조종기 장면을 보여 준다
   stopMotion(); flatten(); resetFlatCache(); manRestore(); select(null); clearLabs();
+  { const mc=$('#mCode'), mj=$('#mJump'); if(mc)mc.style.display='none'; if(mj)mj.style.display='none'; }      // 로봇 설명서에서 바로 넘어와도 그쪽 코드 상자·이동 단추가 남지 않게 (공통검토 #34)
   manStep=k; setTimeout(markManList,30); const my=++manAnim; const nT=STEPS.length;
   items.forEach(it=>{it.obj.visible=false;}); wireG.visible=false; ctrlShown=true;
   const last=!STEPS[k+1]||STEPS[k+1].cat!=='ctrl';
@@ -2769,7 +2780,11 @@ const CODEDRAFT={v:null};      // 공연 탭에 있는 동안 맡아 두는 코�
   addEventListener('pagehide',flush); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')flush(); }); })();
 
 /* --- 단추들 --- */
-$('#pClear').onclick=()=>{ const ta=$('#pText'), had=ta.value!==''; ta.value=''; $('#songSel').value=''; curSong=null; codeStats(); if(had)ta.dispatchEvent(new Event('input',{bubbles:true})); };      // 입력 이벤트로 자동 저장·«저장 안 한 변경» 표시에 알린다 (공통검토 #3)
+$('#pClear').onclick=()=>{ const ta=$('#pText'), prev=ta.value, had=prev!=='';
+  if(prev.trim()&&!confirm('입력창의 코드를 모두 지울까요?\n(지운 뒤 «↶ 내 코드 되돌리기» 로 되돌릴 수 있어요)'))return;      // 실수로 누르면 코드가 통째로 사라졌다 (공통검토 #41)
+  ta.value=''; $('#songSel').value=''; curSong=null; codeStats(); if(had)ta.dispatchEvent(new Event('input',{bubbles:true}));
+  if(prev.trim()&&typeof exUndoShow==='function')exUndoShow(prev);
+  if(typeof musCue==='function')musCue(); };      // 예제 음악을 비웠으니 유튜브 상자도 닫고 멈춘다 (공통검토 #35)      // 입력 이벤트로 자동 저장·«저장 안 한 변경» 표시에 알린다 (공통검토 #3)
 $('#pAddHome').onclick=()=>{ const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'복귀()'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; };
 $('#pAddFix').onclick=()=>{ codeStats(); const D=window.__resid||[]; if(!D.some(v=>Math.abs(v)>0.5)){ toast('보정할 값이 없어요 — 모든 합계가 0이에요'); return; }
   const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'Work('+D.map(v=>Math.abs(v)<0.05?0:f1(-v)).join(', ')+', 10)'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; toast('합계를 되돌리는 Work 를 끝에 붙였어요'); };
@@ -3656,7 +3671,8 @@ const LIBRARY=[
 const MODE={cur:null};
 function setMode(m,save){
   if(!['asm','code','robot','ctrl','show','lab','lib'].includes(m))m='code'; const prevM=MODE.cur; MODE.cur=m;
-  if(m!=='asm'&&typeof endManual==='function'&&$('#pman')&&$('#pman').style.display==='block')endManual();      // 설명서를 연 채 다른 탭으로 가면 닫는다 — 로봇이 숨겨지고 재생 막대가 사라졌다 (공통검토 #17)      // «실험» 도 다시 메인 탭 (2026-11-30)
+  if(m!=='asm'&&typeof endManual==='function'&&$('#pman')&&$('#pman').style.display==='block')endManual();
+  if(prevM==='code'&&m!=='code'&&typeof musStop==='function')musStop();      // 코딩 탭 예제 음악(유튜브)은 다른 탭으로 가면 멈춘다 (공통검토 #35)      // 설명서를 연 채 다른 탭으로 가면 닫는다 — 로봇이 숨겨지고 재생 막대가 사라졌다 (공통검토 #17)      // «실험» 도 다시 메인 탭 (2026-11-30)
   document.querySelectorAll('#modeTabs button').forEach(b=>{ const on=b.dataset.m===m; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
   document.querySelectorAll('#side [data-mode]').forEach(d=>{ d.style.display=d.dataset.mode.split(' ').includes(m)?'':'none'; });
   const ta=$('#pText'), toShow=m==='show'&&prevM!=='show', fromShow=prevM==='show'&&m!=='show';
@@ -3900,12 +3916,12 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="조종기조립.js?v=28"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=3"></script>
-<script src="work_backup.js?v=11"></script>
-<script src="tutorial.js?v=20"></script>
-<script src="studio_ui.js?v=11"></script>
-<script src="ctrl_tab.js?v=6"></script>
+<script src="work_backup.js?v=13"></script>
+<script src="tutorial.js?v=24"></script>
+<script src="studio_ui.js?v=12"></script>
+<script src="ctrl_tab.js?v=8"></script>
 <script type="module" src="show_tab.js?v=4"></script>
-<script src="perform_editor.js?v=76"></script>
-<script src="robot_ui.js?v=20261204a"></script>
+<script src="perform_editor.js?v=78"></script>
+<script src="robot_ui.js?v=20261204b"></script>
 </body>
 </html>

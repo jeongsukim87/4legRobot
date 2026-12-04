@@ -27,7 +27,7 @@
 #side .ctFns button{text-align:left;padding:7px 9px;font-size:13px;line-height:1.4}#side .ctFns button b{color:#ffd166}#side .ctFns button small{display:block;color:#9aa6c4}
 #side .ctLedEx{display:inline-grid;grid-template-columns:repeat(5,13px);gap:3px;margin:4px 8px 8px;padding:6px;background:#111;border-radius:6px}
 #side .ctLedEx i{width:13px;height:13px;border-radius:3px;background:#3a0c0c}#side .ctLedEx i.on{background:#ff3b3b;box-shadow:0 0 6px #ff3b3b}
-#ctrlHud{display:none;position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:25;padding:7px 16px;border-radius:20px;background:#101626ee;border:1px solid #4f9cff;color:#fff;font-weight:700;font-size:15px;pointer-events:none;max-width:86%;text-align:center}
+#ctrlHud{display:none;position:absolute;left:50%;top:calc(var(--barB,56px) + 8px);transform:translateX(-50%);z-index:25;padding:7px 16px;border-radius:20px;background:#101626ee;border:1px solid #4f9cff;color:#fff;font-weight:700;font-size:15px;pointer-events:none;max-width:86%;text-align:center}
 `;
   document.head.appendChild(css);
   const main = $('main'), hud = document.createElement('div'); hud.id = 'ctrlHud'; if (main) main.appendChild(hud);
@@ -50,7 +50,7 @@
     const robotWay = n <= 25 ?      /* 번호가 0~50(51개)이라 25까지는 B(+1)가, 26부터는 A(-1, 0→50)가 덜 눌러요 — 옛 0~26 기준(13)이 남아 14~25번을 돌아서 안내했다 (공통검토 #15) */ 'B 를 <b>' + n + '번</b> 눌러요' : 'A 를 <b>' + (51 - n) + '번</b> 눌러요 (0 에서 A 를 누르면 50 으로 돌아가요)';
     let h = '<div class="big">우리 번호 = <b>' + n + '</b></div>';
     if (a > 50) h += '<div class="warn">출석번호 ' + a + '번은 50 을 넘어서 <b>' + n + '번</b>이 돼요. ' + n + '번 친구와 번호가 겹치니 선생님과 정해요.</div>';
-    h += '<div class="step"><b>🎮 조종기</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : 'B 를 <b>빠르게 5번 이상</b> 누르면 +4' + (g ? ' → <b>' + g + '번</b>' : '') + (s ? ', B 를 <b>1번</b>씩 누르면 +1 → <b>' + s + '번</b>' : '') + '. 숫자가 ' + n + ' 이 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + '</span></div>';
+    h += '<div class="step"><b>🎮 조종기</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : (g ? 'B 를 <b>빠르게 5번 이상</b> 누르면 +4 → <b>' + g + '번</b>' : '') + (g && s ? ', ' : '') + (s ? 'B 를 <b>1번</b>씩 누르면 +1 → <b>' + s + '번</b>' : '') + '. 숫자가 ' + n + ' 이 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + '</span></div>';
     h += '<div class="step"><b>🤖 로봇</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : robotWay + '. 숫자가 ' + n + ' 이 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + '</span></div>';
     box.innerHTML = h;
     const ex = $('ctLedEx'); if (ex && CA()) { const rows = CA().glyph('num:' + n); ex.innerHTML = rows.map(r => r.split('').map(c => '<i class="' + (c === '#' ? 'on' : '') + '"></i>').join('')).join(''); }
@@ -123,8 +123,8 @@
     const dv = $('ctDirs'); if (dv && !dv.children.length) DIRS.forEach(d => { const b = document.createElement('button'); b.type = 'button'; if (d.k === 'mid') { b.className = 'mid'; b.textContent = '·'; } else { b.innerHTML = d.ar + '<small>' + (d.nm || '칸 ' + d.slot) + '</small>'; b.title = 'A + ' + d.ar + ' 기울이기'; b.onclick = () => playDir(d); } dv.appendChild(b); });
     const fv = $('ctFns'); if (fv && !fv.children.length) FNS.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>기능 ' + f.id + '</b> · ' + f.how + '<small>' + f.nm + '</small>'; b.onclick = () => playFn(f); fv.appendChild(b); });
     const pn = $('ctPlayNum'); if (pn) pn.onclick = async () => { const c = CA(); if (!c) return; robotStop(); const n = numOut(); await c.play(seqNumber(n), say); setTimeout(() => say(''), 1800); };
-    const ai = $('ctAtt'); if (ai) { if (window.TeamNo) { ai.value = String(window.TeamNo.get()); window.TeamNo.onChange(n => { if (Number(ai.value) !== n) { ai.value = String(n); numOut(); } }); } ai.addEventListener('input', () => { numOut(); if (window.TeamNo) window.TeamNo.set(mod27(att())); }); }
-    numOut();
+    const ai = $('ctAtt'); if (ai) { if (window.TeamNo) { ai.value = String(window.TeamNo.get()); window.TeamNo.onChange(n => { if (mod27(att()) !== n) { ai.value = String(n); numOut(); } }); } ai.addEventListener('input', () => { numOut(); if (window.TeamNo) window.TeamNo.set(mod27(att())); }); }
+    numOut();      /* 1~3번이면 «+4» 를 빼고(공통검토 #33), 50 을 넘는 출석번호는 그대로 두고 경고를 보인다(#32) */
   }
   function onEnter() { const c = CA(); if (!c) return; c.show(); const n = mod27(att()); setTimeout(() => c.led('num:' + n), 50); numOut(); }
   function onLeave() { say(''); robotStop(); }

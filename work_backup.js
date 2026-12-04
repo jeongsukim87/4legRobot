@@ -132,19 +132,25 @@
 
   /* ---------- 저장 ---------- */
   async function saveDoc(asNew) {
-    const d = await collect(), blob = new Blob([JSON.stringify(d)], { type: 'application/json' });
+    const d = await collect(), blob = new Blob([JSON.stringify(d)], { type: 'application/json' }), warn = d._warn || [];
     let name = lsGet(NAME) || ('내작업_' + stamp() + '.json');
     if (window.showSaveFilePicker) {
-      let h = asNew ? null : await getHandle();
+      let h = asNew ? null : await getHandle(), copy = false;
+      /* 빠진 것이 있으면 열어 둔 (정상) 파일에 덮어쓰지 않는다 — 덮어쓴 뒤에야 알려서 마지막 정상본을 잃을 수 있었다 (공통검토 #28) */
+      if (h && warn.length) {
+        if (!confirm('⚠ 이번에는 다음을 담지 못했어요: ' + warn.join(' · ') + '\n\n열어 둔 «' + (h.name || name) + '» 파일은 그대로 두고, 다른 이름으로 «불완전한 사본» 을 저장할까요?\n(취소를 누르면 아무것도 저장하지 않아요. 잠시 뒤 다시 «💾 저장» 을 눌러 보세요)')) { const e = new Error('취소'); e.name = 'AbortError'; e.kept = true; throw e; }
+        h = null; copy = true; name = name.replace(/(\.json)?$/i, '_일부빠짐.json');
+      }
       if (h) {      // 이미 열어 둔 파일이면 같은 파일에 덮어쓴다 (크롬이 허락을 다시 물을 수 있다)
         try { let p = await h.queryPermission({ mode: 'readwrite' }); if (p !== 'granted') p = await h.requestPermission({ mode: 'readwrite' }); if (p !== 'granted') h = null; } catch (e) { h = null; }
       }
       if (!h) h = await showSaveFilePicker({ suggestedName: name, types: pickerTypes });      // 취소하면 AbortError
-      const w = await h.createWritable(); await w.write(blob); await w.close(); await putHandle(h); name = h.name;
+      const w = await h.createWritable(); await w.write(blob); await w.close(); name = h.name;
+      if (copy) return { name, bytes: blob.size, summary: summary(d), data: d, warn, copy };      // 사본은 «열어 둔 파일» 로 바꾸지 않는다 — 다음 저장도 정상 파일로
+      await putHandle(h);
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }
-    const warn = d._warn || [];
     lsSetRaw(NAME, name); if (!warn.length) { lsSetRaw(DIRTY, '0'); lsSetRaw(LAST, String(Date.now())); } paintDoc();      // 빠진 것이 있으면 «저장 안 한 변경» 을 그대로 둔다
     return { name, bytes: blob.size, summary: summary(d), data: d, warn };
   }
@@ -152,10 +158,11 @@
     const b = $('wkSave'); if (b) b.disabled = true;
     try {
       const r = await saveDoc(asNew);
-      if (r.warn.length) { say('⚠ «' + r.name + '» 에 저장했지만 빠진 것이 있어요: ' + r.warn.join(' · ') + ' — 잠시 뒤 다시 «💾 저장» 을 눌러 주세요'); const n = $('wkNote'); if (n) n.classList.add('wkWarn'); }
+      if (r.copy) { say('⚠ 기존 파일은 그대로 두고 «' + r.name + '» 에 불완전한 사본을 저장했어요 (빠진 것: ' + r.warn.join(' · ') + ') — 잠시 뒤 다시 «💾 저장» 을 눌러 주세요'); const n = $('wkNote'); if (n) n.classList.add('wkWarn'); }
+      else if (r.warn.length) { say('⚠ «' + r.name + '» 에 저장했지만 빠진 것이 있어요: ' + r.warn.join(' · ') + ' — 잠시 뒤 다시 «💾 저장» 을 눌러 주세요'); const n = $('wkNote'); if (n) n.classList.add('wkWarn'); }
       else say('✅ «' + r.name + '» 에 저장했어요 (' + sizeText(r.bytes) + ') — ' + fmtSum(r.summary));
     }
-    catch (e) { if (e && e.name === 'AbortError') say('저장을 취소했어요'); else say('⚠ 저장하지 못했어요: ' + (e && e.message || e)); }
+    catch (e) { if (e && e.kept) say('저장하지 않았어요 — 기존 파일은 그대로예요. 잠시 뒤 다시 «💾 저장» 을 눌러 주세요'); else if (e && e.name === 'AbortError') say('저장을 취소했어요'); else say('⚠ 저장하지 못했어요: ' + (e && e.message || e)); }
     finally { if (b) b.disabled = false; }
   }
 
@@ -176,6 +183,7 @@
   async function loadFile(f, handle) {
     try {
       if (!(await askLeave())) { say('취소했어요'); return; }
+      try { if (window.__holdShow) await window.__holdShow(); } catch (e) { }      // 공연 자동 저장을 먼저 멈춘다 (공통검토 #30)
       const r = await importText(await f.text(), { skipConfirm: true });
       lsSetRaw(NAME, f.name); lsSetRaw(DIRTY, '0'); lsSetRaw(LAST, String(Date.now())); await putHandle(handle || null);
       say('✅ «' + f.name + '» 을 열었어요 — ' + fmtSum(r.summary) + ' · 잠시 뒤 화면을 새로 고쳐요');
@@ -191,6 +199,7 @@
   async function onNew() {
     if (!(await askLeave())) return;
     if (!confirm('새 작업을 시작할까요?\n\n이 브라우저에 있는 보정 로봇 목록·공연 작업·내 코드가 모두 지워져요.\n(저장해 둔 파일은 그대로예요)')) return;
+    try { if (window.__holdShow) await window.__holdShow(); } catch (e) { }      // 공연 자동 저장을 먼저 멈춘다 (공통검토 #30)
     await applyData({ ls: {}, idb: { projects: [], audio: [] } });
     _rem.call(localStorage, NAME); lsSetRaw(DIRTY, '0'); await putHandle(null);
     say('새 작업을 시작해요 — 잠시 뒤 화면을 새로 고쳐요'); setTimeout(() => location.reload(), 900);
