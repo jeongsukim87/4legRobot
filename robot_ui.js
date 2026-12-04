@@ -161,7 +161,7 @@
     } catch (e) {
       log('연결 실패: ' + (e && e.message || e)); stat('● 연결되지 않음', ''); if (link && link.ready) await link.disconnect().catch(() => 0);
       const msg = String(e && e.message || e), cancel = (e && e.name === 'NotFoundError') || /No device selected|선택/.test(msg);
-      if (!silent && cancel) { stat('● 연결하지 않았어요 (선택창을 닫았어요)', ''); }
+      if (!silent && cancel) { stat('● 연결하지 않았어요 (선택창을 닫았어요) — 목록에 «BBC micro:bit» 가 없었다면 케이블이 «충전 전용»일 수 있어요. 데이터가 되는 USB 케이블로 바꿔 꽂아 보세요', ''); }      // (공통검토 #60)
       else if (!silent) { needReload = !/파일을 더블클릭|지원하지 않아요/.test(msg); warn('<b>연결하지 못했어요. 잘못하신 게 아니에요.</b><br>' + (needReload ? '🔄 <b>새로고침(F5)</b> 을 누른 뒤 다시 «연결» 을 눌러 주세요 (작업은 저장돼 있어요). <button type="button" onclick="location.reload()">🔄 지금 새로고침</button><br>그래도 안 되면 ① MakeCode 탭을 닫고 ② USB 케이블을 뽑았다 다시 꽂아 보세요.' : msg.replace(/</g, '&lt;')) + '<br><small>' + msg.replace(/</g, '&lt;') + '</small>'); }
     } finally { busy = false; el('rbConnect').disabled = false; }
   }
@@ -577,7 +577,7 @@
     const SHOW = 2, open = !!box._open;
     const shown = open ? room : room.slice(0, SHOW), more = room.length - shown.length;
     let h = '<b>⚠ 서보 ' + room.length + '개가 끝에 닿을 수 있어요</b> <small>🟩 코드가 쓰는 길 · 🟥 길 밖</small><br>' + shown.map(line).join('<br>');
-    if (more > 0) h += '<br><button type="button" class="calMore" data-more="1" style="margin-top:4px">▼ ' + more + '개 더 보기 · 고치는 방법</button>';
+    if (!open) h += '<br><button type="button" class="calMore" data-more="1" style="margin-top:4px">▼ ' + (more > 0 ? more + '개 더 보기 · ' : '') + '고치는 방법</button>';      // 1~2개일 때도 고치는 방법을 열 수 있게 (공통검토 #54)
     if (open) {
       h += '<br><br>👉 <b>고치는 방법</b><br>① 서보 팔(혼)을 살짝 빼요 ② 한 칸 돌려서 다시 끼워요 (한 칸 ≈ 5°) ③ 위 값을 다시 맞춰요'
         + '<br>💡 값을 바꿔도 로봇이 더 안 움직이면(예: 155° 부터) 서보가 끝까지 간 거예요. 위 방법으로 팔을 옮겨 주세요.';
@@ -588,7 +588,7 @@
   function setCal(i, v) {
     if (!isFinite(v)) return; const want = Math.round(v); v = Math.max(0, Math.min(180, want));
     if (want !== v) tst('서보 각도는 0 ~ 180° 까지예요');
-    if (Math.abs(v - cal[i]) > 15 && !confirm('한 번에 ' + Math.round(Math.abs(v - cal[i])) + '° 바뀌어요. 로봇이 갑자기 움직여요. 계속할까요?')) { paintCal(); return; }
+    if (link && link.ready && Math.abs(v - cal[i]) > 15 && !confirm('한 번에 ' + Math.round(Math.abs(v - cal[i])) + '° 바뀌어요. 로봇이 갑자기 움직여요. 계속할까요?')) { paintCal(); return; }
     cal[i] = v; paintCal(); persist(); sendCalSoon();
   }
   function sendCalSoon() {
@@ -1149,7 +1149,7 @@
   function lvlInit() {
     if (!el('lvlOn')) return;
     el('lvlOn').onchange = lvlPaint; el('lvlMapBtn').onclick = lvlMapClick;
-    el('lvlZero').onclick = () => { if (!lvl.map || !lvl.last) { tst('먼저 «방향 알려주기» 를 해 주세요'); return; } lvl.zero = [0, 0]; const a = lvlAngles(lvlAvg()); lvl.zero = [a.p, a.r]; lsSet(LVZ, lvl.zero); lvlPaint(); tst('지금 자세를 수평(영점)으로 정했어요'); };
+    el('lvlZero').onclick = () => { if (!lvl.map) { tst('먼저 «방향 알려주기» 를 해 주세요'); return; } if (!lvl.last) { tst(link && link.ready ? '«화면에 수평계 보이기» 를 켜고 잠시 기다린 뒤 다시 눌러 주세요' : '먼저 맨 위 «연결» 로 로봇을 이어 주세요'); return; } lvl.zero = [0, 0]; const a = lvlAngles(lvlAvg()); lvl.zero = [a.p, a.r]; lsSet(LVZ, lvl.zero); lvlPaint(); tst('지금 자세를 수평(영점)으로 정했어요'); };      // 이미 한 단계를 다시 하라고 했다 (공통검토 #56)
     el('lvlClr').onclick = () => { lvl.zero = [0, 0]; lsSet(LVZ, lvl.zero); lvlPaint(); tst('영점을 지웠어요'); };
     if (lvl.map) { const m = el('lvlMapMsg'); if (m) m.textContent = '✔ 방향을 기억하고 있어요 (다시 하려면 위 단추)'; }
     clearInterval(lvl.timer); lvl.timer = setInterval(() => { lvlTick(); lvlPaint(); }, 400);
@@ -1168,8 +1168,11 @@
       v.srcObject = camStream; await v.play().catch(() => 0); camStyle();
       const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
       if (sel) sel.innerHTML = devs.map((d, i) => '<option value="' + d.deviceId + '">' + (d.label || '카메라 ' + (i + 1)).replace(/</g, '&lt;') + '</option>').join('');
-      el('camBtn').textContent = '📷 카메라 끄기'; el('camCtl').style.display = ''; log('카메라 켬');
-    } catch (e) { warn('<b>카메라를 켜지 못했어요.</b> 브라우저 위쪽의 «카메라 허용» 을 눌러 주세요.<br><small>' + String(e.message || e).replace(/</g, '&lt;') + '</small>'); }
+      el('camBtn').textContent = '📷 카메라 끄기'; el('camCtl').style.display = ''; log('카메라 켬'); if (el('camMsg')) el('camMsg').style.display = 'none';
+    } catch (e) {      // 카메라 칸 안에, 이유별로 (위쪽 연결 칸에 떠서 안 보였다 · 공통검토 #56)
+      const nm = e && e.name, why = nm === 'NotAllowedError' ? '카메라가 막혀 있어요. 주소창 왼쪽 자물쇠(🔒)를 눌러 «카메라 허용» 으로 바꾸고 다시 눌러 주세요.' : nm === 'NotFoundError' || nm === 'OverconstrainedError' ? '이 컴퓨터에서 카메라를 찾지 못했어요. 카메라를 꽂고 다시 눌러 주세요.' : nm === 'NotReadableError' ? '다른 프로그램(화상 수업·카메라 앱)이 카메라를 쓰고 있어요. 그 프로그램을 닫고 다시 눌러 주세요.' : '브라우저 위쪽의 «카메라 허용» 을 눌러 주세요.';
+      const m = el('camMsg'); const h = '<b>카메라를 켜지 못했어요.</b> ' + why + '<br><small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small>'; if (m) { m.innerHTML = h; m.style.display = ''; } else warn(h);
+    }
   }
   function camOff() { if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; const v = el('camVid'); if (v) v.remove(); el('camBtn').textContent = '📷 카메라 켜기'; el('camCtl').style.display = 'none'; }
   function camStyle() { const v = el('camVid'); if (!v) return; v.style.opacity = (el('camOp').value / 100); v.style.transform = el('camMirror').checked ? 'scaleX(-1)' : ''; }

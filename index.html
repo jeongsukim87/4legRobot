@@ -534,7 +534,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
       <div class="sbRow"><button id="lvlMapBtn" type="button" title="마이크로비트가 몸통에 어느 방향으로 붙어 있는지 알려 주는 단계예요 (한 번만 하면 돼요)">🧭 방향 알려주기 (앞쪽 들어 올리기)</button></div>
       <div id="lvlMapMsg" class="rbNote"></div>
       <details class="sbSub"><summary>ⓘ 설명 · 영점 (눌러서 보기)</summary>
-        <div class="rbNote" style="padding:0 6px">① 평평한 바닥에 세워요 ② 처음 한 번 «방향 알려주기» ③ 수평계의 점이 <b>가운데 원 안(±1°)</b>에 오면 초록색이에요. 마이크로비트가 살짝 기울어 붙었다면 «지금을 수평으로(영점)»로 지금 자세를 기준으로 삼아요.</div>
+        <div class="rbNote" style="padding:0 6px">① 평평한 바닥에 세워요 ② 처음 한 번 «방향 알려주기» ③ 수평계의 점이 <b>가운데 원 안(±3°)</b>에 오면 초록색이에요. 마이크로비트가 살짝 기울어 붙었다면 «지금을 수평으로(영점)»로 지금 자세를 기준으로 삼아요.</div>
         <div class="sbRow" style="padding:0 6px"><button id="lvlZero" type="button">지금을 수평으로(영점)</button><button id="lvlClr" type="button">영점 지우기</button></div>
       </details>
       </details>
@@ -542,6 +542,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
     <details id="camSec" class="sbSec" data-mode="robot">
       <summary>📷 카메라 겹쳐 보기</summary>
       <div class="rbNote">진짜 로봇을 카메라로 비추면 <b>화면 속 3D 로봇</b>이 영상 위에 겹쳐 보여요. 두 모양이 겹치도록 맞춰 보세요.</div>
+      <div id="camMsg" class="rbWarn" style="display:none"></div>
       <div class="sbRow"><button id="camBtn" type="button">📷 카메라 켜기</button><select id="camSel" style="flex:1;min-width:0"></select></div>
       <div id="camCtl" style="display:none">
         <div class="sbRow"><span style="font-size:12.5px">영상 투명도</span><input id="camOp" type="range" min="10" max="90" value="50" style="flex:1"><label style="font-size:12.5px"><input id="camMirror" type="checkbox"> 좌우 뒤집기</label></div>
@@ -1770,7 +1771,8 @@ $('#bMan').onclick=()=>startManual('robot'); $('#bManC').onclick=()=>startManual
 $('#bVidC').onclick=()=>{ const u=(typeof CTRL_VIDEO_URL!=='undefined'&&CTRL_VIDEO_URL)||''; if(u)window.open(u,'_blank','noopener'); else toast('조종기 조립 영상은 준비 중이에요 (곧 올라와요)'); };
 $('#mFold').onclick=()=>{ const p=$('#pman'); p.classList.toggle('folded'); $('#mFold').textContent=p.classList.contains('folded')?'▴ 펴기':'▾ 접기'; try{localStorage.setItem('man_folded',p.classList.contains('folded')?'1':'');}catch(e){} };
 try{ if(localStorage.getItem('man_folded')==='1'){ $('#pman').classList.add('folded'); $('#mFold').textContent='▴ 펴기'; } }catch(e){}
-$('#mPrev').onclick=()=>{clearLabs(); if(manStep>0&&STEPS[manStep].cat!=='ctrl'&&STEPS[manStep-1].cat==='ctrl')return; showStep(manStep-1);};       // 로봇 첫 단계에서 조종기로 넘어가지 않는다
+$('#mPrev').onclick=()=>{clearLabs(); if(stepNo(manStep)[0]<=1){ toast('첫 단계예요 — «다음 ▶» 으로 넘어가요'); return; }      // 아무 반응이 없거나 처음부터 다시 했다 (공통검토 #57)
+  if(manStep>0&&STEPS[manStep].cat!=='ctrl'&&STEPS[manStep-1].cat==='ctrl')return; showStep(manStep-1);};       // 로봇 첫 단계에서 조종기로 넘어가지 않는다
 $('#mNext').onclick=()=>{ clearLabs(); const c=STEPS[manStep]&&STEPS[manStep].cat==='ctrl'; if(manStep>=STEPS.length-1||(c&&STEPS[manStep+1].cat!=='ctrl')){endManual();return;} showStep(manStep+1); };
 $('#mReplay').onclick=()=>{clearLabs();showStep(manStep);};
 $('#mEnd').onclick=endManual;
@@ -2700,7 +2702,7 @@ $('#bAppendWork').onclick=()=>{ const d=poseDelta(); if(!d.some(v=>v!==0)){ toas
 $('#pRun').addEventListener('click',()=>{ POSE.base=null; POSE.insertW=null; });
 $('#angChk').onchange=e=>{ angOn=e.target.checked; };
 $('#angChk').addEventListener('click',()=>{ if(typeof PH==='undefined'||!PH.on)return;       // 물리 모드에서는 각도 상자가 숨겨져 있다 — 왜 안 보이는지, 어떻게 하면 되는지 알려 준다
-  toast('물리모드를 꺼야 다리를 끌어서 각도를 조절할 수 있어요 — 물리 패널의 «물리 끄기»를 눌러 주세요'); clearTimeout(toast.t); toast.t=setTimeout(()=>{ $('#toast').style.display='none'; },5000); const b=$('#pPhOff'); if(b){ b.classList.add('flash'); setTimeout(()=>b.classList.remove('flash'),2600); } });
+  const lab=document.body.dataset.mode==='lab'; toast('물리 모드를 꺼야 다리를 끌어서 각도를 조절할 수 있어요 — '+(lab?'왼쪽 «물리 모드 켜기 / 끄기»':'3D 위쪽 줄의 «물리 모드»')+' 를 눌러 꺼 주세요'); clearTimeout(toast.t); toast.t=setTimeout(()=>{ $('#toast').style.display='none'; },5000); const b=$(lab?'#bPhys2':'#pPhys'); if(b){ b.classList.add('flash'); setTimeout(()=>b.classList.remove('flash'),2600); } });      // 숨은 «물리 끄기» 를 가리켰다 (공통검토 #55)
 buildAngleBoxes(); angRefresh(true); poseOutput(); requestAnimationFrame(angTick);
 
 $('#followChk').onchange=e=>{ PH.opt.follow=e.target.checked; if(!e.target.checked&&typeof grid!=='undefined'&&PH.on)grid.position.set(0,0,PH.floorMm); };   // 로봇 따라가기 켜기·끄기 (끄면 화면은 가만히, 로봇만 움직인다)
@@ -2789,7 +2791,7 @@ $('#pAddHome').onclick=()=>{ const ta=$('#pText'); ta.value=(ta.value.trim()?ta.
 $('#pAddFix').onclick=()=>{ codeStats(); const D=window.__resid||[]; if(!D.some(v=>Math.abs(v)>0.5)){ toast('보정할 값이 없어요 — 모든 합계가 0이에요'); return; }
   const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'Work('+D.map(v=>Math.abs(v)<0.05?0:f1(-v)).join(', ')+', 10)'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; toast('합계를 되돌리는 Work 를 끝에 붙였어요'); };
 $('#pReset').onclick=()=>{ $('#pBasic').click(); };
-$('#pPause').onclick=()=>{ if(typeof PH!=='undefined'&&PH.run){ PH.paused=!PH.paused; if(typeof ldHeadTick==='function')ldHeadTick(); } else toast('실행 중일 때 누르면 멈춰요 (물리 모드)'); };
+$('#pPause').onclick=()=>{ if(typeof PH!=='undefined'&&PH.run){ PH.paused=!PH.paused; if(typeof ldHeadTick==='function')ldHeadTick(); } else if((typeof RUNPOS!=='undefined'&&RUNPOS.active)||(window.RobotUI&&RobotUI.active&&RobotUI.active()))toast('일시정지는 «물리 모드» 로 실행할 때만 돼요 — 지금 멈추려면 ■ 중지를 눌러요. 일시정지를 쓰려면 3D 위 «물리 모드» 를 켜고 다시 실행해요'); else toast('▶ 실행 중일 때 누르면 멈춰요 (물리 모드)'); };      // 물리 없이 실행 중인데 «실행 중일 때 누르라» 고 했다 (공통검토 #47)
 $('#bBig').onclick=e=>{ const on=$('#app').classList.toggle('bigSide'); $('#app').style.removeProperty('--sw'); try{localStorage.removeItem('robot_sw');}catch(_){} e.target.textContent=on?'⛶ 작게 보기':'⛶ 크게 보기'; resize(); };
 setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=(typeof PH!=='undefined'&&PH.run)||(typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||!!(window.RobotUI&&RobotUI.active&&RobotUI.active());      /* 물리 · 보통 실행 · 진짜 로봇 실행 모두 */ const t=run?(PH.run&&PH.paused?'일시정지':'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기'); statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(PH.run&&PH.paused?' pz':' go'):''); const pb=$('#pPause'); if(pb)pb.textContent=run&&PH.run&&PH.paused?'▶ 계속':'⏸ 일시정지'; },250);
 let statLast='';
@@ -3666,7 +3668,7 @@ const LIBRARY=[
       if(it.url){ a.href=it.url; a.target='_blank'; a.rel='noopener'; } else if(it.file){ a.href=it.file; a.download=it.name||it.file; if(/\.hex$/i.test(it.file))a.setAttribute('data-team-hex',it.file); } else if(it.view){ a.href='#'; a.onclick=e=>{ e.preventDefault(); codeView(it.vt||it.t,it.view); }; }
       box.appendChild(a); }); }); })();
 /* --- 오래 걸리는 버튼은 먼저 «계산 중» 을 보여 준다 --- */
-(function(){ const b=document.getElementById('pSafe'); if(!b)return; b.addEventListener('click',e=>{ if(b._go){ b._go=false; return; } e.stopImmediatePropagation(); e.preventDefault(); const t0=b.textContent; b.textContent='⏳ 계산 중… (몇 초 걸려요)'; b.disabled=true; try{ toast('⏳ 안전하게 줄이는 중이에요 — 몇 초 걸려요'); }catch(_){} setTimeout(()=>{ b.disabled=false; b._go=true; try{ b.click(); } finally { b._go=false; b.textContent=t0; } },80); },true); })();
+(function(){ const b=document.getElementById('pSafe'); if(!b)return; b.addEventListener('click',e=>{ if(b._go){ b._go=false; return; } e.stopImmediatePropagation(); e.preventDefault(); const t0=b.textContent; b.textContent='⏳ 계산 중… (몇 초 걸려요)'; b.disabled=true; try{ toast('⏳ 안전하게 줄이는 중이에요 — 몇 초 걸려요'); }catch(_){} setTimeout(async()=>{ try{ if(typeof b.onclick==='function')await b.onclick(); } catch(_){} finally { b.disabled=false; b.textContent=t0; } },80); },true); })();      // 계산이 끝날 때까지 잠가 둔다 — 0.08초 만에 풀려 여러 번 눌렸다 (공통검토 #52)
 /* --- 모드 탭 --- */
 const MODE={cur:null};
 function setMode(m,save){
@@ -3919,9 +3921,9 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=13"></script>
 <script src="tutorial.js?v=24"></script>
 <script src="studio_ui.js?v=12"></script>
-<script src="ctrl_tab.js?v=8"></script>
+<script src="ctrl_tab.js?v=9"></script>
 <script type="module" src="show_tab.js?v=4"></script>
-<script src="perform_editor.js?v=78"></script>
-<script src="robot_ui.js?v=20261204b"></script>
+<script src="perform_editor.js?v=80"></script>
+<script src="robot_ui.js?v=20261204c"></script>
 </body>
 </html>
