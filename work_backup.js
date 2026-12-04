@@ -28,6 +28,7 @@
   const NUDGE = '⚠ 이 브라우저에만 저장돼 있어요 (새로고침은 괜찮아요). 브라우저를 바꾸거나 기록을 지우면 사라지니, 끝나기 전에 «💾 저장» 으로 파일을 만들어 두세요';
   function nudge() { const n = $('wkNote'); if (n && !n.textContent && !lsGet(NAME)) { n.textContent = NUDGE; n.classList.add('wkWarn'); } }
   function markDirty() { if (applying || (Date.now() - t0 < 5000 && !userEdited)) return; if (!isDirty()) { lsSetRaw(DIRTY, '1'); } paintDoc(); nudge(); }      // 페이지를 읽는 처음 5초는 앱이 스스로 하는 저장이라 무시
+  window.__markWorkDirty = markDirty;      // 공연 편집처럼 «조금 뒤에» 저장하는 곳이, 편집한 그 순간 표시를 올리도록 (공통검토 #4)
   Storage.prototype.setItem = function (k, v) { if (this === localStorage && WORKKEY.test(k) && this.getItem(k) !== String(v)) markDirty(); return _set.apply(this, arguments); };
   Storage.prototype.removeItem = function (k) { if (this === localStorage && WORKKEY.test(k) && this.getItem(k) != null) markDirty(); return _rem.apply(this, arguments); };
   ['put', 'add', 'delete', 'clear'].forEach(m => { const o = IDBObjectStore.prototype[m]; IDBObjectStore.prototype[m] = function () { try { if (this.transaction && this.transaction.db && this.transaction.db.name === DBN) markDirty(); } catch (e) { } return o.apply(this, arguments); }; });
@@ -68,7 +69,8 @@
   /* ---------- 모으기 / 적용하기 ---------- */
   async function collect() {
     try { if (typeof window.__flushDraft === 'function') window.__flushDraft(); } catch (e) { }      // 코딩창 초안을 먼저 저장해 둔다
-    try { if (typeof window.__flushShow === 'function') await window.__flushShow(); } catch (e) { }      // 공연 클립·음악도 (자동 저장을 기다리던 것까지) — 2026-12-03
+    const warn = [];      // 빠진 것이 있으면 «저장 성공» 으로 처리하지 않는다 (공통검토 #5)
+    try { if (typeof window.__flushShow === 'function') await window.__flushShow(); } catch (e) { warn.push('방금 고친 공연 내용(자동 저장 실패)'); }      // 공연 클립·음악도 (자동 저장을 기다리던 것까지) — 2026-12-03
     const ls = {};
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!DENY.test(k)) ls[k] = localStorage.getItem(k); }
     const idb = {};
@@ -76,8 +78,10 @@
       const db = await openDb();
       for (const name of Array.from(db.objectStoreNames)) { const rows = await readStore(db, name); idb[name] = []; for (const r of rows) idb[name].push({ key: r.key, value: await enc(r.value) }); }
       db.close();
-    } catch (e) { /* 이 브라우저에서 DB 를 못 쓰면 DB 부분은 빈 채로 */ }
-    return { format: FMT, version: VER, savedAt: new Date().toISOString(), ls, idb };
+    } catch (e) { warn.push('공연 작업·음악(브라우저 저장소를 읽지 못함)'); }      // 이 브라우저에서 DB 를 못 쓰면 DB 부분은 빈 채로 — 대신 알린다
+    const out = { format: FMT, version: VER, savedAt: new Date().toISOString(), ls, idb };
+    Object.defineProperty(out, '_warn', { value: warn, enumerable: false });      // 파일(JSON)에는 들어가지 않는다
+    return out;
   }
   const summary = d => {
     const ls = d.ls || {}, p = (d.idb && d.idb.projects) || [], a = (d.idb && d.idb.audio) || [];
@@ -140,12 +144,17 @@
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }
-    lsSetRaw(NAME, name); lsSetRaw(DIRTY, '0'); lsSetRaw(LAST, String(Date.now())); paintDoc();
-    return { name, bytes: blob.size, summary: summary(d), data: d };
+    const warn = d._warn || [];
+    lsSetRaw(NAME, name); if (!warn.length) { lsSetRaw(DIRTY, '0'); lsSetRaw(LAST, String(Date.now())); } paintDoc();      // 빠진 것이 있으면 «저장 안 한 변경» 을 그대로 둔다
+    return { name, bytes: blob.size, summary: summary(d), data: d, warn };
   }
   async function onSave(asNew) {
     const b = $('wkSave'); if (b) b.disabled = true;
-    try { const r = await saveDoc(asNew); say('✅ «' + r.name + '» 에 저장했어요 (' + sizeText(r.bytes) + ') — ' + fmtSum(r.summary)); }
+    try {
+      const r = await saveDoc(asNew);
+      if (r.warn.length) { say('⚠ «' + r.name + '» 에 저장했지만 빠진 것이 있어요: ' + r.warn.join(' · ') + ' — 잠시 뒤 다시 «💾 저장» 을 눌러 주세요'); const n = $('wkNote'); if (n) n.classList.add('wkWarn'); }
+      else say('✅ «' + r.name + '» 에 저장했어요 (' + sizeText(r.bytes) + ') — ' + fmtSum(r.summary));
+    }
     catch (e) { if (e && e.name === 'AbortError') say('저장을 취소했어요'); else say('⚠ 저장하지 못했어요: ' + (e && e.message || e)); }
     finally { if (b) b.disabled = false; }
   }

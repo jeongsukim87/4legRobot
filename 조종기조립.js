@@ -149,10 +149,11 @@
     if (inst) { list.forEach(i => { if (i.p) i.o.position.copy(i.p); if (i.q) i.o.quaternion.copy(i.q); }); return true; }
     return tween(ms, k => { const e = ease(k); list.forEach((i, n) => { if (i.p) { i.o.position.lerpVectors(from[n].p, i.p, e); if (arc) i.o.position.z += arc * Math.sin(Math.PI * e); } if (i.q) i.o.quaternion.slerpQuaternions(from[n].q, i.q, e); }); }, my);
   }
+  const W = async (ms, my) => { await wait2(ms); return my === manAnim; };      // 기다린 뒤 단계가 바뀌었으면 false — 그 뒤 라벨·나사를 건드리지 않게 (공통검토 #21)
   const cam = (t, d, dir, ms) => focus(t, d, dir || ISO, ms || 800);
   async function dropScrews(idx, my, inst, gap) {                                  // 나사를 하나씩 위에서 아래로 돌리며 꽂는다
     for (const n of idx) {
-      const s = P.scr[n], h = HOME.scr[n]; s.visible = true;
+      if (!inst && my !== manAnim) return false; const s = P.scr[n], h = HOME.scr[n]; s.visible = true;
       if (inst) { setPose(s, h); continue; }
       const up = V3(0, 0, flipped() ? -28 : 28); s.quaternion.copy(h.q); s.position.copy(h.p).add(up);
       if (!await tween(700, k => { const e = ease(k); s.position.copy(h.p).addScaledVector(up, 1 - e); s.quaternion.copy(h.q).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), (1 - e) * 9)); }, my)) return false;
@@ -177,8 +178,8 @@
     vis(['mb', 'usb'], true); P.mb.position.set(0, 0, 4); P.mb.quaternion.copy(flipQ); P.usb.quaternion.identity(); P.usb.position.set(0, -2, 4);
     lab('조종기 코드가 들어간 마이크로비트', '#ffd166', V3(0, 40, 12), 36); cam(V3(0, -38, PZ), 235, V3(0, -.35, 1), 700);
     if (inst) { P.usb.position.set(0, -32, 4); return; }
-    await wait2(900); const l = lab('USB 선을 뽑아요', '#9fd4ff', V3(0, -40, 12), 30);
-    await tween(1600, k => { P.usb.position.y = -2 - 30 * ease(k); }, my);
+    if (!await W(900, my)) return; const l = lab('USB 선을 뽑아요', '#9fd4ff', V3(0, -40, 12), 30);
+    if (!await tween(1600, k => { P.usb.position.y = -2 - 30 * ease(k); }, my)) return;
   };
   const ALL = ['body', 'holder', 'hL', 'hR', 'band', 'pack', 'jst', 'c1', 'c2', 'mb', 'scr'];
   STEP.mat = async (inst, my) => {                                                 // 재료 늘어놓기
@@ -192,40 +193,40 @@
     setFlip(1); vis(['holder', 'band'], true); setPose(P.holder, HOME.holder); bandOnHolder(BAND.hook);
     if (inst) return;
     P.band.scale.set(1, .6, 1); bandSet({ dx: 34, z: 54, arch: 22 }); cam(wF(66, -3, 4), 300, ISO, 900); labW('고무줄을 세워서 벌려 양쪽 틈에 끼워요', '#ffd166', wF(66, -3, -34), 26);
-    await wait2(500);
-    await tween(1700, k => { const e = ease(k); P.band.position.set(BAND_C[0] + 34 * (1 - e), BAND_C[1], BAND.hook.z + (54 - BAND.hook.z) * (1 - e)); P.band.scale.set(1, .6 + .4 * e, 1); bandShape(22 + (BAND.hook.arch - 22) * e); }, my);
+    if (!await W(500, my)) return;
+    if (!await tween(1700, k => { const e = ease(k); P.band.position.set(BAND_C[0] + 34 * (1 - e), BAND_C[1], BAND.hook.z + (54 - BAND.hook.z) * (1 - e)); P.band.scale.set(1, .6 + .4 * e, 1); bandShape(22 + (BAND.hook.arch - 22) * e); }, my)) return;
     P.band.scale.set(1, 1, 1);
   };
   STEP.join = async (inst, my) => {                                                // 고무줄 건 홀더를 뒤집고, 본체를 위에서 얹은 뒤, 나사 ① 를 위에서 아래로
     vis(['holder', 'band'], true); setPose(P.holder, HOME.holder); bandOnHolder(BAND.hook);
-    if (inst) { setFlip(0); vis(['body'], true); setPose(P.body, HOME.body); await dropScrews(SCR1, my, true); return; }
+    if (inst) { setFlip(0); vis(['body'], true); setPose(P.body, HOME.body); if (!await dropScrews(SCR1, my, true)) return; return; }
     P.body.visible = false;                                                         // 홀더를 뒤집는 동안에는 본체를 보여 주지 않는다
-    labW('홀더를 뒤집어요 (양쪽 날개가 위로)', '#ffd166', wF(66, -3, -46), 26); await wait2(600);
+    labW('홀더를 뒤집어요 (양쪽 날개가 위로)', '#ffd166', wF(66, -3, -46), 26); if (!await W(600, my)) return;
     if (!await flipAnim(1, 0, 1600, my)) return; clearLabs();
     setPose(P.body, { p: HOME.body.p.clone().add(V3(0, 0, 46)), q: HOME.body.q }); P.body.visible = true;     // 본체가 위에서 내려온다 (마이크로비트 홈이 위)
     cam(wU(66, -3, 20), 330, ISO, 900); labW('본체를 얹어요 (마이크로비트 홈이 위)', '#ffd166', wU(66, -3, 82), 26);
     if (!await slide([{ o: P.body, p: HOME.body.p, q: HOME.body.q }], 1300, my, false)) return; clearLabs();
-    labW('나사 ① 위에서 아래로', '#ffd166', wU(58, -3, 52), 28); await dropScrews(SCR1, my, false, 250);
+    labW('나사 ① 위에서 아래로', '#ffd166', wU(58, -3, 52), 28); if (!await dropScrews(SCR1, my, false, 250)) return;
   };
   STEP.handles = async (inst, my) => {                                             // 핸들 L·R 끼우기 — 처음부터 끼울 자세로 나온다 (세워진 모습은 보여 주지 않는다)
     const mid = k => ({ p: HOME[k].p.clone().add(k === 'hR' ? V3(0, -55, 14) : V3(0, 55, 14)), q: HOME[k].q });
     if (inst) { setPose(P.hR, HOME.hR); setPose(P.hL, HOME.hL); vis(['hR', 'hL'], true); return; }
     setPose(P.hR, mid('hR')); setPose(P.hL, mid('hL')); vis(['hR', 'hL'], true);
-    cam(V3(0, 0, PZ), 420, V3(-.2, -.9, .6), 900); await wait2(300);
+    cam(V3(0, 0, PZ), 420, V3(-.2, -.9, .6), 900); if (!await W(300, my)) return;
     if (!await slide([{ o: P.hR, p: HOME.hR.p, q: HOME.hR.q }, { o: P.hL, p: HOME.hL.p, q: HOME.hL.q }], 1400, my, false, 14)) return;
     labW('핸들을 나사 구멍에 맞춰 꾹', '#ffd166', wU(66, -3, 70), 28);
   };
   STEP.screws23 = async (inst, my) => {                                            // 나사 ②·③ 를 한꺼번에 (바깥 구멍 2개 + 안쪽 줄 반대쪽 2개) — 위에서 아래로
-    if (!inst) { cam(V3(0, 0, PZ), 300, V3(-.3, -.6, .9), 900); await wait2(300); labW('나사 ②·③ 위에서 아래로', '#ffd166', wU(66, -3, 62), 28); }
-    await dropScrews(SCR2, my, inst, 220); await dropScrews(SCR3, my, inst, 220);
+    if (!inst) { cam(V3(0, 0, PZ), 300, V3(-.3, -.6, .9), 900); if (!await W(300, my)) return; labW('나사 ②·③ 위에서 아래로', '#ffd166', wU(66, -3, 62), 28); }
+    if (!await dropScrews(SCR2, my, inst, 220)) return; if (!await dropScrews(SCR3, my, inst, 220)) return;
   };
   STEP.bandUp = async (inst, my) => {                                              // 뒤집어서 고무줄 걷어 올리기
     if (inst) { setFlip(1); bandSet(BAND.up); return; }
-    clearLabs(); labW('조종기를 뒤집어요', '#ffd166', wU(66, -3, 88), 30); await wait2(500);
+    clearLabs(); labW('조종기를 뒤집어요', '#ffd166', wU(66, -3, 88), 30); if (!await W(500, my)) return;
     if (!await flipAnim(0, 1, 1700, my)) return; clearLabs();
-    cam(wF(66, -3, 6), 330, V3(-.3, -.7, .8), 900); await wait2(400);
+    cam(wF(66, -3, 6), 330, V3(-.3, -.7, .8), 900); if (!await W(400, my)) return;
     labW('고무줄을 위로 걷어 올려요', '#ffd166', wF(66, -3, -40), 28);
-    await bandTween(BAND.hook, BAND.up, 1100, my);
+    if (!await bandTween(BAND.hook, BAND.up, 1100, my)) return;
   };
   STEP.cells = async (inst, my) => {                                               // 건전지 넣고 뚜껑 닫기 (팩의 뚜껑 쪽이 위)
     vis(['pack', 'jst', 'c1', 'c2'], true); const hv = hoverPack(), u = P.pack.userData;
@@ -234,23 +235,23 @@
     u.lid.position.set(0, 50, 0); P.c1.position.copy(cellPos(1)).add(V3(0, 0, 32)); P.c2.position.copy(cellPos(2)).add(V3(0, 0, 32));
     setPose(P.pack, { p: hv.p.clone().add(V3(80, 0, 0)), q: hv.q }); cam(wF(66, -3, -10), 300, V3(-.3, -.8, .75), 900);
     if (!await slide([{ o: P.pack, p: hv.p, q: hv.q }], 1100, my, false)) return;
-    labW('뚜껑(스위치 반대쪽 면)을 밀어 열고 건전지를 넣어요', '#ffd166', wF(66, -3, -66), 24); await wait2(500);
-    await tween(800, k => { const e = ease(k); P.c1.position.z = 8 + 32 * (1 - e); }, my);
-    await tween(800, k => { const e = ease(k); P.c2.position.z = 8 + 32 * (1 - e); }, my);
-    labW('+ − 방향 맞추기!', '#ff9a9a', wF(66, 30, -50), 26); await wait2(700);
+    labW('뚜껑(스위치 반대쪽 면)을 밀어 열고 건전지를 넣어요', '#ffd166', wF(66, -3, -66), 24); if (!await W(500, my)) return;
+    if (!await tween(800, k => { const e = ease(k); P.c1.position.z = 8 + 32 * (1 - e); }, my)) return;
+    if (!await tween(800, k => { const e = ease(k); P.c2.position.z = 8 + 32 * (1 - e); }, my)) return;
+    labW('+ − 방향 맞추기!', '#ff9a9a', wF(66, 30, -50), 26); if (!await W(700, my)) return;
     clearLabs(); labW('뚜껑을 닫아요', '#ffd166', wF(66, -3, -66), 26);
-    await tween(900, k => { u.lid.position.y = 50 * (1 - ease(k)); }, my);
+    if (!await tween(900, k => { u.lid.position.y = 50 * (1 - ease(k)); }, my)) return;
   };
   STEP.insert = async (inst, my) => {                                              // 팩을 홀더에 끼우고 고무줄 내리기
     const hm = HOME.pack;
     if (inst) { setPose(P.pack, hm); bandSet(BAND.fix); return; }
-    clearLabs(); cam(wF(66, -3, 4), 300, V3(-.3, -.7, .8), 900); await wait2(400);
+    clearLabs(); cam(wF(66, -3, 4), 300, V3(-.3, -.7, .8), 900); if (!await W(400, my)) return;
     const h0 = P.pack.position.clone(), q0 = P.pack.quaternion.clone();
-    labW('스위치 쪽이 위로 오게 팩을 뒤집어요', '#ffd166', wF(66, -3, -78), 26); await wait2(700);
+    labW('스위치 쪽이 위로 오게 팩을 뒤집어요', '#ffd166', wF(66, -3, -78), 26); if (!await W(700, my)) return;
     if (!await tween(2000, k => { const e = ease(k); P.pack.position.lerpVectors(h0, hm.p, e); P.pack.quaternion.slerpQuaternions(q0, hm.q, e); }, my)) return;
-    clearLabs(); labW('팩을 홀더에 끼워요 (스위치가 바깥)', '#ffd166', wF(66, -3, -34), 26); await wait2(500); clearLabs();
+    clearLabs(); labW('팩을 홀더에 끼워요 (스위치가 바깥)', '#ffd166', wF(66, -3, -34), 26); if (!await W(500, my)) return; clearLabs();
     labW('고무줄을 내려 팩이 빠지지 않게 고정', '#9fd4ff', wF(66, -3, -34), 24);
-    await bandTween(BAND.up, BAND.fix, 1100, my);
+    if (!await bandTween(BAND.up, BAND.fix, 1100, my)) return;
   };
   STEP.mb = async (inst, my) => {                                                  // 스위치 켜기 · 뒤집기 · 소켓 꽂기 · 마이크로비트를 홈에 끼우기
     vis(['mb'], true); const sw = P.pack.userData.sw, mbH = HOME.mb;
@@ -258,7 +259,7 @@
     const jstSocket = () => { G.updateMatrixWorld(true); return R.worldToLocal(P.mb.localToWorld(V3(-17, 12, 2.6 + 4.2))); };
     if (inst) { sw.position.x = -4.5; follow = false; setFlip(0); setPose(P.mb, mbH); P.jst.position.copy(jstSocket()); P.jst.quaternion.copy(P.mb.quaternion); return; }
     cam(wF(66, 20, -10), 300, V3(-.3, -.9, .6), 900); labW('스위치를 ON 으로 밀어요', '#7CFC9a', wF(66, 24, -22), 26);
-    await tween(900, k => { sw.position.x = 4.5 - 9 * ease(k); }, my); await wait2(800); clearLabs();
+    if (!await tween(900, k => { sw.position.x = 4.5 - 9 * ease(k); }, my)) return; if (!await W(800, my)) return; clearLabs();
     labW('조종기를 뒤집어요', '#ffd166', wF(66, -3, -60), 30);
     if (!await flipAnim(1, 0, 1800, my)) return; clearLabs();
     cam(wU(70, -3, 30), 300, V3(-.3, -.75, .85), 900); setPose(P.mb, hov);
@@ -280,7 +281,7 @@
       const id = S.cs || 'mat';
       (async () => {
         if (id === 'code' || id === 'sep' || id === 'mat') { await STEP[id](false, my); return; }
-        const k = ORDER.indexOf(id); for (let i = 0; i < k; i++) { await STEP[ORDER[i]](true, my); clearLabs(); }
+        const k = ORDER.indexOf(id); for (let i = 0; i < k; i++) { await STEP[ORDER[i]](true, my); clearLabs(); } if (my !== manAnim) return;
         if (id === 'band') cam(wF(66, -3, 4), 300, ISO, 10);
         await STEP[id](false, my);
       })();

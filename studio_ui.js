@@ -83,7 +83,8 @@
         아래로 내려가 «로봇 프로그램 넣기» 를 누른 뒤 다시 올라와 저장해야 했다). 예전에는 기본 자세 맞추기를 맨 위에 올렸었다 */
   function calTab() {
     const cal = $('calSec'), rob = $('robotSec'), why = $('whySec'); if (!cal || !rob || cal.dataset.moved) return;
-    if (why) why.after(rob); rob.after(cal);      // 📖 안내(접힘) → 🔌 연결 확인 → 🎚 기본 자세·저장 cal.dataset.moved = '1'; cal.open = true;
+    if (why) why.after(rob); rob.after(cal);      // 📖 안내(접힘) → 🔌 연결 확인 → 🎚 기본 자세·저장
+    cal.dataset.moved = '1'; cal.open = true;
   }
 
   /* 4) 조종 탭 바로가기 */

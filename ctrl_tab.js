@@ -47,7 +47,7 @@
   const att = () => { const v = Number($('ctAtt').value); return Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0; };
   function numOut() {
     const a = att(), n = mod27(a), g = Math.floor(n / 4), s = n % 4, box = $('ctNumOut'); if (!box) return n;
-    const robotWay = n <= 13 ? 'B 를 <b>' + n + '번</b> 눌러요' : 'A 를 <b>' + (51 - n) + '번</b> 눌러요 (0 에서 A 를 누르면 50 으로 돌아가요)';
+    const robotWay = n <= 25 ?      /* 번호가 0~50(51개)이라 25까지는 B(+1)가, 26부터는 A(-1, 0→50)가 덜 눌러요 — 옛 0~26 기준(13)이 남아 14~25번을 돌아서 안내했다 (공통검토 #15) */ 'B 를 <b>' + n + '번</b> 눌러요' : 'A 를 <b>' + (51 - n) + '번</b> 눌러요 (0 에서 A 를 누르면 50 으로 돌아가요)';
     let h = '<div class="big">우리 번호 = <b>' + n + '</b></div>';
     if (a > 50) h += '<div class="warn">출석번호 ' + a + '번은 50 을 넘어서 <b>' + n + '번</b>이 돼요. ' + n + '번 친구와 번호가 겹치니 선생님과 정해요.</div>';
     h += '<div class="step"><b>🎮 조종기</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : 'B 를 <b>빠르게 5번 이상</b> 누르면 +4' + (g ? ' → <b>' + g + '번</b>' : '') + (s ? ', B 를 <b>1번</b>씩 누르면 +1 → <b>' + s + '번</b>' : '') + '. 숫자가 ' + n + ' 이 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + '</span></div>';
@@ -92,7 +92,7 @@
   const FNS = [
     { id: 'A', dir: DIRS[1], how: 'B + ↑ 기울이기', nm: '옆으로 비켜가기' }, { id: 'B', dir: DIRS[5], how: 'B + → 기울이기', nm: '장애물 넘어가기' },
     { id: 'C', dir: DIRS[7], how: 'B + ↓ 기울이기', nm: '낮은 터널 통과하기' }, { id: 'D', dir: DIRS[3], how: 'B + ← 기울이기', nm: '높은 곳 잔해물 치우기' },
-    { id: 'E', taps: 2, how: 'B 짧게 2번  (또는 A 빠르게 2번)', nm: '창작 · 1곡 모드' }, { id: 'F', taps: 3, how: 'B 짧게 3번', nm: '일어서 만세' }, { id: 'G', taps: 4, how: 'B 짧게 4번', nm: '속도 조절 (느림 → 빠름 → 더 빠름)' },
+    { id: 'E', taps: 2, how: 'B 짧게 2번', nm: '창작 · 1곡 모드' }, { id: 'F', taps: 3, how: 'B 짧게 3번', nm: '일어서 만세' }, { id: 'G', taps: 4, how: 'B 짧게 4번', nm: '속도 조절 (느림 → 빠름 → 더 빠름)' },
   ];
   async function playFn(f) {
     const c = CA(); if (!c) return; robotStop(); const n = mod27(att()), L = 'let:' + f.id; let ok;
@@ -106,10 +106,6 @@
       ], say);
     } else {
       const q = [{ a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 250, label: '평평하게 들고 시작해요' }];
-      if (f.id === 'E') {
-        for (let k = 1; k <= 2; k++) { q.push({ a: 1, led: 'dots:1', ms: 150, label: k === 1 ? 'A 를 빠르게 두 번 눌러도 기능 E 예요' : null }); q.push({ a: 0, led: 'dots:1', ms: 150 }); }
-        q.push({ led: 'blank', ms: 300, hold: 400, label: '— 또는 —' });
-      }
       for (let k = 1; k <= f.taps; k++) { q.push({ b: 1, led: 'dots:' + k, ms: 150, label: k === 1 ? 'B 를 짧게 ' + f.taps + '번 눌러요' : null }); q.push({ b: 0, led: 'dots:' + k, ms: 170 }); }
       q.push({ b: 0, led: 'dots:' + f.taps, ms: 100, hold: 500, label: '잠깐 기다리면…' }); q.push({ led: L, ms: 100, hold: 900, label: '기능 ' + f.id + ' 실행!' });
       ok = await c.play(q, say);
@@ -117,6 +113,7 @@
     if (!ok) return;
     if (f.id === 'G') say('속도 조절: 누를 때마다 느림 → 빠름 → 더 빠름 → 처음으로 (로봇이 기본 자세로 한 번 돌아와요)');
     else if (!robotDo(f.id)) say('이 기능 칸은 비어 있어요');
+    else if (f.id === 'E') say('기능 E 실행! (로봇 몸통의 마이크로비트에서 A 를 빠르게 두 번 눌러도 돼요 — 조종기의 A 는 아니에요)');      // «A 빠르게 2번» 은 로봇 본체 기능이라 조종기 시범에서 뺐다 (공통검토 #16)
     await c.play([{ ms: 1500 }, { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 400 }], null);
     setTimeout(() => say(''), 1500);
   }

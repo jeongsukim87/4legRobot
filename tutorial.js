@@ -99,21 +99,22 @@
   ];
 
   /* ---------------- 안내 실행 ---------------- */
-  let activeBox = null;
+  let activeBox = null, activeEnd = null;      // activeEnd: 열려 있는 안내의 데모를 되돌리는 함수 — 새 안내를 켤 때 먼저 부른다 (공통검토 #20)
   function openParents(el) { for (let p = el && el.parentElement; p; p = p.parentElement) { if (p.tagName === 'DETAILS' && !p.open) p.open = true; } }
   const shown = el => !!(el && (el.offsetParent !== null || el.getClientRects().length));
 
   function start(name) {
     const steps = TOURS[name]; if (!steps) return;
     const startMode = (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode;
-    if (activeBox) { activeBox.remove(); activeBox = null; }
+    if (activeBox) { try { if (activeEnd) activeEnd(); } catch (e) { } activeBox.remove(); activeBox = null; activeEnd = null; }
     document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing'));
     const box = document.createElement('div'); box.id = 'coach'; document.body.appendChild(box); activeBox = box;
     const keep = { code: $('#pText') ? $('#pText').value : '', demo: false };
     const restore = () => { if (!keep.demo) return; keep.demo = false; window.__tourDemo = false; try { const ta = $('#pText'); ta.value = keep.code; ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; POSE.base = null; POSE.insertW = null; ensureFlat(); applyD(new Array(12).fill(0)); angRefresh(true); poseOutput(); } catch (e) { } };
-    let k = 0;
+    let k = 0, dir = 1;      // dir: 숨은 단계를 건너뛸 방향 (◀ 이전이면 뒤로) — 늘 앞으로 건너뛰어서 숨은 단계 앞으로 못 돌아갔다 (공통검토 #19)
+    activeEnd = restore;
     const finish = done => {
-      box.remove(); activeBox = null; document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing')); restore();
+      box.remove(); activeBox = null; activeEnd = null; document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing')); restore();
       setSeen(name === 'all' ? 'all' : name); if (name === 'all') { try { localStorage.setItem('robot_coach', '1'); } catch (e) { } }
       if (name !== 'all') setSeen(name);
       if (typeof setMode === 'function') setMode(name === 'all' ? (done ? 'asm' : startMode) : (TABS[name] ? name : startMode), true);
@@ -123,7 +124,7 @@
       try {
         if (!ensureRobot()) return; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); POSE.base = curD.slice(); keep.demo = true; window.__tourDemo = true;
         const d = curD.slice(); d[1] += 14; d[2] -= 10; d[4] += 14; d[5] -= 10; applyD(d); angRefresh(true); poseOutput();
-        setTimeout(() => { if (!$('#coach') || !keep.demo) return; const b = $('#bAppendWork'); if (b && !b.disabled) { b.click(); const t = box.querySelector('.cTxt'); if (t) t.innerHTML = '<b>여러 줄에 추가</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 이렇게 자세를 만들고 «추가»를 반복하면 동작이 한 줄씩 쌓여요.<br><small>(안내가 끝나면 원래 코드로 돌아가요)</small>'; } }, 1500);
+        const myK = k; setTimeout(() => { if (activeBox !== box || !keep.demo || k !== myK) return; const b = $('#bAppendWork'); if (b && !b.disabled) { b.click(); const t = box.querySelector('.cTxt'); if (t) t.innerHTML = '<b>여러 줄에 추가</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 이렇게 자세를 만들고 «추가»를 반복하면 동작이 한 줄씩 쌓여요.<br><small>(안내가 끝나면 원래 코드로 돌아가요)</small>'; } }, 1500);
       } catch (e) { }
     };
     let seq = 0;
@@ -140,21 +141,21 @@
     };
     const show = async () => {
       document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing'));
-      if (k > 0 && steps[k - 1].demo && steps[k].demo !== steps[k - 1].demo) restore();
+      if (keep.demo && !steps[k].demo) restore();      // 데모 단계에서 «◀ 이전» 으로 나가도 되돌린다 — 다음 쪽만 보던 때는 가짜 Work 줄이 남고 자동 저장이 멈췄다 (공통검토 #20)
       const S = steps[k];
       if (S.mode && typeof MODE !== 'undefined' && MODE.cur !== S.mode) setMode(S.mode, true);
       (S.open || []).forEach(s => { const e = $(s); if (e && e.tagName === 'DETAILS') e.open = true; else if (e) openParents(e); });
       let el = $(S.sel);
       if (el) openParents(el);
-      if (!el || (!shown(el) && !S.center)) { if (S.skipIfHidden || !el || !shown(el)) { k++; if (k < steps.length) show(); else finish(true); return; } }
+      if (!el || (!shown(el) && !S.center)) { if (S.skipIfHidden || !el || !shown(el)) { k += dir; if (k < 0) { dir = 1; k = 0; } if (k < steps.length) show(); else finish(true); return; } }
       if (S.demo === 'append') demoAppend();
       let ringEl = el; if (S.ring === 'label') ringEl = el.closest('label') || el.parentElement || el;
       const my = ++seq; box.style.opacity = '0'; box.style.pointerEvents = 'none'; if (!S.center) ringEl.classList.add('coachRing'); (S.also || []).forEach(s => { const e2 = $(s); if (e2) e2.classList.add('coachRing'); });
       const dots = steps.map((_, i) => '<i class="' + (i === k ? 'on' : '') + '"></i>').join('');
       box.innerHTML = '<div class="cTxt">' + S.txt + '</div><div class="cBtn"><span>' + (k + 1) + ' / ' + steps.length + '</span><button type="button" class="cSkip">건너뛰기</button>' + (k > 0 ? '<button type="button" class="cPrev">◀ 이전</button>' : '') + '<button type="button" class="pri cNext">' + (k < steps.length - 1 ? '다음 ▶' : '끝내기') + '</button></div>';
       box.querySelector('.cSkip').onclick = () => finish(false);
-      const pv = box.querySelector('.cPrev'); if (pv) pv.onclick = () => { k = Math.max(0, k - 1); show(); };
-      box.querySelector('.cNext').onclick = () => { k++; k < steps.length ? show() : finish(true); };
+      const pv = box.querySelector('.cPrev'); if (pv) pv.onclick = () => { dir = -1; k = Math.max(0, k - 1); show(); };
+      box.querySelector('.cNext').onclick = () => { dir = 1; k++; k < steps.length ? show() : finish(true); };
       if (!S.center) await scrollToTarget(ringEl); else await new Promise(r => setTimeout(r, 60));
       if (my !== seq || !document.body.contains(box)) return;
       const bw = S.w || 320; box.style.width = bw + 'px';

@@ -1745,7 +1745,7 @@ function manJumpBtn(S){       // 확장 «납땜 확인» 에서 2번 납땜 애
   let b=$('#mJump'); if(!b){ b=document.createElement('button'); b.id='mJump'; b.className='mJump'; const end=$('#mEnd'); end.parentNode.insertBefore(b,end); }
   const kS=STEPS.findIndex(s=>s.type==='solder');
   if(S.goCal){ b.textContent='🎯 보정 탭으로 가서 맞추기'; b.style.display=''; b.onclick=()=>{ endManual(); setMode('robot',true); }; return; }
-  if(S.neodemo){ b.textContent='⌨ 코드를 입력창에 넣기'; b.style.display=''; b.onclick=()=>{ showCode(S.code); toast('코드를 입력창에 넣었어요 — «처음부터 실행» 을 눌러 보세요'); }; return; }
+  if(S.neodemo){ b.textContent='⌨ 코드를 입력창에 넣기'; b.style.display=''; b.onclick=()=>{ endManual(); setMode('code',true); showCode(S.code); toast('코드를 입력창에 넣었어요 — «처음부터 실행» 을 눌러 보세요'); }; return; }      // 설명서를 닫고 코딩 탭으로 — 설명서를 끝낼 때처럼 네오픽셀은 떼어 낸다 (공통검토 #22)
   if(S.p0lab&&kS>=0){ b.textContent='▶ 3번 납땜 애니메이션 보기'; b.style.display=''; b.onclick=()=>{ manReturn=manStep; clearLabs(); showStep(kS); }; }
   else if(S.type==='solder'&&manReturn!=null){ const k=manReturn; b.textContent='↩ '+stepNo(k)[0]+'번 «네오픽셀 확장하기»로 돌아가기'; b.style.display=''; b.onclick=()=>{ manReturn=null; clearLabs(); showStep(k); }; }
   else { b.style.display='none'; if(S.type!=='solder')manReturn=null; }
@@ -2172,7 +2172,8 @@ function ldAutoSoon(ms){     // 코드를 열거나 고친 뒤 잠깐 있다가 
 }
 async function ldAnalyzeAndShow(code){   // 정적 결과를 먼저 보여 주고, 물리 계산이 끝날 때까지 기다린다 (물리 모드가 켜져 있으면 잠깐 끄고 돌린 뒤 다시 켠다)
   const wasOn=typeof PH!=='undefined'&&PH.on; if(wasOn)phOff(true);
-  try{ const R=await ldAnalyze(code); ldShow(R); await ldPhysAttach(R); LD.key=code+'|'+(typeof PH!=='undefined'?PH.mu:0)+'|'+LD.stall; return R; }
+  try{ const R=await ldAnalyze(code); if(!R||!R.lineV||!R.lineV.length){ toast('Work(...) 코드를 찾지 못했어요 — 분석할 동작이 없어요'); return R; }   // 동작이 없으면 표가 -Infinity% 로 열렸다 (공통검토 #18)
+  ldShow(R); await ldPhysAttach(R); LD.key=code+'|'+(typeof PH!=='undefined'?PH.mu:0)+'|'+LD.stall; return R; }
   finally{ if(wasOn&&!PH.userOff)await phOn(true); }
 }
 function ldDock(h){ const m=$('#main'); m.style.setProperty('--dock',h+'px'); try{ resize(); }catch(e){} }   // 3D 화면을 분석 창 위쪽으로 줄여서 로봇이 가려지지 않게
@@ -2268,7 +2269,7 @@ function ldOverlayTick(){
 }
 $('#pStab').onchange=e=>{ if(e.target.checked){ if(ensureRobot())ldOverlayOn(); } else ldOverlayOff(); };
 $('#pLoad').onclick=async()=>{ if(!ensureRobot())return; toast('부하 계산 중… 잠시만요'); await ldAnalyzeAndShow($('#pText').value); };
-$('#pSafe').onclick=async()=>{ if(!ensureRobot())return; LD.limitPct=Number($('#pLimit').value)||50; toast('안전하게 줄이는 중…'); const prev=$('#pText').value; const r=await ldLimit(prev); $('#pText').value=r.code; window.__safePrev=prev; $('#pSafeUndoRow').style.display=''; toast(r.report.length?('줄인 곳: '+r.report.join(' · ')):'이미 위험선 아래예요 — 바꿀 곳이 없어요'); await ldAnalyzeAndShow(r.code); };
+$('#pSafe').onclick=async()=>{ if(!ensureRobot())return; LD.limitPct=Number($('#pLimit').value)||50; toast('안전하게 줄이는 중…'); const prev=$('#pText').value; const r=await ldLimit(prev); $('#pText').value=r.code; if(r.code!==prev){ try{ $('#pText').dispatchEvent(new Event('input',{bubbles:true})); }catch(e){} } window.__safePrev=prev; $('#pSafeUndoRow').style.display=''; toast(r.report.length?('줄인 곳: '+r.report.join(' · ')):'이미 위험선 아래예요 — 바꿀 곳이 없어요'); await ldAnalyzeAndShow(r.code); };
 $('#pSafeUndo').onclick=async()=>{ if(window.__safePrev==null)return; $('#pText').value=window.__safePrev; window.__safePrev=null; $('#pSafeUndoRow').style.display='none'; try{ $('#pText').dispatchEvent(new Event('input',{bubbles:true})); }catch(e){} toast('원래 코드로 되돌렸어요'); try{ await ldAnalyzeAndShow($('#pText').value); }catch(e){} };
 $('#pLimit').onchange=()=>{ LD.limitPct=Number($('#pLimit').value)||50; };
 $('#pMu').onchange=()=>{ LD.mu=Number($('#pMu').value)||0.5; };
@@ -2768,7 +2769,7 @@ const CODEDRAFT={v:null};      // 공연 탭에 있는 동안 맡아 두는 코�
   addEventListener('pagehide',flush); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')flush(); }); })();
 
 /* --- 단추들 --- */
-$('#pClear').onclick=()=>{ $('#pText').value=''; $('#songSel').value=''; curSong=null; codeStats(); };
+$('#pClear').onclick=()=>{ const ta=$('#pText'), had=ta.value!==''; ta.value=''; $('#songSel').value=''; curSong=null; codeStats(); if(had)ta.dispatchEvent(new Event('input',{bubbles:true})); };      // 입력 이벤트로 자동 저장·«저장 안 한 변경» 표시에 알린다 (공통검토 #3)
 $('#pAddHome').onclick=()=>{ const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'복귀()'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; };
 $('#pAddFix').onclick=()=>{ codeStats(); const D=window.__resid||[]; if(!D.some(v=>Math.abs(v)>0.5)){ toast('보정할 값이 없어요 — 모든 합계가 0이에요'); return; }
   const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'Work('+D.map(v=>Math.abs(v)<0.05?0:f1(-v)).join(', ')+', 10)'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; toast('합계를 되돌리는 Work 를 끝에 붙였어요'); };
@@ -3604,7 +3605,8 @@ function codeView(title,url){
     else if(K.k==='checking') say2('🔎 마이크로비트에 어떤 코드가 있는지 확인하는 중…','wait');
     else if(K.k==='none') say2('micro:bit 연결됨 · 로봇·조종기 코드가 없어요 (예전 조종기 코드일 수도 있어요) — 넣을 코드를 골라 주세요','wait');
     else { box.textContent=noPrg?t.replace(/·\s*로봇 프로그램이 아직 없어요/,'· 넣을 코드를 골라 주세요'):t; box.className='hwStat'+(/ok/.test(cls)?' ok':noPrg||/wait/.test(cls)?' wait':/bad|warn/.test(cls)?' bad':''); }
-    const on=(/연결됨/.test(t)&&!/연결되지/.test(t))||K.k==='ctrl';      // 조종기는 확인 뒤 연결을 놓아 주지만, 다시 넣기는 할 수 있게 if(g('hwDisconnect'))g('hwDisconnect').style.display=on?'':'none'; if(g('hwConnect')){ g('hwConnect').disabled=!!(g('rbConnect')&&g('rbConnect').disabled); g('hwConnect').textContent=on?'🔌 다시 연결':'🔌 연결하기'; }
+    const on=(/연결됨/.test(t)&&!/연결되지/.test(t))||K.k==='ctrl';      // 조종기는 확인 뒤 연결을 놓아 주지만, 다시 넣기는 할 수 있게
+    if(g('hwDisconnect'))g('hwDisconnect').style.display=on?'':'none'; if(g('hwConnect')){ g('hwConnect').disabled=!!(g('rbConnect')&&g('rbConnect').disabled); g('hwConnect').textContent=on?'🔌 다시 연결':'🔌 연결하기'; }
     ['hwFlashCtrl','hwFlashRobot'].forEach(id=>{ const b=g(id); if(b){ b.disabled=!on; b.title=on?'연결한 마이크로비트에 코드를 보내요':'먼저 맨 위 «🔌 연결» 을 눌러 주세요'; } });
     { const bc=g('hwFlashCtrl'), br=g('hwFlashRobot'); if(bc)bc.textContent=K.k==='ctrl'?'🎮 조종기 프로그램 다시 넣기 (번호를 바꿀 때만)':'🎮 조종기 프로그램 넣기'; if(br)br.textContent=K.k==='robot'&&K.fw!=='old'?'🤖 로봇 프로그램 다시 넣기 (필요할 때만)':'🤖 로봇 프로그램 넣기'; }
     const rb=g('rbFlashMsg'), m=g('hwMsg'); if(rb&&m&&rb.textContent!==hwLast){ hwLast=rb.textContent; if(hwLast){ m.style.display=''; const shown=hwLast.replace('아래 «로봇 프로그램 넣기» 를 눌러 주세요.','위의 «🎮 조종기 프로그램 넣기» 또는 «🤖 로봇 프로그램 넣기» 중 하나를 눌러 주세요.'); m.innerHTML=shown; m.className='hwStat'+(/✅/.test(shown)?' ok':/없어요|실패/.test(shown)?' bad':' wait'); } else { m.style.display='none'; m.innerHTML=''; } } },500);      // 글이 지워지면(마이크로비트를 바꿔 꽂음) 상자도 비운다
@@ -3653,7 +3655,8 @@ const LIBRARY=[
 /* --- 모드 탭 --- */
 const MODE={cur:null};
 function setMode(m,save){
-  if(!['asm','code','robot','ctrl','show','lab','lib'].includes(m))m='code'; const prevM=MODE.cur; MODE.cur=m;      // «실험» 도 다시 메인 탭 (2026-11-30)
+  if(!['asm','code','robot','ctrl','show','lab','lib'].includes(m))m='code'; const prevM=MODE.cur; MODE.cur=m;
+  if(m!=='asm'&&typeof endManual==='function'&&$('#pman')&&$('#pman').style.display==='block')endManual();      // 설명서를 연 채 다른 탭으로 가면 닫는다 — 로봇이 숨겨지고 재생 막대가 사라졌다 (공통검토 #17)      // «실험» 도 다시 메인 탭 (2026-11-30)
   document.querySelectorAll('#modeTabs button').forEach(b=>{ const on=b.dataset.m===m; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
   document.querySelectorAll('#side [data-mode]').forEach(d=>{ d.style.display=d.dataset.mode.split(' ').includes(m)?'':'none'; });
   const ta=$('#pText'), toShow=m==='show'&&prevM!=='show', fromShow=prevM==='show'&&m!=='show';
@@ -3894,15 +3897,15 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 (function loop(now){requestAnimationFrame(loop);PERF.tick(now||performance.now());orbit.update();if(typeof clipTick==='function')clipTick(); if(PERF.lvl>=2&&((PERF.skip^=1)))return; renderer.render(scene,camera);})();
 </script>
 <script src="조종기_data.js"></script>
-<script src="조종기조립.js?v=27"></script>
+<script src="조종기조립.js?v=28"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=3"></script>
-<script src="work_backup.js?v=10"></script>
-<script src="tutorial.js?v=19"></script>
-<script src="studio_ui.js?v=10"></script>
-<script src="ctrl_tab.js?v=5"></script>
+<script src="work_backup.js?v=11"></script>
+<script src="tutorial.js?v=20"></script>
+<script src="studio_ui.js?v=11"></script>
+<script src="ctrl_tab.js?v=6"></script>
 <script type="module" src="show_tab.js?v=4"></script>
-<script src="perform_editor.js?v=73"></script>
-<script src="robot_ui.js?v=20261203a"></script>
+<script src="perform_editor.js?v=76"></script>
+<script src="robot_ui.js?v=20261204a"></script>
 </body>
 </html>
