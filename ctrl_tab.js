@@ -31,7 +31,8 @@
 `;
   document.head.appendChild(css);
   const main = $('main'), hud = document.createElement('div'); hud.id = 'ctrlHud'; if (main) main.appendChild(hud);
-  const say = t => { hud.textContent = t || ''; hud.style.display = t ? 'block' : 'none'; };
+  let sayT = 0; const say = t => { clearTimeout(sayT); hud.textContent = t || ''; hud.style.display = t ? 'block' : 'none'; };      // 새 자막이 나오면 앞 지우기 예약을 취소 (공통검토 #112)
+  const sayLater = ms => { clearTimeout(sayT); sayT = setTimeout(() => say(''), ms); };
 
   /* ---------- 로봇이 하는 동작 (코드 칸 = 저장해 둔 내 코드, 없으면 기본 동작) ---------- */
   const savedSlots = () => { try { return JSON.parse(localStorage.getItem('robot_slot_code') || '{}'); } catch (_) { return {}; } };
@@ -40,7 +41,7 @@
     const code = codeOf(k); if (!code) return false;
     try { if (typeof ensureRobot === 'function' && !ensureRobot()) return false; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); runMotion(code, 20); return true; } catch (e) { return false; }
   }
-  const robotStop = () => { try { stopMotion(); } catch (e) { } };
+  const robotStop = () => { try { stopMotion(); if (typeof PH !== 'undefined' && PH.run) { PH.run = null; PH.paused = false; } } catch (e) { } };      // 물리 실행(PH.run)은 stopMotion 으로 안 멈춰 탭을 떠나도 걸었다 (공통검토 #112)
 
   /* ---------- ① 번호 ---------- */
   const mod27 = a => ((Math.floor(a) % 51) + 51) % 51;      // (이름은 그대로 — 번호는 0~50, 51개)
@@ -85,7 +86,7 @@
     if (!ok) return;
     const moved = robotDo(d.slot); if (!moved) say('칸 ' + d.slot + ' 은 아직 비어 있어요 — 🤖 «내 코드를 로봇 동작 칸에 넣기» 에서 코드를 넣으면 움직여요');
     await c.play([{ a: 1, tx: d.tx, ty: d.ty, ms: 200, hold: moved ? 2200 : 1800 }, { a: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 500, hold: 300, label: 'A 에서 손을 떼고 평평하게 하면 멈춰요' }], say);
-    setTimeout(() => say(''), 1800);
+    sayLater(1800);
   }
 
   /* ---------- ③ 기능 키 ---------- */
@@ -115,14 +116,14 @@
     else if (!robotDo(f.id)) say('기능 칸 ' + f.id + ' 는 비어 있어요 — ⌨ 코딩 탭 «🤖 내 코드를 로봇 동작 칸에» 에서 코드를 넣으면 움직여요');      // (공통검토 #60)
     else if (f.id === 'E') say('기능 E 실행! (로봇 몸통의 마이크로비트에서 A 를 빠르게 두 번 눌러도 돼요 — 조종기의 A 는 아니에요)');      // «A 빠르게 2번» 은 로봇 본체 기능이라 조종기 시범에서 뺐다 (공통검토 #16)
     await c.play([{ ms: 1500 }, { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 400 }], null);
-    setTimeout(() => say(''), 1500);
+    sayLater(1500);
   }
 
   /* ---------- 화면 만들기 ---------- */
   function build() {
     const dv = $('ctDirs'); if (dv && !dv.children.length) DIRS.forEach(d => { const b = document.createElement('button'); b.type = 'button'; if (d.k === 'mid') { b.className = 'mid'; b.textContent = '·'; } else { b.innerHTML = d.ar + '<small>' + (d.nm || '칸 ' + d.slot) + '</small>'; b.title = 'A + ' + d.ar + ' 기울이기'; b.onclick = () => playDir(d); } dv.appendChild(b); });
     const fv = $('ctFns'); if (fv && !fv.children.length) FNS.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>기능 ' + f.id + '</b> · ' + f.how + '<small>' + f.nm + '</small>'; b.onclick = () => playFn(f); fv.appendChild(b); });
-    const pn = $('ctPlayNum'); if (pn) pn.onclick = async () => { const c = CA(); if (!c) return; robotStop(); const n = numOut(); await c.play(seqNumber(n), say); setTimeout(() => say(''), 1800); };
+    const pn = $('ctPlayNum'); if (pn) pn.onclick = async () => { const c = CA(); if (!c) return; robotStop(); const n = numOut(); await c.play(seqNumber(n), say); sayLater(1800); };
     const ai = $('ctAtt'); if (ai) { if (window.TeamNo) { ai.value = String(window.TeamNo.get()); window.TeamNo.onChange(n => { if (mod27(att()) !== n) { ai.value = String(n); numOut(); } }); } ai.addEventListener('input', () => { numOut(); if (window.TeamNo) window.TeamNo.set(mod27(att())); }); }
     numOut();      /* 1~3번이면 «+4» 를 빼고(공통검토 #33), 50 을 넘는 출석번호는 그대로 두고 경고를 보인다(#32) */
   }

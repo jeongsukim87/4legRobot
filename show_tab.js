@@ -116,18 +116,19 @@ function remove(id) {
 }
 
 /* ---------- ③ 공연 시작 ---------- */
+let playTok = 0;      // 정지를 누르면 기다리던 출발·재생을 취소한다 (공통검토 #114)
 async function play() {
   const e = entries.find(x => x.id === selId); if (!e) { msg('shPlayMsg', '실행할 음악을 골라 주세요'); return; } if (!connected) { msg('shPlayMsg', '먼저 ① 에서 조종기를 연결해 주세요'); return; }
   const delay = Math.max(-2000, Math.min(2000, Number(e.delayMs) || 0)), au = $('shAudio');
   try {
-    $('shPlay').disabled = true; au.pause(); au.currentTime = 0;
-    if (delay >= 0) { await send('PLAY:' + e.number); if (delay > 0) await new Promise(r => setTimeout(r, delay)); await au.play(); }
-    else { await au.play(); await new Promise(r => setTimeout(r, -delay)); await send('PLAY:' + e.number); }
+    const tok = ++playTok; $('shPlay').disabled = true; au.pause(); au.currentTime = 0;
+    if (delay >= 0) { await send('PLAY:' + e.number); if (delay > 0) await new Promise(r => setTimeout(r, delay)); if (tok !== playTok) return; await au.play(); }
+    else { await au.play(); await new Promise(r => setTimeout(r, -delay)); if (tok !== playTok) return; await send('PLAY:' + e.number); }
     log('공연 시작: ' + e.number + '번 / 음악 지연 ' + delay + 'ms'); msg('shPlayMsg', '▶ ' + e.number + '번 공연 중 · ' + e.name);
   } catch (err) { log('공연 시작 오류: ' + (err && err.message || err)); msg('shPlayMsg', '공연을 시작하지 못했어요: ' + (err && err.message || err)); }
   finally { refresh(); }
 }
-function stop() { const au = $('shAudio'); au.pause(); au.currentTime = 0; log('음악 정지 (로봇은 곡이 끝날 때까지 계속 움직여요)'); msg('shPlayMsg', '음악을 멈췄어요. 로봇은 하던 동작이 끝나야 멈춰요.'); }
+function stop() { playTok++; const au = $('shAudio'); au.pause(); au.currentTime = 0; log('음악 정지 (로봇은 곡이 끝날 때까지 계속 움직여요)'); msg('shPlayMsg', '음악을 멈췄어요. 로봇은 하던 동작이 끝나야 멈춰요.'); }
 function refresh() {
   const has = entries.some(e => e.id === selId); const set = (id, v) => { const b = $(id); if (b) b.disabled = v; };
   set('shCheck', !connected); set('shDisconnect', !connected); set('shPlay', !connected || !has); set('shStop', !$('shAudio') || !$('shAudio').src);
@@ -150,7 +151,7 @@ window.ShowTab = {
   selected: () => entries.find(e => e.id === selId) || null,
   addBlob(blob, name, delayMs) {
     const n = numberFromName(name); const ex = entries.find(e => e.name === name); if (ex) { selectEntry(ex.id); return ex; }
-    const e = { id: 'm' + (nextId++), number: n || (entries.length + 1), name, size: blob.size, blob, url: URL.createObjectURL(blob), delayMs: Number(delayMs) || 0 };
+    const e = { id: 'm' + (nextId++), number: n || (() => { const used = new Set(entries.map(x => x.number)); let k = 1; while (used.has(k)) k++; return k; })(), name, size: blob.size, blob, url: URL.createObjectURL(blob), delayMs: Number(delayMs) || 0 };
     entries.push(e); entries.sort((a, b) => a.number - b.number); render(); selectEntry(e.id); return e;
   },
   setDelay(ms) { const e = entries.find(x => x.id === selId); if (e) { e.delayMs = Math.max(-2000, Math.min(2000, Math.round(ms))); saveDelay(); render(); window.dispatchEvent(new CustomEvent('showtab-delay')); } },

@@ -203,7 +203,8 @@
     if (!(await askLeave())) return;
     if (!confirm('새 작업을 시작할까요? 보정 로봇 목록·공연·내 코드가 모두 지워져요.\n(저장해 둔 파일은 그대로예요)')) return;
     try { if (window.__holdShow) await window.__holdShow(); } catch (e) { }      // 공연 자동 저장을 먼저 멈춘다 (공통검토 #30)
-    await applyData({ ls: {}, idb: { projects: [], audio: [] } });
+    try { await applyData({ ls: {}, idb: { projects: [], audio: [] } }); }
+    catch (e) { try { if (window.__releaseShow) window.__releaseShow(); } catch (_) { } say('⚠ 새 작업을 시작하지 못했어요 — 새로고침(F5) 뒤 다시 눌러요 (' + (e && e.message || e) + ')'); return; }      // 실패하면 자동 저장이 멈춘 채 남았다 (공통검토 #104)
     _rem.call(localStorage, NAME); lsSetRaw(DIRTY, '0'); await putHandle(null);
     say('새 작업을 시작해요 — 잠시 뒤 화면을 새로 고쳐요'); setTimeout(() => location.reload(), 900);
   }

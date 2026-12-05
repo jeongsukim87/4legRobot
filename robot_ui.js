@@ -266,7 +266,7 @@
   function slotCompile(code) {
     const out = [], un = [], notes = []; let depth = 0, skip = 0, round = false; let D = new Array(12).fill(0), pend = false; const lst = [];      /* D: 지금까지 쌓인 각도 변화(미리보기와 같은 계산) · pend: «WorkLst = […]» 뒤 첫 Work */
     const R = v => { if (Math.abs(v - Math.round(v)) > 0.001) round = true; return Math.round(v); };
-    String(code || '').replace(/\/\*[\s\S]*?(?:\*\/|$)/g, x => x.replace(/[^\n]/g, ' ')).split('\n').forEach((raw, ln) => {      // 블록 주석 /* */ 안의 Work 가 로봇으로 나갔다 — 줄 번호는 그대로 두고 지운다 (공통검토 #91)
+    String(code || '').replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, x => x[1] === '/' ? x : x.replace(/[^\n]/g, ' ')).split('\n').forEach((raw, ln) => {      // 블록 주석 /* */ 안의 Work 가 로봇으로 나갔다 — 줄 번호는 그대로 두고 지운다 (공통검토 #91)
       const l = raw.replace(/\/\/.*$/, '').trim(); if (!l) return;
       let m = l.match(/^for\s*\(\s*(?:let|var|const)?\s*\w+\s*=\s*(\d+)\s*;\s*\w+\s*(<=|<)\s*(\d+)\s*;\s*\w+\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/);
       if (m) { const n = Number(m[3]) - Number(m[1]) + (m[2] === '<=' ? 1 : 0); if (skip || n < 1) { skip++; return; } out.push('L' + n); depth++; lst.push({ n, D0: D.slice() }); return; }
@@ -1168,7 +1168,9 @@
   /* ---------- 카메라 겹쳐 보기 (웹캠 영상 위에 화면 로봇을 겹쳐서 비교) ---------- */
   let camStream = null;
   function camHost() { return renderer && renderer.domElement && renderer.domElement.parentElement; }
+  let camBusy = false;
   async function camOn() {
+    if (camBusy) return; camBusy = true;      // 켜는 중에 또 누르면 카메라가 두 번 열렸다 (공통검토 #113)
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('이 브라우저는 카메라를 지원하지 않아요');
       const sel = el('camSel'), dev = sel && sel.value; camStream = await navigator.mediaDevices.getUserMedia({ video: dev ? { deviceId: { exact: dev } } : { facingMode: 'environment' }, audio: false });
@@ -1177,7 +1179,7 @@
       Object.assign(v.style, { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', zIndex: 6 });
       v.srcObject = camStream; await v.play().catch(() => 0); camStyle();
       const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-      if (sel) sel.innerHTML = devs.map((d, i) => '<option value="' + d.deviceId + '">' + (d.label || '카메라 ' + (i + 1)).replace(/</g, '&lt;') + '</option>').join('');
+      if (sel) { sel.innerHTML = devs.map((d, i) => '<option value="' + d.deviceId + '">' + (d.label || '카메라 ' + (i + 1)).replace(/</g, '&lt;') + '</option>').join(''); if (dev) sel.value = dev; }      // 고른 카메라를 그대로 — 1번으로 돌아가 다시 고를 수 없었다 (공통검토 #113)
       el('camBtn').textContent = '📷 카메라 끄기'; el('camCtl').style.display = ''; log('카메라 켬'); if (el('camMsg')) el('camMsg').style.display = 'none';
     } catch (e) {      // 카메라 칸 안에, 이유별로 (위쪽 연결 칸에 떠서 안 보였다 · 공통검토 #56)
       const nm = e && e.name, why = nm === 'NotAllowedError' ? '카메라가 막혀 있어요. 주소창 왼쪽 자물쇠(🔒)를 눌러 «카메라 허용» 으로 바꾸고 다시 눌러 주세요.' : nm === 'NotFoundError' || nm === 'OverconstrainedError' ? '이 컴퓨터에서 카메라를 찾지 못했어요. 카메라를 꽂고 다시 눌러 주세요.' : nm === 'NotReadableError' ? '다른 프로그램(화상 수업·카메라 앱)이 카메라를 쓰고 있어요. 그 프로그램을 닫고 다시 눌러 주세요.' : '브라우저 위쪽의 «카메라 허용» 을 눌러 주세요.';
@@ -1193,7 +1195,7 @@
     { const w = lsGet(WK, null); if (w && Array.isArray(w.cal) && w.cal.length === 12) { cal = w.cal.map(Number); el('calName').value = w.name || ''; } }   // 새로고침해도 마지막 보정값이 남아 있다
     buildGrid(); setCalEnabled(false); refreshList(); updateSteps();
     el('calWizBtn').onclick = wizStart; el('calWizPrev').onclick = () => { if (wiz > 0) { wiz--; wizShow(); } }; el('calWizNext').onclick = () => { if (wiz < WIZ.length - 1) { wiz++; wizShow(); } else wizEnd(); }; el('calWizEnd').onclick = wizEnd;
-    el('camBtn').onclick = () => (camStream ? camOff() : camOn()); el('camOp').oninput = camStyle; el('camMirror').onchange = camStyle; el('camSel').onchange = () => { if (camStream) { camOff(); camOn(); } };
+    el('camBtn').onclick = () => (camStream ? camOff() : camOn().finally(() => { camBusy = false; })); el('camOp').oninput = camStyle; el('camMirror').onchange = camStyle; el('camSel').onchange = () => { if (camStream) { camOff(); camOn().finally(() => { camBusy = false; }); } };
     document.querySelectorAll('#camViews button[data-v]').forEach(b => { b.onclick = () => { showBase(); setView(b.dataset.v); }; });
     el('rbChip').onclick = () => { if (typeof setMode === 'function') setMode('robot', true); };
     cnInit(); el('rbConnect').onclick = () => connectClick(); setTimeout(autoConnect, 800); setInterval(autoConnect, 4000);
@@ -1220,8 +1222,10 @@
     el('calStd').onclick = resetCal; el('calSave').onclick = saveNamed; el('calLoad').onclick = loadNamed; el('calDel').onclick = delNamed; el('calCopy').onclick = copyLine;
     el('calExport').onclick = exportCal; el('calImport').onclick = () => el('calFile').click(); el('calFile').onchange = e => { if (e.target.files[0]) importCal(e.target.files[0]); e.target.value = ''; };
     el('calName').addEventListener('input', persist);
-    { const t = document.getElementById('modeTabs'); if (t) t.addEventListener('click', ev => { const b = ev.target.closest('button[data-m]'); if (!b) return;
-        setTimeout(() => { if (b.dataset.m === 'robot') followScreen(); else if (followOn() && !active && typeof applyD === 'function' && (typeof PH === 'undefined' || !PH.on)) { try { applyD(new Array(12).fill(0)); } catch (_) { } } }, 60); }); }
+    { let was = document.body.dataset.mode; new MutationObserver(() => { const now = document.body.dataset.mode; if (now === was) return; const left = was === 'robot'; was = now;      // 탭 단추 클릭만 보면 키보드로 옮길 때를 놓쳤다 — 화면 모드로 본다 (공통검토 #113)
+        if (now === 'robot') { setTimeout(followScreen, 60); if (wiz >= 0) wizShow(); return; }
+        if (!left) return; if (camStream) camOff(); unhighlight();      // 보정 탭을 떠나면 카메라를 끄고 주황 표시를 지운다 (돌아오면 따라 하기 단계는 다시 보여 준다)
+        setTimeout(() => { if (followOn() && !active && typeof applyD === 'function' && (typeof PH === 'undefined' || !PH.on)) { try { applyD(new Array(12).fill(0)); } catch (_) { } } }, 60); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] }); }
     setTimeout(followScreen, 400);
     lvlInit(); dragInit(); if (el('calSaveRobot')) el('calSaveRobot').onclick = () => flashClick(true); el('calHex').onclick = downloadHex; el('calHex').onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); downloadHex(); } }; el('calSetBtn').onclick = setBase; baseMsg(); try { slotInit(); } catch (e) { log('코드 칸 준비 실패: ' + e.message); }
     if (MOCK) { el('rbMockNote').style.display = ''; stat('● 연습 모드(가짜 로봇) — 맨 위 «연결» 을 눌러 보세요', ''); }

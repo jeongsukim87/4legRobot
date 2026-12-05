@@ -40,7 +40,7 @@
     } catch (e) { /* 원본 반영은 건너뜀 */ }
     return out;
   }
-  async function fetchPatched(url, n) { const r = await fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + Date.now()); if (!r.ok) throw new Error(url + ' 파일을 찾지 못했어요'); return patch(await r.text(), n); }
+  async function fetchPatched(url, n) { const r = await fetch(url, { cache: 'no-cache' });      /* 바뀌었을 때만 새로 받는다 (매번 새 주소로 받아 캐시를 못 썼다 — 공통검토 #120) */ if (!r.ok) throw new Error(url + ' 파일을 찾지 못했어요'); return patch(await r.text(), n); }
   function saveBlob(text, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
 
   function fill(sel) { if (sel.options.length) return; for (let i = 0; i <= MAXN; i++) sel.add(new Option(i + ' 번', i)); sel.value = String(get()); sel.addEventListener('change', () => set(sel.value)); }
@@ -48,9 +48,11 @@
     document.querySelectorAll('select.teamSel').forEach(fill);
     /* 내려받기 링크: 번호를 넣은 hex 를 만들어서 내려준다 */
     document.addEventListener('click', e => {
-      const a = e.target.closest && e.target.closest('a[data-team-hex]'); if (!a) return; e.preventDefault();
-      const url = a.getAttribute('data-team-hex'), name = a.getAttribute('download') || url; const old = a.textContent;
-      fetchPatched(url).then(t => saveBlob(t, name.replace(/\.hex$/i, '') + '_' + two(get()) + '번.hex')).catch(err => alert('hex 를 만들지 못했어요: ' + (err && err.message || err)));
+      const a = e.target.closest && e.target.closest('a[data-team-hex]'); if (!a) return;
+      if (location.protocol === 'file:') { if (window.toast) toast('파일로 열면 번호가 안 들어간 원본 hex 를 받아요 — 조종기에서 번호를 직접 맞춰 주세요'); return; }      // fetch 가 막혀 받기 자체가 실패했다 — 원래 링크로 받게 둔다 (공통검토 #120)
+      e.preventDefault(); if (a.dataset.busy) return; a.dataset.busy = '1';
+      const url = a.getAttribute('data-team-hex'), name = a.getAttribute('download') || url; const old = a.innerHTML; a.textContent = '⏳ 만드는 중…';
+      fetchPatched(url).then(t => saveBlob(t, name.replace(/\.hex$/i, '') + '_' + two(get()) + '번.hex')).catch(err => alert('hex 를 만들지 못했어요: ' + (err && err.message || err))).finally(() => { a.innerHTML = old; delete a.dataset.busy; });
     }, true);
   }
   window.TeamNo = { get, set, onChange, patch, fetchPatched, saveBlob, two, MAX: MAXN };
