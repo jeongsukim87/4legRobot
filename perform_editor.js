@@ -203,12 +203,14 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     S.secs.forEach((sec, i) => {
       const x = sec.start * pps, w = Math.max(2, (sec.end - sec.start) * pps), on = sec.id === S.cur, over = sec.clipDur + sec.off / 1000 > sec.end - sec.start + .01;
       g.fillStyle = on ? '#2d4f9c' : '#26344f'; g.fillRect(x, LYv(), w - 1, LH_()); g.strokeStyle = on ? '#ffd166' : '#4a5a88'; g.lineWidth = on ? 2 : 1; g.strokeRect(x + .5, LYv() + .5, w - 2, LH_() - 1);
-      g.fillStyle = '#fff'; g.font = fs + 'px sans-serif'; g.fillText(sec.name + '  ' + f1(sec.end - sec.start) + '초', x + 5, LYv() + LH_() / 2 + fs * .35);
+      g.fillStyle = '#fff'; g.font = fs + 'px sans-serif';
+      const inBox = (y, h, txt, tx) => { if (w < 26) return; g.save(); g.beginPath(); g.rect(x + 1, y, w - 3, h); g.clip(); g.fillText(txt, tx, y + h / 2 + fs * .35); g.restore(); };      /* 칸 밖으로 넘친 글씨가 옆 섹션과 겹쳤다 — 칸 안에서만, 좁으면 생략 (2026-12-05) */
+      inBox(LYv(), LH_(), sec.name + '  ' + f1(sec.end - sec.start) + '초', x + 5);
       const cs = clipStart(sec) * pps, cw = Math.max(0, sec.clipDur * pps);                      // 클립: 칠한 부분(초록/빨강) + 남은 칸(점선 테두리)
       g.fillStyle = 'rgba(80,100,150,.18)'; g.fillRect(x, CYv(), w - 1, CH_());
       if (cw > 0) { g.fillStyle = over ? '#d94a4a' : sec.zero ? '#2fa36a' : '#3b9a9a'; g.fillRect(cs, CYv(), Math.min(cw, W - cs), CH_()); }
       g.setLineDash([3, 3]); g.strokeStyle = '#5a6a98'; g.strokeRect(x + .5, CYv() + .5, w - 2, CH_() - 1); g.setLineDash([]);
-      g.fillStyle = '#fff'; g.fillText(sec.clipDur > 0 ? f1(sec.clipDur) + '초' + (over ? ' ⚠ 넘침' : '') : '(빈 클립)', cs + 4, CYv() + CH_() / 2 + fs * .35);
+      g.fillStyle = '#fff'; inBox(CYv(), CH_(), sec.clipDur > 0 ? f1(sec.clipDur) + '초' + (over ? ' ⚠ 넘침' : '') : '(빈 클립)', Math.max(x, cs) + 4);
     });
     { const AY = L.AY, AH = L.AH, on = S.cur === ALL, tot = S.secs.reduce((m, q) => Math.max(m, q.clipDur > 0 ? clipStart(q) + q.clipDur : m), 0);      // 전체 클립 줄: 모든 섹션의 클립이 한 줄로 깔린다
       g.fillStyle = on ? '#4a3d10' : '#262238'; g.fillRect(0, AY, W, AH);

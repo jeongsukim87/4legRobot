@@ -3,6 +3,10 @@
    주소 끝에 ?mockrobot=1 을 붙이면 마이크로비트 없이 «가짜 로봇»으로 같은 화면을 시험할 수 있다. */
 (function () {
   'use strict';
+  /* 크롬이 예전 연결 허락을 붙잡고 있으면 꽂아도 연결이 안 된다 — 주소창 왼쪽 아이콘 → «권한 재설정» → 새로고침 으로 풀린다 (2026-12-05 연수) */
+  const USB_RESET = '<ol style="margin:4px 0 0 18px;padding:0"><li>MakeCode 탭을 닫고 USB 케이블을 뽑았다 다시 꽂아요</li>'
+    + '<li>주소창 맨 왼쪽 아이콘(<b>🔒</b> 또는 <b>⚙</b> 모양)을 눌러요 → «BBC micro:bit» 아래 <b>«권한 재설정»</b>(또는 ✕)을 눌러요</li>'
+    + '<li><b>새로고침(F5)</b> 한 뒤 다시 «연결» → 목록에서 «BBC micro:bit» 를 골라요</li></ol>';
   const STD = (typeof SIM !== 'undefined' && SIM.ui && SIM.ui.length === 12) ? SIM.ui.slice() : [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];   // 기본 자세의 서보 값 (로봇 스튜디오 SIM.ui 와 같게)
   const LEGS = [['앞왼쪽', [3, 2, 1]], ['앞오른쪽', [6, 5, 4]], ['뒤왼쪽', [9, 8, 7]], ['뒤오른쪽', [12, 11, 10]]];   // 허리·허벅지·무릎 의 서보 번호
   const JOINT = ['허리', '허벅지', '무릎'];
@@ -126,7 +130,7 @@
       say('✅ 조종기 코드가 들어갔어요! 마이크로비트 화면에 <b>숫자 ' + TNN + '</b> 이 보이면 성공이에요 (우리 번호). 같은 번호의 로봇과 바로 통해요 — 확정만 <b>A+B</b> 를 눌러요. USB 를 뽑고 다음 단계로 가요.', 'ok');
     } catch (e) {
       log('조종기 코드 넣기 실패: ' + (e && e.message || e));
-      say('<b>넣지 못했어요</b> (잘못하신 게 아니에요) — MakeCode 탭을 닫고 USB 를 다시 꽂은 뒤 다시 눌러요<details><summary>그래도 안 되면</summary>아래 «.hex 받기» 로 받아 MICROBIT 드라이브에 끌어다 놓아요 (크롬·엣지에서만 돼요)<br><small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small></details>', 'bad');
+      say('<b>넣지 못했어요</b> (잘못하신 게 아니에요) — MakeCode 탭을 닫고 USB 를 다시 꽂은 뒤 다시 눌러요<details><summary>그래도 안 되면</summary>' + USB_RESET + '그래도 안 되면 아래 «.hex 받기» 로 받아 MICROBIT 드라이브에 끌어다 놓아요 (크롬·엣지에서만 돼요)<br><small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small></details>', 'bad');
       try { if (link && link.ready) await link.disconnect(); } catch (_) { }
     } finally { busy = false; lvl.hold = false; }
   }
@@ -163,8 +167,8 @@
     } catch (e) {
       log('연결 실패: ' + (e && e.message || e)); stat('● 연결되지 않음', ''); if (link && link.ready) await link.disconnect().catch(() => 0);
       const msg = String(e && e.message || e), cancel = (e && e.name === 'NotFoundError') || /No device selected|선택/.test(msg);
-      if (!silent && cancel) { stat('● 연결하지 않았어요 — 목록에 «BBC micro:bit» 가 없었다면 데이터용 USB 케이블로 바꿔 꽂아요', ''); }      // (공통검토 #60)
-      else if (!silent) { needReload = !/파일을 더블클릭|지원하지 않아요/.test(msg); warn('<b>연결하지 못했어요</b> (잘못하신 게 아니에요)<br>' + (needReload ? '🔄 <b>새로고침(F5)</b> 뒤 다시 «연결» (작업은 저장돼 있어요) <button type="button" onclick="location.reload()">🔄 지금 새로고침</button><details><summary>그래도 안 되면</summary>MakeCode 탭을 닫고 USB 케이블을 뽑았다 다시 꽂아요<br><small>' + msg.replace(/</g, '&lt;') + '</small></details>' : msg.replace(/</g, '&lt;'))); }
+      if (!silent && cancel) { stat('● 연결하지 않았어요 — 목록에 «BBC micro:bit» 가 없었다면 데이터용 USB 케이블로 바꿔 꽂아요', ''); warn('<b>목록에 «BBC micro:bit» 가 없었나요?</b> (잘못하신 게 아니에요)<details><summary>이렇게 해 봐요</summary><ol style="margin:4px 0 0 18px;padding:0"><li>충전만 되는 케이블이면 목록에 안 나와요 — 데이터용 USB 케이블로 바꿔 꽂아요</li></ol>' + USB_RESET + '</details>'); }      // (공통검토 #60)
+      else if (!silent) { needReload = !/파일을 더블클릭|지원하지 않아요/.test(msg); warn('<b>연결하지 못했어요</b> (잘못하신 게 아니에요)<br>' + (needReload ? '🔄 <b>새로고침(F5)</b> 뒤 다시 «연결» (작업은 저장돼 있어요) <button type="button" onclick="location.reload()">🔄 지금 새로고침</button><details><summary>그래도 안 되면</summary>' + USB_RESET + '<small>' + msg.replace(/</g, '&lt;') + '</small></details>' : msg.replace(/</g, '&lt;'))); }
     } finally { busy = false; el('rbConnect').disabled = false; }
   }
   async function afterConnect() {
@@ -254,7 +258,7 @@
         else N('✅ 로봇 프로그램이 들어갔어요.');
       }
       else { N('굽기는 끝났는데 로봇이 대답하지 않아요 — «끊기» → USB 다시 꽂기 → «연결» (로봇에 하트가 보이면 들어간 거예요)'); }
-    } catch (e) { log('굽기 실패: ' + (e && e.message || e)); N('⚠ 로봇 프로그램을 넣지 못했어요 — 케이블을 다시 꽂고 다시 눌러요'); warn((slotsMode && /코드 칸/.test(String(e && e.message)) ? '<b>이 로봇 프로그램에는 «코드 칸» 이 아직 없어요.</b> 새로 만든 robot_firmware.hex 로 바꿔 넣어야 해요.<br>' : '') + '<b>로봇 프로그램을 넣지 못했어요</b> (잘못하신 게 아니에요)<br>MakeCode 탭을 닫고 케이블을 다시 꽂은 뒤 «연결» → «로봇 프로그램 넣기»<details><summary>자세히</summary><small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small></details>'); }
+    } catch (e) { log('굽기 실패: ' + (e && e.message || e)); N('⚠ 로봇 프로그램을 넣지 못했어요 — 케이블을 다시 꽂고 다시 눌러요'); warn((slotsMode && /코드 칸/.test(String(e && e.message)) ? '<b>이 로봇 프로그램에는 «코드 칸» 이 아직 없어요.</b> 새로 만든 robot_firmware.hex 로 바꿔 넣어야 해요.<br>' : '') + '<b>로봇 프로그램을 넣지 못했어요</b> (잘못하신 게 아니에요)<br>MakeCode 탭을 닫고 케이블을 다시 꽂은 뒤 «연결» → «로봇 프로그램 넣기»<details><summary>그래도 안 되면</summary>' + USB_RESET + '<small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small></details>'); }
     finally { busy = false; lvl.hold = false; el('rbFlash').disabled = false; if (el('calSaveRobot')) el('calSaveRobot').disabled = !(link && link.ready && info); if (el('slotSend')) el('slotSend').disabled = false; }
   }
 

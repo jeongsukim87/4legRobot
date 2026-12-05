@@ -305,7 +305,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
     </details>
     <details id="pcode" class="sbSec" open data-mode="code lab show">
       <summary>⌨ 로봇 코드 실행</summary>
-      <div class="sbRow"><button id="bLib" class="sbLib" title="코드 조각과 동작 영상이 모여 있는 라이브러리 페이지를 새 창으로 엽니다">라이브러리 ↗</button><button id="bBig" title="코드 입력창을 크게 봅니다">⛶ 크게 보기</button></div>
+      <div class="sbRow"><button id="bLib" class="sbLib" title="코드 조각과 동작 영상이 모여 있는 라이브러리 페이지를 새 창으로 엽니다">라이브러리 ↗</button><button id="bBig" title="코드 입력창을 크게 봅니다">⛶ 크게 보기</button><button id="bNoBlank" type="button" title="입력창의 빈 줄을 모두 지워요 (// 설명 줄은 남아요 · ↶ 되돌리기 가능)">빈 줄 없애기</button></div>
       <label class="sbLineSee" title="켜 두면 입력창의 Work 줄을 마우스로 누를 때 로봇이 그 줄이 끝난 자세가 됩니다. 실행 대기 중에는 물리 계산 없이 자세만, ⏸ 멈춘 실행 중에는 물리까지 계산한 자세예요"><input type="checkbox" id="lineSee" checked> 줄 누르면 자세 보기</label>
       <div class="taWrap"><textarea id="pText" spellcheck="false" placeholder="Work(...)&#10;basic.pause(3000)&#10;Work(...) 여러 줄 입력 (Work(), basic.pause() ...)"></textarea><div id="segClip"><div id="segMarks"></div></div></div>
       <div class="sbRunNear"><button id="pRun2" class="runBtn" type="button" title="입력창의 코드를 처음 자세부터 실행합니다 (입력창에서 Ctrl+Enter 도 돼요) — 3D 화면 아래 재생 막대와 같아요">▶ 실행</button><button id="pStop2" type="button" title="실행을 끝냅니다">■ 중지</button><button id="exUndo" type="button" hidden title="예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다">↶ 되돌리기</button><div id="runMsg" class="runMsg">코드를 입력하면 실행 가능 여부를 확인합니다.</div></div>
@@ -669,7 +669,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 <section>
 <h3>9. 개인정보 보호 책임자</h3>
 <p>본 프로그램의 개인정보 보호 관련 문의는 아래 담당자에게 할 수 있습니다.</p>
-<p>담당자: (공개할 때 채웁니다)<br>소속: (공개할 때 채웁니다)<br>이메일: (공개할 때 채웁니다)</p>
+<p>담당자: (공개할 때 채웁니다)<br>소속: (공개할 때 채웁니다)<br>이메일: <a href="mailto:salladin0717@naver.com">salladin0717@naver.com</a></p>
 </section>
 <section>
 <h3>10. 개인정보 처리방침의 변경</h3>
@@ -725,7 +725,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
       </div>
       <div class="grp" style="position:relative"><button id="bColor" title="3D 프린트 부품(출력물) 색을 고릅니다">색상</button>
         <div id="colPop" style="display:none;position:absolute;top:100%;left:0;margin-top:4px;z-index:30;background:#1f2430;border:1px solid var(--line);border-radius:8px;padding:8px;width:176px">
-          <div style="font-size:12px;color:var(--dim);margin-bottom:6px">출력물 색 (서보·배터리 등은 그대로)</div>
+          <div style="font-size:12px;color:var(--dim);margin-bottom:6px" title="3D 프린터로 뽑은 부품의 색만 바뀌어요 (서보·배터리 등은 그대로)">출력물 색</div>
           <div id="colSw" style="display:flex;flex-wrap:wrap;gap:6px"></div>
           <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px">직접 고르기 <input type="color" id="colPick" style="width:36px;height:24px;padding:0;border:0;background:none"></label>
         </div>
@@ -3760,7 +3760,7 @@ function setMode(m,save){
 (function(){ const t=$('#modeTabs'); if(!t)return; t.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(b)setMode(b.dataset.m,true); });
   t.addEventListener('keydown',e=>{ const bs=[...t.querySelectorAll('button[data-m]')].filter(b=>b.offsetParent!==null), i=bs.indexOf(document.activeElement); if(i<0)return; const j=e.key==='ArrowRight'?(i+1)%bs.length:e.key==='ArrowLeft'?(i-1+bs.length)%bs.length:e.key==='Home'?0:e.key==='End'?bs.length-1:-1; if(j<0)return; e.preventDefault(); e.stopPropagation(); bs[j].focus(); setMode(bs[j].dataset.m,true); });      /* 화살표로 탭 이동 — 공연 탭에서는 시간표가 움직였다 (공통검토 #67) */
   $('#calJumpBtn')&&($('#calJumpBtn').onclick=()=>{ const s=$('#calSec'); if(!s)return; s.open=true; s.scrollIntoView({block:'start',behavior:'smooth'}); setTimeout(()=>{ try{ $('#calWizBtn').focus({preventScroll:true}); }catch(_){} },400); });      /* 보정 탭 맨 위 바로가기 (공통검토 #63) */
-  let m=null; try{ m=localStorage.getItem('robot_mode'); }catch(_){} setMode(m||'code',false); })();
+  let m=null; try{ m=localStorage.getItem('robot_mode'); }catch(_){} setMode(m||'asm',false); })();      /* 처음 들어온 사람은 조립 탭부터 — 전에는 코딩 탭이었다 (2026-12-05 선생님). 전에 쓰던 탭이 있으면 그 탭 */
 // 다른 곳에서 코드 줄을 보여 줘야 할 때(부하 분석 표에서 줄 누르기 등)는 «코딩» 탭으로 넘어간다
 if(typeof ldSelectLine==='function'){ const _ldSel=ldSelectLine; ldSelectLine=function(){ if(MODE.cur!=='code')setMode('code',true); return _ldSel.apply(this,arguments); }; }
 $('#bPhys2')&&($('#bPhys2').onclick=()=>$('#pPhys').click());
@@ -3818,16 +3818,21 @@ function exAppend(k){ const ta=$('#pText'), cur=ta.value.replace(/\s+$/,''), sta
   ta.value=cur+'\n// ▼ 예시: '+k+'\n'+MACROS[k]; ta.dispatchEvent(new Event('input')); const lh=parseFloat(getComputedStyle(ta).lineHeight)||16.8; ta.scrollTop=Math.max(0,(start-3)*lh);
   toast('«'+k+'» 를 '+start+'번째 줄부터 이어 붙였어요 — ▶ 실행으로 확인해 보세요'); }
 function exPreview(k){ if(!ensureRobot())return; ensureFlat(); window.EXPREVIEW=true; runMotion(MACROS[k],Number($('#pDelay').value)||25); toast('«'+k+'» 미리 보기 — 내 코드는 그대로예요'); }
-function exampleClick(k,btn){
-  if(!exMine())return exReplace(k);
+function exampleClick(k,btn){      /* 예시를 누르면 바로 바꿔 실행하지 않고 고르게 한다 — 맨 앞은 «👝 주머니에 담기» (2026-12-05 선생님: 예시를 모아 곡을 만들려면 메모장을 거쳐야 했다) */
+  const mine=exMine();
   const old=$('#exPick'); if(old)old.remove(); const pop=document.createElement('div'); pop.id='exPick';
-  pop.innerHTML='<div class="exT"><b>«'+k+'»</b> 예시를 어떻게 쓸까요?<br><span>입력창에 내가 쓴 코드가 있어요</span></div>'
-    +'<button type="button" class="pri" data-a="add" title="내 코드는 그대로 두고, 맨 뒤에 예시를 붙입니다">이어 붙이기</button><button type="button" data-a="pre" title="내 코드는 그대로 두고, 로봇만 예시 동작을 해 봅니다">미리 보기만</button><button type="button" data-a="rep" title="입력창을 예시로 바꿉니다 (되돌리기 가능)">바꾸기</button><button type="button" data-a="no">취소</button>';
+  const bagB=typeof window.pouchAdd==='function'?'<button type="button" class="pri" data-b="bag" style="grid-column:1/-1" title="카드로 모아 두었다가, 순서·반복을 정해 한 번에 입력창에 넣어요 (아래 «👝 코드 주머니»)">👝 주머니에 담기</button>':'';
+  pop.innerHTML='<div class="exT"><b>«'+k+'»</b> 예시를 어떻게 쓸까요?<br><span>'+(mine?'입력창에 내가 쓴 코드가 있어요':'주머니에 모으거나, 바로 넣어 실행해요')+'</span></div>'+bagB
+    +(mine?'<button type="button" data-a="add" title="내 코드는 그대로 두고, 맨 뒤에 예시를 붙입니다">이어 붙이기</button><button type="button" data-b="pre" title="내 코드는 그대로 두고, 로봇만 예시 동작을 해 봅니다">미리 보기만</button><button type="button" data-a="rep" title="입력창을 예시로 바꿉니다 (되돌리기 가능)">바꾸기</button>'
+      :'<button type="button" data-a="rep" title="입력창에 예시를 넣고 바로 실행해요">넣고 실행</button><button type="button" data-b="pre" title="입력창은 그대로 두고, 로봇만 예시 동작을 해 봅니다">미리 보기만</button>')
+    +'<button type="button" data-a="no"'+(mine?'':' style="grid-column:1/-1"')+'>취소</button>';
   document.body.appendChild(pop); const r=btn.getBoundingClientRect(); pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left))+'px'; pop.style.top=Math.min(innerHeight-pop.offsetHeight-8,r.bottom+6)+'px';
   const close=()=>{ pop.remove(); removeEventListener('pointerdown',outside,true); }, outside=e=>{ if(!pop.contains(e.target))close(); };
   setTimeout(()=>addEventListener('pointerdown',outside,true),0);
-  pop.onclick=e=>{ const a=e.target.dataset&&e.target.dataset.a; if(!a)return; close(); const prev=$('#pText').value;
-    if(a==='add')exAppend(k); else if(a==='pre')exPreview(k); else if(a==='rep'){ exReplace(k); exUndoShow(prev); } }; }
+  const escK=e=>{ if(!pop.isConnected){ removeEventListener('keydown',escK,true); return; } if(e.key==='Escape'){ close(); removeEventListener('keydown',escK,true); try{ btn.focus(); }catch(_){} } }; setTimeout(()=>addEventListener('keydown',escK,true),0); const _close=close;
+  pop.onclick=e=>{ const d=e.target.dataset||{}, a=d.a||d.b; if(!a)return; _close(); removeEventListener('keydown',escK,true); const prev=$('#pText').value;      /* data-b(담기·미리 보기)는 예시 목록을 접지 않는다 — 여러 개를 이어서 담게 */
+    if(a==='bag')window.pouchAdd(k,MACROS[k]); else if(a==='add')exAppend(k); else if(a==='pre')exPreview(k); else if(a==='rep'){ exReplace(k); if(prev.trim()){ const u=$('#exUndo'); if(u)u.title='예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다'; exUndoShow(prev); } } };
+  const f=pop.querySelector('button.pri')||pop.querySelector('button'); if(f)try{ f.focus({preventScroll:true}); }catch(_){} }
 (function(){ const ta=$('#pText'), u=$('#exUndo'); if(!ta)return;
   ta.addEventListener('input',e=>{ if(e.isTrusted&&u)u.hidden=true; });      // 내가 직접 고치기 시작하면 되돌리기 단추는 사라진다
   if(u)u.onclick=()=>{ if(EX_UNDO==null)return; stopMotion(); ta.value=EX_UNDO; EX_UNDO=null; ta.dispatchEvent(new Event('input')); u.hidden=true; EX_LAST=''; toast('내가 쓰던 코드로 되돌렸어요'); };
@@ -3991,13 +3996,14 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="조종기조립.js?v=28"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=6"></script>
-<script src="work_backup.js?v=18"></script>
-<script src="tutorial.js?v=28"></script>
+<script src="work_backup.js?v=19"></script>
+<script src="tutorial.js?v=29"></script>
+<script src="pouch.js?v=1"></script>
 <script src="feedback.js?v=3"></script>
 <script src="studio_ui.js?v=15"></script>
 <script src="ctrl_tab.js?v=12"></script>
 <script type="module" src="show_tab.js?v=6"></script>
-<script src="perform_editor.js?v=91"></script>
-<script src="robot_ui.js?v=20261205i"></script>
+<script src="perform_editor.js?v=92"></script>
+<script src="robot_ui.js?v=20261205j"></script>
 </body>
 </html>

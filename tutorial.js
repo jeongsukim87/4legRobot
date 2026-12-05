@@ -66,7 +66,7 @@
     { sel: '#pText', mode: 'code', example: '앉았다 서기', txt: '<b>① 코드 쓰기</b><br><b>Work(…)</b> 한 줄 = 한 동작 · <b>basic.pause(500)</b> = 쉬기<br><small>틀린 줄은 입력창 아래에 이유와 고치는 법이 나와요</small>' },
     { sel: '#pRun', mode: 'code', txt: '<b>② ▶ 실행</b><br>«▶ 처음부터 실행»(Ctrl+Enter) — 화면 로봇이 움직여요. «■ 중지»로 멈춰요.' },
     { sel: '#pDelay', mode: 'code', txt: '<b>③ 실제 로봇 속도</b><br><b>25ms(보통)</b>와 <b>20ms(빠르게)</b> 중에서 골라요. 진짜 로봇 코드와 같은 값을 골라야 화면과 로봇의 동작 시간이 같아요.' },
-    { sel: '#pMacros', mode: 'code', open: ['#exBox'], txt: '<b>④ 📚 예시 가져오기</b><br>동작 예시와 예제 음악이 있어요. 내 코드가 있으면 뒤에 <b>이어 붙이거나</b> 미리 보기만 할 수 있어요.' },
+    { sel: '#pMacros', mode: 'code', open: ['#exBox'], txt: '<b>④ 📚 예시 가져오기</b><br>동작 예시를 누르면 <b>👝 주머니에 담거나</b>, 입력창에 넣거나, 미리 보기만 할 수 있어요. 주머니에 모아 <b>순서·반복</b>을 정한 뒤 한 번에 넣어요.' },
     { sel: '#bLib', mode: 'code', txt: '<b>⑤ «라이브러리 ↗» — 동작 라이브러리</b><br>걷기·춤 같은 동작의 <b>코드를 복사</b>해 입력창에 붙이면 바로 실행돼요.<br><small>새 창으로 열려요 · 내 동작을 만들기 전에 비슷한 것이 있는지 먼저 찾아봐요</small>' },
     { sel: '#cv', mode: 'code', center: true, txt: '<b>⑥ 다리를 끌어서 만들기</b><br>3D 로봇의 다리를 마우스로 끌면, 사이드바 «다리를 끌어 만든 Work»에 코드가 생겨요.' },
     { sel: '#bAppendWork', mode: 'code', demo: 'append', txt: '<b>⑦ 여러 줄에 추가</b><br>다리를 끌어 만든 자세가 <b>Work 한 줄</b>이 되었어요. «여러 줄에 추가»를 누르면 입력창에 한 줄이 더해져요. <small>(지금 눌러 볼게요…)</small>' },
