@@ -87,9 +87,9 @@
   const summary = d => {
     const ls = d.ls || {}, p = (d.idb && d.idb.projects) || [], a = (d.idb && d.idb.audio) || [];
     let cals = 0; try { cals = Object.keys(JSON.parse(ls.robot_cal_saved || '{}')).length; } catch (e) { }
-    return { 보정저장: cals, 초안: ls.robot_code_draft && ls.robot_code_draft.trim() ? 1 : 0, 코드칸: ls.robot_slot_code ? 1 : 0, 공연작업: p.length, 음악: a.length, 설정: Object.keys(ls).length };
+    return { 보정저장: cals, 초안: ls.robot_code_draft && ls.robot_code_draft.trim() ? 1 : 0, 코드칸: ls.robot_slot_code ? 1 : 0, 공연작업: p.length, 음악: a.length, 주머니: (() => { try { return JSON.parse(ls.robot_pouch || '[]').length; } catch (e) { return 0; } })(), 설정: Object.keys(ls).length };
   };
-  const fmtSum = s => '보정 저장 ' + s.보정저장 + '개 · 공연 작업 ' + s.공연작업 + '개 · 음악 ' + s.음악 + '개 · 코딩 초안 ' + (s.초안 ? '있음' : '없음') + ' · 로봇 코드 칸 ' + (s.코드칸 ? '있음' : '없음');      // 초안만 쓴 학생이 «내 코드 칸 없음» 을 저장 실패로 읽었다 (공통검토 #66)
+  const fmtSum = s => '보정 저장 ' + s.보정저장 + '개 · 공연 작업 ' + s.공연작업 + '개 · 음악 ' + s.음악 + '개 · 코딩 초안 ' + (s.초안 ? '있음' : '없음') + ' · 로봇 코드 칸 ' + (s.코드칸 ? '있음' : '없음') + (s.주머니 ? ' · 코드 주머니 ' + s.주머니 + '개' : '');      /* 주머니도 요약에 (공통검토 #150) */      // 초안만 쓴 학생이 «내 코드 칸 없음» 을 저장 실패로 읽었다 (공통검토 #66)
   function check(d) {
     if (!d || d.format !== FMT) throw new Error('이 파일은 «내 작업» 파일이 아니에요');
     if (!(d.version <= VER)) throw new Error('더 새로운 버전에서 만든 파일이에요. 사이트를 새로 고친 뒤 다시 해 보세요');

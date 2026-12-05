@@ -644,7 +644,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       if (MC.ready) { await mTeamSend(); }
       else { try { if (MC.c.clearDevice) await MC.c.clearDevice(); else await MC.c.disconnect(); } catch (e) { } MC.ok = false; mStat(); }      // 응답 없는 기기(로봇 마이크로비트·예전 조종기)를 붙든 채 두어 맨 위 연결 단추가 사라지고, 다시 눌러도 고르는 창이 안 떴다 — 놓아 준다 (공통검토 #86)
       mMsg(MC.ready ? '✅ 조종기가 ' + (silent ? '꽂혀 있어서 저절로 연결했어요' : '응답했어요') + '. «▶ 공연 시작» 을 쓸 수 있어요.' + (MC.team === teamNo() ? ' 조종기 번호도 ' + teamNo() + ' 번으로 맞췄어요.' : ' (조종기 번호 확인은 아래 «공연 번호»)') : '⚠ 조종기가 대답하지 않아 연결을 풀었어요 — 꽂은 것이 조종기인지 보고 다시 «🔌 조종기 연결» (그동안은 아래 «수동»)\n조종기가 맞으면 새 조종기 프로그램(hex)을 넣어야 할 수 있어요');
-    } catch (e) { MC.ok = false; MC.ready = false; mStat(); if (silent) mMsg('조종기를 저절로 잇지 못했어요 — 아래 «🔌 조종기 연결» 을 눌러 주세요.'); else mMsg('조종기에 연결하지 못했어요 (잘못하신 게 아니에요) — MakeCode 탭을 닫고 USB 를 다시 꽂은 뒤 다시 눌러요\n(' + (e && (e.message || e.code) || e) + ')'); }
+    } catch (e) { MC.ok = false; MC.ready = false; mStat(); if (silent) mMsg('조종기를 저절로 잇지 못했어요 — 아래 «🔌 조종기 연결» 을 눌러 주세요.'); else mMsg('조종기에 연결하지 못했어요 (잘못하신 게 아니에요) — MakeCode 탭을 닫고 USB 를 다시 꽂은 뒤 다시 눌러요\n그래도 안 되면: 주소창 맨 왼쪽 아이콘(🔒·⚙·가로 막대 모양) → «BBC micro:bit» 의 «권한 재설정» → 새로고침(F5) 뒤 다시 눌러요\n(' + (e && (e.message || e.code) || e) + ')'); }
     finally { MC.connecting = false; }
   }
   /* 공연 탭에 들어왔을 때 · 조종기를 꽂았을 때: 맨 위 연결이 «조종기» 라고 알아보면 이 탭의 조종기 연결로 저절로 잇는다 (2026-12-03 선생님: 조종기 연결을 또 누르는 게 번거롭다) */

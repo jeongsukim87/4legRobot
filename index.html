@@ -372,8 +372,8 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
     <details id="ctSec1" class="sbSec" open data-mode="ctrl">
       <summary>🔢 ① 우리 번호 맞추기</summary>
       <div class="ctTxt">조종기와 로봇은 <b>같은 번호(0~50)</b>여야 말이 통해요. 다른 모둠과 겹치면 안 돼요.</div>
-      <div class="ctTip">💡 <b>출석번호 = 우리 번호</b> 로 하면 편해요.</div>
-      <div class="ctRow"><label for="ctAtt">내 출석번호</label><input id="ctAtt" type="number" min="0" max="60" step="1" value="5"><button id="ctPlayNum" class="pri" type="button" title="3D 조종기가 번호를 맞추는 모습을 보여 줘요">▶ 3D 로 보기</button></div>
+      <div class="ctTip">💡 <b>선생님이 정해 준 모둠 번호</b>를 넣어요 — 같은 모둠은 같은 번호, 다른 모둠과는 다른 번호.</div>
+      <div class="ctRow"><label for="ctAtt">우리 모둠 번호</label><input id="ctAtt" type="number" min="0" max="60" step="1" value="5"><button id="ctPlayNum" class="pri" type="button" title="3D 조종기가 번호를 맞추는 모습을 보여 줘요">▶ 3D 로 보기</button></div>
       <div id="ctNumOut" class="ctOut"></div>
       <details class="sbSub"><summary>LED 에 번호가 이렇게 보여요</summary>
         <div class="ctTxt">0~9 숫자 · 10 «10» 모양 · 11~50 점(왼쪽 줄 = 십의 자리, 오른쪽 두 줄 = 일의 자리). 예) 17 = 왼쪽 1개 + 오른쪽 7개</div>
@@ -398,7 +398,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
         <li>로봇과 조종기의 <b>번호가 같은가요?</b> 둘 다 LED 의 번호를 확인해요.</li>
         <li>번호를 맞춘 뒤 <b>A 와 B 를 같이 눌러서 확정(✓)</b> 했나요?</li>
         <li>로봇이 <b>로봇 스튜디오에 USB 로 연결된 채</b>면 조종기를 못 들어요. 맨 위 «끊기» 후 15초쯤 기다리거나 로봇 전원을 껐다 켜요.</li>
-        <li>같은 번호를 쓰는 <b>다른 모둠</b>이 있으면 서로 섞여요. 출석번호로 다시 맞춰요.</li>
+        <li>같은 번호를 쓰는 <b>다른 모둠</b>이 있으면 서로 섞여요. 선생님과 정한 모둠 번호로 다시 맞춰요.</li>
         <li>건전지가 약하면 움직임이 이상해져요. 새 건전지로 바꿔 봐요.</li>
         <li>조종기를 <b>평평한 상태에서 시작</b>하고, 기울일 때는 천천히 충분히 기울여요.</li>
       </ol>
@@ -3617,7 +3617,7 @@ function musArm(){             // «처음부터 실행» 을 누른 순간: 영
   /* 4초 안에 안 시작되면 영상을 멈추고 로봇만 보냈다 — 광고·느린 망이면 영상이 영영 안 나왔다 (2026-12-05 연수).
      이제는 영상을 멈추지 않고 기다린다: 광고·불러오는 중이면 그대로, 저절로 시작이 막혔으면 유튜브 ▶ 를 누르라고 안내. 음악이 시작되면 로봇도 그때 같이 간다 */
   const wait0=performance.now(); const chk=()=>{ if(!MUS.active||MUS.vidOn)return; let st=-1; try{ st=MUS.yt.getPlayerState(); }catch(e){}
-    if(performance.now()-wait0>60000){ musStop(); musMsg('음악이 1분 동안 시작되지 않아 멈췄어요 — 인터넷 연결을 확인하고 다시 «처음부터 실행» 을 눌러요',true); return; }
+    if(performance.now()-wait0>60000){ stopMotion(); if(typeof PH!=='undefined'&&PH){ PH.run=null; PH.paused=false; } musStop(); musMsg('음악이 1분 동안 시작되지 않아 멈췄어요 — 인터넷 연결을 확인하고 다시 «처음부터 실행» 을 눌러요',true); return; }
     if(st===1||st===3)musMsg('유튜브 준비 중(광고·불러오기) — 음악이 시작되면 로봇도 같이 시작해요');
     else musMsg('음악이 저절로 시작되지 않았어요 — 유튜브 창 가운데 ▶ 를 눌러 주세요. 음악이 나오면 로봇도 같이 움직여요',true);
     MUS.armT.push(setTimeout(chk,1000)); };
@@ -3837,12 +3837,12 @@ function exampleClick(k,btn){      /* 예시를 누르면 바로 바꿔 실행�
   pop.innerHTML='<div class="exT"><b>«'+k+'»</b> 예시를 어떻게 쓸까요?<br><span>'+(mine?'입력창에 내가 쓴 코드가 있어요':'주머니에 모으거나, 바로 넣어 실행해요')+'</span></div>'+bagB
     +(mine?'<button type="button" data-a="add" title="내 코드는 그대로 두고, 맨 뒤에 예시를 붙입니다">이어 붙이기</button><button type="button" data-b="pre" title="내 코드는 그대로 두고, 로봇만 예시 동작을 해 봅니다">미리 보기만</button><button type="button" data-a="rep" title="입력창을 예시로 바꿉니다 (되돌리기 가능)">바꾸기</button>'
       :'<button type="button" data-a="rep" title="입력창에 예시를 넣고 바로 실행해요">넣고 실행</button><button type="button" data-b="pre" title="입력창은 그대로 두고, 로봇만 예시 동작을 해 봅니다">미리 보기만</button>')
-    +'<button type="button" data-a="no"'+(mine?'':' style="grid-column:1/-1"')+'>취소</button>';
+    +'<button type="button" data-c="no"'+(mine?'':' style="grid-column:1/-1"')+'>취소</button>';      /* data-a 면 예시 목록까지 접혔다 (공통검토 #148) */
   document.body.appendChild(pop); const r=btn.getBoundingClientRect(); pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left))+'px'; pop.style.top=Math.min(innerHeight-pop.offsetHeight-8,r.bottom+6)+'px';
   const close=()=>{ pop.remove(); removeEventListener('pointerdown',outside,true); }, outside=e=>{ if(!pop.contains(e.target))close(); };
   setTimeout(()=>addEventListener('pointerdown',outside,true),0);
   const escK=e=>{ if(!pop.isConnected){ removeEventListener('keydown',escK,true); return; } if(e.key==='Escape'){ close(); removeEventListener('keydown',escK,true); try{ btn.focus(); }catch(_){} } }; setTimeout(()=>addEventListener('keydown',escK,true),0); const _close=close;
-  pop.onclick=e=>{ const d=e.target.dataset||{}, a=d.a||d.b; if(!a)return; _close(); removeEventListener('keydown',escK,true); const prev=$('#pText').value;      /* data-b(담기·미리 보기)는 예시 목록을 접지 않는다 — 여러 개를 이어서 담게 */
+  pop.onclick=e=>{ const d=e.target.dataset||{}, a=d.a||d.b; if(d.c){ _close(); removeEventListener('keydown',escK,true); try{ btn.focus(); }catch(_){} return; } if(!a)return; _close(); removeEventListener('keydown',escK,true); const prev=$('#pText').value;      /* data-b(담기·미리 보기)는 예시 목록을 접지 않는다 — 여러 개를 이어서 담게 */
     if(d.b&&btn.isConnected)try{ btn.focus({preventScroll:true}); }catch(_){}      // 담기·미리 보기 뒤 방금 쓴 예시 단추로 초점을 돌려준다 — Tab 으로 다음 예시를 이어 고르게 (공통검토 #147)
     if(a==='bag')window.pouchAdd(k,MACROS[k]); else if(a==='add')exAppend(k); else if(a==='pre')exPreview(k); else if(a==='rep'){ exReplace(k); if(prev.trim()){ const u=$('#exUndo'); if(u)u.title='예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다'; exUndoShow(prev); } } };
   const f=pop.querySelector('button.pri')||pop.querySelector('button'); if(f)try{ f.focus({preventScroll:true}); }catch(_){} }
@@ -4014,14 +4014,14 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="조종기조립.js?v=29"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=6"></script>
-<script src="work_backup.js?v=20"></script>
-<script src="tutorial.js?v=30"></script>
-<script src="pouch.js?v=2"></script>
+<script src="work_backup.js?v=21"></script>
+<script src="tutorial.js?v=31"></script>
+<script src="pouch.js?v=3"></script>
 <script src="feedback.js?v=4"></script>
-<script src="studio_ui.js?v=15"></script>
-<script src="ctrl_tab.js?v=13"></script>
-<script type="module" src="show_tab.js?v=6"></script>
-<script src="perform_editor.js?v=93"></script>
-<script src="robot_ui.js?v=20261205k"></script>
+<script src="studio_ui.js?v=16"></script>
+<script src="ctrl_tab.js?v=14"></script>
+<script type="module" src="show_tab.js?v=7"></script>
+<script src="perform_editor.js?v=94"></script>
+<script src="robot_ui.js?v=20261205l"></script>
 </body>
 </html>

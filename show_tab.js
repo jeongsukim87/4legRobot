@@ -70,7 +70,7 @@ async function connect() {
     setStat('ok', '● 조종기 연결됨'); log('WebUSB 연결 완료'); refresh();
   } catch (e) {
     connected = false; setStat('off', '● 연결되지 않음'); log('연결 오류: ' + (e && (e.message || e.code) || e)); refresh();
-    msg('shConnMsg', '조종기에 연결하지 못했어요. 잘못하신 게 아니에요.\n① MakeCode 탭을 닫아요 ② USB 를 뺐다 다시 꽂아요 ③ 크롬·엣지에서 다시 눌러요.\n(' + (e && (e.message || e.code) || e) + ')');
+    msg('shConnMsg', '조종기에 연결하지 못했어요. 잘못하신 게 아니에요.\n① MakeCode 탭을 닫아요 ② USB 를 뺐다 다시 꽂아요 ③ 크롬·엣지에서 다시 눌러요.\n그래도 안 되면: 주소창 맨 왼쪽 아이콘(🔒·⚙·가로 막대 모양) → «BBC micro:bit» 의 «권한 재설정» → 새로고침(F5) 뒤 다시 눌러요\n(' + (e && (e.message || e.code) || e) + ')');
   }
 }
 async function disconnect() { try { if (mb) await mb.disconnect(); } catch (e) { log('연결 해제 오류: ' + (e && e.message || e)); } connected = false; buf = ''; setStat('off', '● 연결되지 않음'); log('연결 해제'); refresh(); }

@@ -50,7 +50,7 @@
     const a = att(), n = mod27(a), g = Math.floor(n / 4), s = n % 4, box = $('ctNumOut'); if (!box) return n;
     const robotWay = n <= 25 ?      /* 번호가 0~50(51개)이라 25까지는 B(+1)가, 26부터는 A(-1, 0→50)가 덜 눌러요 — 옛 0~26 기준(13)이 남아 14~25번을 돌아서 안내했다 (공통검토 #15) */ 'B 를 <b>' + n + '번</b> 눌러요' : 'A 를 <b>' + (51 - n) + '번</b> 눌러요 (0 에서 A 를 누르면 50 으로 돌아가요)';
     let h = '<div class="big">우리 번호 = <b>' + n + '</b></div>';
-    if (a > 50) h += '<div class="warn">출석번호 ' + a + '번은 50 을 넘어서 <b>' + n + '번</b>이 돼요. ' + n + '번 친구와 번호가 겹치니 선생님과 정해요.</div>';
+    if (a > 50) h += '<div class="warn">' + a + '번은 50 을 넘어서 <b>' + n + '번</b>이 돼요. ' + n + '번 모둠과 번호가 겹치니 선생님과 정해요.</div>';
     h += '<div class="step"><b>🎮 조종기</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : (g ? 'B 를 <b>빠르게 5번 이상</b> 누르면 +4 → <b>' + g + '번</b>' : '') + (g && s ? ', ' : '') + (s ? 'B 를 <b>1번</b>씩 누르면 +1 → <b>' + s + '번</b>' : '') + '. 숫자가 ' + n + ' 이 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + ' <small>(지나쳤으면: 조종기에는 −1 이 없어요. B 를 계속 눌러 <b>50 다음 0</b> 으로 한 바퀴 돌아오세요)</small></span></div>';      // (공통검토 #60)
     h += '<div class="step"><b>🤖 로봇</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : robotWay + '. 숫자가 ' + n + ' 이 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + '</span></div>';
     box.innerHTML = h;
@@ -125,7 +125,7 @@
     const fv = $('ctFns'); if (fv && !fv.children.length) FNS.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>기능 ' + f.id + '</b> · ' + f.how + '<small>' + f.nm + '</small>'; b.onclick = () => playFn(f); fv.appendChild(b); });
     const pn = $('ctPlayNum'); if (pn) pn.onclick = async () => { const c = CA(); if (!c) return; robotStop(); const n = numOut(); await c.play(seqNumber(n), say); sayLater(1800); };
     const ai = $('ctAtt'); if (ai) { if (window.TeamNo) { ai.value = String(window.TeamNo.get()); window.TeamNo.onChange(n => { if (mod27(att()) !== n) { ai.value = String(n); numOut(); } }); } ai.addEventListener('input', () => { numOut(); if (window.TeamNo) window.TeamNo.set(mod27(att())); }); }
-    numOut();      /* 1~3번이면 «+4» 를 빼고(공통검토 #33), 50 을 넘는 출석번호는 그대로 두고 경고를 보인다(#32) */
+    numOut();      /* 1~3번이면 «+4» 를 빼고(공통검토 #33), 50 을 넘는 번호는 그대로 두고 경고를 보인다(#32) */
   }
   const inCtrl = () => document.body.dataset.mode === 'ctrl';      // 새로고침 직후 0.3초 안에 다른 탭으로 가면 조종기가 그 탭에 남던 것 (공통검토 #140)
   function onEnter() { if (!inCtrl()) return; const c = CA(); if (!c) return; c.show(); const n = mod27(att()); setTimeout(() => { if (inCtrl()) c.led('num:' + n); }, 50); numOut(); }

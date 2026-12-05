@@ -12,13 +12,17 @@
   const clampN = v => Math.max(1, Math.min(MAXN, parseInt(v, 10) || 1));
   let bag = [];
   try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) bag = v.filter(c => c && typeof c.code === 'string').map(c => ({ name: clean(c.name), code: c.code, n: clampN(c.n) })); } catch (e) { }
-  const save = () => { try { bag.length ? localStorage.setItem(KEY, JSON.stringify(bag)) : localStorage.removeItem(KEY); } catch (e) { } };
+  let saveWarned = false;
+  const save = () => { try { bag.length ? localStorage.setItem(KEY, JSON.stringify(bag)) : localStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 주머니를 이 브라우저에 저장하지 못했어요 (저장 공간 부족) — 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장» 으로 파일에 남겨요'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
 
   /* 카드 → 코드. 반복이 2 이상이면 for 로 감싼다 (안쪽 for 와 헷갈리지 않게 변수는 r) */
   function compile(list) {
     return list.map(c => {
       const body = c.code.replace(/\s+$/, '').replace(/^\s*\n/, ''), head = '// ▼ ' + c.name + (c.n > 1 ? ' ×' + c.n : '');
-      return c.n > 1 ? head + '\nfor (let r = 0; r < ' + c.n + '; r++) {\n' + body.split('\n').map(l => l.trim() ? '    ' + l : l).join('\n') + '\n}' : head + '\n' + body;
+      if (c.n <= 1) return head + '\n' + body;
+      if (/^\s*WorkLst\s*=/m.test(body)) return head + '\n' + Array.from({ length: c.n }, () => body).join('\n');      /* 반복문 안의 WorkLst 는 로봇이 못 읽는다 — 그대로 N번 이어 붙인다 (공통검토 #150) */
+      let v = 'r', k = 2; while (new RegExp('\\b' + v + '\\b').test(body)) v = 'r' + k++;      /* 다시 담은 카드 안의 for (let r …) 와 겹치지 않게 (공통검토 #150) */
+      return head + '\nfor (let ' + v + ' = 0; ' + v + ' < ' + c.n + '; ' + v + '++) {\n' + body.split('\n').map(l => l.trim() ? '    ' + l : l).join('\n') + '\n}';
     }).join('\n');
   }
   function preview(code, what) {
@@ -27,6 +31,12 @@
     try { if (typeof ensureFlat === 'function') ensureFlat(); } catch (e) { }
     window.EXPREVIEW = true; runMotion(code, Number(($('pDelay') || {}).value) || 25);
     tst('«' + what + '» 미리 보기 — 입력창은 그대로예요');
+  }
+  /* 카드를 한 번 하고 나면 처음 자세와 몇 도 어긋나는지 (Work 는 «얼마나 더 움직일지» 라 반복하면 쌓인다). for·while 이 있으면 계산하지 않는다 */
+  function drift(code) {
+    if (/\b(for|while)\b/.test(code) || /^\s*WorkLst\s*=/m.test(code)) return 0; const t = new Array(12).fill(0);
+    for (const m of code.matchAll(/^\s*Work\s*\(([^)]*)\)/gm)) m[1].split(',').slice(0, 12).forEach((a, i) => { const x = Number(a); if (isFinite(x)) t[i] += x; });
+    if (/복귀\s*\(/.test(code)) return 0; return Math.max(...t.map(Math.abs));
   }
   function uniq(name) { let n = clean(name), k = 2; const has = x => bag.some(c => c.name === x); if (!has(n)) return n; while (has(n + ' (' + k + ')')) k++; return n + ' (' + k + ')'; }
 
@@ -40,7 +50,8 @@
     + '#pouchBox .pcN{width:38px;font-size:12px;padding:1px 2px;background:#11182a;color:#ffd166;border:1px solid #2b3858;border-radius:5px;text-align:center}'
     + '#pouchBox .pcCard button{padding:1px 5px;font-size:12px;min-width:0;line-height:1.4}'
     + '#pouchBox .pcEmpty{font-size:12px;color:#9aa6c4;line-height:1.5;margin:4px 0}'
-    + '#pouchBox .pcCnt{color:#ffd166;font-weight:700}';
+    + '#pouchBox .pcCnt{color:#ffd166;font-weight:700}'
+    + '#pouchBox .pcWarn{color:#ffb347;font-size:13px;cursor:help}';
   document.head.appendChild(css);
 
   const ex = $('exBox'); if (!ex) return;
@@ -59,6 +70,7 @@
     ['pouchPlay', 'pouchPut', 'pouchClear'].forEach(id => { $(id).disabled = !bag.length; });
     list.innerHTML = bag.map((c, i) => '<div class="pcCard" data-i="' + i + '"><span class="pcNo">' + (i + 1) + '</span>'
       + '<input class="pcName" value="' + esc(c.name) + '" aria-label="' + (i + 1) + '번 카드 이름" title="이름 — 입력창에 «// ▼ 이름» 으로 들어가요">'
+      + (c.n > 1 && drift(c.code) >= 1 ? '<span class="pcWarn" title="이 동작은 끝나면 처음 자세와 최대 ' + drift(c.code) + '° 달라요 — ×' + c.n + ' 하면 최대 ' + drift(c.code) * c.n + '° 쌓여요. 반복 뒤 자세가 이상하면 횟수를 줄이거나 카드 끝에 복귀() 를 넣어요">⚠</span>' : '')
       + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (1~' + MAXN + ')">×<input class="pcN" type="number" min="1" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
       + '<button type="button" data-k="up" title="위로" aria-label="' + (i + 1) + '번 카드 위로"' + (i ? '' : ' disabled') + '>▲</button>'
       + '<button type="button" data-k="dn" title="아래로" aria-label="' + (i + 1) + '번 카드 아래로"' + (i < bag.length - 1 ? '' : ' disabled') + '>▼</button>'
@@ -81,7 +93,7 @@
   });
   list.addEventListener('change', e => {
     const card = e.target.closest('.pcCard'); if (!card) return; const c = bag[+card.dataset.i]; if (!c) return;
-    if (e.target.classList.contains('pcN')) { c.n = clampN(e.target.value); e.target.value = c.n; }
+    if (e.target.classList.contains('pcN')) { c.n = clampN(e.target.value); e.target.value = c.n; save(); paint(); const f = list.querySelector('.pcCard[data-i="' + card.dataset.i + '"] .pcN'); if (f) f.focus(); return; }      /* ⚠ 표시를 바로 다시 그린다 */
     else if (e.target.classList.contains('pcName')) { c.name = clean(e.target.value); e.target.value = c.name; }
     save();
   });
@@ -112,19 +124,19 @@
     const old = $('exPick'); if (old) old.remove();
     const pop = document.createElement('div'); pop.id = 'exPick'; pop.setAttribute('role', 'dialog');
     pop.innerHTML = '<div class="exT"><b>주머니 ' + bag.length + '개</b>를 어떻게 넣을까요?<br><span>입력창에 내가 쓴 코드가 있어요</span></div>'
-      + '<button type="button" class="pri" data-a="add" title="내 코드 맨 뒤에 붙여요">뒤에 붙이기</button><button type="button" data-a="rep" title="입력창을 주머니 코드로 바꿔요 (↶ 되돌리기 가능)">바꾸기</button><button type="button" data-a="no" style="grid-column:1/-1">취소</button>';
+      + '<button type="button" class="pri" data-a="add" title="내 코드 맨 뒤에 붙여요">뒤에 붙이기</button><button type="button" data-a="rep" title="입력창을 주머니 코드로 바꿔요 (↶ 되돌리기 가능)">바꾸기</button><button type="button" data-c="no" style="grid-column:1/-1">취소</button>';
     document.body.appendChild(pop); const r = $('pouchPut').getBoundingClientRect();
     pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left)) + 'px'; pop.style.top = Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, r.bottom + 6)) + 'px';
     const close = () => { pop.remove(); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', esc1, true); }, outside = e => { if (!pop.contains(e.target)) close(); }, esc1 = e => { if (e.key === 'Escape') { close(); $('pouchPut').focus(); } };
     setTimeout(() => { addEventListener('pointerdown', outside, true); addEventListener('keydown', esc1, true); }, 0);
-    pop.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return; close(); if (a === 'add' || a === 'rep') put(a); };
+    pop.onclick = e => { const d = e.target.dataset || {}; if (d.c) { close(); $('pouchPut').focus(); return; } const a = d.a; if (!a) return; close(); if (a === 'add' || a === 'rep') put(a); };
     const f = pop.querySelector('button.pri'); if (f) f.focus();
   };
 
   /* ---------- 빈 줄 없애기 ---------- */
   const bb = $('bNoBlank');
   if (bb) bb.onclick = () => {
-    const ta = $('pText'); if (!ta) return; const prev = ta.value, L = prev.split('\n'), keep = L.filter(l => l.trim() !== ''), n = L.length - keep.length - (prev.endsWith('\n') ? 1 : 0);
+    const ta = $('pText'); if (!ta) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value, L = prev.split('\n'), keep = L.filter(l => l.trim() !== ''), n = L.length - keep.length - (prev.endsWith('\n') ? 1 : 0);
     if (n <= 0) { tst('지울 빈 줄이 없어요'); return; }
     ta.value = keep.join('\n'); ta.dispatchEvent(new Event('input'));
     const u = $('exUndo'); if (u) u.title = '빈 줄을 지우기 전으로 되돌립니다'; try { exUndoShow(prev); } catch (e) { }
