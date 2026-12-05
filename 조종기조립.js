@@ -107,7 +107,7 @@
   }
   const vis = (names, on) => names.forEach(n => { const o = P[n]; if (Array.isArray(o)) o.forEach(x => x.visible = on); else if (o) o.visible = on; });
   const setPose = (o, ps) => { o.position.copy(ps.p); o.quaternion.copy(ps.q); };
-  function clearLabs() { labs.forEach(l => (l.parent || R).remove(l)); labs = []; }
+  function clearLabs() { labs.forEach(l => { (l.parent || R).remove(l); if (typeof window.disposeTree === 'function') window.disposeTree(l); }); labs = []; }      // 글자 그림도 GPU 에서 지운다 (공통검토 #141)
   function lab(txt, color, v, sc) { const s = (txt.length > 5 ? textSpriteWide : textSprite)(txt, color || '#ffd166', sc || 26); s.position.copy(v); R.add(s); labs.push(s); return s; }
   const labW = (txt, color, v, sc) => { G.updateMatrixWorld(true); return lab(txt, color, R.worldToLocal(v.clone()), sc); };   // 세계 좌표로 글자 달기
   const flipped = () => G.rotation.x > 1.5;
@@ -124,6 +124,7 @@
     P.band.scale.set(1, 1, 1); P.band.rotation.set(0, 0, BAND_ANG); bandShape(0);
     const u = P.pack.userData; u.sw.position.x = 4.5; u.lid.position.set(0, 0, 0);
     G.updateMatrixWorld(true); jstSnap(); updateWire();
+    try { ctShowLed('blank'); } catch (_) { }      // 조종 탭에서 켠 번호가 설명서 마이크로비트에 남던 것 (공통검토 #140)
   }
   const PACK_JST = V3(5, 43, 7);                                                   // 팩 기준(로컬)으로 선이 늘어진 곳 — 소켓이 팩 끝에 매달려 있는 모습
   function jstSnap() { G.updateMatrixWorld(true); P.jst.position.copy(R.worldToLocal(P.pack.localToWorld(PACK_JST.clone()))); P.jst.quaternion.copy(P.pack.quaternion); }
@@ -254,15 +255,15 @@
     if (!await bandTween(BAND.up, BAND.fix, 1100, my)) return;
   };
   STEP.mb = async (inst, my) => {                                                  // 스위치 켜기 · 뒤집기 · 소켓 꽂기 · 마이크로비트를 홈에 끼우기
-    vis(['mb'], true); const sw = P.pack.userData.sw, mbH = HOME.mb;
+    const sw = P.pack.userData.sw, mbH = HOME.mb;      // 마이크로비트는 손에 들 때 보인다 — 처음부터 보이면 3.5초 공중에 떠 있다가 순간이동했다 (공통검토 #140)
     const hov = { p: mbH.p.clone().add(V3(0, 0, 44)), q: mbH.q };
     const jstSocket = () => { G.updateMatrixWorld(true); return R.worldToLocal(P.mb.localToWorld(V3(-17, 12, 2.6 + 4.2))); };
-    if (inst) { sw.position.x = -4.5; follow = false; setFlip(0); setPose(P.mb, mbH); P.jst.position.copy(jstSocket()); P.jst.quaternion.copy(P.mb.quaternion); return; }
+    if (inst) { vis(['mb'], true); sw.position.x = -4.5; follow = false; setFlip(0); setPose(P.mb, mbH); P.jst.position.copy(jstSocket()); P.jst.quaternion.copy(P.mb.quaternion); return; }
     cam(wF(66, 20, -10), 300, V3(-.3, -.9, .6), 900); labW('스위치를 ON 으로 밀어요', '#7CFC9a', wF(66, 24, -22), 26);
     if (!await tween(900, k => { sw.position.x = 4.5 - 9 * ease(k); }, my)) return; if (!await W(800, my)) return; clearLabs();
     labW('조종기를 뒤집어요', '#ffd166', wF(66, -3, -60), 30);
     if (!await flipAnim(1, 0, 1800, my)) return; clearLabs();
-    cam(wU(70, -3, 30), 300, V3(-.3, -.75, .85), 900); setPose(P.mb, hov);
+    cam(wU(70, -3, 30), 300, V3(-.3, -.75, .85), 900); setPose(P.mb, hov); vis(['mb'], true);
     labW('소켓을 마이크로비트 뒷면 왼쪽 위에 꽂아요', '#ffd166', wU(68, -3, 86), 26);
     follow = false; const j0 = P.jst.position.clone(), jq0 = P.jst.quaternion.clone();
     G.updateMatrixWorld(true); const via1 = R.worldToLocal(wU(84, 12, 12)), via2 = R.worldToLocal(wU(84, 0, 50)), end = jstSocket();
@@ -329,6 +330,8 @@
   function cPaste() {
     const t = window.prompt('클로드가 준 «조종기 조립 상태» 글을 붙여 넣으세요'); if (!t) return;
     let arr; try { arr = JSON.parse(t.slice(t.indexOf('['))); } catch (_) { toast('글을 읽지 못했어요 — [ 로 시작하는 목록이어야 해요'); return; }
+    const n3 = v => Array.isArray(v) && v.length === 3 && v.every(x => typeof x === 'number' && isFinite(x));      // 지우기 «전에» 모두 맞는지 본다 — [{}] 를 넣으면 부품을 다 지운 뒤 멈췄다 (공통검토 #145)
+    if (!Array.isArray(arr) || !arr.length || !arr.every(a => a && typeof a.t === 'string' && typeof a.n === 'string' && a.n.indexOf(CPFX) === 0 && n3(a.p) && (a.r == null || n3(a.r)))) { toast('조종기 상태 글이 아니에요 — 지금 부품은 그대로 두었어요'); return; }
     cClear(); arr.forEach(a => addItem(a.t, { name: a.n, p: [a.p[0] + X0, a.p[1], a.p[2]], r: a.r, dims: a.d }));
     refresh(); if (typeof applyLook === 'function') applyLook(); cOnlyApply(); toast('조종기 상태를 불러왔어요 (' + arr.length + '개)');
   }
@@ -393,7 +396,7 @@
     P.jst.visible = false; wireM.forEach(w => w.visible = false);
     ctPlace(); ctApply(); ctShowLed('blank'); ctLook(900);
   }
-  function ctHide() { CT.tok++; G.scale.setScalar(1); G.position.set(0, 0, PZ); G.rotation.set(0, 0, 0); G.updateMatrixWorld(true); if (P.mb) { CT.st = { a: 0, b: 0, tx: 0, ty: 0 }; try { ctApply(); } catch (_) { } } G.visible = false; alive = false; clearLabs(); }
+  function ctHide() { CT.tok++; G.scale.setScalar(1); G.position.set(0, 0, PZ); G.rotation.set(0, 0, 0); G.updateMatrixWorld(true); if (P.mb) { CT.st = { a: 0, b: 0, tx: 0, ty: 0 }; try { ctApply(); } catch (_) { } } try { ctShowLed('blank'); } catch (_) { } G.visible = false; alive = false; clearLabs(); }      // LED 도 끈다 (공통검토 #140)
   function ctTween(ms, fn, tok) { return new Promise(res => { const t0 = performance.now(); (function f(now) { if (tok !== CT.tok) return res(false); const k = Math.min(1, (now - t0) / ms); fn(k); if (k < 1) requestAnimationFrame(f); else res(true); })(t0); }); }
   const ctWait = (ms, tok) => new Promise(res => setTimeout(() => res(tok === CT.tok), ms));
   async function ctPlay(steps, onLabel) {                    // steps: [{a,b,tx,ty,led,ms,hold,label}] — 앞 단계에서 다음 단계로 부드럽게 기울고, 버튼·LED 는 바로 바뀐다

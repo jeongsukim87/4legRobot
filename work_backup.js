@@ -9,7 +9,7 @@
   const FMT = '4leg-work', VER = 1, DBN = 'robot_show', DOCDB = 'robot_doc';
   const NAME = 'robot_doc_name', DIRTY = 'robot_doc_dirty', LAST = 'robot_backup_at';
   /* 이 컴퓨터에서만 의미 있는 값 · 문서 상태 표시용 값은 파일에 넣지 않는다 */
-  const DENY = /^(robot_fw_|robot_slot_dev$|robot_slot_sent$|robot_start_ms$|robot_coach$|robot_dev$|robot_teacher$|robot_backup_at$|robot_doc_|robot_tut_)/;
+  const DENY = /^(robot_fw_|robot_slot_dev$|robot_slot_sent$|robot_start_ms$|robot_coach$|robot_dev$|robot_teacher$|robot_backup_at$|robot_doc_|robot_tut_|fb_draft$|fb_last$)/;      // 💬 후기 초안·보낸 글은 작업 파일에 넣지 않는다 (공통검토 #126)
   /* 사용자가 «작업» 으로 만든 값 — 이 값이 바뀌면 «저장 안 한 변경» 으로 본다 (화면 모양·접기 같은 것은 제외) */
   const WORKKEY = /^(robot_cal_(saved|working|base|done)$|robot_slot_code$|robot_assembly_v3$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_|robot_code_draft$|robot_code_delay$|robot_pouch$)/;      /* robot_pouch: 👝 코드 주머니 */
   const $ = id => document.getElementById(id);
@@ -18,7 +18,7 @@
   ['input', 'change'].forEach(ev => addEventListener(ev, e => { if (e.isTrusted) userEdited = true; }, true));
   /* 단추로 코드를 바꾸는 것(«복귀() 추가»·동작 예시 등)도 사용자의 편집이다. 다만 탭 바꾸기·이 상자(열기·저장) 단추는 앱이 스스로 값을 맞추는 것이라 빼 둔다 */
   addEventListener('click', e => { if (!e.isTrusted) return; const b = e.target && e.target.closest && e.target.closest('button,[role="button"],input,select,a'); if (b && !b.closest('#modeTabs,#wkBox')) userEdited = true; }, true);
-  const say = t => { const n = $('wkNote'); if (n) { n.innerHTML = t; n.title = ''; n.classList.remove('wkWarn'); } try { if (typeof toast === 'function') toast(String(t).replace(/<[^>]*>/g, '')); } catch (e) { } };
+  const say = t => { const n = $('wkNote'); if (n) { n.textContent = t; n.title = ''; n.classList.remove('wkWarn'); } try { if (typeof toast === 'function') toast(String(t).replace(/<[^>]*>/g, '')); } catch (e) { } };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   const lsSetRaw = (k, v) => { try { _set.call(localStorage, k, v); } catch (e) { } };
@@ -134,7 +134,15 @@
   const pickerTypes = [{ description: '내 작업 파일', accept: { 'application/json': ['.json'] } }];
 
   /* ---------- 저장 ---------- */
+  /* 이 탭이 연 파일 이름 — 다른 탭에서 다른 파일을 열면(작업 보관함은 브라우저 하나에 하나라 같이 바뀐다) 이 탭의 «💾 저장» 이 그 파일을 경고 없이 덮어썼다 (공통검토 #133) */
+  let tabDoc = lsGet(NAME) || '';
+  const otherTab = () => (lsGet(NAME) || '') !== tabDoc;
+  addEventListener('storage', e => { if (e.key === NAME && (e.newValue || '') !== tabDoc) { const n = $('wkNote'); if (n) { n.textContent = '⚠ 다른 탭에서 다른 작업을 열었어요 — 이 탭은 새로고침(F5)해 주세요'; n.title = '작업은 브라우저 하나에 하나만 열려요. 이 탭에서 저장하면 다른 탭에서 연 파일을 덮어쓸 수 있어요.'; n.classList.add('wkWarn'); } } });
   async function saveDoc(asNew) {
+    if (otherTab()) {
+      if (!confirm('⚠ 다른 탭에서 다른 작업(«' + (lsGet(NAME) || '새 작업') + '»)을 열었어요.\n이 탭은 예전 화면이라 그대로 저장하면 그 파일을 덮어써요.\n\n[취소] 를 누르고 이 탭을 새로고침(F5)하기를 권해요.\n그래도 «다른 이름으로» 저장할까요?')) { const e = new Error('다른 탭'); e.kept = true; throw e; }
+      asNew = true;
+    }
     const d = await collect(), blob = new Blob([JSON.stringify(d)], { type: 'application/json' }), warn = d._warn || [];
     let name = lsGet(NAME) || ('내작업_' + stamp() + '.json');
     if (window.showSaveFilePicker) {
@@ -154,7 +162,7 @@
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }
-    lsSetRaw(NAME, name); if (!warn.length) { lsSetRaw(DIRTY, '0'); lsSetRaw(LAST, String(Date.now())); } paintDoc();      // 빠진 것이 있으면 «저장 안 한 변경» 을 그대로 둔다
+    lsSetRaw(NAME, name); tabDoc = name; if (!warn.length) { lsSetRaw(DIRTY, '0'); lsSetRaw(LAST, String(Date.now())); } paintDoc();      // 빠진 것이 있으면 «저장 안 한 변경» 을 그대로 둔다
     return { name, bytes: blob.size, summary: summary(d), data: d, warn };
   }
   async function onSave(asNew) {

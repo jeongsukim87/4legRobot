@@ -76,9 +76,9 @@
   ];
 
   TOURS.show = [
-    { sel: '#shSecMusic', mode: 'show', txt: '<b>🎵 ① 음악</b><br>음악 파일을 골라요 (약 3분까지). 아래 플레이어로 들어 볼 수 있어요.' },
+    { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 ① 음악</b><br>음악 파일을 골라요 (약 3분까지). 아래 플레이어로 들어 볼 수 있어요.' },
     { sel: '#shSecEd', mode: 'show', txt: '<b>✂ ② 섹션 · 클립</b><br>🎵 음악 넣기 → ✂ 구간(섹션) 나누기 → 🧩 구간마다 동작 코드(클립) 채우기' },
-    { sel: '#shTl', mode: 'show', txt: '<b>⏱ 시간표</b><br>빨간 선이 지금 위치예요. 눌러서 옮기고, 구간 경계는 끌어서 바꿔요. 아래 <b>▶ 재생</b>을 누르면 음악과 화면 로봇이 같이 움직여요.' },
+    { sel: '#shTl', mode: 'show', txt: '<b>⏱ 시간표</b><br>빨간 선이 지금 위치예요. 눌러서 옮기고, 구간 경계는 끌어서 바꿔요. 아래 <b>▶ 재생</b>을 누르면 음악과 화면 로봇이 같이 움직여요.<br><small>음악을 아직 안 골랐다면 시간표와 ▶ 재생은 ① 에서 음악을 고른 뒤에 나타나요.</small>' },      // 곡이 없으면 안 보이는 것을 가리키던 것 (공통검토 #139)
     { sel: '#pText', mode: 'show', txt: '<b>🧩 클립 코드 쓰기</b><br>시간표에서 구간을 누르면 그 구간 코드가 여기 나와요. 고치면 클립이 바뀌어요.' },      // 클립을 실제로 쓰는 곳 (공통검토 #39)
     { sel: '#shSecSave', mode: 'show', open: ['#shSecSave'], txt: '<b>💾 ③ 공연 작품</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요.<br><small>오래 남기려면 맨 위 «💾 저장»으로 파일도 만들어요</small>' },
     { sel: '#shSecSend', mode: 'show', txt: '<b>🤖 ④ 로봇에 넣기</b><br>«🤖 로봇에 넣기» → 아래가 <b>«✅ 같아요»</b>면 준비 끝!<br><small>«연결된 로봇도 함께»를 켜고 ▶ 하면 로봇도 같이 춤춰요</small>' },
@@ -112,7 +112,9 @@
     const opener = document.activeElement;      // 안내를 닫으면 키보드 초점을 여기로 돌려준다 (공통검토 #25)
     const box = document.createElement('div'); box.id = 'coach'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '사용 안내'); document.body.appendChild(box); activeBox = box;
     const keep = { code: $('#pText') ? $('#pText').value : '', demo: false };
-    const restore = () => { if (!keep.demo) return; keep.demo = false; window.__tourDemo = false; try { const ta = $('#pText'), cur = ta.value;
+    const restore = () => { if (!keep.demo) return; keep.demo = false; window.__tourDemo = false;
+      try { if (keep.mode && typeof MODE !== 'undefined' && MODE.cur !== keep.mode && typeof setMode === 'function') setMode(keep.mode, true); } catch (e) { }      // 시연한 탭(코딩)으로 먼저 돌아가서 되돌린다 — 공연 탭에서 누르면 공연 클립을 덮어썼다 (공통검토 #138)
+      try { const ta = $('#pText'), cur = ta.value;
         if (keep.after == null || cur === keep.after || cur === keep.code) ta.value = keep.code;
         else { const cnt = {}; keep.code.split('\n').forEach(l => { cnt[l] = (cnt[l] || 0) + 1; }); const add = []; keep.after.split('\n').forEach(l => { if (cnt[l] > 0) cnt[l]--; else add.push(l); }); const L = cur.split('\n'); add.forEach(a => { if (!a.trim()) return; const i = L.lastIndexOf(a); if (i >= 0) L.splice(i, 1); }); ta.value = L.join('\n'); }      // 학생이 그 사이 쓴 줄은 남기고 시연 줄만 뺀다 (공통검토 #121)
         keep.after = null; ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; POSE.base = null; POSE.insertW = null; ensureFlat(); applyD(new Array(12).fill(0)); angRefresh(true); poseOutput(); } catch (e) { } };
@@ -129,7 +131,7 @@
     };
     const demoAppend = () => {
       try {
-        if (!ensureRobot()) return; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); POSE.base = curD.slice(); if (!keep.demo) keep.code = $('#pText') ? $('#pText').value : keep.code; keep.demo = true; window.__tourDemo = true;      // 시연 직전 코드를 보관 — 안내를 열 때 것으로 되돌려서 안내를 따라 쓴 코드가 사라졌다 (공통검토 #24)
+        if (!ensureRobot()) return; if (typeof PH !== 'undefined' && PH.on && typeof phOff === 'function') phOff(true); stopMotion(); ensureFlat(); if (!keep.demo) keep.mode = (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode;      // 물리 모드면 다리가 바로 되돌아가 시범이 안 보였다 (공통검토 #138) applyD(new Array(12).fill(0)); POSE.base = curD.slice(); if (!keep.demo) keep.code = $('#pText') ? $('#pText').value : keep.code; keep.demo = true; window.__tourDemo = true;      // 시연 직전 코드를 보관 — 안내를 열 때 것으로 되돌려서 안내를 따라 쓴 코드가 사라졌다 (공통검토 #24)
         const d = curD.slice(); d[1] += 14; d[2] -= 10; d[4] += 14; d[5] -= 10; applyD(d); angRefresh(true); poseOutput();
         const myTok = demoTok; setTimeout(() => { if (activeBox !== box || !keep.demo || myTok !== demoTok) return; const b = $('#bAppendWork'); if (b && !b.disabled) { b.click(); { const ta2 = $('#pText'); keep.after = ta2 ? ta2.value : null; } const t = box.querySelector('.cTxt'); if (t) t.innerHTML = '<b>여러 줄에 추가</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 이렇게 자세를 만들고 «추가»를 반복하면 동작이 한 줄씩 쌓여요.<br><small>(안내가 끝나면 이 시연 줄만 지워져요 — 내가 쓴 줄은 남아요)</small>'; } }, 1500);      // 단계를 옮길 때마다 바뀌는 표 — «이전» 뒤 «다음» 으로 같은 단계에 돌아와도 앞 예약은 무효 (공통검토 #24 보충)
       } catch (e) { }
@@ -175,6 +177,7 @@
         box.querySelector('.cTxt').appendChild(eb);
       }
       if (!S.center) await scrollToTarget(ringEl); else await new Promise(r => setTimeout(r, 60));
+      if (!S.center) { const r0 = ringEl.getBoundingClientRect(); if (r0.bottom < 8 || r0.top > innerHeight - 8) { try { ringEl.scrollIntoView({ block: 'center' }); } catch (e) { } await new Promise(r => setTimeout(r, 120)); } }      // 사이드바 밖·안쪽 스크롤 상자에 있어 화면 위·아래로 벗어난 강조 링 (공통검토 #139)
       if (my !== seq || !document.body.contains(box)) return;
       const bw = S.w || 320; box.style.width = bw + 'px';
       const target = (S.ring === 'label' ? ringEl : el), rs = [target].concat((S.also || []).map(s => $(s)).filter(Boolean)).map(e => e.getBoundingClientRect());
@@ -213,6 +216,8 @@
       tabs.after(nb);
       $('#tutGo').onclick = () => start(curTab()); $('#tutNo').onclick = () => { setSeen(curTab()); paintBanner(); };
     }
+    /* 자료 탭은 위쪽 줄(❓ 안내 단추)을 숨겨서, 배너를 닫으면 안내를 다시 열 곳이 없었다 (공통검토 #139) */
+    const ls = $('#libSec'); if (ls && !$('#libTourBtn')) { const d = document.createElement('div'); d.className = 'rbNote'; d.innerHTML = '❓ 이 탭 쓰는 법 다시 보기 <button type="button" id="libTourBtn">❓ 자료 안내</button>'; d.querySelector('button').onclick = () => start('lib'); const sm = ls.querySelector('summary'); if (sm) sm.after(d); else ls.prepend(d); }
     if (tabs) tabs.addEventListener('click', () => setTimeout(paintBanner, 120));
     setInterval(paintBanner, 800); paintBanner();
     let seen = false; try { seen = localStorage.getItem('robot_coach') === '1'; } catch (e) { }

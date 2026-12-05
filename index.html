@@ -656,6 +656,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 <h3>6. 자동으로 수집되는 정보</h3>
 <p>본 프로그램는 별도의 데이터베이스를 운영하지 않으며, 이용자의 입력값을 서버에 저장하지 않습니다. 또한 이용자 식별을 위한 쿠키, 로그인 정보, 학습 이력, 접속 기록 등을 자체적으로 수집하지 않습니다.</p>
 <p>예제 곡의 음악은 유튜브 플레이어(youtube-nocookie.com)로 재생됩니다. 음악을 재생하면 유튜브(Google)의 개인정보처리방침이 적용되며, 본 프로그램는 그 정보를 받거나 저장하지 않습니다. 음원 파일은 본 프로그램에 들어 있지 않습니다. 곡별 «싱크 조절» 값은 이용자의 브라우저에만 저장됩니다.</p>
+<p>«💬 후기» 단추로 보내는 글(좋았던 점·고칠 점·별점)과 그때 보던 탭·프로그램 버전은 구글 설문지(Google Forms)로 전송되어, 프로그램을 고치는 데만 쓰입니다. 이름·연락처 등 개인정보는 받지 않으며, 전화번호·이메일로 보이는 글은 보내지 않도록 막습니다. 보내는 글에는 Google 의 개인정보처리방침이 적용됩니다.</p>
 <p>다만, 본 프로그램는 GitHub Pages를 통해 제공되므로, 서비스 제공 과정에서 GitHub 등 호스팅 플랫폼의 기술적 접속 기록이 처리될 수 있습니다. 이 경우 해당 정보는 본 프로그램 운영자가 직접 수집하거나 관리하지 않습니다.</p>
 </section>
 <section>
@@ -989,6 +990,7 @@ function applyLook(){
     c.material.emissive.setHex(it===sel?0x1b2e55:0x000000);
     if(it.key.startsWith('P_')){ const si=stlKeys.find(k=>k.key===it.key); if(si)c.material.color.setHex(DEV?PALETTE[si.i%PALETTE.length]:STL_UNI); }   // 3D 프린트 부품: 일반 모드는 한 가지 색(PLA), 개발자 모드는 부품별 색
   }));
+  if(typeof window.__calRehl==='function')try{ window.__calRehl(); }catch(e){}      // 보정 «따라 하기» 의 주황 강조를 다시 켠다 — 색을 바꾸면 지워졌다 (공통검토 #144)
 }
 function refresh(){
   const L=$('#list'); L.innerHTML='';
@@ -1422,8 +1424,11 @@ function molexPlug(bd,lift){     // 몰렉스 2구 하우징(검은선·빨간�
   g.position.copy(bd.obj.localToWorld(V3(hx+cx,hy,lift))); g.quaternion.copy(bd.obj.getWorldQuaternion(new THREE.Quaternion()));
   return {g,top:dx=>bd.obj.localToWorld(V3(hx+dx,hy,z0+8+lift))};
 }
+/* 장면에서 뗀 물체의 모양·재질·글자 그림을 GPU 에서도 지운다 — 배선 단계는 화면마다 40개쯤 새로 만들어서 계속 쌓였다 (공통검토 #141) */
+function disposeTree(o){ if(!o)return; o.traverse(x=>{ if(x.geometry)x.geometry.dispose(); (Array.isArray(x.material)?x.material:x.material?[x.material]:[]).forEach(m=>{ if(m.map)m.map.dispose(); m.dispose(); }); }); }
+window.disposeTree=disposeTree;
 function updateWires(){
-  while(wireG.children.length)wireG.remove(wireG.children[0]);
+  while(wireG.children.length){ const c=wireG.children[0]; wireG.remove(c); disposeTree(c); }
   if(wState.tagServo&&boardItem()){   // 범례(S·V·G) + 사용하지 않는 SV13~SV16(회색 칸)
     [['S','#ff9a3c',2.5],['V','#ff6b6b',0],['G','#cfd6e6',-2.5]].forEach(([tx,cl,dy])=>{ const s=textSprite(tx,cl,6); s.position.copy(socketLocal(0,-5.5,dy,5)); wireG.add(s); });
     const u=new THREE.Mesh(new THREE.BoxGeometry(4*2.54,8.4,1.2),new THREE.MeshBasicMaterial({color:0x6a7080,transparent:true,opacity:.55})); u.position.copy(boardItem().obj.localToWorld(V3((colX(12)+colX(15))/2,-16.9,3.3))); u.quaternion.copy(boardItem().obj.getWorldQuaternion(new THREE.Quaternion())); wireG.add(u);
@@ -1578,7 +1583,7 @@ let manStep=-1, manAnim=0;
   setInterval(()=>{ const box=g('mConn'); if(!box)return; const on=manStep>=0&&STEPS[manStep]&&STEPS[manStep].connect&&g('pman')&&g('pman').style.display==='block'; box.style.display=on?'':'none'; if(!on)return;
     const st=g('rbStatus'), w=g('rbWarn'), n=g('rbFlashMsg'), c=g('rbConnect'), f=g('rbFlash'), d=g('rbDisconnect');
     const ok=st&&/연결됨|●\s*연결.*프로그램/.test(st.textContent)&&!/연결되지/.test(st.textContent);
-    g('mcStat').innerHTML=(st?st.textContent:'')+(n&&n.textContent?'<br>'+n.textContent:'')+(w&&w.style.display!=='none'&&w.textContent?'<br><span style="color:#ff9a9a">'+w.textContent+'</span>':'');
+    g('mcStat').innerHTML=escHtml(st?st.textContent:'')+(n&&n.textContent?'<br>'+escHtml(n.textContent):'')+(w&&w.style.display!=='none'&&w.textContent?'<br><span style="color:#ff9a9a">'+escHtml(w.textContent)+'</span>':'');      // textContent 로 읽은 글은 다시 이스케이프 (공통검토 #135)
     g('mcFlash').disabled=!!(f&&f.disabled); if(f)g('mcFlash').textContent=f.textContent; },400); })();
 const ptype=it=>(it.key&&it.key.startsWith('P_'))?it.key.slice(2):({HW_SERVO:'서보 S',HW_BOARD:'보드 P',HW_MB:'마이크로비트 Q',HW_BAT:'배터리 R',HW_SCREW:'나사 Ø2×10 (U)',HW_SCREW8:'나사 8mm (V)',HW_HORN:'서보 혼 T',HW_NEO:'네오픽셀 N'})[it.key]||it.key;
 function setEmissive(o,hex){o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive)m.material.emissive.setHex(hex);});}
@@ -1782,7 +1787,7 @@ function showStep(k){
 }
 function endManual(){ setTimeout(()=>{ try{ if(typeof neoRemoveAll==='function'&&items.some(i=>i.key==='HW_NEO'||i.key==='P_W'))neoRemoveAll(); }catch(e){} },120);      /* 설명서를 끝내면 확장 단계에서 달아 둔 네오픽셀은 떼어 낸다 — 처음에는 네오픽셀 없이 시작한다 */
   if(window.CtrlAsm)CtrlAsm.hide(); ctrlShown=false; manReturn=null; if(typeof neoReset==='function')neoReset(); setTimeout(markManList,30); setSwitch(1); if(manLabelsWas&&!labelsOn)$('#bLabel').click(); manLabelsWas=null; manAnim++; manStep=-1; manRestore(); wireClear(); showBadge(''); STEPS.forEach(s=>{(s._labs||[]).forEach(l=>(l.parent||scene).remove(l));s._labs=null;}); items.forEach(it=>{it.obj.visible=true;setEmissive(it.obj,0);delete it._manO;delete it._fin;}); $('#pman').style.display='none'; resetFlatCache(); ensureFlat(); applyD(new Array(12).fill(0)); wireG.visible=true; if(!items.some(i=>i.key==='HW_NEO')&&typeof neoRemoveAll==='function')neoRemoveAll(); linkPinsShow(items.some(i=>i.key==='HW_NEO')); }       // 막대를 달지 않았으면 단계 보려고 달아 둔 연결판·나사도 치운다
-function clearLabs(){ STEPS.forEach(s=>{(s._labs||[]).forEach(l=>(l.parent||scene).remove(l));s._labs=null;}); }
+function clearLabs(){ STEPS.forEach(s=>{(s._labs||[]).forEach(l=>{ (l.parent||scene).remove(l); if(!items.some(it=>it.obj===l))disposeTree(l); });s._labs=null;}); }      // (공통검토 #141)
 let manLabelsWas=null, manReturn=null;
 function manCodeBox(S){ let c=$('#mCode'); if(!c){ c=document.createElement('pre'); c.id='mCode'; c.className='mCode'; const d=$('#mDesc'); d.parentNode.insertBefore(c,d.nextSibling); } c.style.display=S.code?'':'none'; c.textContent=S.code||''; }
 async function runNeoDemo(S,my){       // 30번: 코드를 그대로 읽어(parseMotion) 색 바꾸기·Work·쉬기를 차례로 재생 — 물리 없이 각도만
@@ -2602,7 +2607,9 @@ function phUi(m){
     +'서보 힘 큰 순서: '+S.top.map(j=>j.n+' '+j.v.toFixed(2)+'('+Math.round(j.v/LD.stall*100)+'%)').join(' · ')+(S.sat.length?'<br><span style="color:#ff8a7a">힘이 모자란 서보: '+S.sat.join(', ')+'</span>':'')+'</div>'; }
 }
 function phFrame(now){
-  if(!PH.on)return; const dtReal=Math.min(0.05,(now-PH.last)/1000||0.016); PH.last=now;
+  if(!PH.on)return;
+  if(typeof gifBusy!=='undefined'&&gifBusy){ PH.last=now; PH.raf=requestAnimationFrame(phFrame); return; }      // GIF 를 찍는 동안은 GIF 가 장면을 맡는다 — 디버그 선을 다시 켜고 카메라를 끌던 것 (공통검토 #143)
+  const dtReal=Math.min(0.05,(now-PH.last)/1000||0.016); PH.last=now;
   const mc=(PH.run&&!PH.paused&&!PH.seeking&&typeof musClock==='function')?musClock():null;       // 음악과 함께 재생 중이면 유튜브 재생 시간이 시계 (광고·버퍼링·일시정지 동안은 기다린다)
   if(PH.paused||PH.seeking)PH.acc=0; else if(mc!=null)PH.acc=Math.max(0,Math.min(0.25,mc-(PH.sim-PH.run.t0))); else PH.acc+=dtReal*PH.speed; let n=0; while(PH.acc>=PH.dt&&n<(mc!=null?(document.body.dataset.mode==='show'?90:260):64)){ phApplyRun(); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; PH.acc-=PH.dt; phLogTick(); n++; }
   phSync(); phFollow(); if(typeof ldHeadTick==='function')ldHeadTick(); PH.uiT+=dtReal; if(PH.uiT>0.12){ const m=phMeasure(); phUpdateState(m,PH.uiT); phUi(m); PH.uiT=0; }
@@ -2728,13 +2735,15 @@ let angHovT=0; cv.addEventListener('pointermove',e=>{ if(angOn||DEV||e.buttons)r
 cv.addEventListener('pointerdown',e=>{
   if(e.button!==0||DEV||$('#pman').style.display==='block'||!items.some(i=>/^T /.test(i.name)))return;
   if(!/^(code|show)$/.test(document.body.dataset.mode)||(typeof LAB!=='undefined'&&LAB.busy))return;      // 다른 탭·실험실 측정 중에는 끌지 않는다 (공통검토 #108)
+  if(document.body.dataset.mode==='show'&&($('#pText').readOnly||window.EDPLAYING)){ if(angHit(e))toast(window.EDPLAYING?'재생 중에는 다리를 끌 수 없어요 — ■ 정지한 뒤에 끌어요':'«📜 전체 코드» 는 보기만 해요 — 시간표에서 고칠 섹션을 먼저 눌러요'); return; }      // 저장되지 않는 곳에 줄이 들어가던 것 (공통검토 #142)
   const h=angHit(e); if(!h)return; const it=h.object.userData.item, tag=legTagOf(it.name), j=legGroup(it.name), m=JAXES[tag].m[j];
   if(!prepareEdit())return; const f=jointFrame(m); if(!f)return;
   poseBase();
   // 부호 보정: 이 모터 값을 +1 했을 때 끌린 점이 축 둘레로 어느 쪽으로 도는지
   const local=h.object.worldToLocal(h.point.clone()), D0=curD.slice(); h.object.updateWorldMatrix(true,false);
-  const p0=h.point.clone(); setMotorD(m,D0[m]+1); h.object.updateWorldMatrix(true,false); const p1=h.object.localToWorld(local.clone()); applyD(D0); h.object.updateWorldMatrix(true,false);
-  const sign=Math.sign(f.n.dot(new THREE.Vector3().crossVectors(p0.clone().sub(f.p),p1.clone().sub(f.p))))||1;
+  const p0=h.point.clone(), turn=dd=>{ setMotorD(m,D0[m]+dd); h.object.updateWorldMatrix(true,false); const p1=h.object.localToWorld(local.clone()); applyD(D0); h.object.updateWorldMatrix(true,false); return f.n.dot(new THREE.Vector3().crossVectors(p0.clone().sub(f.p),p1.clone().sub(f.p))); };
+  let cr=turn(1); if(Math.abs(cr)<1e-6)cr=-turn(-1);      // 끝(0°·180°)에 닿아 +1 이 안 움직이면 -1 로 본다 — 안 그러면 방향이 뒤집혀 끝에 붙었다 (공통검토 #142)
+  const sign=Math.sign(cr)||1;
   const ray=angRay.ray, dotv=Math.abs(ray.direction.dot(f.n));
   const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(f.n,f.p), v0=new THREE.Vector3(); const hit0=ray.intersectPlane(plane,v0);
   POSE.drag={m,f,sign,D0:D0[m],phi:0,v:hit0&&dotv>0.2?v0.sub(f.p):null,x0:e.clientX,use:!!(hit0&&dotv>0.2)};
@@ -2750,7 +2759,8 @@ cv.addEventListener('pointerdown',e=>{
 
 /* --- Work 한 줄 만들기 · 복사 · 여러 줄에 추가 --- */
 $('#bCopyWork').onclick=()=>{ const t=$('#outWork').value; if(!t){ toast('바뀐 각도가 없어요'); return; } (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요'),()=>{ $('#outWork').select(); document.execCommand('copy'); toast('복사했어요'); }); };
-$('#bAppendWork').onclick=()=>{ const d=poseDelta(); if(!d.some(v=>v!==0)){ toast('바뀐 각도가 없어요'); return; } const ta=$('#pText'), ln=insertWorkLine(workLine()); ta.dispatchEvent(new Event('input')); POSE.base=curD.slice(); angRefresh(true); poseOutput();
+$('#bAppendWork').onclick=()=>{ const d=poseDelta(); if(!d.some(v=>v!==0)){ toast('바뀐 각도가 없어요'); return; } if($('#pText').readOnly){ toast('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 섹션을 먼저 눌러요'); return; }      // (공통검토 #142)
+  const ta=$('#pText'), ln=insertWorkLine(workLine()); ta.dispatchEvent(new Event('input')); POSE.base=curD.slice(); angRefresh(true); poseOutput();
   if(ln){ toast(ln+'번째 줄에 넣었어요 (멈춘 곳 바로 뒤) — 이 자세가 기준이 돼요'); ta.scrollTop=Math.max(0,(ln-3)*16); } else { toast('코드 맨 끝에 추가했어요 — 이 자세가 기준이 돼요'); ta.scrollTop=ta.scrollHeight; } };
 /* 기준 자세를 새로 잡아야 하는 때: 자세 버튼 · 실행 */
 ['#pBasic','#pAsm'].forEach(sel=>$(sel).addEventListener('click',()=>{ POSE.base=null; POSE.insertW=null; RUNPOS.active=false; if(typeof PH!=='undefined')PH.at=null; setTimeout(()=>{ angRefresh(true); poseOutput(); },60); }));
@@ -2788,10 +2798,11 @@ $('#neoCode').onchange=()=>{       // 3D 막대 달기·빼기만 (코드의 네
 
 /* --- 실행 정보 · 코드 점검 --- */
 const f1=v=>(Math.round(v*10)/10).toString();
+function escHtml(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }      // 사용자가 쓴 글을 innerHTML 에 넣을 때 (공통검토 #134 #135)
 function paintLint(code){
   const b=$('#lintBox'); if(!b)return; const L=lintMotion(code); if(!L.length){ b.style.display='none'; b.innerHTML=''; return; }
   const errs=L.filter(x=>x.level==='error').length, show=L.slice(0,3);
-  b.style.display=''; b.innerHTML='<b>'+(errs?'⚠ 고칠 곳이 있어요':'ℹ 알아 두세요')+' ('+L.length+'곳)</b><br>'+show.map(x=>'· <b>'+x.ln+'번째 줄</b>: '+x.msg+(x.fix?' <small>→ '+x.fix+'</small>':'')).join('<br>')+(L.length>show.length?'<br><small>외 '+(L.length-show.length)+'곳</small>':'');
+  b.style.display=''; b.innerHTML='<b>'+(errs?'⚠ 고칠 곳이 있어요':'ℹ 알아 두세요')+' ('+L.length+'곳)</b><br>'+show.map(x=>'· <b>'+x.ln+'번째 줄</b>: '+escHtml(x.msg)+(x.fix?' <small>→ '+escHtml(x.fix)+'</small>':'')).join('<br>')+(L.length>show.length?'<br><small>외 '+(L.length-show.length)+'곳</small>':'');
 }
 function codeStats(){
   const code=$('#pText').value, delay=Number($('#pDelay').value)||25, steps=parseMotion(code,delay), w=steps.filter(s=>s.t==='work'), p=steps.filter(s=>s.t==='pause');
@@ -3004,7 +3015,7 @@ async function gifExport(opts){
   if(bySeg&&!gifSegCuts(steps).length){ toast('합이 0으로 돌아오는 지점이 없어서 구간으로 나눌 수 없어요 (복귀()나 보정 Work 를 넣어 보세요)'); return; }
   if(!ensureRobot())return; gifBusy=true; stopMotion();
   const usePhys=!PH.userOff, msg=$('#runMsg'); let W=0, H=0;
-  const wasSize=new THREE.Vector2(), wasAspect=camera.aspect; let wasPR=1, camSave=null, back=null; const fitState={}; renderer.getSize(wasSize); let ok=false, blobUrl=null;
+  const wasSize=new THREE.Vector2(), wasAspect=camera.aspect; let wasPR=1, camSave=null, back=null; const fitState={}; renderer.getSize(wasSize); let ok=false, blobUrl=null, ovWas=null;
   try{
     // ---- 장면 준비 ----
     let sc=null, kin=null, T=0;
@@ -3029,7 +3040,7 @@ async function gifExport(opts){
     const frames=Math.ceil((T+1)*fps)+1, cs=Math.round(100/fps), ledList=usePhys?sc.leds:ledEvents(steps); neoReset();
     camSave={pos:camera.position.clone(),tgt:orbit.target.clone(),up:camera.up.clone(),damp:orbit.enableDamping,grid:grid.visible,axes:axes.visible,gp:grid.position.clone()};
     back=camera.position.clone().sub(orbit.target).normalize(); orbit.enableDamping=false; if(!gifGridOn())grid.visible=false; axes.visible=false;
-    wasPR=renderer.getPixelRatio(); renderer.setPixelRatio(2); renderer.setSize(W,H,false); camera.aspect=W/H; camera.updateProjectionMatrix(); if(PH.ov)PH.ov.visible=false;   // 2배 크기로 그려서 줄이면 선이 매끈해진다
+    wasPR=renderer.getPixelRatio(); renderer.setPixelRatio(2); renderer.setSize(W,H,false); camera.aspect=W/H; camera.updateProjectionMatrix(); if(PH.ov){ ovWas=PH.ov.visible; PH.ov.visible=false; }   // 2배 크기로 그려서 줄이면 선이 매끈해진다
     const c2=document.createElement('canvas'); c2.width=W; c2.height=H; const g2=c2.getContext('2d',{willReadFrequently:true}); g2.imageSmoothingEnabled=true; g2.imageSmoothingQuality='high';
     let gif=null, curPart=-1; const parts=[]; const base=PH.sim, dt=PH.dt;
     const tick=tg=>{ PH.joints.forEach((J,i)=>{ J.target=tg[i]; }); phControl(dt); PH.world.step(); PH.sim+=dt; };
@@ -3053,7 +3064,8 @@ async function gifExport(opts){
   finally{
     if(camSave){ camera.position.copy(camSave.pos); camera.up.copy(camSave.up); orbit.target.copy(camSave.tgt); orbit.enableDamping=camSave.damp; grid.visible=camSave.grid; axes.visible=camSave.axes; grid.position.copy(camSave.gp); orbit.update(); }
     renderer.setPixelRatio(wasPR||1); renderer.setSize(wasSize.x,wasSize.y,false); camera.aspect=wasAspect; camera.updateProjectionMatrix(); try{ resize(); }catch(e){}
-    if(PH.ov)PH.ov.visible=true; if(usePhys&&PH.on){ PH.seeking=false; PH.paused=false; phReset(); } else if(!usePhys){ ensureFlat(); applyD(new Array(12).fill(0)); }
+    if(PH.ov&&ovWas!=null)PH.ov.visible=ovWas&&!!PH.on;      // 물리가 꺼져 있으면 옛 디버그 선을 되살리지 않는다 (공통검토 #143)
+    if(usePhys&&PH.on){ PH.seeking=false; PH.paused=false; phReset(); } else if(!usePhys){ ensureFlat(); applyD(new Array(12).fill(0)); }
     neoReset(); gifBusy=false; gifButton('GIF 저장',false); if(msg){ codeStats(); }
   }
 }
@@ -3696,7 +3708,7 @@ function codeView(title,url){
     if(g('hwDisconnect'))g('hwDisconnect').style.display=on?'':'none'; if(g('hwConnect')){ g('hwConnect').disabled=!!(g('rbConnect')&&g('rbConnect').disabled); g('hwConnect').textContent=on?'🔌 다시 연결':'🔌 연결하기'; }
     ['hwFlashCtrl','hwFlashRobot'].forEach(id=>{ const b=g(id); if(b){ b.disabled=!on; b.title=on?'연결한 마이크로비트에 코드를 보내요':'먼저 맨 위 «🔌 연결» 을 눌러 주세요'; } });
     { const bc=g('hwFlashCtrl'), br=g('hwFlashRobot'); if(bc){ bc.textContent=K.k==='ctrl'?'🎮 조종기 프로그램 다시 넣기':'🎮 조종기 프로그램 넣기'; if(on&&K.k==='ctrl')bc.title='번호를 바꿀 때만 다시 넣으면 돼요'; } if(br){ br.textContent=K.k==='robot'&&K.fw!=='old'?'🤖 로봇 프로그램 다시 넣기':'🤖 로봇 프로그램 넣기'; if(on&&K.k==='robot'&&K.fw!=='old')br.title='필요할 때만 다시 넣으면 돼요'; } }      /* 괄호 설명은 마우스를 올리면 (공통검토 #73) */
-    const rb=g('rbFlashMsg'), m=g('hwMsg'); if(rb&&m&&rb.textContent!==hwLast){ hwLast=rb.textContent; if(hwLast){ m.style.display=''; const shown=hwLast.replace('아래 «로봇 프로그램 넣기» 를 눌러 주세요.','위의 «🎮 조종기 프로그램 넣기» 또는 «🤖 로봇 프로그램 넣기» 중 하나를 눌러 주세요.'); m.innerHTML=shown; m.className='hwStat'+(/✅/.test(shown)?' ok':/없어요|실패/.test(shown)?' bad':' wait'); } else { m.style.display='none'; m.innerHTML=''; } } },500);      // 글이 지워지면(마이크로비트를 바꿔 꽂음) 상자도 비운다
+    const rb=g('rbFlashMsg'), m=g('hwMsg'); if(rb&&m&&rb.textContent!==hwLast){ hwLast=rb.textContent; if(hwLast){ m.style.display=''; const shown=hwLast.replace('아래 «로봇 프로그램 넣기» 를 눌러 주세요.','위의 «🎮 조종기 프로그램 넣기» 또는 «🤖 로봇 프로그램 넣기» 중 하나를 눌러 주세요.'); m.textContent=shown; m.className='hwStat'+(/✅/.test(shown)?' ok':/없어요|실패/.test(shown)?' bad':' wait'); } else { m.style.display='none'; m.innerHTML=''; } } },500);      // 글이 지워지면(마이크로비트를 바꿔 꽂음) 상자도 비운다
   let hwLast=''; const say=(h,c)=>{ const m=g('hwMsg'); if(!m)return; m.style.display=''; m.innerHTML=h; m.className='hwStat'+(c==='ok'?' ok':c==='bad'?' bad':c==='warn'?' wait':' wait'); };
   if(g('hwFlashCtrl'))g('hwFlashCtrl').onclick=()=>{ if(window.RobotUI&&RobotUI.flashController)RobotUI.flashController(say); else say('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요','warn'); };
   if(g('hwFlashRobot'))g('hwFlashRobot').onclick=()=>click('rbFlash'); })();
@@ -3807,10 +3819,10 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
 /* --- 예시 가져오기: 내가 쓴 코드를 지킨다 (2026-11-26 — 이 도구의 목적은 «코드 창작») ---
    입력창이 비었거나 방금 불러온 예시 그대로면 → 예전처럼 바로 넣고 실행
    내가 쓴 코드가 있으면 → [이어 붙이기] [바꾸기] [미리 보기만] [취소] 중에서 고른다. 바꾸면 «↶ 내 코드 되돌리기» 가 잠깐 남는다 */
-window.EXPREVIEW=false; let EX_LAST='', EX_UNDO=null;
+window.EXPREVIEW=false; let EX_LAST='', EX_UNDO=null, EX_UNDO_MODE='';
 const exMine=()=>{ const v=$('#pText').value.trim(); return !!v&&v!==EX_LAST.trim(); };
 function exMark(){ EX_LAST=$('#pText').value; }
-function exUndoShow(prev){ EX_UNDO=prev; const u=$('#exUndo'); if(u)u.hidden=false; }
+function exUndoShow(prev){ EX_UNDO=prev; EX_UNDO_MODE=document.body.dataset.mode||''; const u=$('#exUndo'); if(u)u.hidden=false; }      // 어느 탭의 코드인지 기억한다 — 다른 탭(공연 클립)에 덮어쓰던 것 (공통검토 #146)
 function exKeepMine(){ if(!exMine())return true; const prev=$('#pText').value; const ok=confirm('입력창의 내 코드를 예제 음악 코드로 바꿀까요?\n(«↶ 내 코드 되돌리기» 로 되돌릴 수 있어요)'); if(ok)setTimeout(()=>{ exUndoShow(prev); exMark(); },0); return ok; }
 function exReplace(k){ const ta=$('#pText'), dm=(MACROS[k].match(/delay\s*(\d+)\s*ms/)||[])[1]||'20'; if(dm&&[...$('#pDelay').options].some(o=>o.value===dm)&&$('#pDelay').value!==dm){ $('#pDelay').value=dm; $('#pDelay').dispatchEvent(new Event('change')); }
   ta.value=MACROS[k]; ta.dispatchEvent(new Event('input')); exMark(); $('#pRun').click(); }
@@ -3831,11 +3843,13 @@ function exampleClick(k,btn){      /* 예시를 누르면 바로 바꿔 실행�
   setTimeout(()=>addEventListener('pointerdown',outside,true),0);
   const escK=e=>{ if(!pop.isConnected){ removeEventListener('keydown',escK,true); return; } if(e.key==='Escape'){ close(); removeEventListener('keydown',escK,true); try{ btn.focus(); }catch(_){} } }; setTimeout(()=>addEventListener('keydown',escK,true),0); const _close=close;
   pop.onclick=e=>{ const d=e.target.dataset||{}, a=d.a||d.b; if(!a)return; _close(); removeEventListener('keydown',escK,true); const prev=$('#pText').value;      /* data-b(담기·미리 보기)는 예시 목록을 접지 않는다 — 여러 개를 이어서 담게 */
+    if(d.b&&btn.isConnected)try{ btn.focus({preventScroll:true}); }catch(_){}      // 담기·미리 보기 뒤 방금 쓴 예시 단추로 초점을 돌려준다 — Tab 으로 다음 예시를 이어 고르게 (공통검토 #147)
     if(a==='bag')window.pouchAdd(k,MACROS[k]); else if(a==='add')exAppend(k); else if(a==='pre')exPreview(k); else if(a==='rep'){ exReplace(k); if(prev.trim()){ const u=$('#exUndo'); if(u)u.title='예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다'; exUndoShow(prev); } } };
   const f=pop.querySelector('button.pri')||pop.querySelector('button'); if(f)try{ f.focus({preventScroll:true}); }catch(_){} }
 (function(){ const ta=$('#pText'), u=$('#exUndo'); if(!ta)return;
   ta.addEventListener('input',e=>{ if(e.isTrusted&&u)u.hidden=true; });      // 내가 직접 고치기 시작하면 되돌리기 단추는 사라진다
-  if(u)u.onclick=()=>{ if(EX_UNDO==null)return; stopMotion(); ta.value=EX_UNDO; EX_UNDO=null; ta.dispatchEvent(new Event('input')); u.hidden=true; EX_LAST=''; toast('내가 쓰던 코드로 되돌렸어요'); };
+  if(u)new MutationObserver(()=>{ if(EX_UNDO!=null)u.hidden=(document.body.dataset.mode||'')!==EX_UNDO_MODE; }).observe(document.body,{attributes:true,attributeFilter:['data-mode']});      // 다른 탭에서는 숨기고, 돌아오면 다시 (공통검토 #146)
+  if(u)u.onclick=()=>{ if(EX_UNDO==null)return; if((document.body.dataset.mode||'')!==EX_UNDO_MODE||ta.readOnly){ u.hidden=true; return; } stopMotion(); ta.value=EX_UNDO; EX_UNDO=null; ta.dispatchEvent(new Event('input')); u.hidden=true; EX_LAST=''; toast('내가 쓰던 코드로 되돌렸어요'); };
   $('#pRun').addEventListener('click',()=>{ window.EXPREVIEW=false; },true);
   setInterval(()=>{ if(!window.EXPREVIEW)return; const on=(typeof PH!=='undefined'&&PH.on)?!!PH.run:(typeof RUNPOS!=='undefined'&&RUNPOS.active); if(!on)window.EXPREVIEW=false; },500);
   const sel=$('#songSel'); if(sel)sel.addEventListener('change',()=>setTimeout(exMark,0));      // 예제 음악을 불러온 직후도 «방금 불러온 그대로»
@@ -3940,13 +3954,15 @@ function setDev(v){ DEV=!!v; document.body.classList.toggle('devmode',DEV); $('#
   axes.visible=DEV&&$('#bAxes').classList.contains('on'); applyLook(); resize(); }
 $('#bDev').onclick=()=>setDev(!DEV); if(/[?&]dev=1/.test(location.search)) setDev(true);      // 주소 끝에 ?dev=1 을 붙이면 켜진 채로 열린다
 { const PRE=[['#e3dfd6','흰색'],['#b9bec8','연회색'],['#2b2d33','검정'],['#d9534f','빨강'],['#ee8a3a','주황'],['#e8c547','노랑'],['#4fae6a','초록'],['#4f8fe0','파랑'],['#9a6fd0','보라'],['#e88aa8','분홍']];
-  const setCol=hex=>{ STL_UNI=parseInt(hex.slice(1),16); $('#colPick').value=hex; try{ localStorage.setItem('robot_color',hex); }catch(e){} applyLook(); };
+  const setCol=(hex,quiet)=>{ STL_UNI=parseInt(hex.slice(1),16); $('#colPick').value=hex; try{ localStorage.setItem('robot_color',hex); }catch(e){} applyLook(); if(DEV&&!quiet)toast('개발자 모드에서는 부품마다 다른 색으로 보여요 — 고른 색은 개발자 모드를 끄면 보여요'); };      // 눌러도 아무 변화가 없던 것 (공통검토 #144)
   $('#colSw').innerHTML=PRE.map(c=>'<button class="sm" data-c="'+c[0]+'" title="'+c[1]+'" style="width:26px;height:26px;padding:0;border-radius:50%;background:'+c[0]+'"></button>').join('');
   $('#colSw').onclick=e=>{ const b=e.target.closest('[data-c]'); if(b)setCol(b.dataset.c); };
   $('#colPick').oninput=e=>setCol(e.target.value);
-  $('#bColor').onclick=e=>{ e.stopPropagation(); const p=$('#colPop'); p.style.display=p.style.display==='none'?'block':'none'; };
+  $('#bColor').onclick=e=>{ e.stopPropagation(); const p=$('#colPop'); p.style.display=p.style.display==='none'?'block':'none';
+    if(p.style.display==='block'){ p.style.left='0'; p.style.right='auto'; const r=p.getBoundingClientRect(); if(r.right>innerWidth-8){ p.style.left='auto'; p.style.right='0'; } }      // 좁은 창에서 오른쪽이 잘리지 않게 (공통검토 #144)
+  };
   addEventListener('click',e=>{ if(!e.target.closest('#colPop')&&e.target.id!=='bColor')$('#colPop').style.display='none'; });
-  try{ const h=localStorage.getItem('robot_color'); if(/^#[0-9a-f]{6}$/i.test(h||''))setCol(h); else $('#colPick').value='#e3dfd6'; }catch(e){} }
+  try{ const h=localStorage.getItem('robot_color'); if(/^#[0-9a-f]{6}$/i.test(h||''))setCol(h,true); else $('#colPick').value='#e3dfd6'; }catch(e){} }
 addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||!DEV||document.body.dataset.mode!=='asm'||e.altKey||e.metaKey)return;      // 코딩·공연 탭에서 Ctrl+Z 가 조립 되돌리기를 눌렀다 (공통검토 #116)
   if(e.key==='w'||e.key==='W')$('#mMove').click(); if(e.key==='e'||e.key==='E')$('#mRot').click();
@@ -3956,7 +3972,8 @@ addEventListener('keydown',e=>{
 /* 상태 주고받기 */
 $('#bIo').onclick=()=>{$('#io').value=JSON.stringify(serialize());$('#dlg').style.display='flex';};
 $('#ioClose').onclick=()=>$('#dlg').style.display='none';
-$('#ioCopy').onclick=()=>{$('#io').select();try{navigator.clipboard.writeText($('#io').value);}catch(e){document.execCommand('copy');}toast('복사했어요');};
+$('#ioCopy').onclick=()=>{$('#io').select();const old=()=>{try{return document.execCommand('copy');}catch(e){return false;}};      /* 클립보드 쓰기는 나중에 실패한다(약속) — 실패하면 옛 방법으로 (공통검토 #137) */
+  (navigator.clipboard?navigator.clipboard.writeText($('#io').value):Promise.reject()).then(()=>toast('복사했어요'),()=>toast(old()?'복사했어요':'글이 선택돼 있어요 — Ctrl+C 로 복사해 주세요'));};
 $('#ioLoad').onclick=()=>{try{const a=JSON.parse($('#io').value);if(!Array.isArray(a))throw 0;pushUndo();restore(a);save();$('#dlg').style.display='none';toast('불러왔어요');}catch(e){toast('형식이 맞지 않아요');}};
 
 /* ---------- 시작 배치 ---------- */
@@ -3988,22 +4005,23 @@ resize(); orbit.target.set(-60,-40,0); camera.position.copy(orbit.target).add(ne
 /* 저사양 자동 감지 — 화면이 초당 38번보다 느리면 3D 를 가볍게 한다. 1단계: 해상도 배율 1 · 2단계: 두 프레임에 한 번만 그림(초당 30번). 이 컴퓨터가 빠르면 아무 일도 하지 않는다. */
 window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   set(l,quiet){ if(l===this.lvl)return; this.lvl=l; try{ renderer.setPixelRatio(l>=1?1:Math.min(devicePixelRatio,2)); resize(); }catch(e){} if(!quiet&&l>0)try{ toast(l===1?'화면이 느려서 3D 해상도를 낮췄어요':'화면이 느려서 3D 를 초당 30번으로 줄였어요 (컴퓨터에 부담이 적어져요)'); }catch(e){} },
-  tick(now){ if(this.last){ const dt=now-this.last; if(dt<250&&!document.hidden)this.ema=this.ema*.9+dt*.1; } this.last=now;
+  tick(now){ if(typeof gifBusy!=='undefined'&&gifBusy){ this.last=0; this.slow=0; return; }      // GIF 만드는 부하를 «화면이 느림» 으로 알고 해상도를 바꾸던 것 (공통검토 #143)
+    if(this.last){ const dt=now-this.last; if(dt<250&&!document.hidden)this.ema=this.ema*.9+dt*.1; } this.last=now;
     if(now-this.chk>1000){ this.chk=now; if(now<12000||document.hidden||!document.hasFocus()){ this.slow=0; this.ema=16.7; return; } this.slow=this.ema>28?this.slow+1:0; if(this.slow>=6&&this.lvl<2){ this.slow=0; this.set(this.lvl+1); this.ema=16.7; } } } };      // 페이지를 읽는 처음 12초 · 화면이 가려졌거나 다른 창을 보는 동안은 재지 않는다. 6초 연속 느릴 때만 낮춘다
 (function loop(now){requestAnimationFrame(loop);PERF.tick(now||performance.now());orbit.update();if(typeof clipTick==='function')clipTick(); if(PERF.lvl>=2&&((PERF.skip^=1)))return; renderer.render(scene,camera);})();
 </script>
 <script src="조종기_data.js"></script>
-<script src="조종기조립.js?v=28"></script>
+<script src="조종기조립.js?v=29"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=6"></script>
-<script src="work_backup.js?v=19"></script>
-<script src="tutorial.js?v=29"></script>
-<script src="pouch.js?v=1"></script>
-<script src="feedback.js?v=3"></script>
+<script src="work_backup.js?v=20"></script>
+<script src="tutorial.js?v=30"></script>
+<script src="pouch.js?v=2"></script>
+<script src="feedback.js?v=4"></script>
 <script src="studio_ui.js?v=15"></script>
-<script src="ctrl_tab.js?v=12"></script>
+<script src="ctrl_tab.js?v=13"></script>
 <script type="module" src="show_tab.js?v=6"></script>
-<script src="perform_editor.js?v=92"></script>
-<script src="robot_ui.js?v=20261205j"></script>
+<script src="perform_editor.js?v=93"></script>
+<script src="robot_ui.js?v=20261205k"></script>
 </body>
 </html>

@@ -127,7 +127,8 @@
     const ai = $('ctAtt'); if (ai) { if (window.TeamNo) { ai.value = String(window.TeamNo.get()); window.TeamNo.onChange(n => { if (mod27(att()) !== n) { ai.value = String(n); numOut(); } }); } ai.addEventListener('input', () => { numOut(); if (window.TeamNo) window.TeamNo.set(mod27(att())); }); }
     numOut();      /* 1~3번이면 «+4» 를 빼고(공통검토 #33), 50 을 넘는 출석번호는 그대로 두고 경고를 보인다(#32) */
   }
-  function onEnter() { const c = CA(); if (!c) return; c.show(); const n = mod27(att()); setTimeout(() => c.led('num:' + n), 50); numOut(); }
+  const inCtrl = () => document.body.dataset.mode === 'ctrl';      // 새로고침 직후 0.3초 안에 다른 탭으로 가면 조종기가 그 탭에 남던 것 (공통검토 #140)
+  function onEnter() { if (!inCtrl()) return; const c = CA(); if (!c) return; c.show(); const n = mod27(att()); setTimeout(() => { if (inCtrl()) c.led('num:' + n); }, 50); numOut(); }
   function onLeave() { say(''); robotStop(); }
   build();
   let was = document.body.dataset.mode;

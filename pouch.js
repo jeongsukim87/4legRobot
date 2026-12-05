@@ -98,15 +98,16 @@
   $('pouchPlay').onclick = () => preview(compile(bag), '주머니 전체');
   $('pouchClear').onclick = () => { if (!bag.length) return; if (!confirm('주머니의 카드 ' + bag.length + '개를 모두 뺄까요?\n(입력창의 코드는 그대로예요)')) return; bag = []; save(); paint(); tst('주머니를 비웠어요'); };
 
+  const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 섹션을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
   function put(mode) {
-    const ta = $('pText'); if (!ta || !bag.length) return; const prev = ta.value, code = compile(bag);
+    const ta = $('pText'); if (!ta || !bag.length) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value, code = compile(bag);
     ta.value = mode === 'add' ? prev.replace(/\s+$/, '') + '\n' + code : code;
     ta.dispatchEvent(new Event('input'));
     if (prev.trim()) { const u = $('exUndo'); if (u) u.title = '넣기 전, 내가 쓰던 코드로 되돌립니다'; try { exUndoShow(prev); } catch (e) { } }
     tst('📥 주머니 ' + bag.length + '개를 입력창' + (mode === 'add' ? ' 뒤에 붙였어요' : '에 넣었어요') + ' — ▶ 실행으로 확인해요');
   }
   $('pouchPut').onclick = () => {
-    const ta = $('pText'); if (!ta || !bag.length) return;
+    const ta = $('pText'); if (!ta || !bag.length) return; if (ta.readOnly) { roMsg(); return; }
     if (!ta.value.trim()) return put('rep');
     const old = $('exPick'); if (old) old.remove();
     const pop = document.createElement('div'); pop.id = 'exPick'; pop.setAttribute('role', 'dialog');

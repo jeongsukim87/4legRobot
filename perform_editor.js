@@ -393,7 +393,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       const bad = lintErrors();
       if (bad.length) {
         const a = bad[0]; try { if (S.cur !== a.sec.id) select(a.sec.id); } catch (e) { }
-        info('edSecInfo', '<span class="edWarn">⚠ 코드에 고칠 곳이 있어서 재생하지 않았어요 (' + bad.length + '곳)</span><br><small>· ' + (a.sec.name || '섹션') + ' <b>' + a.x.ln + '번째 줄</b>: ' + a.x.msg + (a.x.fix ? ' → ' + a.x.fix : '') + '</small>' + (bad.length > 1 ? '<br><small>외 ' + (bad.length - 1) + '곳 — ④ 아래 «고칠 곳» 에서 볼 수 있어요</small>' : '') + '<br><small>고친 뒤 다시 ▶ 재생을 눌러요</small>');
+        info('edSecInfo', '<span class="edWarn">⚠ 코드에 고칠 곳이 있어서 재생하지 않았어요 (' + bad.length + '곳)</span><br><small>· ' + escH(a.sec.name || '섹션') + ' <b>' + a.x.ln + '번째 줄</b>: ' + escH(a.x.msg) + (a.x.fix ? ' → ' + escH(a.x.fix) : '') + '</small>' + (bad.length > 1 ? '<br><small>외 ' + (bad.length - 1) + '곳 — ④ 아래 «고칠 곳» 에서 볼 수 있어요</small>' : '') + '<br><small>고친 뒤 다시 ▶ 재생을 눌러요</small>');
         if (typeof toast === 'function') toast('⚠ ' + (a.sec.name || '섹션') + ' ' + a.x.ln + '번째 줄을 고친 뒤 재생해요 — ' + a.x.msg);
         return;
       }
@@ -469,6 +469,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
      방금 고친 클립·바꾼 음악이 파일에 들어가게 (2026-12-03 · 진행 중이던 저장도 기다리도록 보강) */
   window.__flushShow = async () => { clearTimeout(asT); asT = 0; await asP.catch(() => { }); if (asDirty) await runAuto(); };
   async function applyState(st, audioBlob) {
+    if (!st || !Array.isArray(st.secs) || st.secs.some(s => !s || typeof s !== 'object')) throw new Error('공연 내용(섹션)이 망가진 파일이에요');      // 음악을 바꾸기 «전에» 본다 — 망가진 파일이면 지금 음악이 날아갔다 (공통검토 #136)
     S.loading = true;
     try {
       if (audioBlob) { setSong(audioBlob, st.songName || '곡.mp3', st.delayMs); if (st.audioKey && S.song) S.song.key = st.audioKey; await new Promise(r => setTimeout(r, 400)); }
@@ -486,16 +487,17 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const rec = await idbDo('projects', 'readonly', st => st.get(name)); if (!rec) return false; const audio = await getAudio(rec.state);
     await applyState(rec.state, audio); return true;
   }
+  const guessType = n => ({ wav: 'audio/wav', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', webm: 'audio/webm', flac: 'audio/flac' })[String(n || '').split('.').pop().toLowerCase()] || 'audio/mpeg';
   const b64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.readAsDataURL(blob); });
   async function exportFile() {
-    const e = song(), name = (S.name || '공연작업').replace(/[\\/:*?"<>|]/g, '_'), data = { format: 'robot-show', version: 1, state: state(), audioName: e ? e.name : '', audio: e && e.blob ? await b64(e.blob) : '' };
+    const e = song(), name = (S.name || '공연작업').replace(/[\\/:*?"<>|]/g, '_'), data = { format: 'robot-show', version: 1, state: state(), audioName: e ? e.name : '', audioType: e && e.blob && e.blob.type || '', audio: e && e.blob ? await b64(e.blob) : '' };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })), a = document.createElement('a'); a.href = url; a.download = name + '.공연.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
     $('edSaveMsg').textContent = '📤 파일로 저장했어요: ' + name + '.공연.json (음악 포함)';
   }
   async function importFile(f) {
     try {
       const d = JSON.parse(await f.text()); if (d.format !== 'robot-show') throw new Error('공연 작업 파일이 아니에요'); let blob = null;
-      if (d.audio) { const bin = atob(d.audio), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); blob = new File([u], d.audioName || '곡.mp3', { type: 'audio/mpeg' }); }
+      if (d.audio) { const bin = atob(d.audio), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); blob = new File([u], d.audioName || '곡.mp3', { type: d.audioType || guessType(d.audioName) }); }      // 음악 종류(wav·m4a·ogg)를 지킨다 (공통검토 #136)
       await applyState(d.state, blob); autosaveSoon(); $('edSaveMsg').textContent = '📥 «' + (d.state.name || f.name) + '» 를 불러왔어요';
     } catch (e) { $('edSaveMsg').textContent = '⚠ 파일을 읽지 못했어요: ' + (e && e.message || e); }
   }
@@ -547,7 +549,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (typeof lintMotion !== 'function') return '';
     const all = []; S.secs.forEach(sec => lintMotion(sec.code || '').forEach(x => all.push({ sec: sec.name || '섹션', x })));
     if (!all.length) return '';
-    return '<br><span class="edWarn">⚠ 고칠 곳이 있어요 (' + all.length + '곳)</span>' + all.slice(0, 3).map(a => '<br><small>· ' + a.sec + ' <b>' + a.x.ln + '번째 줄</b>: ' + a.x.msg + (a.x.fix ? ' → ' + a.x.fix : '') + '</small>').join('') + (all.length > 3 ? '<br><small>외 ' + (all.length - 3) + '곳</small>' : '');
+    return '<br><span class="edWarn">⚠ 고칠 곳이 있어요 (' + all.length + '곳)</span>' + all.slice(0, 3).map(a => '<br><small>· ' + escH(a.sec) + ' <b>' + a.x.ln + '번째 줄</b>: ' + escH(a.x.msg) + (a.x.fix ? ' → ' + escH(a.x.fix) : '') + '</small>').join('') + (all.length > 3 ? '<br><small>외 ' + (all.length - 3) + '곳</small>' : '');
   }
   function eUpdate() {
     const R = window.RobotUI, gg = $('eGauge'), inf = $('eInfo'); if (!R || !R.slotInfo || !gg || !inf) return;
@@ -575,8 +577,9 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     fitting = true; const b = $('edFitRobot'); if (b) b.disabled = true;
     try {
       msg('🤖 로봇이 처음부터 끝까지 한 번 움직여요… (' + Math.round(sim / 1000) + '초쯤 걸려요)');
-      await R.prepE(); const done = new Promise(res => { R.runE(r => { if (r.end) res(r.ms); }, { skipCal: true }).catch(() => res(null)); });
-      const ms = await done; if (!(ms > 0)) { msg('⚠ 로봇이 끝났다고 알리지 않았어요. 연결과 배터리를 확인해 주세요'); return; }
+      await R.prepE(); const done = new Promise(res => { R.runE(r => { if (r.end) res(r.stopped ? -1 : r.ms); }, { skipCal: true }).catch(() => res(null)); });
+      const ms = await done; if (ms === -1) { msg('로봇이 중간에 멈춰서 맞추기를 취소했어요 — 속도는 그대로예요'); return; }      // A+B 로 멈춘 시간을 끝난 시간으로 알던 것 (공통검토 #129)
+      if (!(ms > 0)) { msg('⚠ 로봇이 끝났다고 알리지 않았어요. 연결과 배터리를 확인해 주세요'); return; }
       const sc = Math.max(0.5, Math.min(2, 1 + (ms - sim) / wk)), old = S.scale;
       S.scale = Math.round(sc * 10000) / 10000; $('edScale').value = S.scale; compute(); syncUI(); S.dirty = true; autosaveSoon();
       msg('✅ 로봇 ' + (ms / 1000).toFixed(2) + '초 / 화면 로봇 ' + (sim * (old || 1) / 1000).toFixed(2) + '초 → 시뮬레이션 시간 ×' + S.scale + ' 로 맞췄어요 (이 작업에 저장돼요)' + (S.secs.length > 1 ? ' · ⚠ 구간 사이 쉬는 시간이 바뀌어서 «🤖 로봇에 넣기» 를 다시 눌러 주세요' : ''));
