@@ -112,7 +112,10 @@
     const opener = document.activeElement;      // 안내를 닫으면 키보드 초점을 여기로 돌려준다 (공통검토 #25)
     const box = document.createElement('div'); box.id = 'coach'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '사용 안내'); document.body.appendChild(box); activeBox = box;
     const keep = { code: $('#pText') ? $('#pText').value : '', demo: false };
-    const restore = () => { if (!keep.demo) return; keep.demo = false; window.__tourDemo = false; try { const ta = $('#pText'); ta.value = keep.code; ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; POSE.base = null; POSE.insertW = null; ensureFlat(); applyD(new Array(12).fill(0)); angRefresh(true); poseOutput(); } catch (e) { } };
+    const restore = () => { if (!keep.demo) return; keep.demo = false; window.__tourDemo = false; try { const ta = $('#pText'), cur = ta.value;
+        if (keep.after == null || cur === keep.after || cur === keep.code) ta.value = keep.code;
+        else { const cnt = {}; keep.code.split('\n').forEach(l => { cnt[l] = (cnt[l] || 0) + 1; }); const add = []; keep.after.split('\n').forEach(l => { if (cnt[l] > 0) cnt[l]--; else add.push(l); }); const L = cur.split('\n'); add.forEach(a => { if (!a.trim()) return; const i = L.lastIndexOf(a); if (i >= 0) L.splice(i, 1); }); ta.value = L.join('\n'); }      // 학생이 그 사이 쓴 줄은 남기고 시연 줄만 뺀다 (공통검토 #121)
+        keep.after = null; ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; POSE.base = null; POSE.insertW = null; ensureFlat(); applyD(new Array(12).fill(0)); angRefresh(true); poseOutput(); } catch (e) { } };
     let k = 0, dir = 1; const skipped = new Set();      // 건너뛴 숨은 단계 — 번호가 3/11 → 5/11 로 뛰지 않게 (공통검토 #39)      // dir: 숨은 단계를 건너뛸 방향 (◀ 이전이면 뒤로) — 늘 앞으로 건너뛰어서 숨은 단계 앞으로 못 돌아갔다 (공통검토 #19)
     activeEnd = restore;
     const finish = done => {
@@ -128,7 +131,7 @@
       try {
         if (!ensureRobot()) return; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); POSE.base = curD.slice(); if (!keep.demo) keep.code = $('#pText') ? $('#pText').value : keep.code; keep.demo = true; window.__tourDemo = true;      // 시연 직전 코드를 보관 — 안내를 열 때 것으로 되돌려서 안내를 따라 쓴 코드가 사라졌다 (공통검토 #24)
         const d = curD.slice(); d[1] += 14; d[2] -= 10; d[4] += 14; d[5] -= 10; applyD(d); angRefresh(true); poseOutput();
-        const myTok = demoTok; setTimeout(() => { if (activeBox !== box || !keep.demo || myTok !== demoTok) return; const b = $('#bAppendWork'); if (b && !b.disabled) { b.click(); const t = box.querySelector('.cTxt'); if (t) t.innerHTML = '<b>여러 줄에 추가</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 이렇게 자세를 만들고 «추가»를 반복하면 동작이 한 줄씩 쌓여요.<br><small>(안내가 끝나면 원래 코드로 돌아가요)</small>'; } }, 1500);      // 단계를 옮길 때마다 바뀌는 표 — «이전» 뒤 «다음» 으로 같은 단계에 돌아와도 앞 예약은 무효 (공통검토 #24 보충)
+        const myTok = demoTok; setTimeout(() => { if (activeBox !== box || !keep.demo || myTok !== demoTok) return; const b = $('#bAppendWork'); if (b && !b.disabled) { b.click(); { const ta2 = $('#pText'); keep.after = ta2 ? ta2.value : null; } const t = box.querySelector('.cTxt'); if (t) t.innerHTML = '<b>여러 줄에 추가</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 이렇게 자세를 만들고 «추가»를 반복하면 동작이 한 줄씩 쌓여요.<br><small>(안내가 끝나면 이 시연 줄만 지워져요 — 내가 쓴 줄은 남아요)</small>'; } }, 1500);      // 단계를 옮길 때마다 바뀌는 표 — «이전» 뒤 «다음» 으로 같은 단계에 돌아와도 앞 예약은 무효 (공통검토 #24 보충)
       } catch (e) { }
     };
     let seq = 0, demoTok = 0;
@@ -168,7 +171,7 @@
       if (exCode && exTa && !exTa.value.trim()) {
         const eb = document.createElement('button'); eb.type = 'button'; eb.className = 'cEx'; eb.style.cssText = 'display:block;margin-top:8px';
         eb.textContent = '📋 예시 한 줄 넣기 (' + S.example + ')';
-        eb.onclick = () => { if (exTa.value.trim()) return; exTa.value = '// 예시: ' + S.example + ' — 숫자 하나를 바꿔서 다시 실행해 봐요\n' + exCode; exTa.dispatchEvent(new Event('input')); eb.disabled = true; eb.textContent = '✓ 넣었어요 — «다음 ▶» 에서 실행해 봐요'; };
+        eb.onclick = () => { if (exTa.value.trim()) return; exTa.value = '// 예시: ' + S.example + ' — 숫자 하나를 바꿔서 다시 실행해 봐요\n' + exCode; exTa.dispatchEvent(new Event('input')); eb.disabled = true; eb.textContent = '✓ 넣었어요 — «다음 ▶» 에서 실행해 봐요'; const nb = box.querySelector('.cNext'); if (nb) try { nb.focus({ preventScroll: true }); } catch (e) { } };      // (공통검토 #122)
         box.querySelector('.cTxt').appendChild(eb);
       }
       if (!S.center) await scrollToTarget(ringEl); else await new Promise(r => setTimeout(r, 60));
