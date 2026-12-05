@@ -17,7 +17,7 @@
 #side .ctRow{display:flex;gap:8px;align-items:center;margin:6px;flex-wrap:wrap}#side .ctRow label{font-size:13px}#side .ctRow input{width:68px;padding:4px 6px;font-size:15px;text-align:center}
 #side .ctOut{margin:4px 6px 6px;padding:8px 9px;border-radius:8px;background:#171e2f;font-size:13px;line-height:1.6;color:#dbe4ff}
 #side .ctOut .big{font-size:16px;color:#ffd166}#side .ctOut .warn{color:#ffb084}
-#side .ctOut .step{display:flex;gap:7px;margin:3px 0}#side .ctOut .step b{flex:none;min-width:78px;white-space:nowrap;color:#9fd4ff}
+#side .ctOut .step{display:block;margin:6px 0}#side .ctOut .step>b{display:block;white-space:nowrap;color:#9fd4ff;margin-bottom:1px}#side .ctOut .step>span{display:block}
 #side .ctNote{margin:5px 8px;font-size:12px;line-height:1.5;color:#9aa6c4}
 #side .ctList{margin:4px 8px 8px 24px;padding:0;font-size:13px;line-height:1.55;color:#d6def5}#side .ctList li{margin:4px 0}
 #side .ctDirs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px}

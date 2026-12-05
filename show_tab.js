@@ -140,7 +140,7 @@ function showCal() { const el = $('shCalInfo'); if (!el) return; const R = windo
 async function flash() {
   const R = window.RobotUI; if (!R || !R.flashPlain) { msg('shFlashMsg', '로봇 연결 기능을 불러오지 못했어요. 새로고침해 주세요'); return; }
   if (!hexText) { msg('shFlashMsg', '먼저 공연 프로그램 파일(.hex)을 골라 주세요'); return; }
-  if (!confirm('이 로봇에 공연 파일을 굽습니다.\n\n지금 로봇에 들어 있던 프로그램은 바뀌어요 (조종·코드 칸 프로그램은 다시 «로봇 프로그램 넣기» 로 넣으면 돼요).\n로봇의 보정 값은 «' + calLine() + '» 로 자동으로 들어가요.\n\n계속할까요?')) return;
+  if (!confirm('이 로봇에 공연 파일을 구워요 (보정 값 «' + calLine() + '» 이 자동으로 들어가요).\n⚠ 조종·코드 칸 프로그램은 나중에 «로봇 프로그램 넣기» 로 다시 넣어요')) return;
   $('shFlash').disabled = true; try { await R.flashPlain(hexText, t => msg('shFlashMsg', t)); } finally { $('shFlash').disabled = !hexText; }
 }
 

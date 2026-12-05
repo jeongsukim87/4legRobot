@@ -28,8 +28,17 @@
     '.sbHintRun{font-size:12px;color:#9fb0d4;margin:2px 0 4px}',
     '#side .sbRunNear{display:flex;flex-wrap:wrap;align-items:flex-start}#side .sbRunNear .sbHintRun,#side .sbRunNear #runMsg{flex:1 1 100%;min-width:0;margin-left:0;writing-mode:horizontal-tb;word-break:keep-all}',      // «크게 보기» 에서 글자가 세로로 쪼개지지 않게
     '#pbTarget{font-size:11.5px;color:#9fd0ff;padding:0 4px;white-space:nowrap}',
-    'body[data-mode="lab"] #pPhys{display:none}',
-    '#ctNav{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px;position:sticky;top:calc(var(--sbTopH,150px) - 4px);z-index:25;padding:4px 0;background:var(--panel,#11161f)}#ctNav button{padding:5px 9px;font-size:12.5px;border-radius:14px}',
+    'body[data-mode="lab"] #pPhys,body[data-mode="show"] #pPhys,body[data-mode="asm"] #pPhys,body[data-mode="lib"] #pPhys{display:none}',      // 공연은 시간표의 🧱 단추가 따로 있고(둘이 어긋났다), 조립에서 누르면 설명서가 닫혔다 (공통검토 #70)
+    'body:not([data-mode="lab"]) #labWrap,body:not([data-mode="code"]):not([data-mode="lab"]) #pLoadBox,body:not([data-mode="code"]):not([data-mode="lab"]) #pStabBox,body[data-mode="asm"] #slotCard,body[data-mode="lib"] #slotCard,body[data-mode="asm"] #pPhBox,body[data-mode="lib"] #pPhBox{display:none!important}',      // 다른 탭으로 가도 3D 위 창들이 남아 가렸다 — 그 탭에서만 보이고 돌아오면 다시 보인다 (공통검토 #71)
+    '#ctNav{display:flex;flex-wrap:nowrap;gap:4px;margin:0 0 8px;position:sticky;top:calc(var(--sbTopH,150px) - 4px);z-index:25;padding:4px 0;background:var(--panel,#11161f);overflow-x:auto;scrollbar-width:thin}#ctNav button{flex:0 0 auto;padding:4px 7px;font-size:12px;border-radius:14px;white-space:nowrap}',      // 한 줄로 (공통검토 #68)
+    '@keyframes wkFlash{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px #ffd37a;background:#5a4a1c}}#wkSave.wkFlash{animation:wkFlash .7s ease-in-out 2}',      // 처음 열 때 «💾 저장» 을 한 번 반짝 (공통검토 #68)
+    'body[data-mode="lab"] #pcode #slotDet,body[data-mode="lab"] #pcode #exBox,body[data-mode="lab"] #pcode #musBox,body[data-mode="lab"] #pcode #toolsDet,body[data-mode="lab"] #pcode .sbFileBox{display:none!important}',      // 실험실은 코드 입력창만 — 칸·예시·도구는 코딩 탭에서 (공통검토 #69)
+    '#side .ctFns{grid-template-columns:1fr 1fr!important}#side .ctFns button{padding:6px 7px!important;font-size:12.5px!important}',      // 기능 키 A~G 를 2칸으로 (공통검토 #69)
+    '#side button small.btnSub{display:block;font-size:11px;font-weight:400;opacity:.85;margin-top:1px;white-space:normal}',
+    '#hwSec .hwRow>b,#hwSec .hwRow>label,#mCtrlCode label{white-space:nowrap}#side .teamSel{min-width:64px}',      // 조립 탭 «코드 넣기»·«1 번» 이 글자 중간에서 꺾이지 않게 (공통검토 #73)
+    'body[data-mode="lib"] #bar{display:none!important}body[data-mode="asm"] #bar label:has(#angChk),body[data-mode="asm"] #bar label:has(#followChk),body[data-mode="robot"] #bar label:has(#followChk),body[data-mode="ctrl"] #bar label:has(#followChk){display:none!important}',      // 탭마다 쓰지 않는 3D 도구는 숨긴다 — 1024×768 에서 1~2줄 (공통검토 #70)
+    '#wkBox .sbLink,#calGrid button[data-d],#side button[id^="edOff"]{min-height:28px}#calGrid button[data-d]{min-width:30px}',      // 작은 단추도 누르기 쉽게 28px 이상 (공통검토 #74)
+    '#libList .libPack{margin:6px 0}#libList .libPack>summary{cursor:pointer;padding:5px 6px;font-weight:700;color:#cfe0ff}',
     '#calWiz .sbRow:last-child{position:sticky;bottom:0;z-index:25;padding:6px 4px;background:#141b2e;border-top:1px solid #2f3b5c}',      // 보정 안내의 이전/다음은 스크롤해도 아래에 붙어 있다
     '#pPhOff{display:none!important}',      // 물리 끄기는 사이드바(실험 탭)·위쪽 줄(다른 탭)의 단추 한 곳에서만
     '#exBox[open] .sbExIn{max-height:24vh;overflow:auto}',      // 예시 목록이 길어도 코딩창을 아래로 밀어내지 않는다
@@ -57,6 +66,7 @@
     const bar = document.createElement('div'); bar.id = 'wkBar';
     const lab = document.createElement('span'); lab.className = 'wkNm'; lab.append('📄 ', nm, stt);
     bar.append(lab, op, sv); top.append(bar);
+    setTimeout(() => { sv.classList.add('wkFlash'); setTimeout(() => sv.classList.remove('wkFlash'), 1600); }, 1200);      // 처음 열 때 한 번만 반짝 (공통검토 #68)
     document.documentElement.style.setProperty('--sbTopH', top.offsetHeight + 'px');
     sd.style.scrollPaddingTop = (top.offsetHeight + 8) + 'px';
     done = true; return true;
@@ -91,7 +101,7 @@
   function ctrlTab() {
     const s1 = $('ctSec1'); if (!s1 || $('ctNav')) return;
     const nav = document.createElement('div'); nav.id = 'ctNav'; nav.dataset.mode = 'ctrl';
-    [['🔢 번호 맞추기', 'ctSec1'], ['🚶 걷기', 'ctSec2'], ['⚡ 기능 키 A~G', 'ctSec3'], ['🛠 안 움직일 때', 'ctSec4']].forEach(([t, id]) => {
+    [['🔢 번호', 'ctSec1'], ['🚶 걷기', 'ctSec2'], ['⚡ 기능 키', 'ctSec3'], ['🛠 안 될 때', 'ctSec4']].forEach(([t, id]) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => goTo($(id)); nav.appendChild(b);
     });
     s1.before(nav); nav.style.display = (document.body.dataset.mode === 'ctrl') ? '' : 'none';      // 조종 탭에서만 보인다
@@ -99,8 +109,8 @@
 
   /* 5) 문구 */
   function labels() {
-    const set = $('calSetBtn'); if (set && !/목록/.test(set.textContent)) set.textContent = '✔ 이 로봇 값 저장 (이 브라우저 목록)';
-    const burn = $('calSaveRobot'); if (burn && !/적용/.test(burn.textContent)) burn.textContent = '🤖 로봇에 굽기 (로봇에 적용 · 전원을 꺼도 유지)';
+    const set = $('calSetBtn'); if (set) { set.textContent = '✔ 이 로봇 값 저장'; if (!/목록/.test(set.title)) set.title = '이 브라우저의 로봇 목록에 저장해요 — ' + set.title; }      // 짧게, 괄호 설명은 마우스를 올리면 (공통검토 #73)
+    const burn = $('calSaveRobot'); if (burn && !burn.querySelector('small')) { burn.innerHTML = '🤖 로봇에 굽기<small class="btnSub">전원을 꺼도 이 자세로 시작해요</small>'; }      // 아래 한 줄은 늘 보이게 (공통검토 #73)
   }
 
   /* 6) 예시를 고르면 목록을 접고 코딩창이 바로 보이게 */

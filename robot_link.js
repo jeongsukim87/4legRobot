@@ -118,6 +118,7 @@ export class RobotLink {
       this.free = +p[3]; this.emit('run', { n: +p[1], ms: +p[2], free: this.free });
       const w = this.waitRun; this.waitRun = []; w.forEach(f => f());
     } else if (c === 'END' || c === 'LATE' || c === 'STOPPED') {
+      if (c === 'STOPPED') this.tok++;      // 로봇 A+B 비상 정지 뒤에도 남은 단계를 계속 보내 다시 움직였다 (공통검토 #81)
       this.emit(c.toLowerCase(), null); if (c !== 'LATE') { const w = this.waitRun; this.waitRun = []; w.forEach(f => f()); }
     } else if (c === 'ACC') {
       if (this.waitAcc) { const w = this.waitAcc; this.waitAcc = null; w({ x: +p[1], y: +p[2], z: +p[3] }); }
@@ -157,9 +158,12 @@ export class RobotLink {
   }
 
   /* ---------- 확인 ---------- */
-  async hello(timeout = 1500) {
-    const p = new Promise(res => { this.waitHello = res; setTimeout(() => { if (this.waitHello === res) { this.waitHello = null; res(null); } }, timeout); });
-    await this._write('HELLO'); this.emit('tx', 'HELLO'); return p;
+  hello(timeout = 1500) {      // 다른 명령(수평계 ACC 등)과 줄을 선다 — 섞여 보내지면 ERR,CMD 를 «예전 로봇» 으로 잘못 알아 수평계가 꺼졌다 (공통검토 #85)
+    const job = this.sendChain.then(async () => {
+      const p = new Promise(res => { this.waitHello = res; setTimeout(() => { if (this.waitHello === res) { this.waitHello = null; res(null); } }, timeout); });
+      await this._write('HELLO'); this.emit('tx', 'HELLO'); return p;
+    });
+    this.sendChain = job.catch(() => {}); return job;
   }
   /* 연결 직후: 제어 코드가 있는지 보고, V2 인지 알려 준다. 반환: {ok, info} 또는 {ok:false, why} */
   async handshake() {
@@ -187,8 +191,9 @@ export class RobotLink {
     const patch = (re, want, must) => {
       const hits = []; let m; re.lastIndex = 0;
       while ((m = re.exec(txt))) { const run = ents.slice(m.index, m.index + m[0].length); if (run.every((e, i) => i === 0 || (e.sec === run[0].sec && e.addr === run[i - 1].addr + 1))) hits.push(run); }
-      if (hits.length !== 1) { if (must) throw new Error('이 hex 에서 보정문자를 ' + (hits.length ? '여러 곳에서 찾았어요' : '찾지 못했어요')); return false; }
-      hits[0].forEach((e, i) => { const b = want.charCodeAt(i).toString(16).toUpperCase().padStart(2, '0'); L[e.li] = L[e.li].substr(0, e.pos) + b + L[e.li].substr(e.pos + 2); touched.add(e.li); });
+      const okN = hits.length === 1 || (hits.length === 2 && hits[0][0].sec !== hits[1][0].sec);      // V1·V2 겸용 hex 는 칸마다 1곳씩 2곳 — 같은 칸에 2곳이면 어느 쪽인지 몰라 멈춘다 (공통검토 #87)
+      if (!okN) { if (must) throw new Error('이 hex 에서 보정문자를 ' + (hits.length ? '여러 곳에서 찾았어요' : '찾지 못했어요')); return false; }
+      hits.forEach(run => run.forEach((e, i) => { const b = want.charCodeAt(i).toString(16).toUpperCase().padStart(2, '0'); L[e.li] = L[e.li].substr(0, e.pos) + b + L[e.li].substr(e.pos + 2); touched.add(e.li); }));
       return true;
     };
     patch(/\d{3}( \d{3}){11}/g, cal.map(v => String(Math.max(0, Math.min(999, Math.round(+v)))).padStart(3, '0')).join(' '), true);       // 보정문자
@@ -234,7 +239,7 @@ export class RobotLink {
     const full = await new Promise((ok, no) => LZ.decompress(sg(comp), (r, e) => (e ? no(e) : ok(typeof r === 'string' ? r : dec.decode(Uint8Array.from(un(r)))))));
     const meta = full.slice(0, hdr.headerSize), files = JSON.parse(full.slice(hdr.headerSize));
     edit(files); const proj = JSON.stringify(files); hdr.textSize = proj.length;
-    const out = await new Promise((ok, no) => LZ.compress(meta + proj, level, (r, e) => (e ? no(e) : ok(un(Array.from(r))))));
+    const out = await new Promise((ok, no) => LZ.compress(Array.from(new TextEncoder().encode(meta + proj)), level, (r, e) => (e ? no(e) : ok(un(Array.from(r))))));
     const js = Array.from(new TextEncoder().encode(JSON.stringify(hdr)));
     if (out.length > 0xffff || js.length > 0xffff) throw new Error('원본 코드가 너무 커서 hex 에 넣을 수 없어요');
     const pay = MAGIC.concat([js.length & 255, js.length >> 8, out.length & 255, out.length >> 8, 0, 0, 0, 0], js, out);

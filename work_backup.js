@@ -18,15 +18,16 @@
   ['input', 'change'].forEach(ev => addEventListener(ev, e => { if (e.isTrusted) userEdited = true; }, true));
   /* 단추로 코드를 바꾸는 것(«복귀() 추가»·동작 예시 등)도 사용자의 편집이다. 다만 탭 바꾸기·이 상자(열기·저장) 단추는 앱이 스스로 값을 맞추는 것이라 빼 둔다 */
   addEventListener('click', e => { if (!e.isTrusted) return; const b = e.target && e.target.closest && e.target.closest('button,[role="button"],input,select,a'); if (b && !b.closest('#modeTabs,#wkBox')) userEdited = true; }, true);
-  const say = t => { const n = $('wkNote'); if (n) { n.innerHTML = t; n.classList.remove('wkWarn'); } try { if (typeof toast === 'function') toast(String(t).replace(/<[^>]*>/g, '')); } catch (e) { } };
+  const say = t => { const n = $('wkNote'); if (n) { n.innerHTML = t; n.title = ''; n.classList.remove('wkWarn'); } try { if (typeof toast === 'function') toast(String(t).replace(/<[^>]*>/g, '')); } catch (e) { } };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   const lsSetRaw = (k, v) => { try { _set.call(localStorage, k, v); } catch (e) { } };
 
   /* ---------- 저장 안 한 변경 표시 ---------- */
   const isDirty = () => lsGet(DIRTY) === '1';
-  const NUDGE = '⚠ 이 브라우저에만 저장돼 있어요 (새로고침은 괜찮아요). 브라우저를 바꾸거나 기록을 지우면 사라지니, 끝나기 전에 «💾 저장» 으로 파일을 만들어 두세요';
-  function nudge() { const n = $('wkNote'); if (n && !n.textContent && !lsGet(NAME)) { n.textContent = NUDGE; n.classList.add('wkWarn'); } }
+  const NUDGE = '⚠ 아직 파일로 저장 안 했어요 — 끝나기 전에 «💾 저장»';      // 길던 안내를 한 줄로 — 자세한 설명은 마우스를 올리면 (공통검토 #68)
+  const NUDGE_TIP = '지금 작업은 이 브라우저에만 저장돼 있어요 (새로고침은 괜찮아요). 브라우저를 바꾸거나 기록을 지우면 사라지니, 끝나기 전에 «💾 저장» 으로 파일을 만들어 두세요.';
+  function nudge() { const n = $('wkNote'); if (n && !n.textContent && !lsGet(NAME)) { n.textContent = NUDGE; n.title = NUDGE_TIP; n.classList.add('wkWarn'); } }
   function markDirty() { if (applying || (Date.now() - t0 < 5000 && !userEdited)) return; if (!isDirty()) { lsSetRaw(DIRTY, '1'); } paintDoc(); nudge(); }      // 페이지를 읽는 처음 5초는 앱이 스스로 하는 저장이라 무시
   window.__markWorkDirty = markDirty;      // 공연 편집처럼 «조금 뒤에» 저장하는 곳이, 편집한 그 순간 표시를 올리도록 (공통검토 #4)
   Storage.prototype.setItem = function (k, v) { if (this === localStorage && WORKKEY.test(k) && this.getItem(k) !== String(v)) markDirty(); return _set.apply(this, arguments); };
@@ -86,9 +87,9 @@
   const summary = d => {
     const ls = d.ls || {}, p = (d.idb && d.idb.projects) || [], a = (d.idb && d.idb.audio) || [];
     let cals = 0; try { cals = Object.keys(JSON.parse(ls.robot_cal_saved || '{}')).length; } catch (e) { }
-    return { 보정저장: cals, 코드칸: ls.robot_slot_code ? 1 : 0, 공연작업: p.length, 음악: a.length, 설정: Object.keys(ls).length };
+    return { 보정저장: cals, 초안: ls.robot_code_draft && ls.robot_code_draft.trim() ? 1 : 0, 코드칸: ls.robot_slot_code ? 1 : 0, 공연작업: p.length, 음악: a.length, 설정: Object.keys(ls).length };
   };
-  const fmtSum = s => '보정 저장 ' + s.보정저장 + '개 · 공연 작업 ' + s.공연작업 + '개 · 음악 ' + s.음악 + '개 · 내 코드 칸 ' + (s.코드칸 ? '있음' : '없음');
+  const fmtSum = s => '보정 저장 ' + s.보정저장 + '개 · 공연 작업 ' + s.공연작업 + '개 · 음악 ' + s.음악 + '개 · 코딩 초안 ' + (s.초안 ? '있음' : '없음') + ' · 로봇 코드 칸 ' + (s.코드칸 ? '있음' : '없음');      // 초안만 쓴 학생이 «내 코드 칸 없음» 을 저장 실패로 읽었다 (공통검토 #66)
   function check(d) {
     if (!d || d.format !== FMT) throw new Error('이 파일은 «내 작업» 파일이 아니에요');
     if (!(d.version <= VER)) throw new Error('더 새로운 버전에서 만든 파일이에요. 사이트를 새로 고친 뒤 다시 해 보세요');
@@ -97,17 +98,19 @@
   async function applyData(d) {
     applying = true;
     try {
-      if (d.idb && Object.keys(d.idb).length) {
+      if (d.idb && typeof d.idb === 'object') {      /* 파일에 없는 저장소(공연·음악)도 비운다 — 앞 사람 공연이 섞였다. 음악을 먼저 모두 풀어 보고, 한 번에 바꾼다: 깨진 파일이면 아무것도 지우지 않는다 (공통검토 #99) */
         const db = await openDb();
-        for (const name of Object.keys(d.idb)) {
-          if (!db.objectStoreNames.contains(name)) continue;
-          await new Promise((ok, no) => {
-            const tx = db.transaction(name, 'readwrite'), st = tx.objectStore(name); st.clear();
-            for (const r of d.idb[name]) { const v = dec(r.value); if (st.keyPath != null) st.put(v); else st.put(v, r.key); }
-            tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error);
+        try {
+          const names = Array.from(db.objectStoreNames), rows = {};
+          try { for (const name of names) rows[name] = (Array.isArray(d.idb[name]) ? d.idb[name] : []).map(r => ({ key: r.key, v: dec(r.value) })); }
+          catch (e) { throw new Error('작업 파일 속 공연·음악 자료가 깨져 있어서 열지 않았어요 — 지금 이 브라우저의 작업은 그대로예요'); }
+          if (names.length) await new Promise((ok, no) => {
+            const tx = db.transaction(names, 'readwrite');
+            tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error || new Error('저장소를 바꾸지 못했어요'));
+            try { names.forEach(name => { const st = tx.objectStore(name); st.clear(); rows[name].forEach(r => { if (st.keyPath != null) st.put(r.v); else st.put(r.v, r.key); }); }); }
+            catch (e) { try { tx.abort(); } catch (_) { } no(e); }
           });
-        }
-        db.close();
+        } finally { db.close(); }
       }
       for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && !DENY.test(k)) _rem.call(localStorage, k); }
       for (const k of Object.keys(d.ls)) { if (!DENY.test(k)) _set.call(localStorage, k, d.ls[k]); }
@@ -138,7 +141,7 @@
       let h = asNew ? null : await getHandle(), copy = false;
       /* 빠진 것이 있으면 열어 둔 (정상) 파일에 덮어쓰지 않는다 — 덮어쓴 뒤에야 알려서 마지막 정상본을 잃을 수 있었다 (공통검토 #28) */
       if (h && warn.length) {
-        if (!confirm('⚠ 이번에는 다음을 담지 못했어요: ' + warn.join(' · ') + '\n\n열어 둔 «' + (h.name || name) + '» 파일은 그대로 두고, 다른 이름으로 «불완전한 사본» 을 저장할까요?\n(취소를 누르면 아무것도 저장하지 않아요. 잠시 뒤 다시 «💾 저장» 을 눌러 보세요)')) { const e = new Error('취소'); e.name = 'AbortError'; e.kept = true; throw e; }
+        if (!confirm('⚠ 다음을 담지 못했어요: ' + warn.join(' · ') + ' — 다른 이름으로 «불완전한 사본» 을 저장할까요?\n(취소 = 저장 안 함 · «' + (h.name || name) + '» 파일은 그대로예요. 잠시 뒤 다시 «💾 저장»)')) { const e = new Error('취소'); e.name = 'AbortError'; e.kept = true; throw e; }
         h = null; copy = true; name = name.replace(/(\.json)?$/i, '_일부빠짐.json');
       }
       if (h) {      // 이미 열어 둔 파일이면 같은 파일에 덮어쓴다 (크롬이 허락을 다시 물을 수 있다)
@@ -171,13 +174,13 @@
     let d; try { d = JSON.parse(text); } catch (e) { throw new Error('파일을 읽을 수 없어요 (내 작업 파일이 맞는지 확인해 주세요)'); }
     check(d);
     const s = summary(d), when = d.savedAt ? new Date(d.savedAt).toLocaleString('ko-KR') : '';
-    if (!(opt && opt.skipConfirm) && !confirm('이 파일을 열까요?\n\n저장한 때: ' + when + '\n' + fmtSum(s) + '\n\n⚠ 지금 이 브라우저의 작업이 파일 내용으로 바뀌어요.')) return { cancelled: true };
+    if (!(opt && opt.skipConfirm) && !confirm('이 파일을 열까요? (저장한 때: ' + when + ')\n' + fmtSum(s) + '\n⚠ 지금 이 브라우저의 작업이 파일 내용으로 바뀌어요')) return { cancelled: true };
     await applyData(d);
     return { ok: true, summary: s };
   }
   async function askLeave() {      // 열기·새 작업 전에: 지금 작업이 사라져도 되는지
-    if (isDirty()) return confirm('저장하지 않은 변경이 있어요.\n이대로 진행하면 그 변경은 사라져요.\n\n계속할까요? (취소하고 먼저 «💾 저장» 을 누를 수 있어요)');
-    if (!lsGet(NAME) && await hasWork()) return confirm('이 브라우저에 파일로 저장한 적 없는 작업이 있어요.\n이대로 진행하면 사라져요.\n\n계속할까요? (취소하고 먼저 «💾 저장» 을 누를 수 있어요)');
+    if (isDirty()) return confirm('저장하지 않은 변경이 있어요 — 이대로 하면 사라져요. 계속할까요?\n(취소하고 먼저 «💾 저장» 을 누를 수 있어요)');
+    if (!lsGet(NAME) && await hasWork()) return confirm('파일로 저장한 적 없는 작업이 있어요 — 이대로 하면 사라져요. 계속할까요?\n(취소하고 먼저 «💾 저장» 을 누를 수 있어요)');
     return true;
   }
   async function loadFile(f, handle) {
@@ -188,7 +191,7 @@
       lsSetRaw(NAME, f.name); lsSetRaw(DIRTY, '0'); lsSetRaw(LAST, String(Date.now())); await putHandle(handle || null);
       say('✅ «' + f.name + '» 을 열었어요 — ' + fmtSum(r.summary) + ' · 잠시 뒤 화면을 새로 고쳐요');
       setTimeout(() => location.reload(), 1200);
-    } catch (e) { say('⚠ ' + (e && e.message || e)); }
+    } catch (e) { try { if (window.__releaseShow) window.__releaseShow(); } catch (_) { } say('⚠ ' + (e && e.message || e)); }      // 잘못된 파일이면 멈췄던 공연 자동 저장을 다시 켠다 (공통검토 #98)
   }
   async function onOpen() {
     if (window.showOpenFilePicker) {
@@ -198,7 +201,7 @@
   }
   async function onNew() {
     if (!(await askLeave())) return;
-    if (!confirm('새 작업을 시작할까요?\n\n이 브라우저에 있는 보정 로봇 목록·공연 작업·내 코드가 모두 지워져요.\n(저장해 둔 파일은 그대로예요)')) return;
+    if (!confirm('새 작업을 시작할까요? 보정 로봇 목록·공연·내 코드가 모두 지워져요.\n(저장해 둔 파일은 그대로예요)')) return;
     try { if (window.__holdShow) await window.__holdShow(); } catch (e) { }      // 공연 자동 저장을 먼저 멈춘다 (공통검토 #30)
     await applyData({ ls: {}, idb: { projects: [], audio: [] } });
     _rem.call(localStorage, NAME); lsSetRaw(DIRTY, '0'); await putHandle(null);
