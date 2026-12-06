@@ -29,7 +29,7 @@ css.textContent = `
 `;
 document.head.appendChild(css);
 
-let mb = null, connected = false, buf = '', entries = [], selId = null, nextId = 1;
+let mb = null, connected = false, connecting = false, buf = '', entries = [], selId = null, nextId = 1;
 const lsDelay = () => { try { return JSON.parse(localStorage.getItem('show_delay') || '{}'); } catch (_) { return {}; } };
 const saveDelay = () => { const o = lsDelay(); entries.forEach(e => { o[e.name] = e.delayMs; }); try { localStorage.setItem('show_delay', JSON.stringify(o)); } catch (_) { } };
 const logEl = () => $('shLog');
@@ -51,6 +51,7 @@ function onSerial(p) {
 function prepare() {
   const c = createUSBConnection({ pauseOnHidden: false });
   c.addEventListener('status', d => {
+    if (c !== mb) return;
     log('연결 상태: ' + d.status);
     if (d.status === 'Connected') { connected = true; setStat('ok', '● 조종기 연결됨'); }
     else if (d.status === 'Connecting') { connected = false; setStat('wait', '● 연결 중…'); }
@@ -58,22 +59,52 @@ function prepare() {
     else { connected = false; setStat('off', '● 연결되지 않음'); }
     refresh();
   });
-  c.addEventListener('serialdata', onSerial); c.addEventListener('serialreset', () => log('직렬 통신이 다시 시작되었어요'));
-  c.addEventListener('backgrounderror', d => log('백그라운드 오류: ' + ((d.error && (d.error.message || d.error.code)) || d.error)));
+  c.addEventListener('serialdata', d => { if (c === mb) onSerial(d); });
+  c.addEventListener('serialreset', () => { if (c === mb) log('직렬 통신이 다시 시작되었어요'); });
+  c.addEventListener('backgrounderror', d => { if (c === mb) log('백그라운드 오류: ' + ((d.error && (d.error.message || d.error.code)) || d.error)); });
   return c;
 }
+async function closeConnection(connection) {
+  try { if (connection) await connection.disconnect(); } catch (error) { log('연결 해제 오류: ' + (error?.message || error)); }
+}
 async function connect() {
+  if (connecting || connected) return;
+  connecting = true;
+  let connection, timer;
   try {
-    setStat('wait', '● 연결 중…'); log('조종기 선택창을 엽니다'); if (!mb) mb = prepare();
-    await Promise.race([mb.connect(), new Promise((_, no) => setTimeout(() => no(new Error('연결 시간이 초과되었어요')), 15000))]);
+    setStat('wait', '● 연결 중…');
+    log('조종기 선택창을 엽니다');
+    if ($('shConnect')) $('shConnect').disabled = true;
+    connection = mb = prepare();
+    const pending = connection.connect().then(() => { if (mb !== connection) return closeConnection(connection); });
+    await Promise.race([pending, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('연결 시간이 초과되었어요')), 15000);
+    })]);
     connected = mb.status === 'Connected'; if (!connected) throw new Error('연결 후 상태: ' + mb.status);
     setStat('ok', '● 조종기 연결됨'); log('WebUSB 연결 완료'); refresh();
   } catch (e) {
+    mb = null;
+    void closeConnection(connection);
     connected = false; setStat('off', '● 연결되지 않음'); log('연결 오류: ' + (e && (e.message || e.code) || e)); refresh();
     msg('shConnMsg', '조종기에 연결하지 못했어요. 잘못하신 게 아니에요.\n① MakeCode 탭을 닫아요 ② USB 를 뺐다 다시 꽂아요 ③ 크롬·엣지에서 다시 눌러요.\n그래도 안 되면: 주소창 맨 왼쪽 아이콘(🔒·⚙·가로 막대 모양) → «BBC micro:bit» 의 «권한 재설정» → 새로고침(F5) 뒤 다시 눌러요\n(' + (e && (e.message || e.code) || e) + ')');
+  } finally {
+    clearTimeout(timer);
+    connecting = false;
+    if ($('shConnect')) $('shConnect').disabled = connected;
+    refresh();
   }
 }
-async function disconnect() { try { if (mb) await mb.disconnect(); } catch (e) { log('연결 해제 오류: ' + (e && e.message || e)); } connected = false; buf = ''; setStat('off', '● 연결되지 않음'); log('연결 해제'); refresh(); }
+async function disconnect() {
+  const connection = mb;
+  mb = null;
+  connected = false;
+  buf = '';
+  setStat('off', '● 연결되지 않음');
+  if ($('shConnect')) $('shConnect').disabled = connecting;
+  refresh();
+  await closeConnection(connection);
+  log('연결 해제');
+}
 async function send(cmd) { if (!mb || !connected || mb.status !== 'Connected') throw new Error('조종기가 연결되지 않았어요'); await mb.serialWrite(cmd + '\n'); log('보냄: ' + cmd); }
 
 /* ---------- ② 음악 ---------- */
@@ -173,8 +204,20 @@ async function flash() {
 window.ShowTab = {
   selected: () => entries.find(e => e.id === selId) || null,
   addBlob(blob, name, delayMs) {
-    const n = numberFromName(name); const ex = entries.find(e => e.name === name); if (ex) { selectEntry(ex.id); return ex; }
-    const e = { id: 'm' + (nextId++), number: n || (() => { const used = new Set(entries.map(x => x.number)); let k = 1; while (used.has(k)) k++; return k; })(), name, size: blob.size, blob, url: URL.createObjectURL(blob), delayMs: Number(delayMs) || 0 };
+    const ex = entries.find(entry => entry.name === name);
+    const delay = Number(delayMs);
+    const useDelay = delayMs != null && Number.isFinite(delay);
+    const clamped = Math.max(-2000, Math.min(2000, Math.round(delay || 0)));
+    if (ex) {
+      if (useDelay && ex.delayMs !== clamped) { ex.delayMs = clamped; saveDelay(); render(); }
+      selectEntry(ex.id);
+      return ex;
+    }
+    const used = new Set(entries.map(entry => entry.number));
+    const requested = numberFromName(name);
+    const number = requested && !used.has(requested) ? requested : Array.from({length:12}, (_, i) => i + 1).find(n => !used.has(n));
+    if (!number) { msg('shMusicMsg', '음악은 12곡까지 등록할 수 있어요. 목록에서 한 곡을 먼저 빼 주세요.'); return null; }
+    const e = { id: 'm' + (nextId++), number, name, size: blob.size, blob, url: URL.createObjectURL(blob), delayMs: useDelay ? clamped : 0 };
     entries.push(e); entries.sort((a, b) => a.number - b.number); render(); selectEntry(e.id); return e;
   },
   setDelay(ms) { const e = entries.find(x => x.id === selId); if (e) { e.delayMs = Math.max(-2000, Math.min(2000, Math.round(ms))); saveDelay(); render(); window.dispatchEvent(new CustomEvent('showtab-delay')); } },

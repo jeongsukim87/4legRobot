@@ -1,6 +1,14 @@
 (function () {
   'use strict';
-  const PRIV = /(?<!\d|\d\.)(?:\+?82[\s-]*\(?0?|\(?0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)\)?[\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d|\.\d)|[\w.+-]+@[\w-]+\.[\w.]+|(?<!\d)\d{6}[\s-]*[1-8]\d{6}(?!\d)/;
+  const norm = s => { s = String(s || ''); return s.normalize ? s.normalize('NFKC') : s; };
+  const DASH = /[\u2010-\u2015\u2212]/g;
+  const PHONE = /(?:^|[^\d.]|(?:^|[^\d])\.)(?:\(?[+]?82\)?[\s.-]*(?:\(?0\)?[\s.-]*|\(0)?|\(?0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)\)?[\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d|\.\d)/;
+  const RRN = /(?:^|[^\d])\d{6}[\s.-]*[1-8]\d{6}(?!\d)/;
+  const EMAIL = /[\w.+-]+\s*@\s*[\w-]+(?:\s*\.\s*[\w-]+)*\s*\.\s*[A-Za-z]{2,}/;
+  const SCHOOL = /[가-힣A-Za-z○〇]+(?:초등|중|고등)학교|\d+\s*학년\s*\d+\s*반|\d+\s*[-/]\s*\d+\s*반|(?:^|[^가-힣])(?!(?:그리고|아니고|그렇고|어떻고|이렇고|저렇고|[가-힣]+(?:하|했|였|았|었|겠|있|없|같|않|되|돼|려|누르|만들|움직이|보내|지우|바꾸|기다리|고치|멈추)고|[가-힣]*(?:수업|연수|작업|실행|로딩|준비|진행|사용|확인|연결|작동|개발|제작|조립|코딩|저장|테스트|[가-힣]?는)중)(?:$|[\s,.!?\)]))[가-힣]{2,}[초중](?=$|[\s,.!?\)])/;
+  function hasPriv(s) { const t = norm(s).replace(DASH, '-'), p = t.replace(/\//g, '-'); return PHONE.test(p) || RRN.test(p) || EMAIL.test(t); }
+  function hasSchool(s) { return SCHOOL.test(norm(s).replace(DASH, '-')); }
+  function containsPrivateText(value) { return hasPriv(value) || hasSchool(value); }
   const WORLD_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6C7HcLRfK1vi_11IUKEJywVTHTf4SQTjiNJGZhLZgkd0LzsXyuHNd0Px-jOnATLR9rQIEdgl-im5y/pub?gid=2121750750&single=true&output=csv';
   const page = new URL(location.href);
   const css = document.createElement('style');
@@ -284,9 +292,15 @@
     else sendOnce();
   }
 
+  function stopGalleryPreview() {
+    if (!watching) return;
+    watching = null;
+    document.getElementById('pStop')?.click();
+  }
+
   function edit(item) {
+    stopGalleryPreview();
     setMode('code', true);
-    stopMotion();
     const input = document.getElementById('pText');
     exUndoShow(input.value);
     input.value = item.code;
@@ -359,7 +373,9 @@
     const pos = camera.position.clone(), rotation = camera.quaternion.clone();
     const aspect = camera.aspect, target = orbit.target.clone(), saved = curD.slice();
     const parts = items.map(it => [it.obj,it.obj.position.clone(),it.obj.quaternion.clone()]);
+    const overlays = typeof PH === 'undefined' ? [] : [PH.ov, PH.sg].filter(Boolean).map(obj => [obj, obj.visible]);
     try {
+      for (const [obj] of overlays) obj.visible = false;
       renderer.setSize(240,180,false);
       camera.aspect = 4/3;
       camera.updateProjectionMatrix();
@@ -402,6 +418,7 @@
       if (job.i > job.steps.length) job.done = true;
     } finally {
       curD = saved;
+      for (const [obj, visible] of overlays) obj.visible = visible;
       for (const [obj,p,q] of parts) {
         obj.position.copy(p); obj.quaternion.copy(q); obj.updateMatrixWorld(true);
       }
@@ -598,7 +615,7 @@
   const mobile = matchMedia('(max-width:699px)');
   let scroll = 0, drag = null;
   function fold(small) {
-    if (!small) { watching = null; restoreBar(); }
+    if (!small) { stopGalleryPreview(); restoreBar(); }
     if (small) scroll = body.scrollTop;
     win.classList.toggle('fold',small);
     if (!small) { body.scrollTop = scroll; schedule(); }
@@ -641,12 +658,12 @@
   new ResizeObserver(() => { fit(); if (win.style.width) remember(); }).observe(win);
   new ResizeObserver(fit).observe(win.parentElement);
   win.querySelector('#galFold').onclick = () => fold(true);
-  win.querySelector('#galBack').onclick = () => { document.getElementById('pStop')?.click(); fold(false); };      // 크게 보던 실행을 멈춰야 남은 카드를 이어서 굽는다
-  win.querySelector('#galExit').onclick = () => { watching = null; restoreBar(); win.hidden = true; };
+  win.querySelector('#galBack').onclick = () => fold(false);      // 크게 보던 실행을 멈춰야 남은 카드를 이어서 굽는다
+  win.querySelector('#galExit').onclick = () => { stopGalleryPreview(); restoreBar(); win.hidden = true; };
   panel.querySelector('button').onclick = show;
   function onMode() {
     if (document.body.dataset.mode === 'gallery') show();
-    else { watching = null; restoreBar(); win.hidden = true; }
+    else { stopGalleryPreview(); restoreBar(); win.hidden = true; }
   }
   setMode(document.body.dataset.mode, false);
   new MutationObserver(onMode).observe(document.body, {attributes:true, attributeFilter:['data-mode']});
@@ -739,8 +756,8 @@
     const code = raw.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*/g, '')
       .split(/\r?\n/).map(line => line.trimEnd()).filter(line => line.trim()).join('\n').trim();
     const name = fields.motion.value.trim();
-    if (PRIV.test(name) || PRIV.test(raw) || PRIV.test(code)) {
-      error.textContent = '전화번호나 이메일 같은 글은 보낼 수 없어요';
+    if (containsPrivateText(name) || containsPrivateText(raw) || containsPrivateText(code)) {
+      error.textContent = '전화번호, 이메일, 학교·학년반 같은 글은 보낼 수 없어요';
       return;
     }
     if (!/\bWork\s*\(/.test(code)) { error.textContent = '먼저 코드를 써요'; return; }

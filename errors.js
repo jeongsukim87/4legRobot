@@ -23,7 +23,15 @@
   const TOAST_MS = 5000;
 
   // 개인정보 거르기 (feedback.js 와 같은 규칙): 휴대폰·유선전화·이메일·주민/외국인등록번호
-  const PRIV = /(?<!\d|\d\.)(?:\+?82[\s-]*\(?0?|\(?0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)\)?[\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d|\.\d)|[\w.+-]+@[\w-]+\.[\w.]+|(?<!\d)\d{6}[\s-]*[1-8]\d{6}(?!\d)/;
+  const norm = s => { s = String(s || ''); return s.normalize ? s.normalize('NFKC') : s; };
+  const DASH = /[\u2010-\u2015\u2212]/g;
+  const PHONE = /(?:^|[^\d.]|(?:^|[^\d])\.)(?:\(?[+]?82\)?[\s.-]*(?:\(?0\)?[\s.-]*|\(0)?|\(?0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)\)?[\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d|\.\d)/;
+  const RRN = /(?:^|[^\d])\d{6}[\s.-]*[1-8]\d{6}(?!\d)/;
+  const EMAIL = /[\w.+-]+\s*@\s*[\w-]+(?:\s*\.\s*[\w-]+)*\s*\.\s*[A-Za-z]{2,}/;
+  const SCHOOL = /[가-힣A-Za-z○〇]+(?:초등|중|고등)학교|\d+\s*학년\s*\d+\s*반|\d+\s*[-/]\s*\d+\s*반|(?:^|[^가-힣])(?!(?:그리고|아니고|그렇고|어떻고|이렇고|저렇고|[가-힣]+(?:하|했|였|았|었|겠|있|없|같|않|되|돼|려|누르|만들|움직이|보내|지우|바꾸|기다리|고치|멈추)고|[가-힣]*(?:수업|연수|작업|실행|로딩|준비|진행|사용|확인|연결|작동|개발|제작|조립|코딩|저장|테스트|[가-힣]?는)중)(?:$|[\s,.!?\)]))[가-힣]{2,}[초중](?=$|[\s,.!?\)])/;
+  function hasPriv(s) { const t = norm(s).replace(DASH, '-'), p = t.replace(/\//g, '-'); return PHONE.test(p) || RRN.test(p) || EMAIL.test(t); }
+  function hasSchool(s) { return SCHOOL.test(norm(s).replace(DASH, '-')); }
+  function containsPrivateText(value) { return hasPriv(value) || hasSchool(value); }
   const PRIV_MASK = '(개인정보처럼 보여 뺐어요)';
   const EXT_RE = /(?:chrome|moz|safari|edge)-extension:\/\//i;
 
@@ -211,7 +219,7 @@
   // 개인정보처럼 보이면 칸 내용을 바꾼다
   function safeField(text) {
     const s = String(text || '');
-    return PRIV.test(s) ? PRIV_MASK : s;
+    return containsPrivateText(s) ? PRIV_MASK : s;
   }
 
   function closeAsk() {
