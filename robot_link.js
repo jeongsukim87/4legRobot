@@ -65,8 +65,16 @@ export class RobotLink {
     this.free = 0; this.limit = 30; this.tok = 0; this.firmware = null;
   }
   on(ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; }
+  off(ev, fn) { const a = this.handlers[ev]; if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } return this; }
+  /* 끊기면 기다리던 응답을 모두 풀어 준다 — 안 그러면 케이블을 뽑아도 화면이 최대 15초 매달렸다 (공통검토 #169) */
+  _flushWaits() {
+    const a = this.waitAck; this.waitAck = null; if (a) a.rej(new Error('로봇 연결이 끊겼어요'));
+    const h = this.waitHello; this.waitHello = null; if (h) h(null);
+    const c = this.waitAcc; this.waitAcc = null; if (c) c(null);
+    const w = this.waitRun; this.waitRun = []; w.forEach(f => f());
+  }
   emit(ev, d) { (this.handlers[ev] || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); }
-  setStatus(s) { this.status = s; this.emit('status', s); }
+  setStatus(s) { this.status = s; if (s === 'Disconnected') this._flushWaits(); this.emit('status', s); }
   get ready() { return this.status === 'Connected'; }
 
   async connect() {
@@ -137,9 +145,10 @@ export class RobotLink {
     const job = this.sendChain.then(async () => {
       if (!this.ready) throw new Error('로봇이 연결되어 있지 않아요');
       let p = null, timer = null;
-      if (ack) p = new Promise((res, rej) => { this.waitAck = { res, rej }; timer = setTimeout(() => { if (this.waitAck) { this.waitAck = null; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
+      let mine = null;      /* 자기 것만 지운다 — 앞 명령의 타이머가 다음 명령의 대기를 지웠다 (공통검토 #169) */
+      if (ack) p = new Promise((res, rej) => { mine = { res, rej }; this.waitAck = mine; timer = setTimeout(() => { if (this.waitAck === mine) { this.waitAck = null; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
       this.emit('tx', text);
-      await this._write(text);
+      try { await this._write(text); } catch (e) { clearTimeout(timer); if (mine && this.waitAck === mine) this.waitAck = null; if (p) p.catch(() => {}); throw e; }
       if (!p) return null;
       try { return await p; } finally { clearTimeout(timer); }
     });
@@ -160,6 +169,7 @@ export class RobotLink {
   /* ---------- 확인 ---------- */
   hello(timeout = 1500) {      // 다른 명령(수평계 ACC 등)과 줄을 선다 — 섞여 보내지면 ERR,CMD 를 «예전 로봇» 으로 잘못 알아 수평계가 꺼졌다 (공통검토 #85)
     const job = this.sendChain.then(async () => {
+      if (!this.ready) return null;      /* 끊긴 뒤 심장박동이 부르면 예외가 났다 (공통검토 #169) */
       const p = new Promise(res => { this.waitHello = res; setTimeout(() => { if (this.waitHello === res) { this.waitHello = null; res(null); } }, timeout); });
       await this._write('HELLO'); this.emit('tx', 'HELLO'); return p;
     });
@@ -272,7 +282,7 @@ export class RobotLink {
   }
 
   /* ---------- 프로그램 실행: 앞서 채우고 로봇 시계로 돈다 ---------- */
-  _nextRun(ms) { return new Promise(res => { const f = () => res(); this.waitRun.push(f); setTimeout(f, ms); }); }
+  _nextRun(ms) { return new Promise(res => { const f = () => { const i = this.waitRun.indexOf(f); if (i >= 0) this.waitRun.splice(i, 1); res(); }; this.waitRun.push(f); setTimeout(f, ms); }); }      /* 시간이 다 된 것은 목록에서 뺀다 (공통검토 #169) */
   async runProgram(lines, { goAfter = 40 } = {}) {
     const tok = ++this.tok; this.free = this.limit; let started = false;
     for (let i = 0; i < lines.length; i++) {

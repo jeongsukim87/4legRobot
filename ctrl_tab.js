@@ -85,8 +85,7 @@
     ], say);
     if (!ok) return;
     const moved = robotDo(d.slot); if (!moved) say('칸 ' + d.slot + ' 은 아직 비어 있어요 — 🤖 «내 코드를 로봇 동작 칸에 넣기» 에서 코드를 넣으면 움직여요');
-    await c.play([{ a: 1, tx: d.tx, ty: d.ty, ms: 200, hold: moved ? 2200 : 1800 }, { a: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 500, hold: 300, label: 'A 에서 손을 떼고 평평하게 하면 멈춰요' }], say);
-    sayLater(1800);
+    if (await c.play([{ a: 1, tx: d.tx, ty: d.ty, ms: 200, hold: moved ? 2200 : 1800 }, { a: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 500, hold: 300, label: 'A 에서 손을 떼고 평평하게 하면 멈춰요' }], say)) sayLater(1800);      /* 다른 단추로 취소된 시범은 새 자막을 지우지 않게 (공통검토 #175) */
   }
 
   /* ---------- ③ 기능 키 ---------- */
@@ -115,15 +114,14 @@
     if (f.id === 'G') say('속도 조절: 누를 때마다 느림 → 빠름 → 더 빠름 → 처음으로 (로봇이 기본 자세로 한 번 돌아와요)');
     else if (!robotDo(f.id)) say('기능 칸 ' + f.id + ' 는 비어 있어요 — ⌨ 코딩 탭 «🤖 내 코드를 로봇 동작 칸에» 에서 코드를 넣으면 움직여요');      // (공통검토 #60)
     else if (f.id === 'E') say('기능 E 실행! (로봇 몸통의 마이크로비트에서 A 를 빠르게 두 번 눌러도 돼요 — 조종기의 A 는 아니에요)');      // «A 빠르게 2번» 은 로봇 본체 기능이라 조종기 시범에서 뺐다 (공통검토 #16)
-    await c.play([{ ms: 1500 }, { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 400 }], null);
-    sayLater(1500);
+    if (await c.play([{ ms: 1500 }, { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 400 }], null)) sayLater(1500);      /* (공통검토 #175) */
   }
 
   /* ---------- 화면 만들기 ---------- */
   function build() {
     const dv = $('ctDirs'); if (dv && !dv.children.length) DIRS.forEach(d => { const b = document.createElement('button'); b.type = 'button'; if (d.k === 'mid') { b.className = 'mid'; b.textContent = '·'; } else { b.innerHTML = d.ar + '<small>' + (d.nm || '칸 ' + d.slot) + '</small>'; b.title = 'A + ' + d.ar + ' 기울이기'; b.onclick = () => playDir(d); } dv.appendChild(b); });
     const fv = $('ctFns'); if (fv && !fv.children.length) FNS.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>기능 ' + f.id + '</b> · ' + f.how + '<small>' + f.nm + '</small>'; b.onclick = () => playFn(f); fv.appendChild(b); });
-    const pn = $('ctPlayNum'); if (pn) pn.onclick = async () => { const c = CA(); if (!c) return; robotStop(); const n = numOut(); await c.play(seqNumber(n), say); sayLater(1800); };
+    const pn = $('ctPlayNum'); if (pn) pn.onclick = async () => { const c = CA(); if (!c) return; robotStop(); const n = numOut(); if (await c.play(seqNumber(n), say)) sayLater(1800); };
     const ai = $('ctAtt'); if (ai) { if (window.TeamNo) { ai.value = String(window.TeamNo.get()); window.TeamNo.onChange(n => { if (mod27(att()) !== n) { ai.value = String(n); numOut(); } }); } ai.addEventListener('input', () => { numOut(); if (window.TeamNo) window.TeamNo.set(mod27(att())); }); }
     numOut();      /* 1~3번이면 «+4» 를 빼고(공통검토 #33), 50 을 넘는 번호는 그대로 두고 경고를 보인다(#32) */
   }

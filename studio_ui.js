@@ -32,7 +32,7 @@
     'body:not([data-mode="lab"]) #labWrap,body:not([data-mode="code"]):not([data-mode="lab"]) #pLoadBox,body:not([data-mode="code"]):not([data-mode="lab"]) #pStabBox,body[data-mode="asm"] #slotCard,body[data-mode="lib"] #slotCard,body[data-mode="asm"] #pPhBox,body[data-mode="lib"] #pPhBox{display:none!important}',      // 다른 탭으로 가도 3D 위 창들이 남아 가렸다 — 그 탭에서만 보이고 돌아오면 다시 보인다 (공통검토 #71)
     '#ctNav{display:flex;flex-wrap:nowrap;gap:4px;margin:0 0 8px;position:sticky;top:calc(var(--sbTopH,150px) - 4px);z-index:25;padding:4px 0;background:var(--panel,#11161f);overflow-x:auto;scrollbar-width:thin}#ctNav button{flex:0 0 auto;padding:4px 7px;font-size:12px;border-radius:14px;white-space:nowrap}',      // 한 줄로 (공통검토 #68)
     '@keyframes wkFlash{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px #ffd37a;background:#5a4a1c}}#wkSave.wkFlash{animation:wkFlash .7s ease-in-out 2}',      // 처음 열 때 «💾 저장» 을 한 번 반짝 (공통검토 #68)
-    'body[data-mode="lab"] #pcode #slotDet,body[data-mode="lab"] #pcode #exBox,body[data-mode="lab"] #pcode #pouchBox,body[data-mode="lab"] #pcode #musBox,body[data-mode="lab"] #pcode #toolsDet,body[data-mode="lab"] #pcode .sbFileBox{display:none!important}',      // 실험실은 코드 입력창만 — 칸·예시·도구는 코딩 탭에서 (공통검토 #69)
+    'body[data-mode="lab"] #pcode #slotDet,body[data-mode="lab"] #pcode #exBox,body[data-mode="lab"] #pcode #pouchDock,body[data-mode="lab"] #pcode #musBox,body[data-mode="lab"] #pcode #toolsDet,body[data-mode="lab"] #pcode .sbFileBox{display:none!important}',      // 실험실은 코드 입력창만 — 칸·예시·도구는 코딩 탭에서 (공통검토 #69)
     '#side .ctFns{grid-template-columns:1fr 1fr!important}#side .ctFns button{padding:6px 7px!important;font-size:12.5px!important}',      // 기능 키 A~G 를 2칸으로 (공통검토 #69)
     '#side button small.btnSub{display:block;font-size:11px;font-weight:400;opacity:.85;margin-top:1px;white-space:normal}',
     '#hwSec .hwRow>b,#hwSec .hwRow>label,#mCtrlCode label{white-space:nowrap}#side .teamSel{min-width:64px}',      // 조립 탭 «코드 넣기»·«1 번» 이 글자 중간에서 꺾이지 않게 (공통검토 #73)
@@ -76,7 +76,7 @@
   function codeTab() {
     const ex = $('exBox'), ta = $('pText'); if (!ex || !ta || ex.dataset.moved) return;
     const wrap = ta.parentElement; if (!wrap) return;
-    wrap.before(ex); ex.dataset.moved = '1'; const pb = $('pouchBox'); if (pb) ex.after(pb);      /* 👝 주머니도 예시 바로 아래로 — 입력창 아래로 떨어져 안 보였다 (공통검토 #148) */
+    wrap.before(ex); ex.dataset.moved = '1'; const pb = $('pouchDock'); if (pb) ex.after(pb);      /* 👝 주머니도 예시 바로 아래로 — 입력창 아래로 떨어져 안 보였다 (공통검토 #148) */
     const rm = $('runMsg');
     if (rm && !document.querySelector('.sbHintRun')) { const h = document.createElement('div'); h.className = 'sbHintRun'; h.textContent = '▶ 실행 · ⏸ 일시정지 · ■ 중지는 3D 화면 아래 막대에 있어요 (Ctrl+Enter 로도 실행돼요)'; rm.before(h); }
     const bar = $('playBar');
@@ -152,5 +152,6 @@
   /* 10) 브라우저가 «저장 공간이 모자랄 때 지우는 대상» 에서 빠지도록 한 번 부탁해 둔다 (지원하는 브라우저에서만) */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   window.studioGoTo = goTo;
-  const tb = $('modeTabs'); if (tb) tb.addEventListener('click', e => { if (e.target.closest('button[data-m]')) sd.scrollTop = 0; }, true);      // 탭을 바꾸면 그 탭의 맨 위부터
+  const tabY = {}; const tb = $('modeTabs'); if (tb) tb.addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; const from = document.body.dataset.mode || ''; tabY[from] = sd.scrollTop;
+    setTimeout(() => { const to = document.body.dataset.mode || ''; if (to !== from) sd.scrollTop = tabY[to] || 0; }, 0); }, true);      // 탭마다 내려 본 자리를 기억 — 처음 가는 탭은 맨 위부터. 보정↔공연을 오갈 때마다 다시 내려야 했다 (공통검토 #53)
 })();

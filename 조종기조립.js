@@ -331,7 +331,7 @@
     const t = window.prompt('클로드가 준 «조종기 조립 상태» 글을 붙여 넣으세요'); if (!t) return;
     let arr; try { arr = JSON.parse(t.slice(t.indexOf('['))); } catch (_) { toast('글을 읽지 못했어요 — [ 로 시작하는 목록이어야 해요'); return; }
     const n3 = v => Array.isArray(v) && v.length === 3 && v.every(x => typeof x === 'number' && isFinite(x));      // 지우기 «전에» 모두 맞는지 본다 — [{}] 를 넣으면 부품을 다 지운 뒤 멈췄다 (공통검토 #145)
-    if (!Array.isArray(arr) || !arr.length || !arr.every(a => a && typeof a.t === 'string' && typeof a.n === 'string' && a.n.indexOf(CPFX) === 0 && n3(a.p) && (a.r == null || n3(a.r)))) { toast('조종기 상태 글이 아니에요 — 지금 부품은 그대로 두었어요'); return; }
+    if (!Array.isArray(arr) || !arr.length || !arr.every(a => a && typeof a.t === 'string' && (typeof knownKey !== 'function' || knownKey(a.t)) && typeof a.n === 'string' && a.n.indexOf(CPFX) === 0 && n3(a.p) && (a.r == null || n3(a.r)))) { toast('조종기 상태 글이 아니에요 — 지금 부품은 그대로 두었어요'); return; }
     cClear(); arr.forEach(a => addItem(a.t, { name: a.n, p: [a.p[0] + X0, a.p[1], a.p[2]], r: a.r, dims: a.d }));
     refresh(); if (typeof applyLook === 'function') applyLook(); cOnlyApply(); toast('조종기 상태를 불러왔어요 (' + arr.length + '개)');
   }

@@ -117,7 +117,7 @@
     } finally { applying = false; }
   }
   async function hasWork() {
-    try { if (['robot_cal_saved', 'robot_slot_code', 'robot_cal_working', 'robot_code_draft'].some(k => (lsGet(k) || '').length > 5)) return true; } catch (e) { }
+    try { if (['robot_cal_saved', 'robot_slot_code', 'robot_cal_working', 'robot_code_draft', 'robot_pouch'].some(k => (lsGet(k) || '').length > 5)) return true; } catch (e) { }
     try { const db = await openDb(), n = await new Promise(ok => { const r = db.transaction('projects', 'readonly').objectStore('projects').count(); r.onsuccess = () => ok(r.result); r.onerror = () => ok(0); }); db.close(); return n > 0; } catch (e) { return false; }
   }
 
