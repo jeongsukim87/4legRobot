@@ -1,13 +1,13 @@
-/* 🎓 튜토리얼 — «전체 안내» 1개 + «탭별 안내» 7개(조립·보정·조종·코딩·공연·실험·자료)
+/* 🎓 튜토리얼 — «전체 안내» 1개 + «탭별 안내» 8개(조립·보정·조종·코딩·공연·갤러리·실험·자료)
    · 단계: { sel: 가리킬 요소(CSS 선택자), mode: 먼저 이동할 탭, open: 펼칠 상자(선택자 배열), txt: 말풍선 글, center / w / last / demo / skipIfHidden }
    · 3D 화면 위쪽 줄의 «🎓 전체 안내» · «❓ (탭) 안내» 단추로 시작하고, 처음 들어간 탭에는 «💡 처음이세요?» 알림이 한 번 떠요.
    · 가리킬 요소가 숨어 있거나 없으면 그 단계만 건너뛴다(안내 전체가 끝나지 않는다). */
 (function () {
   'use strict';
   const $ = s => document.querySelector(s);
-  const TABS = { asm: '조립', robot: '보정', ctrl: '조종', code: '코딩', show: '공연', lab: '실험', lib: '자료' };
+  const TABS = { asm: '조립', robot: '보정', ctrl: '조종', code: '코딩', show: '공연', gallery: '갤러리', lab: '실험', lib: '자료' };
   const seenKey = n => 'robot_tut_' + n;
-  const getSeen = n => { try { return localStorage.getItem(seenKey(n)) === '1'; } catch (e) { return false; } };
+  const getSeen = n => { try { if (localStorage.getItem(seenKey(n)) === '1') return true; return n === 'all' && localStorage.getItem('robot_coach') === '1'; } catch (e) { return false; } };
   const setSeen = n => { try { localStorage.setItem(seenKey(n), '1'); } catch (e) { } };
   const tabBtn = m => '#modeTabs button[data-m="' + m + '"]';
 
@@ -15,8 +15,8 @@
   const TOURS = {};
 
   TOURS.all = [
-    { sel: '#cv', center: true, w: 400, txt: '<b>🎓 4Leg Spider Robot Studio에 오신 걸 환영해요!</b><br>위쪽 탭 순서대로 해요: 🔧 조립 → 🎯 보정 → 🎮 조종 → ⌨ 코딩 → 🎭 공연<br><small>🔬 실험 · 📁 자료는 필요할 때 · 막히면 «❓ 안내»</small>' },
-    { sel: '#modeTabs', txt: '<b>왼쪽 위의 탭 7개</b>가 단계예요. <b>윗줄 왼쪽부터 아랫줄까지</b> 차례로 따라가면 돼요. 아무 때나 눌러서 오갈 수 있어요.' },
+    { sel: '#cv', center: true, w: 400, txt: '<b>🎓 4Leg Spider Robot Studio에 오신 걸 환영해요!</b><br>위쪽 탭 순서대로 해요: 🔧 조립 → 🎯 보정 → 🎮 조종 → ⌨ 코딩 → 🎭 공연<br><small>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 · 막히면 «❓ 안내»</small>' },
+    { sel: '#modeTabs', txt: '<b>왼쪽 위의 탭 8개</b>가 단계예요. <b>윗줄 왼쪽부터 아랫줄까지</b> 차례로 따라가면 돼요. 아무 때나 눌러서 오갈 수 있어요.' },
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB 로 꽂고 «연결» — <b>처음 한 번만</b> 누르면 돼요.<br><small>로봇이 없어도 화면 로봇으로 연습할 수 있어요</small>' },
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 — 꼭 저장해 두세요!</b><br>끝나기 전에 <b>«💾 저장»</b>으로 파일을 만들고, 다음에는 «📂 열기»로 이어 써요.<br>⚠ 브라우저에만 두면 다른 브라우저·기록 지우기·컴퓨터 초기화 때 사라져요.' },
     { sel: '#cv', center: true, w: 380, txt: '<b>🖱 3D 화면</b><br>오른쪽 버튼 끌기 = 돌려 보기 · 휠 = 확대·축소<br><small>로봇을 연결했다면 진짜 로봇도 같이 움직여요</small>' },
@@ -25,10 +25,11 @@
     { sel: '#calSec', mode: 'robot', txt: '<b>② 🎯 보정</b><br>진짜 로봇의 <b>기본 자세</b>를 화면 로봇과 똑같이 맞춰요 — «▶ 따라 하기»가 안내해요.' },
     { sel: '#ctSec1', mode: 'ctrl', txt: '<b>③ 🎮 조종</b><br>조종기와 로봇의 <b>번호(라디오 그룹)</b>를 맞추고(선생님이 정한 모둠 번호), 조종기로 로봇을 걷게 하고 기능 키를 쓰는 법을 3D 조종기로 보여 줘요.' },
     { sel: '#pcode', mode: 'code', txt: '<b>④ ⌨ 코딩</b><br>코드를 쓰고 «▶ 처음부터 실행» — 화면 로봇(연결했으면 진짜 로봇도)이 움직여요.<br><small>예시를 가져오거나 다리를 끌어서 만들 수도 있어요</small>' },
-    { sel: '#bLib', mode: 'code', txt: '<b>«라이브러리 ↗» — 동작 라이브러리</b><br>걷기·춤 같은 동작의 <b>코드를 복사</b>해 입력창에 붙이면 바로 실행돼요.<br><small>새 창으로 열려요 · 내 동작을 만들기 전에 비슷한 것이 있는지 먼저 찾아봐요</small>' },
+    { sel: '#bLib', mode: 'code', txt: '<b>«📚 동작 사전»</b><br>같은 화면의 갤러리 창에서 곡별 동작을 보고 <b>«👝 담기»</b>·<b>«✏️ 가져오기»</b>로 바로 써요.<br><small>내 동작을 만들기 전에 비슷한 동작을 찾아봐요</small>' },
     { sel: '#shSecMusic', mode: 'show', txt: '<b>⑤ 🎭 공연</b><br>음악을 고르고, 음악을 <b>섹션</b>으로 나눠 구간마다 <b>동작 코드(클립)</b>를 채워요. ▶ 재생하면 음악·화면 로봇·진짜 로봇이 같이 움직여요.' },
-    { sel: '#labSec', mode: 'lab', open: ['#labSec'], txt: '<b>⑥ 🔬 실험</b><br>물리 모드, 부하 분석, 과학 실험실이에요. 무게·마찰·경사에 따라 로봇이 어떻게 달라지고 서보모터에 얼마나 큰 힘이 걸리는지 확인해 봐요.' },
-    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>⑦ 📁 자료</b><br>조종기·로봇 프로그램 파일(.hex), 조립 영상, 동작 라이브러리 링크를 모아 둔 곳이에요.' },
+    { sel: '#galPanel', mode: 'gallery', txt: '<b>⑥ 🖼 갤러리</b><br>우리 반·우리 학교·모두의 갤러리에서 다른 친구의 로봇 동작을 구경하고, 마음에 드는 동작은 👝 담거나 ✏️ 가져와 써요.' },
+    { sel: '#labSec', mode: 'lab', open: ['#labSec'], txt: '<b>⑦ 🔬 실험</b><br>물리 모드, 부하 분석, 과학 실험실이에요. 무게·마찰·경사에 따라 로봇이 어떻게 달라지고 서보모터에 얼마나 큰 힘이 걸리는지 확인해 봐요.' },
+    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>⑧ 📁 자료</b><br>조종기·로봇 프로그램 파일(.hex), 조립 영상, 동작 라이브러리 링크를 모아 둔 곳이에요.' },
     { sel: '#bTabTour', mode: 'asm', last: true, w: 330, txt: '<b>막히면 이 단추를 눌러요 ❓</b><br>지금 보고 있는 탭에서 할 일을 순서대로 알려 줘요.<br>이제 🔧 <b>조립 탭의 «로봇 조립 설명서»</b>부터 시작해 볼까요?' }
   ];
 
@@ -45,7 +46,7 @@
     { sel: '#cnBox', mode: 'robot', txt: '<b>① 로봇 연결</b><br>맨 위 줄에서 «연결»을 눌러요. 이미 연결됐다면 «로봇 연결됨»이 보여요. 연결해 두어야 로봇이 화면과 함께 움직여요.' },
     { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>② 로봇 프로그램 넣기 (처음 한 번)</b><br>이 로봇에 프로그램이 아직 없다면 눌러요. 이미 넣었다면 건너뛰어요. 몇 초 걸려요.' },
     { sel: '#calWizBtn', mode: 'robot', txt: '<b>③ ▶ 따라 하기</b><br><b>허리 → 허벅지 → 무릎 → 점검</b> 순서로 안내해요. 처음이라면 여기부터!' },
-    { sel: '#calFollow', mode: 'robot', ring: 'label', txt: '<b>④ 맞추는 방법</b><br>화면 로봇의 다리를 <b>끌면</b> 진짜 로봇이 따라 움직여요.<br><small>Shift 를 누르고 끌면 아주 조금씩</small>' },
+    { sel: '#calFollow', mode: 'robot', ring: 'label', txt: '<b>④ 🔄 화면 로봇도 같이 움직이기</b><br>화면 로봇의 다리를 끌어 진짜 로봇을 맞출 때, 이 칸을 켜면 <b>화면 로봇도 같이 움직여</b> 방향을 확인하기 쉬워요.<br><small>끄면 화면 로봇이 기본 자세로 가만히 있어서 진짜 로봇과 비교하기 좋아요 (Shift + 끌기 = 아주 조금씩)</small>' },
     { sel: '#calNumBox', mode: 'robot', open: ['#calNumBox'], txt: '<b>숫자로 맞추기</b><br><b>−5 / −1 / +1 / +5</b> 단추나 숫자로 서보 각도를 고쳐요.<br><small>막대: 흰 표시 = 지금 각도 · 초록 = 코드가 쓰는 범위 · 빨강 = 0~180° 밖이라 끝에서 멈춰요</small>' },
     { sel: '#calName', mode: 'robot', txt: '<b>⑤ 이름을 정하고 저장</b><br>로봇 이름(예: 1모둠)을 쓰고 <b>«✔ 이 로봇 값 저장»</b>을 눌러요.<br><small>다음에 목록에서 «불러오기»로 바로 써요 · 오래 남기려면 맨 위 «💾 저장»</small>' },
     { sel: '#calSaveRobot', mode: 'robot', txt: '<b>⑥ 🤖 로봇에 굽기</b><br>맞춘 자세를 <b>로봇 안에 넣어요.</b> 그러면 USB를 뽑고 전원을 껐다 켜도 이 자세로 시작해요. (로봇 연결이 필요해요)' },
@@ -67,7 +68,7 @@
     { sel: '#pRun', mode: 'code', txt: '<b>② ▶ 실행</b><br>«▶ 처음부터 실행»(Ctrl+Enter) — 화면 로봇이 움직여요. «■ 중지»로 멈춰요.' },
     { sel: '#pDelay', mode: 'code', txt: '<b>③ 실제 로봇 속도</b><br><b>25ms(보통)</b>와 <b>20ms(빠르게)</b> 중에서 골라요. 진짜 로봇 코드와 같은 값을 골라야 화면과 로봇의 동작 시간이 같아요.' },
     { sel: '#pMacros', mode: 'code', open: ['#exBox'], txt: '<b>④ 📚 예시 가져오기</b><br>동작 예시를 누르면 <b>👝 주머니에 담거나</b>, 입력창에 넣거나, 미리 보기만 할 수 있어요. 주머니에 모아 <b>순서·반복</b>을 정한 뒤 한 번에 넣어요.' },
-    { sel: '#bLib', mode: 'code', txt: '<b>⑤ «라이브러리 ↗» — 동작 라이브러리</b><br>걷기·춤 같은 동작의 <b>코드를 복사</b>해 입력창에 붙이면 바로 실행돼요.<br><small>새 창으로 열려요 · 내 동작을 만들기 전에 비슷한 것이 있는지 먼저 찾아봐요</small>' },
+    { sel: '#bLib', mode: 'code', txt: '<b>⑤ «📚 동작 사전»</b><br>같은 화면의 갤러리 창에서 곡별 동작을 보고 <b>«👝 담기»</b>·<b>«✏️ 가져오기»</b>로 바로 써요.<br><small>내 동작을 만들기 전에 비슷한 동작을 찾아봐요</small>' },
     { sel: '#cv', mode: 'code', center: true, txt: '<b>⑥ 다리를 끌어서 만들기</b><br>3D 로봇의 다리를 마우스로 끌면, 사이드바 «다리를 끌어 만든 Work»에 코드가 생겨요.' },
     { sel: '#bAppendWork', mode: 'code', demo: 'append', txt: '<b>⑦ 여러 줄에 추가</b><br>다리를 끌어 만든 자세가 <b>Work 한 줄</b>이 되었어요. «여러 줄에 추가»를 누르면 입력창에 한 줄이 더해져요. <small>(지금 눌러 볼게요…)</small>' },
     { sel: '#slotDet', mode: 'code', open: ['#slotDet'], txt: '<b>⑧ 🤖 내 코드를 로봇 동작 칸에</b><br>칸 고르기 → «칸에 담기» → «🤖 로봇에 넣기»<br><small>조종기로 부르는 그 동작이 내 코드로 바뀌고, 전원을 꺼도 남아요</small>' },
@@ -87,6 +88,13 @@
     { sel: tabBtn('lab'), mode: 'show', last: true, w: 330, txt: '<b>공연 준비 끝!</b><br>다음은 <b>🔬 실험</b> — 로봇이 왜 넘어지고 어디에 힘이 걸리는지 과학으로 살펴봐요.' }
   ];
 
+  TOURS.gallery = [
+    { sel: '#galBody .galRow', mode: 'gallery', txt: '<b>🖼 ① 우리 반 · 우리 학교 · 모두의 갤러리</b><br>우리 반과 우리 학교, 다른 학교 친구들이 만든 동작을 구경하는 곳이에요.<br><small>선생님이 준 우리 반 링크로 열면 우리 반·우리 학교 작품도 보여요</small>' },
+    { sel: '#galCat', mode: 'gallery', txt: '<b>🔎 ② 갈래로 찾아보기</b><br><b>걷기 · 춤 · 인사 · 묘기</b> 갈래를 골라 보고 싶은 동작을 찾아요. 많이 담은 순으로도 볼 수 있어요. 동작 라이브러리의 곡별 동작은 <b>📚 동작 사전</b> 탭에 있어요.' },
+    { sel: '#galPanel', mode: 'gallery', txt: '<b>👝 ③ 담기 · 크게 보기 · 가져오기</b><br>작품을 누르면 3D 화면에서 <b>▶ 크게 보기</b>가 돼요. 마음에 드는 동작은 <b>👝 담기</b>로 주머니에 모으거나 <b>✏️ 가져오기</b>로 고쳐 써요.' },
+    { sel: tabBtn('code'), mode: 'gallery', last: true, w: 330, txt: '<b>📤 ④ 자랑하기는 ⌨ 코딩 탭에서!</b><br>내가 만든 동작을 올리고 싶으면 <b>⌨ 코딩</b> 탭의 <b>«📤 자랑하기»</b>를 눌러요.<br><small>이름 대신 별명이 붙고, 선생님이 확인하면 갤러리에 나와요</small>' }
+  ];
+
   TOURS.lab = [
     { sel: '#bPhys2', mode: 'lab', open: ['#labSec'], txt: '<b>🔬 ① 물리 모드</b><br>중력과 마찰을 계산해서 로봇이 <b>넘어지거나 미끄러지는지</b> 보여 줘요. 켜고 코드를 ▶ 실행해 봐요.' },
     { sel: '#pLoad', mode: 'lab', txt: '<b>② 부하 분석</b><br>동작할 때 <b>서보모터마다 얼마나 큰 힘(토크)이 걸리는지</b>를 표로 보여 줘요. 힘이 큰 곳은 붉게 표시돼요.' },
@@ -100,40 +108,102 @@
   ];
 
   /* ---------------- 안내 실행 ---------------- */
-  let activeBox = null, activeEnd = null;      // activeEnd: 열려 있는 안내의 데모를 되돌리는 함수 — 새 안내를 켤 때 먼저 부른다 (공통검토 #20)
+  let activeBox = null, activeEnd = null;      // activeEnd: 열려 있는 안내의 리스너 해제·데모 되돌리기 함수 — 새 안내를 켤 때 먼저 부른다 (공통검토 #20)
   function openParents(el) { for (let p = el && el.parentElement; p; p = p.parentElement) { if (p.tagName === 'DETAILS' && !p.open) p.open = true; } }
   const shown = el => !!(el && (el.offsetParent !== null || el.getClientRects().length));
+  function canShow(S) {
+    const el = $(S.sel);
+    if (!el) return false;
+    if (S.center) return true;
+    const cm = curTab(), diffMode = !!(S.mode && S.mode !== cm);
+    if (!diffMode && shown(el)) return true;
+    for (let p = el; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      if (diffMode) {
+        if (p.dataset && p.dataset.mode && p.dataset.mode.split(' ').includes(S.mode)) continue;
+        if (S.mode === 'gallery' && (p.id === 'galWin' || (p.id === 'galBody' && $('#galWin') && $('#galWin').classList.contains('fold')))) continue;
+        if (S.mode === 'show' && p.id === 'shTl') continue;
+        if (p.id === 'playBar' && /^(code|lab|gallery)$/.test(S.mode)) continue;
+        if (p.id === 'bar' && S.mode !== 'lib') continue;
+      } else {
+        if (S.mode === 'gallery' && (p.id === 'galWin' || (p.id === 'galBody' && $('#galWin') && $('#galWin').classList.contains('fold')))) continue;
+      }
+      if (p.hidden) return false;
+      const cs = getComputedStyle(p);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    }
+    return true;
+  }
 
   function start(name) {
+    if (!TOURS[name]) name = 'all';
     const steps = TOURS[name]; if (!steps) return;
     const startMode = (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode;
     if (activeBox) { try { if (activeEnd) activeEnd(); } catch (e) { } activeBox.remove(); activeBox = null; activeEnd = null; }
     document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing'));
     const opener = document.activeElement;      // 안내를 닫으면 키보드 초점을 여기로 돌려준다 (공통검토 #25)
     const box = document.createElement('div'); box.id = 'coach'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '사용 안내'); document.body.appendChild(box); activeBox = box;
-    const keep = { code: $('#pText') ? $('#pText').value : '', demo: false };
+    const keep = { code: $('#pText') ? $('#pText').value : '', after: null, demo: false };
     const restore = () => { if (!keep.demo) return; keep.demo = false; window.__tourDemo = false;
       try { if (keep.mode && typeof MODE !== 'undefined' && MODE.cur !== keep.mode && typeof setMode === 'function') setMode(keep.mode, true); } catch (e) { }      // 시연한 탭(코딩)으로 먼저 돌아가서 되돌린다 — 공연 탭에서 누르면 공연 클립을 덮어썼다 (공통검토 #138)
-      try { const ta = $('#pText'), cur = ta.value;
-        if (keep.after == null || cur === keep.after || cur === keep.code) ta.value = keep.code;
-        else { const cnt = {}; keep.code.split('\n').forEach(l => { cnt[l] = (cnt[l] || 0) + 1; }); const add = []; keep.after.split('\n').forEach(l => { if (cnt[l] > 0) cnt[l]--; else add.push(l); }); const L = cur.split('\n'); add.forEach(a => { if (!a.trim()) return; const i = L.lastIndexOf(a); if (i >= 0) L.splice(i, 1); }); ta.value = L.join('\n'); }      // 학생이 그 사이 쓴 줄은 남기고 시연 줄만 뺀다 (공통검토 #121)
-        keep.after = null; ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; POSE.base = null; POSE.insertW = null; ensureFlat(); applyD(new Array(12).fill(0)); angRefresh(true); poseOutput(); } catch (e) { } };
-    let k = 0, dir = 1; const skipped = new Set();      // 건너뛴 숨은 단계 — 번호가 3/11 → 5/11 로 뛰지 않게 (공통검토 #39)      // dir: 숨은 단계를 건너뛸 방향 (◀ 이전이면 뒤로) — 늘 앞으로 건너뛰어서 숨은 단계 앞으로 못 돌아갔다 (공통검토 #19)
-    activeEnd = restore;
+      try { const ta = $('#pText');
+        if (ta) {
+          const cur = ta.value;
+          if (keep.after == null) {
+            if (cur !== keep.code) ta.dispatchEvent(new Event('input'));      // 시연 줄이 들어가기 전에 사용자가 고친 코드는 덮어쓰지 않는다
+          } else {
+            if (cur === keep.after || cur === keep.code) ta.value = keep.code;
+            else { const cnt = {}; keep.code.split('\n').forEach(l => { cnt[l] = (cnt[l] || 0) + 1; }); const add = []; keep.after.split('\n').forEach(l => { if (cnt[l] > 0) cnt[l]--; else add.push(l); }); const L = cur.split('\n'); add.forEach(a => { if (!a.trim()) return; const i = L.lastIndexOf(a); if (i >= 0) L.splice(i, 1); }); ta.value = L.join('\n'); }      // 학생이 그 사이 쓴 줄은 남기고 시연 줄만 뺀다 (공통검토 #121)
+            ta.dispatchEvent(new Event('input')); ta.scrollTop = 0;
+          }
+        }
+        keep.after = null; if (typeof POSE !== 'undefined') { POSE.base = null; POSE.insertW = null; } ensureFlat(); applyD(new Array(12).fill(0)); angRefresh(true); poseOutput(); } catch (e) { } };
+    let k = 0, dir = 1, busy = false, curPlace = null; const skipped = new Set();      // 건너뛴 숨은 단계 · 전환 중(busy) 플래그
+    const place = () => {
+      if (!curPlace || !document.body.contains(box)) return;
+      const { S, el, ringEl } = curPlace;
+      const bw = Math.max(0, Math.min(S.w || 320, innerWidth - 16));
+      box.style.width = bw + 'px';
+      box.style.maxHeight = Math.max(80, innerHeight - 16) + 'px';
+      const target = (S.ring === 'label' ? ringEl : el);
+      const els = [target].concat((S.also || []).map(s => $(s)).filter(Boolean)).filter(e => e && document.contains(e));
+      if (!els.length) return;
+      const rs = els.map(e => e.getBoundingClientRect());
+      const r = { left: Math.min(...rs.map(a => a.left)), top: Math.min(...rs.map(a => a.top)), right: Math.max(...rs.map(a => a.right)), bottom: Math.max(...rs.map(a => a.bottom)) }; r.width = r.right - r.left; r.height = r.bottom - r.top;      // 가리킬 요소가 여럿이면 모두 감싼 네모를 기준으로 말풍선을 놓는다
+      const bh = box.offsetHeight || 120;
+      const pb = !S.center && target.closest ? target.closest('#playBar, .playBar') : null;
+      let x, y;
+      if (S.center) { x = r.left + r.width / 2 - bw / 2; y = r.top + r.height * 0.55 - (S.last ? 80 : 0); box.className = 'cCenter'; }
+      else if (pb) { const pbTop = Math.min(r.top, pb.getBoundingClientRect().top); x = r.left + r.width / 2 - bw / 2; y = pbTop - bh - 12; box.className = 'cAbove'; }
+      else { x = r.right + 12; y = r.top + r.height / 2 - bh / 2; box.className = 'cRight'; if (x + bw > innerWidth - 8) { x = Math.max(8, r.left); y = r.bottom + 10; box.className = 'cBelow'; if (y + bh > innerHeight - 8 && r.top - bh - 10 >= 8) { y = r.top - bh - 10; box.className = 'cAbove'; } } }      // 아래에 자리가 없으면 위로 — 공연 시간표처럼 큰 것을 가리지 않게 (공통검토 #39)
+      box.style.left = Math.max(8, Math.min(innerWidth - bw - 8, x)) + 'px'; box.style.top = Math.max(8, Math.min(innerHeight - bh - 8, y)) + 'px';
+    };
+    const sideEl = $('#side');
+    const onMove = () => { if (!busy && curPlace) place(); };
+    const onPageHide = () => { if (!keep.demo) return; restore(); try { if (typeof window.__flushDraft === 'function') window.__flushDraft(); } catch (e) { } };
+    addEventListener('resize', onMove);
+    if (sideEl) sideEl.addEventListener('scroll', onMove, { passive: true });
+    addEventListener('pagehide', onPageHide, true);
+    const cleanup = () => {
+      busy = false; curPlace = null;
+      removeEventListener('resize', onMove);
+      if (sideEl) sideEl.removeEventListener('scroll', onMove);
+      removeEventListener('pagehide', onPageHide, true);
+      restore();
+    };
+    activeEnd = cleanup;
     const finish = done => {
       const ae = document.activeElement, back = !ae || ae === document.body || box.contains(ae);
-      box.remove(); activeBox = null; activeEnd = null; document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing')); restore();
-      setSeen(name === 'all' ? 'all' : name); if (name === 'all') { try { localStorage.setItem('robot_coach', '1'); } catch (e) { } }
-      if (name !== 'all') setSeen(name);
+      box.remove(); activeBox = null; activeEnd = null; document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing')); cleanup();
+      setSeen(name); if (name === 'all') { try { localStorage.setItem('robot_coach', '1'); } catch (e) { } }
       if (typeof setMode === 'function') setMode(name === 'all' ? (done ? 'asm' : startMode) : (TABS[name] ? name : startMode), true);
       paintBanner();
       if (back && opener && opener !== document.body && document.contains(opener) && opener.offsetParent !== null) { try { opener.focus({ preventScroll: true }); } catch (e) { } }
     };
     const demoAppend = () => {
       try {
-        if (!ensureRobot()) return; if (typeof PH !== 'undefined' && PH.on && typeof phOff === 'function') phOff(true); stopMotion(); ensureFlat(); if (!keep.demo) keep.mode = (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode;      /* 물리 모드면 다리가 바로 되돌아가 시범이 안 보였다 (공통검토 #138) — // 였을 때 뒤 5문장이 주석이 돼 시연이 멈췄다 (#164) */ applyD(new Array(12).fill(0)); POSE.base = curD.slice(); if (!keep.demo) keep.code = $('#pText') ? $('#pText').value : keep.code; keep.demo = true; window.__tourDemo = true;      // 시연 직전 코드를 보관 — 안내를 열 때 것으로 되돌려서 안내를 따라 쓴 코드가 사라졌다 (공통검토 #24)
+        if (!ensureRobot()) return; if (typeof PH !== 'undefined' && PH.on && typeof phOff === 'function') phOff(true); stopMotion(); ensureFlat(); if (!keep.demo) keep.mode = (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode;      /* 물리 모드면 다리가 바로 되돌아가 시범이 안 보였다 (공통검토 #138) — // 였을 때 뒤 5문장이 주석이 돼 시연이 멈췄다 (#164) */ applyD(new Array(12).fill(0)); POSE.base = curD.slice(); if (typeof POSE !== 'undefined' && POSE.insertW != null) POSE.insertW = null; if (!keep.demo) { keep.code = $('#pText') ? $('#pText').value : keep.code; keep.after = null; } keep.demo = true; window.__tourDemo = true;      // 시연 직전 코드를 보관 — 안내를 열 때 것으로 되돌려서 안내를 따라 쓴 코드가 사라졌다 (공통검토 #24)
         const d = curD.slice(); d[1] += 14; d[2] -= 10; d[4] += 14; d[5] -= 10; applyD(d); angRefresh(true); poseOutput();
-        const myTok = demoTok; setTimeout(() => { if (activeBox !== box || !keep.demo || myTok !== demoTok) return; const b = $('#bAppendWork'); if (b && !b.disabled) { b.click(); { const ta2 = $('#pText'); keep.after = ta2 ? ta2.value : null; } const t = box.querySelector('.cTxt'); if (t) t.innerHTML = '<b>여러 줄에 추가</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 이렇게 자세를 만들고 «추가»를 반복하면 동작이 한 줄씩 쌓여요.<br><small>(안내가 끝나면 이 시연 줄만 지워져요 — 내가 쓴 줄은 남아요)</small>'; } }, 1500);      // 단계를 옮길 때마다 바뀌는 표 — «이전» 뒤 «다음» 으로 같은 단계에 돌아와도 앞 예약은 무효 (공통검토 #24 보충)
+        const myTok = demoTok; setTimeout(() => { if (activeBox !== box || !keep.demo || myTok !== demoTok) return; const b = $('#bAppendWork'); if (b && !b.disabled) { const ta2 = $('#pText'); if (ta2) keep.code = ta2.value; b.click(); keep.after = ta2 ? ta2.value : null; const t = box.querySelector('.cTxt'); if (t) { t.innerHTML = '<b>여러 줄에 추가</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 이렇게 자세를 만들고 «추가»를 반복하면 동작이 한 줄씩 쌓여요.<br><small>(안내가 끝나면 이 시연 줄만 지워져요 — 내가 쓴 줄은 남아요)</small>'; if (!busy && curPlace) place(); } } }, 1500);      // 단계를 옮길 때마다 바뀌는 표 — «이전» 뒤 «다음» 으로 같은 단계에 돌아와도 앞 예약은 무효 (공통검토 #24 보충)
       } catch (e) { }
     };
     let seq = 0, demoTok = 0;
@@ -149,24 +219,41 @@
       for (let i = 0; i < 24 && same < 3; i++) { await new Promise(r => setTimeout(r, 50)); const cur = sd.scrollTop; same = Math.abs(cur - last) < 1 ? same + 1 : 0; last = cur; }
     };
     const show = async () => {
+      const my = ++seq;
+      busy = true; curPlace = null;
+      box.style.visibility = 'hidden'; box.style.opacity = '0'; box.style.pointerEvents = 'none';
       demoTok++;
       document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing'));
       if (keep.demo && !steps[k].demo) restore();      // 데모 단계에서 «◀ 이전» 으로 나가도 되돌린다 — 다음 쪽만 보던 때는 가짜 Work 줄이 남고 자동 저장이 멈췄다 (공통검토 #20)
       const S = steps[k];
       if (S.mode && typeof MODE !== 'undefined' && MODE.cur !== S.mode) setMode(S.mode, true);
+      if (S.mode === 'gallery') {
+        await Promise.resolve();
+        if (my !== seq || !document.body.contains(box)) return;
+        const gw = $('#galWin'), t0 = $(S.sel);
+        if (gw && t0 && gw.contains(t0) && (gw.hidden || gw.classList.contains('fold'))) { const gb = $('#galPanel button'); if (gb) gb.click(); }
+      }
       (S.open || []).forEach(s => { const e = $(s); if (e && e.tagName === 'DETAILS') e.open = true; else if (e) openParents(e); });
       let el = $(S.sel);
       if (el) openParents(el);
-      if (!el || (!shown(el) && !S.center)) { if (S.skipIfHidden || !el || !shown(el)) { skipped.add(k); k += dir; if (k < 0) { dir = 1; k = 0; } if (k < steps.length) show(); else finish(true); return; } }
-      skipped.delete(k); const nTot = steps.length - skipped.size, nNow = k + 1 - [...skipped].filter(i => i < k).length;
+      if (!el || (!shown(el) && !S.center)) {
+        skipped.add(k); k += dir;
+        if (k < 0) { const first = steps.findIndex((_, i) => !skipped.has(i)); if (first < 0) { finish(true); return; } dir = 1; k = first; }
+        if (k < steps.length) show(); else finish(true);
+        return;
+      }
+      skipped.delete(k);
+      const visIdx = steps.map((st, i) => (i === k || (!skipped.has(i) && canShow(st))) ? i : -1).filter(i => i >= 0);
+      const pos = visIdx.indexOf(k), nTot = visIdx.length, nNow = pos + 1;
+      const hasPrev = pos > 0, hasNext = pos < visIdx.length - 1;
       if (S.demo === 'append') demoAppend();
       let ringEl = el; if (S.ring === 'label') ringEl = el.closest('label') || el.parentElement || el;
-      const my = ++seq; box.style.opacity = '0'; box.style.pointerEvents = 'none'; if (!S.center) ringEl.classList.add('coachRing'); (S.also || []).forEach(s => { const e2 = $(s); if (e2) e2.classList.add('coachRing'); });
-      const dots = steps.map((_, i) => '<i class="' + (i === k ? 'on' : '') + '"></i>').join('');
-      box.innerHTML = '<div class="cTxt">' + S.txt + '</div><div class="cBtn"><span>' + nNow + ' / ' + nTot + '</span><button type="button" class="cSkip">건너뛰기</button>' + (k > 0 ? '<button type="button" class="cPrev">◀ 이전</button>' : '') + '<button type="button" class="pri cNext">' + (k < steps.length - 1 ? '다음 ▶' : '끝내기') + '</button></div>';
-      box.querySelector('.cSkip').onclick = () => finish(false);
-      const pv = box.querySelector('.cPrev'); if (pv) pv.onclick = () => { dir = -1; k = Math.max(0, k - 1); show(); };
-      box.querySelector('.cNext').onclick = () => { dir = 1; k++; k < steps.length ? show() : finish(true); };
+      curPlace = { S, el, ringEl };
+      if (!S.center) ringEl.classList.add('coachRing'); (S.also || []).forEach(s => { const e2 = $(s); if (e2) e2.classList.add('coachRing'); });
+      box.innerHTML = '<div class="cTxt">' + S.txt + '</div><div class="cBtn"><span>' + nNow + ' / ' + nTot + '</span><button type="button" class="cSkip">건너뛰기</button>' + (hasPrev ? '<button type="button" class="cPrev">◀ 이전</button>' : '') + '<button type="button" class="pri cNext">' + (hasNext ? '다음 ▶' : '끝내기') + '</button></div>';
+      box.querySelector('.cSkip').onclick = () => { if (busy) return; finish(false); };
+      const pv = box.querySelector('.cPrev'); if (pv) pv.onclick = () => { if (busy) return; dir = -1; k = visIdx[pos - 1]; show(); };
+      box.querySelector('.cNext').onclick = () => { if (busy) return; if (!hasNext) { finish(true); return; } dir = 1; k = visIdx[pos + 1]; show(); };
       /* 입력창이 비어 있을 때만 바로 실행해 볼 예시 한 줄 — 빈 채로 따라가면 ② 실행에서 «Work 코드를 찾지 못했어요» 로 첫 실행이 실패했다 (공통검토 #26)
          코드가 이미 있으면 단추를 보이지 않고, 눌러도 비어 있을 때만 넣는다 */
       const exTa = $('#pText'), exCode = S.example && typeof MACROS !== 'undefined' && MACROS[S.example];
@@ -179,14 +266,8 @@
       if (!S.center) await scrollToTarget(ringEl); else await new Promise(r => setTimeout(r, 60));
       if (!S.center) { const r0 = ringEl.getBoundingClientRect(); if (r0.bottom < 8 || r0.top > innerHeight - 8) { try { ringEl.scrollIntoView({ block: 'center' }); } catch (e) { } await new Promise(r => setTimeout(r, 120)); } }      // 사이드바 밖·안쪽 스크롤 상자에 있어 화면 위·아래로 벗어난 강조 링 (공통검토 #139)
       if (my !== seq || !document.body.contains(box)) return;
-      const bw = S.w || 320; box.style.width = bw + 'px';
-      const target = (S.ring === 'label' ? ringEl : el), rs = [target].concat((S.also || []).map(s => $(s)).filter(Boolean)).map(e => e.getBoundingClientRect());
-      const r = { left: Math.min(...rs.map(a => a.left)), top: Math.min(...rs.map(a => a.top)), right: Math.max(...rs.map(a => a.right)), bottom: Math.max(...rs.map(a => a.bottom)) }; r.width = r.right - r.left; r.height = r.bottom - r.top;      // 가리킬 요소가 여럿이면 모두 감싼 네모를 기준으로 말풍선을 놓는다
-      const bh = box.offsetHeight || 120; let x, y;
-      if (S.center) { x = r.left + r.width / 2 - bw / 2; y = r.top + r.height * 0.55 - (S.last ? 80 : 0); box.className = 'cCenter'; }
-      else { x = r.right + 12; y = r.top + r.height / 2 - bh / 2; box.className = 'cRight'; if (x + bw > innerWidth - 8) { x = Math.max(8, r.left); y = r.bottom + 10; box.className = 'cBelow'; if (y + bh > innerHeight - 8 && r.top - bh - 10 >= 8) y = r.top - bh - 10; } }      // 아래에 자리가 없으면 위로 — 공연 시간표처럼 큰 것을 가리지 않게 (공통검토 #39)
-      box.style.left = Math.max(8, Math.min(innerWidth - bw - 8, x)) + 'px'; box.style.top = Math.max(8, Math.min(innerHeight - bh - 8, y)) + 'px';
-      box.style.opacity = '1'; box.style.pointerEvents = '';
+      place();
+      busy = false; box.style.visibility = 'visible'; box.style.opacity = '1'; box.style.pointerEvents = '';
       const ae = document.activeElement;      // 키보드로 따라가는 중이면(초점이 말풍선·시작 단추·빈 곳에 있으면) «다음» 으로 옮긴다 — 입력창에서 쓰는 중이면 빼앗지 않는다 (공통검토 #25)
       if (!ae || ae === document.body || (ae === opener && !/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || box.contains(ae)) { const nb = box.querySelector('.cNext'); if (nb) try { nb.focus({ preventScroll: true }); } catch (e) { } }
     };
@@ -205,7 +286,7 @@
   }
   function init() {
     const st = document.createElement('style');
-    st.textContent = '#tutBanner{display:none;margin:0 0 8px;padding:6px 8px;border:1px solid #6b5a1f;border-radius:8px;background:#2b2610;font-size:12.5px;line-height:1.45}#tutBanner .tbRow{display:flex;gap:6px;margin-top:5px}#tutBanner button{padding:4px 8px;font-size:12px;cursor:pointer}#coach{transition:opacity .18s}#coach .cBtn button{white-space:nowrap;padding:5px 9px}.coachRing{animation:coachPulse 1.2s ease-out 2}@keyframes coachPulse{0%{box-shadow:0 0 0 0 rgba(79,156,255,.85)}100%{box-shadow:0 0 0 16px rgba(79,156,255,0)}}#coach .cBtn{flex-wrap:wrap;gap:6px}#bTour,#bTabTour{white-space:nowrap}';
+    st.textContent = '#tutBanner{display:none;margin:0 0 8px;padding:6px 8px;border:1px solid #6b5a1f;border-radius:8px;background:#2b2610;font-size:12.5px;line-height:1.45}#tutBanner .tbRow{display:flex;gap:6px;margin-top:5px}#tutBanner button{padding:4px 8px;font-size:12px;cursor:pointer}#coach{transition:opacity .18s;max-height:calc(100vh - 16px);overflow:auto}#coach .cBtn button{white-space:nowrap;padding:5px 9px}.coachRing{animation:coachPulse 1.2s ease-out 2}@keyframes coachPulse{0%{box-shadow:0 0 0 0 rgba(79,156,255,.85)}100%{box-shadow:0 0 0 16px rgba(79,156,255,0)}}#coach .cBtn{flex-wrap:wrap;gap:6px}#bTour,#bTabTour{white-space:nowrap}';
     document.head.appendChild(st);
     const bt = $('#bTour'); if (bt) bt.onclick = () => start('all');
     const tt = $('#bTabTour'); if (tt) tt.onclick = () => start(curTab());
@@ -220,8 +301,7 @@
     const ls = $('#libSec'); if (ls && !$('#libTourBtn')) { const d = document.createElement('div'); d.className = 'rbNote'; d.innerHTML = '❓ 이 탭 쓰는 법 다시 보기 <button type="button" id="libTourBtn">❓ 자료 안내</button>'; d.querySelector('button').onclick = () => start('lib'); const sm = ls.querySelector('summary'); if (sm) sm.after(d); else ls.prepend(d); }
     if (tabs) tabs.addEventListener('click', () => setTimeout(paintBanner, 120));
     setInterval(paintBanner, 800); paintBanner();
-    let seen = false; try { seen = localStorage.getItem('robot_coach') === '1'; } catch (e) { }
-    if (!seen) setTimeout(() => { if (!activeBox) start('all'); }, 1200);      // 그사이 직접 연 안내가 있으면 덮어쓰지 않는다 (공통검토 #38)
+    if (!getSeen('all')) setTimeout(() => { if (!activeBox) start('all'); }, 1200);      // 그사이 직접 연 안내가 있으면 덮어쓰지 않는다 (공통검토 #38)
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

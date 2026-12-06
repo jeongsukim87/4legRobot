@@ -21,7 +21,7 @@ body[data-mode="show"] #shTl{display:block}
 #shTl .tlBar{display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap}#shTl .tlBar button{padding:6px 12px;font-size:13px;white-space:nowrap}#shTl .tlBar .pri{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}#shTl .tlBar .on{background:#26407a;border-color:#4f9cff}#shTl .tlBar small{color:#9aa6c4;font-size:11.5px;margin-left:6px}
 #tlMenu{display:none;position:fixed;z-index:80;min-width:230px;padding:4px;background:#101626;border:1px solid #4f9cff;border-radius:9px;box-shadow:0 6px 22px #000a}#tlMenu button{display:block;width:100%;text-align:left;padding:7px 10px;border:0;background:none;color:#e8ecf5;font-size:13px;border-radius:6px;cursor:pointer}#tlMenu button:hover:not(:disabled){background:#26407a}#tlMenu button:disabled{color:#6b7591;cursor:default}#tlMenu .sep{height:1px;background:#2c3a63;margin:4px 6px}
 #shTl .tlScroll{overflow-x:auto;overflow-y:hidden;border-radius:6px;background:#0b0f18}
-#shTl canvas{display:block;cursor:pointer}
+#shTl canvas{display:block;cursor:pointer;touch-action:none}
 #shTl .tlEmpty{display:none}#shTl.noSong .tlEmpty{display:inline}#shTl.noSong .tlGrip,#shTl.noSong .tlScroll,#shTl.noSong .tlBar,#shTl.noSong #tlTime,#shTl.noSong #tlSel,#shTl.noSong .tlHead>span[style]{display:none}#shTl.noSong .tlHead{margin:0}
 #side .edSteps span.go{cursor:pointer;text-decoration:underline dotted}#side .edSteps span.go:hover{border-color:#4f9cff;color:#fff}
 body[data-mode="show"] #playBar{display:none!important}
@@ -161,8 +161,9 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     } catch (err) { if (tok !== peakTok) return; S.peaks = null; S.dur = au.duration || 0; if (!(au.duration > 0)) { audioBad(); return; } ensureSections(); draw(); }
     finally { try { if (ac) ac.close(); } catch (_) { } }      // 읽지 못한 음악에서도 닫는다 (공통검토 #115)
   }
+  let songJustPicked = false;
   /* 읽을 수 없는 음악 파일 — «소리 모양을 읽는 중…» 에서 멈춰 있던 것을 이유와 할 일로 바꾼다 (공통검토 #46) */
-  function audioBad() { S.peaks = null; S.bad = true; draw(); info('edSecInfo', '⚠ 이 음악 파일은 읽을 수 없어요 — ① 에서 MP3·WAV·M4A 파일을 다시 골라 주세요'); if (typeof toast === 'function') toast('⚠ 이 음악 파일은 읽을 수 없어요 — ① 에서 MP3·WAV·M4A 파일을 다시 골라 주세요'); }
+  function audioBad() { songJustPicked = false; S.peaks = null; S.bad = true; draw(); info('edSecInfo', '⚠ 이 음악 파일은 읽을 수 없어요 — ① 에서 MP3·WAV·M4A 파일을 다시 골라 주세요'); if (typeof toast === 'function') toast('⚠ 이 음악 파일은 읽을 수 없어요 — ① 에서 MP3·WAV·M4A 파일을 다시 골라 주세요'); }
   function ensureSections() {                                          // 음악이 들어오면 처음엔 섹션 하나(전체) — 지금 입력창 코드를 그 클립으로
     if (S.loading) return;
     const known = [S.dur, au.duration].some(v => isFinite(v) && v > 0);      // 곡 길이를 아직 모르면(0·NaN) 1초로 보고 섹션을 자르고 자동 저장까지 했다 → 알 때까지 기다린다 (공통검토 #14)
@@ -181,6 +182,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       }
       const last = S.secs[S.secs.length - 1]; if (last.end < d - .01 || last.end > d + .01) last.end = d;
     }
+    if (songJustPicked) { songJustPicked = false; autosaveSoon(); }
     compute(); syncUI(); if (inShow()) loadTa();
   }
 
@@ -240,13 +242,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   function allView(on) { ta.readOnly = !!on; if (ta.parentElement) ta.parentElement.classList.toggle('allView', !!on); }
   const inShow = () => document.body.dataset.mode === 'show';      // 입력창은 코딩 탭과 같이 쓰므로, 공연 탭에 있을 때만 클립을 입력창에 넣는다 (코딩 초안을 덮지 않게)
-  function loadTa() { if (!inShow()) return; if (S.cur === ALL && S.secs.length) { showAll(); return; } allView(false); const sec = curSec(), v = sec ? sec.code || '' : ''; if (ta.value !== v) { S.loading = true; ta.value = v; ta.dispatchEvent(new Event('input')); S.loading = false; } }
+  function loadTa() { if (!inShow()) return; if (S.cur === ALL && S.secs.length) { showAll(); return; } allView(false); const sec = curSec(), v = sec ? sec.code || '' : S.looseCode || ''; if (ta.value !== v) { S.loading = true; ta.value = v; ta.dispatchEvent(new Event('input')); S.loading = false; } }
   function showAll() { if (!inShow()) return; const t = program().text; if (ta.value !== t) { S.loading = true; ta.value = t; ta.dispatchEvent(new Event('input')); S.loading = false; } allView(true); }
   function select(id) {
     if (id === ALL) { if (!S.secs.length) return; S.cur = ALL; showAll(); syncUI(); S.dirty = true; if (inShow()) ta.scrollTop = 0; return; }
     const sec = S.secs.find(s => s.id === id); if (!sec) return; S.cur = id; if (inShow()) { allView(false); S.loading = true; ta.value = sec.code || ''; ta.dispatchEvent(new Event('input')); S.loading = false; } syncUI(); S.dirty = true;
   }
-  ta.addEventListener('input', () => { if (S.loading || !inShow()) return; const sec = curSec(); if (!sec) return; sec.code = ta.value; compute(); syncUI(); S.dirty = true; autosaveSoon(); });
+  ta.addEventListener('input', () => { if (S.loading || !inShow()) return; const sec = curSec(); if (!sec) { S.looseCode = ta.value; autosaveSoon(); return; } sec.code = ta.value; compute(); syncUI(); S.dirty = true; autosaveSoon(); });
   ta.addEventListener('input', () => { if (document.body.dataset.mode !== 'show') return; const m = ta.value.match(/delay\s*(\d+)\s*ms/), pdl = $('pDelay'); if (m && pdl && pdl.value !== m[1] && [...pdl.options].some(o => o.value === m[1])) { pdl.value = m[1]; pdl.dispatchEvent(new Event('change')); } });
   /* 예제 곡을 불러오면 delay 만 곡 코드에 적힌 값으로 맞춘다. 클립 시작 위치(+0.85초 같은 곡별 시작 차이)와 «끝 맞춤» 배율은 넣지 않는다 —
      선생님이 진짜 로봇·음악으로 확인했을 때 «아무것도 안 넣은 상태(0ms, 배율 1)» 가 정확했다 (2026-12-01). 어긋나면 «클립 시작 미세 조정» 으로 직접 맞춘다. */
@@ -257,45 +259,69 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const pd = $('pDelay'); if (pd) pd.addEventListener('change', () => { compute(); syncUI(); S.dirty = true; });
 
   sc.addEventListener('scroll', () => { S.dirty = true; draw(); });
-  /* ---------- 마우스 (섹션 선택 · 경계 끌기 · 재생 머리) ---------- */
-  let drag = null;
-  function hit(x, y) {
+  /* ---------- 포인터 (섹션 선택 · 경계 끌기 · 재생 머리 · 길게 누르기) ---------- */
+  let drag = null, lp = 0, lpAt = 0;
+  const clearLp = () => { if (lp) { clearTimeout(lp); lp = 0; } };
+  function hit(x, y, edgeTol = 6) {
     const d = dur(), pps = cv.width / d;
     if (y >= lay().AY && y <= lay().AY + lay().AH) return { kind: 'all', t: x / pps };
-    if (y >= LYv() - 4 && y <= CYv() + CH_()) for (let i = 0; i < S.secs.length - 1; i++) if (Math.abs(S.secs[i].end * pps - x) < 6) return { kind: 'edge', i };
+    if (y >= LYv() - 4 && y <= CYv() + CH_()) for (let i = 0; i < S.secs.length - 1; i++) if (Math.abs(S.secs[i].end * pps - x) < edgeTol) return { kind: 'edge', i };
     if (y >= LYv() && y <= CYv() + CH_()) { const t = x / pps, sec = S.secs.find(s => t >= s.start && t < s.end) || S.secs[S.secs.length - 1]; if (sec) return { kind: 'sec', sec, t }; }
     return { kind: 'time', t: x / pps };
   }
-  cv.addEventListener('mousemove', e => { if (drag) return; const r = cv.getBoundingClientRect(), h = hit(e.clientX - r.left, e.clientY - r.top); cv.style.cursor = h.kind === 'edge' ? 'col-resize' : 'pointer';
-    let tip = ''; if (h.kind === 'sec' && h.sec) { const q = h.sec, ov = q.clipDur + q.off / 1000 > q.end - q.start + .01; tip = q.name + ' · ' + f1(q.start) + '~' + f1(q.end) + '초 (' + f1(q.end - q.start) + '초)' + ' · 클립 ' + (q.clipDur > 0 ? f1(q.clipDur) + '초' : '없음') + (ov ? ' · ⚠ 넘침 — 클립이 칸보다 길어요' : ''); }      // 좁은 칸도 이름·시간을 볼 수 있게 (공통검토 #155)
-    if (cv.title !== tip) cv.title = tip; });
-  cv.addEventListener('mousedown', e => {
-    const r = cv.getBoundingClientRect(), h = hit(e.clientX - r.left, e.clientY - r.top);
-    if (h.kind === 'edge') { drag = { kind: 'edge', i: h.i }; return; }
-    if (h.kind === 'sec') { select(h.sec.id); seek(h.t); drag = { kind: 'time' }; return; }
-    if (h.kind === 'all') { select(ALL); seek(h.t); drag = { kind: 'time' }; return; }
-    seek(h.t); drag = { kind: 'time' };
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { cv.setPointerCapture(e.pointerId); } catch (_) { }
+    const r = cv.getBoundingClientRect(), h = hit(e.clientX - r.left, e.clientY - r.top, e.pointerType === 'touch' ? 12 : 6);
+    const sx = e.clientX, sy = e.clientY, pid = e.pointerId;
+    clearLp();
+    lp = setTimeout(() => {
+      lp = 0; lpAt = Date.now(); drag = null;
+      try { cv.releasePointerCapture(pid); } catch (_) { }
+      openContextMenu(sx, sy);
+    }, 600);
+    if (h.kind === 'edge') { drag = { kind: 'edge', i: h.i, id: pid, sx, sy, moved: false }; return; }
+    if (h.kind === 'sec') { select(h.sec.id); seek(h.t); drag = { kind: 'time', id: pid, sx, sy, moved: false }; return; }
+    if (h.kind === 'all') { select(ALL); seek(h.t); drag = { kind: 'time', id: pid, sx, sy, moved: false }; return; }
+    seek(h.t); drag = { kind: 'time', id: pid, sx, sy, moved: false };
   });
-  addEventListener('mousemove', e => {
-    if (!drag) return; const r = cv.getBoundingClientRect(), t = (e.clientX - r.left) / (cv.width / dur());
+  cv.addEventListener('pointermove', e => {
+    const r = cv.getBoundingClientRect();
+    if (!drag) {
+      const h = hit(e.clientX - r.left, e.clientY - r.top);
+      cv.style.cursor = h.kind === 'edge' ? 'col-resize' : 'pointer';
+      let tip = '';
+      if (h.kind === 'sec' && h.sec) { const q = h.sec, ov = q.clipDur + q.off / 1000 > q.end - q.start + .01; tip = q.name + ' · ' + f1(q.start) + '~' + f1(q.end) + '초 (' + f1(q.end - q.start) + '초)' + ' · 클립 ' + (q.clipDur > 0 ? f1(q.clipDur) + '초' : '없음') + (ov ? ' · ⚠ 넘침 — 클립이 칸보다 길어요' : ''); }      // 좁은 칸도 이름·시간을 볼 수 있게 (공통검토 #155)
+      if (cv.title !== tip) cv.title = tip;
+      return;
+    }
+    if (drag.id !== e.pointerId) return;
+    if (!drag.moved) {
+      const tol = e.pointerType === 'touch' ? 10 : 4;
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < tol) return;
+      drag.moved = true; clearLp();
+    }
+    const t = (e.clientX - r.left) / (cv.width / dur());
     if (drag.kind === 'time') { seek(Math.max(0, t)); return; }
     const a = S.secs[drag.i], b = S.secs[drag.i + 1]; if (!a || !b) return;
     const minA = Math.min(a.end - a.start, Math.max(.2, a.clipDur + a.off / 1000)), minB = Math.min(b.end - b.start, Math.max(.2, b.clipDur + b.off / 1000));       // 클립보다 작게는 못 줄인다
     const nb = Math.max(a.start + minA, Math.min(b.end - minB, t)); a.end = nb; b.start = nb; S.dirty = true; syncUI(); autosaveSoon();
   });
-  addEventListener('mouseup', () => { drag = null; });
+  const endDrag = e => { if (drag && (!e || e.pointerId == null || drag.id === e.pointerId)) { clearLp(); drag = null; } };
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('lostpointercapture', endDrag);
   function seek(a) { if (robotRun || robotTried || starting) { setPlay(false); rLag('⏹ 로봇은 위치를 옮길 수 없어서 음악과 함께 멈췄어요 — 다시 ▶ 재생을 누르면 처음부터 시작해요'); } au.currentTime = Math.max(0, Math.min(a, au.duration || a)); S.dirty = true; render(); draw(); if (physOn()) { if (PH.run) PH.paused = true; physSeekSoon(simT()); } }
 
-  /* ---------- 오른쪽 클릭 메뉴 (시간표) ---------- */
+  /* ---------- 오른쪽 클릭 / 길게 누르기 메뉴 (시간표) ---------- */
   const menu = document.createElement('div'); menu.id = 'tlMenu'; document.body.appendChild(menu);
   const hideMenu = () => { menu.style.display = 'none'; };
   function showMenu(x, y, items) {
     menu.innerHTML = ''; items.forEach(it => { if (it === '-') { const h = document.createElement('div'); h.className = 'sep'; menu.appendChild(h); return; } const b = document.createElement('button'); b.type = 'button'; b.textContent = it.t; b.disabled = !!it.off; b.onclick = () => { hideMenu(); it.fn(); }; menu.appendChild(b); });
     menu.style.display = 'block'; const w = menu.offsetWidth, h = menu.offsetHeight; menu.style.left = Math.max(4, Math.min(innerWidth - w - 4, x)) + 'px'; menu.style.top = Math.max(4, Math.min(innerHeight - h - 4, y)) + 'px';
   }
-  document.addEventListener('mousedown', e => { if (!menu.contains(e.target)) hideMenu(); }, true); addEventListener('keydown', e => { if (e.key === 'Escape') hideMenu(); }); addEventListener('blur', hideMenu); sc.addEventListener('scroll', hideMenu);
-  cv.addEventListener('contextmenu', e => {
-    e.preventDefault(); const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = hit(x, y), d = dur(), t = Math.max(0, Math.min(d, x / (cv.width / d)));
+  function openContextMenu(clientX, clientY) {
+    const r = cv.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top, h = hit(x, y), d = dur(), t = Math.max(0, Math.min(d, x / (cv.width / d)));
     const inSec = S.secs.find(s2 => t > s2.start + .2 && t < s2.end - .2), items = [];
     items.push({ t: '✂ 여기서 섹션 나누기  (' + f2(t) + '초)', off: !inSec, fn: () => split(t) });
     items.push({ t: '▶ 여기서부터 재생', off: !au.src, fn: () => { seek(t); setPlay(true); } });
@@ -309,7 +335,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     }
     items.push('-'); items.push({ t: '📜 전체 코드 보기 (모든 클립 합치기)', off: !S.secs.length, fn: () => select(ALL) });
     items.push({ t: '🔍 곡 전체 보기', fn: () => { S.pps = 0; size(); draw(); sc.scrollLeft = 0; } });
-    showMenu(e.clientX, e.clientY, items);
+    showMenu(clientX, clientY, items);
+  }
+  document.addEventListener('pointerdown', e => { if (!menu.contains(e.target)) hideMenu(); }, true); addEventListener('keydown', e => { if (e.key === 'Escape') hideMenu(); }); addEventListener('blur', hideMenu); sc.addEventListener('scroll', hideMenu);
+  cv.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (Date.now() - lpAt < 500) return;
+    openContextMenu(e.clientX, e.clientY);
   });
 
   /* ---------- 편집 동작 ---------- */
@@ -321,7 +353,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   function merge(target) {
     const sec = target || curSec(), i = S.secs.indexOf(sec); if (!sec || i <= 0) return; const prev = S.secs[i - 1];
     if (!confirm('«' + sec.name + '» 을 앞 섹션 «' + prev.name + '» 과 합칠까요?\n두 클립의 코드가 이어 붙고, 경계가 사라져요.')) return;
-    prev.code = [prev.code, sec.code].filter(x => String(x).trim()).join('\n'); prev.end = sec.end; S.secs.splice(i, 1); renumber(); compute(); select(prev.id); S.dirty = true; autosaveSoon();
+    const gap = Math.round((clipStart(sec) - clipEnd(prev)) * 1000);
+    prev.code = [prev.code, gap > 0 ? 'basic.pause(' + gap + ')' : '', sec.code].filter(x => String(x).trim()).join('\n'); prev.end = sec.end; S.secs.splice(i, 1); renumber(); compute(); select(prev.id); S.dirty = true; autosaveSoon();
   }
   const renumber = () => { S.secs.forEach((s, i) => { if (/^섹션 \d+$/.test(s.name)) s.name = '섹션 ' + (i + 1); }); };
   function offBy(ms) { const sec = curSec(); if (!sec) return; if (ms < 0 && sec.off <= 0) { info('edSecInfo', '클립 시작이 이미 섹션 처음(0초)이에요. 더 앞으로 당기려면 시간표에서 <b>섹션 경계를 왼쪽으로 끌어요</b>.'); return; }      // 아무 반응이 없었다 (공통검토 #57)
@@ -445,24 +478,74 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (!a) a = await idbDo('audio', 'readonly', s => s.get(st.songName)).catch(() => null);
     return a || null;
   }
-  const state = () => ({ name: S.name, songName: song() ? song().name : '', audioKey: song() && song().key || '', delayMs: Math.round(delaySec() * 1000), scale: S.scale, cur: S.cur, nextId: S.nextId, secs: S.secs.map(s => ({ id: s.id, name: s.name, start: s.start, end: s.end, code: s.code, off: s.off })) });
-  async function saveAs(name) {
+  const state = () => ({ name: S.name, looseCode: S.secs.length ? '' : S.looseCode || '', songName: song() ? song().name : '', audioKey: song() && song().key || '', delayMs: Math.round(delaySec() * 1000), scale: S.scale, cur: S.cur, nextId: S.nextId, secs: S.secs.map(s => ({ id: s.id, name: s.name, start: s.start, end: s.end, code: s.code, off: s.off })) });
+  const AUTO = '(자동 저장)';
+  const projectKey = name => name === AUTO ? [name] : name;
+  async function saveAs(name, automatic = false) {
+    const snapshot = state();
     const e = song(); let audioOk = true; if (e && e.blob) { const k = await audioKey(e); await idbDo('audio', 'readwrite', st => st.put(e.blob, k)).catch(() => { audioOk = false; }); }      // 음악을 못 넣어도 «음악 포함» 이라고 했다 (공통검토 #117)
-    const rec = { name, updated: Date.now(), state: Object.assign(state(), { name }) }; await idbDo('projects', 'readwrite', st => st.put(rec)); return Object.assign({ audioOk }, rec);
+    const rec = { name: automatic ? AUTO : projectKey(name), namedDraft: automatic, updated: Date.now(), state: Object.assign(snapshot, { audioKey: e && e.key || '', name }) }; await idbDo('projects', 'readwrite', st => st.put(rec));
+    await gcAudio();
+    return Object.assign({ audioOk }, rec);
   }
   const AUDIO_FAIL = '⚠ 음악은 브라우저 저장 공간이 모자라 저장하지 못했어요 — 맨 위 «💾 저장»으로 파일을 만들어 두세요';
-  async function gcAudio() {      // 어느 작품도 쓰지 않는 음악을 지운다 — 작품을 지워도 음악이 남아 저장 공간이 찼다 (공통검토 #117)
+  async function gcAudio(strictProjects) {      // 어느 작품도 쓰지 않는 음악을 지운다 — 작품을 지워도 음악이 남아 저장 공간이 찼다 (공통검토 #117)
     try {
-      const ps = await idbDo('projects', 'readonly', st => st.getAll()), keep = new Set(); (ps || []).forEach(p => { const s = p && p.state || {}; if (s.audioKey) keep.add(s.audioKey); if (s.songName) keep.add(s.songName); });
-      const c = song(); if (c && c.key) keep.add(c.key); if (c && c.name) keep.add(c.name);
-      const ks = await idbDo('audio', 'readonly', st => st.getAllKeys()); for (const k of ks || []) if (!keep.has(k)) await idbDo('audio', 'readwrite', st => st.delete(k));
+      const ps = await idbDo('projects', 'readonly', st => st.getAll()) || [];
+      const ks = await idbDo('audio', 'readonly', st => st.getAllKeys()) || [];
+      const existing = new Set(ks), keep = new Set();
+      ps.forEach(p => {
+        const s = p && p.state || {};
+        if (s.audioKey && existing.has(s.audioKey)) keep.add(s.audioKey);
+        else if (s.songName && existing.has(s.songName)) keep.add(s.songName);
+      });
+      if (!strictProjects) {
+        const c = song();
+        if (c) {
+          if (c.key && existing.has(c.key)) keep.add(c.key);
+          else if (!c.key && c.name && existing.has(c.name)) keep.add(c.name);
+        }
+      }
+      const drop = ks.filter(k => !keep.has(k));
+      if (drop.length) await idbDo('audio', 'readwrite', st => { drop.forEach(k => st.delete(k)); });
     } catch (_) { }
   }
   /* 자동 저장 — 한 번에 하나씩 차례로 (앞 저장이 음악 지문을 만드는 동안 다음 저장이 끼어들지 않게).
      asDirty: 마지막 자동 저장 뒤에 바뀐 것이 있음 (저장을 «시작할 때» 내려놓아서, 저장 도중에 바뀐 것은 다음 저장에 들어간다) */
-  let asT = 0, asP = Promise.resolve(), asDirty = false, asHeld = false; const autoDone = r => { const el = $('edSaveMsg'); if (el) el.textContent = r && r.audioOk === false ? AUDIO_FAIL : '자동 저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour12: false }); };
-  function runAuto() { clearTimeout(asT); asT = 0; if (asHeld) return asP; asP = asP.catch(() => { }).then(() => { asDirty = false; return saveAs('(자동 저장)'); }).then(autoDone, e => { asDirty = true; throw e; }); return asP; }
-  function autosaveSoon() { if (asHeld) return; asDirty = true; try { if (window.__markWorkDirty) window.__markWorkDirty(); } catch (_) { } clearTimeout(asT); asT = setTimeout(() => { runAuto().catch(() => { }); }, 1200); }
+  let asT = 0, asP = Promise.resolve(), asDirty = false, asHeld = false;
+  const autoStatus = document.createElement('div');
+  autoStatus.setAttribute('role', 'status');
+  $('edSaveMsg').before(autoStatus);
+  function runAuto() {
+    clearTimeout(asT); asT = 0;
+    if (asHeld) return asP;
+    autoStatus.textContent = '저장 중';
+    asP = asP.catch(() => {}).then(async () => {
+      asDirty = false;
+      try {
+        const result = await saveAs(S.name, true);
+        if (!result.audioOk) throw new Error(AUDIO_FAIL);
+        if (!asDirty) autoStatus.textContent = '자동 저장됨';
+      } catch (err) {
+        if (!asDirty) {
+          autoStatus.textContent = '⚠ 저장 안 됨 — 파일로 내보내기를 해 두세요 ';
+          const retry = document.createElement('button');
+          retry.type = 'button'; retry.textContent = '다시 저장';
+          retry.onclick = () => runAuto().catch(() => {});
+          autoStatus.append(retry);
+        }
+        asDirty = true;
+        throw err;
+      }
+    });
+    return asP;
+  }
+  function autosaveSoon() {
+    if (asHeld) return;
+    asDirty = true; autoStatus.textContent = '저장 중';
+    try { if (window.__markWorkDirty) window.__markWorkDirty(); } catch (_) {}
+    clearTimeout(asT); asT = setTimeout(() => runAuto().catch(() => {}), 1200);
+  }
   /* 1.2초 기다리는 사이에 새로고침·창 닫기를 하면, 기다리던 저장을 바로 시작한다 (공통검토 #4 — 표시는 위에서 이미 올려 두어 떠나기 전 경고가 뜬다) */
   const flushSoon = () => { if (asT && !asHeld) runAuto().catch(() => { }); };
   /* «📂 열기»·«📄 새 작업» 이 브라우저 저장소를 바꾸기 직전에 부른다 — 기다리던 자동 저장을 버리고 진행 중인 것은 끝까지 기다린 뒤,
@@ -472,7 +555,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   addEventListener('pagehide', flushSoon); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSoon(); });
   /* 상단 «💾 저장»(work_backup.js) 이 파일을 만들기 전에 부른다 — 하고 있던 자동 저장을 끝까지 기다리고, 그 뒤에 바뀐 것이 있으면 한 번 더 저장해서
      방금 고친 클립·바꾼 음악이 파일에 들어가게 (2026-12-03 · 진행 중이던 저장도 기다리도록 보강) */
-  window.__flushShow = async () => { clearTimeout(asT); asT = 0; await asP.catch(() => { }); if (asDirty) await runAuto(); };
+  window.__flushShow = async () => { clearTimeout(asT); asT = 0; await asP.catch(() => { }); if (asDirty) await runAuto(); await gcAudio(true); };
   async function applyState(st, audioBlob) {
     if (!st || !Array.isArray(st.secs) || st.secs.some(s => !s || typeof s !== 'object')) throw new Error('공연 내용(섹션)이 망가진 파일이에요');      // 음악을 바꾸기 «전에» 본다 — 망가진 파일이면 지금 음악이 날아갔다 (공통검토 #136)
     S.loading = true;
@@ -481,23 +564,33 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       else clearSong(st.delayMs);
       S.scale = Number(st.scale) || 1; $('edScale').value = S.scale; S.nextId = st.nextId || (st.secs.length + 1);
       S.secs = st.secs.map(s => Object.assign(newSec(s.name, s.start, s.end, s.code), { id: s.id, off: s.off || 0 })); S.cur = st.cur && S.secs.some(s => s.id === st.cur) ? st.cur : (S.secs[0] && S.secs[0].id);
-      S.name = st.name && st.name !== '(자동 저장)' ? st.name : ''; $('edProjName').value = S.name;
+      S.looseCode = st.looseCode || ''; S.name = st.name || ''; $('edProjName').value = S.name;
     } finally { S.loading = false; }
-    compute(); const c = curSec(); if (c) select(c.id); syncUI(); S.dirty = true;
+    compute(); const c = curSec(); if (st.cur === ALL && S.secs.length) { S.cur = ALL; loadTa(); } else if (c) select(c.id); else loadTa(); syncUI(); S.dirty = true;
   }
   /* 학생이 쓴 이름(섹션·작품)을 화면 글자 그대로 — «<후렴>» 이 태그로 읽혀 사라졌다 (공통검토 #43) */
   function escH(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  async function listProjects() { const sel = $('edProjList'); if (!sel) return; const all = await idbDo('projects', 'readonly', st => st.getAll()).catch(() => []); sel.innerHTML = '<option value="">저장한 작업…</option>' + all.filter(r => r.name !== '(자동 저장)').map(r => '<option value="' + escH(r.name) + '">' + escH(r.name) + ' · ' + new Date(r.updated).toLocaleDateString('ko-KR') + '</option>').join(''); }
-  async function loadByName(name) {
-    const rec = await idbDo('projects', 'readonly', st => st.get(name)); if (!rec) return false; const audio = await getAudio(rec.state);
-    await applyState(rec.state, audio); return true;
+  async function listProjects() { const sel = $('edProjList'); if (!sel) return; const all = await idbDo('projects', 'readonly', st => st.getAll()).catch(() => []); sel.innerHTML = '<option value="">저장한 작업…</option>' + all.filter(r => r.name !== '(자동 저장)').map(r => '<option value="' + escH(String(r.name)) + '">' + escH(String(r.name)) + ' · ' + new Date(r.updated).toLocaleDateString('ko-KR') + '</option>').join(''); }
+  function content(st) {
+    return JSON.stringify([st.songName || '', st.audioKey || '', st.delayMs || 0, st.scale || 1, st.looseCode || '',
+      st.secs.map(s => [s.name, s.start, s.end, s.code || '', s.off || 0])]);
+  }
+  function askOpen() {
+    const dlg = document.createElement('dialog');
+    dlg.setAttribute('aria-label', '지금 작업을 어떻게 할까요?');
+    dlg.innerHTML = '<form method="dialog"><p>지금 작업을 어떻게 할까요?</p><button value="save">지금 작업을 이름 붙여 저장하고 열기</button> <button value="open">저장 안 하고 열기</button> <button value="cancel" autofocus>취소</button></form>';
+    document.body.append(dlg);
+    return new Promise(resolve => {
+      dlg.onclose = () => { const choice = dlg.returnValue; dlg.remove(); resolve(choice); };
+      dlg.showModal();
+    });
   }
   const guessType = n => ({ wav: 'audio/wav', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', webm: 'audio/webm', flac: 'audio/flac' })[String(n || '').split('.').pop().toLowerCase()] || 'audio/mpeg';
   const b64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.readAsDataURL(blob); });
   async function exportFile() {
     const e = song(), name = (S.name || '공연작업').replace(/[\\/:*?"<>|]/g, '_'), data = { format: 'robot-show', version: 1, state: state(), audioName: e ? e.name : '', audioType: e && e.blob && e.blob.type || '', audio: e && e.blob ? await b64(e.blob) : '' };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })), a = document.createElement('a'); a.href = url; a.download = name + '.공연.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
-    $('edSaveMsg').textContent = '📤 파일로 저장했어요: ' + name + '.공연.json (음악 포함)';
+    $('edSaveMsg').textContent = '📤 파일로 저장했어요: ' + name + '.공연.json' + (data.audio ? ' (음악 포함)' : '');
   }
   async function importFile(f) {
     try {
@@ -516,6 +609,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   /* 음악 없는 공연을 열 때 — 앞 작품의 음악·재생 주소가 남지 않게 비운다 (공통검토 #2, 2026-12-04) */
   function clearSong(delayMs) {
+    songJustPicked = false;
     if (starting || S.playing || robotRun || robotTried) setPlay(false); else mCancel(); S.trimNote = '';
     if (S.song && S.song.url) { try { URL.revokeObjectURL(S.song.url); } catch (_) { } }
     S.song = null; au.removeAttribute('src'); try { au.load(); } catch (_) { } S.pps = 0;
@@ -714,7 +808,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   au.addEventListener('play', syncPlay); au.addEventListener('pause', syncPlay); au.addEventListener('ended', syncPlay); au.addEventListener('playing', syncPlay);
   const init = async () => {
     $('edFileBtn') && ($('edFileBtn').onclick = () => $('edFile').click());      // 파일 칸은 고른 뒤 비워 두어서(같은 곡 다시 고르기) «선택된 파일 없음» 이 실패처럼 보였다 — 단추로 바꿈 (공통검토 #65)
-    $('edFile').onchange = ev => { const f = ev.target.files && ev.target.files[0]; if (!f) return; setSong(f, f.name, 0); ev.target.value = ''; autosaveSoon(); };
+    $('edFile').onchange = ev => { const f = ev.target.files && ev.target.files[0]; if (!f) return; songJustPicked = true; setSong(f, f.name, 0); ev.target.value = ''; autosaveSoon(); runAuto().catch(() => { }); };
     $('edDelay').onchange = () => { if (!S.song) { $('edDelay').value = 0; info('edSecInfo', '먼저 ① 음악에서 음악 파일을 골라 주세요. 출발 늦추기는 음악마다 따로 저장돼요.'); return; } let v = Math.round(Number($('edDelay').value) || 0); v = Math.max(-2000, Math.min(2000, v)); $('edDelay').value = v; S.song.delayMs = v; S.dirty = true; syncUI(); autosaveSoon(); };
     $('edToE').onclick = toE;
     $('edRobotConn').onclick = () => { const R = window.RobotUI; if (R && R.connect) R.connect(); };
@@ -727,6 +821,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     addEventListener('keydown', e => {      // 영상 편집처럼: 스페이스 재생·정지, 방향키로 미세 이동
       if (document.body.dataset.mode !== 'show') return; const tg = e.target, tag = tg && tg.tagName; if (tg && tg.closest && tg.closest('[role=tablist]')) return; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (tg && tg.isContentEditable)) return;
       if (e.altKey || e.ctrlKey || e.metaKey || tag === 'AUDIO' || modalOpen()) return; if (e.code === 'Space' && (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return;      // 단추·접기 제목은 스페이스로 눌리게, 팝업 뒤에서는 재생 안 되게 (공통검토 #100 #116)
+      if (document.querySelector('dialog[open]')) return;
       if (!au.src) { if (e.code === 'Space' && tag !== 'BUTTON') { e.preventDefault(); noMusic(); } return; }      // 음악이 없으면 스페이스바도 안내 (공통검토 #27 보충)
       if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
       else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); seek(au.currentTime + (e.code === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? .05 : .5)); }
@@ -759,9 +854,59 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     $('edProgBtn').onclick = async () => { const p = program(); $('edProgText').value = p.text; $('edProgBox').open = true; try { await navigator.clipboard.writeText(p.text); $('edProgMsg').textContent = '📋 복사했어요' + (p.warn ? ' · ⚠ 겹치는 섹션 ' + p.warn + '곳' : '') + '. MakeCode 공연 코드에 붙여 넣어요.'; } catch (_) { $('edProgMsg').textContent = '아래 글을 선택해서 복사해 주세요' + (p.warn ? ' · ⚠ 겹치는 섹션 ' + p.warn + '곳' : ''); } };
     $('edSave').onclick = async () => { const n = $('edProjName').value.trim(); if (!n) { $('edSaveMsg').textContent = '작업 이름을 적어 주세요 (예: 1번 곡 시연)'; return; }
       if (n !== S.name && [...$('edProjList').options].some(o => o.value === n) && !confirm('«' + n + '» 이라는 작품이 이미 있어요.\n덮어쓸까요? (취소하면 이름을 바꿔 저장할 수 있어요)')) { $('edSaveMsg').textContent = '저장하지 않았어요 — 다른 이름을 적어 주세요'; return; }      // 같은 이름이면 묻는다 (공통검토 #43)
-      S.name = n; try { const r = await saveAs(n); await listProjects(); $('edProjList').value = n; $('edSaveMsg').textContent = r.audioOk === false ? '📌 «' + n + '» 를 저장했어요. ' + AUDIO_FAIL : '📌 «' + n + '» 로 이 브라우저 작품 목록에 저장했어요 (음악 포함) — 파일로 남기려면 맨 위 «💾 저장»'; } catch (e) { $('edSaveMsg').textContent = '⚠ 저장하지 못했어요: ' + (e && e.message || e); } };
-    $('edProjList').onchange = async () => { const n = $('edProjList').value; if (!n) return; if (S.secs.some(s => String(s.code).trim()) && !confirm('지금 작업 내용이 «' + n + '» 로 바뀌어요. (지금 작업은 자동 저장에 남아 있어요)\n계속할까요?')) { $('edProjList').value = ''; return; } await saveAs('(자동 저장)'); await loadByName(n); $('edProjName').value = n; $('edSaveMsg').textContent = '📂 «' + n + '» 를 불러왔어요'; };
-    $('edDel').onclick = async () => { const n = $('edProjList').value; if (!n) { $('edSaveMsg').textContent = '지울 작품을 먼저 목록에서 골라 주세요'; return; } if (!confirm('«' + n + '» 저장을 지울까요?')) return; await idbDo('projects', 'readwrite', st => st.delete(n)); await gcAudio(); await listProjects(); $('edSaveMsg').textContent = '지웠어요'; };
+      try { const r = await saveAs(n); S.name = n; if (r.audioOk !== false) await runAuto().catch(() => { }); await listProjects(); $('edProjList').value = n; $('edSaveMsg').textContent = r.audioOk === false ? '📌 «' + n + '» 를 저장했어요. ' + AUDIO_FAIL : '📌 «' + n + '» 로 이 브라우저 작품 목록에 저장했어요 (음악 포함) — 파일로 남기려면 맨 위 «💾 저장»'; } catch (e) { $('edSaveMsg').textContent = '⚠ 저장하지 못했어요: ' + (e && e.message || e); } };
+    const list = $('edProjList'), msg = $('edSaveMsg'), nameBox = $('edProjName');
+    const undo = document.createElement('button');
+    undo.type = 'button'; undo.hidden = true; undo.textContent = '↶ 방금 작업으로 돌아가기';
+    msg.before(undo);
+    let previous = null;
+    undo.onclick = async () => {
+      if (!previous || list.disabled) return;
+      list.disabled = undo.disabled = true;
+      try {
+        await applyState(previous.state, previous.audio);
+        nameBox.value = previous.label; list.value = S.name;
+        previous = null; undo.hidden = true; autosaveSoon(); msg.textContent = '방금 작업으로 돌아왔어요';
+      } finally { list.disabled = undo.disabled = false; }
+    };
+    list.onchange = async () => {
+      const n = list.value;
+      if (!n || list.disabled) return;
+      list.disabled = true;
+      try {
+        const records = await idbDo('projects', 'readonly', st => st.getAll());
+        const named = records.filter(r => r.name !== AUTO);
+        const target = named.find(r => String(r.name) === n);
+        if (!target) throw new Error();
+        const audio = await getAudio(target.state);
+        if (target.state.songName && !audio) throw new Error();
+        await audioKey(song());
+        const current = state();
+        if ((current.songName || current.secs.length || current.looseCode) &&
+            !named.some(r => content(r.state) === content(current))) {
+          const choice = await askOpen();
+          if (choice === 'save') {
+            const name = (prompt('지금 작업의 이름을 적어 주세요', nameBox.value) || '').trim();
+            if (!name) return;
+            if (named.some(r => String(r.name) === name) && !confirm('«' + name + '»에 덮어쓸까요?')) return;
+            try {
+              const saved = await saveAs(name);
+              if (!saved.audioOk) { msg.textContent = AUDIO_FAIL; return; }
+              S.name = nameBox.value = name;
+              await listProjects();
+              if (name === n) { list.value = n; msg.textContent = '지금 작업을 저장했어요'; return; }
+            } catch (_) { msg.textContent = '지금 작업을 저장하지 못했어요'; return; }
+          } else if (choice !== 'open') return;
+        }
+        const before = { state: state(), audio: song() && song().blob, label: nameBox.value };
+        await applyState(target.state, audio);
+        previous = before; undo.hidden = false; autosaveSoon();
+        msg.textContent = '📂 «' + n + '» 를 불러왔어요';
+      } catch (_) {
+        msg.textContent = '그 작품을 찾지 못했어요'; await listProjects();
+      } finally { list.value = S.name; list.disabled = false; }
+    };
+    $('edDel').onclick = async () => { const n = $('edProjList').value; if (!n) { $('edSaveMsg').textContent = '지울 작품을 먼저 목록에서 골라 주세요'; return; } if (!confirm('«' + n + '» 저장을 지울까요?')) return; await idbDo('projects', 'readwrite', st => st.delete(projectKey(n))); await gcAudio(); await listProjects(); $('edSaveMsg').textContent = '지웠어요'; };
     $('edExport').onclick = exportFile; $('edImport').onchange = ev => { const f = ev.target.files && ev.target.files[0]; if (f) importFile(f); ev.target.value = ''; };
     /* 이 탭에서는 «실제 로봇 속도(delay)» 기본값을 20ms 로 — 나갈 때는 원래 값으로 돌려 놓는다 */
     /* 공연 탭에서는 «내 코드를 로봇 동작 칸에 넣기» 의 칸도 기본으로 E(창작 · 1곡 모드) 로 — 나갈 때는 원래 칸으로 */
@@ -772,7 +917,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (document.body.dataset.mode === 'show') { loadTa(); setDelay(true); setTimeout(() => setSlot(true), 600); setTimeout(mAuto, 2500); setTimeout(autoPhys, 1500); }
     addEventListener('resize', () => { S.dirty = true; });
     await listProjects(); syncUI();
-    try { const rec = await idbDo('projects', 'readonly', st => st.get('(자동 저장)')); if (rec && rec.state && rec.state.secs && rec.state.secs.length) { const audio = await getAudio(rec.state); await applyState(rec.state, audio); $('edSaveMsg').textContent = '이전 작업(자동 저장)을 불러왔어요'; } } catch (e) { }
+    try { const rec = await idbDo('projects', 'readonly', st => st.get('(자동 저장)')); if (rec && rec.state && Array.isArray(rec.state.secs)) { const audio = await getAudio(rec.state); await applyState(Object.assign({}, rec.state, { name: rec.state.name === AUTO && !rec.namedDraft ? '' : rec.state.name }), audio); $('edSaveMsg').textContent = '이전 작업(자동 저장)을 불러왔어요'; } } catch (e) { }
   };
   init();
 })();

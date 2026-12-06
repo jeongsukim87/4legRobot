@@ -90,9 +90,17 @@
       label.hidden = false;
     }
     label.querySelector('button').onclick = run;
+    function allowedPreviewOrigin(origin) {
+      if (!origin || origin === 'null') return false;
+      if (origin === location.origin || origin === 'https://script.google.com') return true;
+      try {
+        const u = new URL(origin);
+        return u.protocol === 'https:' && !u.port && u.hostname.endsWith('.googleusercontent.com');
+      } catch (_) { return false; }
+    }
     window.addEventListener('message', event => {
       const item = event.data;
-      if (event.source !== parent || item?.type !== 'gallery-preview' ||
+      if (!allowedPreviewOrigin(event.origin) || event.source !== parent || item?.type !== 'gallery-preview' ||
           typeof item.code !== 'string' || typeof item.name !== 'string') return;
       last = item;
       if (ready) run();
@@ -107,6 +115,13 @@
     }, 1500), {once:true});
   }
 
+  const isGalUrl = u => {
+    if (typeof u !== 'string' || !u.startsWith('https://script.google.com/macros/s/') || !u.endsWith('/exec')) return false;
+    try {
+      const p = new URL(u);
+      return p.origin === 'https://script.google.com' && p.pathname.startsWith('/macros/s/') && p.pathname.endsWith('/exec') && !p.search && !p.hash;
+    } catch (_) { return false; }
+  };
   const url = page.searchParams.get('gal');
   const ban = page.searchParams.get('ban')?.trim();
   let room;
@@ -115,10 +130,14 @@
     room = JSON.parse(localStorage.getItem('robot_gallery'));
   } catch (_) {}
   if (url !== null && page.searchParams.has('ban')) {
-    if (url.startsWith('https://script.google.com/') && ban) {
-      room = {url, ban};
-      try { localStorage.setItem('robot_gallery', JSON.stringify(room)); } catch (_) {}
-      toast('🖼 ' + ban + ' 반 갤러리에 연결했어요');
+    if (isGalUrl(url) && ban) {
+      const hasRoom = !!(isGalUrl(room?.url) && room.ban);
+      const diff = hasRoom && (room.url !== url || room.ban !== ban);
+      if (!diff || confirm('지금 «' + room.ban + '» 반 갤러리에 연결돼 있어요. «' + ban + '» 반 갤러리로 바꿀까요?')) {
+        room = {url, ban};
+        try { localStorage.setItem('robot_gallery', JSON.stringify(room)); } catch (_) {}
+        toast('🖼 ' + ban + ' 반 갤러리에 연결했어요');
+      }
     }
     page.searchParams.delete('gal');
     page.searchParams.delete('ban');
@@ -134,7 +153,7 @@
     return;
   }
 
-  const connected = !!(room?.url?.startsWith('https://script.google.com/') && room.ban);
+  const connected = !!(isGalUrl(room?.url) && room.ban);
   const template = document.getElementById('galleryTab');
   template.replaceWith(template.content);
   const panel = document.createElement('section');
@@ -172,6 +191,25 @@
   classTab.hidden = schoolTab.hidden = sent.hidden = !connected;
   document.getElementById('galHint').hidden = connected;
   const failure = '불러오지 못했어요. 인터넷을 확인해요';
+  const blocked = '학교 인터넷이 갤러리 주소를 막고 있는 것 같아요. 잠시 뒤 다시 해 보거나 선생님께 알려 주세요';
+  async function timedFetch(input, init, read, ms = 15000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const response = await fetch(input, { ...init, signal: ctrl.signal });
+      return read ? await read(response) : response;
+    } catch (err) {
+      if (ctrl.signal.aborted) {
+        const e = new Error('timeout');
+        e.name = 'AbortError';
+        e.timeout = true;
+        throw e;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   const cache = new Map();
   let source = connected ? 'class' : 'world';
   let artworks = [], request = 0;
@@ -202,9 +240,10 @@
     address.searchParams.set('ban', room.ban);
     if (scope) address.searchParams.set('scope', scope);
     if (ids) address.searchParams.set('ids', ids.join(','));
-    const response = await fetch(address);
-    if (!response.ok) throw new Error();
-    const result = await response.json();
+    const result = await timedFetch(address, undefined, async response => {
+      if (!response.ok) throw new Error();
+      return response.json();
+    });
     if (!result.ok || !Array.isArray(result.items)) throw new Error();
     return result.items;
   }
@@ -239,7 +278,7 @@
         done.ids.push(key);
         localStorage.setItem('robot_gallery_bag', JSON.stringify(done));
       } catch (_) { return; }
-      fetch(room.url, {method:'POST', headers:{'Content-Type':'text/plain'},
+      timedFetch(room.url, {method:'POST', headers:{'Content-Type':'text/plain'},
         body:JSON.stringify({act:'bag', id:item.id, cid})}).catch(() => {});
     }
     if (navigator.locks) navigator.locks.request(key, sendOnce);
@@ -257,10 +296,14 @@
     toast('가져왔어요. ↶ 되돌리기를 누르면 원래 코드로 돌아가요');
   }
 
+  const MAX_BAKED = 60;
+  const BAKE_BATCH = 4;
   const baked = new Map();
   const cards = new Map();
   const onscreen = new Set();
   let frame = 0;
+  let bakeJob = null;
+  let bakeTimer = 0;
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (entry.isIntersecting && cards.has(entry.target)) onscreen.add(entry.target);
@@ -269,31 +312,72 @@
     schedule();
   }, {root:win.querySelector('#galBody')});
 
-  function bake(code) {
+  function getBaked(key) {
+    if (!baked.has(key)) return undefined;
+    const pics = baked.get(key);
+    baked.delete(key);
+    baked.set(key, pics);
+    return pics;
+  }
+  function setBaked(key, pictures) {
+    if (baked.has(key)) baked.delete(key);
+    baked.set(key, pictures);
+    while (baked.size > MAX_BAKED) {
+      const oldest = baked.keys().next().value;
+      const oldPics = baked.get(oldest);
+      baked.delete(oldest);
+      if (Array.isArray(oldPics)) {
+        for (const c of oldPics) { c.width = 0; c.height = 0; }
+      }
+    }
+  }
+  function cancelBake() {
+    bakeJob = null;
+    if (bakeTimer) { clearTimeout(bakeTimer); bakeTimer = 0; }
+  }
+
+  function startBake(card, key, code) {
     const steps = parseMotion(code, Number(document.getElementById('pDelay').value) || 25)
       .filter(s => ['work','home','pause','led'].includes(s.t));
-    const pictures = [];
-    if (!ensureRobot()) return pictures;
+    const count = Math.min(40, steps.length + 1);
+    const shots = new Set(Array.from({length:count}, (_,i) => Math.round(i * steps.length / Math.max(1, count - 1))));
+    return {
+      card, key, steps, shots,
+      i: 0,
+      angles: Array(12).fill(0),
+      color: hasColor(code) ? 'black' : null,
+      pictures: [],
+      camTarget: null,
+      camPos: null,
+      done: false
+    };
+  }
+
+  function stepBake(job, batch = BAKE_BATCH) {
+    if (!ensureRobot()) { job.done = true; return; }
     ensureFlat();
     const size = renderer.getSize(new THREE.Vector2());
     const pos = camera.position.clone(), rotation = camera.quaternion.clone();
     const aspect = camera.aspect, target = orbit.target.clone(), saved = curD.slice();
     const parts = items.map(it => [it.obj,it.obj.position.clone(),it.obj.quaternion.clone()]);
-    let color = hasColor(code) ? "black" : null;
-    let angles = Array(12).fill(0);
-    const count = Math.min(40,steps.length + 1);
-    const shots = new Set(Array.from({length:count}, (_,i) => Math.round(i * steps.length / Math.max(1,count-1))));
     try {
       renderer.setSize(240,180,false);
       camera.aspect = 4/3;
       camera.updateProjectionMatrix();
-      for (let i = 0; i <= steps.length; i++) {
-        const step = steps[i-1];
-        if (step?.t === 'work') angles = angles.map((v,j) => v + step.d[j]);
-        if (step?.t === 'led') color = 'rgb(' + step.c.join(',') + ')';
-        if (step?.t === 'home') angles.fill(0);
-        if (!shots.has(i)) continue;
-        applyD(angles);
+      if (job.camTarget && job.camPos) {
+        orbit.target.copy(job.camTarget);
+        camera.position.copy(job.camPos);
+        camera.lookAt(orbit.target);
+      }
+      let drawn = 0;
+      while (job.i <= job.steps.length && drawn < batch) {
+        const i = job.i++;
+        const step = job.steps[i-1];
+        if (step?.t === 'work') job.angles = job.angles.map((v,j) => v + step.d[j]);
+        if (step?.t === 'led') job.color = 'rgb(' + step.c.join(',') + ')';
+        if (step?.t === 'home') job.angles.fill(0);
+        if (!job.shots.has(i)) continue;
+        applyD(job.angles);
         if (i === 0) {
           const bounds = new THREE.Box3();
           for (const it of items) bounds.union(meshBox(it.obj));
@@ -301,18 +385,22 @@
           const distance = Math.max(100,bounds.getSize(new THREE.Vector3()).length()*1.2);
           camera.position.set(1,-1,0.8).normalize().multiplyScalar(distance).add(orbit.target);
           camera.lookAt(orbit.target);
+          job.camTarget = orbit.target.clone();
+          job.camPos = camera.position.clone();
         }
         renderer.render(scene,camera);
         const picture = document.createElement('canvas');
         picture.width = 240; picture.height = 180;
         const ctx = picture.getContext('2d');
         ctx.drawImage(renderer.domElement,0,0,240,180);
-        if (color) {
+        if (job.color) {
           ctx.fillStyle = 'white'; ctx.fillRect(8,161,54,11);
-          ctx.fillStyle = color; ctx.fillRect(9,162,52,9);
+          ctx.fillStyle = job.color; ctx.fillRect(9,162,52,9);
         }
-        pictures.push(picture);
+        job.pictures.push(picture);
+        drawn++;
       }
+      if (job.i > job.steps.length) job.done = true;
     } finally {
       curD = saved;
       for (const [obj,p,q] of parts) {
@@ -324,7 +412,17 @@
       renderer.setSize(size.x,size.y,false);
       renderer.render(scene,camera);
     }
-    return pictures;
+  }
+
+  function pickVisibleBake() {
+    let bestCard = null, bestView = null, bestTop = Infinity;
+    for (const card of onscreen) {
+      const view = cards.get(card);
+      if (!view || baked.has(view.key)) continue;
+      const top = card.getBoundingClientRect().top;
+      if (top < bestTop) { bestTop = top; bestCard = card; bestView = view; }
+    }
+    return bestCard ? [bestCard, bestView] : null;
   }
 
   function schedule() {
@@ -334,18 +432,35 @@
   function tick(now) {
     frame = 0;
     if (document.hidden || win.hidden || win.classList.contains('fold')) return;
-    let busy = (RUNINFO?.tok === motionTok && !RUNINFO.done) || PH.run ||
+    const busy = (RUNINFO?.tok === motionTok && !RUNINFO.done) || PH.run ||
       window.MUSKIN?.tok === motionTok || window.RobotUI?.active?.();
+    if (!busy && !bakeTimer) {
+      if (bakeJob && (!onscreen.has(bakeJob.card) || baked.has(bakeJob.key))) bakeJob = null;
+      if (!bakeJob) {
+        const picked = pickVisibleBake();
+        if (picked) {
+          const [card, view] = picked;
+          try { bakeJob = startBake(card, view.key, view.item.code); }
+          catch (error) { console.error(error); setBaked(view.key, []); }
+        }
+      }
+      if (bakeJob) {
+        try {
+          stepBake(bakeJob, BAKE_BATCH);
+          if (bakeJob.done) { setBaked(bakeJob.key, bakeJob.pictures); bakeJob = null; }
+        } catch (error) {
+          console.error(error);
+          setBaked(bakeJob.key, []);
+          bakeJob = null;
+        }
+        bakeTimer = setTimeout(() => { bakeTimer = 0; schedule(); }, 0);
+      }
+    }
     for (const card of onscreen) {
       const view = cards.get(card);
       if (!view) continue;
-      if (!baked.has(view.key) && !busy) {
-        busy = true;
-        try { baked.set(view.key,bake(view.item.code)); }
-        catch (error) { console.error(error); baked.set(view.key,[]); }
-      }
-      const pictures = baked.get(view.key);
-      if (!pictures) continue;
+      const pictures = getBaked(view.key);
+      if (!pictures) { view.last = -2; continue; }
       if (!pictures.length) {
         if (view.last !== -1) view.art.textContent = '그림을 만들지 못했어요';
         view.last = -1;
@@ -366,6 +481,7 @@
   document.addEventListener('visibilitychange',schedule);
 
   function draw() {
+    cancelBake();
     observer.disconnect(); cards.clear(); onscreen.clear();
     list.replaceChildren();
     const visible = source === 'dict' ? artworks : artworks.filter(item => category.value === '전체' || item.cat === category.value);
@@ -446,9 +562,11 @@
         let rows;
         if (key !== 'world') rows = await roomItems('list', null, key === 'school' ? 'school' : '');
         else {
-          const response = await fetch(WORLD_CSV);
-          if (!response.ok) throw new Error();
-          rows = csvItems(await response.text());
+          const text = await timedFetch(WORLD_CSV, undefined, async response => {
+            if (!response.ok) throw new Error();
+            return response.text();
+          });
+          rows = csvItems(text);
         }
         if (turn !== request) return;
         entry = {t:Date.now(), rows:rows.filter(row => typeof row?.code === 'string' && row.code.trim())};
@@ -457,7 +575,7 @@
       artworks = entry.rows;
       status.textContent = artworks.length ? '' : '아직 작품이 없어요';
       draw();
-    } catch (_) { if (turn === request) status.textContent = failure; }
+    } catch (err) { if (turn === request) status.textContent = err?.timeout ? blocked : failure; }
     finally { if (turn === request) refresh.disabled = false; }
   }
   classTab.onclick = schoolTab.onclick = worldTab.onclick = event => {
@@ -534,11 +652,23 @@
   new MutationObserver(onMode).observe(document.body, {attributes:true, attributeFilter:['data-mode']});
   onMode();
 
+  const currentTeam = () => Number.parseInt(window.TeamNo?.get(), 10) || 0;
+  const historyKey = team => JSON.stringify([room.url, room.ban, team]);
+  function history() {
+    const saved = JSON.parse(localStorage.getItem('robot_gallery_sent') || '{}');
+    if (!Array.isArray(saved)) return saved || {};
+    const groups = {};
+    for (const item of saved) {
+      if (!item?.id) continue;
+      const key = JSON.stringify([item.url || room.url, item.ban || room.ban, item.team ?? currentTeam()]);
+      (groups[key] ||= []).push(item);
+    }
+    localStorage.setItem('robot_gallery_sent', JSON.stringify(groups));
+    return groups;
+  }
+  if (connected) { try { history(); } catch (_) {} }
   function sentItems() {
-    try {
-      const saved = JSON.parse(localStorage.getItem('robot_gallery_sent'));
-      return Array.isArray(saved) ? saved.filter(item => item?.id).slice(0, 20) : [];
-    } catch (_) { return []; }
+    try { return history()[historyKey(currentTeam())] || []; } catch (_) { return []; }
   }
   let stateRequest = 0;
   sent.ontoggle = async () => {
@@ -558,9 +688,10 @@
         line.textContent = item.name + ' · ' + (labels.get(row?.state) || '아직 확인할 수 없어요');
         states.append(line);
       }
-    } catch (_) { if (turn === stateRequest) states.textContent = failure; }
+    } catch (err) { if (turn === stateRequest) states.textContent = err?.timeout ? blocked : failure; }
   };
 
+  window.TeamNo?.onChange(() => { if (sent.open) sent.ontoggle(); });
   const open = document.createElement('button');
   open.id = 'galSend';
   open.type = 'button';
@@ -574,7 +705,7 @@
     <label>동작 이름 <span id="galCount">0/12</span><input type="text" name="motion" maxlength="12" autofocus></label>
     <label>갈래 <select name="cat"><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
     <label><input type="checkbox" name="allow"> 다른 학교 친구들에게도 보여도 좋아요</label>
-    <small>이름은 받지 않아요. 별명이 자동으로 붙어요. 선생님이 확인한 뒤에 갤러리에 나와요</small>
+    <small>이름은 받지 않아요. 별명이 자동으로 붙어요. 같은 컴퓨터에서는 모둠을 바꿔도 1분 뒤에 다시 보낼 수 있어요.</small>
     <div id="galError" role="alert"></div>
     <div><button type="submit">보내기</button> <button type="button" id="galClose">닫기</button></div>
   </form>`;
@@ -588,7 +719,7 @@
   document.getElementById('galCross').onclick = document.getElementById('galClose').onclick = () => dialog.close();
   let team;
   open.onclick = () => {
-    if (!room?.url?.startsWith('https://script.google.com/') || !room.ban) {
+    if (!isGalUrl(room?.url) || !room.ban) {
       toast('선생님이 준 우리 반 링크(또는 QR)로 한 번 열어 주세요');
       return;
     }
@@ -613,28 +744,33 @@
     }
     if (!/\bWork\s*\(/.test(code)) { error.textContent = '먼저 코드를 써요'; return; }
     const first = window.lintErrors?.(raw)?.[0];
-    if (first) { error.textContent = first.ln + '번째 줄을 먼저 고쳐요'; return; }
+    if (first) { error.style.whiteSpace = 'pre-line'; error.textContent = [first.ln + '번째 줄을 먼저 고쳐요', first.msg, first.fix].filter(Boolean).join('\n'); return; }
     if (!name) { error.textContent = '동작 이름을 써 주세요'; fields.motion.focus(); return; }
     if (code.length > 6000) { error.textContent = '코드가 너무 길어요'; return; }
     send.disabled = open.disabled = true;
     error.textContent = '';
     try {
-      const response = await fetch(room.url, {
+      const result = await timedFetch(room.url, {
         method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
         body:JSON.stringify({act:'submit', ban:room.ban, team, name, cat:fields.cat.value,
           code, allow:fields.allow.checked, cid})
-      });
-      const result = await response.json();
+      }, response => response.json());
       if (result.ok) {
         if (result.id) {
-          const saved = [{id:result.id, name, t:Date.now()}, ...sentItems().filter(item => item.id !== result.id)];
-          try { localStorage.setItem('robot_gallery_sent', JSON.stringify(saved.slice(0, 20))); } catch (_) {}
+          try {
+            const groups = history(), key = historyKey(team);
+            groups[key] = [{id:result.id, name, t:Date.now()}, ...(groups[key] || []).filter(item => item.id !== result.id)].slice(0,20);
+            localStorage.setItem('robot_gallery_sent', JSON.stringify(groups));
+            if (sent.open) sent.ontoggle();
+          } catch (_) {}
         }
         dialog.close();
-        toast('📤 보냈어요! 선생님이 확인하면 갤러리에 나와요');
+        toast(({wait:'선생님 확인을 기다려요', ban:'우리 반에 공개됐어요', school:'우리 학교에 공개됐어요'})[result.shown] || '작품을 보냈어요');
+      } else if (result.wait || /잠시 뒤/.test(result.msg || '')) {
+        error.textContent = (Math.ceil(Number(result.wait)) || 60) + '초 뒤에 다시 보내 주세요.';
       } else error.textContent = result.msg || '보내지 못했어요';
-    } catch (_) {
-      error.textContent = '보내지 못했어요. 인터넷을 확인하고 다시 눌러요';
+    } catch (err) {
+      error.textContent = err?.timeout ? blocked : '보내지 못했어요. 인터넷을 확인하고 다시 눌러요';
     } finally {
       send.disabled = open.disabled = false;
     }

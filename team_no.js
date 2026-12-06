@@ -31,19 +31,39 @@
     touched.forEach(li => { const x = L[li]; let sum = 0; for (let i = 1; i < x.length - 2; i += 2) sum += parseInt(x.substr(i, 2), 16); L[li] = x.substr(0, x.length - 2) + ((256 - (sum & 255)) & 255).toString(16).toUpperCase().padStart(2, '0'); });
     return L.join(nl);
   }
-  /* 번호를 넣은 hex 글자를 돌려준다. MakeCode 로 열어 볼 때 보이는 원본 코드도 같은 번호로 바꾼다(실패해도 프로그램에는 영향 없다). */
-  async function patch(text, n) {
+  /* 번호를 넣은 hex 글자를 돌려준다. 못 찾으면 null. MakeCode 로 열어 볼 때 보이는 원본 코드도 같은 번호로 바꾼다(실패해도 프로그램에는 영향 없다). */
+  async function patchChecked(text, n) {
     n = n == null ? get() : clamp(n);
-    const out = patchBinary(text, n); if (out == null) return text;
+    const out = patchBinary(text, n); if (out == null) return null;
     try {
       if (window.LZMA) { const mod = await import(new URL('robot_link.js?v=20261205b', document.baseURI).href); const p = await mod.RobotLink.patchSource(out, f => { Object.keys(f).forEach(k => { if (typeof f[k] === 'string') f[k] = f[k].replace(/TEAM=\d\d/g, 'TEAM=' + two(n)); }); }); if (p) return p; }
     } catch (e) { /* 원본 반영은 건너뜀 */ }
     return out;
   }
-  async function fetchPatched(url, n) { const r = await fetch(url, { cache: 'no-cache' });      /* 바뀌었을 때만 새로 받는다 (매번 새 주소로 받아 캐시를 못 썼다 — 공통검토 #120) */ if (!r.ok) throw new Error(url + ' 파일을 찾지 못했어요'); return patch(await r.text(), n); }
+  async function patch(text, n) { const out = await patchChecked(text, n); return out == null ? text : out; }
+  async function fetchPatched(url, n) {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer = 0;
+    const timeoutP = new Promise((_, rej) => { timer = setTimeout(() => { if (ac) try { ac.abort(); } catch (e) { } rej(new Error('인터넷이 끊겨 hex 를 만들지 못했어요')); }, 20000); });
+    const opt = { cache: 'no-cache' };      /* 바뀌었을 때만 새로 받는다 (매번 새 주소로 받아 캐시를 못 썼다 — 공통검토 #120) */
+    if (ac) opt.signal = ac.signal;
+    try {
+      const req = fetch(url, opt).then(r => { if (!r.ok) throw new Error('인터넷이 끊겨 hex 를 만들지 못했어요'); return r.text(); });
+      req.catch(() => { });
+      const text = await Promise.race([req, timeoutP]);
+      clearTimeout(timer);
+      const out = await patchChecked(text, n);
+      if (out == null) { const err = new Error('번호를 넣지 못했어요'); err.code = 'PATCH'; throw err; }
+      return out;
+    } catch (err) {
+      clearTimeout(timer);
+      if (err && err.code === 'PATCH') throw err;
+      throw new Error('인터넷이 끊겨 hex 를 만들지 못했어요');
+    }
+  }
   function saveBlob(text, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
 
-  function fill(sel) { if (sel.options.length) return; for (let i = 0; i <= MAXN; i++) sel.add(new Option(i + ' 번', i)); sel.value = String(get()); sel.addEventListener('change', () => set(sel.value)); }
+  function fill(sel) { sel.setAttribute('aria-label', '우리 모둠 번호'); if (sel.options.length) return; for (let i = 0; i <= MAXN; i++) sel.add(new Option(i + ' 번', i)); sel.value = String(get()); sel.addEventListener('change', () => set(sel.value)); }
   function init() {
     document.querySelectorAll('select.teamSel').forEach(fill);
     /* 내려받기 링크: 번호를 넣은 hex 를 만들어서 내려준다 */
@@ -51,8 +71,9 @@
       const a = e.target.closest && e.target.closest('a[data-team-hex]'); if (!a) return;
       if (location.protocol === 'file:') { if (window.toast) toast('파일로 열면 번호가 안 들어간 원본 hex 를 받아요 — 조종기에서 번호를 직접 맞춰 주세요'); return; }      // fetch 가 막혀 받기 자체가 실패했다 — 원래 링크로 받게 둔다 (공통검토 #120)
       e.preventDefault(); if (a.dataset.busy) return; a.dataset.busy = '1';
+      const n = get();      // 누르는 순간 번호를 고정해 패치와 파일 이름에 같이 쓴다
       const url = a.getAttribute('data-team-hex'), name = a.getAttribute('download') || url; const old = a.innerHTML; a.textContent = '⏳ 만드는 중…';
-      fetchPatched(url).then(t => saveBlob(t, name.replace(/\.hex$/i, '') + '_' + two(get()) + '번.hex')).catch(err => alert('hex 를 만들지 못했어요: ' + (err && err.message || err))).finally(() => { a.innerHTML = old; delete a.dataset.busy; });
+      fetchPatched(url, n).then(t => saveBlob(t, name.replace(/\.hex$/i, '') + '_' + two(n) + '번.hex')).catch(err => alert(err && err.code === 'PATCH' ? '번호를 넣지 못했어요' : '인터넷이 끊겨 hex 를 만들지 못했어요')).finally(() => { a.innerHTML = old; delete a.dataset.busy; });
     }, true);
   }
   window.TeamNo = { get, set, onChange, patch, fetchPatched, saveBlob, two, MAX: MAXN };

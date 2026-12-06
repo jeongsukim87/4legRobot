@@ -106,32 +106,55 @@ function render() {
   refresh();
 }
 function selectEntry(id) {
+  if (pending) return;
   const e = entries.find(x => x.id === id); if (!e) return; selId = id; const au = $('shAudio'); if (au.dataset.id !== id) { au.pause(); au.src = e.url; au.dataset.id = id; }
   render(); msg('shPlayMsg', e.number + '번 · ' + e.name + ' · 지연값 ' + e.delayMs + 'ms'); log('선택: ' + e.number + '번'); window.dispatchEvent(new CustomEvent('showtab-select'));
 }
 function remove(id) {
+  if (pending) return;
   const i = entries.findIndex(x => x.id === id); if (i < 0) return; const e = entries[i]; URL.revokeObjectURL(e.url); entries.splice(i, 1);
+  if (!entries.some(x => x.name === e.name)) {
+    const o = lsDelay();
+    if (e.name in o) {
+      delete o[e.name];
+      try {
+        if (Object.keys(o).length) localStorage.setItem('show_delay', JSON.stringify(o));
+        else localStorage.removeItem('show_delay');
+      } catch (_) { }
+    }
+  }
   if (selId === id) { selId = entries[0] ? entries[0].id : null; const au = $('shAudio'); au.pause(); au.removeAttribute('src'); au.dataset.id = ''; if (selId) selectEntry(selId); }
   render();
 }
 
 /* ---------- ③ 공연 시작 ---------- */
-let playTok = 0;      // 정지를 누르면 기다리던 출발·재생을 취소한다 (공통검토 #114)
+let pending = false, playTok = 0;      // 정지를 누르면 기다리던 출발·재생을 취소한다 (공통검토 #114)
 async function play() {
+  if (pending) return;
   const e = entries.find(x => x.id === selId); if (!e) { msg('shPlayMsg', '실행할 음악을 골라 주세요'); return; } if (!connected) { msg('shPlayMsg', '먼저 ① 에서 조종기를 연결해 주세요'); return; }
   const delay = Math.max(-2000, Math.min(2000, Number(e.delayMs) || 0)), au = $('shAudio');
+  const tok = ++playTok;
+  const current = () => tok === playTok && selId === e.id && au.dataset.id === e.id;
+  pending = true; refresh();
   try {
-    const tok = ++playTok; $('shPlay').disabled = true; au.pause(); au.currentTime = 0;
-    if (delay >= 0) { await send('PLAY:' + e.number); if (delay > 0) await new Promise(r => setTimeout(r, delay)); if (tok !== playTok) return; await au.play(); }
-    else { await au.play(); await new Promise(r => setTimeout(r, -delay)); if (tok !== playTok) return; await send('PLAY:' + e.number); }
+    au.pause(); au.currentTime = 0;
+    if (delay >= 0) { await send('PLAY:' + e.number); if (delay > 0) await new Promise(r => setTimeout(r, delay)); if (!current()) return; await au.play(); }
+    else { await au.play(); await new Promise(r => setTimeout(r, -delay)); if (!current()) return;
+      try { await send('PLAY:' + e.number); }
+      catch (err) {
+        if (current()) { au.pause(); au.currentTime = 0; log('출발 신호 오류: ' + err.message); msg('shPlayMsg', '조종기 연결을 확인해 주세요'); }
+        return;
+      }
+    }
+    if (!current()) return;
     log('공연 시작: ' + e.number + '번 / 음악 지연 ' + delay + 'ms'); msg('shPlayMsg', '▶ ' + e.number + '번 공연 중 · ' + e.name);
-  } catch (err) { log('공연 시작 오류: ' + (err && err.message || err)); msg('shPlayMsg', '공연을 시작하지 못했어요: ' + (err && err.message || err)); }
-  finally { refresh(); }
+  } catch (err) { if (!current()) return; log('공연 시작 오류: ' + (err && err.message || err)); msg('shPlayMsg', '공연을 시작하지 못했어요: ' + (err && err.message || err)); }
+  finally { if (tok === playTok) { pending = false; refresh(); } }
 }
-function stop() { playTok++; const au = $('shAudio'); au.pause(); au.currentTime = 0; log('음악 정지 (로봇은 곡이 끝날 때까지 계속 움직여요)'); msg('shPlayMsg', '음악을 멈췄어요. 로봇은 하던 동작이 끝나야 멈춰요.'); }
+function stop() { playTok++; pending = false; refresh(); const au = $('shAudio'); au.pause(); au.currentTime = 0; log('음악 정지 (로봇은 곡이 끝날 때까지 계속 움직여요)'); msg('shPlayMsg', '음악을 멈췄어요. 로봇은 하던 동작이 끝나야 멈춰요.'); }
 function refresh() {
   const has = entries.some(e => e.id === selId); const set = (id, v) => { const b = $(id); if (b) b.disabled = v; };
-  set('shCheck', !connected); set('shDisconnect', !connected); set('shPlay', !connected || !has); set('shStop', !$('shAudio') || !$('shAudio').src);
+  set('shCheck', !connected); set('shDisconnect', !connected); set('shAdd', pending); document.querySelectorAll('#shList button').forEach(b => { b.disabled = pending; }); set('shPlay', pending || !connected || !has); set('shStop', !$('shAudio') || !$('shAudio').src);
 }
 
 /* ---------- ④ 로봇에 공연 파일 넣기 (보정 자동) ---------- */

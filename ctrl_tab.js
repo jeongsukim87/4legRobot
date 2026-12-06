@@ -37,15 +37,74 @@
   /* ---------- 로봇이 하는 동작 (코드 칸 = 저장해 둔 내 코드, 없으면 기본 동작) ---------- */
   const savedSlots = () => { try { return JSON.parse(localStorage.getItem('robot_slot_code') || '{}'); } catch (_) { return {}; } };
   const codeOf = k => { const s = savedSlots()[k]; if (s != null && String(s).trim()) return s; return (typeof SLOTEX !== 'undefined' && SLOTEX[k]) || ''; };
-  function robotDo(k) {
-    const code = codeOf(k); if (!code) return false;
-    try { if (typeof ensureRobot === 'function' && !ensureRobot()) return false; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); runMotion(code, 20); return true; } catch (e) { return false; }
+  let demoTok = 0, enterT = 0, shown = false;
+  const clearEnter = () => { if (enterT) { clearTimeout(enterT); enterT = 0; } };
+  const noCtrl = () => { try { if (typeof toast === 'function') toast('조종기 그림을 불러오지 못했어요. 새로고침해 보세요'); } catch (_) { } };
+  const needCtrl = () => { const c = CA(); if (!c) { noCtrl(); return null; } clearEnter(); if (!shown) { c.show(); shown = true; } return c; };
+  const stopMotionNow = () => { try { stopMotion(); } catch (_) { } try { if (typeof PH !== 'undefined' && PH && PH.run) { PH.run = null; PH.paused = false; } } catch (_) { } };
+  const robotStop = () => { demoTok++; stopMotionNow(); };      // 물리 실행(PH.run)은 stopMotion 으로 안 멈춰 탭을 떠나도 걸었다 (공통검토 #112)
+  async function robotDo(k) {
+    const code = codeOf(k); if (!code) return 'empty';
+    const tok = ++demoTok, dead = () => tok !== demoTok || !inCtrl();
+    try {
+      if (typeof ensureRobot === 'function' && !ensureRobot()) return 'err';
+      if (typeof lintBlock === 'function' && lintBlock(code)) return 'err';
+      const hasSteps = typeof parseMotion === 'function' ? parseMotion(code, 20).some(s => s.t === 'work' || s.t === 'home' || (s.t === 'pause' && s.ms > 0)) : true;
+      stopMotionNow();
+      const hasPh = typeof PH !== 'undefined' && PH;
+      if (hasPh && !PH.userOff && !PH.on) {
+        if (PH.starting) { try { await PH.starting; } catch (_) { } }
+        if (dead()) return 'cancel';
+        if (!PH.on && typeof phOn === 'function') { try { await phOn(true); } catch (_) { } }
+        if (dead()) return 'cancel';
+        await Promise.resolve();
+        if (dead()) return 'cancel';
+        stopMotionNow();
+      }
+      ensureFlat();
+      if (!hasPh || !PH.on) applyD(new Array(12).fill(0));
+      const startOnce = () => { const p = runMotion(code, 20); if (p && typeof p.catch === 'function') p.catch(() => { }); };
+      if (hasPh && !PH.userOff && PH.on) {
+        startOnce();
+        if (hasSteps && !PH.run) {      // busy 로 무시된 경우: 앞 동작을 멈추고 새 동작을 시작한다
+          stopMotionNow();
+          if (PH.starting) { try { await PH.starting; } catch (_) { } }
+          await new Promise(r => requestAnimationFrame(r));
+          if (dead()) return 'cancel';
+          stopMotionNow();
+          startOnce();
+          if (!PH.run && typeof phRun === 'function') phRun(code, 20);
+        }
+        return true;
+      }
+      const m0 = typeof motionTok === 'number' ? motionTok : null;
+      startOnce();
+      if (hasSteps && m0 !== null) {
+        if (hasPh && !PH.userOff && PH.starting) { try { await PH.starting; } catch (_) { } }
+        await Promise.resolve();
+        if (dead()) return 'cancel';
+        for (let i = 0; i < 4 && motionTok === m0 && !(hasPh && PH.run); i++) {      // busy 로 무시된 경우: 앞 동작을 멈추고 다음 프레임에 새 동작을 시작한다
+          stopMotionNow();
+          await new Promise(r => requestAnimationFrame(r));
+          if (dead()) return 'cancel';
+          const m1 = motionTok;
+          startOnce();
+          if (hasPh && !PH.userOff && PH.starting) { try { await PH.starting; } catch (_) { } }
+          await Promise.resolve();
+          if (dead()) return 'cancel';
+          if (motionTok !== m1 || (hasPh && PH.run)) break;
+        }
+      }
+      return true;
+    } catch (e) { return 'err'; }
   }
-  const robotStop = () => { try { stopMotion(); if (typeof PH !== 'undefined' && PH.run) { PH.run = null; PH.paused = false; } } catch (e) { } };      // 물리 실행(PH.run)은 stopMotion 으로 안 멈춰 탭을 떠나도 걸었다 (공통검토 #112)
 
   /* ---------- ① 번호 ---------- */
+  let lastN = window.TeamNo ? window.TeamNo.get() : 5;
   const mod27 = a => ((Math.floor(a) % 51) + 51) % 51;      // (이름은 그대로 — 번호는 0~50, 51개)
-  const att = () => { const v = Number($('ctAtt').value); return Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0; };
+  const att = () => { const el = $('ctAtt'); if (!el) return lastN; const raw = el.value.trim(); if (!raw) return lastN; const v = Number(raw); return Number.isFinite(v) && v >= 0 ? Math.floor(v) : lastN; };
+  const curNum = () => mod27(att());
+  const syncLed = n => { const c = CA(); if (c && inCtrl()) c.led('num:' + n); };
   function numOut() {
     const a = att(), n = mod27(a), g = Math.floor(n / 4), s = n % 4, box = $('ctNumOut'); if (!box) return n;
     const robotWay = n <= 25 ?      /* 번호가 0~50(51개)이라 25까지는 B(+1)가, 26부터는 A(-1, 0→50)가 덜 눌러요 — 옛 0~26 기준(13)이 남아 14~25번을 돌아서 안내했다 (공통검토 #15) */ 'B 를 <b>' + n + '번</b> 눌러요' : 'A 를 <b>' + (51 - n) + '번</b> 눌러요 (0 에서 A 를 누르면 50 으로 돌아가요)';
@@ -78,15 +137,21 @@
     { k: 'SW', ar: '↙', tx: -.85, ty: -.85, slot: '7' }, { k: 'S', ar: '↓', tx: 0, ty: -1, slot: '2', nm: '뒤로' }, { k: 'SE', ar: '↘', tx: .85, ty: -.85, slot: '8' },
   ];
   async function playDir(d) {
-    const c = CA(); if (!c) return; robotStop(); const n = mod27(att());
+    const c = needCtrl(); if (!c) return;
+    robotStop(); const tok = demoTok, n = curNum();
     const ok = await c.play([
       { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 250, label: '평평하게 들고 시작해요' },
       { a: 1, led: 'blank', ms: 250, hold: 250, label: 'A 버튼을 눌러요' },
       { a: 1, tx: d.tx, ty: d.ty, led: 'arr:' + d.k, ms: 600, label: d.nm ? 'A 를 누른 채 ' + d.ar + ' 로 기울이면 로봇이 ' + d.nm + ' 걸어요' : 'A 를 누른 채 ' + d.ar + ' 로 기울여요 (칸 ' + d.slot + ')' },
     ], say);
-    if (!ok) return;
-    const moved = robotDo(d.slot); if (!moved) say('칸 ' + d.slot + ' 은 아직 비어 있어요 — 🤖 «내 코드를 로봇 동작 칸에 넣기» 에서 코드를 넣으면 움직여요');
-    if (await c.play([{ a: 1, tx: d.tx, ty: d.ty, ms: 200, hold: moved ? 2200 : 1800 }, { a: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 500, hold: 300, label: 'A 에서 손을 떼고 평평하게 하면 멈춰요' }], say)) sayLater(1800);      /* 다른 단추로 취소된 시범은 새 자막을 지우지 않게 (공통검토 #175) */
+    if (!ok || tok !== demoTok || !inCtrl()) return;
+    const res = await robotDo(d.slot);
+    if (res === 'cancel' || !inCtrl()) return;
+    const moved = res === true;
+    if (res === 'empty') say('칸 ' + d.slot + ' 은 아직 비어 있어요 — 🤖 «내 코드를 로봇 동작 칸에 넣기» 에서 코드를 넣으면 움직여요');
+    if (!await c.play([{ a: 1, tx: d.tx, ty: d.ty, ms: 200, hold: moved ? 2200 : 1800 }], say)) return;
+    robotStop();      // 안내대로 A 에서 손을 떼는 단계에 로봇을 멈춘다
+    if (await c.play([{ a: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 500, hold: 300, label: 'A 에서 손을 떼고 평평하게 하면 멈춰요' }], say)) sayLater(1800);      /* 다른 단추로 취소된 시범은 새 자막을 지우지 않게 (공통검토 #175) */
   }
 
   /* ---------- ③ 기능 키 ---------- */
@@ -96,7 +161,8 @@
     { id: 'E', taps: 2, how: 'B 짧게 2번', nm: '창작 · 1곡 모드' }, { id: 'F', taps: 3, how: 'B 짧게 3번', nm: '일어서 만세' }, { id: 'G', taps: 4, how: 'B 짧게 4번', nm: '속도 조절 (느림 → 빠름 → 더 빠름)' },
   ];
   async function playFn(f) {
-    const c = CA(); if (!c) return; robotStop(); const n = mod27(att()), L = 'let:' + f.id; let ok;
+    const c = needCtrl(); if (!c) return;
+    robotStop(); const tok = demoTok, n = curNum(), L = 'let:' + f.id; let ok;
     if (f.dir) {
       ok = await c.play([
         { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 250, label: '평평하게 들고 시작해요' },
@@ -111,10 +177,14 @@
       q.push({ b: 0, led: 'dots:' + f.taps, ms: 100, hold: 500, label: '잠깐 기다리면…' }); q.push({ led: L, ms: 100, hold: 900, label: '기능 ' + f.id + ' 실행!' });
       ok = await c.play(q, say);
     }
-    if (!ok) return;
+    if (!ok || tok !== demoTok || !inCtrl()) return;
     if (f.id === 'G') say('속도 조절: 누를 때마다 느림 → 빠름 → 더 빠름 → 처음으로 (로봇이 기본 자세로 한 번 돌아와요)');
-    else if (!robotDo(f.id)) say('기능 칸 ' + f.id + ' 는 비어 있어요 — ⌨ 코딩 탭 «🤖 내 코드를 로봇 동작 칸에» 에서 코드를 넣으면 움직여요');      // (공통검토 #60)
-    else if (f.id === 'E') say('기능 E 실행! (로봇 몸통의 마이크로비트에서 A 를 빠르게 두 번 눌러도 돼요 — 조종기의 A 는 아니에요)');      // «A 빠르게 2번» 은 로봇 본체 기능이라 조종기 시범에서 뺐다 (공통검토 #16)
+    else {
+      const res = await robotDo(f.id);
+      if (res === 'cancel' || !inCtrl()) return;
+      if (res === 'empty') say('기능 칸 ' + f.id + ' 는 비어 있어요 — ⌨ 코딩 탭 «🤖 내 코드를 로봇 동작 칸에» 에서 코드를 넣으면 움직여요');      // (공통검토 #60)
+      else if (res === true && f.id === 'E') say('기능 E 실행! (로봇 몸통의 마이크로비트에서 A 를 빠르게 두 번 눌러도 돼요 — 조종기의 A 는 아니에요)');      // «A 빠르게 2번» 은 로봇 본체 기능이라 조종기 시범에서 뺐다 (공통검토 #16)
+    }
     if (await c.play([{ ms: 1500 }, { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 400 }], null)) sayLater(1500);      /* (공통검토 #175) */
   }
 
@@ -122,15 +192,37 @@
   function build() {
     const dv = $('ctDirs'); if (dv && !dv.children.length) DIRS.forEach(d => { const b = document.createElement('button'); b.type = 'button'; if (d.k === 'mid') { b.className = 'mid'; b.textContent = '·'; } else { b.innerHTML = d.ar + '<small>' + (d.nm || '칸 ' + d.slot) + '</small>'; b.title = 'A + ' + d.ar + ' 기울이기'; b.onclick = () => playDir(d); } dv.appendChild(b); });
     const fv = $('ctFns'); if (fv && !fv.children.length) FNS.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>기능 ' + f.id + '</b> · ' + f.how + '<small>' + f.nm + '</small>'; b.onclick = () => playFn(f); fv.appendChild(b); });
-    const pn = $('ctPlayNum'); if (pn) pn.onclick = async () => { const c = CA(); if (!c) return; robotStop(); const n = numOut(); if (await c.play(seqNumber(n), say)) sayLater(1800); };
-    const ai = $('ctAtt'); if (ai) { if (window.TeamNo) { ai.value = String(window.TeamNo.get()); window.TeamNo.onChange(n => { if (mod27(att()) !== n) { ai.value = String(n); numOut(); } }); } ai.addEventListener('input', () => { numOut(); if (window.TeamNo) window.TeamNo.set(mod27(att())); }); }
+    const pn = $('ctPlayNum'); if (pn) pn.onclick = async () => { const c = needCtrl(); if (!c) return; robotStop(); const n = numOut(); if (await c.play(seqNumber(n), say)) sayLater(1800); };
+    const ai = $('ctAtt');
+    if (ai) {
+      if (window.TeamNo) {
+        lastN = window.TeamNo.get(); ai.value = String(lastN);
+        window.TeamNo.onChange(n => { lastN = n; if (ai.value.trim() === '' || mod27(att()) !== n) { ai.value = String(n); numOut(); } syncLed(n); });
+      } else { lastN = curNum(); }
+      ai.addEventListener('input', () => {
+        const raw = ai.value.trim(); if (!raw) return;      // 칸이 비어 있는 동안에는 TeamNo.set 을 하지 않는다
+        const v = Number(raw); if (!Number.isFinite(v) || v < 0) return;
+        const n = numOut(); lastN = n; syncLed(n);
+        if (window.TeamNo) window.TeamNo.set(n);
+      });
+      ai.addEventListener('blur', () => {
+        const raw = ai.value.trim(), v = Number(raw);
+        if (!raw || !Number.isFinite(v) || v < 0) { const orig = window.TeamNo ? window.TeamNo.get() : lastN; ai.value = String(orig); const n = numOut(); lastN = n; syncLed(n); }
+      });
+    }
     numOut();      /* 1~3번이면 «+4» 를 빼고(공통검토 #33), 50 을 넘는 번호는 그대로 두고 경고를 보인다(#32) */
   }
   const inCtrl = () => document.body.dataset.mode === 'ctrl';      // 새로고침 직후 0.3초 안에 다른 탭으로 가면 조종기가 그 탭에 남던 것 (공통검토 #140)
-  function onEnter() { if (!inCtrl()) return; const c = CA(); if (!c) return; c.show(); const n = mod27(att()); setTimeout(() => { if (inCtrl()) c.led('num:' + n); }, 50); numOut(); }
-  function onLeave() { say(''); robotStop(); }
+  function onEnter(doShow) {
+    clearEnter();
+    if (!inCtrl()) return;
+    const c = CA();
+    if (c) { if (doShow && !shown) c.show(); shown = true; c.led('num:' + curNum()); }
+    numOut();
+  }
+  function onLeave() { clearEnter(); shown = false; say(''); robotStop(); const c = CA(); if (c) try { c.stop(); } catch (_) { } }
   build();
   let was = document.body.dataset.mode;
-  new MutationObserver(() => { const now = document.body.dataset.mode; if (now === was) return; if (now === 'ctrl') onEnter(); else if (was === 'ctrl') onLeave(); was = now; }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
-  if (was === 'ctrl') setTimeout(onEnter, 300);        // 이 탭에서 새로고침했을 때
+  new MutationObserver(() => { const now = document.body.dataset.mode; if (now === was) return; if (now === 'ctrl') onEnter(false); else if (was === 'ctrl') onLeave(); was = now; }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+  if (was === 'ctrl') enterT = setTimeout(() => { enterT = 0; onEnter(true); }, 300);        // 이 탭에서 새로고침했을 때 (그전에 시범을 누르면 needCtrl 이 취소)
 })();

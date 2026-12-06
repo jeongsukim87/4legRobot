@@ -5,7 +5,8 @@
   const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScf1u_DSE9fjdZoW0E6m3fkDpVLemKJLlvXi-j8N9zM9qdhYw/formResponse';
   const F = { good: 'entry.348222084', fix: 'entry.290259048', star: 'entry.332312717', tab: 'entry.1021301585', ver: 'entry.753095818' };
   const TABS = { asm: '조립', robot: '보정', ctrl: '조종', code: '코딩', show: '공연', lab: '실험', lib: '자료' };
-  const DRAFT = 'fb_draft';
+  const DRAFT = 'fb_draft', SENT = 'fb_sent';
+  try { localStorage.removeItem(DRAFT); localStorage.removeItem('fb_last'); } catch (e) { }      // 예전 localStorage 에 남은 글·원문 정리
 
   const css = document.createElement('style');
   css.textContent = '#fbBack{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:none;align-items:center;justify-content:center}'
@@ -14,9 +15,9 @@
     + '#fbBox h3{margin:0 0 4px;font-size:16px}#fbBox .fbNote{font-size:12px;color:#ffcf6a;margin-bottom:10px}'
     + '#fbBox label{display:block;margin:8px 0 3px;font-weight:600}'
     + '#fbBox textarea{width:100%;box-sizing:border-box;min-height:64px;resize:vertical;background:#0f1420;color:#e8ecf5;border:1px solid #3a4560;border-radius:8px;padding:6px 8px;font:inherit}'
-    + '#fbStars button{font-size:20px;background:none!important;border:none!important;box-shadow:none!important;cursor:pointer;color:#55607a;padding:0 2px}#fbStars button.fbOn{color:#ffcf3a!important}'
+    + '#fbStars{display:flex;gap:4px;align-items:center}#fbStars button{font-size:22px;min-width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;background:none!important;border:none!important;box-shadow:none!important;cursor:pointer;color:#55607a;padding:0}#fbStars button.fbOn{color:#ffcf3a!important}'
     + '#fbBox .fbRow{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;align-items:center}'
-    + '#fbMsg{flex:1;font-size:12px}#fbMsg.bad{color:#ff8a8a}#fbMsg.ok{color:#7be08a}'
+    + '#fbMsg{flex:1;font-size:12px}#fbMsg.bad{color:#ff8a8a}#fbMsg.warn{color:#ffcf6a}#fbMsg.ok{color:#7be08a}'
     + '#fbSend{background:#3d6df2;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}#fbSend:disabled{opacity:.5;cursor:default}';
   document.head.appendChild(css);
 
@@ -37,45 +38,80 @@
   function paint() { [...stars.children].forEach((b, i) => { b.classList.toggle('fbOn', i < star); b.setAttribute('aria-pressed', String(i + 1 === star)); }); }      // 고른 점수를 화면 읽기 프로그램에도 (공통검토 #125)
   function msg(t, c) { const m = $('fbMsg'); m.textContent = t; m.className = c || ''; }
 
-  let opener = null, closeT = 0;
+  /* 글자를 NFKC 로 고르게 한 뒤 개인정보·학교 표현을 살핀다 (옛 사파리 호환을 위해 뒤를 보는 정규식은 안 씀). */
+  const norm = s => { s = String(s || ''); return s.normalize ? s.normalize('NFKC') : s; };
+  const DASH = /[\u2010-\u2015\u2212]/g;
+  const PHONE = /(?:^|[^\d.]|(?:^|[^\d])\.)(?:\(?[+]?82\)?[\s.-]*(?:\(?0\)?[\s.-]*|\(0)?|\(?0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)\)?[\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d|\.\d)/;
+  const RRN = /(?:^|[^\d])\d{6}[\s.-]*[1-8]\d{6}(?!\d)/;
+  const EMAIL = /[\w.+-]+\s*@\s*[\w-]+(?:\s*\.\s*[\w-]+)*\s*\.\s*[A-Za-z]{2,}/;
+  const SCHOOL = /[가-힣A-Za-z○〇]+(?:초등|중|고등)학교|\d+\s*학년\s*\d+\s*반|\d+\s*[-/]\s*\d+\s*반|(?:^|[^가-힣])(?!(?:그리고|아니고|그렇고|어떻고|이렇고|저렇고|[가-힣]+(?:하|했|였|았|었|겠|있|없|같|않|되|돼|려|누르|만들|움직이|보내|지우|바꾸|기다리|고치|멈추)고|[가-힣]*(?:수업|연수|작업|실행|로딩|준비|진행|사용|확인|연결|작동|개발|제작|조립|코딩|저장|테스트|[가-힣]?는)중)(?:$|[\s,.!?\)]))[가-힣]{2,}[초중](?=$|[\s,.!?\)])/;
+  function hasPriv(s) { const t = norm(s).replace(DASH, '-'), p = t.replace(/\//g, '-'); return PHONE.test(p) || RRN.test(p) || EMAIL.test(t); }
+  function hasSchool(s) { return SCHOOL.test(norm(s).replace(DASH, '-')); }
+  function hashText(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+
+  let opener = null, closeT = 0, coolT = 0, sending = false;
+  function warnSchool() {
+    if (sending) return;
+    if (hasSchool($('fbGood').value) || hasSchool($('fbFix').value)) msg('학교·반 이름은 빼 주세요', 'warn');
+    else if ($('fbMsg').className === 'warn') msg('');
+  }
   function open() {
     clearTimeout(closeT); closeT = 0;      // 방금 보낸 뒤 1.4초 안에 다시 열면 저절로 닫히던 것 (공통검토 #127)
     opener = document.activeElement;      // 닫으면 여기로 초점을 돌려준다 (공통검토 #123)
-    try { const d = JSON.parse(localStorage.getItem(DRAFT) || '{}'); $('fbGood').value = d.g || ''; $('fbFix').value = d.f || ''; } catch (e) { }
-    msg(''); back.classList.add('fbOn'); setTimeout(() => $('fbGood').focus(), 30);
+    if (sending) {
+      msg('보내는 중이에요');
+    } else {
+      try { const d = JSON.parse(sessionStorage.getItem(DRAFT) || '{}'); $('fbGood').value = d.g || ''; $('fbFix').value = d.f || ''; } catch (e) { }
+      msg(''); warnSchool();
+    }
+    back.classList.add('fbOn'); setTimeout(() => (sending ? $('fbClose') : $('fbGood')).focus(), 30);
   }
   function close() { clearTimeout(closeT); closeT = 0; back.classList.remove('fbOn'); if (opener && document.contains(opener) && opener.offsetParent !== null) try { opener.focus({ preventScroll: true }); } catch (e) { } opener = null; }
-  function keep() { try { localStorage.setItem(DRAFT, JSON.stringify({ g: $('fbGood').value, f: $('fbFix').value })); } catch (e) { } }
+  function keep() { try { sessionStorage.setItem(DRAFT, JSON.stringify({ g: $('fbGood').value, f: $('fbFix').value })); } catch (e) { } warnSchool(); }
   $('fbGood').oninput = keep; $('fbFix').oninput = keep;
   $('fbClose').onclick = close;
-  back.addEventListener('mousedown', e => { if (e.target === back) close(); });
-  document.addEventListener('keydown', e => { if (!back.classList.contains('fbOn')) return; if (e.key === 'Escape') { close(); return; }
+  back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
+  window.addEventListener('keydown', e => {
+    if (!back.classList.contains('fbOn')) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (/^Arrow(Up|Down|Left|Right)$/.test(e.key)) { e.stopPropagation(); if (!e.target || e.target.tagName !== 'TEXTAREA') e.preventDefault(); return; }      // 방향키가 바깥 화면으로 나가지 않게
     if (e.key === 'Tab') { const f = [...back.querySelectorAll('textarea,button')].filter(x => !x.disabled); if (!f.length) return; const a = f[0], z = f[f.length - 1];      // 창 안에서만 돈다 (공통검토 #123)
-      if (!back.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } });
+      if (!back.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+  }, true);
 
   function ver() { const s = [...document.scripts].map(x => x.src).find(x => /robot_ui\.js/.test(x)) || ''; const m = s.match(/v=([^&]+)/); return m ? m[1] : ''; }
-  /* 개인정보 거르기 (공통검토 #127): 휴대폰(괄호·공백·+82) · 유선전화(02·031·070 …) · 이메일 · 주민/외국인등록번호(공백 포함).
-     숫자 앞뒤에 다른 숫자가 붙어 있으면(긴 숫자·버전 번호) 전화번호로 보지 않는다 */
-  const PRIV = /(?<!\d|\d\.)(?:\+?82[\s-]*\(?0?|\(?0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)\)?[\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d|\.\d)|[\w.+-]+@[\w-]+\.[\w.]+|(?<!\d)\d{6}[\s-]*[1-8]\d{6}(?!\d)/;
 
   $('fbSend').onclick = async () => {
+    if (sending) return;
     const g = $('fbGood').value.trim(), f = $('fbFix').value.trim();
     if (!g && !f) { msg('좋았던 점이나 고칠 점 중 하나는 적어 주세요', 'bad'); return; }
-    if (PRIV.test(g) || PRIV.test(f)) { msg('⚠ 전화번호·이메일 같은 개인정보가 보여요 — 지우고 보내 주세요', 'bad'); return; }      // 두 칸을 따로 본다 — 이어 붙이면 칸 사이에서 잘못 걸렸다 (공통검토 #127)
+    if (hasPriv(g) || hasPriv(f)) { msg('⚠ 전화번호·이메일 같은 개인정보가 보여요 — 지우고 보내 주세요', 'bad'); return; }      // 두 칸을 따로 본다 — 이어 붙이면 칸 사이에서 잘못 걸렸다 (공통검토 #127)
+    if (hasSchool(g) || hasSchool(f)) { msg('학교·반 이름은 빼고 보내 주세요', 'bad'); return; }
+    const sig = hashText(g + '\0' + f + '\0' + star), len = g.length + f.length;
+    try { const prev = JSON.parse(sessionStorage.getItem(SENT) || 'null'); if (prev && prev.h === sig && prev.len === len && Date.now() - prev.t < 60000) { msg('방금 같은 내용을 이미 보냈어요', 'bad'); return; } } catch (e) { }
     const body = new URLSearchParams();
     body.set(F.good, g); body.set(F.fix, f); if (star) body.set(F.star, String(star));
     body.set(F.tab, TABS[document.body.dataset.mode] || document.body.dataset.mode || ''); body.set(F.ver, ver());
     if (navigator.onLine === false) { msg('인터넷이 끊겨 있어요 — 적은 글은 남아 있으니 연결된 뒤 다시 눌러요', 'bad'); return; }      // (공통검토 #124)
-    const btn = $('fbSend'), tas = [$('fbGood'), $('fbFix')]; btn.disabled = true; tas.forEach(t => { t.readOnly = true; }); msg('보내는 중…');      // 보내는 동안 더 쓴 글이 지워지지 않게 잠근다 (공통검토 #127)
+    const btn = $('fbSend'), tas = [$('fbGood'), $('fbFix')];
+    sending = true; clearTimeout(coolT); coolT = 0; btn.disabled = true; tas.forEach(t => { t.readOnly = true; }); msg('보내는 중이에요');      // 보내는 동안 더 쓴 글이 지워지지 않게 잠근다 (공통검토 #127)
+    const ac = typeof AbortController === 'function' ? new AbortController() : null;
+    let timedOut = false, timer = 0;
+    const timeoutP = new Promise((_, rej) => { timer = setTimeout(() => { timedOut = true; if (ac) try { ac.abort(); } catch (e) { } rej(new Error('timeout')); }, 12000); });
+    const opt = { method: 'POST', mode: 'no-cors', body };
+    if (ac) opt.signal = ac.signal;
     try {
-      await fetch(FORM, { method: 'POST', mode: 'no-cors', body });
-      try { localStorage.setItem('fb_last', JSON.stringify({ g, f, t: Date.now() })); localStorage.removeItem(DRAFT); } catch (e) { }      // 구글이 받았는지는 화면이 알 수 없어서(no-cors) 보낸 글을 따로 남겨 둔다 — 받은 쪽은 정기 확인 때 클로드가 설문지에서 본다 (공통검토 #124)
+      const req = fetch(FORM, opt); req.catch(() => { });
+      await Promise.race([req, timeoutP]);
+      clearTimeout(timer); sending = false;
+      try { sessionStorage.setItem(SENT, JSON.stringify({ h: sig, len, t: Date.now() })); sessionStorage.removeItem(DRAFT); } catch (e) { }      // 원문은 남기지 않고 짧은 해시·길이·시각만 기억해 중복 전송을 막는다
       $('fbGood').value = ''; $('fbFix').value = ''; star = 0; paint();
-      msg('✅ 고마워요! 보냈어요', 'ok'); clearTimeout(closeT); closeT = setTimeout(close, 1400);
-      setTimeout(() => { btn.disabled = false; }, 8000);      // 같은 글을 두 번 보내지 않게 — 성공했을 때만 잠깐 막는다
+      msg('✅ 고마워요! 보냈어요', 'ok'); clearTimeout(closeT); if (back.classList.contains('fbOn')) closeT = setTimeout(close, 1400);
+      coolT = setTimeout(() => { if (!sending) btn.disabled = false; }, 8000);      // 같은 글을 두 번 보내지 않게 — 성공했을 때만 잠깐 막는다
     } catch (e) {
-      msg('인터넷이 안 돼서 못 보냈어요 — 적은 글은 남아 있으니 나중에 다시 눌러요', 'bad');
-      btn.disabled = false;      // 실패하면 바로 다시 누를 수 있게 (공통검토 #127)
+      clearTimeout(timer); sending = false;
+      msg(timedOut ? '보내지 못했어요. 다시 눌러 주세요' : '인터넷이 안 돼서 못 보냈어요 — 적은 글은 남아 있으니 나중에 다시 눌러요', 'bad');
+      btn.disabled = false;      // 실패하거나 시간이 지나면 바로 다시 누를 수 있게
     } finally { tas.forEach(t => { t.readOnly = false; }); }
   };
 

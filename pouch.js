@@ -23,7 +23,7 @@
   let bag = [], openI = -1, editT = 0, editP = null;
   try { bag = parseBag(localStorage.getItem(KEY)); } catch (e) { }
   let saveWarned = false;
-  const save = () => { try { bag.length ? localStorage.setItem(KEY, JSON.stringify(bag)) : localStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 주머니를 이 브라우저에 저장하지 못했어요 (저장 공간 부족) — 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장» 으로 파일에 남겨요'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
+  const save = () => { try { bag.length ? localStorage.setItem(KEY, JSON.stringify(bag)) : localStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 브라우저 저장 공간이 부족해 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장»으로 남겨요.'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
 
   /* 배속 적용: 저장된 코드는 그대로 두고, 내보낼 때만 Work 13번째 숫자와 basic.pause 를 바꾼다 */
   function scaleCode(code, sp) {
@@ -86,6 +86,8 @@
   css.textContent = '#pouchBox .pcList{display:flex;flex-direction:column;gap:4px;margin:4px 0}'
     + '#pouchBox .pcCard{display:flex;flex-direction:column;background:#1b2338;border:1px solid #33416a;border-radius:8px;padding:3px 4px;touch-action:manipulation}'      /* 태블릿에서 카드를 두 번 눌러도 화면이 확대되지 않게 */
     + '#pouchBox .pcCard.open{border-color:#5b86e0}'
+    + '#pouchBox .pcCard.hasErr{border-color:#a34848}'
+    + '#pouchBox .pcCard.open.hasErr{border-color:#d9534f}'
     + '#pouchBox .pcRow{display:flex;align-items:center;gap:3px}'
     + '#pouchBox .pcNo{min-width:16px;text-align:center;font-size:11px;color:#9aa6c4}'
     + '#pouchBox .pcName{flex:1;min-width:0;font-size:12.5px;padding:2px 4px;background:#11182a;color:#e8ecf5;border:1px solid #2b3858;border-radius:5px}'
@@ -97,13 +99,14 @@
     + '#pouchBox .pcCard.open button[data-k="open"]{color:#ffd166;border-color:#5b86e0}'
     + '#pouchBox .pcEdit{margin-top:4px;padding-top:4px;border-top:1px dashed #33416a}'
     + '#pouchBox .pcCode{display:block;width:100%;box-sizing:border-box;background:#0e121a;color:#e8ecf5;border:1px solid #3a4560;border-radius:6px;padding:5px 6px;font:12px/1.4 Consolas,ui-monospace,monospace;resize:vertical;white-space:pre;tab-size:4}'
-    + '#pouchBox .pcFoot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;min-height:20px}'
-    + '#pouchBox .pcErr{flex:1;min-width:0;font-size:11.5px;color:#ff8a80;line-height:1.3}'
+    + '#pouchBox .pcFoot{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-top:4px;min-height:20px}'
+    + '#pouchBox .pcErr{flex:1;min-width:0;font-size:11.5px;color:#ff8a80;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}'
     + '#pouchBox .pcCard .pcOrig{flex:none;font-size:11.5px;padding:1px 6px;color:#ffd166;border-color:#5a4a24;background:#262015}'
     + '#pouchBox .pcCard .pcOrig:hover{background:#3a2f1a;border-color:#ffd166}'
     + '#pouchBox .pcEmpty{font-size:12px;color:#9aa6c4;line-height:1.5;margin:4px 0}'
     + '#pouchBox .pcCnt{color:#ffd166;font-weight:700}'
     + '#pouchBox .pcWarn{color:#ffb347;font-size:13px;cursor:help}'
+    + '#pouchBox .pcErrMark{color:#ff8a80;font-size:13px;cursor:pointer;line-height:1}'
     /* 창: 3D 화면 오른쪽에 떠 있는 메모장 — 제목 줄을 끌어 옮기고, ─ 접기 · ✕ 닫기, 오른쪽 아래 모서리로 크기 바꾸기 (2026-12-06 선생님) */
     + '#pouchBox{position:absolute;top:56px;right:12px;z-index:25;width:340px;min-width:220px;max-width:46%;display:none;flex-direction:column;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 8px 26px #000b;font-size:12.5px;color:#e8ecf5}'
     + 'body[data-mode="code"] #pouchBox:not(.off),body[data-mode="show"] #pouchBox:not(.off){display:flex}'
@@ -118,20 +121,25 @@
     /* 입력창에 바로 — «🛠 도구» 안에 접혀 있어 잘 안 쓰던 단추를 늘 떠 있는 창에 (2026-12-06 선생님). 공연 탭(클립 코드)에서는 숨긴다 */
     + '#pouchBox .pcSep{display:flex;align-items:center;gap:6px;margin:9px 0 2px;color:#8ea0c8;font-size:11.5px}#pouchBox .pcSep:before,#pouchBox .pcSep:after{content:"";flex:1;border-top:1px dashed #44557f}'
     + '#pouchBox .pcQuick button{font-size:12px;padding:4px 2px}#pouchBox .pcQuick .pcDanger{border-color:#a34848;color:#ffb3b3}#pouchBox .pcQuick .pcDanger:hover{background:#4a1f26}'
-    + 'body[data-mode="show"] #pouchBox .pcQuick{display:none}';
+    + 'body[data-mode="show"] #pouchBox .pcQuick{display:none}'
+    + '#pouchBox .pcResize{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:2;border-radius:0 0 10px 0}'
+    + '#pouchBox .pcResize::after{content:"";position:absolute;right:4px;bottom:4px;width:10px;height:10px;background:linear-gradient(135deg,transparent 35%,#6a7eb0 35%,#6a7eb0 48%,transparent 48%,transparent 65%,#6a7eb0 65%,#6a7eb0 78%,transparent 78%)}'
+    + '#pouchBox.min .pcResize{display:none}'
+    + '@media (pointer:coarse){#pouchBox{max-width:90%}#pouchBox .pcRow{flex-wrap:wrap}#pouchBox .pcName{min-width:80px}#pouchBox .pcCard button{min-width:32px;min-height:32px;padding:4px 6px}#pouchBox .pcWinB{min-width:32px;min-height:32px;width:32px;height:32px}#pouchBox .pcBody{resize:none;padding-bottom:24px}#pouchBox .pcResize{width:32px;height:32px}}';
   document.head.appendChild(css);
 
   const ex = $('exBox'); if (!ex) return;
   const box = document.createElement('div'); box.id = 'pouchBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '코드 주머니');
   box.innerHTML = '<div class="pcBar" title="끌어서 옮겨요 · 두 번 누르면 제자리로"><span class="pcTitle">👝 코드 주머니 <span class="pcCnt" id="pouchCnt"></span></span>'
     + '<button type="button" class="pcWinB" id="pouchMin" title="접기 / 펴기" aria-label="주머니 창 접기">─</button><button type="button" class="pcWinB x" id="pouchX" title="닫기 — 왼쪽 «👝 코드 주머니» 단추로 다시 열어요" aria-label="주머니 창 닫기">✕</button></div>'
-    + '<div class="pcBody"><div class="pcEmpty" id="pouchEmpty">비어 있어요. 위 <b>📚 예시 가져오기</b>에서 동작을 누르고 <b>«👝 주머니에 담기»</b>, 또는 아래 <b>«＋ 내 코드 담기»</b>.<br>카드마다 <b>×반복</b>과 <b>배속</b>을 정하고 ▲▼ 로 순서를 바꾼 뒤 <b>«📥 입력창에 넣기»</b>.</div>'
+    + '<div class="pcBody"><div class="pcEmpty" id="pouchEmpty">비어 있어요. 왼쪽 코딩 칸의 <b>📚 예시 가져오기</b>에서 동작을 누르고 <b>«👝 주머니에 담기»</b>, 또는 아래 <b>«＋ 내 코드 담기»</b>.<br>카드마다 <b>×반복</b>과 <b>배속</b>을 정하고 ▲▼ 로 순서를 바꾼 뒤 <b>«📥 입력창에 넣기»</b>.</div>'
     + '<div class="pcList" id="pouchList"></div>'
     + '<div class="sbRow"><button type="button" id="pouchMine" title="입력창의 코드(일부를 골라 두면 고른 부분만)를 카드로 담아요">＋ 내 코드 담기</button><button type="button" id="pouchPlay" title="주머니 전체를 순서대로 로봇이 해 봐요 — 입력창은 그대로예요">▶ 전체 미리 보기</button></div>'
     + '<div class="sbRow"><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 이어 붙여(반복은 for 로 감싸고 배속도 맞춰서) 입력창에 넣어요">📥 입력창에 넣기</button><button type="button" id="pouchClear" title="주머니의 카드를 모두 빼요">비우기</button></div>'
     + '<div class="pcQuick"><div class="pcSep">입력창에 바로</div><div class="sbRow"><button type="button" id="pqHome" title="입력창 맨 끝에 복귀() 한 줄을 붙여요 — 처음 자세로 돌아가요">복귀()</button>'
     + '<button type="button" id="pqFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 입력창 끝에 붙여요">보정 Work</button>'
-    + '<button type="button" id="pqClear" class="pcDanger" title="입력창의 코드를 모두 지워요 (지운 뒤 «↶ 내 코드 되돌리기» 로 되돌릴 수 있어요)">입력 지우기</button></div></div></div>';
+    + '<button type="button" id="pqClear" class="pcDanger" title="입력창의 코드를 모두 지워요 (지운 뒤 «↶ 되돌리기» 로 되돌릴 수 있어요)">입력 지우기</button></div></div></div>'
+    + '<div class="pcResize" title="끌어서 창 크기를 바꿔요" aria-label="창 크기 조절"></div>';
   (document.getElementById('main') || document.body).appendChild(box);
   /* 왼쪽 칸에는 창을 열고 닫는 단추만 둔다 */
   const dock = document.createElement('button'); dock.type = 'button'; dock.id = 'pouchDock'; dock.title = '코드 주머니 창을 열거나 닫아요 — 창은 3D 화면 오른쪽에 떠 있어요';
@@ -153,12 +161,38 @@
   bar.addEventListener('pointermove', e => { if (!drag) return; const m = box.parentElement.getBoundingClientRect(); place(e.clientX - drag.dx - m.left, e.clientY - drag.dy - m.top); });
   bar.addEventListener('pointerup', () => { if (!drag) return; drag = null; if (box.style.left) lsw({ x: parseFloat(box.style.left), y: parseFloat(box.style.top) }); });
   bar.addEventListener('dblclick', e => { if (e.target.closest('button')) return; box.style.left = box.style.top = box.style.right = box.style.width = ''; body.style.height = ''; lsw({ x: null, y: null, w: null, h: null }); });
-  if (typeof ResizeObserver === 'function') { let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { if (box.classList.contains('min') || box.classList.contains('off') || !box.offsetWidth) return; const w = Math.round(body.offsetWidth), h = Math.round(body.offsetHeight); if (body.style.width || body.style.height) { box.style.width = w + 2 + 'px'; body.style.width = ''; lsw({ w: w + 2, h }); } }, 300); }).observe(body); }
+  let rsz = null; const grip = box.querySelector('.pcResize');
+  grip.addEventListener('pointerdown', e => {
+    if (box.classList.contains('min')) return;
+    if (!box.style.left) place(box.offsetLeft, box.offsetTop);
+    rsz = { id: e.pointerId, x0: e.clientX, y0: e.clientY, w0: parseFloat(getComputedStyle(box).width) || box.clientWidth, h0: parseFloat(getComputedStyle(body).height) || body.clientHeight };
+    try { grip.setPointerCapture(e.pointerId); } catch (_) { }
+    e.preventDefault(); e.stopPropagation();
+  });
+  grip.addEventListener('pointermove', e => {
+    if (!rsz || e.pointerId !== rsz.id) return;
+    const m = box.parentElement.getBoundingClientRect();
+    const cssMaxW = parseFloat(getComputedStyle(box).maxWidth), cssMaxH = parseFloat(getComputedStyle(body).maxHeight);
+    const maxW = Math.max(220, Math.min(isFinite(cssMaxW) ? cssMaxW : m.width, m.width - box.offsetLeft));
+    const maxH = Math.max(90, isFinite(cssMaxH) ? cssMaxH : Math.round(innerHeight * 0.6));
+    box.style.width = Math.round(Math.max(220, Math.min(maxW, rsz.w0 + (e.clientX - rsz.x0)))) + 'px';
+    body.style.height = Math.round(Math.max(90, Math.min(maxH, rsz.h0 + (e.clientY - rsz.y0)))) + 'px';
+    fit();
+  });
+  const endRsz = e => {
+    if (!rsz || (e && e.pointerId != null && e.pointerId !== rsz.id)) return;
+    rsz = null;
+    lsw({ x: box.style.left ? parseFloat(box.style.left) : null, y: box.style.top ? parseFloat(box.style.top) : null, w: Math.round(parseFloat(box.style.width) || box.clientWidth), h: Math.round(parseFloat(body.style.height) || body.clientHeight) });
+  };
+  grip.addEventListener('pointerup', endRsz);
+  grip.addEventListener('pointercancel', endRsz);
+  grip.addEventListener('lostpointercapture', endRsz);
+  if (typeof ResizeObserver === 'function') { let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { if (rsz || box.classList.contains('min') || box.classList.contains('off') || !box.offsetWidth) return; const w = Math.round(body.offsetWidth), h = Math.round(body.offsetHeight); if (body.style.width) { box.style.width = w + 2 + 'px'; body.style.width = ''; lsw({ w: w + 2, h }); } else if (body.style.height) { lsw({ w: Math.round(box.offsetWidth), h }); } }, 300); }).observe(body); }
   addEventListener('resize', fit);
 
-  const warnTitle = c => { const d = c.n > 1 ? drift(c.code) : 0; return d >= 1 ? '이 동작은 끝나면 처음 자세와 최대 ' + d + '° 달라요 — ×' + c.n + ' 하면 최대 ' + d * c.n + '° 쌓여요. 반복 뒤 자세가 이상하면 횟수를 줄이거나 카드 끝에 복귀() 를 넣어요' : ''; };
-  const errInfo = code => { if (typeof window.lintErrors !== 'function') return null; try { const e = window.lintErrors(code); return Array.isArray(e) && e.length ? e[0] : null; } catch (_) { return null; } };
-  const errTip = e0 => e0 && e0.msg ? e0.ln + '번째 줄: ' + e0.msg + (e0.fix ? ' → ' + e0.fix : '') : '';
+  const warnTitle = c => { const d = c.n > 1 ? drift(c.code) : 0; return d >= 1 ? '끝나면 처음 자세와 최대 ' + d + '° 달라져 ×' + c.n + '에 ' + d * c.n + '° 쌓여요. 자세가 틀어지면 횟수를 줄이거나 끝에 복귀()를 넣어요.' : ''; };
+  const errList = code => { if (typeof window.lintErrors !== 'function') return []; try { const e = window.lintErrors(code); return Array.isArray(e) ? e : []; } catch (_) { return []; } };
+  const errText = es => { if (!es || !es.length) return ''; const e0 = es[0]; return e0.ln + '번째 줄: ' + e0.msg + (e0.fix ? ' → ' + e0.fix : '') + (es.length > 1 ? ' (외 ' + (es.length - 1) + '곳)' : ''); };
   function startColor(code) {
     const m = code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'').match(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)/);
     if (!m) return '';
@@ -167,12 +201,17 @@
   }
   function syncCard(card, c) {      /* 커서가 날아가지 않게 paint() 없이 그 카드의 ⚠·오류 안내만 갱신 */
     card.querySelector('.pcColor')?.remove();
-    card.querySelector('.pcName').insertAdjacentHTML('afterend',startColor(c.code));
+    const nm = card.querySelector('.pcName');
+    if (nm) nm.insertAdjacentHTML('afterend', startColor(c.code));
+    const es = errList(c.code), et = errText(es), em = card.querySelector('.pcErrMark');
+    card.classList.toggle('hasErr', es.length > 0);
+    if (et) { if (em) em.title = et; else { const sp = document.createElement('span'); sp.className = 'pcErrMark'; sp.textContent = '⚠'; sp.title = et; const anc = card.querySelector('.pcColor') || nm; if (anc) anc.after(sp); } }
+    else if (em) em.remove();
     const wt = warnTitle(c), w = card.querySelector('.pcWarn');
-    if (wt) { if (w) w.title = wt; else { const sp = document.createElement('span'); sp.className = 'pcWarn'; sp.textContent = '⚠'; sp.title = wt; const nm = card.querySelector('.pcName'); if (nm) nm.after(sp); } }
+    if (wt) { if (w) w.title = wt; else { const sp = document.createElement('span'); sp.className = 'pcWarn'; sp.textContent = '⚠'; sp.title = wt; const anc = card.querySelector('.pcErrMark') || card.querySelector('.pcColor') || nm; if (anc) anc.after(sp); } }
     else if (w) w.remove();
     const er = card.querySelector('.pcErr');
-    if (er) { const e0 = errInfo(c.code); er.textContent = e0 ? e0.ln + '번째 줄을 고쳐요' : ''; er.title = errTip(e0); }
+    if (er) { er.textContent = et; er.title = et; }
   }
   function cancelEdit() { clearTimeout(editT); editT = 0; editP = null; }
   function applyEdit() {
@@ -192,20 +231,21 @@
     $('pouchEmpty').hidden = bag.length > 0;
     ['pouchPlay', 'pouchPut', 'pouchClear'].forEach(id => { $(id).disabled = !bag.length; });
     list.innerHTML = bag.map((c, i) => {
-      const op = i === openI, wt = warnTitle(c), e0 = op ? errInfo(c.code) : null;
-      return '<div class="pcCard' + (op ? ' open' : '') + '" data-i="' + i + '"><div class="pcRow"><span class="pcNo">' + (i + 1) + '</span>'
+      const op = i === openI, wt = warnTitle(c), es = errList(c.code), et = errText(es);
+      return '<div class="pcCard' + (op ? ' open' : '') + (et ? ' hasErr' : '') + '" data-i="' + i + '"><div class="pcRow"><span class="pcNo">' + (i + 1) + '</span>'
         + '<input class="pcName" value="' + esc(c.name) + '" aria-label="' + (i + 1) + '번 카드 이름" title="이름 — 입력창에 «// ▼ 이름» 으로 들어가요">'
         + startColor(c.code)
+        + (et ? '<span class="pcErrMark" title="' + esc(et) + '">⚠</span>' : '')
         + (wt ? '<span class="pcWarn" title="' + esc(wt) + '">⚠</span>' : '')
         + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (1~' + MAXN + ')">×<input class="pcN" type="number" min="1" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
-        + '<select class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" aria-label="' + (i + 1) + '번 카드 빠르기" title="이 카드를 얼마나 빠르게 움직일지 — Work 의 13번째 숫자와 basic.pause 를 같이 바꿔요">' + spOpts(c.sp) + '</select>'
+        + '<select class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" aria-label="' + (i + 1) + '번 카드 배속" title="배속 — Work 13번째 숫자(나누는 단계 수, 클수록 천천히)와 basic.pause 를 같이 바꿔요">' + spOpts(c.sp) + '</select>'
         + '<button type="button" data-k="open" title="코드 보기·고치기" aria-label="' + (i + 1) + '번 카드 코드 보기·고치기" aria-expanded="' + (op ? 'true' : 'false') + '">' + (op ? '▴' : '▾') + '</button>'
         + '<button type="button" data-k="up" title="위로" aria-label="' + (i + 1) + '번 카드 위로"' + (i ? '' : ' disabled') + '>▲</button>'
         + '<button type="button" data-k="dn" title="아래로" aria-label="' + (i + 1) + '번 카드 아래로"' + (i < bag.length - 1 ? '' : ' disabled') + '>▼</button>'
         + '<button type="button" data-k="pre" title="이 카드만 미리 보기 (반복·배속 포함)" aria-label="' + (i + 1) + '번 카드 미리 보기">▶</button>'
         + '<button type="button" data-k="del" title="주머니에서 빼기" aria-label="' + (i + 1) + '번 카드 빼기">🗑</button></div>'
         + (op ? '<div class="pcEdit"><textarea class="pcCode" rows="6" spellcheck="false" aria-label="' + (i + 1) + '번 카드 코드">' + esc(c.code) + '</textarea>'
-          + '<div class="pcFoot"><span class="pcErr" title="' + esc(errTip(e0)) + '">' + (e0 ? esc(e0.ln + '번째 줄을 고쳐요') : '') + '</span>'
+          + '<div class="pcFoot"><span class="pcErr" title="' + esc(et) + '">' + esc(et) + '</span>'
           + (typeof c.orig === 'string' ? '<button type="button" class="pcOrig" data-k="orig" title="주머니에 담을 때 코드로 되돌려요">↶ 처음대로</button>' : '')
           + '</div></div>' : '') + '</div>';
     }).join('');
@@ -219,6 +259,8 @@
   window.pouchAdd = add;
 
   list.addEventListener('click', e => {
+    const em = e.target.closest('.pcErrMark');
+    if (em) { const card = em.closest('.pcCard'); if (card) toggleOpen(+card.dataset.i, false); return; }
     const b = e.target.closest('button[data-k]'); if (!b) return; const card = b.closest('.pcCard'), i = +card.dataset.i, k = b.dataset.k; if (!bag[i]) return;
     if (k === 'open') { toggleOpen(i, true); return; }
     if (k === 'orig') { const c = bag[i]; if (typeof c.orig !== 'string') return; cancelEdit(); c.code = c.orig; save(); const ta = card.querySelector('.pcCode'); if (ta) ta.value = c.code; syncCard(card, c); tst('«' + c.name + '» 코드를 처음대로 되돌렸어요'); return; }

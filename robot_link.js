@@ -12,7 +12,7 @@ class MockRobot {
     this.emit = l => setTimeout(() => emit(l), 3); this.cal = [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];
     this.tilt = [1.8, -2.4];      // 가짜 기울기(도): [앞이 높으면 +, 왼쪽이 높으면 +] — 시험할 때 바꿔 볼 수 있다
     this.ver = /[?&]mockold=1/.test(location.search) ? 1 : 99999999;      // 시험용: ?mockold=1 이면 예전 로봇 코드(1) — 굽고 나면 최신(가장 큰 날짜로 흉내)
-    this.limit = 30; this.q = []; this.running = false; this.fin = false; this.delay = 20; this.t0 = 0; this.busy = false; this.stopFlag = false;
+    this.slotE = ''; this.limit = 30; this.q = []; this.running = false; this.fin = false; this.delay = 20; this.t0 = 0; this.busy = false; this.stopFlag = false;
   }
   free() { return this.limit - this.q.length; }
   receive(line) {
@@ -22,6 +22,30 @@ class MockRobot {
     if (mk === 'ctrl') { if (c === 'CHECK') this.emit('READY'); return; }      // «가짜 조종기»: HELLO 에는 답하지 않고 CHECK 에만 READY      // 시험용 «가짜 조종기»: HELLO 에는 답하지 않고 CHECK 에만 READY
     if (c === 'HELLO') this.emit('HI,' + this.ver + ',' +      // 시험용: ?mockold=1 이면 예전 로봇 프로그램(버전 1)
        this.limit + ',' + this.cal.join(','));
+    else if (c === 'SLOTCHK') {
+      let sum = 0;
+      for (const ch of this.slotE) sum = (sum * 31 + ch.charCodeAt(0)) % 65521;
+      this.emit('EC,' + this.slotE.length + ',' + sum);
+      this.emit('OK,0,' + this.free());
+    }
+    else if (c === 'RUNE') {
+      this.emit('OK,0,' + this.free());
+      clearTimeout(this.slotTimer);
+      this.slotRun = null;
+      const steps = this.slotE.split(';').filter(Boolean).length;
+      if (!steps) return;
+      const run = this.slotRun = { n: 0, start: performance.now() };
+      const advance = () => {
+        run.n++;
+        const elapsed = Math.round(performance.now() - run.start);
+        if (run.n % 8 === 0) this.emit('ST,' + run.n + ',' + elapsed);
+        if (run.n === steps) {
+          this.emit('SE,12,' + run.n + ',' + elapsed);
+          this.slotRun = null;
+        } else this.slotTimer = setTimeout(advance, this.delay);
+      };
+      this.slotTimer = setTimeout(advance, this.delay);
+    }
     else if (c === 'BOARD') { if (!this.running) this.limit = num(1) === 2 ? 200 : 30; this.emit('OK,0,' + this.free()); }
     else if (c === 'CAL' || c === 'CALH') {
       if (p.length < 13) return this.emit('ERR,CAL');
@@ -34,10 +58,17 @@ class MockRobot {
       if (this.q.length >= this.limit) return this.emit('ERR,FULL,' + num(1));
       if (c === 'W' && p.length < 15) return this.emit('ERR,W,' + num(1));
       this.q.push({ c, n: num(1), v: p.slice(2).map(Number) }); this.emit('OK,' + num(1) + ',' + this.free());
+      if (this.running && !this.busy) this.next();
     }
-    else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.t0 = performance.now(); this.next(); } this.emit('OK,0,' + this.free()); }
+    else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.late = false; this.t0 = performance.now(); this.next(); } this.emit('OK,0,' + this.free()); }
     else if (c === 'FIN') { this.fin = true; this.emit('OK,0,' + this.free()); if (this.running && !this.busy && !this.q.length) this.next(); }
-    else if (c === 'STOP') { this.stopFlag = true; this.q = []; this.running = false; this.busy = false; clearTimeout(this.timer); setTimeout(() => this.emit('STOPPED'), 5 * (this.delay + 9.3)); }
+    else if (c === 'STOP') {
+      if (this.slotRun) {
+        clearTimeout(this.slotTimer);
+        this.emit('SX,12,' + this.slotRun.n + ',' + Math.round(performance.now() - this.slotRun.start));
+        this.slotRun = null;
+      }
+      this.stopFlag = true; this.q = []; this.running = false; this.busy = false; clearTimeout(this.timer); setTimeout(() => this.emit('STOPPED'), 5 * (this.delay + 9.3)); }
     else if (c === 'ACC') {                    // 가짜 센서: 앞 = -y, 위 = -z (마이크로비트가 얼굴을 위로 놓였을 때), 왼쪽 = -x
       const P = this.tilt[0] * Math.PI / 180, Rr = this.tilt[1] * Math.PI / 180, n = () => Math.round((Math.random() - .5) * 8);
       const f = Math.sin(P), l = Math.sin(Rr), up = Math.cos(P) * Math.cos(Rr);
@@ -47,8 +78,8 @@ class MockRobot {
   }
   next() {
     if (!this.running) return;
-    if (!this.q.length) { if (this.fin) { this.running = false; this.emit('END'); } else { this.busy = false; setTimeout(() => this.next(), 2); } return; }
-    const e = this.q.shift(); this.busy = true;
+    if (!this.q.length) { if (this.fin) { this.running = false; this.emit('END'); } else { this.busy = false; if (!this.late) { this.late = true; this.emit('LATE'); } } return; }
+    this.late = false; const e = this.q.shift(); this.busy = true;
     this.emit('RUN,' + e.n + ',' + Math.round(performance.now() - this.t0) + ',' + this.free());
     let ms = 0;
     if (e.c === 'W') { const sp = Math.max(1, e.v[12]); ms = (Math.floor(sp) + 1) * (this.delay + 2.1 + e.v.slice(0, 12).filter(x => x).length * 0.6); }
@@ -61,7 +92,7 @@ class MockRobot {
 export class RobotLink {
   constructor(opt = {}) {
     this.mock = !!opt.mock; this.conn = null; this.status = 'Disconnected'; this.board = null; this.deviceId = null; this.buf = '';
-    this.handlers = {}; this.waitAck = null; this.waitHello = null; this.waitRun = []; this.sendChain = Promise.resolve();
+    this.handlers = {}; this.waitAck = null; this.waitHello = null; this.waitRun = []; this.queue = []; this.active = null; this.attempt = 0; this.needsHello = false;
     this.free = 0; this.limit = 30; this.tok = 0; this.firmware = null;
   }
   on(ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; }
@@ -74,38 +105,63 @@ export class RobotLink {
     const w = this.waitRun; this.waitRun = []; w.forEach(f => f());
   }
   emit(ev, d) { (this.handlers[ev] || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); }
-  setStatus(s) { this.status = s; if (s === 'Disconnected') this._flushWaits(); this.emit('status', s); }
+  setStatus(s) { this.status = s; if (s === 'Disconnected' || s === 'Paused') {
+      this.tok++; this.buf = ''; this.firmware = null; this.needsHello = false;
+      this._flushWaits();
+      const err = new Error('로봇 연결이 끊겼어요');
+      for (const job of this.queue.splice(0)) job.reject(err);
+      if (this.active) this.active.reject(err);
+      this.active = null;
+    } this.emit('status', s); }
   get ready() { return this.status === 'Connected'; }
 
   async connect() {
+    if (this.ready) return;
+    const attempt = ++this.attempt;
     this.setStatus('Connecting');
     try {
       if (this.mock) {
-        this.mockRobot = this.mockRobot || new MockRobot(l => this._onLine(l)); this.board = 'V2'; this.deviceId = globalThis.__mockDev || 'MOCK-0001';
-        await sleep(200); this.setStatus('Connected'); return;
+        const robot = new MockRobot(l => { if (this.mockRobot === robot && this.ready) this._onLine(l); });
+        if (this.mockRobot) {
+          robot.cal = this.mockRobot.cal.slice(); robot.ver = this.mockRobot.ver; robot.slotE = this.mockRobot.slotE;
+        }
+        this.mockRobot = robot; this.board = 'V2'; this.deviceId = globalThis.__mockDev || 'MOCK-0001';
+        await sleep(200); if (attempt !== this.attempt) throw new Error('연결을 취소했어요'); this.setStatus('Connected'); return;
       }
       if (!navigator.usb) throw new Error('이 브라우저는 USB 연결을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.');
-      if (!this.conn) {
-        this.conn = createUSBConnection({ pauseOnHidden: false });
+      {
+        const conn = this.conn = createUSBConnection({ pauseOnHidden: false });
         this.conn.addEventListener('status', e => {
+          if (conn !== this.conn) return;
           const s = e.status;
           if (s === 'Connected') { if (this.deviceId && (this.status === 'Disconnected' || this.status === 'Paused')) this.setStatus('Connected'); return; }   // 굽기 중 잠깐 끊겼다 라이브러리가 다시 이은 경우
-          if (this.status !== 'Connecting' || s === 'Disconnected') this.setStatus(s === 'Paused' ? 'Paused' : 'Disconnected');
+          if (this.status !== 'Connecting' || s === 'Disconnected' || s === 'Paused') this.setStatus(s === 'Paused' ? 'Paused' : 'Disconnected');
         });
-        this.conn.addEventListener('serialdata', e => this._onData(e.data));
+        this.conn.addEventListener('serialdata', e => { if (this.conn === conn) this._onData(e.data); });
         this.conn.addEventListener('serialreset', () => this.emit('log', '직렬 통신이 다시 시작되었습니다'));
         this.conn.addEventListener('backgrounderror', e => this.emit('log', '백그라운드 오류: ' + (e.error && (e.error.message || e.error.code) || e.error)));
       }
       this.conn.deviceSelectionMode = this.autoMode ? 'UseAnyAllowed' : 'AlwaysAsk';      // 자동 재연결일 때는 «이미 허용한 기기» 로 선택창 없이 잇는다
-      await Promise.race([this.conn.connect(), sleep(15000).then(() => { throw new Error('연결 시간이 초과되었습니다'); })]);
+      const conn = this.conn;
+      let timer;
+      try {
+        await Promise.race([conn.connect().then(async () => {
+          if (attempt !== this.attempt) {
+            await conn.disconnect();
+            throw new Error('연결을 취소했어요');
+          }
+        }), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('연결 시간이 다 됐어요')), 15000); })]);
+      } finally { clearTimeout(timer); }
       if (this.conn.status !== 'Connected') throw new Error('연결 후 상태: ' + this.conn.status);
       this.board = this.conn.getBoardVersion(); this.deviceId = this.conn.getDeviceId();
       this.setStatus('Connected');
-    } catch (e) { this.setStatus('Disconnected'); throw e; }
+    } catch (e) { if (attempt === this.attempt) { this.attempt++; this.conn = null; this.setStatus('Disconnected'); } throw e; }
   }
   async disconnect() {
-    this.tok++; try { if (this.conn) await this.conn.disconnect(); } catch (e) { /* 무시 */ }
-    this.buf = ''; this.firmware = null; this.setStatus('Disconnected');
+    this.attempt++;
+    const conn = this.conn; this.conn = null;
+    this.setStatus('Disconnected');
+    try { if (conn) await conn.disconnect(); } catch (_) {}
   }
 
   /* ---------- 받기 ---------- */
@@ -121,7 +177,7 @@ export class RobotLink {
       const info = { ver: +p[1], limit: +p[2], cal: p.slice(3, 15).map(Number) };
       this.firmware = info; this.limit = info.limit; if (this.waitHello) { this.waitHello(info); this.waitHello = null; }
     } else if (c === 'OK') {
-      this.free = +p[2]; if (this.waitAck) { const w = this.waitAck; this.waitAck = null; w.res({ n: +p[1], free: this.free }); }
+      if (/^\d+$/.test(p[1]) && this.waitAck && this.waitAck.n === Number(p[1])) { this.free = +p[2]; const w = this.waitAck; this.waitAck = null; w.res({ n: +p[1], free: this.free }); }
     } else if (c === 'RUN') {
       this.free = +p[3]; this.emit('run', { n: +p[1], ms: +p[2], free: this.free });
       const w = this.waitRun; this.waitRun = []; w.forEach(f => f());
@@ -138,42 +194,76 @@ export class RobotLink {
 
   /* ---------- 보내기: 한 줄 보내고 OK 를 기다린다 (수신 버퍼가 작아서 한 줄씩) ---------- */
   async _write(text) {
-    if (this.mock) { setTimeout(() => this.mockRobot.receive(text), 1); return; }
-    await this.conn.serialWrite(text + '\n');
+    if (this.mock) { this.mockRobot.receive(text); return; }
+    const conn = this.conn, job = this.active;
+    let timer;
+    try {
+      await Promise.race([conn.serialWrite(text + '\n'), new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          const message = '로봇 연결이 멈췄어요. 다시 연결해 주세요';
+          if (this.conn === conn && this.active === job) {
+            if (this.active) this.active.reject(new Error(message));
+            void this.disconnect();
+            this.emit('error', message);
+          }
+          reject(new Error(message));
+        }, 3000);
+      })]);
+    } finally { clearTimeout(timer); }
   }
-  send(text, ack = true, timeout = 1500) {
-    const job = this.sendChain.then(async () => {
+  _enqueue(run, first = false) {
+    return new Promise((resolve, reject) => {
+      const job = { run, resolve, reject };
+      if (first) this.queue.unshift(job); else this.queue.push(job);
+      this._drain();
+    });
+  }
+  async _drain() {
+    if (this.active || !this.queue.length) return;
+    const job = this.active = this.queue.shift();
+    try { job.resolve(await job.run()); } catch (err) { job.reject(err); }
+    finally { if (this.active === job) { this.active = null; this._drain(); } }
+  }
+  send(text, ack = true, timeout = 1500, tok) {
+    return this._enqueue(async () => {
       if (!this.ready) throw new Error('로봇이 연결되어 있지 않아요');
+      if (tok !== undefined && tok !== this.tok) return null;
+      const n = /^[WPCH],/.test(text) ? Number(text.split(',')[1]) : 0;
+      if (ack && n === 0 && this.needsHello) {
+        if (!await this._hello(1500)) throw new Error('로봇이 대답하지 않아요. 다시 연결해 주세요');
+        this.needsHello = false;
+        if (tok !== undefined && tok !== this.tok) return null;
+      }
       let p = null, timer = null;
       let mine = null;      /* 자기 것만 지운다 — 앞 명령의 타이머가 다음 명령의 대기를 지웠다 (공통검토 #169) */
-      if (ack) p = new Promise((res, rej) => { mine = { res, rej }; this.waitAck = mine; timer = setTimeout(() => { if (this.waitAck === mine) { this.waitAck = null; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
+      if (ack) p = new Promise((res, rej) => { mine = { res, rej, n }; this.waitAck = mine; timer = setTimeout(() => { if (this.waitAck === mine) { this.waitAck = null; if (n === 0) this.needsHello = true; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
+      if (p) p.catch(() => {});
       this.emit('tx', text);
       try { await this._write(text); } catch (e) { clearTimeout(timer); if (mine && this.waitAck === mine) this.waitAck = null; if (p) p.catch(() => {}); throw e; }
       if (!p) return null;
       try { return await p; } finally { clearTimeout(timer); }
-    });
-    this.sendChain = job.catch(() => {});
-    return job;
+    }, text === 'STOP');
   }
 
   /* 가속도 센서값 한 번 읽기(mg): {x,y,z} · 못 읽으면 null · 로봇 프로그램이 예전 것이면 'old'. 다른 명령과 섞이지 않게 줄을 선다 */
   acc(timeout = 700) {
-    const job = this.sendChain.then(async () => {
+    return this._enqueue(async () => {
       if (!this.ready) return null;
       const p = new Promise(res => { this.waitAcc = res; setTimeout(() => { if (this.waitAcc === res) { this.waitAcc = null; res(null); } }, timeout); });
       await this._write('ACC'); return p;
     });
-    this.sendChain = job.catch(() => {}); return job;
+
   }
 
   /* ---------- 확인 ---------- */
   hello(timeout = 1500) {      // 다른 명령(수평계 ACC 등)과 줄을 선다 — 섞여 보내지면 ERR,CMD 를 «예전 로봇» 으로 잘못 알아 수평계가 꺼졌다 (공통검토 #85)
-    const job = this.sendChain.then(async () => {
+    return this._enqueue(() => this._hello(timeout));
+  }
+  async _hello(timeout) {
       if (!this.ready) return null;      /* 끊긴 뒤 심장박동이 부르면 예외가 났다 (공통검토 #169) */
       const p = new Promise(res => { this.waitHello = res; setTimeout(() => { if (this.waitHello === res) { this.waitHello = null; res(null); } }, timeout); });
       await this._write('HELLO'); this.emit('tx', 'HELLO'); return p;
-    });
-    this.sendChain = job.catch(() => {}); return job;
+
   }
   /* 연결 직후: 제어 코드가 있는지 보고, V2 인지 알려 준다. 반환: {ok, info} 또는 {ok:false, why} */
   async handshake() {
@@ -276,7 +366,10 @@ export class RobotLink {
   }
   async flash(hexText, onProgress) {
     hexText = RobotLink.v2Only(hexText);
-    if (this.mock) { for (let i = 1; i <= 10; i++) { await sleep(150); onProgress && onProgress(i / 10); } globalThis.__mockKind = globalThis.__mockFlashKind || 'robot';      /* 가짜: 굽고 나면 그 코드가 든 마이크로비트 */ globalThis.__mockFlashKind = null; this.mockRobot.ver = 99999999; this.firmware = { ver: 99999999, limit: 30, cal: this.mockRobot.cal.slice() }; return; }
+    if (this.mock) { for (let i = 1; i <= 10; i++) { await sleep(150); onProgress && onProgress(i / 10); } globalThis.__mockKind = globalThis.__mockFlashKind || 'robot';      /* 가짜: 굽고 나면 그 코드가 든 마이크로비트 */ globalThis.__mockFlashKind = null; const bytes = hexText.split(/\r?\n/).filter(row => row.slice(7, 9) === '00')
+        .map(row => String.fromCharCode(...(row.slice(9, -2).match(/../g) || []).map(hex => parseInt(hex, 16)))).join('');
+      this.mockRobot.slotE = /#E#([^.]*)\./.exec(bytes)?.[1] || '';
+      this.mockRobot.ver = 99999999; this.firmware = { ver: 99999999, limit: 30, cal: this.mockRobot.cal.slice() }; return; }
     this.firmware = null;
     await this.conn.flash(async () => hexText, { partial: true, progress: p => onProgress && p != null && onProgress(p) });
   }
@@ -288,12 +381,13 @@ export class RobotLink {
     for (let i = 0; i < lines.length; i++) {
       if (tok !== this.tok) return false;
       while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
-      await this.send(lines[i]);
-      if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { await this.send('GO'); started = true; }
+      await this.send(lines[i], true, 1500, tok);
+      if (tok !== this.tok) return false;
+      if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; started = true; }
     }
     if (tok !== this.tok) return false;
-    if (!started) await this.send('GO');
-    await this.send('FIN'); return true;
+    if (!started) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; }
+    await this.send('FIN', true, 1500, tok); return tok === this.tok;
   }
-  async stop() { this.tok++; if (this.ready) await this.send('STOP', false); }
+  async stop() { this.tok++; this.waitRun.splice(0).forEach(wake => wake()); if (this.ready) await this.send('STOP', false); }
 }

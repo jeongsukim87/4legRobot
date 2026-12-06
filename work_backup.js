@@ -10,7 +10,9 @@
   const NAME = 'robot_doc_name', DIRTY = 'robot_doc_dirty', LAST = 'robot_backup_at';
   /* 이 컴퓨터에서만 의미 있는 값 · 문서 상태 표시용 값은 파일에 넣지 않는다 */
   /* robot_err_auto · robot_gallery_* 는 작업 파일로 다른 학생에게 넘어가면 안 되는 이 컴퓨터 전용 값 */
-  const DENY = /^(robot_fw_|robot_slot_dev$|robot_slot_sent$|robot_start_ms$|robot_coach$|robot_dev$|robot_teacher$|robot_backup_at$|robot_doc_|robot_tut_|fb_draft$|fb_last$|robot_err_auto$|robot_gallery_cid$|robot_gallery_sent$|robot_gallery_bag$)/;      // 💬 후기 초안·보낸 글은 작업 파일에 넣지 않는다 (공통검토 #126)
+  const APP = /^(robot_|show_|team_no|fb_)/;      // 우리 앱 키만 다룬다 — 같은 주소의 다른 앱 값은 담지도 지우지도 않는다
+  const DENY = /^(robot_fw_|robot_slot_dev$|robot_slot_sent$|robot_start_ms$|robot_coach$|robot_dev$|robot_teacher$|robot_backup_at$|robot_doc_|robot_tut_|fb_draft$|fb_last$|robot_err_auto$|robot_gallery$|robot_gallery_cid$|robot_gallery_sent$|robot_gallery_bag$|robot_cal_dev$|robot_gallery_win$|robot_pouch_win$|show_tl_height$|show_phys_on$)/;      // 💬 후기 초안·보낸 글 · 기기·화면 상태는 작업 파일에 넣지 않는다 (공통검토 #126)
+  const ownKey = k => APP.test(k) && !DENY.test(k);
   /* 사용자가 «작업» 으로 만든 값 — 이 값이 바뀌면 «저장 안 한 변경» 으로 본다 (화면 모양·접기 같은 것은 제외) */
   const WORKKEY = /^(robot_cal_(saved|working|base|done)$|robot_slot_code$|robot_assembly_v3$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_|robot_code_draft$|robot_code_delay$|robot_pouch$)/;      /* robot_pouch: 👝 코드 주머니 */
   const $ = id => document.getElementById(id);
@@ -75,12 +77,30 @@
     const warn = [];      // 빠진 것이 있으면 «저장 성공» 으로 처리하지 않는다 (공통검토 #5)
     try { if (typeof window.__flushShow === 'function') await window.__flushShow(); } catch (e) { warn.push('방금 고친 공연 내용(자동 저장 실패)'); }      // 공연 클립·음악도 (자동 저장을 기다리던 것까지) — 2026-12-03
     const ls = {};
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!DENY.test(k)) ls[k] = localStorage.getItem(k); }
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (ownKey(k)) ls[k] = localStorage.getItem(k); }
     const idb = {};
     try {
       const db = await openDb();
-      for (const name of Array.from(db.objectStoreNames)) { const rows = await readStore(db, name); idb[name] = []; for (const r of rows) idb[name].push({ key: r.key, value: await enc(r.value) }); }
+      const names = Array.from(db.objectStoreNames), raw = {};
+      for (const name of names) raw[name] = await readStore(db, name);
       db.close();
+      let keepAudio = null;
+      if (raw.projects && raw.audio) {
+        const existing = new Set(raw.audio.map(r => r.key));
+        keepAudio = new Set();
+        for (const r of raw.projects) {
+          const s = r.value && r.value.state || {};
+          if (s.audioKey && existing.has(s.audioKey)) keepAudio.add(s.audioKey);
+          else if (s.songName && existing.has(s.songName)) keepAudio.add(s.songName);
+        }
+      }
+      for (const name of names) {
+        idb[name] = [];
+        for (const r of raw[name]) {
+          if (name === 'audio' && keepAudio && !keepAudio.has(r.key)) continue;
+          idb[name].push({ key: r.key, value: await enc(r.value) });
+        }
+      }
     } catch (e) { warn.push('공연 작업·음악(브라우저 저장소를 읽지 못함)'); }      // 이 브라우저에서 DB 를 못 쓰면 DB 부분은 빈 채로 — 대신 알린다
     const out = { format: FMT, version: VER, savedAt: new Date().toISOString(), ls, idb };
     Object.defineProperty(out, '_warn', { value: warn, enumerable: false });      // 파일(JSON)에는 들어가지 않는다
@@ -98,25 +118,58 @@
     if (!d.ls || typeof d.ls !== 'object') throw new Error('파일 안에 저장된 작업이 없어요');
   }
   async function applyData(d) {
+    const before = new Map();
+    let changed = false, db;
+    function replaceLocal(entries) {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i);
+        if (ownKey(key)) _rem.call(localStorage, key);
+      }
+      for (const [key, value] of entries) {
+        if (ownKey(key)) _set.call(localStorage, key, value);
+      }
+    }
     applying = true;
     try {
-      if (d.idb && typeof d.idb === 'object') {      /* 파일에 없는 저장소(공연·음악)도 비운다 — 앞 사람 공연이 섞였다. 음악을 먼저 모두 풀어 보고, 한 번에 바꾼다: 깨진 파일이면 아무것도 지우지 않는다 (공통검토 #99) */
-        const db = await openDb();
-        try {
-          const names = Array.from(db.objectStoreNames), rows = {};
-          try { for (const name of names) rows[name] = (Array.isArray(d.idb[name]) ? d.idb[name] : []).map(r => ({ key: r.key, v: dec(r.value) })); }
-          catch (e) { throw new Error('작업 파일 속 공연·음악 자료가 깨져 있어서 열지 않았어요 — 지금 이 브라우저의 작업은 그대로예요'); }
-          if (names.length) await new Promise((ok, no) => {
-            const tx = db.transaction(names, 'readwrite');
-            tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error || new Error('저장소를 바꾸지 못했어요'));
-            try { names.forEach(name => { const st = tx.objectStore(name); st.clear(); rows[name].forEach(r => { if (st.keyPath != null) st.put(r.v); else st.put(r.v, r.key); }); }); }
-            catch (e) { try { tx.abort(); } catch (_) { } no(e); }
-          });
-        } finally { db.close(); }
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (ownKey(key)) before.set(key, localStorage.getItem(key));
       }
-      for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && !DENY.test(k)) _rem.call(localStorage, k); }
-      for (const k of Object.keys(d.ls)) { if (!DENY.test(k)) _set.call(localStorage, k, d.ls[k]); }
-    } finally { applying = false; }
+      const entries = Object.entries(d.ls);
+      if (d.idb && typeof d.idb === 'object') {
+        db = await openDb();
+        const names = Array.from(db.objectStoreNames);
+        const incoming = names.map(name => (Array.isArray(d.idb[name]) ? d.idb[name] : [])
+          .map(row => ({ key: row.key, value: dec(row.value) })));
+        // 두 저장소의 원래 값은 트랜잭션이 보관한다. 중단하면 공연과 음악이 함께 복원된다.
+        await new Promise((ok, no) => {
+          const tx = db.transaction(names, 'readwrite');
+          tx.oncomplete = ok;
+          tx.onabort = () => no(tx.error || new Error());
+          try {
+            names.forEach((name, i) => {
+              const store = tx.objectStore(name);
+              store.clear();
+              for (const row of incoming[i]) {
+                if (store.keyPath == null) store.put(row.value, row.key);
+                else store.put(row.value);
+              }
+            });
+            changed = true;
+            replaceLocal(entries);
+          } catch (_) { tx.abort(); }
+        });
+      } else {
+        changed = true;
+        replaceLocal(entries);
+      }
+    } catch (_) {
+      if (changed) replaceLocal(before);
+      throw new Error('파일을 열지 못했어요 — 저장 공간이 부족해요. 원래 작업은 그대로예요');
+    } finally {
+      if (db) db.close();
+      applying = false;
+    }
   }
   async function hasWork() {
     try { if (['robot_cal_saved', 'robot_slot_code', 'robot_cal_working', 'robot_code_draft', 'robot_pouch'].some(k => (lsGet(k) || '').length > 5)) return true; } catch (e) { }

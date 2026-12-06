@@ -13,7 +13,7 @@
     '#side .sbTitle{margin:0 0 6px;padding:6px 10px}#side .sbTitle small{display:none}#side .sbTitle .tt{font-size:14px}',
     '#sbTop{position:sticky;top:0;z-index:30;margin:0 0 8px;padding:4px 0 6px;background:var(--panel,#11161f);border-bottom:1px solid #2b3550;box-shadow:0 6px 8px -6px #000a}',
     '#sbTop .modeTabs{grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 5px;padding:4px}',
-    '#sbTop .modeTabs button{padding:7px 2px;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden}',
+    '#sbTop .modeTabs button{padding:7px 2px;font-size:14px;font-weight:700;min-width:0;min-height:28px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}',
     '#sbTop{container-type:inline-size}@container (min-width:540px){#sbTop .modeTabs{grid-template-columns:repeat(8,1fr);gap:3px}#sbTop .modeTabs button{padding:7px 0;font-size:13.5px}}',      // 기본은 깔끔한 2줄(4+3) — 사이드바를 꽤 넓게 늘렸을 때만 1줄
     '#sbTop #cnBox{margin:0 0 5px;padding:3px 8px}',
     '#sbTop #wkBar{display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12px}',
@@ -30,7 +30,8 @@
     '#pbTarget{font-size:11.5px;color:#9fd0ff;padding:0 4px;white-space:nowrap}',
     'body[data-mode="lab"] #pPhys,body[data-mode="show"] #pPhys,body[data-mode="asm"] #pPhys,body[data-mode="lib"] #pPhys{display:none}',      // 공연은 시간표의 🧱 단추가 따로 있고(둘이 어긋났다), 조립에서 누르면 설명서가 닫혔다 (공통검토 #70)
     'body:not([data-mode="lab"]) #labWrap,body:not([data-mode="code"]):not([data-mode="lab"]) #pLoadBox,body:not([data-mode="code"]):not([data-mode="lab"]) #pStabBox,body[data-mode="asm"] #slotCard,body[data-mode="lib"] #slotCard,body[data-mode="asm"] #pPhBox,body[data-mode="lib"] #pPhBox{display:none!important}',      // 다른 탭으로 가도 3D 위 창들이 남아 가렸다 — 그 탭에서만 보이고 돌아오면 다시 보인다 (공통검토 #71)
-    '#ctNav{display:flex;flex-wrap:nowrap;gap:4px;margin:0 0 8px;position:sticky;top:calc(var(--sbTopH,150px) - 4px);z-index:25;padding:4px 0;background:var(--panel,#11161f);overflow-x:auto;scrollbar-width:thin}#ctNav button{flex:0 0 auto;padding:4px 7px;font-size:12px;border-radius:14px;white-space:nowrap}',      // 한 줄로 (공통검토 #68)
+    'body:is([data-mode="ctrl"],[data-mode="robot"],[data-mode="gallery"]) :is(#pPhBox,#pPhys,#slotCard){display:none!important}',
+    '#ctNav{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px;position:sticky;top:calc(var(--sbTopH,150px) - 4px);z-index:25;padding:4px 0;background:var(--panel,#11161f);overflow-x:auto;scrollbar-width:thin}#ctNav button{min-height:28px;flex:0 0 auto;padding:4px 7px;font-size:12px;border-radius:14px;white-space:nowrap}',
     '@keyframes wkFlash{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px #ffd37a;background:#5a4a1c}}#wkSave.wkFlash{animation:wkFlash .7s ease-in-out 2}',      // 처음 열 때 «💾 저장» 을 한 번 반짝 (공통검토 #68)
     'body[data-mode="lab"] #pcode #slotDet,body[data-mode="lab"] #pcode #exBox,body[data-mode="lab"] #pcode #pouchDock,body[data-mode="lab"] #pcode #musBox,body[data-mode="lab"] #pcode #toolsDet,body[data-mode="lab"] #pcode .sbFileBox{display:none!important}',      // 실험실은 코드 입력창만 — 칸·예시·도구는 코딩 탭에서 (공통검토 #69)
     '#side .ctFns{grid-template-columns:1fr 1fr!important}#side .ctFns button{padding:6px 7px!important;font-size:12.5px!important}',      // 기능 키 A~G 를 2칸으로 (공통검토 #69)
@@ -136,22 +137,27 @@
   }
 
   /* 9) 공연 탭: 클립 코드를 쓰는 코드 칸을 ② 섹션 · 클립 바로 아래에 둔다 (다른 탭에서는 원래 자리) */
-  let pcHome = null;
   function showCodeBox() {
-    const pc = $('pcode'), ed = $('shSecEd'); if (!pc || !ed) return;
-    if (!pcHome) pcHome = pc.nextElementSibling;
-    const show = document.body.dataset.mode === 'show';
-    if (show && pc.previousElementSibling !== ed) ed.after(pc);
-    else if (!show && pcHome && pc.nextElementSibling !== pcHome && pc.previousElementSibling === ed) pcHome.before(pc);
+    const pc = $('pcode'), ed = $('shSecEd'), music = $('shSecMusic');
+    if (pc && ed && music && pc.previousElementSibling !== ed) pc.before(music, ed);
   }
   function tick() { try { build(); codeTab(); calTab(); ctrlTab(); labels(); paintTarget(); exFlow(); calFlow(); labFold(); showCodeBox(); } catch (e) { } }
   let n = 0; const iv = setInterval(() => { tick(); if (++n > 50 && done) clearInterval(iv); }, 200);
-  tick(); setInterval(paintTarget, 500); setInterval(() => { try { labFold(); showCodeBox(); } catch (e) { } }, 300);
+  tick(); setInterval(paintTarget, 500); setInterval(() => { try { labFold(); } catch (e) { } }, 300);
   if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { const t = $('sbTop'); if (t) { sd.style.scrollPaddingTop = (t.offsetHeight + 8) + 'px'; document.documentElement.style.setProperty('--sbTopH', t.offsetHeight + 'px'); } }); const wait = setInterval(() => { const t = $('sbTop'); if (t) { ro.observe(t); clearInterval(wait); } }, 300); }      // 사이드바를 끌어 늘리면 고정 영역 높이도 따라간다
   addEventListener('resize', () => { const t = $('sbTop'); if (t) sd.style.scrollPaddingTop = (t.offsetHeight + 8) + 'px'; });
   /* 10) 브라우저가 «저장 공간이 모자랄 때 지우는 대상» 에서 빠지도록 한 번 부탁해 둔다 (지원하는 브라우저에서만) */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   window.studioGoTo = goTo;
-  const tabY = {}; const tb = $('modeTabs'); if (tb) tb.addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; const from = document.body.dataset.mode || ''; tabY[from] = sd.scrollTop;
-    setTimeout(() => { const to = document.body.dataset.mode || ''; if (to !== from) sd.scrollTop = tabY[to] || 0; }, 0); }, true);      // 탭마다 내려 본 자리를 기억 — 처음 가는 탭은 맨 위부터. 보정↔공연을 오갈 때마다 다시 내려야 했다 (공통검토 #53)
+  const tabY = {};
+  let mode = document.body.dataset.mode;
+  sd.addEventListener('scroll', () => {
+    if (mode === document.body.dataset.mode) tabY[mode] = sd.scrollTop;
+  }, { passive: true });
+  new MutationObserver(() => {
+    const next = document.body.dataset.mode;
+    if (next === mode) return;
+    mode = next;
+    sd.scrollTop = tabY[next] || 0;
+  }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
 })();

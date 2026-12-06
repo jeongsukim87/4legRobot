@@ -43,6 +43,7 @@
   const RB = [47, -4, -PZ];                                                        // 재료를 늘어놓은 자리의 기준 (STL 인쇄 배치 그대로)
   const rawQ = new THREE.Quaternion(), flipQ = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI);
   const qz90 = new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), Math.PI / 2), qz90f = qz90.clone().multiply(flipQ);   // 가로로 눕히기
+  const qz180 = new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), Math.PI);     // 건전지 한쪽(+ − 엇갈림)용 Z축 180° 회전
   const rw = (x, y, z) => V3(RB[0] + x, RB[1] + y, RB[2] + z);                     // 재료 자리 (인쇄 배치 좌표 → 화면 좌표)
   const RAW = {                                                                    // 뒷줄: 본체 · 홀더 · 핸들 (STL 그대로) / 앞줄 A: 배터리팩 · 건전지 · 마이크로비트 / 앞줄 B: 고무줄 · 나사 — 서로 겹치지 않게 간격을 넉넉히
     body: { p: V3(...RB), q: rawQ }, holder: { p: V3(...RB), q: rawQ }, hL: { p: V3(...RB), q: rawQ }, hR: { p: V3(...RB), q: rawQ },
@@ -129,9 +130,19 @@
   const PACK_JST = V3(5, 43, 7);                                                   // 팩 기준(로컬)으로 선이 늘어진 곳 — 소켓이 팩 끝에 매달려 있는 모습
   function jstSnap() { G.updateMatrixWorld(true); P.jst.position.copy(R.worldToLocal(P.pack.localToWorld(PACK_JST.clone()))); P.jst.quaternion.copy(P.pack.quaternion); }
 
-  /* ---------- 선 (배터리팩 → 소켓) : 매 프레임 새로 그린다 ---------- */
+  /* ---------- 선 (배터리팩 → 소켓) : 관련 부품이 움직였을 때만 다시 그린다 ---------- */
+  let wireSig = '';
+  function wireKey() {
+    const p = P.pack, j = P.jst, q = G.quaternion, f = v => Math.round(v * 1e4);
+    return [f(p.position.x), f(p.position.y), f(p.position.z), f(p.quaternion.x), f(p.quaternion.y), f(p.quaternion.z), f(p.quaternion.w),
+      f(j.position.x), f(j.position.y), f(j.position.z), f(j.quaternion.x), f(j.quaternion.y), f(j.quaternion.z), f(j.quaternion.w),
+      f(q.x), f(q.y), f(q.z), f(q.w)].join(',');
+  }
   function updateWire() {
-    if (!P.pack || !P.pack.visible || !P.jst.visible) { wireM.forEach(w => w.visible = false); return; }
+    if (!P.pack || !P.pack.visible || !P.jst.visible) { wireM.forEach(w => w.visible = false); wireSig = ''; return; }
+    const sig = wireKey();
+    if (sig === wireSig && wireM[0].visible) return;
+    wireSig = sig;
     G.updateMatrixWorld(true);
     const W = (o, v) => R.worldToLocal(o.localToWorld(v.clone()));
     [[-1, 0], [1, 1]].forEach(([s, i]) => {
@@ -202,10 +213,11 @@
     vis(['holder', 'band'], true); setPose(P.holder, HOME.holder); bandOnHolder(BAND.hook);
     if (inst) { setFlip(0); vis(['body'], true); setPose(P.body, HOME.body); if (!await dropScrews(SCR1, my, true)) return; return; }
     P.body.visible = false;                                                         // 홀더를 뒤집는 동안에는 본체를 보여 주지 않는다
+    cam(wU(66, -3, 20), 330, ISO, 800);
     labW('홀더를 뒤집어요 (양쪽 날개가 위로)', '#ffd166', wF(66, -3, -46), 26); if (!await W(600, my)) return;
     if (!await flipAnim(1, 0, 1600, my)) return; clearLabs();
     setPose(P.body, { p: HOME.body.p.clone().add(V3(0, 0, 46)), q: HOME.body.q }); P.body.visible = true;     // 본체가 위에서 내려온다 (마이크로비트 홈이 위)
-    cam(wU(66, -3, 20), 330, ISO, 900); labW('본체를 얹어요 (마이크로비트 홈이 위)', '#ffd166', wU(66, -3, 82), 26);
+    labW('본체를 얹어요 (마이크로비트 홈이 위)', '#ffd166', wU(66, -3, 82), 26);
     if (!await slide([{ o: P.body, p: HOME.body.p, q: HOME.body.q }], 1300, my, false)) return; clearLabs();
     labW('나사 ① 위에서 아래로', '#ffd166', wU(58, -3, 52), 28); if (!await dropScrews(SCR1, my, false, 250)) return;
   };
@@ -223,17 +235,18 @@
   };
   STEP.bandUp = async (inst, my) => {                                              // 뒤집어서 고무줄 걷어 올리기
     if (inst) { setFlip(1); bandSet(BAND.up); return; }
-    clearLabs(); labW('조종기를 뒤집어요', '#ffd166', wU(66, -3, 88), 30); if (!await W(500, my)) return;
+    clearLabs(); cam(wF(66, -3, 6), 330, V3(-.3, -.7, .8), 800);
+    labW('조종기를 뒤집어요', '#ffd166', wU(66, -3, 88), 30); if (!await W(500, my)) return;
     if (!await flipAnim(0, 1, 1700, my)) return; clearLabs();
-    cam(wF(66, -3, 6), 330, V3(-.3, -.7, .8), 900); if (!await W(400, my)) return;
+    if (!await W(400, my)) return;
     labW('고무줄을 위로 걷어 올려요', '#ffd166', wF(66, -3, -40), 28);
     if (!await bandTween(BAND.hook, BAND.up, 1100, my)) return;
   };
   STEP.cells = async (inst, my) => {                                               // 건전지 넣고 뚜껑 닫기 (팩의 뚜껑 쪽이 위)
     vis(['pack', 'jst', 'c1', 'c2'], true); const hv = hoverPack(), u = P.pack.userData;
-    P.pack.add(P.c1); P.pack.add(P.c2); P.c1.quaternion.identity(); P.c2.quaternion.identity();
+    P.pack.add(P.c1); P.pack.add(P.c2); P.c1.quaternion.identity(); P.c2.quaternion.copy(qz180);
     if (inst) { setPose(P.pack, hv); P.c1.position.copy(cellPos(1)); P.c2.position.copy(cellPos(2)); u.lid.position.set(0, 0, 0); return; }
-    u.lid.position.set(0, 50, 0); P.c1.position.copy(cellPos(1)).add(V3(0, 0, 32)); P.c2.position.copy(cellPos(2)).add(V3(0, 0, 32));
+    u.lid.position.set(0, -50, 0); P.c1.position.copy(cellPos(1)).add(V3(0, 0, 32)); P.c2.position.copy(cellPos(2)).add(V3(0, 0, 32));
     setPose(P.pack, { p: hv.p.clone().add(V3(80, 0, 0)), q: hv.q }); cam(wF(66, -3, -10), 300, V3(-.3, -.8, .75), 900);
     if (!await slide([{ o: P.pack, p: hv.p, q: hv.q }], 1100, my, false)) return;
     labW('뚜껑(스위치 반대쪽 면)을 밀어 열고 건전지를 넣어요', '#ffd166', wF(66, -3, -66), 24); if (!await W(500, my)) return;
@@ -241,7 +254,7 @@
     if (!await tween(800, k => { const e = ease(k); P.c2.position.z = 8 + 32 * (1 - e); }, my)) return;
     labW('+ − 방향 맞추기!', '#ff9a9a', wF(66, 30, -50), 26); if (!await W(700, my)) return;
     clearLabs(); labW('뚜껑을 닫아요', '#ffd166', wF(66, -3, -66), 26);
-    if (!await tween(900, k => { u.lid.position.y = 50 * (1 - ease(k)); }, my)) return;
+    if (!await tween(900, k => { u.lid.position.y = -50 * (1 - ease(k)); }, my)) return;
   };
   STEP.insert = async (inst, my) => {                                              // 팩을 홀더에 끼우고 고무줄 내리기
     const hm = HOME.pack;
@@ -258,7 +271,8 @@
     const sw = P.pack.userData.sw, mbH = HOME.mb;      // 마이크로비트는 손에 들 때 보인다 — 처음부터 보이면 3.5초 공중에 떠 있다가 순간이동했다 (공통검토 #140)
     const hov = { p: mbH.p.clone().add(V3(0, 0, 44)), q: mbH.q };
     const jstSocket = () => { G.updateMatrixWorld(true); return R.worldToLocal(P.mb.localToWorld(V3(-17, 12, 2.6 + 4.2))); };
-    if (inst) { vis(['mb'], true); sw.position.x = -4.5; follow = false; setFlip(0); setPose(P.mb, mbH); P.jst.position.copy(jstSocket()); P.jst.quaternion.copy(P.mb.quaternion); return; }
+    const jstQ = mbH.q.clone().multiply(flipQ);                                    // 흰 소켓의 핀(+z)이 마이크로비트 소켓(-z 쪽)을 향하도록 X축 180° 회전
+    if (inst) { vis(['mb'], true); sw.position.x = -4.5; follow = false; setFlip(0); setPose(P.mb, mbH); P.jst.position.copy(jstSocket()); P.jst.quaternion.copy(jstQ); return; }
     cam(wF(66, 20, -10), 300, V3(-.3, -.9, .6), 900); labW('스위치를 ON 으로 밀어요', '#7CFC9a', wF(66, 24, -22), 26);
     if (!await tween(900, k => { sw.position.x = 4.5 - 9 * ease(k); }, my)) return; if (!await W(800, my)) return; clearLabs();
     labW('조종기를 뒤집어요', '#ffd166', wF(66, -3, -60), 30);
@@ -267,7 +281,7 @@
     labW('소켓을 마이크로비트 뒷면 왼쪽 위에 꽂아요', '#ffd166', wU(68, -3, 86), 26);
     follow = false; const j0 = P.jst.position.clone(), jq0 = P.jst.quaternion.clone();
     G.updateMatrixWorld(true); const via1 = R.worldToLocal(wU(84, 12, 12)), via2 = R.worldToLocal(wU(84, 0, 50)), end = jstSocket();
-    if (!await tween(2000, k => { const e = ease(k), a = e < .34 ? lerp3(j0, via1, e / .34) : e < .67 ? lerp3(via1, via2, (e - .34) / .33) : lerp3(via2, end, (e - .67) / .33); P.jst.position.copy(a); P.jst.quaternion.slerpQuaternions(jq0, P.mb.quaternion, e); }, my)) return;
+    if (!await tween(2000, k => { const e = ease(k), a = e < .34 ? lerp3(j0, via1, e / .34) : e < .67 ? lerp3(via1, via2, (e - .34) / .33) : lerp3(via2, end, (e - .67) / .33); P.jst.position.copy(a); P.jst.quaternion.slerpQuaternions(jq0, jstQ, e); }, my)) return;
     clearLabs(); labW('마이크로비트를 본체 홈에 끼워요', '#ffd166', wU(68, -3, 86), 26);
     if (!await tween(1200, k => { P.mb.position.lerpVectors(hov.p, mbH.p, ease(k)); P.jst.position.copy(jstSocket()); }, my)) return;
     clearLabs(); labW('완성!', '#7CFC9a', wU(68, -3, 76), 36);
@@ -342,6 +356,26 @@
     mk('bCtrlOnly', '🎮 조종기만 보기', '로봇을 숨기고 조종기 부품만 보여요', () => { only = !only; cOnlyApply(); });
     mk('bCtrlCopy', '🎮 조종기 상태 복사', '조종기 부품의 지금 자리를 글로 복사해요 (클로드에게 붙여 넣기)', cCopy);
     mk('bCtrlPaste', '🎮 조종기 상태 넣기', '클로드가 준 조종기 상태 글을 붙여 넣어 불러와요', cPaste);
+  })();
+  (function restoreSavedCtrlParts() {                                              // 이 파일이 늦게 불려 초기 restore() 에서 빠진 저장본의 P_조 계열(및 조종기 부품)을 다시 붙인다
+    if (typeof items === 'undefined' || typeof addItem !== 'function') return;
+    try {
+      const raw = localStorage.getItem('robot_assembly_v3'); if (!raw) return;
+      const saved = JSON.parse(raw); if (!Array.isArray(saved) || !saved.length) return;
+      const isPJo = a => a && typeof a.t === 'string' && a.t.indexOf('P_조') === 0;
+      if (!saved.some(isPJo) || items.some(i => i.key && i.key.indexOf('P_조') === 0)) return;
+      const hasCtrl = items.some(i => i.name.indexOf(CPFX) === 0);
+      const n3 = v => Array.isArray(v) && v.length === 3 && v.every(x => typeof x === 'number' && isFinite(x));
+      let added = 0;
+      saved.forEach(a => {
+        if (!a || typeof a.t !== 'string') return;
+        const pick = hasCtrl ? isPJo(a) : (isPJo(a) || (typeof a.n === 'string' && a.n.indexOf(CPFX) === 0));
+        if (!pick || (typeof knownKey === 'function' && !knownKey(a.t))) return;
+        if (!n3(a.p) || (a.r != null && !n3(a.r))) return;
+        addItem(a.t, { name: a.n, p: a.p, r: a.r, hidden: !!a.h, dims: a.d }); added++;
+      });
+      if (added) { if (typeof refresh === 'function') refresh(); if (typeof applyLook === 'function') applyLook(); }
+    } catch (_) { }
   })();
 
   /* ==========================================================================
