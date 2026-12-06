@@ -2573,8 +2573,15 @@ function phSchedule(code,delay){
   return {seq,end:t,leds};
 }
 function phRun(code,delay){ if(!PH.on)return; const s=phSchedule(code,delay); PH.at=null;
+  if(!s.seq.length){
+    if(!s.leds.length){ toast('Work(...) 코드를 찾지 못했어요'); return; }
+    PH.run=null;
+    neoAt(s.leds,0);
+    toast('불빛을 적용했어요');
+    return;
+  }
   /* 실행할 때마다 «처음 자세에서 0.3초 가만히 선 상태»로 새로 시작한다 — 앞 실행이 남긴 흔들림·위치가 달라서 같은 코드가 어떤 때는 되고 어떤 때는 안 되는 일을 막는다 */
-  if(s.seq.length){ phBuild(); const z=phTargets(new Array(12).fill(0)); for(let i=0;i<300;i++){ PH.joints.forEach((J,k)=>{ J.target=z[k]; }); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; } PH.joints.forEach(J=>{ J.cmd=J.target; }); PH.nextLog=PH.sim; PH.log=[]; PH.slipRun=0; phSync(); } if(!s.seq.length){ toast('Work(...) 코드를 찾지 못했어요'); return; } const wr=[]; s.seq.forEach(x=>{ const r=wr[x.w]||(wr[x.w]={t0:x.t0,t1:x.t1}); r.t0=Math.min(r.t0,x.t0); r.t1=Math.max(r.t1,x.t1); }); PH.paused=false; PH.run={seq:s.seq,end:s.end,t0:PH.sim,i0:PH.log.length,code,wr,leds:s.leds}; if(typeof pcOnRun==='function')pcOnRun();      /* 뒤에서 미리 끝까지 계산해 둔다 → 멈추고 줄을 누르면 바로 그 자세로 */ neoReset(); PH.summary=null; PH.en={mAs:0,J:0,peak:0}; PH.joints.forEach(J=>{J.rmax=0;J.i2=0;}); toast('물리 모드에서 실행 — '+s.seq.length+'단계'); }
+  phBuild(); const z=phTargets(new Array(12).fill(0)); for(let i=0;i<300;i++){ PH.joints.forEach((J,k)=>{ J.target=z[k]; }); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; } PH.joints.forEach(J=>{ J.cmd=J.target; }); PH.nextLog=PH.sim; PH.log=[]; PH.slipRun=0; phSync(); const wr=[]; s.seq.forEach(x=>{ const r=wr[x.w]||(wr[x.w]={t0:x.t0,t1:x.t1}); r.t0=Math.min(r.t0,x.t0); r.t1=Math.max(r.t1,x.t1); }); PH.paused=false; PH.run={seq:s.seq,end:s.end,t0:PH.sim,i0:PH.log.length,code,wr,leds:s.leds}; if(typeof pcOnRun==='function')pcOnRun();      /* 뒤에서 미리 끝까지 계산해 둔다 → 멈추고 줄을 누르면 바로 그 자세로 */ neoReset(); PH.summary=null; PH.en={mAs:0,J:0,peak:0}; PH.joints.forEach(J=>{J.rmax=0;J.i2=0;}); toast('물리 모드에서 실행 — '+s.seq.length+'단계'); }
 let phSeekTok=0;
 async function phSeek(code,k,snaps,prog){       // 프리미어처럼: 타임라인의 k번째 단계 «시작 지점»으로 가서 거기서 멈춘다 (물리는 되감을 수 없어서, 처음부터 빠르게 돌려 그 시각까지 간다)
   if(!PH.on)return; const tok=++phSeekTok; PH.seeking=true; PH.paused=true;
@@ -4233,10 +4240,10 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 </script>
 <script src="work_backup.js?v=25"></script>
 <script src="tutorial.js?v=34"></script>
-<script src="pouch.js?v=14"></script>
+<script src="pouch.js?v=15"></script>
 <script src="motion_dict.js?v=3"></script>
 <script src="gallery.js?v=13"></script>
-<script src="neo_palette.js?v=3"></script>
+<script src="neo_palette.js?v=4"></script>
 <script src="feedback.js?v=7"></script>
 <script src="errors.js?v=3"></script>
 <script src="studio_ui.js?v=20"></script>

@@ -205,16 +205,23 @@
   const warnTitle = c => { const d = c.n > 1 ? drift(c.code) : 0; return d >= 1 ? '끝나면 처음 자세와 최대 ' + d + '° 달라져 ×' + c.n + '에 ' + d * c.n + '° 쌓여요. 자세가 틀어지면 횟수를 줄이거나 끝에 복귀()를 넣어요.' : ''; };
   const errList = code => { if (typeof window.lintErrors !== 'function') return []; try { const e = window.lintErrors(code); return Array.isArray(e) ? e : []; } catch (_) { return []; } };
   const errText = es => { if (!es || !es.length) return ''; const e0 = es[0]; return e0.ln + '번째 줄: ' + e0.msg + (e0.fix ? ' → ' + e0.fix : '') + (es.length > 1 ? ' (외 ' + (es.length - 1) + '곳)' : ''); };
-  function startColor(code) {
-    const m = code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'').match(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)/);
-    if (!m) return '';
-    const hex = '#' + m.slice(1).map(n => Math.min(255,+n).toString(16).padStart(2,'0')).join('').toUpperCase();
-    return '<span class="pcColor" title="시작 색 ' + hex + '" style="color:' + hex + ';text-shadow:0 0 2px #888">●</span>';
+  function colorDots(code) {
+    const body = code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+    const matches = body.matchAll(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/g);
+    const isMotion = /\bWork\s*\(|복귀\s*\(/.test(body);
+    const colors = [];
+    for (const match of matches) {
+      colors.push('#' + match.slice(1).map(n => Math.min(255, Number(n)).toString(16).padStart(2, '0')).join('').toUpperCase());
+      if (isMotion || colors.length === 5) break;
+    }
+    if (!colors.length) return '';
+    const label = (isMotion ? '시작 색 ' : '불빛 색상 ') + colors.join(' → ');
+    return '<span class="pcColor" title="' + label + '" aria-label="' + label + '">' + colors.map(hex => '<span aria-hidden="true" style="color:' + hex + ';text-shadow:0 0 2px #888">●</span>').join('') + '</span>';
   }
   function syncCard(card, c) {      /* 커서가 날아가지 않게 paint() 없이 그 카드의 ⚠·오류 안내만 갱신 */
     card.querySelector('.pcColor')?.remove();
     const nm = card.querySelector('.pcName');
-    if (nm) nm.insertAdjacentHTML('afterend', startColor(c.code));
+    if (nm) nm.insertAdjacentHTML('afterend', colorDots(c.code));
     const es = errList(c.code), et = errText(es), em = card.querySelector('.pcErrMark');
     card.classList.toggle('hasErr', es.length > 0);
     if (et) { if (em) em.title = et; else { const sp = document.createElement('span'); sp.className = 'pcErrMark'; sp.textContent = '⚠'; sp.title = et; const anc = card.querySelector('.pcColor') || nm; if (anc) anc.after(sp); } }
@@ -246,7 +253,7 @@
       const op = i === openI, wt = warnTitle(c), es = errList(c.code), et = errText(es);
       return '<div class="pcCard' + (op ? ' open' : '') + (et ? ' hasErr' : '') + '" data-i="' + i + '"><div class="pcRow"><span class="pcNo">' + (i + 1) + '</span>'
         + '<input class="pcName" value="' + esc(c.name) + '" aria-label="' + (i + 1) + '번 카드 이름" title="이름 — 입력창에 «// ▼ 이름» 으로 들어가요">'
-        + startColor(c.code)
+        + colorDots(c.code)
         + (et ? '<span class="pcErrMark" title="' + esc(et) + '">⚠</span>' : '')
         + (wt ? '<span class="pcWarn" title="' + esc(wt) + '">⚠</span>' : '')
         + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (1~' + MAXN + ')">×<input class="pcN" type="number" min="1" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
