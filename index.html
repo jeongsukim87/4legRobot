@@ -658,6 +658,8 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 <p>본 프로그램는 별도의 데이터베이스를 운영하지 않으며, 이용자의 입력값을 서버에 저장하지 않습니다. 또한 이용자 식별을 위한 쿠키, 로그인 정보, 학습 이력, 접속 기록 등을 자체적으로 수집하지 않습니다.</p>
 <p>예제 곡의 음악은 유튜브 플레이어(youtube-nocookie.com)로 재생됩니다. 음악을 재생하면 유튜브(Google)의 개인정보처리방침이 적용되며, 본 프로그램는 그 정보를 받거나 저장하지 않습니다. 음원 파일은 본 프로그램에 들어 있지 않습니다. 곡별 «싱크 조절» 값은 이용자의 브라우저에만 저장됩니다.</p>
 <p>«💬 후기» 단추로 보내는 글(좋았던 점·고칠 점·별점)과 그때 보던 탭·프로그램 버전은 구글 설문지(Google Forms)로 전송되어, 프로그램을 고치는 데만 쓰입니다. 이름·연락처 등 개인정보는 받지 않으며, 전화번호·이메일로 보이는 글은 보내지 않도록 막습니다. 보내는 글에는 Google 의 개인정보처리방침이 적용됩니다.</p>
+<p>오류가 났을 때 화면 아래 알림에서 «보내기»를 누른 경우에만(또는 «다음부터 묻지 않고 보내기»를 켠 경우), 오류 내용·그때 보던 탭·브라우저 종류와 화면 크기·프로그램 버전·로봇 연결 여부·입력창 코드(주석 제외)가 구글 설문지로 전송되어 오류를 고치는 데만 쓰입니다. 이름·학교는 보내지 않으며, 개인정보로 보이는 글은 빼고 보냅니다.</p>
+<p>«📤 자랑하기»로 보내는 동작 이름·갈래·코드(주석 제외)는 담임 선생님이 만든 구글 시트로 전송되며, 이름 대신 자동 별명이 붙습니다. 선생님이 승인한 작품만 «🖼 갤러리»에 보이고, 학생이 «다른 학교에도 보여도 좋아요»를 켜고 선생님이 추천한 작품만 «모두의 갤러리»에 공개됩니다. 학교 이름은 보내지 않습니다.</p>
 <p>다만, 본 프로그램는 GitHub Pages를 통해 제공되므로, 서비스 제공 과정에서 GitHub 등 호스팅 플랫폼의 기술적 접속 기록이 처리될 수 있습니다. 이 경우 해당 정보는 본 프로그램 운영자가 직접 수집하거나 관리하지 않습니다.</p>
 </section>
 <section>
@@ -4062,8 +4064,9 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=22"></script>
 <script src="tutorial.js?v=32"></script>
 <script src="pouch.js?v=7"></script>
-<script src="gallery.js?v=3"></script>
+<script src="gallery.js?v=4"></script>
 <script src="feedback.js?v=5"></script>
+<script src="errors.js?v=1"></script>
 <script src="studio_ui.js?v=18"></script>
 <script src="ctrl_tab.js?v=16"></script>
 <script type="module" src="show_tab.js?v=7"></script>
