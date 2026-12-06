@@ -9,7 +9,8 @@
   const FMT = '4leg-work', VER = 1, DBN = 'robot_show', DOCDB = 'robot_doc';
   const NAME = 'robot_doc_name', DIRTY = 'robot_doc_dirty', LAST = 'robot_backup_at';
   /* 이 컴퓨터에서만 의미 있는 값 · 문서 상태 표시용 값은 파일에 넣지 않는다 */
-  const DENY = /^(robot_fw_|robot_slot_dev$|robot_slot_sent$|robot_start_ms$|robot_coach$|robot_dev$|robot_teacher$|robot_backup_at$|robot_doc_|robot_tut_|fb_draft$|fb_last$)/;      // 💬 후기 초안·보낸 글은 작업 파일에 넣지 않는다 (공통검토 #126)
+  /* robot_err_auto · robot_gallery_* 는 작업 파일로 다른 학생에게 넘어가면 안 되는 이 컴퓨터 전용 값 */
+  const DENY = /^(robot_fw_|robot_slot_dev$|robot_slot_sent$|robot_start_ms$|robot_coach$|robot_dev$|robot_teacher$|robot_backup_at$|robot_doc_|robot_tut_|fb_draft$|fb_last$|robot_err_auto$|robot_gallery_cid$|robot_gallery_sent$|robot_gallery_bag$)/;      // 💬 후기 초안·보낸 글은 작업 파일에 넣지 않는다 (공통검토 #126)
   /* 사용자가 «작업» 으로 만든 값 — 이 값이 바뀌면 «저장 안 한 변경» 으로 본다 (화면 모양·접기 같은 것은 제외) */
   const WORKKEY = /^(robot_cal_(saved|working|base|done)$|robot_slot_code$|robot_assembly_v3$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_|robot_code_draft$|robot_code_delay$|robot_pouch$)/;      /* robot_pouch: 👝 코드 주머니 */
   const $ = id => document.getElementById(id);
@@ -70,6 +71,7 @@
   /* ---------- 모으기 / 적용하기 ---------- */
   async function collect() {
     try { if (typeof window.__flushDraft === 'function') window.__flushDraft(); } catch (e) { }      // 코딩창 초안을 먼저 저장해 둔다
+    try { window.__flushPouch && window.__flushPouch(); } catch (e) { }      // 코드 주머니에서 방금 고친 카드 코드도 먼저 저장해 둔다
     const warn = [];      // 빠진 것이 있으면 «저장 성공» 으로 처리하지 않는다 (공통검토 #5)
     try { if (typeof window.__flushShow === 'function') await window.__flushShow(); } catch (e) { warn.push('방금 고친 공연 내용(자동 저장 실패)'); }      // 공연 클립·음악도 (자동 저장을 기다리던 것까지) — 2026-12-03
     const ls = {};

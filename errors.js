@@ -20,7 +20,7 @@
   const AUTO_KEY = 'robot_err_auto';
   const MAX_SEND = 5;
   const ASK_MS = 12000;
-  const TOAST_MS = 2000;
+  const TOAST_MS = 5000;
 
   // 개인정보 거르기 (feedback.js 와 같은 규칙): 휴대폰·유선전화·이메일·주민/외국인등록번호
   const PRIV = /(?<!\d|\d\.)(?:\+?82[\s-]*\(?0?|\(?0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)\)?[\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d|\.\d)|[\w.+-]+@[\w-]+\.[\w.]+|(?<!\d)\d{6}[\s-]*[1-8]\d{6}(?!\d)/;
@@ -115,11 +115,23 @@
     return false;
   }
 
+  // 주소에서 폴더와 쿼리를 지우고 파일 이름과 줄·칸만 남긴다
+  function shortenUrls(text) {
+    return text.replace(/(?:https?|file):\/\/[^\s"'<>]+/gi, match => {
+      const url = match.replace(/[),.;]+$/, '');
+      const pos = url.match(/:\d+(?::\d+)?$/);
+      const base = pos ? url.slice(0, -pos[0].length) : url;
+      let name = '';
+      try { name = shortFile(new URL(base).pathname); } catch (e) { }
+      return (name || '파일') + (pos ? pos[0] : '') + match.slice(url.length);
+    });
+  }
+
   // 오류 칸 글자: 메시지(300자까지) + 스택 앞 5줄
   function formatErr(msg, stack) {
-    const head = String(msg || '알 수 없는 오류').replace(/\r\n?/g, '\n').trim().slice(0, 300);
+    const head = shortenUrls(String(msg || '알 수 없는 오류')).replace(/\r\n?/g, '\n').trim().slice(0, 300);
     if (!stack) return head;
-    const lines = String(stack).replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 5);
+    const lines = String(stack).replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 5).map(shortenUrls);
     return lines.length ? head + '\n' + lines.join('\n') : head;
   }
 
@@ -210,7 +222,7 @@
     extraCount = 0;
   }
 
-  // 2초짜리 작은 알림 줄 (자동 모드일 때는 «자동 보내기 끄기» 링크를 함께 보여 준다)
+  // 5초짜리 작은 알림 줄 (자동 모드일 때는 «자동 보내기 끄기» 링크를 함께 보여 준다)
   function showBar(text, withOffLink) {
     clearTimeout(toastTimer);
     barEl.innerHTML = '';

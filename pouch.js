@@ -45,7 +45,7 @@
   /* ---------- 화면 ---------- */
   const css = document.createElement('style');
   css.textContent = '#pouchBox .pcList{display:flex;flex-direction:column;gap:4px;margin:4px 0}'
-    + '#pouchBox .pcCard{display:flex;flex-direction:column;background:#1b2338;border:1px solid #33416a;border-radius:8px;padding:3px 4px}'
+    + '#pouchBox .pcCard{display:flex;flex-direction:column;background:#1b2338;border:1px solid #33416a;border-radius:8px;padding:3px 4px;touch-action:manipulation}'      /* 태블릿에서 카드를 두 번 눌러도 화면이 확대되지 않게 */
     + '#pouchBox .pcCard.open{border-color:#5b86e0}'
     + '#pouchBox .pcRow{display:flex;align-items:center;gap:3px}'
     + '#pouchBox .pcNo{min-width:16px;text-align:center;font-size:11px;color:#9aa6c4}'
@@ -189,7 +189,7 @@
   });
   list.addEventListener('change', e => {
     const card = e.target.closest('.pcCard'); if (!card) return; const c = bag[+card.dataset.i]; if (!c) return;
-    if (e.target.classList.contains('pcN')) { applyEdit(); c.n = clampN(e.target.value); e.target.value = c.n; save(); paint(); const f = list.querySelector('.pcCard[data-i="' + card.dataset.i + '"] .pcN'); if (f) f.focus(); }      /* ⚠ 표시를 바로 다시 그린다 */
+    if (e.target.classList.contains('pcN')) { applyEdit(); c.n = clampN(e.target.value); e.target.value = c.n; save(); syncCard(card, c); }      /* 목록 전체를 다시 그리지 않고 이 카드의 ⚠ 표시만 바꿔 다른 단추 클릭이 씹히지 않게 한다 */
     else if (e.target.classList.contains('pcName')) { c.name = clean(e.target.value); e.target.value = c.name; save(); }
     else if (e.target.classList.contains('pcCode')) applyEdit();
   });
@@ -249,6 +249,8 @@
     tst('빈 줄 ' + n + '개를 지웠어요 (↶ 되돌리기 가능)');
   };
 
+  window.__flushPouch = applyEdit;      // 400ms 기다리던 카드 코드 저장을 바로 실행한다
+  addEventListener('pagehide', applyEdit);      // 창을 닫거나 새로고침하기 전에 대기 중인 카드 코드 저장을 끝낸다
   addEventListener('storage', e => { if (e.key === KEY) { cancelEdit(); openI = -1; bag = parseBag(e.newValue); paint(); } });      // 다른 탭에서 바꾼 주머니 (펼친 상태는 접는다)
   paint();
 })();

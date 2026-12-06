@@ -642,12 +642,13 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 <table>
 <tr><th>기능</th><th>보내는 정보</th><th>받는 곳</th><th>쓰는 목적</th></tr>
 <tr><td>«💬 후기»</td><td>좋았던 점·고칠 점·별점, 그때 보던 탭, 프로그램 버전</td><td>운영자의 구글 설문지</td><td>프로그램 개선</td></tr>
-<tr><td>오류 «보내기»</td><td>오류 내용, 그때 보던 탭, 브라우저 종류와 화면 크기, 프로그램 버전, 로봇 연결 여부, 입력창 코드(주석 제외)</td><td>운영자의 구글 설문지</td><td>오류 수정</td></tr>
-<tr><td>«📤 자랑하기»</td><td>반, 모둠 번호, 동작 이름, 갈래, 코드(주석 제외), 다른 학교 공개 허락 여부</td><td>담임 선생님의 구글 시트</td><td>우리 반·우리 학교 갤러리</td></tr>
+<tr><td>오류 «보내기»</td><td>오류 내용, 오류 위치, 그때 보던 탭, 브라우저 종류, 운영체제, 언어, 화면 크기, 프로그램 버전, 로봇 연결 여부, 입력창 코드(주석 제외)</td><td>운영자의 구글 설문지</td><td>오류 수정</td></tr>
+<tr><td>«📤 자랑하기»</td><td>반, 모둠 번호, 동작 이름, 갈래, 코드(주석 제외), 다른 학교 공개 허락 여부, 이 컴퓨터를 나타내는 무작위 글자</td><td>담임 선생님의 구글 시트</td><td>우리 반·우리 학교 갤러리</td></tr>
+<tr><td>«👝 담기»</td><td>작품 id, 이 컴퓨터를 나타내는 무작위 글자</td><td>담임 선생님의 구글 시트</td><td>담은 수 세기(같은 작품 하루 한 번)</td></tr>
 <tr><td>선생님의 «🌏 추천»</td><td>자동 별명, 동작 이름, 갈래, 코드, 보낸 시트를 알아보는 짧은 표시(학교 이름 아님)</td><td>운영자의 «모두의 갤러리» 시트</td><td>모두의 갤러리</td></tr>
 </table>
-<p>오류는 화면 아래 알림에서 «보내기»를 누른 경우에만 보냅니다. «다음부터 묻지 않고 보내기»를 켠 경우에는 묻지 않고 보내며, 이 설정은 언제든 끌 수 있습니다. «안 보내기»를 누르면 그 화면에서는 다시 묻지 않습니다.</p>
-<p>«📤 자랑하기» 작품에는 이름 대신 자동 별명이 붙습니다. 선생님이 승인한 작품만 «🖼 갤러리»에 보입니다. 학생이 «다른 학교에도 보여도 좋아요»를 켜고, 선생님이 추천하고, 운영자가 확인한 작품만 «모두의 갤러리»에 공개됩니다. 모두의 갤러리에는 반·모둠 번호를 보내지 않습니다.</p>
+<p>오류는 화면 아래 알림에서 «보내기»를 누른 경우에만 보냅니다. «다음부터 묻지 않고 보내기»를 켠 경우에는 묻지 않고 보내며, 이 처리방침 창 아래의 체크 상자에서 언제든 끌 수 있습니다. «안 보내기»를 누르면 그 화면에서는 다시 묻지 않습니다.</p>
+<p>«📤 자랑하기» 작품에는 이름 대신 자동 별명이 붙습니다. 기본은 선생님이 승인한 작품만 «🖼 갤러리»에 보이며, 선생님이 «바로 보이기»를 켠 반은 보내자마자 보입니다. 학생이 «다른 학교에도 보여도 좋아요»를 켜고, 선생님이 추천하고, 운영자가 확인한 작품만 «모두의 갤러리»에 공개됩니다. 모두의 갤러리에는 반·모둠 번호를 보내지 않습니다.</p>
 <p>보내는 글에서 전화번호·이메일로 보이는 내용은 보내지 않도록 막습니다. 이용자도 이름, 학교 이름, 연락처를 글이나 코드에 쓰지 않도록 주의해 주시기 바랍니다.</p>
 </section>
 <section>
@@ -658,9 +659,10 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 <tr><td>작성 중인 코드, 코드 주머니, 조립 진행 상황, 화면 설정, 곡별 «싱크 조절» 값</td><td>다음에 열었을 때 이어서 쓰기</td></tr>
 <tr><td>로봇 기본 자세 맞추기(보정) 값, 모둠 번호</td><td>진짜 로봇과 화면 로봇 맞추기</td></tr>
 <tr><td>우리 반 갤러리 주소와 반 이름, 이 컴퓨터를 나타내는 무작위 글자, 보낸 작품 목록</td><td>갤러리 연결, 너무 잦은 전송 막기, «내가 보낸 작품» 보기</td></tr>
+<tr><td>후기 쓰던 글</td><td>좋았던 점과 고칠 점을 쓰다가 다시 이어 씁니다. 보내면 쓰던 글을 지우고 마지막으로 보낸 두 답과 보낸 시각을 남깁니다.</td></tr>
 <tr><td>오류 «다음부터 묻지 않고 보내기» 설정</td><td>오류를 보낼 때 다시 묻지 않기</td></tr>
 </table>
-<p>«이 컴퓨터를 나타내는 무작위 글자»는 이름과 관계없는 글자이며, 같은 컴퓨터에서 너무 자주 보내는 것을 막는 데에만 쓰입니다. 브라우저의 사이트 데이터를 지우면 위 정보는 모두 사라집니다.</p>
+<p>«이 컴퓨터를 나타내는 무작위 글자»는 브라우저에 저장되며, 자랑하기·담기를 할 때 함께 보내 너무 잦은 전송을 막는 데에만 쓰입니다. 시트에는 저장하지 않습니다. 브라우저의 사이트 데이터를 지우면 위 정보는 모두 사라집니다.</p>
 </section>
 <section>
 <h3>4. 보유 기간 및 파기</h3>
@@ -681,7 +683,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 </section>
 <section>
 <h3>6. 만 14세 미만 아동의 개인정보</h3>
-<p>본 프로그램은 초등학생 등 만 14세 미만 아동이 사용할 수 있습니다. 본 프로그램은 법정대리인의 동의가 필요한 이름, 연락처 등 개인정보를 받지 않습니다. «📤 자랑하기»에는 이름 대신 자동 별명을 쓰며, 공개 전에 선생님이 내용을 확인합니다.</p>
+<p>본 프로그램은 초등학생 등 만 14세 미만 아동이 사용할 수 있습니다. 본 프로그램은 법정대리인의 동의가 필요한 이름, 연락처 등 개인정보를 받지 않습니다. «📤 자랑하기»에는 이름 대신 자동 별명을 쓰며, 기본은 선생님이 내용을 확인하고 승인한 뒤 공개합니다. 선생님이 «바로 보이기»를 켠 반은 보내자마자 보입니다.</p>
 </section>
 <section>
 <h3>7. 정보주체와 법정대리인의 권리</h3>
@@ -704,7 +706,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 <p>시행일: 2026년 12월 6일 (이전: 2026년 5월 20일)</p>
 </section>
         </div>
-        <div class="pvFoot"><button id="pvClose" class="pri">닫기</button></div>
+        <div class="pvFoot"><label><input type="checkbox" id="pvErrAuto"> 오류가 나면 묻지 않고 보내기</label> <button id="pvClose" class="pri">닫기</button></div>
       </div>
     </div>
   </div>
@@ -2924,7 +2926,9 @@ $('#pText').addEventListener('scroll',positionSegMarks); try{ new ResizeObserver
 $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]'); if(b&&typeof ldSelectLine==='function')ldSelectLine($('#pText').value,Number(b.dataset.ln)); });
 
 /* ---------- 개인정보 처리방침 창 ---------- */
-(function(){ const m=$('#privacyModal'); if(!m)return; const open=()=>{ m.hidden=false; m.querySelector('.pvBody').scrollTop=0; }, close=()=>{ m.hidden=true; };
+(function(){ const m=$('#privacyModal'); if(!m)return; const auto=$('#pvErrAuto');
+  auto.onchange=()=>window.ErrorReport?.setAuto(auto.checked);
+  const open=()=>{ auto.disabled=!window.ErrorReport; auto.checked=!!window.ErrorReport?.isAuto(); m.hidden=false; m.querySelector('.pvBody').scrollTop=0; }, close=()=>{ m.hidden=true; };
   $('#btnPrivacy').onclick=open; $('#pvX').onclick=close; $('#pvClose').onclick=close; m.addEventListener('mousedown',e=>{ if(e.target===m)close(); });
   window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!m.hidden)close(); }); })();
 
@@ -4084,12 +4088,12 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="조종기조립.js?v=30"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=6"></script>
-<script src="work_backup.js?v=22"></script>
+<script src="work_backup.js?v=23"></script>
 <script src="tutorial.js?v=32"></script>
-<script src="pouch.js?v=7"></script>
-<script src="gallery.js?v=5"></script>
+<script src="pouch.js?v=8"></script>
+<script src="gallery.js?v=6"></script>
 <script src="feedback.js?v=5"></script>
-<script src="errors.js?v=1"></script>
+<script src="errors.js?v=2"></script>
 <script src="studio_ui.js?v=19"></script>
 <script src="ctrl_tab.js?v=16"></script>
 <script type="module" src="show_tab.js?v=7"></script>

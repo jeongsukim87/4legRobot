@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  const PRIV = /(?<!\d|\d\.)(?:\+?82[\s-]*\(?0?|\(?0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)\)?[\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d|\.\d)|[\w.+-]+@[\w-]+\.[\w.]+|(?<!\d)\d{6}[\s-]*[1-8]\d{6}(?!\d)/;
   const WORLD_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6C7HcLRfK1vi_11IUKEJywVTHTf4SQTjiNJGZhLZgkd0LzsXyuHNd0Px-jOnATLR9rQIEdgl-im5y/pub?gid=2121750750&single=true&output=csv';
   const page = new URL(location.href);
   const css = document.createElement('style');
@@ -548,6 +549,10 @@
     const code = raw.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*/g, '')
       .split(/\r?\n/).map(line => line.trimEnd()).filter(line => line.trim()).join('\n').trim();
     const name = fields.motion.value.trim();
+    if (PRIV.test(name) || PRIV.test(raw) || PRIV.test(code)) {
+      error.textContent = '전화번호나 이메일 같은 글은 보낼 수 없어요';
+      return;
+    }
     if (!/\bWork\s*\(/.test(code)) { error.textContent = '먼저 코드를 써요'; return; }
     const first = window.lintErrors?.(raw)?.[0];
     if (first) { error.textContent = first.ln + '번째 줄을 먼저 고쳐요'; return; }
