@@ -283,7 +283,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 <div id="app">
   <div id="side">
     <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코딩 · 🔬 실험</small></div>
-    <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코딩 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코딩 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코딩</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리 · Big공연">📁 자료</button></div>
+    <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코딩 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코딩 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코딩</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리 · Big공연">📁 자료</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template></div>
     <details id="manBox" class="sbSec" open data-mode="asm">
       <summary>🔧 조립 설명서</summary>
       <div class="manRowH">🎮 조종기</div>
@@ -3782,7 +3782,7 @@ const LIBRARY=[
 /* --- 모드 탭 --- */
 const MODE={cur:null};
 function setMode(m,save){
-  if(!['asm','code','robot','ctrl','show','lab','lib'].includes(m))m='code'; const prevM=MODE.cur; MODE.cur=m;
+  if(!['asm','code','robot','ctrl','show','lab','lib','gallery'].includes(m))m='code'; const prevM=MODE.cur; MODE.cur=m;
   if(m!=='asm'&&typeof endManual==='function'&&$('#pman')&&$('#pman').style.display==='block')endManual();
   if(prevM==='code'&&m!=='code'&&typeof musStop==='function')musStop();      // 코딩 탭 예제 음악(유튜브)은 다른 탭으로 가면 멈춘다 (공통검토 #35)      // 설명서를 연 채 다른 탭으로 가면 닫는다 — 로봇이 숨겨지고 재생 막대가 사라졌다 (공통검토 #17)      // «실험» 도 다시 메인 탭 (2026-11-30)
   document.querySelectorAll('#modeTabs button').forEach(b=>{ const on=b.dataset.m===m; b.classList.toggle('on',on); b.setAttribute('role','tab'); b.setAttribute('aria-selected',on?'true':'false'); b.tabIndex=on?0:-1; });
@@ -4061,7 +4061,8 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="team_no.js?v=6"></script>
 <script src="work_backup.js?v=22"></script>
 <script src="tutorial.js?v=32"></script>
-<script src="pouch.js?v=6"></script>
+<script src="pouch.js?v=7"></script>
+<script src="gallery.js?v=2"></script>
 <script src="feedback.js?v=5"></script>
 <script src="studio_ui.js?v=18"></script>
 <script src="ctrl_tab.js?v=16"></script>

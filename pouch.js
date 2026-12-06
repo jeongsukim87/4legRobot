@@ -1,5 +1,5 @@
 /* pouch.js — 👝 코드 주머니 · 빈 줄 없애기 (2026-12-05 연수 뒤 선생님 제안)
-   · 동작 예시를 «주머니에 담기» 하면 카드 한 장(작은 주머니)이 된다. 카드마다 이름 · 반복 ×N · 순서(▲▼) · 미리 보기 · 빼기
+   · 동작 예시를 «주머니에 담기» 하면 카드 한 장(작은 주머니)이 된다. 카드마다 이름 · 반복 ×N · 코드 보기·고치기(▾) · 순서(▲▼) · 미리 보기 · 빼기
    · 카드를 줄 세운 목록이 «큰 줄기» — «📥 입력창에 넣기» 로 순서대로 이어 붙이고, 반복은 for 로 감싸 입력창에 넣는다
    · 내 코드(입력창 전체 또는 고른 부분)도 담을 수 있다. 주머니는 이 브라우저(robot_pouch)에 남고 «내 작업» 파일에도 들어간다
    · «빈 줄 없애기»: 입력창의 빈 줄만 지운다 (// 설명 줄은 남긴다). ↶ 되돌리기 가능 */
@@ -10,8 +10,9 @@
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40) || '코드';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const clampN = v => Math.max(1, Math.min(MAXN, parseInt(v, 10) || 1));
-  let bag = [];
-  try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) bag = v.filter(c => c && typeof c.code === 'string').map(c => ({ name: clean(c.name), code: c.code, n: clampN(c.n) })); } catch (e) { }
+  const parseBag = raw => { try { const v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v.filter(c => c && typeof c.code === 'string').map(c => { const o = { name: clean(c.name), code: c.code, n: clampN(c.n) }; if (typeof c.orig === 'string') o.orig = c.orig; return o; }) : []; } catch (_) { return []; } };
+  let bag = [], openI = -1, editT = 0, editP = null;
+  try { bag = parseBag(localStorage.getItem(KEY)); } catch (e) { }
   let saveWarned = false;
   const save = () => { try { bag.length ? localStorage.setItem(KEY, JSON.stringify(bag)) : localStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 주머니를 이 브라우저에 저장하지 못했어요 (저장 공간 부족) — 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장» 으로 파일에 남겨요'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
 
@@ -44,12 +45,21 @@
   /* ---------- 화면 ---------- */
   const css = document.createElement('style');
   css.textContent = '#pouchBox .pcList{display:flex;flex-direction:column;gap:4px;margin:4px 0}'
-    + '#pouchBox .pcCard{display:flex;align-items:center;gap:3px;background:#1b2338;border:1px solid #33416a;border-radius:8px;padding:3px 4px}'
+    + '#pouchBox .pcCard{display:flex;flex-direction:column;background:#1b2338;border:1px solid #33416a;border-radius:8px;padding:3px 4px}'
+    + '#pouchBox .pcCard.open{border-color:#5b86e0}'
+    + '#pouchBox .pcRow{display:flex;align-items:center;gap:3px}'
     + '#pouchBox .pcNo{min-width:16px;text-align:center;font-size:11px;color:#9aa6c4}'
     + '#pouchBox .pcName{flex:1;min-width:0;font-size:12.5px;padding:2px 4px;background:#11182a;color:#e8ecf5;border:1px solid #2b3858;border-radius:5px}'
     + '#pouchBox .pcRep{display:flex;align-items:center;font-size:12px;color:#ffd166;gap:1px}'
     + '#pouchBox .pcN{width:38px;font-size:12px;padding:1px 2px;background:#11182a;color:#ffd166;border:1px solid #2b3858;border-radius:5px;text-align:center}'
     + '#pouchBox .pcCard button{padding:1px 5px;font-size:12px;min-width:0;line-height:1.4}'
+    + '#pouchBox .pcCard.open button[data-k="open"]{color:#ffd166;border-color:#5b86e0}'
+    + '#pouchBox .pcEdit{margin-top:4px;padding-top:4px;border-top:1px dashed #33416a}'
+    + '#pouchBox .pcCode{display:block;width:100%;box-sizing:border-box;background:#0e121a;color:#e8ecf5;border:1px solid #3a4560;border-radius:6px;padding:5px 6px;font:12px/1.4 Consolas,ui-monospace,monospace;resize:vertical;white-space:pre;tab-size:4}'
+    + '#pouchBox .pcFoot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;min-height:20px}'
+    + '#pouchBox .pcErr{flex:1;min-width:0;font-size:11.5px;color:#ff8a80;line-height:1.3}'
+    + '#pouchBox .pcCard .pcOrig{flex:none;font-size:11.5px;padding:1px 6px;color:#ffd166;border-color:#5a4a24;background:#262015}'
+    + '#pouchBox .pcCard .pcOrig:hover{background:#3a2f1a;border-color:#ffd166}'
     + '#pouchBox .pcEmpty{font-size:12px;color:#9aa6c4;line-height:1.5;margin:4px 0}'
     + '#pouchBox .pcCnt{color:#ffd166;font-weight:700}'
     + '#pouchBox .pcWarn{color:#ffb347;font-size:13px;cursor:help}'
@@ -105,40 +115,88 @@
   if (typeof ResizeObserver === 'function') { let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { if (box.classList.contains('min') || box.classList.contains('off') || !box.offsetWidth) return; const w = Math.round(body.offsetWidth), h = Math.round(body.offsetHeight); if (body.style.width || body.style.height) { box.style.width = w + 2 + 'px'; body.style.width = ''; lsw({ w: w + 2, h }); } }, 300); }).observe(body); }
   addEventListener('resize', fit);
 
+  const warnTitle = c => { const d = c.n > 1 ? drift(c.code) : 0; return d >= 1 ? '이 동작은 끝나면 처음 자세와 최대 ' + d + '° 달라요 — ×' + c.n + ' 하면 최대 ' + d * c.n + '° 쌓여요. 반복 뒤 자세가 이상하면 횟수를 줄이거나 카드 끝에 복귀() 를 넣어요' : ''; };
+  const errInfo = code => { if (typeof window.lintErrors !== 'function') return null; try { const e = window.lintErrors(code); return Array.isArray(e) && e.length ? e[0] : null; } catch (_) { return null; } };
+  const errTip = e0 => e0 && e0.msg ? e0.ln + '번째 줄: ' + e0.msg + (e0.fix ? ' → ' + e0.fix : '') : '';
+  function syncCard(card, c) {      /* 커서가 날아가지 않게 paint() 없이 그 카드의 ⚠·오류 안내만 갱신 */
+    const wt = warnTitle(c), w = card.querySelector('.pcWarn');
+    if (wt) { if (w) w.title = wt; else { const sp = document.createElement('span'); sp.className = 'pcWarn'; sp.textContent = '⚠'; sp.title = wt; const nm = card.querySelector('.pcName'); if (nm) nm.after(sp); } }
+    else if (w) w.remove();
+    const er = card.querySelector('.pcErr');
+    if (er) { const e0 = errInfo(c.code); er.textContent = e0 ? e0.ln + '번째 줄을 고쳐요' : ''; er.title = errTip(e0); }
+  }
+  function cancelEdit() { clearTimeout(editT); editT = 0; editP = null; }
+  function applyEdit() {
+    clearTimeout(editT); editT = 0; const p = editP; editP = null; if (!p || !bag[p.i]) return;
+    const code = p.ta.value.replace(/\r/g, '');
+    if (bag[p.i].code !== code) { bag[p.i].code = code; save(); }
+    if (p.card && p.card.isConnected) syncCard(p.card, bag[p.i]);
+  }
+  function toggleOpen(i, focusBtn) {
+    if (!bag[i]) return; applyEdit(); openI = openI === i ? -1 : i; paint();
+    if (focusBtn) { const ob = list.querySelector('.pcCard[data-i="' + i + '"] button[data-k="open"]'); if (ob) ob.focus(); }
+  }
+
   function paint() {
+    if (openI >= bag.length) openI = -1;
     $('pouchCnt').textContent = bag.length ? '(' + bag.length + ')' : ''; paintDock();
     $('pouchEmpty').hidden = bag.length > 0;
     ['pouchPlay', 'pouchPut', 'pouchClear'].forEach(id => { $(id).disabled = !bag.length; });
-    list.innerHTML = bag.map((c, i) => '<div class="pcCard" data-i="' + i + '"><span class="pcNo">' + (i + 1) + '</span>'
-      + '<input class="pcName" value="' + esc(c.name) + '" aria-label="' + (i + 1) + '번 카드 이름" title="이름 — 입력창에 «// ▼ 이름» 으로 들어가요">'
-      + (c.n > 1 && drift(c.code) >= 1 ? '<span class="pcWarn" title="이 동작은 끝나면 처음 자세와 최대 ' + drift(c.code) + '° 달라요 — ×' + c.n + ' 하면 최대 ' + drift(c.code) * c.n + '° 쌓여요. 반복 뒤 자세가 이상하면 횟수를 줄이거나 카드 끝에 복귀() 를 넣어요">⚠</span>' : '')
-      + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (1~' + MAXN + ')">×<input class="pcN" type="number" min="1" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
-      + '<button type="button" data-k="up" title="위로" aria-label="' + (i + 1) + '번 카드 위로"' + (i ? '' : ' disabled') + '>▲</button>'
-      + '<button type="button" data-k="dn" title="아래로" aria-label="' + (i + 1) + '번 카드 아래로"' + (i < bag.length - 1 ? '' : ' disabled') + '>▼</button>'
-      + '<button type="button" data-k="pre" title="이 카드만 미리 보기 (반복 포함)" aria-label="' + (i + 1) + '번 카드 미리 보기">▶</button>'
-      + '<button type="button" data-k="del" title="주머니에서 빼기" aria-label="' + (i + 1) + '번 카드 빼기">🗑</button></div>').join('');
+    list.innerHTML = bag.map((c, i) => {
+      const op = i === openI, wt = warnTitle(c), e0 = op ? errInfo(c.code) : null;
+      return '<div class="pcCard' + (op ? ' open' : '') + '" data-i="' + i + '"><div class="pcRow"><span class="pcNo">' + (i + 1) + '</span>'
+        + '<input class="pcName" value="' + esc(c.name) + '" aria-label="' + (i + 1) + '번 카드 이름" title="이름 — 입력창에 «// ▼ 이름» 으로 들어가요">'
+        + (wt ? '<span class="pcWarn" title="' + esc(wt) + '">⚠</span>' : '')
+        + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (1~' + MAXN + ')">×<input class="pcN" type="number" min="1" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
+        + '<button type="button" data-k="open" title="코드 보기·고치기" aria-label="' + (i + 1) + '번 카드 코드 보기·고치기" aria-expanded="' + (op ? 'true' : 'false') + '">' + (op ? '▴' : '▾') + '</button>'
+        + '<button type="button" data-k="up" title="위로" aria-label="' + (i + 1) + '번 카드 위로"' + (i ? '' : ' disabled') + '>▲</button>'
+        + '<button type="button" data-k="dn" title="아래로" aria-label="' + (i + 1) + '번 카드 아래로"' + (i < bag.length - 1 ? '' : ' disabled') + '>▼</button>'
+        + '<button type="button" data-k="pre" title="이 카드만 미리 보기 (반복 포함)" aria-label="' + (i + 1) + '번 카드 미리 보기">▶</button>'
+        + '<button type="button" data-k="del" title="주머니에서 빼기" aria-label="' + (i + 1) + '번 카드 빼기">🗑</button></div>'
+        + (op ? '<div class="pcEdit"><textarea class="pcCode" rows="6" spellcheck="false" aria-label="' + (i + 1) + '번 카드 코드">' + esc(c.code) + '</textarea>'
+          + '<div class="pcFoot"><span class="pcErr" title="' + esc(errTip(e0)) + '">' + (e0 ? esc(e0.ln + '번째 줄을 고쳐요') : '') + '</span>'
+          + (typeof c.orig === 'string' ? '<button type="button" class="pcOrig" data-k="orig" title="주머니에 담을 때 코드로 되돌려요">↶ 처음대로</button>' : '')
+          + '</div></div>' : '') + '</div>';
+    }).join('');
+    if (openI >= 0 && bag[openI]) { const ta = list.querySelector('.pcCard[data-i="' + openI + '"] .pcCode'); if (ta) ta.value = bag[openI].code; }      /* 첫 줄이 빈 줄이어도 그대로 보이게 */
   }
   function add(name, code) {
     code = String(code || '').replace(/\r/g, ''); if (!code.trim()) { tst('담을 코드가 없어요'); return; }
-    bag.push({ name: uniq(name), code, n: 1 }); save(); paint(); if (box.classList.contains('off')) showWin(true); if (box.classList.contains('min')) { box.classList.remove('min'); lsw({ min: false }); }      // 담으면 창을 보여 준다
+    applyEdit(); bag.push({ name: uniq(name), code, n: 1, orig: code }); save(); paint(); if (box.classList.contains('off')) showWin(true); if (box.classList.contains('min')) { box.classList.remove('min'); lsw({ min: false }); }      // 담으면 창을 보여 준다
     tst('👝 «' + bag[bag.length - 1].name + '» 를 주머니에 담았어요 (' + bag.length + '개)');
   }
   window.pouchAdd = add;
 
   list.addEventListener('click', e => {
     const b = e.target.closest('button[data-k]'); if (!b) return; const card = b.closest('.pcCard'), i = +card.dataset.i, k = b.dataset.k; if (!bag[i]) return;
-    if (k === 'up' && i > 0) { [bag[i - 1], bag[i]] = [bag[i], bag[i - 1]]; save(); paint(); const nb = list.querySelector('.pcCard[data-i="' + (i - 1) + '"] button[data-k="up"]'); (nb && !nb.disabled ? nb : list.querySelector('.pcCard[data-i="' + (i - 1) + '"] button[data-k="dn"]')).focus(); }
-    else if (k === 'dn' && i < bag.length - 1) { [bag[i + 1], bag[i]] = [bag[i], bag[i + 1]]; save(); paint(); const nb = list.querySelector('.pcCard[data-i="' + (i + 1) + '"] button[data-k="dn"]'); (nb && !nb.disabled ? nb : list.querySelector('.pcCard[data-i="' + (i + 1) + '"] button[data-k="up"]')).focus(); }
+    if (k === 'open') { toggleOpen(i, true); return; }
+    if (k === 'orig') { const c = bag[i]; if (typeof c.orig !== 'string') return; cancelEdit(); c.code = c.orig; save(); const ta = card.querySelector('.pcCode'); if (ta) ta.value = c.code; syncCard(card, c); tst('«' + c.name + '» 코드를 처음대로 되돌렸어요'); return; }
+    if (k === 'del') { if (editP && editP.i === i) cancelEdit(); else applyEdit(); const nm = bag[i].name; bag.splice(i, 1); if (openI === i) openI = -1; else if (openI > i) openI--; save(); paint(); tst('«' + nm + '» 를 주머니에서 뺐어요'); const nx = list.querySelector('.pcCard[data-i="' + Math.min(i, bag.length - 1) + '"] button[data-k="del"]'); if (nx) nx.focus(); return; }
+    applyEdit();
+    if (k === 'up' && i > 0) { [bag[i - 1], bag[i]] = [bag[i], bag[i - 1]]; if (openI === i) openI = i - 1; else if (openI === i - 1) openI = i; save(); paint(); const nb = list.querySelector('.pcCard[data-i="' + (i - 1) + '"] button[data-k="up"]'); (nb && !nb.disabled ? nb : list.querySelector('.pcCard[data-i="' + (i - 1) + '"] button[data-k="dn"]')).focus(); }
+    else if (k === 'dn' && i < bag.length - 1) { [bag[i + 1], bag[i]] = [bag[i], bag[i + 1]]; if (openI === i) openI = i + 1; else if (openI === i + 1) openI = i; save(); paint(); const nb = list.querySelector('.pcCard[data-i="' + (i + 1) + '"] button[data-k="dn"]'); (nb && !nb.disabled ? nb : list.querySelector('.pcCard[data-i="' + (i + 1) + '"] button[data-k="up"]')).focus(); }
     else if (k === 'pre') preview(compile([bag[i]]), bag[i].name + (bag[i].n > 1 ? ' ×' + bag[i].n : ''));
-    else if (k === 'del') { const nm = bag[i].name; bag.splice(i, 1); save(); paint(); tst('«' + nm + '» 를 주머니에서 뺐어요'); const nx = list.querySelector('.pcCard[data-i="' + Math.min(i, bag.length - 1) + '"] button[data-k="del"]'); if (nx) nx.focus(); }
+  });
+  list.addEventListener('dblclick', e => {
+    if (e.target.closest('input,button,textarea')) return;
+    const card = e.target.closest('.pcCard'); if (!card) return;
+    toggleOpen(+card.dataset.i, false);
+  });
+  list.addEventListener('input', e => {
+    if (!e.target.classList.contains('pcCode')) return;
+    const card = e.target.closest('.pcCard'); if (!card) return; const i = +card.dataset.i; if (!bag[i]) return;
+    clearTimeout(editT); editP = { i, ta: e.target, card }; editT = setTimeout(applyEdit, 400);
   });
   list.addEventListener('change', e => {
     const card = e.target.closest('.pcCard'); if (!card) return; const c = bag[+card.dataset.i]; if (!c) return;
-    if (e.target.classList.contains('pcN')) { c.n = clampN(e.target.value); e.target.value = c.n; save(); paint(); const f = list.querySelector('.pcCard[data-i="' + card.dataset.i + '"] .pcN'); if (f) f.focus(); return; }      /* ⚠ 표시를 바로 다시 그린다 */
-    else if (e.target.classList.contains('pcName')) { c.name = clean(e.target.value); e.target.value = c.name; }
-    save();
+    if (e.target.classList.contains('pcN')) { applyEdit(); c.n = clampN(e.target.value); e.target.value = c.n; save(); paint(); const f = list.querySelector('.pcCard[data-i="' + card.dataset.i + '"] .pcN'); if (f) f.focus(); }      /* ⚠ 표시를 바로 다시 그린다 */
+    else if (e.target.classList.contains('pcName')) { c.name = clean(e.target.value); e.target.value = c.name; save(); }
+    else if (e.target.classList.contains('pcCode')) applyEdit();
   });
-  list.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); e.target.blur(); } });
+  list.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); e.target.blur(); }
+    else if (e.key === 'Escape' && e.target.classList.contains('pcCode')) { e.preventDefault(); e.stopPropagation(); const card = e.target.closest('.pcCard'), i = card ? +card.dataset.i : -1; applyEdit(); openI = -1; paint(); const ob = list.querySelector('.pcCard[data-i="' + i + '"] button[data-k="open"]'); if (ob) ob.focus(); }
+  });
 
   $('pouchMine').onclick = () => {
     const ta = $('pText'); if (!ta) return;
@@ -150,17 +208,17 @@
   (function () { const ta = $('pText'); if (!ta) return; const keep = () => { ta.dataset.selS = ta.selectionStart; ta.dataset.selE = ta.selectionEnd; };
     ['select', 'keyup', 'mouseup', 'input'].forEach(ev => ta.addEventListener(ev, keep));
     document.addEventListener('pointerdown', e => { const t = e.target; if (t === ta || (t.closest && t.closest('#pouchMine'))) return; delete ta.dataset.selS; delete ta.dataset.selE; }, true); })();      /* 입력창 밖을 누르면 고른 것을 잊는다 (공통검토 #185) */
-  $('pouchPlay').onclick = () => preview(compile(bag), '주머니 전체');
+  $('pouchPlay').onclick = () => { applyEdit(); preview(compile(bag), '주머니 전체'); };
   /* «🛠 도구» 의 원래 단추를 그대로 누른다 — 두 곳이 늘 같게 움직이도록 */
   const via = (id, msg) => () => { const b = $(id); if (!b) return; const ta = $('pText'), v0 = ta ? ta.value : ''; b.click(); if (msg && ta && ta.value !== v0) tst(msg); };
   $('pqHome').onclick = via('pAddHome', '복귀() 를 입력창 끝에 붙였어요');
   $('pqFix').onclick = via('pAddFix');
   $('pqClear').onclick = via('pClear');
-  $('pouchClear').onclick = () => { if (!bag.length) return; if (!confirm('주머니의 카드 ' + bag.length + '개를 모두 뺄까요?\n(입력창의 코드는 그대로예요)')) return; bag = []; save(); paint(); tst('주머니를 비웠어요'); };
+  $('pouchClear').onclick = () => { if (!bag.length) return; if (!confirm('주머니의 카드 ' + bag.length + '개를 모두 뺄까요?\n(입력창의 코드는 그대로예요)')) return; cancelEdit(); openI = -1; bag = []; save(); paint(); tst('주머니를 비웠어요'); };
 
   const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 섹션을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
   function put(mode) {
-    const ta = $('pText'); if (!ta || !bag.length) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value, code = compile(bag);
+    applyEdit(); const ta = $('pText'); if (!ta || !bag.length) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value, code = compile(bag);
     ta.value = mode === 'add' ? prev.replace(/\s+$/, '') + '\n' + code : code;
     ta.dispatchEvent(new Event('input'));
     if (prev.trim()) { const u = $('exUndo'); if (u) u.title = '넣기 전, 내가 쓰던 코드로 되돌립니다'; try { exUndoShow(prev); } catch (e) { } }
@@ -191,6 +249,6 @@
     tst('빈 줄 ' + n + '개를 지웠어요 (↶ 되돌리기 가능)');
   };
 
-  addEventListener('storage', e => { if (e.key === KEY) { try { const v = JSON.parse(e.newValue || '[]'); bag = Array.isArray(v) ? v.filter(c => c && typeof c.code === 'string').map(c => ({ name: clean(c.name), code: c.code, n: clampN(c.n) })) : []; } catch (_) { bag = []; } paint(); } });      // 다른 탭에서 바꾼 주머니
+  addEventListener('storage', e => { if (e.key === KEY) { cancelEdit(); openI = -1; bag = parseBag(e.newValue); paint(); } });      // 다른 탭에서 바꾼 주머니 (펼친 상태는 접는다)
   paint();
 })();
