@@ -53,6 +53,7 @@
     if (a > 50) h += '<div class="warn">' + a + '번은 50 을 넘어서 <b>' + n + '번</b>이 돼요. ' + n + '번 모둠과 번호가 겹치니 선생님과 정해요.</div>';
     h += '<div class="step"><b>🎮 조종기</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : (g ? 'B 를 <b>빠르게 5번 이상</b> 누르면 +4 → <b>' + g + '번</b>' : '') + (g && s ? ', ' : '') + (s ? 'B 를 <b>1번</b>씩 누르면 +1 → <b>' + s + '번</b>' : '') + '. 숫자가 ' + n + ' 이 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + ' <small>(지나쳤으면: 조종기에는 −1 이 없어요. B 를 계속 눌러 <b>50 다음 0</b> 으로 한 바퀴 돌아오세요)</small></span></div>';      // (공통검토 #60)
     h += '<div class="step"><b>🤖 로봇</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : robotWay + '. 숫자가 ' + n + ' 이 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + '</span></div>';
+    if (n !== 0) h += '<div class="step"><b>⏱ 8초</b><span>번호를 바꾼 뒤 <b>8초 안에 A+B</b> 를 누르지 않으면 ↩ 화살표가 잠깐 뜨고 <b>원래 번호</b>로 돌아가요. 돌아갔으면 다시 맞춰요.</span></div>';      // 새 펌웨어: 확정 안 한 번호는 8초 뒤 되돌림 (PR #10 · 공통검토 #156)
     box.innerHTML = h;
     const ex = $('ctLedEx'); if (ex && CA()) { const rows = CA().glyph('num:' + n); ex.innerHTML = rows.map(r => r.split('').map(c => '<i class="' + (c === '#' ? 'on' : '') + '"></i>').join('')).join(''); }
     return n;
