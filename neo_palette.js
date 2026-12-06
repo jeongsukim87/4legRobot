@@ -4,7 +4,7 @@
   const colorLine = /^(\s*strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*)(\d+)(\s*,\s*)(\d+)(\s*,\s*)(\d+)(\s*\)\s*\)\s*;?[ \t]*)(.*)$/;
   const channels = hex => hex.match(/[\da-f]{2}/gi).map(pair => parseInt(pair, 16));
   const colorCode = hex => 'strip.showColor(neopixel.rgb(' + channels(hex).join(', ') + '))  // ' + hex.toUpperCase();
-  const sequenceCode = colors => setup + '\n' + colors.map(colorCode).join('\nbasic.pause(500)\n');
+  const sequenceCode = colors => setup + '\n' + colors.map(hex => colorCode(hex) + '\nbasic.pause(500)').join('\n');
   function apply(code, cursorLine, hex) {
     const lines = code.split('\n');
     let line = cursorLine;
@@ -28,7 +28,7 @@
   if (typeof document === 'undefined') return;
   const slot = document.querySelector('#pouchColorSlot');
   if (!slot || typeof window.pouchAdd !== 'function') return;
-  slot.innerHTML = '<div class="pcSwatches" role="group" aria-label="기본 불빛 색상"><label class="pcOtherColor">다른 색<input type="color" aria-label="다른 색 선택" value="#ff8800"></label></div>'
+  slot.innerHTML = '<div class="pcSwatches" role="group" aria-label="기본 불빛 색상"><details class="pcOtherColor"><summary>다른 색</summary><input type="color" aria-label="다른 색 선택" value="#ff8800"><button type="button" class="pcUseColor">이 색 선택</button></details></div>'
     + '<div class="pcColorDraft" hidden><ol class="pcSwatches" aria-label="색상 순서"></ol><button type="button" class="pcColorCommit">주머니에 넣기 <span aria-hidden="true">▴</span></button></div>';
   const style = document.createElement('style');
   style.textContent = '#pouchColorSlot{margin-top:7px;padding:5px;border:1px solid #3a4a78;border-radius:6px;background:#1b2338}'
@@ -37,9 +37,9 @@
     + '#pouchColorSlot .pcSwatch i{height:13px;width:13px;border-radius:50%;border:1px solid #9aa6c4}'
     + '#pouchColorSlot .pcColorDraft ol{list-style:none;padding:0;margin:5px 0}'
     + '#pouchColorSlot .pcColorCommit{width:100%}'
-    + '#pouchColorSlot .pcOtherColor{position:relative;display:grid;place-items:center;padding:0 6px;min-height:28px;border:1px solid #44557f;border-radius:6px;white-space:nowrap}'
+    + '#pouchColorSlot .pcOtherColor{padding:3px 6px;min-height:28px;border:1px solid #44557f;border-radius:6px;white-space:nowrap}#pouchColorSlot summary{cursor:pointer}#pouchColorSlot .pcUseColor{margin-left:4px}'
     + '#pouchColorSlot .pcOtherColor:focus-within{outline:2px solid #87a5ec}'
-    + '#pouchColorSlot input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}';
+    + '#pouchColorSlot input[type=color]{width:35px;height:26px;vertical-align:middle;cursor:pointer}';
   document.head.append(style);
   const swatches = slot.querySelector('.pcSwatches'), picker = slot.querySelector('input');
   const draft = slot.querySelector('.pcColorDraft'), order = draft.querySelector('ol');
@@ -78,7 +78,11 @@
     button.onclick = () => chooseColor(name, hex);
     swatches.insertBefore(button, picker.parentElement);
   }
-  picker.onchange = () => chooseColor(picker.value.toUpperCase(), picker.value);
+  slot.querySelector('.pcUseColor').onclick = () => {
+    chooseColor(picker.value.toUpperCase(), picker.value);
+    picker.parentElement.open = false;
+    picker.parentElement.querySelector('summary').focus();
+  };
   draft.querySelector('.pcColorCommit').onclick = () => {
     if (!sequence.length) return;
     const name = sequence.length === 1 ? '불빛 ' + sequence[0].name : '불빛 조합 (' + sequence.length + '색)';

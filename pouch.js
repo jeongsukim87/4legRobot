@@ -27,11 +27,12 @@
   }
 
   /* 배속 적용: 저장된 코드는 그대로 두고, 내보낼 때만 Work 13번째 숫자와 basic.pause 를 바꾼다 */
+  const stripSetup = /^\s*(?:(?:let|const|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^)]*\)\s*;?\s*(?:\/\/.*)?$/;
   function scaleCode(code, sp) {
     if (sp === 1) return code;
-    const ticks = x => Number(Math.max(1, x / sp).toFixed(3));
+    const ticks = x => Math.max(1, Math.round((Math.floor(x) + 1) / sp) - 1);
     const pauseMs = x => Math.max(1, Math.round(x / sp));
-    return code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|(\bWork\s*\()([^()]*)(\))|(\bbasic\s*\.\s*pause\s*\(\s*)(\d+(?:\.\d+)?|\.\d+)(\s*\))/g, (m, w1, wa, w2, p1, pn, p2) => {
+    return code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|(\bWork\s*\()([^()]*)(\))|(\b(?:basic\s*\.\s*)?pause\s*\(\s*)(\d+(?:\.\d+)?|\.\d+)(\s*\))/g, (m, w1, wa, w2, p1, pn, p2) => {
       if (w1) {
         const a = wa.split(',');
         if (a.length === 13) {
@@ -52,11 +53,12 @@
   }
 
   /* 카드 → 코드. 반복이 2 이상이면 for 로 감싼다 (안쪽 for 와 헷갈리지 않게 변수는 r) */
-  function compile(list) {
+  function compile(list, prefix = '') {
     let setup = '';
+    const hasSetup = prefix.split('\n').some(line => stripSetup.test(line));
     const compiled = list.map(c => {
       const sp = parseSp(c.sp), body = scaleCode(c.code.split('\n').filter(line => {
-        if (!/^\s*(?:(?:let|const|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^)]*\)\s*;?\s*(?:\/\/.*)?$/.test(line)) return true;
+        if (!stripSetup.test(line)) return true;
         if (!setup) setup = line.trim();
         return false;
       }).join('\n').replace(/\s+$/, '').replace(/^\s*\n/, ''), sp), head = '// ▼ ' + cardTag(c);
@@ -65,7 +67,7 @@
       let v = 'r', k = 2; while (new RegExp('\\b' + v + '\\b').test(body)) v = 'r' + k++;      /* 다시 담은 카드 안의 for (let r …) 와 겹치지 않게 (공통검토 #150) */
       return head + '\nfor (let ' + v + ' = 0; ' + v + ' < ' + c.n + '; ' + v + '++) {\n' + body.split('\n').map(l => l.trim() ? '    ' + l : l).join('\n') + '\n}';
     }).join('\n');
-    return setup ? setup + '\n' + compiled : compiled;
+    return [hasSetup ? '' : setup, prefix, compiled].filter(Boolean).join('\n');
   }
   function preview(code, what) {
     if (!code.trim()) return;
@@ -257,7 +259,7 @@
         + (et ? '<span class="pcErrMark" title="' + esc(et) + '">⚠</span>' : '')
         + (wt ? '<span class="pcWarn" title="' + esc(wt) + '">⚠</span>' : '')
         + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (1~' + MAXN + ')">×<input class="pcN" type="number" min="1" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
-        + '<label class="pcSpeed" title="배속을 직접 입력해요. 예: 1.05 또는 1.1"><input type="number" inputmode="decimal" class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" min="' + MIN_SPEED + '" max="' + MAX_SPEED + '" step="any" value="' + c.sp + '" aria-label="' + (i + 1) + '번 카드 배속"><span aria-hidden="true">배</span></label>'
+        + '<label class="pcSpeed" title="배속을 직접 입력해요. 짧은 동작은 로봇이 움직일 수 있는 가장 가까운 속도로 맞춰요."><input type="number" inputmode="decimal" class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" min="' + MIN_SPEED + '" max="' + MAX_SPEED + '" step="any" value="' + c.sp + '" aria-label="' + (i + 1) + '번 카드 배속"><span aria-hidden="true">배</span></label>'
         + '<button type="button" data-k="open" title="코드 보기·고치기" aria-label="' + (i + 1) + '번 카드 코드 보기·고치기" aria-expanded="' + (op ? 'true' : 'false') + '">' + (op ? '▴' : '▾') + '</button>'
         + '<button type="button" data-k="up" title="위로" aria-label="' + (i + 1) + '번 카드 위로"' + (i ? '' : ' disabled') + '>▲</button>'
         + '<button type="button" data-k="dn" title="아래로" aria-label="' + (i + 1) + '번 카드 아래로"' + (i < bag.length - 1 ? '' : ' disabled') + '>▼</button>'
@@ -337,8 +339,8 @@
 
   const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 섹션을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
   function put(mode) {
-    applyEdit(); const ta = $('pText'); if (!ta || !bag.length) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value, code = compile(bag);
-    ta.value = mode === 'add' ? prev.replace(/\s+$/, '') + '\n' + code : code;
+    applyEdit(); const ta = $('pText'); if (!ta || !bag.length) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value;
+    ta.value = compile(bag, mode === 'add' ? prev.trimEnd() : '');
     ta.dispatchEvent(new Event('input'));
     if (prev.trim()) { const u = $('exUndo'); if (u) u.title = '넣기 전, 내가 쓰던 코드로 되돌립니다'; try { exUndoShow(prev); } catch (e) { } }
     tst('📥 주머니 ' + bag.length + '개를 입력창' + (mode === 'add' ? ' 뒤에 붙였어요' : '에 넣었어요') + ' — ▶ 실행으로 확인해요');
