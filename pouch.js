@@ -10,41 +10,43 @@
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40) || '코드';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const clampN = v => Math.max(1, Math.min(MAXN, parseInt(v, 10) || 1));
-  const SPS = [[0.25, '¼배'], [0.5, '½배'], [1, '1배'], [1.5, '1.5배'], [2, '2배'], [3, '3배']];
-  const parseSp = v => { const x = Number(v); return isFinite(x) && x >= 0.25 && x <= 3 ? x : 1; };
-  const spLbl = v => { const m = SPS.find(x => x[0] === v); return m ? m[1] : v + '배'; };
-  const spOpts = v => {
-    let has = false;
-    const h = SPS.map(([x, t]) => { const s = x === v; if (s) has = true; return '<option value="' + x + '"' + (s ? ' selected' : '') + '>' + t + '</option>'; }).join('');
-    return has ? h : h + '<option value="' + v + '" selected>' + v + '배</option>';
-  };
-  const cardTag = c => { const sp = parseSp(c.sp); return c.name + (c.n > 1 ? ' ×' + c.n : '') + (sp !== 1 ? ' · ' + spLbl(sp) + '속' : ''); };
+  const MIN_SPEED = 0.25, MAX_SPEED = 3;
+  const parseSp = (value, fallback = 1) => { const speed = Number(value); return speed >= MIN_SPEED && speed <= MAX_SPEED ? speed : fallback; };
+  const cardTag = c => { const sp = parseSp(c.sp); return c.name + (c.n > 1 ? ' ×' + c.n : '') + (sp !== 1 ? ' · ' + sp + '배속' : ''); };
   const parseBag = raw => { try { const v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v.filter(c => c && typeof c.code === 'string').map(c => { const o = { name: clean(c.name), code: c.code, n: clampN(c.n), sp: parseSp(c.sp) }; if (typeof c.orig === 'string') o.orig = c.orig; return o; }) : []; } catch (_) { return []; } };
   let bag = [], openI = -1, editT = 0, editP = null;
   try { bag = parseBag(localStorage.getItem(KEY)); } catch (e) { }
   let saveWarned = false;
   const save = () => { try { bag.length ? localStorage.setItem(KEY, JSON.stringify(bag)) : localStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 브라우저 저장 공간이 부족해 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장»으로 남겨요.'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
+  function updateSpeed(input, card) {
+    const speed = parseSp(input.value, null);
+    if (speed === null) return false;
+    input.classList.toggle('on', speed !== 1);
+    if (card.sp !== speed) { card.sp = speed; save(); }
+    return true;
+  }
 
   /* 배속 적용: 저장된 코드는 그대로 두고, 내보낼 때만 Work 13번째 숫자와 basic.pause 를 바꾼다 */
   function scaleCode(code, sp) {
     if (sp === 1) return code;
-    const sc = x => Math.max(1, Math.round(x / sp));
+    const ticks = x => Number(Math.max(1, x / sp).toFixed(3));
+    const pauseMs = x => Math.max(1, Math.round(x / sp));
     return code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|(\bWork\s*\()([^()]*)(\))|(\bbasic\s*\.\s*pause\s*\(\s*)(\d+(?:\.\d+)?|\.\d+)(\s*\))/g, (m, w1, wa, w2, p1, pn, p2) => {
       if (w1) {
         const a = wa.split(',');
         if (a.length === 13) {
           const nm = a[12].match(/^(\s*)(\d+(?:\.\d+)?|\.\d+)(\s*)$/);
           if (!nm) return m;
-          a[12] = nm[1] + sc(Number(nm[2])) + nm[3];
+          a[12] = nm[1] + ticks(Number(nm[2])) + nm[3];
           return w1 + a.join(',') + w2;
         }
         if (a.length === 12 && a.every(s => s.trim() !== '')) {
           const pad = /^\s/.test(a[1]) ? ' ' : '';
-          return w1 + a.concat(pad + sc(10)).join(',') + w2;
+          return w1 + a.concat(pad + ticks(10)).join(',') + w2;
         }
         return m;
       }
-      if (p1) return p1 + sc(Number(pn)) + p2;
+      if (p1) return p1 + pauseMs(Number(pn)) + p2;
       return m;
     });
   }
@@ -88,12 +90,14 @@
     + '#pouchBox .pcCard.open{border-color:#5b86e0}'
     + '#pouchBox .pcCard.hasErr{border-color:#a34848}'
     + '#pouchBox .pcCard.open.hasErr{border-color:#d9534f}'
-    + '#pouchBox .pcRow{display:flex;align-items:center;gap:3px}'
+    + '#pouchBox .pcRow{display:flex;flex-wrap:wrap;align-items:center;gap:3px}'
     + '#pouchBox .pcNo{min-width:16px;text-align:center;font-size:11px;color:#9aa6c4}'
-    + '#pouchBox .pcName{flex:1;min-width:0;font-size:12.5px;padding:2px 4px;background:#11182a;color:#e8ecf5;border:1px solid #2b3858;border-radius:5px}'
+    + '#pouchBox .pcName{flex:1;min-width:40px;font-size:12.5px;padding:2px 4px;background:#11182a;color:#e8ecf5;border:1px solid #2b3858;border-radius:5px}'
     + '#pouchBox .pcRep{display:flex;align-items:center;font-size:12px;color:#ffd166;gap:1px}'
     + '#pouchBox .pcN{width:38px;font-size:12px;padding:1px 2px;background:#11182a;color:#ffd166;border:1px solid #2b3858;border-radius:5px;text-align:center}'
-    + '#pouchBox .pcSp{width:52px;flex:none;font-size:11.5px;padding:1px 2px;background:#11182a;color:#cfe0ff;border:1px solid #2b3858;border-radius:5px;cursor:pointer}'
+    + '#pouchBox .pcSpeed{display:flex;align-items:center;flex:none;gap:2px;font-size:11.5px;color:#cfe0ff}'
+    + '#pouchBox .pcSp{width:49px;font-size:inherit;padding:1px 3px;background:#11182a;color:inherit;border:1px solid #2b3858;border-radius:5px;text-align:right;appearance:textfield}'
+    + '#pouchBox .pcSp::-webkit-inner-spin-button,#pouchBox .pcSp::-webkit-outer-spin-button{appearance:none;margin:0}'
     + '#pouchBox .pcSp.on{color:#ffd166;border-color:#5b86e0}'
     + '#pouchBox .pcCard button{padding:1px 5px;font-size:12px;min-width:0;line-height:1.4}'
     + '#pouchBox .pcCard.open button[data-k="open"]{color:#ffd166;border-color:#5b86e0}'
@@ -108,13 +112,13 @@
     + '#pouchBox .pcWarn{color:#ffb347;font-size:13px;cursor:help}'
     + '#pouchBox .pcErrMark{color:#ff8a80;font-size:13px;cursor:pointer;line-height:1}'
     /* 창: 3D 화면 오른쪽에 떠 있는 메모장 — 제목 줄을 끌어 옮기고, ─ 접기 · ✕ 닫기, 오른쪽 아래 모서리로 크기 바꾸기 (2026-12-06 선생님) */
-    + '#pouchBox{position:absolute;top:56px;right:12px;z-index:25;width:340px;min-width:220px;max-width:46%;display:none;flex-direction:column;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 8px 26px #000b;font-size:12.5px;color:#e8ecf5}'
+    + '#pouchBox{position:absolute;top:56px;right:12px;z-index:25;width:340px;min-width:min(220px,calc(100% - 12px));max-width:calc(100% - 12px);display:none;flex-direction:column;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 8px 26px #000b;font-size:12.5px;color:#e8ecf5}'
     + 'body[data-mode="code"] #pouchBox:not(.off),body[data-mode="show"] #pouchBox:not(.off){display:flex}'
     + '#pouchBox .pcBar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:linear-gradient(#2a3658,#1f2944);border-bottom:1px solid #3a4a78;border-radius:10px 10px 0 0;cursor:grab;user-select:none;touch-action:none;font-weight:700;color:#cfe0ff}'
     + '#pouchBox .pcBar:active{cursor:grabbing}#pouchBox .pcTitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '#pouchBox .pcWinB{width:24px;height:22px;padding:0;min-width:0;border-radius:5px;border:1px solid #44557f;background:#1a2340;color:#cfe0ff;font-size:12px;line-height:1;cursor:pointer}'
     + '#pouchBox .pcWinB:hover{background:#2c3a63}#pouchBox .pcWinB.x:hover{background:#a33;border-color:#c55}'
-    + '#pouchBox .pcBody{padding:6px 8px 8px;overflow:auto;resize:both;min-height:90px;max-height:60vh;width:auto}'
+    + '#pouchBox .pcBody{padding:6px 8px 22px;overflow:auto;min-height:90px;max-height:60vh}'
     + '#pouchBox.min{border-radius:10px}#pouchBox.min .pcBody{display:none}#pouchBox.min .pcBar{border-bottom:0;border-radius:10px}'
     + '#pouchBox .sbRow{display:flex;gap:4px;margin-top:5px}#pouchBox .sbRow button{flex:1}'
     + '#pouchDock{width:100%;margin:4px 0}#pouchDock.on{border-color:#ffd166}'
@@ -124,8 +128,9 @@
     + 'body[data-mode="show"] #pouchBox .pcQuick{display:none}'
     + '#pouchBox .pcResize{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:2;border-radius:0 0 10px 0}'
     + '#pouchBox .pcResize::after{content:"";position:absolute;right:4px;bottom:4px;width:10px;height:10px;background:linear-gradient(135deg,transparent 35%,#6a7eb0 35%,#6a7eb0 48%,transparent 48%,transparent 65%,#6a7eb0 65%,#6a7eb0 78%,transparent 78%)}'
+    + '#pouchBox .pcResizeLeft{left:0;right:auto;cursor:nesw-resize;transform:scaleX(-1)}'
     + '#pouchBox.min .pcResize{display:none}'
-    + '@media (pointer:coarse){#pouchBox{max-width:90%}#pouchBox .pcRow{flex-wrap:wrap}#pouchBox .pcName{min-width:80px}#pouchBox .pcCard button{min-width:32px;min-height:32px;padding:4px 6px}#pouchBox .pcWinB{min-width:32px;min-height:32px;width:32px;height:32px}#pouchBox .pcBody{resize:none;padding-bottom:24px}#pouchBox .pcResize{width:32px;height:32px}}';
+    + '@media (pointer:coarse){#pouchBox .pcName{min-width:80px}#pouchBox .pcCard button{min-width:32px;min-height:32px;padding:4px 6px}#pouchBox .pcWinB{min-width:32px;min-height:32px;width:32px;height:32px}#pouchBox .pcBody{padding-bottom:32px}#pouchBox .pcResize{width:32px;height:32px}}';
   document.head.appendChild(css);
 
   const ex = $('exBox'); if (!ex) return;
@@ -136,10 +141,12 @@
     + '<div class="pcList" id="pouchList"></div>'
     + '<div class="sbRow"><button type="button" id="pouchMine" title="입력창의 코드(일부를 골라 두면 고른 부분만)를 카드로 담아요">＋ 내 코드 담기</button><button type="button" id="pouchPlay" title="주머니 전체를 순서대로 로봇이 해 봐요 — 입력창은 그대로예요">▶ 전체 미리 보기</button></div>'
     + '<div class="sbRow"><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 이어 붙여(반복은 for 로 감싸고 배속도 맞춰서) 입력창에 넣어요">📥 입력창에 넣기</button><button type="button" id="pouchClear" title="주머니의 카드를 모두 빼요">비우기</button></div>'
+    + '<div id="pouchColorSlot"></div>'
     + '<div class="pcQuick"><div class="pcSep">입력창에 바로</div><div class="sbRow"><button type="button" id="pqHome" title="입력창 맨 끝에 복귀() 한 줄을 붙여요 — 처음 자세로 돌아가요">복귀()</button>'
     + '<button type="button" id="pqFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 입력창 끝에 붙여요">보정 Work</button>'
     + '<button type="button" id="pqClear" class="pcDanger" title="입력창의 코드를 모두 지워요 (지운 뒤 «↶ 되돌리기» 로 되돌릴 수 있어요)">입력 지우기</button></div></div></div>'
-    + '<div class="pcResize" title="끌어서 창 크기를 바꿔요" aria-label="창 크기 조절"></div>';
+    + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
+    + '<div class="pcResize" title="오른쪽이나 아래로 끌어서 창을 넓혀요"></div>';
   (document.getElementById('main') || document.body).appendChild(box);
   /* 왼쪽 칸에는 창을 열고 닫는 단추만 둔다 */
   const dock = document.createElement('button'); dock.type = 'button'; dock.id = 'pouchDock'; dock.title = '코드 주머니 창을 열거나 닫아요 — 창은 3D 화면 오른쪽에 떠 있어요';
@@ -148,7 +155,7 @@
   /* 창 다루기: 끌어 옮기기 · 접기 · 닫기 · 크기 — 자리는 이 브라우저에 기억 */
   const WK = 'robot_pouch_win', ls = () => { try { return JSON.parse(localStorage.getItem(WK) || '{}') || {}; } catch (_) { return {}; } }, lsw = o => { try { localStorage.setItem(WK, JSON.stringify(Object.assign(ls(), o))); } catch (_) { } };
   const body = box.querySelector('.pcBody');
-  const fit = () => { const m = box.parentElement.getBoundingClientRect(); if (!box.style.left) return; let x = parseFloat(box.style.left) || 0, y = parseFloat(box.style.top) || 0; x = Math.max(0, Math.min(m.width - Math.min(box.offsetWidth, m.width), x)); y = Math.max(0, Math.min(m.height - 36, y)); box.style.left = x + 'px'; box.style.top = y + 'px'; };
+  const fit = () => { const m = box.parentElement; if (!box.style.left || !box.offsetWidth) return; const x = Math.max(0, Math.min(m.clientWidth - box.offsetWidth, parseFloat(box.style.left))); const y = Math.max(0, Math.min(m.clientHeight - 36, parseFloat(box.style.top))); box.style.left = x + 'px'; box.style.top = y + 'px'; };
   const place = (x, y) => { box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.right = 'auto'; fit(); };
   const showWin = on => { box.classList.toggle('off', !on); dock.classList.toggle('on', on); lsw({ off: !on }); paintDock(); };
   const paintDock = () => { dock.textContent = '👝 코드 주머니' + (bag.length ? ' (' + bag.length + ')' : '') + (box.classList.contains('off') ? ' — 창 열기' : ' — 창 닫기'); };
@@ -161,33 +168,38 @@
   bar.addEventListener('pointermove', e => { if (!drag) return; const m = box.parentElement.getBoundingClientRect(); place(e.clientX - drag.dx - m.left, e.clientY - drag.dy - m.top); });
   bar.addEventListener('pointerup', () => { if (!drag) return; drag = null; if (box.style.left) lsw({ x: parseFloat(box.style.left), y: parseFloat(box.style.top) }); });
   bar.addEventListener('dblclick', e => { if (e.target.closest('button')) return; box.style.left = box.style.top = box.style.right = box.style.width = ''; body.style.height = ''; lsw({ x: null, y: null, w: null, h: null }); });
-  let rsz = null; const grip = box.querySelector('.pcResize');
-  grip.addEventListener('pointerdown', e => {
-    if (box.classList.contains('min')) return;
+  let rsz = null;
+  const startRsz = e => {
+    if (rsz || !e.isPrimary || e.button !== 0) return;
     if (!box.style.left) place(box.offsetLeft, box.offsetTop);
-    rsz = { id: e.pointerId, x0: e.clientX, y0: e.clientY, w0: parseFloat(getComputedStyle(box).width) || box.clientWidth, h0: parseFloat(getComputedStyle(body).height) || body.clientHeight };
-    try { grip.setPointerCapture(e.pointerId); } catch (_) { }
+    rsz = { id: e.pointerId, x: e.clientX, y: e.clientY, left: box.offsetLeft, width: box.offsetWidth, height: body.offsetHeight, fromLeft: e.currentTarget.classList.contains('pcResizeLeft') };
+    e.currentTarget.setPointerCapture(e.pointerId);
     e.preventDefault(); e.stopPropagation();
-  });
-  grip.addEventListener('pointermove', e => {
-    if (!rsz || e.pointerId !== rsz.id) return;
-    const m = box.parentElement.getBoundingClientRect();
-    const cssMaxW = parseFloat(getComputedStyle(box).maxWidth), cssMaxH = parseFloat(getComputedStyle(body).maxHeight);
-    const maxW = Math.max(220, Math.min(isFinite(cssMaxW) ? cssMaxW : m.width, m.width - box.offsetLeft));
-    const maxH = Math.max(90, isFinite(cssMaxH) ? cssMaxH : Math.round(innerHeight * 0.6));
-    box.style.width = Math.round(Math.max(220, Math.min(maxW, rsz.w0 + (e.clientX - rsz.x0)))) + 'px';
-    body.style.height = Math.round(Math.max(90, Math.min(maxH, rsz.h0 + (e.clientY - rsz.y0)))) + 'px';
-    fit();
-  });
-  const endRsz = e => {
-    if (!rsz || (e && e.pointerId != null && e.pointerId !== rsz.id)) return;
-    rsz = null;
-    lsw({ x: box.style.left ? parseFloat(box.style.left) : null, y: box.style.top ? parseFloat(box.style.top) : null, w: Math.round(parseFloat(box.style.width) || box.clientWidth), h: Math.round(parseFloat(body.style.height) || body.clientHeight) });
   };
-  grip.addEventListener('pointerup', endRsz);
-  grip.addEventListener('pointercancel', endRsz);
-  grip.addEventListener('lostpointercapture', endRsz);
-  if (typeof ResizeObserver === 'function') { let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { if (rsz || box.classList.contains('min') || box.classList.contains('off') || !box.offsetWidth) return; const w = Math.round(body.offsetWidth), h = Math.round(body.offsetHeight); if (body.style.width) { box.style.width = w + 2 + 'px'; body.style.width = ''; lsw({ w: w + 2, h }); } else if (body.style.height) { lsw({ w: Math.round(box.offsetWidth), h }); } }, 300); }).observe(body); }
+  const moveRsz = e => {
+    if (!rsz || e.pointerId !== rsz.id) return;
+    const canvasWidth = box.parentElement.clientWidth;
+    const right = rsz.left + rsz.width;
+    const available = rsz.fromLeft ? right : canvasWidth - rsz.left;
+    const width = rsz.width + (e.clientX - rsz.x) * (rsz.fromLeft ? -1 : 1);
+    box.style.width = Math.max(0, Math.min(available, width)) + 'px';
+    if (rsz.fromLeft) box.style.left = right - box.offsetWidth + 'px';
+    body.style.height = Math.max(0, rsz.height + e.clientY - rsz.y) + 'px';
+    fit();
+  };
+  const endRsz = e => {
+    if (!rsz || e.pointerId !== rsz.id) return;
+    rsz = null;
+    lsw({ x: box.offsetLeft, y: box.offsetTop, w: box.offsetWidth, h: body.offsetHeight });
+  };
+  for (const grip of box.querySelectorAll('.pcResize')) {
+    grip.addEventListener('pointerdown', startRsz);
+    grip.addEventListener('pointermove', moveRsz);
+    grip.addEventListener('pointerup', endRsz);
+    grip.addEventListener('pointercancel', endRsz);
+    grip.addEventListener('lostpointercapture', endRsz);
+  }
+  if (typeof ResizeObserver === 'function') { const observer = new ResizeObserver(fit); observer.observe(box); observer.observe(box.parentElement); }
   addEventListener('resize', fit);
 
   const warnTitle = c => { const d = c.n > 1 ? drift(c.code) : 0; return d >= 1 ? '끝나면 처음 자세와 최대 ' + d + '° 달라져 ×' + c.n + '에 ' + d * c.n + '° 쌓여요. 자세가 틀어지면 횟수를 줄이거나 끝에 복귀()를 넣어요.' : ''; };
@@ -238,7 +250,7 @@
         + (et ? '<span class="pcErrMark" title="' + esc(et) + '">⚠</span>' : '')
         + (wt ? '<span class="pcWarn" title="' + esc(wt) + '">⚠</span>' : '')
         + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (1~' + MAXN + ')">×<input class="pcN" type="number" min="1" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
-        + '<select class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" aria-label="' + (i + 1) + '번 카드 배속" title="배속 — Work 13번째 숫자(나누는 단계 수, 클수록 천천히)와 basic.pause 를 같이 바꿔요">' + spOpts(c.sp) + '</select>'
+        + '<label class="pcSpeed" title="배속을 직접 입력해요. 예: 1.05 또는 1.1"><input type="number" inputmode="decimal" class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" min="' + MIN_SPEED + '" max="' + MAX_SPEED + '" step="any" value="' + c.sp + '" aria-label="' + (i + 1) + '번 카드 배속"><span aria-hidden="true">배</span></label>'
         + '<button type="button" data-k="open" title="코드 보기·고치기" aria-label="' + (i + 1) + '번 카드 코드 보기·고치기" aria-expanded="' + (op ? 'true' : 'false') + '">' + (op ? '▴' : '▾') + '</button>'
         + '<button type="button" data-k="up" title="위로" aria-label="' + (i + 1) + '번 카드 위로"' + (i ? '' : ' disabled') + '>▲</button>'
         + '<button type="button" data-k="dn" title="아래로" aria-label="' + (i + 1) + '번 카드 아래로"' + (i < bag.length - 1 ? '' : ' disabled') + '>▼</button>'
@@ -276,14 +288,20 @@
     toggleOpen(+card.dataset.i, false);
   });
   list.addEventListener('input', e => {
-    if (!e.target.classList.contains('pcCode')) return;
     const card = e.target.closest('.pcCard'); if (!card) return; const i = +card.dataset.i; if (!bag[i]) return;
-    clearTimeout(editT); editP = { i, ta: e.target, card }; editT = setTimeout(applyEdit, 400);
+    if (e.target.classList.contains('pcCode')) {
+      clearTimeout(editT); editP = { i, ta: e.target, card }; editT = setTimeout(applyEdit, 400);
+    } else if (e.target.classList.contains('pcSp')) {
+      updateSpeed(e.target, bag[i]);
+    }
   });
   list.addEventListener('change', e => {
     const card = e.target.closest('.pcCard'); if (!card) return; const c = bag[+card.dataset.i]; if (!c) return;
     if (e.target.classList.contains('pcN')) { applyEdit(); c.n = clampN(e.target.value); e.target.value = c.n; save(); syncCard(card, c); }      /* 목록 전체를 다시 그리지 않고 이 카드의 ⚠ 표시만 바꿔 다른 단추 클릭이 씹히지 않게 한다 */
-    else if (e.target.classList.contains('pcSp')) { applyEdit(); c.sp = parseSp(e.target.value); e.target.value = c.sp; e.target.classList.toggle('on', c.sp !== 1); save(); }
+    else if (e.target.classList.contains('pcSp')) {
+      if (!updateSpeed(e.target, c)) tst('배속은 ' + MIN_SPEED + '부터 ' + MAX_SPEED + '까지 숫자로 입력해 주세요.');
+      e.target.value = c.sp;
+    }
     else if (e.target.classList.contains('pcName')) { c.name = clean(e.target.value); e.target.value = c.name; save(); }
     else if (e.target.classList.contains('pcCode')) applyEdit();
   });

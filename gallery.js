@@ -6,7 +6,6 @@
   const css = document.createElement('style');
   css.textContent = `
     body:not([data-mode="code"]) #galSend {display:none}
-    #galSend {margin:6px 0;padding:7px 12px}
     #galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #abb9cd;
       border-radius:14px;padding:18px;color:#172a40;background:white}
     #galDialog::backdrop {background:#15223788}
@@ -523,7 +522,7 @@
       card.append(art,title,info,actions); list.append(card);
       let hash = 2166136261;
       for (const ch of item.code) hash = Math.imul(hash ^ ch.codePointAt(0),16777619);
-      const key = source === 'dict' ? 'dict:' + item.name : source !== 'world' ? 'class:' + item.id : 'world:' + item.name + ':' + hash;
+      const key = source === 'dict' ? 'dict:' + item.id : source !== 'world' ? 'class:' + item.id : 'world:' + item.name + ':' + hash;
       cards.set(card,{item,key,art}); observer.observe(card);
     }
   }
@@ -544,7 +543,8 @@
       artworks = (window.MOTION_DICT || [])
         .filter(group => !song.value || String(group.no) === song.value)
         .flatMap(group => group.items.map(item => ({
-          name:item.id, code:item.code, songTitle:group.no + '. ' + group.title
+          id:item.id, name:item.name || item.id, code:item.code,
+          songTitle:group.no + '. ' + group.title + (item.name ? ' · ' + item.id : '')
         })));
       status.textContent = window.MOTION_DICT ? '' : '동작 사전을 불러오지 못했어요';
       draw();
@@ -695,8 +695,9 @@
   const open = document.createElement('button');
   open.id = 'galSend';
   open.type = 'button';
-  open.textContent = '📤 자랑하기';
-  document.getElementById('toolsDet').before(open);
+  open.textContent = '자랑';
+  open.title = '내 동작을 반 갤러리에 올리기';
+  document.getElementById('bTabTour').after(open);
   const dialog = document.createElement('dialog');
   dialog.id = 'galDialog';
   dialog.setAttribute('aria-labelledby', 'galTitle');
