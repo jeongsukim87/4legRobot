@@ -32,7 +32,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .pvOv{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}.pvOv[hidden]{display:none}
 .pvBox{background:#1b2236;border:1px solid #3d4a73;border-radius:12px;width:min(640px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .pvHead{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #2e3a5e;font-size:15px}.pvHead button{background:none;border:0;color:#aab;font-size:18px;cursor:pointer}
-.pvBody{padding:14px 18px;overflow:auto;font-size:13px;line-height:1.7;color:#d5dcf2}.pvBody h2{font-size:15px;margin:0 0 8px}.pvBody h3{font-size:13.5px;margin:14px 0 4px;color:#9fd0ff}.pvBody p{margin:4px 0}.pvBody a{color:#8fd3ff}
+.pvBody{padding:14px 18px;overflow:auto;font-size:13px;line-height:1.7;color:#d5dcf2}.pvBody h2{font-size:15px;margin:0 0 8px}.pvBody h3{font-size:13.5px;margin:14px 0 4px;color:#9fd0ff}.pvBody p{margin:4px 0}.pvBody a{color:#8fd3ff}.pvBody table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12.5px}.pvBody th,.pvBody td{border:1px solid #2c3550;padding:4px 6px;text-align:left;vertical-align:top}.pvBody th{background:#1b2232;color:#9fd0ff}
 .pvFoot{padding:10px 16px;border-top:1px solid #2e3a5e;text-align:right}
 #labWrap{display:none;position:absolute;right:18px;top:64px;z-index:23;width:350px;max-width:70%;transition:transform .28s ease}#labWrap.hide{transform:translateX(calc(100% + 18px))}
 .labTab{position:absolute;left:-30px;top:12px;width:30px;height:64px;padding:0;border-radius:10px 0 0 10px;background:#171c28ee;border:1px solid #3d5aa8;border-right:0;color:#8fd3ff;font-size:15px;cursor:pointer}.labTab:hover{background:#243553}
@@ -283,7 +283,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 <div id="app">
   <div id="side">
     <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코딩 · 🔬 실험</small></div>
-    <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코딩 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코딩 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코딩</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리 · Big공연">📁 자료</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template></div>
+    <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코딩 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코딩 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코딩</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리 · Big공연">📁 자료</button></div>
     <details id="manBox" class="sbSec" open data-mode="asm">
       <summary>🔧 조립 설명서</summary>
       <div class="manRowH">🎮 조종기</div>
@@ -631,44 +631,67 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
         <div class="pvHead"><b>개인정보 처리방침</b><button id="pvX" aria-label="닫기">✕</button></div>
         <div class="pvBody">
 <h2>4Leg Spider Robot Studio 개인정보 처리방침</h2>
-<p>4Leg Spider Robot Studio는 학생들이 12관절 사족보행 로봇의 서보모터 각도 변화, 관절 간 상호작용, 자세 변화 등을 탐색할 수 있도록 제작된 웹 기반 교육용 프로그램입니다. 본 프로그램는 이용자의 개인정보 보호를 중요하게 생각하며, 다음과 같이 개인정보 처리방침을 안내합니다.</p>
+<p>4Leg Spider Robot Studio(이하 «본 프로그램»)는 학생들이 12관절 사족보행 로봇의 서보모터 각도 변화, 관절 간 상호작용, 자세 변화 등을 탐색할 수 있도록 제작된 웹 기반 교육용 프로그램입니다. 본 프로그램은 이용자의 개인정보 보호를 중요하게 생각하며, 다음과 같이 개인정보 처리방침을 안내합니다.</p>
 <section>
-<h3>1. 개인정보의 수집 및 이용</h3>
-<p>본 프로그램는 이용자의 개인정보를 수집하지 않습니다.</p>
-<p>회원가입, 로그인, 이름, 학번, 이메일, 연락처 등 개인을 식별할 수 있는 정보를 요구하지 않으며, 이용자가 입력한 서보모터 각도값, 동작 코드, 시뮬레이션 설정값은 프로그램 화면에서 동작을 확인하기 위한 목적으로만 사용됩니다.</p>
+<h3>1. 총칙</h3>
+<p>본 프로그램은 회원가입과 로그인 없이 사용합니다. 이름, 학번, 이메일, 연락처 등 개인을 알아볼 수 있는 정보를 요구하지 않습니다.</p>
+<p>이용자가 입력한 서보모터 각도값, 동작 코드, 시뮬레이션 설정값은 이용자의 브라우저 안에서 동작을 확인하는 데에만 쓰입니다. 다만 이용자가 아래 2번의 단추를 직접 눌렀을 때에만, 정해진 정보가 정해진 곳으로 전송됩니다.</p>
 </section>
 <section>
-<h3>2. 개인정보의 보유 및 이용 기간</h3>
-<p>본 프로그램는 개인정보를 수집하지 않으므로, 별도의 개인정보 보유 및 이용 기간이 없습니다.</p>
+<h3>2. 이용자가 보낼 때에만 전송되는 정보</h3>
+<table>
+<tr><th>기능</th><th>보내는 정보</th><th>받는 곳</th><th>쓰는 목적</th></tr>
+<tr><td>«💬 후기»</td><td>좋았던 점·고칠 점·별점, 그때 보던 탭, 프로그램 버전</td><td>운영자의 구글 설문지</td><td>프로그램 개선</td></tr>
+<tr><td>오류 «보내기»</td><td>오류 내용, 그때 보던 탭, 브라우저 종류와 화면 크기, 프로그램 버전, 로봇 연결 여부, 입력창 코드(주석 제외)</td><td>운영자의 구글 설문지</td><td>오류 수정</td></tr>
+<tr><td>«📤 자랑하기»</td><td>반, 모둠 번호, 동작 이름, 갈래, 코드(주석 제외), 다른 학교 공개 허락 여부</td><td>담임 선생님의 구글 시트</td><td>우리 반·우리 학교 갤러리</td></tr>
+<tr><td>선생님의 «🌏 추천»</td><td>자동 별명, 동작 이름, 갈래, 코드, 보낸 시트를 알아보는 짧은 표시(학교 이름 아님)</td><td>운영자의 «모두의 갤러리» 시트</td><td>모두의 갤러리</td></tr>
+</table>
+<p>오류는 화면 아래 알림에서 «보내기»를 누른 경우에만 보냅니다. «다음부터 묻지 않고 보내기»를 켠 경우에는 묻지 않고 보내며, 이 설정은 언제든 끌 수 있습니다. «안 보내기»를 누르면 그 화면에서는 다시 묻지 않습니다.</p>
+<p>«📤 자랑하기» 작품에는 이름 대신 자동 별명이 붙습니다. 선생님이 승인한 작품만 «🖼 갤러리»에 보입니다. 학생이 «다른 학교에도 보여도 좋아요»를 켜고, 선생님이 추천하고, 운영자가 확인한 작품만 «모두의 갤러리»에 공개됩니다. 모두의 갤러리에는 반·모둠 번호를 보내지 않습니다.</p>
+<p>보내는 글에서 전화번호·이메일로 보이는 내용은 보내지 않도록 막습니다. 이용자도 이름, 학교 이름, 연락처를 글이나 코드에 쓰지 않도록 주의해 주시기 바랍니다.</p>
 </section>
 <section>
-<h3>3. 개인정보의 제3자 제공</h3>
-<p>본 프로그램는 개인정보를 수집하지 않으므로, 개인정보를 제3자에게 제공하지 않습니다.</p>
+<h3>3. 이용자의 브라우저에만 저장되는 정보</h3>
+<p>아래 정보는 이용자의 브라우저 저장소(localStorage)에만 저장되며, 본 프로그램 운영자에게 전송되지 않습니다.</p>
+<table>
+<tr><th>저장 정보</th><th>쓰는 목적</th></tr>
+<tr><td>작성 중인 코드, 코드 주머니, 조립 진행 상황, 화면 설정, 곡별 «싱크 조절» 값</td><td>다음에 열었을 때 이어서 쓰기</td></tr>
+<tr><td>로봇 기본 자세 맞추기(보정) 값, 모둠 번호</td><td>진짜 로봇과 화면 로봇 맞추기</td></tr>
+<tr><td>우리 반 갤러리 주소와 반 이름, 이 컴퓨터를 나타내는 무작위 글자, 보낸 작품 목록</td><td>갤러리 연결, 너무 잦은 전송 막기, «내가 보낸 작품» 보기</td></tr>
+<tr><td>오류 «다음부터 묻지 않고 보내기» 설정</td><td>오류를 보낼 때 다시 묻지 않기</td></tr>
+</table>
+<p>«이 컴퓨터를 나타내는 무작위 글자»는 이름과 관계없는 글자이며, 같은 컴퓨터에서 너무 자주 보내는 것을 막는 데에만 쓰입니다. 브라우저의 사이트 데이터를 지우면 위 정보는 모두 사라집니다.</p>
 </section>
 <section>
-<h3>4. 개인정보 처리의 위탁</h3>
-<p>본 프로그램는 개인정보 처리 업무를 외부 업체나 기관에 위탁하지 않습니다.</p>
+<h3>4. 보유 기간 및 파기</h3>
+<p>후기와 오류 내용은 보낸 날로부터 1년이 지나면 지웁니다.</p>
+<p>«📤 자랑하기» 작품은 담임 선생님의 구글 시트에 저장되며, 보관과 삭제는 담임 선생님이 관리합니다. 새 학년을 시작할 때 선생님이 지난 작품을 보관 탭으로 옮기거나 지울 수 있습니다.</p>
+<p>«모두의 갤러리» 작품은 공개하는 동안 보관하며, 내려 달라는 요청이 있으면 바로 지웁니다.</p>
 </section>
 <section>
-<h3>5. 개인정보의 파기</h3>
-<p>본 프로그램는 개인정보를 수집하거나 저장하지 않으므로, 별도의 개인정보 파기 절차가 없습니다.</p>
+<h3>5. 외부 서비스 이용 및 국외 이전</h3>
+<p>본 프로그램은 아래 외부 서비스를 이용합니다. 이 서비스들의 서버는 국외(미국 등)에 있을 수 있으며, 각 서비스의 개인정보 처리방침이 적용됩니다.</p>
+<table>
+<tr><th>서비스</th><th>하는 일</th><th>처리될 수 있는 정보</th></tr>
+<tr><td>GitHub Pages (GitHub, Inc.)</td><td>본 프로그램 제공(호스팅)</td><td>IP 주소, 브라우저 정보 등 접속 기록</td></tr>
+<tr><td>Google 설문지·시트·Apps Script (Google LLC)</td><td>후기·오류 받기, 갤러리 작품 받기와 보여 주기</td><td>2번 표의 보내는 정보, 접속 기록</td></tr>
+<tr><td>YouTube (youtube-nocookie.com)</td><td>예제 곡 음악 재생</td><td>음악을 재생할 때의 접속 기록</td></tr>
+</table>
+<p>GitHub와 YouTube의 접속 기록은 본 프로그램 운영자가 받거나 저장하지 않습니다. 음원 파일은 본 프로그램에 들어 있지 않습니다.</p>
 </section>
 <section>
-<h3>6. 자동으로 수집되는 정보</h3>
-<p>본 프로그램는 별도의 데이터베이스를 운영하지 않으며, 이용자의 입력값을 서버에 저장하지 않습니다. 또한 이용자 식별을 위한 쿠키, 로그인 정보, 학습 이력, 접속 기록 등을 자체적으로 수집하지 않습니다.</p>
-<p>예제 곡의 음악은 유튜브 플레이어(youtube-nocookie.com)로 재생됩니다. 음악을 재생하면 유튜브(Google)의 개인정보처리방침이 적용되며, 본 프로그램는 그 정보를 받거나 저장하지 않습니다. 음원 파일은 본 프로그램에 들어 있지 않습니다. 곡별 «싱크 조절» 값은 이용자의 브라우저에만 저장됩니다.</p>
-<p>«💬 후기» 단추로 보내는 글(좋았던 점·고칠 점·별점)과 그때 보던 탭·프로그램 버전은 구글 설문지(Google Forms)로 전송되어, 프로그램을 고치는 데만 쓰입니다. 이름·연락처 등 개인정보는 받지 않으며, 전화번호·이메일로 보이는 글은 보내지 않도록 막습니다. 보내는 글에는 Google 의 개인정보처리방침이 적용됩니다.</p>
-<p>오류가 났을 때 화면 아래 알림에서 «보내기»를 누른 경우에만(또는 «다음부터 묻지 않고 보내기»를 켠 경우), 오류 내용·그때 보던 탭·브라우저 종류와 화면 크기·프로그램 버전·로봇 연결 여부·입력창 코드(주석 제외)가 구글 설문지로 전송되어 오류를 고치는 데만 쓰입니다. 이름·학교는 보내지 않으며, 개인정보로 보이는 글은 빼고 보냅니다.</p>
-<p>«📤 자랑하기»로 보내는 동작 이름·갈래·코드(주석 제외)는 담임 선생님이 만든 구글 시트로 전송되며, 이름 대신 자동 별명이 붙습니다. 선생님이 승인한 작품만 «🖼 갤러리»에 보이고, 학생이 «다른 학교에도 보여도 좋아요»를 켜고 선생님이 추천한 작품만 «모두의 갤러리»에 공개됩니다. 학교 이름은 보내지 않습니다.</p>
-<p>다만, 본 프로그램는 GitHub Pages를 통해 제공되므로, 서비스 제공 과정에서 GitHub 등 호스팅 플랫폼의 기술적 접속 기록이 처리될 수 있습니다. 이 경우 해당 정보는 본 프로그램 운영자가 직접 수집하거나 관리하지 않습니다.</p>
+<h3>6. 만 14세 미만 아동의 개인정보</h3>
+<p>본 프로그램은 초등학생 등 만 14세 미만 아동이 사용할 수 있습니다. 본 프로그램은 법정대리인의 동의가 필요한 이름, 연락처 등 개인정보를 받지 않습니다. «📤 자랑하기»에는 이름 대신 자동 별명을 쓰며, 공개 전에 선생님이 내용을 확인합니다.</p>
 </section>
 <section>
 <h3>7. 정보주체와 법정대리인의 권리</h3>
-<p>본 프로그램는 개인정보를 수집하지 않으므로, 개인정보 열람, 정정, 삭제, 처리정지 요구의 대상이 되는 개인정보를 보유하고 있지 않습니다.</p>
+<p>갤러리에 올린 작품을 내리고 싶으면 담임 선생님께 말씀해 주시기 바랍니다. «모두의 갤러리»에 공개된 작품은 아래 9번의 문의처로 요청할 수 있습니다.</p>
+<p>후기와 오류 내용은 누가 보냈는지 알 수 있는 정보를 받지 않으므로, 특정 이용자가 보낸 내용을 찾아 열람하거나 고치기 어려울 수 있습니다.</p>
 </section>
 <section>
 <h3>8. 개인정보 보호를 위한 조치</h3>
-<p>본 프로그램는 학생 개인정보를 입력하지 않고 사용할 수 있도록 설계되었습니다. 수업 활용 시에도 학생의 이름, 학번, 연락처 등 개인정보를 입력하지 않도록 안내하며, 개인정보 및 학습데이터가 저장되지 않도록 운영합니다.</p>
+<p>본 프로그램은 학생 개인정보를 입력하지 않고 사용할 수 있도록 설계되었습니다. 수업 활용 시에도 학생의 이름, 학번, 연락처 등 개인정보를 입력하지 않도록 안내합니다.</p>
+<p>보내는 코드에서는 주석을 빼고, 전화번호·이메일로 보이는 글은 보내지 않습니다. 학교는 이름 대신 알아볼 수 없는 짧은 표시로만 구분합니다. 갤러리의 승인·숨기기·추천은 시트를 편집할 수 있는 선생님만 할 수 있으며, 학생 화면에서는 할 수 없습니다.</p>
 </section>
 <section>
 <h3>9. 개인정보 보호 책임자</h3>
@@ -678,7 +701,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 <section>
 <h3>10. 개인정보 처리방침의 변경</h3>
 <p>본 개인정보 처리방침은 프로그램 기능 변경, 운영 방식 변경, 관련 법령 및 학교 지침 변경 등에 따라 수정될 수 있습니다. 변경 사항이 있을 경우 서비스 화면 또는 수업 안내 자료를 통해 안내합니다.</p>
-<p>시행일: 2026년 5월 20일</p>
+<p>시행일: 2026년 12월 6일 (이전: 2026년 5월 20일)</p>
 </section>
         </div>
         <div class="pvFoot"><button id="pvClose" class="pri">닫기</button></div>
@@ -2647,7 +2670,7 @@ async function phOn_(silent){
 /* 접힌 탭에도 «서 있음 / 넘어짐» 을 세로 글씨로 — 펼치지 않아도 결과를 본다 */
 function phTabPaint(col){ const tab=$('#pPhTab'); if(!tab)return; if(!PH.hidePanel){ if(tab.textContent!=='◀')tab.textContent='◀'; delete tab.dataset.k; return; }
   const st=PH.state||'', c=col||(st==='넘어짐'?'#ff6a5a':/안정|서 있음/.test(st)?'#7dff9a':'#ffd166'), k=st+'|'+c; if(tab.dataset.k===k)return; tab.dataset.k=k;
-  tab.innerHTML='▶'+(st?'<span class="phTabS" style="color:'+(c==='#c0392b'?'#ff6a5a':c==='#2f7d4f'?'#7dff9a':c==='#c8a21a'?'#ffd166':c)+'">'+st+'</span>':''); }
+  tab.innerHTML='<span style="color:'+(st?(c==='#c0392b'?'#ff6a5a':c==='#2f7d4f'?'#7dff9a':c==='#c8a21a'?'#ffd166':c):'inherit')+'">▶</span>'; tab.title='물리모드 펼치기'+(st?' — 지금: '+st:''); }      // 접힌 띠에는 화살표만(글씨 없이) — 상태는 화살표 색과 마우스를 올렸을 때 글로 (2026-12-06 선생님)
 function phFitBox(){ const box=$('#pPhBox'), sc=$('#pPhScroll'), main=$('#main'); if(!box||!sc||!main||box.style.display==='none')return;      // 노트북처럼 화면이 낮으면 창이 아래로 잘린다 → 화면 안에 맞추고 넘치는 만큼만 창 안에서 스크롤
   const dk=parseFloat(getComputedStyle(main).getPropertyValue('--dock'))||0, pb=$('#playBar'), pbH=pb&&pb.offsetParent?pb.offsetHeight+18:0;      // 아래 부하 창·재생 막대 위에서 멈춘다
   sc.style.maxHeight=Math.max(120,main.clientHeight-dk-pbH-box.offsetTop-28)+'px'; }
@@ -4064,10 +4087,10 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=22"></script>
 <script src="tutorial.js?v=32"></script>
 <script src="pouch.js?v=7"></script>
-<script src="gallery.js?v=4"></script>
+<script src="gallery.js?v=5"></script>
 <script src="feedback.js?v=5"></script>
 <script src="errors.js?v=1"></script>
-<script src="studio_ui.js?v=18"></script>
+<script src="studio_ui.js?v=19"></script>
 <script src="ctrl_tab.js?v=16"></script>
 <script type="module" src="show_tab.js?v=7"></script>
 <script src="perform_editor.js?v=96"></script>

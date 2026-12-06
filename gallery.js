@@ -187,6 +187,14 @@
     return result.items;
   }
 
+  // 갤러리 작품을 크게 보는 동안에는 «▶ 처음부터 실행» 이 입력창 코드가 아니라 그 작품을 다시 보여 준다
+  let watching = null;
+  document.getElementById('pRun')?.addEventListener('click', e => {
+    if (!watching || !win.classList.contains('fold') || document.body.dataset.mode !== 'gallery') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    document.getElementById('pStop')?.click();
+    setTimeout(() => preview(watching), 50);
+  }, true);
   function preview(item) {
     if (!ensureRobot()) return;
     ensureFlat();
@@ -345,7 +353,7 @@
       info.textContent = [item.nick,source === 'school' ? item.ban : '',item.cat,source !== 'world' ? '👝 ' + (Number(item.bags)||0) : ''].filter(Boolean).join(' · ');
       const actions = document.createElement('div');
       actions.className = 'galActions';
-      const watch = () => { fold(true); preview(item); };
+      const watch = () => { watching = item; fold(true); preview(item); };
       for (const [label,act] of [['▶ 크게 보기',watch],['👝 담기',bag],['✏️ 가져오기',edit]]) {
         const b = document.createElement('button');
         b.textContent = label;
@@ -378,6 +386,7 @@
     artworks = []; draw();
     refresh.disabled = false;
     if (key === 'world' && !WORLD_CSV) { status.textContent = '모두의 갤러리는 준비 중이에요'; return; }
+    if (key !== 'world' && !room?.url) { status.textContent = '선생님이 준 우리 반 링크(또는 QR)로 한 번 열면 보여요'; return; }
     status.textContent = '작품을 불러오는 중이에요';
     refresh.disabled = true;
     try {
@@ -412,6 +421,7 @@
   const mobile = matchMedia('(max-width:699px)');
   let scroll = 0, drag = null;
   function fold(small) {
+    if (!small) watching = null;
     if (small) scroll = body.scrollTop;
     win.classList.toggle('fold',small);
     if (!small) { body.scrollTop = scroll; schedule(); }

@@ -14,7 +14,7 @@
     '#sbTop{position:sticky;top:0;z-index:30;margin:0 0 8px;padding:4px 0 6px;background:var(--panel,#11161f);border-bottom:1px solid #2b3550;box-shadow:0 6px 8px -6px #000a}',
     '#sbTop .modeTabs{grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 5px;padding:4px}',
     '#sbTop .modeTabs button{padding:7px 2px;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden}',
-    '#sbTop{container-type:inline-size}@container (min-width:470px){#sbTop .modeTabs{grid-template-columns:repeat(7,1fr);gap:3px}#sbTop .modeTabs button{padding:7px 0;font-size:13.5px}}',      // 기본은 깔끔한 2줄(4+3) — 사이드바를 꽤 넓게 늘렸을 때만 1줄
+    '#sbTop{container-type:inline-size}@container (min-width:540px){#sbTop .modeTabs{grid-template-columns:repeat(8,1fr);gap:3px}#sbTop .modeTabs button{padding:7px 0;font-size:13.5px}}',      // 기본은 깔끔한 2줄(4+3) — 사이드바를 꽤 넓게 늘렸을 때만 1줄
     '#sbTop #cnBox{margin:0 0 5px;padding:3px 8px}',
     '#sbTop #wkBar{display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12px}',
     '#wkBar .wkNm{flex:1;min-width:0;display:flex;gap:6px;align-items:baseline;overflow:hidden;white-space:nowrap}#wkBar #wkName{overflow:hidden;text-overflow:ellipsis;font-weight:700}',
