@@ -54,6 +54,21 @@
   `;
   document.head.append(css);
 
+  const hasColor = code => /\bstrip\.showColor\s*\(/.test(code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,''));
+  let addedBar = false;
+  function restoreBar() {
+    const b = document.getElementById('bNeo');
+    if (addedBar && b.classList.contains('on')) b.click();
+    addedBar = false;
+  }
+  function showBar(code) {
+    const b = document.getElementById('bNeo');
+    if (!hasColor(code)) restoreBar();
+    else if (!b.classList.contains('on')) {
+      b.click();
+      addedBar = b.classList.contains('on');
+    }
+  }
   function playPreview() {
     document.body.classList.add('gpreview');
     const label = document.createElement('div');
@@ -67,6 +82,7 @@
       // 미리 보는 동안에는 안내 화면처럼 내 코드를 저장하지 않아요.
       window.__tourDemo = true;
       const input = document.getElementById('pText');
+      showBar(last.code);
       input.value = last.code;
       input.dispatchEvent(new Event('input', {bubbles:true}));
       document.getElementById('pRun2').click();
@@ -131,9 +147,9 @@
   win.setAttribute('aria-label','갤러리');
   win.innerHTML = `<header id="galBar"><strong>🖼 갤러리</strong><button id="galBack">🖼 갤러리로 돌아가기</button>
     <button id="galFold" aria-label="접기">▁</button><button id="galExit" aria-label="닫기">✕</button></header>
-    <div id="galBody"><div class="galRow"><button id="galClass">🧑‍🤝‍🧑 우리 반</button><button id="galSchool">🏫 우리 학교</button><button id="galWorld">🌏 모두의 갤러리</button></div>
+    <div id="galBody"><div class="galRow"><button id="galClass">🧑‍🤝‍🧑 우리 반</button><button id="galSchool">🏫 우리 학교</button><button id="galWorld">🌏 모두의 갤러리</button><button id="galDict">📚 동작 사전</button></div>
     <p id="galHint">선생님이 준 우리 반 링크로 한 번 열면 우리 반과 우리 학교 작품도 보여요</p>
-    <div class="galRow"><label>갈래 <select id="galCat"><option>전체</option><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
+    <div class="galRow"><label hidden>곡 고르기 <select id="galSong"><option value="">전체 곡</option></select></label><label>갈래 <select id="galCat"><option>전체</option><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
     <label>정렬 <select id="galSort"><option>새 작품순</option><option>많이 담은 순</option></select></label><button id="galRefresh">🔄 새로고침</button></div>
     <details id="galSent"><summary>📤 내가 보낸 작품</summary><div id="galStates" role="status"></div></details>
     <div id="galStatus" role="status"></div><div id="galList"></div></div>`;
@@ -142,6 +158,11 @@
   const classTab = document.getElementById('galClass');
   const schoolTab = document.getElementById('galSchool');
   const worldTab = document.getElementById('galWorld');
+  const dictTab = document.getElementById('galDict');
+  const song = document.getElementById('galSong');
+  for (const group of window.MOTION_DICT || []) {
+    song.add(new Option(group.no + '. ' + group.title, String(group.no)));
+  }
   const category = document.getElementById('galCat');
   const sort = document.getElementById('galSort');
   const refresh = document.getElementById('galRefresh');
@@ -194,18 +215,19 @@
     if (!watching || !win.classList.contains('fold') || document.body.dataset.mode !== 'gallery') return;
     e.preventDefault(); e.stopImmediatePropagation();
     document.getElementById('pStop')?.click();
-    setTimeout(() => preview(watching), 50);
+    setTimeout(() => { if (watching) preview(watching); }, 50);
   }, true);
   function preview(item) {
     if (!ensureRobot()) return;
     ensureFlat();
     window.EXPREVIEW = true;
+    showBar(item.code);
     runMotion(item.code, Number(document.getElementById('pDelay').value) || 25);
   }
 
   function bag(item) {
     window.pouchAdd(item.name, item.code);
-    if (source === 'world' || !item.id) return;
+    if (source === 'dict' || source === 'world' || !item.id) return;
     const key = room.ban + '|' + item.id;
     function sendOnce() {
       // 오늘 담은 작품만 기억한다(하루가 지나면 지워서 쌓이지 않게)
@@ -249,7 +271,7 @@
 
   function bake(code) {
     const steps = parseMotion(code, Number(document.getElementById('pDelay').value) || 25)
-      .filter(s => ['work','home','pause'].includes(s.t));
+      .filter(s => ['work','home','pause','led'].includes(s.t));
     const pictures = [];
     if (!ensureRobot()) return pictures;
     ensureFlat();
@@ -257,6 +279,7 @@
     const pos = camera.position.clone(), rotation = camera.quaternion.clone();
     const aspect = camera.aspect, target = orbit.target.clone(), saved = curD.slice();
     const parts = items.map(it => [it.obj,it.obj.position.clone(),it.obj.quaternion.clone()]);
+    let color = hasColor(code) ? "black" : null;
     let angles = Array(12).fill(0);
     const count = Math.min(40,steps.length + 1);
     const shots = new Set(Array.from({length:count}, (_,i) => Math.round(i * steps.length / Math.max(1,count-1))));
@@ -267,6 +290,7 @@
       for (let i = 0; i <= steps.length; i++) {
         const step = steps[i-1];
         if (step?.t === 'work') angles = angles.map((v,j) => v + step.d[j]);
+        if (step?.t === 'led') color = 'rgb(' + step.c.join(',') + ')';
         if (step?.t === 'home') angles.fill(0);
         if (!shots.has(i)) continue;
         applyD(angles);
@@ -281,7 +305,12 @@
         renderer.render(scene,camera);
         const picture = document.createElement('canvas');
         picture.width = 240; picture.height = 180;
-        picture.getContext('2d').drawImage(renderer.domElement,0,0,240,180);
+        const ctx = picture.getContext('2d');
+        ctx.drawImage(renderer.domElement,0,0,240,180);
+        if (color) {
+          ctx.fillStyle = 'white'; ctx.fillRect(8,161,54,11);
+          ctx.fillStyle = color; ctx.fillRect(9,162,52,9);
+        }
         pictures.push(picture);
       }
     } finally {
@@ -339,8 +368,8 @@
   function draw() {
     observer.disconnect(); cards.clear(); onscreen.clear();
     list.replaceChildren();
-    const visible = artworks.filter(item => category.value === '전체' || item.cat === category.value);
-    visible.sort((a, b) => (source !== 'world' && sort.selectedIndex === 1 ? b.bags - a.bags : 0)
+    const visible = source === 'dict' ? artworks : artworks.filter(item => category.value === '전체' || item.cat === category.value);
+    if (source !== 'dict') visible.sort((a, b) => (source !== 'world' && sort.selectedIndex === 1 ? b.bags - a.bags : 0)
       || (new Date(b.t).getTime() || 0) - (new Date(a.t).getTime() || 0));
     if (artworks.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
     for (const item of visible) {
@@ -350,8 +379,13 @@
       art.className = 'galArt'; art.textContent = '🤖 준비 중…';
       const title = document.createElement('strong');
       title.textContent = item.name;
+      if (hasColor(item.code)) {
+        const badge = document.createElement('span');
+        badge.textContent = ' 💡'; badge.title = '네오픽셀 색이 들어 있어요';
+        title.append(badge);
+      }
       const info = document.createElement('span');
-      info.textContent = [item.nick,source === 'school' ? item.ban : '',item.cat,source !== 'world' ? '👝 ' + (Number(item.bags)||0) : ''].filter(Boolean).join(' · ');
+      info.textContent = source === 'dict' ? item.songTitle : [item.nick,source === 'school' ? item.ban : '',item.cat,source !== 'world' ? '👝 ' + (Number(item.bags)||0) : ''].filter(Boolean).join(' · ');
       const actions = document.createElement('div');
       actions.className = 'galActions';
       const watch = () => { watching = item; fold(true); preview(item); };
@@ -373,7 +407,7 @@
       card.append(art,title,info,actions); list.append(card);
       let hash = 2166136261;
       for (const ch of item.code) hash = Math.imul(hash ^ ch.codePointAt(0),16777619);
-      const key = source !== 'world' ? 'class:' + item.id : 'world:' + item.name + ':' + hash;
+      const key = source === 'dict' ? 'dict:' + item.name : source !== 'world' ? 'class:' + item.id : 'world:' + item.name + ':' + hash;
       cards.set(card,{item,key,art}); observer.observe(card);
     }
   }
@@ -383,7 +417,23 @@
     classTab.setAttribute('aria-pressed', String(key === 'class'));
     schoolTab.setAttribute('aria-pressed', String(key === 'school'));
     worldTab.setAttribute('aria-pressed', String(key === 'world'));
-    sort.parentElement.hidden = key === 'world';
+    const dictionary = key === 'dict';
+    dictTab.setAttribute('aria-pressed', String(dictionary));
+    song.parentElement.hidden = !dictionary;
+    sort.parentElement.hidden = dictionary || key === 'world';
+    category.parentElement.hidden = refresh.hidden = dictionary;
+    sent.hidden = dictionary || !connected;
+    document.getElementById('galHint').hidden = dictionary || connected;
+    if (dictionary) {
+      artworks = (window.MOTION_DICT || [])
+        .filter(group => !song.value || String(group.no) === song.value)
+        .flatMap(group => group.items.map(item => ({
+          name:item.id, code:item.code, songTitle:group.no + '. ' + group.title
+        })));
+      status.textContent = window.MOTION_DICT ? '' : '동작 사전을 불러오지 못했어요';
+      draw();
+      return;
+    }
     artworks = []; draw();
     refresh.disabled = false;
     if (key === 'world' && !WORLD_CSV) { status.textContent = '모두의 갤러리는 준비 중이에요'; return; }
@@ -414,6 +464,14 @@
     const next = event.currentTarget === classTab ? 'class' : event.currentTarget === schoolTab ? 'school' : 'world';
     if (next !== source) { source = next; load(); }
   };
+  dictTab.onclick = () => { source = 'dict'; load(); };
+  song.onchange = () => load();
+  window.openMotionDict = () => {
+    source = 'dict';
+    setMode('gallery', true);
+    if (opened) load();
+    show();
+  };
   refresh.onclick = () => load(true);
   category.onchange = sort.onchange = draw;
   let opened = false;
@@ -422,7 +480,7 @@
   const mobile = matchMedia('(max-width:699px)');
   let scroll = 0, drag = null;
   function fold(small) {
-    if (!small) watching = null;
+    if (!small) { watching = null; restoreBar(); }
     if (small) scroll = body.scrollTop;
     win.classList.toggle('fold',small);
     if (!small) { body.scrollTop = scroll; schedule(); }
@@ -466,11 +524,11 @@
   new ResizeObserver(fit).observe(win.parentElement);
   win.querySelector('#galFold').onclick = () => fold(true);
   win.querySelector('#galBack').onclick = () => { document.getElementById('pStop')?.click(); fold(false); };      // 크게 보던 실행을 멈춰야 남은 카드를 이어서 굽는다
-  win.querySelector('#galExit').onclick = () => { win.hidden = true; };
+  win.querySelector('#galExit').onclick = () => { watching = null; restoreBar(); win.hidden = true; };
   panel.querySelector('button').onclick = show;
   function onMode() {
     if (document.body.dataset.mode === 'gallery') show();
-    else win.hidden = true;
+    else { watching = null; restoreBar(); win.hidden = true; }
   }
   setMode(document.body.dataset.mode, false);
   new MutationObserver(onMode).observe(document.body, {attributes:true, attributeFilter:['data-mode']});

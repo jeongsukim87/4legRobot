@@ -306,7 +306,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
     </details>
     <details id="pcode" class="sbSec" open data-mode="code lab show">
       <summary>⌨ 로봇 코드 실행</summary>
-      <div class="sbRow"><button id="bLib" class="sbLib" title="코드 조각과 동작 영상이 모여 있는 라이브러리 페이지를 새 창으로 엽니다">라이브러리 ↗</button><button id="bBig" title="코드 입력창을 크게 봅니다">⛶ 크게 보기</button><button id="bNoBlank" type="button" title="입력창의 빈 줄을 모두 지워요 (// 설명 줄은 남아요 · ↶ 되돌리기 가능)">빈 줄 없애기</button></div>
+      <div class="sbRow"><button id="bLib" class="sbLib" title="동작 라이브러리의 동작을 바로 보고 담아요">📚 동작 사전</button><button id="bBig" title="코드 입력창을 크게 봅니다">⛶ 크게 보기</button><button id="bNoBlank" type="button" title="입력창의 빈 줄을 모두 지워요 (// 설명 줄은 남아요 · ↶ 되돌리기 가능)">빈 줄 없애기</button></div>
       <label class="sbLineSee" title="켜 두면 입력창의 Work 줄을 마우스로 누를 때 로봇이 그 줄이 끝난 자세가 됩니다. 실행 대기 중에는 물리 계산 없이 자세만, ⏸ 멈춘 실행 중에는 물리까지 계산한 자세예요"><input type="checkbox" id="lineSee" checked> 줄 누르면 자세 보기</label>
       <div class="taWrap"><textarea id="pText" spellcheck="false" placeholder="Work(...)&#10;basic.pause(3000)&#10;Work(...) 여러 줄 입력 (Work(), basic.pause() ...)"></textarea><div id="segClip"><div id="segMarks"></div></div></div>
       <div class="sbRunNear"><button id="pRun2" class="runBtn" type="button" title="입력창의 코드를 처음 자세부터 실행합니다 (입력창에서 Ctrl+Enter 도 돼요) — 3D 화면 아래 재생 막대와 같아요">▶ 실행</button><button id="pStop2" type="button" title="실행을 끝냅니다">■ 중지</button><button id="exUndo" type="button" hidden title="예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다">↶ 되돌리기</button><div id="runMsg" class="runMsg">코드를 입력하면 실행 가능 여부를 확인합니다.</div></div>
@@ -1865,7 +1865,7 @@ function buildManList(){
 function markManList(){ { const on=$('#pman').style.display==='block'; const b=$('#manBox'); if(b)b.classList.toggle('manOn',on); } document.querySelectorAll('#manList li[data-k]').forEach(li=>li.classList.toggle('cur',+li.dataset.k===manStep&&$('#pman').style.display==='block'));
   { const c=document.querySelector('#manList li.cur'); if(c)try{ c.scrollIntoView({block:'nearest'}); }catch(_){} } }      // 뒤 단계로 가도 목차가 따라 내려온다 (공통검토 #53)
 buildManList();
-$('#bLib').onclick=()=>window.open(/^https?:/.test(location.protocol)?'https://sites.google.com/seokchon.ms.kr/4legrobot/library':'../사족보행로봇/라이브러리_8_10_11_12/index.html','_blank');   // 웹(GitHub Pages 등)에서는 구글 사이트 라이브러리, 내 컴퓨터에서 파일로 열면 폴더의 라이브러리 페이지
+$('#bLib').onclick=()=>window.openMotionDict();
 /* ---------- 미니 브레드보드 → 네오픽셀 연결판 W 만들기 (조립 설명서 «확장하기» 애니메이션) — 2026-11-22 ----------
    미니 브레드보드(170구멍)의 뒷면 스티커를 떼면 5구멍씩 이어 주는 금속 띠(클립)가 들어 있다. 그 중 3개를 빼서 (3) 번 연결판 W 의 뒷면(핀 구멍 3줄)에 끼운다.
    · 연결판 구멍: 가로 3줄(x −2.6 · 0 · 2.5) × 세로 5칸(2.54 간격) → 줄 하나 = 금속 띠 하나 = S · V · G 줄. 네오픽셀 막대의 핀 3개가 한 칸에 S·V·G 로 꽂힌다.
@@ -3780,7 +3780,7 @@ const LIBRARY=[
     {t:'로봇 조립 영상', d:'유튜브', url:'https://www.youtube.com/watch?v=wKxm_X0SjQ8'}]},
 
   {cat:'📚 동작·춤', items:[
-    {t:'동작 라이브러리', d:'동작마다 영상과 코드가 있는 페이지 (구글 사이트)', url:'https://sites.google.com/seokchon.ms.kr/4legrobot/library'}]},
+    {t:'동작 라이브러리', d:'실제 로봇 영상(GIF)이 있는 페이지 — 동작 코드는 갤러리 › 📚 동작 사전에서도 볼 수 있어요', url:'https://sites.google.com/seokchon.ms.kr/4legrobot/library'}]},
   {cat:'🗺 미션', items:[
     {t:'7단계 미션 지도', d:'구조 미션 코스 지도 (그림) — 눌러서 크게 보고, 저장해서 인쇄할 수도 있어요', url:'미션맵.png'}]},
   {cat:'📦 수업 일반화 자료 패키지 (FUSION 로보틱스 프로젝트)', items:[
@@ -4090,10 +4090,12 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="team_no.js?v=6"></script>
 <script src="work_backup.js?v=23"></script>
 <script src="tutorial.js?v=32"></script>
-<script src="pouch.js?v=8"></script>
-<script src="gallery.js?v=6"></script>
+<script src="pouch.js?v=10"></script>
+<script src="motion_dict.js?v=1"></script>
+<script src="gallery.js?v=8"></script>
+<script src="neo_palette.js?v=1"></script>
 <script src="feedback.js?v=5"></script>
-<script src="errors.js?v=2"></script>
+<script src="errors.js?v=3"></script>
 <script src="studio_ui.js?v=19"></script>
 <script src="ctrl_tab.js?v=16"></script>
 <script type="module" src="show_tab.js?v=7"></script>

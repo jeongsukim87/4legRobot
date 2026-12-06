@@ -316,6 +316,7 @@
       if (t && t !== window && t.nodeType === 1) {
         const raw = (t.getAttribute && (t.getAttribute('src') || t.getAttribute('href'))) || t.src || t.href || '';
         if (shouldDrop('', raw, '')) return;
+        try { if (raw && new URL(raw, location.href).origin !== location.origin) return; } catch (_) { }      // 다른 사이트의 그림·스크립트(라이선스 배지·유튜브 등)가 학교망에서 막힌 것은 우리 오류가 아니다
         const name = shortFile(raw) || (t.tagName ? t.tagName.toLowerCase() : '알 수 없음');
         handleError('파일 못 불러옴: ' + name, name, '');
         return;
