@@ -1306,7 +1306,7 @@ async function runMotion(code,delay){
     await new Promise(res=>{const f=now=>{if(tok!==motionTok)return res(); if(RUNINFO)RUNINFO.live=performance.now();const k=Math.min(1,(now-t0)/dur);applyD(from.map((v,i)=>v+(to[i]-v)*k));k<1?requestAnimationFrame(f):res();};requestAnimationFrame(f);});
     D=to;
   }
-  if(tok===motionTok){ RUNPOS.active=false; RUNLN=null; toast('동작 끝 ('+n+'단계)'); }
+  if(tok===motionTok){ RUNINFO.done=true; RUNPOS.active=false; RUNLN=null; toast('동작 끝 ('+n+'단계)'); }
 }
 let RUNPOS={active:false}, RUNLN=null;       /* RUNLN: 화면 실행이 지금 몇 번째 코드 줄을 하고 있는지 (입력창에 표시) */
        /* 화면 실행(물리 아님)이 어느 Work 까지 갔는지 — 끝까지 가면 active=false */
@@ -4062,7 +4062,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=22"></script>
 <script src="tutorial.js?v=32"></script>
 <script src="pouch.js?v=7"></script>
-<script src="gallery.js?v=2"></script>
+<script src="gallery.js?v=3"></script>
 <script src="feedback.js?v=5"></script>
 <script src="studio_ui.js?v=18"></script>
 <script src="ctrl_tab.js?v=16"></script>

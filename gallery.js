@@ -27,8 +27,29 @@
     #galPanel summary {line-height:44px}
     #galPanel .galRow {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
     #galPanel [aria-pressed=true] {outline:2px solid #64aaff;outline-offset:-2px}
-    #galList {max-height:52vh;overflow:auto;padding:3px}
-    #galList .galCard {display:grid;gap:4px;width:100%;text-align:left;margin:5px 0;white-space:normal}
+    #galWin {position:absolute;z-index:30;left:2%;top:2%;width:96%;height:96%;max-width:100%;max-height:100%;
+      box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;resize:both;background:#151e30;
+      color:#eef3ff;border:1px solid #526387;border-radius:12px;box-shadow:0 8px 26px #0009}
+    #galWin[hidden],#galWin.fold #galBody {display:none}
+    #galWin.fold {left:auto!important;top:auto!important;bottom:10px;right:10px;width:auto!important;height:auto!important;resize:none}
+    #galBar,#galWin .galRow {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    #galBar {padding:6px 10px;background:#293853;cursor:grab;touch-action:none;user-select:none}
+    #galBar strong {margin-right:auto}
+    #galBack,#galWin.fold #galBar strong,#galWin.fold #galFold {display:none}
+    #galWin.fold #galBack {display:block}
+    #galBody {padding:10px;overflow:auto;min-height:0}
+    #galBody .galRow,#galSent {margin-bottom:8px}
+    #galWin [aria-pressed=true] {outline:2px solid #74baff}
+    #galList {display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+    .galCard {position:relative;display:grid;align-content:start;gap:4px;min-width:0;overflow-wrap:anywhere;
+      padding:7px;border-radius:9px;background:#26334b;cursor:pointer}
+    .galArt {aspect-ratio:4/3;background:#414a59;display:grid;place-items:center;border-radius:6px;overflow:hidden}
+    .galArt canvas {width:100%;height:100%}
+    .galActions {display:none;position:absolute;inset:7px 7px auto;flex-wrap:wrap;gap:3px;padding:4px;background:#152034eb}
+    .galCard:focus-within .galActions,.galCard.touch .galActions {display:flex}
+    @media(hover:hover){.galCard:hover .galActions {display:flex}}
+    @media(max-width:699px){#galWin:not(.fold){position:fixed;inset:0!important;width:100%!important;height:100%!important;resize:none}
+      #galList{grid-template-columns:repeat(2,minmax(0,1fr))}}
   `;
   document.head.append(css);
 
@@ -102,13 +123,20 @@
   const panel = document.createElement('section');
   panel.id = 'galPanel';
   panel.dataset.mode = 'gallery';
-  panel.innerHTML = `<div class="galRow"><button id="galClass">🏫 우리 반</button><button id="galWorld">🌏 모두의 갤러리</button></div>
+  panel.innerHTML = '<button>🖼 갤러리 창 열기</button><p>친구의 작품을 눌러 크게 봐요.</p>';
+  const win = document.createElement('section');
+  win.id = 'galWin';
+  win.hidden = true;
+  win.setAttribute('aria-label','갤러리');
+  win.innerHTML = `<header id="galBar"><strong>🖼 갤러리</strong><button id="galBack">🖼 갤러리로 돌아가기</button>
+    <button id="galFold" aria-label="접기">▁</button><button id="galExit" aria-label="닫기">✕</button></header>
+    <div id="galBody"><div class="galRow"><button id="galClass">🏫 우리 반</button><button id="galWorld">🌏 모두의 갤러리</button></div>
     <p id="galHint">선생님이 준 우리 반 링크로 한 번 열면 우리 반 작품도 보여요</p>
     <div class="galRow"><label>갈래 <select id="galCat"><option>전체</option><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
     <label>정렬 <select id="galSort"><option>새 작품순</option><option>많이 담은 순</option></select></label><button id="galRefresh">🔄 새로고침</button></div>
-    <div id="galStatus" role="status"></div><div id="galList"></div>
     <details id="galSent"><summary>📤 내가 보낸 작품</summary><div id="galStates" role="status"></div></details>
-    <p>내 작품도 올리려면 코딩 탭에서 📤 자랑하기</p>`;
+    <div id="galStatus" role="status"></div><div id="galList"></div></div>`;
+  document.getElementById('main').append(win);
   document.getElementById('modeTabs').after(panel);
   const classTab = document.getElementById('galClass');
   const worldTab = document.getElementById('galWorld');
@@ -123,7 +151,7 @@
   const failure = '불러오지 못했어요. 인터넷을 확인해요';
   const cache = new Map();
   let source = connected ? 'class' : 'world';
-  let items = [], selected, request = 0;
+  let artworks = [], request = 0;
 
   function csvItems(csv) {
     const rows = [];
@@ -196,40 +224,146 @@
     toast('가져왔어요. ↶ 되돌리기를 누르면 원래 코드로 돌아가요');
   }
 
+  const baked = new Map();
+  const cards = new Map();
+  const onscreen = new Set();
+  let frame = 0;
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting && cards.has(entry.target)) onscreen.add(entry.target);
+      else onscreen.delete(entry.target);
+    }
+    schedule();
+  }, {root:win.querySelector('#galBody')});
+
+  function bake(code) {
+    const steps = parseMotion(code, Number(document.getElementById('pDelay').value) || 25)
+      .filter(s => ['work','home','pause'].includes(s.t));
+    const pictures = [];
+    if (!ensureRobot()) return pictures;
+    ensureFlat();
+    const size = renderer.getSize(new THREE.Vector2());
+    const pos = camera.position.clone(), rotation = camera.quaternion.clone();
+    const aspect = camera.aspect, target = orbit.target.clone(), saved = curD.slice();
+    const parts = items.map(it => [it.obj,it.obj.position.clone(),it.obj.quaternion.clone()]);
+    let angles = Array(12).fill(0);
+    const count = Math.min(40,steps.length + 1);
+    const shots = new Set(Array.from({length:count}, (_,i) => Math.round(i * steps.length / Math.max(1,count-1))));
+    try {
+      renderer.setSize(240,180,false);
+      camera.aspect = 4/3;
+      camera.updateProjectionMatrix();
+      for (let i = 0; i <= steps.length; i++) {
+        const step = steps[i-1];
+        if (step?.t === 'work') angles = angles.map((v,j) => v + step.d[j]);
+        if (step?.t === 'home') angles.fill(0);
+        if (!shots.has(i)) continue;
+        applyD(angles);
+        if (i === 0) {
+          const bounds = new THREE.Box3();
+          for (const it of items) bounds.union(meshBox(it.obj));
+          bounds.getCenter(orbit.target);
+          const distance = Math.max(100,bounds.getSize(new THREE.Vector3()).length()*1.2);
+          camera.position.set(1,-1,0.8).normalize().multiplyScalar(distance).add(orbit.target);
+          camera.lookAt(orbit.target);
+        }
+        renderer.render(scene,camera);
+        const picture = document.createElement('canvas');
+        picture.width = 240; picture.height = 180;
+        picture.getContext('2d').drawImage(renderer.domElement,0,0,240,180);
+        pictures.push(picture);
+      }
+    } finally {
+      curD = saved;
+      for (const [obj,p,q] of parts) {
+        obj.position.copy(p); obj.quaternion.copy(q); obj.updateMatrixWorld(true);
+      }
+      if (wState.servo || wState.bat) updateWires();
+      orbit.target.copy(target); camera.position.copy(pos); camera.quaternion.copy(rotation);
+      camera.aspect = aspect; camera.updateProjectionMatrix();
+      renderer.setSize(size.x,size.y,false);
+      renderer.render(scene,camera);
+    }
+    return pictures;
+  }
+
+  function schedule() {
+    if (!frame && onscreen.size && !document.hidden && !win.hidden && !win.classList.contains('fold'))
+      frame = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    frame = 0;
+    if (document.hidden || win.hidden || win.classList.contains('fold')) return;
+    let busy = (RUNINFO?.tok === motionTok && !RUNINFO.done) || PH.run ||
+      window.MUSKIN?.tok === motionTok || window.RobotUI?.active?.();
+    for (const card of onscreen) {
+      const view = cards.get(card);
+      if (!view) continue;
+      if (!baked.has(view.key) && !busy) {
+        busy = true;
+        try { baked.set(view.key,bake(view.item.code)); }
+        catch (error) { console.error(error); baked.set(view.key,[]); }
+      }
+      const pictures = baked.get(view.key);
+      if (!pictures) continue;
+      if (!pictures.length) {
+        if (view.last !== -1) view.art.textContent = '그림을 만들지 못했어요';
+        view.last = -1;
+        continue;
+      }
+      const index = Math.floor(now/125) % pictures.length;
+      if (index === view.last) continue;
+      view.last = index;
+      if (!view.canvas) {
+        view.canvas = document.createElement('canvas');
+        view.canvas.width = 240; view.canvas.height = 180;
+        view.art.replaceChildren(view.canvas);
+      }
+      view.canvas.getContext('2d').drawImage(pictures[index],0,0);
+    }
+    schedule();
+  }
+  document.addEventListener('visibilitychange',schedule);
+
   function draw() {
+    observer.disconnect(); cards.clear(); onscreen.clear();
     list.replaceChildren();
-    const visible = items.filter(item => category.value === '전체' || item.cat === category.value);
+    const visible = artworks.filter(item => category.value === '전체' || item.cat === category.value);
     visible.sort((a, b) => (source === 'class' && sort.selectedIndex === 1 ? b.bags - a.bags : 0)
       || (new Date(b.t).getTime() || 0) - (new Date(a.t).getTime() || 0));
-    if (items.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
+    if (artworks.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
     for (const item of visible) {
-      const card = document.createElement('button');
-      card.className = 'galCard';
-      card.setAttribute('aria-pressed', String(item === selected));
+      const card = document.createElement('article');
+      card.className = 'galCard'; card.tabIndex = 0;
+      const art = document.createElement('div');
+      art.className = 'galArt'; art.textContent = '🤖 준비 중…';
       const title = document.createElement('strong');
       title.textContent = item.name;
       const info = document.createElement('span');
-      const date = new Date(item.t);
-      info.textContent = [item.nick, item.cat, isNaN(date) ? '' : date.toLocaleDateString('ko-KR'),
-        source === 'class' ? '👝 ' + (Number(item.bags) || 0) : ''].filter(Boolean).join(' · ');
-      card.append(title, info);
-      list.append(card);
-      card.onclick = () => {
-        selected = item;
-        draw();
-        list.querySelector('[aria-pressed=true]').focus({preventScroll:true});
-        preview(item);
-      };
-      if (item !== selected) continue;
+      info.textContent = [item.nick,item.cat,source === 'class' ? '👝 ' + (Number(item.bags)||0) : ''].filter(Boolean).join(' · ');
       const actions = document.createElement('div');
-      actions.className = 'galRow';
-      for (const [label, act] of [['▶ 다시 보기', preview], ['👝 주머니에 담기', bag], ['✏️ 가져와 고치기', edit]]) {
-        const button = document.createElement('button');
-        button.textContent = label;
-        button.onclick = () => act(item);
-        actions.append(button);
+      actions.className = 'galActions';
+      const watch = () => { fold(true); preview(item); };
+      for (const [label,act] of [['▶ 크게 보기',watch],['👝 담기',bag],['✏️ 가져오기',edit]]) {
+        const b = document.createElement('button');
+        b.textContent = label;
+        b.onclick = event => { event.stopPropagation(); act(item); };
+        actions.append(b);
       }
-      list.append(actions);
+      let touch = false;
+      card.onpointerdown = e => { touch = e.pointerType === 'touch'; };
+      card.onclick = () => {
+        if (touch && !card.classList.contains('touch')) {
+          list.querySelector('.touch')?.classList.remove('touch');
+          card.classList.add('touch');
+        } else watch();
+      };
+      card.onkeydown = e => { if (e.target === card && e.key === 'Enter') watch(); };
+      card.append(art,title,info,actions); list.append(card);
+      let hash = 2166136261;
+      for (const ch of item.code) hash = Math.imul(hash ^ ch.codePointAt(0),16777619);
+      const key = source === 'class' ? 'class:' + item.id : 'world:' + item.name + ':' + hash;
+      cards.set(card,{item,key,art}); observer.observe(card);
     }
   }
 
@@ -238,7 +372,7 @@
     classTab.setAttribute('aria-pressed', String(key === 'class'));
     worldTab.setAttribute('aria-pressed', String(key === 'world'));
     sort.parentElement.hidden = key !== 'class';
-    selected = null; items = []; draw();
+    artworks = []; draw();
     refresh.disabled = false;
     if (key === 'world' && !WORLD_CSV) { status.textContent = '모두의 갤러리는 준비 중이에요'; return; }
     status.textContent = '작품을 불러오는 중이에요';
@@ -257,8 +391,8 @@
         entry = {t:Date.now(), rows:rows.filter(row => typeof row?.code === 'string' && row.code.trim())};
         cache.set(key, entry);
       }
-      items = entry.rows;
-      status.textContent = items.length ? '' : '아직 작품이 없어요';
+      artworks = entry.rows;
+      status.textContent = artworks.length ? '' : '아직 작품이 없어요';
       draw();
     } catch (_) { if (turn === request) status.textContent = failure; }
     finally { if (turn === request) refresh.disabled = false; }
@@ -270,8 +404,59 @@
   refresh.onclick = () => load(true);
   category.onchange = sort.onchange = draw;
   let opened = false;
+  const bar = win.querySelector('#galBar');
+  const body = win.querySelector('#galBody');
+  const mobile = matchMedia('(max-width:699px)');
+  let scroll = 0, drag = null;
+  function fold(small) {
+    if (small) scroll = body.scrollTop;
+    win.classList.toggle('fold',small);
+    if (!small) { body.scrollTop = scroll; schedule(); }
+  }
+  function show() {
+    win.hidden = false;
+    if (win.classList.contains('fold')) fold(false);
+    fit();
+    if (!opened) { opened = true; load(); }
+    schedule();
+  }
+  function place(x,y) {
+    const main = win.parentElement;
+    win.style.left = Math.max(0,Math.min(x,main.clientWidth-win.offsetWidth)) + 'px';
+    win.style.top = Math.max(0,Math.min(y,main.clientHeight-win.offsetHeight)) + 'px';
+  }
+  function fit() {
+    if (!win.hidden && !mobile.matches && !win.classList.contains('fold') && win.style.left)
+      place(parseFloat(win.style.left),parseFloat(win.style.top));
+  }
+  function remember() {
+    if (mobile.matches || win.hidden || win.classList.contains('fold')) return;
+    try { localStorage.setItem('robot_gallery_win',JSON.stringify({
+      x:win.offsetLeft,y:win.offsetTop,w:win.style.width,h:win.style.height
+    })); } catch (_) {}
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('robot_gallery_win'));
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+      Object.assign(win.style,{left:saved.x+'px',top:saved.y+'px',width:saved.w,height:saved.h});
+    }
+  } catch (_) {}
+  bar.onpointerdown = e => {
+    if (e.target.closest('button') || mobile.matches || win.classList.contains('fold')) return;
+    drag = [e.clientX-win.offsetLeft,e.clientY-win.offsetTop];
+    bar.setPointerCapture(e.pointerId);
+  };
+  bar.onpointermove = e => { if (drag) place(e.clientX-drag[0],e.clientY-drag[1]); };
+  bar.onlostpointercapture = () => { drag = null; remember(); };
+  new ResizeObserver(() => { fit(); if (win.style.width) remember(); }).observe(win);
+  new ResizeObserver(fit).observe(win.parentElement);
+  win.querySelector('#galFold').onclick = () => fold(true);
+  win.querySelector('#galBack').onclick = () => { document.getElementById('pStop')?.click(); fold(false); };      // 크게 보던 실행을 멈춰야 남은 카드를 이어서 굽는다
+  win.querySelector('#galExit').onclick = () => { win.hidden = true; };
+  panel.querySelector('button').onclick = show;
   function onMode() {
-    if (document.body.dataset.mode === 'gallery' && !opened) { opened = true; load(); }
+    if (document.body.dataset.mode === 'gallery') show();
+    else win.hidden = true;
   }
   setMode(document.body.dataset.mode, false);
   new MutationObserver(onMode).observe(document.body, {attributes:true, attributeFilter:['data-mode']});
