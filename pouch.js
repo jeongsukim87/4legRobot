@@ -26,48 +26,155 @@
     return true;
   }
 
-  /* 배속 적용: 저장된 코드는 그대로 두고, 내보낼 때만 Work 13번째 숫자와 basic.pause 를 바꾼다 */
   const stripSetup = /^\s*(?:(?:let|const|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^)]*\)\s*;?\s*(?:\/\/.*)?$/;
-  function scaleCode(code, sp) {
-    if (sp === 1) return code;
-    const ticks = x => Math.max(1, Math.round((Math.floor(x) + 1) / sp) - 1);
-    const pauseMs = x => Math.max(1, Math.round(x / sp));
-    return code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|(\bWork\s*\()([^()]*)(\))|(\b(?:basic\s*\.\s*)?pause\s*\(\s*)(\d+(?:\.\d+)?|\.\d+)(\s*\))/g, (m, w1, wa, w2, p1, pn, p2) => {
-      if (w1) {
-        const a = wa.split(',');
-        if (a.length === 13) {
-          const nm = a[12].match(/^(\s*)(\d+(?:\.\d+)?|\.\d+)(\s*)$/);
-          if (!nm) return m;
-          a[12] = nm[1] + ticks(Number(nm[2])) + nm[3];
-          return w1 + a.join(',') + w2;
-        }
-        if (a.length === 12 && a.every(s => s.trim() !== '')) {
-          const pad = /^\s/.test(a[1]) ? ' ' : '';
-          return w1 + a.concat(pad + ticks(10)).join(',') + w2;
-        }
-        return m;
-      }
-      if (p1) return p1 + pauseMs(Number(pn)) + p2;
-      return m;
-    });
+  const workLine = /^(\s*(?:await\s+)?Work\s*\()([^)]*)(\))/;
+  const pauseLine = /^(\s*(?:await\s+)?(?:basic\s*\.\s*)?pause\s*\(\s*)(\d+(?:\.\d+)?|\.\d+)(\s*\))/;
+
+  function repeatBody(body, count) {
+    if (count <= 1) return body;
+    if (/^\s*WorkLst\s*=/m.test(body)) return Array(count).fill(body).join('\n');
+    let name = 'r', suffix = 2;
+    while (new RegExp('\\b' + name + '\\b').test(body)) name = 'r' + suffix++;
+    return 'for (let ' + name + ' = 0; ' + name + ' < ' + count + '; ' + name + '++) {\n'
+      + body.split('\n').map(line => line.trim() ? '    ' + line : line).join('\n') + '\n}';
   }
 
-  /* 카드 → 코드. 반복이 2 이상이면 for 로 감싼다 (안쪽 for 와 헷갈리지 않게 변수는 r) */
+  function rewriteSpeed(row, target) {
+    if (row.speed === 1) return row.text;
+    const work = row.syntax.match(workLine);
+    if (work) {
+      const values = work[2].split(',');
+      if (values.length < 12 || values.length > 13 || !values.slice(0, 12).every(value => value.trim() && Number.isFinite(Number(value)))) return row.text;
+      const raw = values.length === 13 ? values[12].trim() : '10';
+      if (!raw || !Number.isFinite(Number(raw))) return row.text;
+      const speed = target ?? Math.max(1, Math.round((Math.max(1, Math.floor(Number(raw))) + 1) / row.speed) - 1);
+      const close = work[0].length - 1;
+      if (values.length === 12) {
+        const separator = /^\s/.test(values[1]) ? ', ' : ',';
+        return row.text.slice(0, close) + separator + speed + row.text.slice(close);
+      }
+      const at = close - values[12].length + values[12].indexOf(raw);
+      return row.text.slice(0, at) + speed + row.text.slice(at + raw.length);
+    }
+    const pause = row.syntax.match(pauseLine);
+    if (!pause) return row.text;
+    const ms = target ?? Math.max(1, Math.round(Number(pause[2]) / row.speed));
+    return row.text.slice(0, pause[1].length) + ms + row.text.slice(pause[1].length + pause[2].length);
+  }
+
+  function canRepeatLine(line) {
+    if (!line || motionReset.test(line)) return true;
+    const call = line.match(/^(?:await\s+)?(?:Work|(?:basic\s*\.\s*)?pause|strip\s*\.\s*setBrightness)\s*\(([^()]*)\)\s*;?$/);
+    if (call) return call[1].split(',').every(arg => arg.trim() && Number.isFinite(Number(arg)));
+    return /^(?:delay\s*=\s*\d+|복귀\s*\(\s*\)|strip\s*\.\s*showColor\s*\(\s*neopixel\s*\.\s*rgb\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)\s*\))\s*;?$/.test(line);
+  }
+
+  // 같은 for 줄에서 서로 다른 단계 수가 필요할 때만 해당 반복을 다시 쓴다.
+  function renderVariableLoops(rows) {
+    const root = { children: [], safe: true };
+    const stack = [root];
+    function add(node) {
+      const parent = stack[stack.length - 1];
+      parent.children.push(node);
+      parent.varies = parent.varies || node.varies;
+      parent.safe = parent.safe && node.safe;
+    }
+    for (const row of rows) {
+      const line = row.syntax.trim();
+      const loop = line.match(motionFor);
+      if (loop) {
+        if (loop[1] !== loop[3] || loop[1] !== loop[6]) return null;
+        stack.push({
+          opener: row.text, count: Math.max(0, Number(loop[5]) - Number(loop[2]) + (loop[4] === '<=' ? 1 : 0)),
+          children: [], safe: !/\/\*|\*\//.test(row.text),
+        });
+      } else if (line === '}' && stack.length > 1) {
+        const closed = stack.pop();
+        closed.closer = row.text;
+        closed.safe = closed.safe && !/\/\*|\*\//.test(row.text);
+        if (closed.varies && !closed.safe) return null;
+        add(closed);
+      } else {
+        row.varies = row.plan.some(value => value !== row.plan[0]);
+        row.safe = canRepeatLine(line);
+        add(row);
+      }
+    }
+    if (stack.length !== 1) return null;
+
+    function render(nodes) {
+      return nodes.map(node => {
+        if (!node.children) {
+          const value = node.varies ? node.plan[node.next++] : node.plan[0];
+          return rewriteSpeed(node, value);
+        }
+        if (!node.varies) return [node.opener, render(node.children), node.closer].join('\n');
+        const chunks = [];
+        for (let i = 0; i < node.count; i++) {
+          const body = render(node.children);
+          const last = chunks[chunks.length - 1];
+          if (last && last.body === body) last.count++;
+          else chunks.push({ body, count: 1 });
+        }
+        return chunks.map(chunk => repeatBody(chunk.body, chunk.count)).join('\n');
+      }).join('\n');
+    }
+    return render(root.children);
+  }
+
+  function scaleProgram(rows) {
+    const source = rows.map(row => row.text).join('\n');
+    if (rows.every(row => row.speed === 1)) return source;
+    const steps = parseMotion(source, Number(($('pDelay') || {}).value) || 25);
+    const syntax = noBlockCmt(source).split('\n');
+    rows.forEach((row, i) => { row.syntax = syntax[i].replace(/\/\/.*$/, ''); row.plan = []; row.next = 0; });
+    if (steps.cutLine) return rows.map(row => rewriteSpeed(row)).join('\n');
+
+    let previousSpeed = 1, remainingMs = 0;
+    for (const step of steps) {
+      if (step.t !== 'work' && step.t !== 'pause') continue;
+      const row = rows[step.ln];
+      if (step.t === 'pause' && !pauseLine.test(row.syntax)) continue;
+      if (row.speed !== previousSpeed) remainingMs = 0;
+      previousSpeed = row.speed;
+      if (row.speed === 1) continue;
+
+      const isWork = step.t === 'work';
+      const originalUnits = isWork ? Math.floor(step.sp) + 1 : step.ms;
+      const ideal = originalUnits / row.speed;
+      const unitMs = isWork ? step.ms / originalUnits : 1;
+      const minimum = isWork ? 2 : 1;
+      const low = Math.max(minimum, Math.floor(ideal)), high = Math.max(minimum, Math.ceil(ideal));
+      // Choose the closest running total, accounting for the duration of this command's unit.
+      const units = remainingMs + (ideal - (low + high) / 2) * unitMs >= -1e-9 ? high : low;
+      remainingMs += (ideal - units) * unitMs;
+      row.plan.push(isWork ? units - 1 : units);
+    }
+
+    if (rows.some(row => row.plan.some(value => value !== row.plan[0]))) {
+      // Keep unsupported loop bodies intact and use the original one-line rounding there.
+      return renderVariableLoops(rows) ?? rows.map(row => rewriteSpeed(row)).join('\n');
+    }
+    return rows.map(row => rewriteSpeed(row, row.plan[0])).join('\n');
+  }
+
   function compile(list, prefix = '') {
     let setup = '';
     const hasSetup = prefix.split('\n').some(line => stripSetup.test(line));
-    const compiled = list.map(c => {
-      const sp = parseSp(c.sp), body = scaleCode(c.code.split('\n').filter(line => {
+    const rows = [];
+    const add = (text, speed = 1) => text.split('\n').forEach(line => rows.push({ text: line, speed }));
+    if (prefix) add(prefix);
+    for (const card of list) {
+      const body = card.code.split('\n').filter(line => {
         if (!stripSetup.test(line)) return true;
         if (!setup) setup = line.trim();
         return false;
-      }).join('\n').replace(/\s+$/, '').replace(/^\s*\n/, ''), sp), head = '// ▼ ' + cardTag(c);
-      if (c.n <= 1) return head + '\n' + body;
-      if (/^\s*WorkLst\s*=/m.test(body)) return head + '\n' + Array.from({ length: c.n }, () => body).join('\n');      /* 반복문 안의 WorkLst 는 로봇이 못 읽는다 — 그대로 N번 이어 붙인다 (공통검토 #150) */
-      let v = 'r', k = 2; while (new RegExp('\\b' + v + '\\b').test(body)) v = 'r' + k++;      /* 다시 담은 카드 안의 for (let r …) 와 겹치지 않게 (공통검토 #150) */
-      return head + '\nfor (let ' + v + ' = 0; ' + v + ' < ' + c.n + '; ' + v + '++) {\n' + body.split('\n').map(l => l.trim() ? '    ' + l : l).join('\n') + '\n}';
-    }).join('\n');
-    return [hasSetup ? '' : setup, prefix, compiled].filter(Boolean).join('\n');
+      }).join('\n').replace(/\s+$/, '').replace(/^\s*\n/, '');
+      add('// ▼ ' + cardTag(card));
+      add(repeatBody(body, card.n), parseSp(card.sp));
+    }
+    if (setup && !hasSetup) rows.unshift({ text: setup, speed: 1 });
+    return scaleProgram(rows);
   }
   function preview(code, what) {
     if (!code.trim()) return;
@@ -259,7 +366,7 @@
         + (et ? '<span class="pcErrMark" title="' + esc(et) + '">⚠</span>' : '')
         + (wt ? '<span class="pcWarn" title="' + esc(wt) + '">⚠</span>' : '')
         + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (1~' + MAXN + ')">×<input class="pcN" type="number" min="1" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
-        + '<label class="pcSpeed" title="배속을 직접 입력해요. 짧은 동작은 로봇이 움직일 수 있는 가장 가까운 속도로 맞춰요."><input type="number" inputmode="decimal" class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" min="' + MIN_SPEED + '" max="' + MAX_SPEED + '" step="any" value="' + c.sp + '" aria-label="' + (i + 1) + '번 카드 배속"><span aria-hidden="true">배</span></label>'
+        + '<label class="pcSpeed" title="배속을 직접 입력해요. 짧은 동작이 이어지면 단계 수를 나눠 전체 시간을 맞춰요."><input type="number" inputmode="decimal" class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" min="' + MIN_SPEED + '" max="' + MAX_SPEED + '" step="any" value="' + c.sp + '" aria-label="' + (i + 1) + '번 카드 배속"><span aria-hidden="true">배</span></label>'
         + '<button type="button" data-k="open" title="코드 보기·고치기" aria-label="' + (i + 1) + '번 카드 코드 보기·고치기" aria-expanded="' + (op ? 'true' : 'false') + '">' + (op ? '▴' : '▾') + '</button>'
         + '<button type="button" data-k="up" title="위로" aria-label="' + (i + 1) + '번 카드 위로"' + (i ? '' : ' disabled') + '>▲</button>'
         + '<button type="button" data-k="dn" title="아래로" aria-label="' + (i + 1) + '번 카드 아래로"' + (i < bag.length - 1 ? '' : ' disabled') + '>▼</button>'
