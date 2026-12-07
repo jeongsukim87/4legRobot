@@ -393,7 +393,18 @@
     const b = e.target.closest('button[data-k]'); if (!b) return; const card = b.closest('.pcCard'), i = +card.dataset.i, k = b.dataset.k; if (!bag[i]) return;
     if (k === 'open') { toggleOpen(i, true); return; }
     if (k === 'orig') { const c = bag[i]; if (typeof c.orig !== 'string') return; cancelEdit(); c.code = c.orig; save(); const ta = card.querySelector('.pcCode'); if (ta) ta.value = c.code; syncCard(card, c); tst('«' + c.name + '» 코드를 처음대로 되돌렸어요'); return; }
-    if (k === 'del') { if (editP && editP.i === i) cancelEdit(); else applyEdit(); const nm = bag[i].name; bag.splice(i, 1); if (openI === i) openI = -1; else if (openI > i) openI--; save(); paint(); tst('«' + nm + '» 를 주머니에서 뺐어요'); const nx = list.querySelector('.pcCard[data-i="' + Math.min(i, bag.length - 1) + '"] button[data-k="del"]'); if (nx) nx.focus(); return; }
+    if (k === 'del') {
+      if (editP && editP.i === i) cancelEdit(); else applyEdit();
+      const nm = bag[i].name;
+      bag.splice(i, 1);
+      if (openI === i) openI = -1; else if (openI > i) openI--;
+      save();
+      paint();
+      tst('«' + nm + '» 를 주머니에서 뺐어요');
+      const next = list.querySelector('.pcCard[data-i="' + Math.min(i, bag.length - 1) + '"] button[data-k="del"]');
+      (next || $('pouchMine')).focus();
+      return;
+    }
     applyEdit();
     if (k === 'up' && i > 0) { [bag[i - 1], bag[i]] = [bag[i], bag[i - 1]]; if (openI === i) openI = i - 1; else if (openI === i - 1) openI = i; save(); paint(); const nb = list.querySelector('.pcCard[data-i="' + (i - 1) + '"] button[data-k="up"]'); (nb && !nb.disabled ? nb : list.querySelector('.pcCard[data-i="' + (i - 1) + '"] button[data-k="dn"]')).focus(); }
     else if (k === 'dn' && i < bag.length - 1) { [bag[i + 1], bag[i]] = [bag[i], bag[i + 1]]; if (openI === i) openI = i + 1; else if (openI === i + 1) openI = i; save(); paint(); const nb = list.querySelector('.pcCard[data-i="' + (i + 1) + '"] button[data-k="dn"]'); (nb && !nb.disabled ? nb : list.querySelector('.pcCard[data-i="' + (i + 1) + '"] button[data-k="up"]')).focus(); }

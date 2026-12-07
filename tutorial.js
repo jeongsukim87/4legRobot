@@ -268,8 +268,12 @@
       if (my !== seq || !document.body.contains(box)) return;
       place();
       busy = false; box.style.visibility = 'visible'; box.style.opacity = '1'; box.style.pointerEvents = '';
-      const ae = document.activeElement;      // 키보드로 따라가는 중이면(초점이 말풍선·시작 단추·빈 곳에 있으면) «다음» 으로 옮긴다 — 입력창에서 쓰는 중이면 빼앗지 않는다 (공통검토 #25)
-      if (!ae || ae === document.body || (ae === opener && !/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || box.contains(ae)) { const nb = box.querySelector('.cNext'); if (nb) try { nb.focus({ preventScroll: true }); } catch (e) { } }
+      const ae = document.activeElement;
+      // 안내 버튼을 누른 방향으로 이동할 수 있게 초점을 이어 주고, 입력 중에는 그대로 둔다.
+      if (!ae || ae === document.body || (ae === opener && !/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || box.contains(ae)) {
+        const guideButton = (dir < 0 && pv) || box.querySelector('.cNext');
+        guideButton?.focus({ preventScroll: true });
+      }
     };
     show();
   }
