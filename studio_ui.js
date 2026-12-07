@@ -148,6 +148,56 @@
   addEventListener('resize', () => { const t = $('sbTop'); if (t) sd.style.scrollPaddingTop = (t.offsetHeight + 8) + 'px'; });
   /* 10) 브라우저가 «저장 공간이 모자랄 때 지우는 대상» 에서 빠지도록 한 번 부탁해 둔다 (지원하는 브라우저에서만) */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+  const offlineSection = $('libSec');
+  if (offlineSection && navigator.serviceWorker && window.isSecureContext) {
+    const prepare = document.createElement('button');
+    const status = document.createElement('p');
+    prepare.type = 'button';
+    prepare.textContent = '오프라인 준비';
+    status.setAttribute('role', 'status');
+    offlineSection.append(prepare, status);
+    const readyText = '오프라인 준비 완료 · 인터넷 없이 코딩, 시뮬레이션, 작업 파일 저장을 할 수 있어요.';
+    const offlineRoot = new URL('./', document.baseURI);
+    const hasPage = () => caches.match(new URL('index.html', offlineRoot), { cacheName: 'robot-studio-offline-v1:' + offlineRoot.pathname });
+    hasPage().then(page => { if (page) status.textContent = readyText; }).catch(() => {});
+    prepare.onclick = async () => {
+      prepare.disabled = true;
+      status.textContent = '오프라인에서 쓸 파일을 준비하고 있어요…';
+      try {
+        const registration = await navigator.serviceWorker.register(new URL('offline-worker.js', offlineRoot));
+        const worker = registration.installing || registration.waiting;
+        if (worker && worker.state !== 'activated' && worker.state !== 'installed') {
+          await new Promise((resolve, reject) => {
+            const changed = () => {
+              if (worker.state === 'installed' || worker.state === 'activated') resolve();
+              if (worker.state === 'redundant') reject(new Error('Installation failed'));
+            };
+            worker.addEventListener('statechange', changed);
+            changed();
+          });
+        }
+        if (!worker && registration.active) {
+          await new Promise((resolve, reject) => {
+            const channel = new MessageChannel();
+            const timer = setTimeout(() => { channel.port1.close(); reject(new Error('Preparation timed out')); }, 30000);
+            channel.port1.onmessage = event => {
+              clearTimeout(timer);
+              channel.port1.close();
+              if (event.data) resolve();
+              else reject(new Error('Preparation failed'));
+            };
+            registration.active.postMessage('prepareOffline', [channel.port2]);
+          });
+        }
+        if (!(await hasPage())) throw new Error('Offline page unavailable');
+        status.textContent = readyText;
+      } catch (error) {
+        status.textContent = '오프라인 준비를 마치지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
+      } finally {
+        prepare.disabled = false;
+      }
+    };
+  }
   window.studioGoTo = goTo;
   const tabY = {};
   let mode = document.body.dataset.mode;

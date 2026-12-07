@@ -260,11 +260,12 @@
   /* 왼쪽 칸에는 창을 열고 닫는 단추만 둔다 */
   const dock = document.createElement('button'); dock.type = 'button'; dock.id = 'pouchDock'; dock.title = '코드 주머니 창을 열거나 닫아요 — 창은 3D 화면 오른쪽에 떠 있어요';
   ex.after(dock);
+  window.dispatchEvent(new Event('studio:pouch-ready'));
   const list = $('pouchList');
   /* 창 다루기: 끌어 옮기기 · 접기 · 닫기 · 크기 — 자리는 이 브라우저에 기억 */
   const WK = 'robot_pouch_win', ls = () => { try { return JSON.parse(localStorage.getItem(WK) || '{}') || {}; } catch (_) { return {}; } }, lsw = o => { try { localStorage.setItem(WK, JSON.stringify(Object.assign(ls(), o))); } catch (_) { } };
   const body = box.querySelector('.pcBody');
-  const fit = () => { const m = box.parentElement; if (!box.style.left || !box.offsetWidth) return; const x = Math.max(0, Math.min(m.clientWidth - box.offsetWidth, parseFloat(box.style.left))); const y = Math.max(0, Math.min(m.clientHeight - 36, parseFloat(box.style.top))); box.style.left = x + 'px'; box.style.top = y + 'px'; };
+  const fit = () => { const m = box.parentElement; if (box.parentElement.id === 'compactPouch' || !box.style.left || !box.offsetWidth) return; const x = Math.max(0, Math.min(m.clientWidth - box.offsetWidth, parseFloat(box.style.left))); const y = Math.max(0, Math.min(m.clientHeight - 36, parseFloat(box.style.top))); box.style.left = x + 'px'; box.style.top = y + 'px'; };
   const place = (x, y) => { box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.right = 'auto'; fit(); };
   const showWin = on => { box.classList.toggle('off', !on); dock.classList.toggle('on', on); lsw({ off: !on }); paintDock(); };
   const paintDock = () => { dock.textContent = '👝 코드 주머니' + (bag.length ? ' (' + bag.length + ')' : '') + (box.classList.contains('off') ? ' — 창 열기' : ' — 창 닫기'); };
@@ -273,10 +274,10 @@
   $('pouchX').onclick = () => showWin(false);
   $('pouchMin').onclick = () => { box.classList.toggle('min'); lsw({ min: box.classList.contains('min') }); };
   let drag = null; const bar = box.querySelector('.pcBar');
-  bar.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const r = box.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; try { bar.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); });
+  bar.addEventListener('pointerdown', e => { if (box.parentElement.id === 'compactPouch' || e.target.closest('button')) return; const r = box.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; try { bar.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); });
   bar.addEventListener('pointermove', e => { if (!drag) return; const m = box.parentElement.getBoundingClientRect(); place(e.clientX - drag.dx - m.left, e.clientY - drag.dy - m.top); });
   bar.addEventListener('pointerup', () => { if (!drag) return; drag = null; if (box.style.left) lsw({ x: parseFloat(box.style.left), y: parseFloat(box.style.top) }); });
-  bar.addEventListener('dblclick', e => { if (e.target.closest('button')) return; box.style.left = box.style.top = box.style.right = box.style.width = ''; body.style.height = ''; lsw({ x: null, y: null, w: null, h: null }); });
+  bar.addEventListener('dblclick', e => { if (box.parentElement.id === 'compactPouch' || e.target.closest('button')) return; box.style.left = box.style.top = box.style.right = box.style.width = ''; body.style.height = ''; lsw({ x: null, y: null, w: null, h: null }); });
   let rsz = null;
   const startRsz = e => {
     if (rsz || !e.isPrimary || e.button !== 0) return;
@@ -381,7 +382,7 @@
   }
   function add(name, code) {
     code = String(code || '').replace(/\r/g, ''); if (!code.trim()) { tst('담을 코드가 없어요'); return; }
-    applyEdit(); bag.push({ name: uniq(name), code, n: 1, sp: 1, orig: code }); save(); paint(); if (box.classList.contains('off')) showWin(true); if (box.classList.contains('min')) { box.classList.remove('min'); lsw({ min: false }); }      // 담으면 창을 보여 준다
+    applyEdit(); bag.push({ name: uniq(name), code, n: 1, sp: 1, orig: code }); save(); paint(); if (box.parentElement.id === 'compactPouch') box.parentElement.open = true; else if (box.classList.contains('off')) showWin(true); if (box.classList.contains('min')) { box.classList.remove('min'); lsw({ min: false }); }      // 담으면 창을 보여 준다
     tst('👝 «' + bag[bag.length - 1].name + '» 를 주머니에 담았어요 (' + bag.length + '개)');
   }
   window.pouchAdd = add;

@@ -11,10 +11,6 @@
   const F = {
     err: 'entry.1177790941',
     loc: 'entry.749948671',
-    tab: 'entry.1090365320',
-    env: 'entry.1376573058',
-    ver: 'entry.1250053770',
-    robot: 'entry.1715841733',
     code: 'entry.151205428'
   };
   const AUTO_KEY = 'robot_err_auto';
@@ -41,6 +37,7 @@
   let extraCount = 0;
   let askTimer = 0;
   let toastTimer = 0;
+  let preview = null;
 
   // 스타일 붙이기 (화면 아래 가운데, 다른 창을 가리지 않는 작은 상자)
   const css = document.createElement('style');
@@ -54,6 +51,7 @@
     + '#errAsk button{border-radius:8px;padding:5px 12px;font-size:12.5px;cursor:pointer}'
     + '#errSend{background:#3d6df2;color:#fff;border:1px solid #3d6df2;font-weight:700}'
     + '#errNo{background:#2a3242;color:#e8ecf5;border:1px solid #3a4560}'
+    + '#errCodeText{max-height:24vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#e8ecf5}'
     + '#errBar{padding:7px 14px;font-size:12.5px;max-width:92vw;white-space:nowrap}'
     + '#errBar a{color:#8fd3ff;margin-left:10px;text-decoration:underline;cursor:pointer}';
   document.head.appendChild(css);
@@ -62,11 +60,15 @@
   const askEl = document.createElement('div');
   askEl.id = 'errAsk';
   askEl.setAttribute('role', 'alert');
-  askEl.innerHTML = '<div class="erTxt">앗, 오류가 났어요 😥 고치는 데 쓰도록 만든 분께 보낼까요? (이름·학교는 안 보내요)</div>'
+  askEl.innerHTML = '<div class="erTxt">앗, 오류가 났어요. 오류 내용과 줄 번호를 보내 고치는 데 도움을 줄까요?</div>'
     + '<div class="erRow">'
     + '<label class="erChk"><input type="checkbox" id="errAutoChk"> 다음부터 묻지 않고 보내기</label>'
     + '<button type="button" id="errNo">안 보내기</button>'
-    + '<button type="button" id="errSend">보내기</button>'
+    + '<button type="button" id="errSend">오류만 보내기</button>'
+    + '<button type="button" id="errPreview" aria-expanded="false" aria-controls="errPreviewBox" hidden>보낼 코드 보기</button>'
+    + '</div>'
+    + '<div id="errPreviewBox" hidden><div>함께 보낼 코드 (주석 제외)</div><pre id="errCodeText"></pre>'
+    + '<button type="button" id="errInclude">위 코드도 함께 보내기</button>'
     + '</div>';
 
   const barEl = document.createElement('div');
@@ -78,6 +80,8 @@
   document.body.appendChild(barEl);
 
   const chkEl = document.getElementById('errAutoChk');
+  const previewButton = document.getElementById('errPreview');
+  const previewBox = document.getElementById('errPreviewBox');
 
   function isAuto() {
     try { return localStorage.getItem(AUTO_KEY) === '1'; } catch (e) { return false; }
@@ -135,85 +139,63 @@
     });
   }
 
-  // 오류 칸 글자: 메시지(300자까지) + 스택 앞 5줄
-  function formatErr(msg, stack) {
-    const head = shortenUrls(String(msg || '알 수 없는 오류')).replace(/\r\n?/g, '\n').trim().slice(0, 300);
-    if (!stack) return head;
-    const lines = String(stack).replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 5).map(shortenUrls);
-    return lines.length ? head + '\n' + lines.join('\n') : head;
+  function formatErr(msg) {
+    return shortenUrls(String(msg || '알 수 없는 오류')).split(/\r?\n/)[0].trim().slice(0, 300);
   }
 
-  // 긴 UA 대신 짧은 환경 정보만 만든다 (브라우저·운영체제·화면크기·언어)
-  function getEnv() {
-    const ua = navigator.userAgent || '';
-    let br = '기타';
-    const bm = ua.match(/Whale\/([\d.]+)/) || ua.match(/Edg(?:e|A|iOS)?\/([\d.]+)/)
-      || ua.match(/OPR\/([\d.]+)/) || ua.match(/SamsungBrowser\/([\d.]+)/)
-      || ua.match(/Firefox\/([\d.]+)/) || ua.match(/(?:Chrome|CriOS)\/([\d.]+)/)
-      || (ua.includes('Safari') && ua.match(/Version\/([\d.]+)/));
-    if (bm) {
-      const tag = /Whale/.test(bm[0]) ? 'Whale' : /Edg/.test(bm[0]) ? 'Edge'
-        : /OPR/.test(bm[0]) ? 'Opera' : /Samsung/.test(bm[0]) ? 'Samsung'
-        : /Firefox/.test(bm[0]) ? 'Firefox' : /Chrome|CriOS/.test(bm[0]) ? 'Chrome' : 'Safari';
-      br = tag + ' ' + bm[1].split('.').slice(0, 2).join('.');
+  // 주석 안의 줄바꿈을 남겨 전송 미리 보기의 줄 번호와 입력창을 맞춘다.
+  function stripComments(source) {
+    let clean = '', quote = '';
+    for (let i = 0; i < source.length; i++) {
+      const ch = source[i], next = source[i + 1];
+      if (quote) {
+        // 보간식에는 주석을 포함한 복잡한 구문이 올 수 있어 이 코드는 첨부하지 않는다.
+        if (quote === '\x60' && ch === '$' && next === '{') return '';
+        clean += ch;
+        if (ch === '\\' && next) clean += source[++i];
+        else if (ch === quote) quote = '';
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === '\x60') {
+        quote = ch;
+      } else if (ch === '/') {
+        if (next === '/') {
+          while (i + 1 < source.length && !/[\r\n]/.test(source[i + 1])) i++;
+          continue;
+        }
+        if (next === '*') {
+          clean += ' ';
+          for (i += 2; i < source.length && !(source[i] === '*' && source[i + 1] === '/'); i++) {
+            if (/[\r\n]/.test(source[i])) clean += source[i];
+          }
+          i++;
+          continue;
+        }
+        // 나눗셈과 정규식이 섞인 입력은 이 코드 미리 보기에서 다루지 않는다.
+        return '';
+      }
+      clean += ch;
     }
-    let os = '기타';
-    let om = null;
-    if (/Windows NT 10\.0/.test(ua)) os = 'Windows 10/11';
-    else if ((om = ua.match(/Windows NT ([\d.]+)/))) os = 'Windows ' + om[1];
-    else if (/CrOS/.test(ua)) os = 'ChromeOS';
-    else if ((om = ua.match(/Android\s*([\d.]+)?/))) os = 'Android' + (om[1] ? ' ' + om[1] : '');
-    else if (/iPhone|iPad|iPod/.test(ua)) os = 'iOS';
-    else if ((om = ua.match(/Mac OS X\s*([\d_]+)?/))) os = 'macOS' + (om[1] ? ' ' + om[1].replace(/_/g, '.').split('.').slice(0, 2).join('.') : '');
-    else if (/Linux/.test(ua)) os = 'Linux';
-    const size = window.innerWidth + '×' + window.innerHeight;
-    const lang = navigator.language || '';
-    return [br, os, size, lang].filter(Boolean).join(' / ');
+    return quote ? '' : clean;
   }
 
-  // 주요 스크립트 버전(?v=...)만 모아 적는다
-  function getVer() {
-    const names = ['robot_ui', 'studio_ui', 'gallery', 'pouch'];
-    const srcs = [...document.scripts].map(s => s.src || '');
-    const out = [];
-    names.forEach(nm => {
-      const re = new RegExp('(?:^|/)' + nm + '\\.js\\?[^#]*\\bv=([^&#]+)');
-      for (let i = 0; i < srcs.length; i++) {
-        const m = srcs[i].match(re);
-        if (m) { out.push(nm + '=' + m[1]); break; }
-      }
-    });
-    return out.join(',');
-  }
-
-  // 로봇 연결 상태 확인
-  function getRobot() {
-    try {
-      if (window.RobotUI && typeof window.RobotUI.connected === 'function') {
-        return window.RobotUI.connected() ? '연결됨' : '안 됨';
-      }
-      if (window.RobotUI && window.RobotUI.link && typeof window.RobotUI.link.ready === 'boolean') {
-        return window.RobotUI.link.ready ? '연결됨' : '안 됨';
-      }
-      if (window.RobotLink && typeof window.RobotLink.connected === 'function') {
-        return window.RobotLink.connected() ? '연결됨' : '안 됨';
-      }
-      if (window.RobotLink && typeof window.RobotLink.ready === 'boolean') {
-        return window.RobotLink.ready ? '연결됨' : '안 됨';
-      }
-    } catch (e) { }
-    return '모름';
-  }
-
-  // 코드 입력창(#pText)에서 주석을 빼고 앞 2000자만 가져온다
-  function getCode() {
+  function codeExcerpt() {
     const ta = document.getElementById('pText');
-    if (!ta || !ta.value) return '';
-    return ta.value
-      .replace(/\/\*[\s\S]*?(?:\*\/|$)/g, '')
-      .replace(/\/\/[^\r\n]*/g, '')
-      .trim()
-      .slice(0, 2000);
+    const mode = document.body.dataset.mode;
+    if (!ta || !ta.value || (mode !== 'code' && mode !== 'show')) return '';
+    const clean = stripComments(ta.value);
+    if (!clean) return '';
+    const lines = clean.split(/\r\n?|\n/), source = ta.value.split(/\r\n?|\n/);
+    let issue;
+    try { if (typeof lintMotion === 'function') issue = lintMotion(ta.value).find(x => x.level === 'error'); } catch (_) {}
+    const at = issue && issue.ln > 0 ? issue.ln - 1 : ta.value.slice(0, ta.selectionStart || 0).split(/\r\n?|\n/).length - 1;
+    const excerpt = lines.slice(Math.max(0, at - 1), at + 2)
+      .map((line, index) => {
+        const n = Math.max(0, at - 1) + index;
+        if (!line.trim() || containsPrivateText(line) || containsPrivateText(source[n])) return '';
+        return (n + 1) + '  ' + line.trim().slice(0, 180);
+      }).filter(Boolean).join('\n');
+    return excerpt;
   }
 
   // 개인정보처럼 보이면 칸 내용을 바꾼다
@@ -227,6 +209,10 @@
     askTimer = 0;
     askEl.classList.remove('on');
     pending = null;
+    preview = null;
+    previewBox.hidden = true;
+    previewButton.setAttribute('aria-expanded', 'false');
+    document.getElementById('errCodeText').textContent = '';
     extraCount = 0;
   }
 
@@ -250,7 +236,7 @@
     toastTimer = setTimeout(() => { barEl.classList.remove('on'); }, TOAST_MS);
   }
 
-  function sendReport(item, moreCount, autoMode) {
+  function sendReport(item, moreCount, autoMode, code = '') {
     if (sentCount >= MAX_SEND) return;
     if (navigator.onLine === false) {
       if (!autoMode) showBar('인터넷이 끊겨 있어 보내지 못했어요', false);
@@ -261,18 +247,16 @@
       const errFull = moreCount > 0 ? item.err + '\n(외 ' + moreCount + '건)' : item.err;
       const body = new URLSearchParams();
       body.set(F.err, safeField(errFull));
-      body.set(F.loc, safeField(item.loc));
-      body.set(F.tab, (document.body && document.body.dataset && document.body.dataset.mode) || '');
-      body.set(F.env, getEnv());
-      body.set(F.ver, getVer());
-      body.set(F.robot, getRobot());
-      body.set(F.code, safeField(getCode()));
-      fetch(FORM, { method: 'POST', mode: 'no-cors', body }).catch(() => { });
-      showBar('오류 기록을 보냈어요', autoMode);
+      const line = item.loc.match(/:(\d+):\d+$/);
+      if (line && Number(line[1]) > 0) body.set(F.loc, line[1]);
+      if (code) body.set(F.code, code);
+      fetch(FORM, { method: 'POST', mode: 'no-cors', body })
+        .then(() => showBar('오류 전송을 요청했어요', autoMode))
+        .catch(() => { if (!autoMode) showBar('오류를 보내지 못했어요. 인터넷 연결을 확인해 주세요.', false); });
     } catch (e) { }
   }
 
-  function handleError(msg, loc, stack) {
+  function handleError(msg, loc) {
     try {
       if (sentCount >= MAX_SEND) return;
       const cleanMsg = String(msg || '알 수 없는 오류').trim();
@@ -281,12 +265,12 @@
       if (seen.has(key)) return;
       seen.add(key);
 
-      const item = { err: formatErr(cleanMsg, stack), loc: cleanLoc };
+      const item = { err: formatErr(cleanMsg), loc: cleanLoc };
       if (isAuto()) {
         sendReport(item, 0, true);
         return;
       }
-      if (declined) return;      // «안 보내기» 를 누른 페이지에서는 다시 묻지 않는다(수업이 끊기지 않게)
+      if (declined || preview) return;      // «안 보내기» 를 누른 페이지에서는 다시 묻지 않는다(수업이 끊기지 않게)
 
       // 묻는 상자가 이미 열려 있으면 하나만 유지하고 마지막 오류와 건수를 갱신한다
       if (pending) {
@@ -300,6 +284,7 @@
         barEl.classList.remove('on');
         askEl.classList.add('on');
       }
+      previewButton.hidden = !codeExcerpt();
       clearTimeout(askTimer);
       askTimer = setTimeout(closeAsk, ASK_MS);
     } catch (e) { }
@@ -307,14 +292,33 @@
 
   let declined = false;
   document.getElementById('errNo').onclick = () => { declined = true; closeAsk(); };
-  document.getElementById('errSend').onclick = () => {
-    if (!pending) { closeAsk(); return; }
-    const item = pending;
-    const more = extraCount;
+  function confirmReport(withCode) {
+    if (!pending || (withCode && !preview)) { closeAsk(); return; }
+    const item = pending, more = extraCount, code = withCode ? preview : '';
     const turnAuto = !!chkEl.checked;
     if (turnAuto) setAuto(true);
     closeAsk();
-    sendReport(item, more, turnAuto);
+    sendReport(item, more, turnAuto, code);
+  }
+  document.getElementById('errSend').onclick = () => confirmReport(false);
+  document.getElementById('errInclude').onclick = () => confirmReport(true);
+  previewButton.onclick = () => {
+    if (!pending) return;
+    if (preview) {
+      preview = null;
+      previewBox.hidden = true;
+      document.getElementById('errCodeText').textContent = '';
+      previewButton.setAttribute('aria-expanded', 'false');
+      askTimer = setTimeout(closeAsk, ASK_MS);
+      return;
+    }
+    const code = codeExcerpt();
+    if (!code) { previewButton.hidden = true; return; }
+    clearTimeout(askTimer);
+    preview = code;
+    document.getElementById('errCodeText').textContent = code;
+    previewBox.hidden = false;
+    previewButton.setAttribute('aria-expanded', 'true');
   };
 
   // 스크립트 오류 + 이미지·스크립트 파일 못 불러옴(자원 오류) 잡기
@@ -326,7 +330,7 @@
         if (shouldDrop('', raw, '')) return;
         try { if (raw && new URL(raw, location.href).origin !== location.origin) return; } catch (_) { }      // 다른 사이트의 그림·스크립트(라이선스 배지·유튜브 등)가 학교망에서 막힌 것은 우리 오류가 아니다
         const name = shortFile(raw) || (t.tagName ? t.tagName.toLowerCase() : '알 수 없음');
-        handleError('파일 못 불러옴: ' + name, name, '');
+        handleError('파일 못 불러옴: ' + name, name);
         return;
       }
       const msg = (e && e.message) || (e && e.error && e.error.message) || '';
@@ -335,7 +339,7 @@
       if (shouldDrop(msg, file, stack)) return;
       const fName = shortFile(file);
       const loc = fName ? (fName + ':' + (e.lineno || 0) + ':' + (e.colno || 0)) : locFromStack(stack);
-      handleError(msg || '알 수 없는 오류', loc, stack);
+      handleError(msg || '알 수 없는 오류', loc);
     } catch (err) { }
   }, true);
 
@@ -358,7 +362,7 @@
         msg = r == null ? '알 수 없는 비동기 오류' : String(r);
       }
       if (shouldDrop(msg, '', stack)) return;
-      handleError(msg, locFromStack(stack), stack);
+      handleError(msg, locFromStack(stack));
     } catch (err) { }
   });
 
