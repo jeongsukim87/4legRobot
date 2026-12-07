@@ -255,7 +255,7 @@
       clearTimeout(timer);
     }
   }
-  const cache = new Map();
+  let worldCache;
   let source = connected ? 'class' : 'world';
   let artworks = [], request = 0;
 
@@ -286,7 +286,7 @@
     address.searchParams.set('key', room.key);
     if (scope) address.searchParams.set('scope', scope);
     if (ids) address.searchParams.set('ids', ids.join(','));
-    const result = room.localOnly ? await callSchool({act,ids:ids?.join(','),scope}) : await timedFetch(address, undefined, async response => {
+    const result = room.localOnly ? await callSchool({act,ids:ids?.join(','),scope}) : await timedFetch(address, {cache:'no-store'}, async response => {
       if (!response.ok) throw new Error();
       return response.json();
     });
@@ -617,22 +617,21 @@
     status.textContent = '작품을 불러오는 중이에요';
     refresh.disabled = true;
     try {
-      let entry = cache.get(key);
-      if (force || !entry || Date.now() - entry.t >= 60000) {
-        let rows;
-        if (key !== 'world') rows = await roomItems('list', null, key === 'school' ? 'school' : '');
-        else {
-          const text = await timedFetch(WORLD_CSV, undefined, async response => {
-            if (!response.ok) throw new Error();
-            return response.text();
-          });
-          rows = csvItems(text);
-        }
-        if (turn !== request) return;
-        entry = {t:Date.now(), rows:rows.filter(row => typeof row?.code === 'string' && row.code.trim())};
-        cache.set(key, entry);
+      let rows;
+      if (key !== 'world') {
+        rows = await roomItems('list', null, key === 'school' ? 'school' : '');
+      } else if (force || !worldCache || Date.now() - worldCache.t >= 60000) {
+        const text = await timedFetch(WORLD_CSV, undefined, async response => {
+          if (!response.ok) throw new Error();
+          return response.text();
+        });
+        rows = csvItems(text);
+        if (turn === request) worldCache = {t:Date.now(), rows};
+      } else {
+        rows = worldCache.rows;
       }
-      artworks = entry.rows;
+      if (turn !== request) return;
+      artworks = rows.filter(row => typeof row?.code === 'string' && row.code.trim());
       status.textContent = artworks.length ? '' : '아직 작품이 없어요';
       draw();
     } catch (err) { if (turn === request) status.textContent = connectionHelp(err,key !== 'world'); }
@@ -640,7 +639,7 @@
   }
   classTab.onclick = schoolTab.onclick = worldTab.onclick = event => {
     const next = event.currentTarget === classTab ? 'class' : event.currentTarget === schoolTab ? 'school' : 'world';
-    if (next !== source) { source = next; load(); }
+    if (next !== source || next !== 'world') { source = next; load(); }
   };
   dictTab.onclick = () => { source = 'dict'; load(); };
   song.onchange = () => load();
@@ -664,10 +663,14 @@
     if (!small) { body.scrollTop = scroll; schedule(); }
   }
   function show() {
+    const reopening = win.hidden || win.classList.contains('fold');
     win.hidden = false;
     if (win.classList.contains('fold')) fold(false);
     fit();
-    if (!opened) { opened = true; load(); }
+    if (!opened || (reopening && (source === 'class' || source === 'school'))) {
+      opened = true;
+      load();
+    }
     schedule();
   }
   function place(x,y) {
@@ -701,7 +704,7 @@
   new ResizeObserver(() => { fit(); if (win.style.width) remember(); }).observe(win);
   new ResizeObserver(fit).observe(win.parentElement);
   win.querySelector('#galFold').onclick = () => fold(true);
-  win.querySelector('#galBack').onclick = () => fold(false);      // 크게 보던 실행을 멈춰야 남은 카드를 이어서 굽는다
+  win.querySelector('#galBack').onclick = show;
   win.querySelector('#galExit').onclick = () => { stopGalleryPreview(); restoreBar(); win.hidden = true; };
   panel.querySelector('button').onclick = show;
   function onMode() {
