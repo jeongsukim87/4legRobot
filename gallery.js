@@ -123,10 +123,12 @@
   }
 
   const isGalUrl = u => {
-    if (typeof u !== 'string' || !u.startsWith('https://script.google.com/macros/s/') || !u.endsWith('/exec')) return false;
+    if (typeof u !== 'string') return false;
     try {
       const p = new URL(u);
-      return p.origin === 'https://script.google.com' && p.pathname.startsWith('/macros/s/') && p.pathname.endsWith('/exec') && !p.search && !p.hash;
+      const webAppPath = /^\/(?:macros\/s\/|a\/macros\/[a-z0-9.-]+\/s\/)[\w-]+\/exec$/i;
+      return p.origin === 'https://script.google.com' && webAppPath.test(p.pathname)
+        && !p.username && !p.password && !p.search && !p.hash;
     } catch (_) { return false; }
   };
   const url = page.searchParams.get('gal');
@@ -149,7 +151,7 @@
         try { localStorage.setItem('robot_gallery', JSON.stringify(room)); } catch (_) {}
         toast('🖼 ' + ban + ' 반 갤러리에 연결했어요');
       }
-    } else if (isGalUrl(url) && ban) toast('선생님에게 최신 반 갤러리 링크를 받아 다시 열어 주세요');
+    } else toast('선생님에게 최신 반 갤러리 링크를 받아 다시 열어 주세요');
     page.searchParams.delete('gal');
     page.searchParams.delete('ban');
     if (linkState.has('gkey') || linkState.has('gscope') || linkState.has('gbridge')) {
