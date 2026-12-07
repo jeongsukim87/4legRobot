@@ -45,14 +45,14 @@
     #galBar strong {margin-right:auto}
     #galBack,#galWin.fold #galBar strong,#galWin.fold #galFold {display:none}
     #galWin.fold #galBack {display:block}
-    #galBody {padding:10px;overflow:auto;min-height:0}
+    #galBody {padding:10px;overflow:auto;min-height:0;scrollbar-gutter:stable}
     #galBody .galRow,#galSent {margin-bottom:8px}
     #galWin [aria-pressed=true] {outline:2px solid #74baff}
     #galList {display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
     .galCard {position:relative;display:grid;align-content:start;gap:4px;min-width:0;overflow-wrap:anywhere;
       padding:7px;border-radius:9px;background:#26334b;cursor:pointer}
-    .galArt {aspect-ratio:4/3;background:#414a59;display:grid;place-items:center;border-radius:6px;overflow:hidden}
-    .galArt canvas {width:100%;height:100%}
+    .galArt {position:relative;aspect-ratio:4/3;background:#414a59;display:grid;place-items:center;border-radius:6px;overflow:hidden}
+    .galArt canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
     .galActions {display:none;position:absolute;inset:7px 7px auto;flex-wrap:wrap;gap:3px;padding:4px;background:#152034eb}
     .galCard:focus-within .galActions,.galCard.touch .galActions {display:flex}
     @media(hover:hover){.galCard:hover .galActions {display:flex}}
