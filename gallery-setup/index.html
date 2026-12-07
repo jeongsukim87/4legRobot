@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로봇 스튜디오 교사용 갤러리 설정</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#18283b;background:#edf4f6;line-height:1.65}
+body{margin:0}main{max-width:52rem;margin:auto;padding:1.3rem}
+header,section,nav{background:white;margin-block:1rem;padding:clamp(1rem,4vw,2rem);border:1px solid #d1dfe4;border-radius:.9rem}
+header{background:#123454;color:white;border-color:#123454}h1,h2{line-height:1.25;margin-top:0}h1{font-size:clamp(1.7rem,5vw,2.6rem)}h2{font-size:1.42rem}p,ol,ul{margin:.65rem 0}li+li{margin-top:.45rem}
+a{color:#00548a;text-underline-offset:.16em}a:focus-visible{outline:3px solid #d27b12;outline-offset:3px}
+.button{display:inline-block;background:#006059;color:white;padding:.65rem 1rem;border-radius:.5rem;font-weight:700}
+.check{background:#e7f5ef;padding:.7rem .9rem;border-left:.25rem solid #00786d}
+dl{margin:0}dt{font-weight:700;margin-top:.65rem}dd{margin:0}
+@media print{main{padding:0}header,section,nav{box-shadow:none;break-inside:avoid}header{color:#18283b;background:white}}
+</style></head><body><main>
+<header><p>로봇 스튜디오 · 교사용</p><h1>갤러리 설정 매뉴얼</h1><p>학교 Google 계정으로 시트를 만들고, 학생이 반 링크로 작품을 보내는 것까지 확인해요.</p></header>
+<nav aria-label="목차"><a class="button" href="gallery-kit.zip" download="로봇스튜디오-갤러리-설치.zip">설치 파일 ZIP 받기</a> <a href="manual.pptx" download="로봇스튜디오-교사용-갤러리-매뉴얼.pptx">공유용 슬라이드 받기</a>
+<p><a href="#setup">처음 설치</a> · <a href="#test">학생 계정으로 확인</a> · <a href="#manage">공개 및 추천</a> · <a href="#update">기존 설치 업데이트</a> · <a href="#help">문제 해결</a></p></nav>
+<section id="setup"><h2>1. 새 시트에 설치 파일 붙여 넣기</h2>
+<ol><li>ZIP 파일을 풀어요. <code>Code.gs</code>, <code>관리.html</code>, <code>학교스튜디오.html</code>이 있어요. 파일을 메모장 같은 텍스트 편집기로 열어 내용을 복사해요.</li>
+<li>학교 Google 계정으로 새 Google 스프레드시트를 열고 <b>확장 프로그램 → Apps Script</b>를 눌러요. 기본 <code>Code.gs</code> 내용을 지우고 받은 <code>Code.gs</code> 전체를 붙여 넣어요.</li>
+<li>왼쪽 <b>파일 옆 ＋ → HTML</b>을 두 번 눌러 <b>관리</b>, <b>학교스튜디오</b>를 만들어요. 이름에는 <code>.html</code>을 입력하지 않아도 돼요. 각각 같은 이름의 파일 내용을 붙여 넣고 저장해요.</li>
+<li>스프레드시트로 돌아가 새로고침하고 <b>갤러리 → 처음 설정</b>에서 반 목록을 입력해요. 권한 요청이 뜨면 학교 계정과 방금 만든 프로젝트인지 확인한 뒤 승인해요.</li></ol>
+<p class="check">확인하기 · 시트에 갤러리 메뉴가 생기고 반을 등록했어요.</p></section>
+<section><h2>2. 웹 앱으로 배포하고 주소 연결하기</h2>
+<ol><li>Apps Script 오른쪽 위 <b>배포 → 새 배포</b>를 눌러 유형을 <b>웹 앱</b>, 실행 사용자를 <b>나</b>로 선택해요.</li>
+<li>학교 계정 사용자에게만 열 때는 접근 권한을 <b>조직 내 사용자</b>로 설정해요. 이어서 시트의 <b>갤러리 → 외부 공개 범위</b>에서 <b>1</b>을 입력해요. 학교 정책이 외부 접근을 허용하고 외부 접근이 필요한 경우에는 <b>모든 사용자</b>로 배포하고, 같은 메뉴에서 <b>2</b>를 입력해요.</li>
+<li>배포 창에서 복사한 <b>/exec</b> 주소를 시트의 <b>설정</b> 탭에서 <b>웹앱주소</b> 행의 값 칸에 붙여 넣어요. 행이 없으면 추가해요. <b>/dev</b> 주소는 스크립트 편집 권한이 있는 사람의 테스트용이에요.</li></ol>
+<p class="check">확인하기 · 설정 탭에 /exec 주소가 있고 반별 링크·QR을 만들 수 있어요.</p></section>
+<section id="test"><h2>3. 반별 링크 배부와 학생 계정 시험</h2>
+<ol><li><b>갤러리 → 반별 링크·QR</b>을 열고 반마다 링크나 QR을 하나씩 나눠 줘요. 학생은 스프레드시트 편집 권한 없이 이 링크를 사용해요.</li>
+<li>교사 계정과 분리된 브라우저 프로필에서 학교 학생용 테스트 계정으로 로그인해요. 반 링크에서 <b>우리 반</b>과 <b>우리 학교</b>를 각각 열어요.</li>
+<li>코딩에서 짧은 예시 동작을 불러오고 <b>자랑</b>을 눌러 테스트 작품을 보내요. 작품 이름에는 가상의 이름을 써요.</li>
+<li>교사 계정의 <b>갤러리 → 관리 화면 열기</b>에서 접수를 확인해요. 테스트 작품을 반과 학교에 각각 공개해 학생이 탭을 다시 열 때 보이는지 확인한 뒤 숨겨요.</li></ol>
+<p class="check">확인하기 · 학생 계정으로 두 탭을 열고 제출했으며, 교사 화면에서 테스트 작품을 숨겼어요.</p></section>
+<section id="manage"><h2>4. 반·학교 공개와 모두의 갤러리 추천</h2>
+<p><b>갤러리 → 관리 화면 열기</b>에서 반을 골라 <b>우리 반에 바로 보이기</b>, <b>학교 전체에 바로 보이기</b>를 각각 설정해요. 작품별로 공개하거나 숨길 수도 있어요. 교내 작품 문의는 담당 교사가 처리해요.</p>
+<p>외부 접근이 허용된 학교에서 모두의 갤러리에 추천하려면, <b>설정 → 모두갤러리주소</b>에 운영자가 안내한 웹 앱 주소를 입력해요. <b>갤러리 → 모두의 갤러리 추천 연결</b>에서 시트 등록 번호를 운영자에게 보내고 받은 등록 키를 그 화면에 입력해요. 관리 화면에서 <b>추천</b>하면 운영자 승인 뒤 공개돼요.</p>
+<p class="check">조직 전용 배포는 반과 학교 갤러리까지 이용해요. 반 링크는 해당 반에만, 등록 키는 등록을 담당하는 교사에게만 전달해요.</p></section>
+<section id="update"><h2>5. 기존 설치를 업데이트하거나 새 학년 시작하기</h2>
+<ul><li><b>업데이트</b> · 기존 프로젝트의 세 파일을 새 파일 내용으로 바꾸고 저장해요. <b>배포 → 배포 관리 → 기존 배포 수정 → 새 버전 → 배포</b>를 누르면 웹 앱 주소를 유지할 수 있어요. 학생 계정으로 반·학교 열람과 제출을 다시 확인해요.</li>
+<li><b>반 링크 교체</b> · <b>갤러리 → 반별 링크·QR → 반 링크 새로 만들기</b>를 사용해요. 그 반에 새 링크나 QR을 다시 보내요.</li>
+<li><b>새 학년</b> · <b>갤러리 → 새 학년 시작</b>에서 보관할 반을 확인해요. 처음엔 전체 반이 선택돼 있어요. 공개 설정은 <b>기존 설정 이어가기</b> 또는 <b>승인 후 공개로 초기화</b>를 골라요.</li></ul></section>
+<section id="help"><h2>막혔을 때</h2><dl>
+<dt>시트에 갤러리 메뉴가 없어요.</dt><dd>세 파일을 같은 Apps Script 프로젝트에 저장했는지 확인하고 시트를 새로고침해요.</dd>
+<dt>학생이 링크를 열 수 없어요.</dt><dd>학교 계정으로 로그인했는지, 접근 권한이 조직 내 사용자인지 확인해요. 복사한 주소가 /exec로 끝나는지, 해당 반의 최신 링크인지도 확인해요.</dd>
+<dt>학교 작품이 안 보여요.</dt><dd>교사 관리 화면에서 학교 공개를 확인한 뒤 학생 화면의 우리 학교 탭을 다시 열어요.</dd>
+<dt>모두의 갤러리 추천이 안 보여요.</dt><dd>조직 전용 배포인지, 외부 접근이 허용된 경우라면 운영자 주소와 교사 시트 등록을 완료했는지 확인해요.</dd></dl>
+<p><a href="https://developers.google.com/apps-script/guides/web?hl=ko">Google Apps Script 웹 앱 공식 안내</a> · <a href="../index.html">로봇 스튜디오 열기</a></p>
+</section></main></body></html>
