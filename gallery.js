@@ -123,32 +123,42 @@
   }
 
   const isGalUrl = u => {
-    if (typeof u !== 'string' || !u.startsWith('https://script.google.com/macros/s/') || !u.endsWith('/exec')) return false;
+    if (typeof u !== 'string') return false;
     try {
       const p = new URL(u);
-      return p.origin === 'https://script.google.com' && p.pathname.startsWith('/macros/s/') && p.pathname.endsWith('/exec') && !p.search && !p.hash;
+      const webAppPath = /^\/(?:macros\/s\/|a\/macros\/[a-z0-9.-]+\/s\/)[\w-]+\/exec$/i;
+      return p.origin === 'https://script.google.com' && webAppPath.test(p.pathname)
+        && !p.username && !p.password && !p.search && !p.hash;
     } catch (_) { return false; }
   };
   const url = page.searchParams.get('gal');
   const ban = page.searchParams.get('ban')?.trim();
+  const linkState = new URLSearchParams(page.hash.slice(1));
+  const linkKey = linkState.get('gkey');
+  const bridgeChannel = linkState.get('gbridge') || window.history.state?.robotGalleryChannel;
+  const validKey = key => typeof key === 'string' && /^[a-f0-9]{64}$/.test(key);
   let room;
   let cid = globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
   try {
     room = JSON.parse(localStorage.getItem('robot_gallery'));
   } catch (_) {}
   if (url !== null && page.searchParams.has('ban')) {
-    if (isGalUrl(url) && ban) {
+    if (isGalUrl(url) && ban && validKey(linkKey)) {
       const hasRoom = !!(isGalUrl(room?.url) && room.ban);
       const diff = hasRoom && (room.url !== url || room.ban !== ban);
       if (!diff || confirm('지금 «' + room.ban + '» 반 갤러리에 연결돼 있어요. «' + ban + '» 반 갤러리로 바꿀까요?')) {
-        room = {url, ban};
+        room = {url, ban, key:linkKey, localOnly:linkState.get('gscope') === 'local'};
         try { localStorage.setItem('robot_gallery', JSON.stringify(room)); } catch (_) {}
         toast('🖼 ' + ban + ' 반 갤러리에 연결했어요');
       }
-    }
+    } else toast('선생님에게 최신 반 갤러리 링크를 받아 다시 열어 주세요');
     page.searchParams.delete('gal');
     page.searchParams.delete('ban');
-    history.replaceState(history.state, '', page.href);
+    if (linkState.has('gkey') || linkState.has('gscope') || linkState.has('gbridge')) {
+      for (const key of ['gkey','gscope','gbridge']) linkState.delete(key);
+      page.hash = linkState.toString();
+    }
+    window.history.replaceState({...window.history.state, ...(bridgeChannel ? {robotGalleryChannel:bridgeChannel} : {})}, '', page.href);
   }
   try {
     const saved = localStorage.getItem('robot_gallery_cid');
@@ -160,7 +170,29 @@
     return;
   }
 
-  const connected = !!(isGalUrl(room?.url) && room.ban);
+  const connected = !!(isGalUrl(room?.url) && room.ban && validKey(room.key));
+  let bridgeOrigin = '';
+  try {
+    const parentPage = new URL(document.referrer);
+    if (bridgeChannel && room?.localOnly && parent !== window && parentPage.protocol === 'https:'
+      && (parentPage.hostname === 'script.google.com' || /^[a-z0-9-]+-script\.googleusercontent\.com$/.test(parentPage.hostname))) bridgeOrigin = parentPage.origin;
+  } catch (_) {}
+  const bridgeRequests = new Map();
+  let bridgeId = 0;
+  if (bridgeOrigin) addEventListener('message',event => {
+    const d = event.data;
+    if (event.source !== parent || event.origin !== bridgeOrigin || d?.type !== 'robot-school-gallery-reply' || d.channel !== bridgeChannel) return;
+    bridgeRequests.get(d.id)?.(d.result);
+  });
+  function callSchool(payload) {
+    if (!bridgeOrigin) throw Object.assign(new Error(),{galleryMessage:'학교 계정으로 로그인한 뒤 선생님이 준 학교 갤러리 링크를 다시 열어 주세요.'});
+    return new Promise((resolve,reject) => {
+      const id = ++bridgeId;
+      const timer = setTimeout(() => { bridgeRequests.delete(id); reject(new Error('timeout')); },15000);
+      bridgeRequests.set(id,result => { clearTimeout(timer); bridgeRequests.delete(id); resolve(result); });
+      parent.postMessage({type:'robot-school-gallery',channel:bridgeChannel,id,payload},bridgeOrigin);
+    });
+  }
   const template = document.getElementById('galleryTab');
   template.replaceWith(template.content);
   const panel = document.createElement('section');
@@ -195,10 +227,16 @@
   const list = document.getElementById('galList');
   const status = document.getElementById('galStatus');
   const sent = document.getElementById('galSent');
-  classTab.hidden = schoolTab.hidden = sent.hidden = !connected;
+  sent.hidden = !connected;
   document.getElementById('galHint').hidden = connected;
-  const failure = '불러오지 못했어요. 인터넷을 확인해요';
-  const blocked = '학교 인터넷이 갤러리 주소를 막고 있는 것 같아요. 잠시 뒤 다시 해 보거나 선생님께 알려 주세요';
+  function connectionHelp(error, school = true) {
+    if (error?.galleryMessage) return error.galleryMessage;
+    if (navigator.onLine === false) return '갤러리는 인터넷 연결이 필요해요. 연결한 뒤 다시 눌러 보세요.';
+    if (school) return room?.localOnly
+      ? '학교 계정으로 로그인했는지 확인하고 선생님이 준 반 링크를 다시 열어 보세요.'
+      : '갤러리에 연결하지 못했어요. 인터넷을 확인하고 선생님이 준 최신 반 링크를 다시 열어 보세요.';
+    return '모두의 갤러리에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 보세요.';
+  }
   async function timedFetch(input, init, read, ms = 15000) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), ms);
@@ -245,13 +283,14 @@
     const address = new URL(room.url);
     address.searchParams.set('act', act);
     address.searchParams.set('ban', room.ban);
+    address.searchParams.set('key', room.key);
     if (scope) address.searchParams.set('scope', scope);
     if (ids) address.searchParams.set('ids', ids.join(','));
-    const result = await timedFetch(address, undefined, async response => {
+    const result = room.localOnly ? await callSchool({act,ids:ids?.join(','),scope}) : await timedFetch(address, undefined, async response => {
       if (!response.ok) throw new Error();
       return response.json();
     });
-    if (!result.ok || !Array.isArray(result.items)) throw new Error();
+    if (!result.ok || !Array.isArray(result.items)) throw Object.assign(new Error(),{galleryMessage:result.msg});
     return result.items;
   }
 
@@ -272,10 +311,10 @@
   }
 
   function bag(item) {
-    window.pouchAdd(item.name, item.code);
+    window.pouchAdd(item.name, source === 'dict' ? window.firstExampleHint?.(item.code) ?? item.code : item.code);
     if (source === 'dict' || source === 'world' || !item.id) return;
     const key = room.ban + '|' + item.id;
-    function sendOnce() {
+    async function sendOnce() {
       // 오늘 담은 작품만 기억한다(하루가 지나면 지워서 쌓이지 않게)
       const today = new Date().toDateString();
       try {
@@ -285,8 +324,12 @@
         done.ids.push(key);
         localStorage.setItem('robot_gallery_bag', JSON.stringify(done));
       } catch (_) { return; }
-      timedFetch(room.url, {method:'POST', headers:{'Content-Type':'text/plain'},
-        body:JSON.stringify({act:'bag', id:item.id, cid})}).catch(() => {});
+      const payload = {act:'bag',id:item.id,cid};
+      try {
+        if (room.localOnly) await callSchool(payload);
+        else await timedFetch(room.url, {method:'POST', headers:{'Content-Type':'text/plain'},
+          body:JSON.stringify({...payload,ban:room.ban,key:room.key})});
+      } catch (_) {}
     }
     if (navigator.locks) navigator.locks.request(key, sendOnce);
     else sendOnce();
@@ -303,7 +346,7 @@
     setMode('code', true);
     const input = document.getElementById('pText');
     exUndoShow(input.value);
-    input.value = item.code;
+    input.value = source === 'dict' ? window.firstExampleHint?.(item.code) ?? item.code : item.code;
     input.dispatchEvent(new Event('input', {bubbles:true}));
     input.focus();
     toast('가져왔어요. ↶ 되돌리기를 누르면 원래 코드로 돌아가요');
@@ -570,7 +613,7 @@
     artworks = []; draw();
     refresh.disabled = false;
     if (key === 'world' && !WORLD_CSV) { status.textContent = '모두의 갤러리는 준비 중이에요'; return; }
-    if (key !== 'world' && !room?.url) { status.textContent = '선생님이 준 우리 반 링크(또는 QR)로 한 번 열면 보여요'; return; }
+    if (key !== 'world' && !connected) { status.textContent = '선생님이 준 최신 우리 반 링크(또는 QR)를 열어 주세요.'; return; }
     status.textContent = '작품을 불러오는 중이에요';
     refresh.disabled = true;
     try {
@@ -592,7 +635,7 @@
       artworks = entry.rows;
       status.textContent = artworks.length ? '' : '아직 작품이 없어요';
       draw();
-    } catch (err) { if (turn === request) status.textContent = err?.timeout ? blocked : failure; }
+    } catch (err) { if (turn === request) status.textContent = connectionHelp(err,key !== 'world'); }
     finally { if (turn === request) refresh.disabled = false; }
   }
   classTab.onclick = schoolTab.onclick = worldTab.onclick = event => {
@@ -671,7 +714,7 @@
 
   const currentTeam = () => Number.parseInt(window.TeamNo?.get(), 10) || 0;
   const historyKey = team => JSON.stringify([room.url, room.ban, team]);
-  function history() {
+  function submissionHistory() {
     const saved = JSON.parse(localStorage.getItem('robot_gallery_sent') || '{}');
     if (!Array.isArray(saved)) return saved || {};
     const groups = {};
@@ -683,9 +726,9 @@
     localStorage.setItem('robot_gallery_sent', JSON.stringify(groups));
     return groups;
   }
-  if (connected) { try { history(); } catch (_) {} }
+  if (connected) { try { submissionHistory(); } catch (_) {} }
   function sentItems() {
-    try { return history()[historyKey(currentTeam())] || []; } catch (_) { return []; }
+    try { return submissionHistory()[historyKey(currentTeam())] || []; } catch (_) { return []; }
   }
   let stateRequest = 0;
   sent.ontoggle = async () => {
@@ -705,7 +748,7 @@
         line.textContent = item.name + ' · ' + (labels.get(row?.state) || '아직 확인할 수 없어요');
         states.append(line);
       }
-    } catch (err) { if (turn === stateRequest) states.textContent = err?.timeout ? blocked : failure; }
+    } catch (err) { if (turn === stateRequest) states.textContent = connectionHelp(err); }
   };
 
   window.TeamNo?.onChange(() => { if (sent.open) sent.ontoggle(); });
@@ -737,13 +780,14 @@
   document.getElementById('galCross').onclick = document.getElementById('galClose').onclick = () => dialog.close();
   let team;
   open.onclick = () => {
-    if (!isGalUrl(room?.url) || !room.ban) {
+    if (!connected) {
       toast('선생님이 준 우리 반 링크(또는 QR)로 한 번 열어 주세요');
       return;
     }
     team = Number.parseInt(window.TeamNo?.get(), 10) || 0;
     document.getElementById('galTitle').textContent = '📤 내 동작 자랑하기 — ' + room.ban + ' 반 · ' + team + '모둠';
     form.reset();
+    fields.allow.closest('label').hidden = !!room.localOnly;
     count();
     error.textContent = '';
     dialog.showModal();
@@ -768,15 +812,15 @@
     send.disabled = open.disabled = true;
     error.textContent = '';
     try {
-      const result = await timedFetch(room.url, {
+      const payload = {act:'submit',team,name,cat:fields.cat.value,code,allow:fields.allow.checked,cid};
+      const result = room.localOnly ? await callSchool(payload) : await timedFetch(room.url, {
         method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body:JSON.stringify({act:'submit', ban:room.ban, team, name, cat:fields.cat.value,
-          code, allow:fields.allow.checked, cid})
+        body:JSON.stringify({...payload,ban:room.ban,key:room.key})
       }, response => response.json());
       if (result.ok) {
         if (result.id) {
           try {
-            const groups = history(), key = historyKey(team);
+            const groups = submissionHistory(), key = historyKey(team);
             groups[key] = [{id:result.id, name, t:Date.now()}, ...(groups[key] || []).filter(item => item.id !== result.id)].slice(0,20);
             localStorage.setItem('robot_gallery_sent', JSON.stringify(groups));
             if (sent.open) sent.ontoggle();
@@ -788,7 +832,7 @@
         error.textContent = (Math.ceil(Number(result.wait)) || 60) + '초 뒤에 다시 보내 주세요.';
       } else error.textContent = result.msg || '보내지 못했어요';
     } catch (err) {
-      error.textContent = err?.timeout ? blocked : '보내지 못했어요. 인터넷을 확인하고 다시 눌러요';
+      error.textContent = connectionHelp(err);
     } finally {
       send.disabled = open.disabled = false;
     }
