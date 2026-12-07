@@ -3629,7 +3629,7 @@ function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TX
   const tab=([id,name])=>'<button type="button" class="'+(id===e?'on':'')+'" aria-pressed="'+(id===e)+'" onclick="labSetExp(\''+id+'\')"'+busy+'>'+name+'</button>';
   const core=LAB_CORE.map(id=>LAB_EXPS.find(x=>x[0]===id)).map(tab).join('');
   const advanced=LAB_EXPS.filter(x=>!LAB_CORE.includes(x[0])).map(tab).join('');
-  const chip=(on,txt,fn)=>'<button class="labChip'+(on?' on':'')+'" onclick="'+fn+'"'+busy+'>'+txt+'</button>', sld=(id,min,max,step,val,label,extra)=>'<input type="range" '+(extra||'')+' id="'+id+'" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'+busy+'>';
+  const chip=(on,txt,fn)=>'<button type="button" class="labChip'+(on?' on':'')+'" aria-pressed="'+Boolean(on)+'" onclick="'+fn+'"'+busy+'>'+txt+'</button>', sld=(id,min,max,step,val,label,extra)=>'<input type="range" '+(extra||'')+' id="'+id+'" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'+busy+'>';
   let ctl='', mode='run';
   if(e==='com'){ mode='snap'; ctl=LAB_LEGS.map((l,i)=>'<div class="labRow labLegRow"><span class="labLegN">'+l[0]+'</span>'+sld('labLift'+i,0,100,5,LAB.lifts[i],l[0]+' 다리 들기 (%)','data-leg="'+i+'"')+'<b id="labLiftV'+i+'">'+LAB.lifts[i]+'%</b></div>').join('')+'<div class="labRow"><button onclick="labLiftsDown()">↺ 다리 모두 내리기</button><span class="lbDim">다리마다 따로 조절돼요</span></div><canvas id="labMap" width="320" height="190" style="width:100%;border-radius:6px"></canvas><div class="labNote">흰 점 = 닿은 발 · 하늘색 선 = 무게중심이 지나간 길(빨강 = 지지 영역 밖) · 회색 점선 = 몸통이 닿아 생긴 면(기댄 것이라 안정으로 안 쳐요)</div>'; }
   if(e==='cargo'){ mode='scan'; const lr=LAB.legRes, legBox=lr?'<div class="labLegRes">'+LAB_LEGS.map((l,k)=>'<div class="'+(lr[k].ok?'ok':'no')+'"><b>'+l[0]+'</b><br>'+(lr[k].ok?'✅ 서 있음':'❌ 기움')+'<br><span>여유 '+(lr[k].mg<-900?'—':Math.round(lr[k].mg)+'mm')+'</span></div>').join('')+'</div><div class="labNote">다리 4개를 «하나씩» 끝까지 들어 본 결과 · 성공 <b>'+lr.filter(x=>x.ok).length+'/4</b></div>':'<div class="labNote">아직 안 재 봤어요 — 아래 «다리 4개 하나씩 들어 보기»를 누르면 4개를 차례로 들어 봐요</div>';
@@ -4445,7 +4445,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="neo_palette.js?v=6"></script>
 <script src="feedback.js?v=7"></script>
 <script src="errors.js?v=5"></script>
-<script src="studio_ui.js?v=22"></script>
+<script src="studio_ui.js?v=23"></script>
 <script src="ctrl_tab.js?v=17"></script>
 <script type="module" src="show_tab.js?v=10"></script>
 <script src="perform_editor.js?v=102"></script>
