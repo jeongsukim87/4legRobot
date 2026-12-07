@@ -1437,12 +1437,21 @@ async function runMotion(code,delay){
   const cut=motionCutMessage(code,steps.cutLine), lightHint=neoPlaybackHint(steps.some(s=>s.t==='led'));
   if(cut||lightHint)toast(cut||lightHint);
   ensureFlat(); applyD(new Array(12).fill(0)); let D=new Array(12).fill(0), n=0, wc=0;      /* 언제나 기본 자세에서 시작 — 진짜 로봇도 «H,0»(기본 자세)부터 한다. 멈춘 자세에서 이어 가면 화면·로봇이 어긋나고 다리가 계속 꺾였다 (2026-12-02) */
-  RUNINFO={tok, sp:window.PLAYSPEED||1, t0:performance.now(), total:steps.reduce((a,s)=>a+(s.t==='pause'?Math.min(s.ms,4000):(s.t==='work'||s.t==='home')?Math.max(s.ms,30):0),0)/1000, nW:steps.filter(s=>s.t==='work').length};      /* 재생 막대가 진행을 그린다 */
+  RUNINFO={tok, sp:window.PLAYSPEED||1, t0:performance.now(), total:steps.reduce((a,s)=>a+(s.t==='pause'?s.ms:(s.t==='work'||s.t==='home')?Math.max(s.ms,30):0),0)/1000, nW:steps.filter(s=>s.t==='work').length};      /* 재생 막대가 진행을 그린다 */
   RUNPOS={active:true,D:D.slice(),w:-1};
   for(const st of steps){
     if(tok!==motionTok)return; n++; if(Number.isFinite(st.ln))RUNLN=st.ln;
     if(st.t==='led'||st.t==='bright'){ neoCmd(st); continue; }
-    if(st.t==='pause'){ const pw=Math.min(st.ms,4000)/(window.PLAYSPEED||1); if(RUNINFO)RUNINFO.live=performance.now()+pw; await new Promise(r=>setTimeout(r,pw));continue;}      /* PLAYSPEED: 재생 막대의 «느리게» (½배면 2배 오래) */
+    if(st.t==='pause'){
+      const deadline=performance.now()+st.ms/(window.PLAYSPEED||1);
+      RUNINFO.live=deadline;
+      // 긴 대기도 설정 시간만큼 진행하되, 중지·재시작하면 남은 대기를 버린다.
+      do {
+        const remaining=Math.max(0,deadline-performance.now());
+        await new Promise(resolve=>setTimeout(resolve,Math.min(remaining,1000)));
+      } while(tok===motionTok&&performance.now()<deadline);
+      continue;
+    }
     const from=D.slice(), to=st.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+st.d[i]);
     RUNPOS={active:true,D:to.slice(),w:st.t==='home'?Math.max(0,wc-1):wc++};       /* 중지(■)하고 다리를 끌면 이 Work 가 끝난 자세에서 시작한다 */
     const t0=performance.now(), dur=Math.max(st.ms,30)/(window.PLAYSPEED||1);
