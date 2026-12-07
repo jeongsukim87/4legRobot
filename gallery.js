@@ -135,7 +135,7 @@
   const ban = page.searchParams.get('ban')?.trim();
   const linkState = new URLSearchParams(page.hash.slice(1));
   const linkKey = linkState.get('gkey');
-  const bridgeChannel = linkState.get('gbridge') || history.state?.robotGalleryChannel;
+  const bridgeChannel = linkState.get('gbridge') || window.history.state?.robotGalleryChannel;
   const validKey = key => typeof key === 'string' && /^[a-f0-9]{64}$/.test(key);
   let room;
   let cid = globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
@@ -158,7 +158,7 @@
       for (const key of ['gkey','gscope','gbridge']) linkState.delete(key);
       page.hash = linkState.toString();
     }
-    history.replaceState({...history.state, ...(bridgeChannel ? {robotGalleryChannel:bridgeChannel} : {})}, '', page.href);
+    window.history.replaceState({...window.history.state, ...(bridgeChannel ? {robotGalleryChannel:bridgeChannel} : {})}, '', page.href);
   }
   try {
     const saved = localStorage.getItem('robot_gallery_cid');
@@ -714,7 +714,7 @@
 
   const currentTeam = () => Number.parseInt(window.TeamNo?.get(), 10) || 0;
   const historyKey = team => JSON.stringify([room.url, room.ban, team]);
-  function history() {
+  function submissionHistory() {
     const saved = JSON.parse(localStorage.getItem('robot_gallery_sent') || '{}');
     if (!Array.isArray(saved)) return saved || {};
     const groups = {};
@@ -726,9 +726,9 @@
     localStorage.setItem('robot_gallery_sent', JSON.stringify(groups));
     return groups;
   }
-  if (connected) { try { history(); } catch (_) {} }
+  if (connected) { try { submissionHistory(); } catch (_) {} }
   function sentItems() {
-    try { return history()[historyKey(currentTeam())] || []; } catch (_) { return []; }
+    try { return submissionHistory()[historyKey(currentTeam())] || []; } catch (_) { return []; }
   }
   let stateRequest = 0;
   sent.ontoggle = async () => {
@@ -820,7 +820,7 @@
       if (result.ok) {
         if (result.id) {
           try {
-            const groups = history(), key = historyKey(team);
+            const groups = submissionHistory(), key = historyKey(team);
             groups[key] = [{id:result.id, name, t:Date.now()}, ...(groups[key] || []).filter(item => item.id !== result.id)].slice(0,20);
             localStorage.setItem('robot_gallery_sent', JSON.stringify(groups));
             if (sent.open) sent.ontoggle();
