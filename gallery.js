@@ -659,7 +659,9 @@
   function fold(small) {
     if (!small) { stopGalleryPreview(); restoreBar(); }
     if (small) scroll = body.scrollTop;
+    const returnFocus = small && win.contains(document.activeElement);
     win.classList.toggle('fold',small);
+    if (returnFocus) win.querySelector('#galBack').focus();
     if (!small) { body.scrollTop = scroll; schedule(); }
   }
   function show() {
@@ -704,9 +706,18 @@
   new ResizeObserver(() => { fit(); if (win.style.width) remember(); }).observe(win);
   new ResizeObserver(fit).observe(win.parentElement);
   win.querySelector('#galFold').onclick = () => fold(true);
-  win.querySelector('#galBack').onclick = show;
-  win.querySelector('#galExit').onclick = () => { stopGalleryPreview(); restoreBar(); win.hidden = true; };
-  panel.querySelector('button').onclick = show;
+  const openGallery = panel.querySelector('button');
+  win.querySelector('#galBack').onclick = () => {
+    show();
+    win.querySelector('button[aria-pressed="true"]')?.focus();
+  };
+  win.querySelector('#galExit').onclick = () => {
+    stopGalleryPreview();
+    restoreBar();
+    win.hidden = true;
+    openGallery.focus();
+  };
+  openGallery.onclick = show;
   function onMode() {
     if (document.body.dataset.mode === 'gallery') show();
     else { stopGalleryPreview(); restoreBar(); win.hidden = true; }

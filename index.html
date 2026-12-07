@@ -3609,17 +3609,17 @@ function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TX
   const tab=([id,name])=>'<button type="button" class="'+(id===e?'on':'')+'" aria-pressed="'+(id===e)+'" onclick="labSetExp(\''+id+'\')"'+busy+'>'+name+'</button>';
   const core=LAB_CORE.map(id=>LAB_EXPS.find(x=>x[0]===id)).map(tab).join('');
   const advanced=LAB_EXPS.filter(x=>!LAB_CORE.includes(x[0])).map(tab).join('');
-  const chip=(on,txt,fn)=>'<button class="labChip'+(on?' on':'')+'" onclick="'+fn+'"'+busy+'>'+txt+'</button>', sld=(id,min,max,step,val,unit,extra)=>'<input type="range" '+(extra||'')+' id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'+busy+'>';
+  const chip=(on,txt,fn)=>'<button class="labChip'+(on?' on':'')+'" onclick="'+fn+'"'+busy+'>'+txt+'</button>', sld=(id,min,max,step,val,label,extra)=>'<input type="range" '+(extra||'')+' id="'+id+'" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'+busy+'>';
   let ctl='', mode='run';
-  if(e==='com'){ mode='snap'; ctl=LAB_LEGS.map((l,i)=>'<div class="labRow labLegRow"><span class="labLegN">'+l[0]+'</span>'+sld('labLift'+i,0,100,5,LAB.lifts[i],'','data-leg="'+i+'"')+'<b id="labLiftV'+i+'">'+LAB.lifts[i]+'%</b></div>').join('')+'<div class="labRow"><button onclick="labLiftsDown()">↺ 다리 모두 내리기</button><span class="lbDim">다리마다 따로 조절돼요</span></div><canvas id="labMap" width="320" height="190" style="width:100%;border-radius:6px"></canvas><div class="labNote">흰 점 = 닿은 발 · 하늘색 선 = 무게중심이 지나간 길(빨강 = 지지 영역 밖) · 회색 점선 = 몸통이 닿아 생긴 면(기댄 것이라 안정으로 안 쳐요)</div>'; }
+  if(e==='com'){ mode='snap'; ctl=LAB_LEGS.map((l,i)=>'<div class="labRow labLegRow"><span class="labLegN">'+l[0]+'</span>'+sld('labLift'+i,0,100,5,LAB.lifts[i],l[0]+' 다리 들기 (%)','data-leg="'+i+'"')+'<b id="labLiftV'+i+'">'+LAB.lifts[i]+'%</b></div>').join('')+'<div class="labRow"><button onclick="labLiftsDown()">↺ 다리 모두 내리기</button><span class="lbDim">다리마다 따로 조절돼요</span></div><canvas id="labMap" width="320" height="190" style="width:100%;border-radius:6px"></canvas><div class="labNote">흰 점 = 닿은 발 · 하늘색 선 = 무게중심이 지나간 길(빨강 = 지지 영역 밖) · 회색 점선 = 몸통이 닿아 생긴 면(기댄 것이라 안정으로 안 쳐요)</div>'; }
   if(e==='cargo'){ mode='scan'; const lr=LAB.legRes, legBox=lr?'<div class="labLegRes">'+LAB_LEGS.map((l,k)=>'<div class="'+(lr[k].ok?'ok':'no')+'"><b>'+l[0]+'</b><br>'+(lr[k].ok?'✅ 서 있음':'❌ 기움')+'<br><span>여유 '+(lr[k].mg<-900?'—':Math.round(lr[k].mg)+'mm')+'</span></div>').join('')+'</div><div class="labNote">다리 4개를 «하나씩» 끝까지 들어 본 결과 · 성공 <b>'+lr.filter(x=>x.ok).length+'/4</b></div>':'<div class="labNote">아직 안 재 봤어요 — 아래 «다리 4개 하나씩 들어 보기»를 누르면 4개를 차례로 들어 봐요</div>';
     ctl='<div class="labGoal">🎯 도전: 다리를 하나 들어도 넘어지지 않게 짐을 얹어 보세요!<br><span>먼저 앞왼쪽 다리 → 되면 뒤왼쪽 다리까지 (기본 자세에서 왼쪽 다리는 들면 넘어져요)</span></div>'
-     +'<div class="labRow">짐 무게 '+sld('labCm',0,200,10,PH.cargo.m)+' <b id="labCmV">'+PH.cargo.m+'g</b></div><div class="labRow">앞 ◀ ▶ 뒤 '+sld('labCx',-60,60,10,PH.cargo.x)+' <b id="labCxV">'+(PH.cargo.x<0?'앞 ':PH.cargo.x>0?'뒤 ':'')+(PH.cargo.x?Math.abs(PH.cargo.x)+'mm':'가운데')+'</b></div><div class="labRow">왼 ◀ ▶ 오른 '+sld('labCy',-60,60,10,PH.cargo.y||0)+' <b id="labCyV">'+((PH.cargo.y||0)<0?'왼 ':(PH.cargo.y||0)>0?'오른 ':'')+((PH.cargo.y||0)?Math.abs(PH.cargo.y)+'mm':'가운데')+'</b></div>'
+     +'<div class="labRow">짐 무게 '+sld('labCm',0,200,10,PH.cargo.m,'짐 무게 (g)')+' <b id="labCmV">'+PH.cargo.m+'g</b></div><div class="labRow">앞 ◀ ▶ 뒤 '+sld('labCx',-60,60,10,PH.cargo.x,'짐의 앞뒤 위치 (mm)')+' <b id="labCxV">'+(PH.cargo.x<0?'앞 ':PH.cargo.x>0?'뒤 ':'')+(PH.cargo.x?Math.abs(PH.cargo.x)+'mm':'가운데')+'</b></div><div class="labRow">왼 ◀ ▶ 오른 '+sld('labCy',-60,60,10,PH.cargo.y||0,'짐의 왼쪽·오른쪽 위치 (mm)')+' <b id="labCyV">'+((PH.cargo.y||0)<0?'왼 ':(PH.cargo.y||0)>0?'오른 ':'')+((PH.cargo.y||0)?Math.abs(PH.cargo.y)+'mm':'가운데')+'</b></div>'
      +'<div id="labPred" class="labPred"></div><div class="labRow">직접 들어 보기 '+LAB_LEGS.map((l,k)=>chip(LAB.lifts[k]>0,l[0].replace('쪽',''),'labSetLift('+k+','+(LAB.lifts[k]>0?0:100)+');labRender()')).join('')+'</div><canvas id="labMap" width="320" height="190" style="width:100%;border-radius:6px"></canvas><div class="labNote">주황 상자 = 짐 (몸통 위 3cm) · ● 무게중심이 초록 삼각형 안에 있어야 서 있어요</div>'+legBox; }
-  if(e==='torque'){ mode='scan'; ctl='<div class="labRow">다리 벌리기 '+sld('labPose',0,100,5,LAB.pose)+' <b id="labPoseV">'+LAB.pose+'%</b></div><div class="labNote">100% = 「서서 벌리기」 동작의 가장 넓게 벌린 자세</div>'; }
+  if(e==='torque'){ mode='scan'; ctl='<div class="labRow">다리 벌리기 '+sld('labPose',0,100,5,LAB.pose,'다리 벌리기 (%)')+' <b id="labPoseV">'+LAB.pose+'%</b></div><div class="labNote">100% = 「서서 벌리기」 동작의 가장 넓게 벌린 자세</div>'; }
   if(e==='grav') ctl='<div class="labRow">'+Object.keys(LAB_G).map(k=>chip(LAB.gName===k,k+' '+LAB_G[k],"labSetG('"+k+"')")).join('')+'</div>';
   if(e==='slope'){ mode='scan'; const ca=labCritAngle(), edge=Math.min(45,Math.ceil(ca)-1);
-    ctl='<div class="labRow">경사 '+sld('labSl',0,45,1,LAB.slope)+' <b id="labSlV">'+LAB.slope+'°</b></div><div class="labRow">'+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0]+' '+a[1],'labSetMu('+a[1]+')')).join('')+'</div><div class="labRow">'+chip(LAB.slope===edge,'⚖ 이론값 아래에서 실험('+edge+'°)','labSetSlope('+edge+')')+'<button class="labChip" onclick="labSideView()">👁 옆에서 보기</button></div><div class="labNote">비탈이 실제로 기울어져 보여요 · 내리막은 로봇 뒤쪽 · 이론 임계각 arctan(μ) = '+ca.toFixed(1)+'° — 로봇이 움직이면 이 각도 아래에서도 밀릴 수 있어요</div>'; }
+    ctl='<div class="labRow">경사 '+sld('labSl',0,45,1,LAB.slope,'경사 각도 (도)')+' <b id="labSlV">'+LAB.slope+'°</b></div><div class="labRow">'+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0]+' '+a[1],'labSetMu('+a[1]+')')).join('')+'</div><div class="labRow">'+chip(LAB.slope===edge,'⚖ 이론값 아래에서 실험('+edge+'°)','labSetSlope('+edge+')')+'<button class="labChip" onclick="labSideView()">👁 옆에서 보기</button></div><div class="labNote">비탈이 실제로 기울어져 보여요 · 내리막은 로봇 뒤쪽 · 이론 임계각 arctan(μ) = '+ca.toFixed(1)+'° — 로봇이 움직이면 이 각도 아래에서도 밀릴 수 있어요</div>'; }
   if(e==='mu') ctl='<div class="labRow">'+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0]+' '+a[1],'labSetMu('+a[1]+')')).join('')+'</div><div class="labRow">직접 입력 μ <input type="number" id="labMu" step="0.05" min="0.05" max="1.2" value="'+PH.mu+'" style="width:64px"> <span class="lbDim">부하 분석 설정의 μ 와 같은 값</span></div>';
   if(e==='tip') ctl='<div class="labRow">'+LAB_TIPS.map(t=>chip(LAB.tip===t[0],t[1],"labSetTip('"+t[0]+"')")).join('')+'</div><div class="labRow">바닥 '+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0]+' '+a[1],'labSetMu('+a[1]+')')).join('')+'</div><div class="labNote">고무 캡은 마찰이 약 2.2배 · 넓은 발판은 24mm 정사각형 판 (3D 화면에 보여요)</div>';
   if(e==='mass') ctl='<div class="labRow">'+LAB_MASS.map(k=>chip(PH.massK===k,'×'+k,'labSetMass('+k+')')).join('')+'</div>';
@@ -4415,10 +4415,10 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
 <script src="work_backup.js?v=26"></script>
-<script src="tutorial.js?v=34"></script>
-<script src="pouch.js?v=18"></script>
+<script src="tutorial.js?v=35"></script>
+<script src="pouch.js?v=19"></script>
 <script src="motion_dict.js?v=3"></script>
-<script src="gallery.js?v=18"></script>
+<script src="gallery.js?v=19"></script>
 <script src="neo_palette.js?v=5"></script>
 <script src="feedback.js?v=7"></script>
 <script src="errors.js?v=5"></script>
