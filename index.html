@@ -2781,9 +2781,15 @@ function phFrame(now){
   phSync(); phFollow(); if(typeof ldHeadTick==='function')ldHeadTick(); PH.uiT+=dtReal; if(PH.uiT>0.12){ const m=phMeasure(); phUpdateState(m,PH.uiT); phUi(m); PH.uiT=0; }
   PH.raf=requestAnimationFrame(phFrame);
 }
-function phOn(silent){ PH.starting=phOn_(silent); return PH.starting; }   // 켜는 중인지 다른 곳에서 기다릴 수 있게 약속(Promise)을 남긴다
-async function phOn_(silent){
-  if(!ensureRobot())return; if(!await phLoad())return; stopMotion(); if(typeof ldOverlayOff==='function'){ const c=$('#pStab'); if(c&&c.checked){c.checked=false; ldOverlayOff();} }
+function phOn(silent){
+  if (!PH.starting) PH.starting = phOn_(silent, motionTok).finally(() => { PH.starting = null; });
+  return PH.starting;
+}
+async function phOn_(silent, requestedMotion){
+  if (!ensureRobot() || !await phLoad() || requestedMotion !== motionTok) return requestedMotion;
+  stopMotion();
+  const activatedMotion = motionTok;
+  if(typeof ldOverlayOff==='function'){ const c=$('#pStab'); if(c&&c.checked){c.checked=false; ldOverlayOff();} }
   if($('#pman').style.display==='block')endManual();
   LD.mu=PH.mu; phBuild(); PH.on=true; const box=$('#pPhBox'), o=PH.opt, ck=(id,t,v)=>'<label style="white-space:nowrap"><input type="checkbox" id="'+id+'"'+(v?' checked':'')+'> '+t+'</label>';
   box.innerHTML='<div id="pPhScroll"><div class="phHead"><b>물리 모드</b> <span id="pPhT"></span><button id="pPhMore" type="button" title="서보 12개 힘 표 · 그래프 · 자세한 측정값을 보이거나 숨깁니다">자세히 ▾</button></div><div id="pPhDyn"></div><div style="margin:5px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap">미끄럼 막는 정도 μ(클수록 덜 미끄러워요) <input id="pPhMu" title="바닥 마찰계수 μ — 클수록 덜 미끄러져요" type="number" step="0.05" min="0.05" max="1.2" value="'+PH.mu+'" style="width:54px"><span style="font-size:12px;color:#9aa6c0">PLA·책상 0.25~0.4</span><button id="pPhReset" title="로봇을 처음 자세로 다시 세우고 기록을 지웁니다">처음 자세로</button><button id="pPhOff" title="끄면 코드가 물리 없이 단순 재생돼요">물리 끄기</button></div>'
@@ -2800,6 +2806,7 @@ async function phOn_(silent){
     if(PH.detail==null){ try{ PH.detail=localStorage.getItem('robot_phDetail')==='1'; }catch(_){ PH.detail=false; } } set(!!PH.detail); mb.onclick=()=>set(!PH.detail); }
   $('#pPhTrail').onchange=e=>{ PH.opt.trail=e.target.checked; }; $('#pPhSlip').onchange=e=>{ PH.opt.slip=e.target.checked; };
   box.style.display='block'; phFitBox(); $('#pPhys').classList.add('on'); PH.last=performance.now(); cancelAnimationFrame(PH.raf); PH.raf=requestAnimationFrame(phFrame);      /* 앞 루프를 취소 — 두 루프가 돌면 2배속 (공통검토 #106) */ if(!silent)toast('물리 모드 시작 — 중력·마찰(μ '+PH.mu+')이 적용돼요');
+  return activatedMotion;
 }
 /* 접힌 탭에도 «서 있음 / 넘어짐» 을 세로 글씨로 — 펼치지 않아도 결과를 본다 */
 function phTabPaint(col){ const tab=$('#pPhTab'); if(!tab)return; if(!PH.hidePanel){ if(tab.textContent!=='◀')tab.textContent='◀'; delete tab.dataset.k; return; }
@@ -2827,8 +2834,12 @@ $('#pStab').addEventListener('change',e=>{ if(PH.on&&e.target.checked){ e.target
     if(lintBlock(code))return;      // 물리 모드(기본)로 실행하는 길도 같은 코드 점검을 따른다
     if(PH.userOff)return _rm(code,delay);
     if(busy)return; busy=true;
-    const attempt=motionTok;
-    try{ if(!PH.on)await phOn(true); if(attempt!==motionTok)return; if(!PH.on)return _rm(code,delay); phRun(code,delay); }finally{ busy=false; }
+    try {
+      const attempt = PH.on ? motionTok : await phOn(true);
+      if (attempt !== motionTok) return;
+      if (!PH.on) return _rm(code,delay);
+      phRun(code,delay);
+    } finally { busy=false; }
   }; }
 // (동작 코드는 이제 사이드바에 항상 있으므로, 물리는 «실행»을 누를 때 켜진다)
 ['#bMan','#bManC','#manList','#bBody','#bOne','#bFull','#bSwap','#bSpread','#bClear'].forEach(sel=>{ const e=$(sel); if(e)e.addEventListener('click',()=>{ if(PH.on)phOff(true); },true); });   // 조립·부품 편집으로 넘어가면 물리는 자동으로 꺼진다
