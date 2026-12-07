@@ -3625,11 +3625,14 @@ function labLive(){ const el=$('#labLive'); if(!el)return; const M=labMass(), g=
 /* ---------- 화면 ---------- */
 function labRunBlock(e,busy){ return '<div class="labSec" style="margin-top:6px">경사에서 걷기</div><div class="labRow">실험 동작 <select id="labCode">'+'<option value="cur"'+(LAB.codeBy[e]==='cur'?' selected':'')+'>✏️ 입력창 코드 그대로 (직접 만든 코드·음악)</option>'+LAB_CODES.map(c=>'<option value="'+c[0]+'"'+(LAB.codeBy[e]===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'<optgroup label="🎵 예제 음악 (끝까지 돌려 기록)">'+SONGS.map((x,k)=>'<option value="song:'+k+'"'+(LAB.codeBy[e]==='song:'+k?' selected':'')+'>'+x.n+'</option>').join('')+'</optgroup></select></div><label class="labFastLb"><input type="checkbox" id="labFast"'+(LAB.fast?' checked':'')+busy+'> ⚡ 빠르게 측정 <span class="lbDim">(화면에 그리지 않고 계산)</span></label><button id="labRunBtn" class="pri" onclick="labRun()"'+busy+' title="실험을 실행하고 결과표에 기록해요">📊 이 경사에서 걷기'+(LAB.pending&&!LAB.busy?' (실행 중…)':'')+'</button>'; }
 function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TXT[e], busy=LAB.busy?' disabled':'';
+  const active=document.activeElement;
+  const focusedOption=b.contains(active)?active.dataset.labOption:undefined;
+  let optionIndex=0;
   const advancedOpen=Boolean(b.querySelector('.labAdvanced[open]'))||!LAB_CORE.includes(e);
   const tab=([id,name])=>'<button type="button" class="'+(id===e?'on':'')+'" aria-pressed="'+(id===e)+'" onclick="labSetExp(\''+id+'\')"'+busy+'>'+name+'</button>';
   const core=LAB_CORE.map(id=>LAB_EXPS.find(x=>x[0]===id)).map(tab).join('');
   const advanced=LAB_EXPS.filter(x=>!LAB_CORE.includes(x[0])).map(tab).join('');
-  const chip=(on,txt,fn)=>'<button type="button" class="labChip'+(on?' on':'')+'" aria-pressed="'+Boolean(on)+'" onclick="'+fn+'"'+busy+'>'+txt+'</button>', sld=(id,min,max,step,val,label,extra)=>'<input type="range" '+(extra||'')+' id="'+id+'" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'+busy+'>';
+  const chip=(on,txt,fn)=>'<button type="button" class="labChip'+(on?' on':'')+'" data-lab-option="'+e+'-'+optionIndex+++'" aria-pressed="'+Boolean(on)+'" onclick="'+fn+'"'+busy+'>'+txt+'</button>', sld=(id,min,max,step,val,label,extra)=>'<input type="range" '+(extra||'')+' id="'+id+'" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'+busy+'>';
   let ctl='', mode='run';
   if(e==='com'){ mode='snap'; ctl=LAB_LEGS.map((l,i)=>'<div class="labRow labLegRow"><span class="labLegN">'+l[0]+'</span>'+sld('labLift'+i,0,100,5,LAB.lifts[i],l[0]+' 다리 들기 (%)','data-leg="'+i+'"')+'<b id="labLiftV'+i+'">'+LAB.lifts[i]+'%</b></div>').join('')+'<div class="labRow"><button onclick="labLiftsDown()">↺ 다리 모두 내리기</button><span class="lbDim">다리마다 따로 조절돼요</span></div><canvas id="labMap" width="320" height="190" style="width:100%;border-radius:6px"></canvas><div class="labNote">흰 점 = 닿은 발 · 하늘색 선 = 무게중심이 지나간 길(빨강 = 지지 영역 밖) · 회색 점선 = 몸통이 닿아 생긴 면(기댄 것이라 안정으로 안 쳐요)</div>'; }
   if(e==='cargo'){ mode='scan'; const lr=LAB.legRes, legBox=lr?'<div class="labLegRes">'+LAB_LEGS.map((l,k)=>'<div class="'+(lr[k].ok?'ok':'no')+'"><b>'+l[0]+'</b><br>'+(lr[k].ok?'✅ 서 있음':'❌ 기움')+'<br><span>여유 '+(lr[k].mg<-900?'—':Math.round(lr[k].mg)+'mm')+'</span></div>').join('')+'</div><div class="labNote">다리 4개를 «하나씩» 끝까지 들어 본 결과 · 성공 <b>'+lr.filter(x=>x.ok).length+'/4</b></div>':'<div class="labNote">아직 안 재 봤어요 — 아래 «다리 4개 하나씩 들어 보기»를 누르면 4개를 차례로 들어 봐요</div>';
@@ -3661,7 +3664,9 @@ function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TX
   q('labSl',el=>{ el.oninput=ev=>{ $('#labSlV').textContent=ev.target.value+'°'; }; el.onchange=ev=>labSetSlope(Number(ev.target.value)); });
   const cg=()=>{ const m=Number($('#labCm').value), x=Number($('#labCx').value), y=Number($('#labCy').value); $('#labCmV').textContent=m+'g'; $('#labCxV').textContent=(x<0?'앞 ':x>0?'뒤 ':'')+(x?Math.abs(x)+'mm':'가운데'); $('#labCyV').textContent=(y<0?'왼 ':y>0?'오른 ':'')+(y?Math.abs(y)+'mm':'가운데'); return [m,x,y]; };
   ['labCm','labCx','labCy'].forEach(id=>q(id,el=>{ el.oninput=cg; el.onchange=()=>labSetCargo(...cg()); }));
-  labChips(); labLive(); }
+  labChips(); labLive();
+  if(focusedOption)b.querySelector('[data-lab-option="'+focusedOption+'"]:not(:disabled)')?.focus({preventScroll:true});
+}
 async function labOpen(){ if(!labInitialized){ labInitialized=true; labRestore(LAB_DEFAULT); } LAB.open=true; labBadge(); labWrap(); labSetHide(false); $('#labWrap').style.display='block'; $('#bLab').classList.add('on'); PH.userOff=false; labRender(); if(!PH.on&&ensureRobot()){ await phOn(true); labRender(); } clearInterval(LAB.timer); LAB.timer=setInterval(()=>{ if(!LAB.busy)labLive(); },200); }
 function labClose(){ if(LAB.busy)return; LAB.open=false; labVisClear(); $('#labWrap').style.display='none'; $('#bLab').classList.remove('on'); clearInterval(LAB.timer); labBadge(); }      // 닫아도 바꾼 값·기록은 그대로 둔다 (잘못 눌러도 손해가 없게) — 되돌리기는 «↺ 처음 값으로»
 function labBadge(){ const b=$('#bLab'); if(!b)return; const n=labChanged().length; b.textContent=(n&&!LAB.open)?'🔬 과학 실험실 · '+n:'🔬 과학 실험실'; b.title=(n&&!LAB.open)?'바꾼 값 '+n+'개가 그대로 유지되고 있어요 (실험실을 열어 «처음 값으로» 되돌릴 수 있어요)':'무게중심·중력·바닥 재질·로봇 무게를 바꿔 보며 결과를 표로 비교합니다';      /* 짧게 — 바꾼 값 개수는 숫자 배지로 (공통검토 #73) */ b.classList.toggle('dirty',n>0&&!LAB.open); }
