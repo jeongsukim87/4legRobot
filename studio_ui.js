@@ -158,7 +158,17 @@
     offlineSection.append(prepare, status);
     const readyText = '오프라인 준비 완료 · 인터넷 없이 코딩, 시뮬레이션, 작업 파일 저장을 할 수 있어요.';
     const offlineRoot = new URL('./', document.baseURI);
-    const hasPage = () => caches.match(new URL('index.html', offlineRoot), { cacheName: 'robot-studio-offline-v1:' + offlineRoot.pathname });
+    const cacheName = 'robot-studio-offline-v1:' + offlineRoot.pathname;
+    async function hasOfflineFiles() {
+      const page = await caches.match(new URL('index.html', offlineRoot), { cacheName });
+      if (!page) return false;
+      const html = new DOMParser().parseFromString(await page.text(), 'text/html');
+      const scripts = [...html.querySelectorAll('script[src]')].map(script => script.getAttribute('src'));
+      if (!scripts.length) return false;
+      const files = [...new Set([...scripts, 'microbit-connection.js', 'robot_link.js']
+        .map(path => new URL(path, offlineRoot).href).filter(url => url.startsWith(offlineRoot.href)))];
+      return (await Promise.all(files.map(url => caches.match(url, { cacheName })))).every(Boolean);
+    }
     const serviceWorkers = navigator.serviceWorker;
     const workerUrl = new URL('offline-worker.js', offlineRoot);
     const isControlled = () => serviceWorkers.controller?.scriptURL === workerUrl.href;
@@ -179,7 +189,9 @@
         checkControl();
       });
     }
-    hasPage().then(page => { if (page && isControlled()) status.textContent = readyText; }).catch(() => {});
+    if (isControlled()) hasOfflineFiles().then(ready => {
+      if (ready && !prepare.disabled) status.textContent = readyText;
+    }).catch(() => {});
     prepare.onclick = async () => {
       prepare.disabled = true;
       status.textContent = '오프라인에서 쓸 파일을 준비하고 있어요…';
@@ -210,7 +222,7 @@
           });
         }
         await waitForControl();
-        if (!(await hasPage())) throw new Error('Offline page unavailable');
+        if (!(await hasOfflineFiles())) throw new Error('Offline files unavailable');
         status.textContent = readyText;
       } catch (error) {
         status.textContent = '오프라인 준비를 마치지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
