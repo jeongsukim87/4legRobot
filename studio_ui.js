@@ -159,12 +159,32 @@
     const readyText = '오프라인 준비 완료 · 인터넷 없이 코딩, 시뮬레이션, 작업 파일 저장을 할 수 있어요.';
     const offlineRoot = new URL('./', document.baseURI);
     const hasPage = () => caches.match(new URL('index.html', offlineRoot), { cacheName: 'robot-studio-offline-v1:' + offlineRoot.pathname });
-    hasPage().then(page => { if (page) status.textContent = readyText; }).catch(() => {});
+    const serviceWorkers = navigator.serviceWorker;
+    const workerUrl = new URL('offline-worker.js', offlineRoot);
+    const isControlled = () => serviceWorkers.controller?.scriptURL === workerUrl.href;
+    function waitForControl() {
+      if (isControlled()) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          serviceWorkers.removeEventListener('controllerchange', checkControl);
+          reject(new Error('Offline worker did not take control'));
+        }, 10000);
+        function checkControl() {
+          if (!isControlled()) return;
+          clearTimeout(timer);
+          serviceWorkers.removeEventListener('controllerchange', checkControl);
+          resolve();
+        }
+        serviceWorkers.addEventListener('controllerchange', checkControl);
+        checkControl();
+      });
+    }
+    hasPage().then(page => { if (page && isControlled()) status.textContent = readyText; }).catch(() => {});
     prepare.onclick = async () => {
       prepare.disabled = true;
       status.textContent = '오프라인에서 쓸 파일을 준비하고 있어요…';
       try {
-        const registration = await navigator.serviceWorker.register(new URL('offline-worker.js', offlineRoot));
+        const registration = await serviceWorkers.register(workerUrl);
         const worker = registration.installing || registration.waiting;
         if (worker && worker.state !== 'activated' && worker.state !== 'installed') {
           await new Promise((resolve, reject) => {
@@ -189,6 +209,7 @@
             registration.active.postMessage('prepareOffline', [channel.port2]);
           });
         }
+        await waitForControl();
         if (!(await hasPage())) throw new Error('Offline page unavailable');
         status.textContent = readyText;
       } catch (error) {
