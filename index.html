@@ -119,6 +119,14 @@ button:hover{border-color:var(--acc)}
 button.pri{background:var(--acc);color:#04101f;border-color:var(--acc);font-weight:700}
 button.sm{padding:1px 7px}
 #main{position:relative;min-width:0;overflow:hidden}
+#calScrewGuide{position:absolute;inset:0;z-index:6;pointer-events:none}
+#calScrewGuide[hidden],#calGuideLines[hidden]{display:none}
+#calGuideLines{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;filter:drop-shadow(0 1px 1px #161219)}
+#calGuideLines line,#calGuideLines circle{fill:none;stroke:#ff5b52;stroke-width:2.75}
+#calGuideLines line{stroke-dasharray:4 5;stroke-linecap:round}
+#calGuideCard{position:absolute;width:min(248px,calc(100% - 16px));box-sizing:border-box;padding:7px 9px;border:1px solid #516686;border-radius:7px;background:#172238f5;color:#edf3ff;font-size:12px;line-height:1.5;box-shadow:0 4px 12px #0006}
+#calGuideCard strong{display:block;color:#fff}
+
 /* 💡 네오픽셀 버튼 (3D 화면 위, 코딩·공연·실험 탭에서만) — 2026-12-03 사이드바 체크를 옮겨 왔다 */
 #neoGrp{display:none}body[data-mode="code"] #neoGrp,body[data-mode="show"] #neoGrp,body[data-mode="lab"] #neoGrp{display:flex}#neoRow{display:none!important}
 #bNeo.on{background:#f5c542!important;border-color:#ffe08a!important;color:#2a1d00!important;box-shadow:0 0 8px #ffd54a99}
@@ -791,6 +799,16 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
   </div>
   <div id="split" title="끌어서 왼쪽 창 너비 조절 · 더블클릭: 기본 너비"></div>
   <div id="main">
+    <div id="calScrewGuide" hidden>
+      <svg id="calGuideLines" aria-hidden="true">
+        <line data-axis="horizontal"></line><line data-axis="vertical"></line>
+        <circle r="9"></circle><circle r="9"></circle><circle r="9"></circle>
+      </svg>
+      <aside id="calGuideCard" aria-labelledby="calGuideTitle">
+        <strong id="calGuideTitle">기본 자세 맞추기</strong>
+        <span id="calGuideInstruction">실물의 나사 중심을 맞춰요. 가로 두 나사는 같은 높이에, 세로 두 나사는 위아래로 나란히 두세요.</span>
+      </aside>
+    </div>
     <canvas id="cv"></canvas>
     <section id="courseStep" aria-label="수업 다음 할 일" hidden>
       <button id="courseToggle" type="button" aria-expanded="false" aria-controls="courseCard">다음 할 일</button>
@@ -2925,6 +2943,66 @@ function setMotorD(m,val){ const [lo,hi]=motorRange(m); const d=curD.slice(); d[
 
 /* --- 3D 위 각도 상자 --- */
 const angBoxes=[]; let angOn=false, angFocus={tag:null,t:0};      // angOn: 12개 모두 보기(위쪽 «각도 상자» 체크). 끄면 마우스를 올린·끌고 있는 다리의 3개만 보인다
+let calHoverTag = null;
+const calGuide = $('#calScrewGuide'), calGuideLines = $('#calGuideLines'), calGuideCard = $('#calGuideCard');
+const calGuideCircles = [...calGuideLines.querySelectorAll('circle')];
+const calGuideAxes = [...calGuideLines.querySelectorAll('line')];
+// These are the three marked servo-mount screws, in inner, outer-lower, outer-upper order.
+const calGuideScrews = ['관절 8mm 2', '아랫다리 8mm 1', '아랫다리 8mm 2'];
+function paintCalGuide(tag, canvasRect, mainRect) {
+  if (!tag && calGuide.hidden) return;
+  const screws = tag ? calGuideScrews.map(label => flatItem('V ' + tag + ' ' + label)) : [];
+  if (!screws.length || screws.some(screw => !screw?.obj.visible || !screw.obj.children[1])) {
+    calGuide.hidden = true;
+    delete calGuide.dataset.leg;
+    return;
+  }
+  calGuide.hidden = false;
+  if (calGuide.dataset.leg !== tag) {
+    calGuide.dataset.leg = tag;
+    $('#calGuideTitle').textContent = tag + ' 다리 · 기본 자세 맞추기';
+  }
+  const width = calGuideCard.offsetWidth, height = calGuideCard.offsetHeight;
+  const project = point => {
+    const p = point.clone().project(camera);
+    return {
+      x: (p.x + 1) * canvasRect.width / 2 + canvasRect.left - mainRect.left,
+      y: (1 - p.y) * canvasRect.height / 2 + canvasRect.top - mainRect.top,
+      visible: p.z >= -1 && p.z <= 1,
+    };
+  };
+  const centers = screws.map(screw => screw.obj.children[1].getWorldPosition(new THREE.Vector3()));
+  const dots = centers.map(project);
+  const [inner, lower, upper] = centers;
+  const horizontal = new THREE.Vector3(inner.x - lower.x, inner.y - lower.y, 0);
+  const margin = 6, reach = Math.max(18, horizontal.length()) + margin;
+  if (horizontal.lengthSq() < 1e-4) horizontal.set(0, 1, 0);
+  horizontal.normalize();
+  const horizontalEnds = [lower.clone().addScaledVector(horizontal, -margin), lower.clone().addScaledVector(horizontal, reach)];
+  const verticalEnds = [lower.clone().add(new THREE.Vector3(0, 0, -margin)), lower.clone().add(new THREE.Vector3(0, 0, Math.max(18, Math.abs(upper.z - lower.z)) + margin))];
+  calGuideLines.hidden = !dots.every(p => p.visible);
+  if (!calGuideLines.hidden) {
+    [horizontalEnds, verticalEnds].forEach((ends, index) => {
+      const [a, b] = ends.map(project), line = calGuideAxes[index];
+      line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+      line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+    });
+    dots.forEach(({x, y}, index) => {
+      calGuideCircles[index].setAttribute('cx', x);
+      calGuideCircles[index].setAttribute('cy', y);
+    });
+  }
+  const minX = Math.min(...dots.map(p => p.x)), maxX = Math.max(...dots.map(p => p.x));
+  const minY = Math.min(...dots.map(p => p.y)), maxY = Math.max(...dots.map(p => p.y));
+  const roomRight = maxX + 78 + width + 8 <= mainRect.width;
+  const roomLeft = minX - 18 - width >= 8;
+  const left = roomLeft ? minX - 18 - width : roomRight ? maxX + 78 : minX;
+  const top = roomRight || roomLeft ? minY : maxY + 16 + height <= mainRect.height ? maxY + 16 : minY - height - 16;
+  calGuideCard.style.left = Math.max(8, Math.min(left, mainRect.width - width - 8)) + 'px';
+  calGuideCard.style.top = Math.max(8, Math.min(top, mainRect.height - height - 8)) + 'px';
+}
+$('#calGrid').addEventListener('focusin', () => { calHoverTag = null; });
+cv.addEventListener('pointerleave', () => { calHoverTag = null; });
 function buildAngleBoxes(){
   const host=document.createElement('div'); host.id='angLayer'; host.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5'; $('#main').appendChild(host);
   for(let m=0;m<12;m++){
@@ -2935,7 +3013,11 @@ function buildAngleBoxes(){
     inp.addEventListener('focus',()=>setTimeout(()=>inp.select(),0));
     inp.addEventListener('input',()=>{ const H=window.RobotUI&&RobotUI.angHook; if(H&&H.on()){ H.input(m,inp); return; } if(!prepareEdit())return; const v=Number(inp.value); if(!isFinite(v))return; setMotorD(m,poseBase()[m]+v); poseOutput(); });
     inp.addEventListener('change',()=>{ angRefresh(true); });
-    w.addEventListener('pointermove',()=>{ angFocus.t=performance.now(); });      // 상자 위에 마우스가 있는 동안은 계속 보이게
+    w.addEventListener('pointermove',()=>{
+      angFocus.t=performance.now();
+      if (window.RobotUI?.angHook.on()) calHoverTag = MOTOR_J[m].tag;
+    });
+    w.addEventListener('pointerleave',()=>{ calHoverTag = null; });      // 상자 위에 마우스가 있는 동안은 계속 보이게
     host.appendChild(w); angBoxes.push({w,inp,m});
   }
 }
@@ -2943,14 +3025,21 @@ function angRefresh(force){ const H=window.RobotUI&&RobotUI.angHook; if(H&&H.on(
 function angTick(){
   const host=$('#angLayer'); if(!host){ requestAnimationFrame(angTick); return; }
   const calibrating=Boolean(window.RobotUI?.angHook.on());
+  if (!calibrating) calHoverTag = null;
   const hide=(!calibrating&&(!/^(code|show)$/.test(document.body.dataset.mode)||(typeof PH!=='undefined'&&(PH.on||PH.run))))||$('#pman').style.display==='block'||!items.some(i=>/^T /.test(i.name));
   host.style.display=hide?'none':'block';
   if(!hide){ const r=cv.getBoundingClientRect(), rm=$('#main').getBoundingClientRect(); const lay=[];
-    const ae=document.activeElement, keepTag=angBoxes.find(b=>b.inp===ae), ftag=POSE.drag?MOTOR_J[POSE.drag.m].tag:keepTag?MOTOR_J[keepTag.m].tag:(performance.now()-angFocus.t<1800?angFocus.tag:null);
+    const ae=document.activeElement, activeBox=angBoxes.find(b=>b.inp===ae);
+    const calControl = ae?.closest('#calGrid [data-i]');
+    const focusMotor = calControl ? +calControl.dataset.i : activeBox?.m;
+    const guideTag = calibrating ? calHoverTag || MOTOR_J[focusMotor]?.tag : null;
+    paintCalGuide(guideTag, r, rm);
+    const ftag=guideTag|| (POSE.drag?MOTOR_J[POSE.drag.m].tag:activeBox?MOTOR_J[activeBox.m].tag:(performance.now()-angFocus.t<1800?angFocus.tag:null));
     angBoxes.forEach(b=>{ if(!angOn&&MOTOR_J[b.m].tag!==ftag){ b.w.style.display='none'; return; } const f=jointFrame(b.m); if(!f){ b.w.style.display='none'; return; } const v=f.p.clone().project(camera);
       if(v.z>1||v.z<-1){ b.w.style.display='none'; return; } b.w.style.display='flex';
       b.w.style.left=((v.x+1)/2*r.width+(r.left-rm.left)+10)+'px'; b.w.style.top=((1-v.y)/2*r.height+(r.top-rm.top)-12)+'px'; });
     angRefresh(false); }
+  else if (!calGuide.hidden) paintCalGuide(null);
   requestAnimationFrame(angTick);
 }
 function prepareEdit(){      // 물리가 켜져 있으면 끄고 편집을 시작한다 — 실행하다 멈춘 자세가 있으면 그 자세에서 (2026-11-26 선생님: 끌면 처음 자세로 돌아가 버림)
@@ -2974,10 +3063,11 @@ function poseOutput(){ const o=$('#outWork'); if(o)o.value=poseDelta().some(v=>v
 
 /* --- 다리 끌기 --- */
 const angRay=new THREE.Raycaster(), angMouse=new THREE.Vector2();
-function angHit(e){
+function angHit(e, frontOnly = false){
   const r=cv.getBoundingClientRect(); angMouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1); angRay.setFromCamera(angMouse,camera);
-  const objs=items.filter(i=>i.obj.visible&&legTagOf(i.name)).map(i=>i.obj);
-  const h=angRay.intersectObjects(objs,true).find(x=>x.object.userData.item&&legTagOf(x.object.userData.item.name)); return h||null;
+  const objs=items.filter(i=>i.obj.visible&&(frontOnly||legTagOf(i.name))).map(i=>i.obj);
+  const hit=angRay.intersectObjects(objs,true).find(x=>x.object.userData.item);
+  return hit&&legTagOf(hit.object.userData.item.name)?hit:null;
 }
 let touchLegEdit=false;
 const touchLegs=$('#touchLegs'), touchAvailable=matchMedia('(any-pointer:coarse)');
@@ -2987,8 +3077,16 @@ function refreshTouchTools(){
 }
 touchAvailable.addEventListener('change',refreshTouchTools);
 touchLegs.onclick=()=>{ touchLegEdit=!touchLegEdit; touchLegs.setAttribute('aria-pressed',String(touchLegEdit)); };
-let angHovT=0; cv.addEventListener('pointermove',e=>{ if(angOn||DEV||e.buttons)return; const now=performance.now(); if(now-angHovT<70)return; angHovT=now;      // 마우스를 올린 다리의 각도 상자만 잠깐 보여 준다 (잠깐 떼어도 1.8초는 남아 있어 상자로 옮겨 갈 수 있다)
-  const h=angHit(e); if(h){ angFocus={tag:legTagOf(h.object.userData.item.name),t:now}; } });
+let angHovT=0; cv.addEventListener('pointermove',e=>{
+  const calibrating = Boolean(window.RobotUI?.angHook.on());
+  if (e.buttons || (!calibrating && (angOn || DEV))) return;
+  const now=performance.now();
+  if (!calibrating && now-angHovT<70) return;
+  angHovT=now;
+  const h=angHit(e, calibrating), tag=h ? legTagOf(h.object.userData.item.name) : null;
+  if (calibrating) calHoverTag=tag;
+  if (tag) angFocus={tag,t:now};
+});
 cv.addEventListener('pointerdown',e=>{
   if((e.pointerType==='touch'&&!touchLegEdit)||e.button!==0||e.isPrimary===false||POSE.drag||DEV||$('#pman').style.display==='block'||!items.some(i=>/^T /.test(i.name)))return;
   if(!/^(code|show)$/.test(document.body.dataset.mode)||(typeof LAB!=='undefined'&&LAB.busy))return;      // 다른 탭·실험실 측정 중에는 끌지 않는다 (공통검토 #108)
@@ -4618,6 +4716,6 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="ctrl_tab.js?v=18"></script>
 <script type="module" src="show_tab.js?v=13"></script>
 <script src="perform_editor.js?v=107"></script>
-<script src="robot_ui.js?v=20261208f"></script>
+<script src="robot_ui.js?v=20261208g"></script>
 </body>
 </html>
