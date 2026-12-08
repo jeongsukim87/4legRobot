@@ -15,14 +15,21 @@
     '#sbTop .modeTabs{grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 5px;padding:4px}',
     '#sbTop .modeTabs button{padding:7px 2px;font-size:14px;font-weight:700;min-width:0;min-height:28px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}',
     '#sbTop{container-type:inline-size}@container (min-width:540px){#sbTop .modeTabs{grid-template-columns:repeat(8,1fr);gap:3px}#sbTop .modeTabs button{padding:7px 0;font-size:13.5px}}',      // 기본은 깔끔한 2줄(4+3) — 사이드바를 꽤 넓게 늘렸을 때만 1줄
-    '#sbTop #cnBox{margin:0 0 5px;padding:3px 8px}',
+    '#sbTop #cnBox{margin:0 0 5px;padding:2px 6px}',
+    '#sbTop #cnBox button{min-height:27px}',
+    '#cnMore,#wkAudioMenu{position:relative;flex:none}',
+    '#cnMore summary,#wkAudioMenu summary{display:grid;place-items:center;min-width:25px;min-height:28px;border:1px solid #445577;border-radius:6px;background:#252e40;color:#e6edff;cursor:pointer;list-style:none;font-size:13px}',
+    '#cnMore summary::-webkit-details-marker,#wkAudioMenu summary::-webkit-details-marker{display:none}',
+    '#cnMore .topOptions,#wkAudioMenu .topOptions{position:absolute;right:0;top:calc(100% + 4px);z-index:2;min-width:max-content;padding:6px;border:1px solid #445577;border-radius:7px;background:#192235;box-shadow:0 5px 14px #0009}',
+    '#wkAudioMenu{display:none}body[data-mode="show"] #wkAudioMenu{display:block}#wkAudioMenu label{display:flex;align-items:center;gap:5px}',
+    '#wkBar .wkSaveControl{display:flex;align-items:stretch;gap:3px;min-width:0}#wkBar .wkSaveControl>button{flex:1}',
     '#sbTop #wkBar{display:flex;flex-direction:column;gap:4px;padding:4px 6px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12px}',
     '#wkBar .wkNm{min-width:0;display:flex;gap:6px;align-items:baseline;overflow:hidden;white-space:nowrap}#wkBar #wkName{overflow:hidden;text-overflow:ellipsis;font-weight:700}',
     '#wkBar #wkState{flex-shrink:0;font-size:0}#wkBar #wkState::before{content:"미저장";font-size:11px;color:#9fb0d4}#wkBar #wkState.wkDirty::before{content:"● 저장 안 함";color:#ffd37a}#wkBar #wkState.wkOk::before{content:"✓ 저장됨";color:#8fd19e}',
     '#wkBar .wkActions{display:grid;grid-template-columns:1fr 1fr 1.75fr 1fr;gap:4px}',
     '@container (max-width:310px){#wkBar .wkActions{grid-template-columns:repeat(2,minmax(0,1fr))}}',
     '#wkBar button{min-width:0;min-height:28px;margin:0;padding:3px 4px;font-size:12px;white-space:normal}',
-    '#wkBox .wkTitle,#wkBox .wkBtns{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
+    '#wkBox:not(:has(#wkList:not([hidden]),#wkConflict:not([hidden]),#wkNote:not(:empty))){display:none}#wkBox .wkTitle,#wkBox .wkBtns,#wkBox .wkSub:empty{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
     '#pRun2,#pStop2{display:none!important}',
     'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt,body[data-mode="show"] #pcode #musBox{display:none!important}',
     '',      // 네오픽셀 켜기는 3D 화면 위 💡 버튼으로 옮김 (2026-12-03)      // 공연 탭의 코드 칸은 «클립 코드» 만 — 동작 칸·도구는 코딩 탭에서
@@ -64,18 +71,48 @@
     if (done) return true;
     const tabs = $('modeTabs'), cn = $('cnBox'), nm = $('wkName'), stt = $('wkState');
     const buttons = ['wkOpen', 'wkSave', 'wkSaveAs', 'wkNew'].map($);
-    if (!(tabs && cn && nm && stt && buttons.every(Boolean))) return false;
+    const audio = $('wkAudioOption'), seat = $('wkSeat');
+    if (!(tabs && cn && nm && stt && audio && seat && buttons.every(Boolean))) return false;
     const top = document.createElement('div'); top.id = 'sbTop'; tabs.before(top); top.append(tabs, cn);
     const bar = document.createElement('section'); bar.id = 'wkBar';
     bar.setAttribute('aria-label', '작업 파일');
     const label = document.createElement('div'); label.className = 'wkNm'; label.append('📄 ', nm, stt);
     const actions = document.createElement('div'); actions.className = 'wkActions';
-    for (const button of buttons) {
-      button.classList.remove('sbLink');
-      actions.append(button);
-    }
+    const [open, save, saveAs, fresh] = buttons;
+    for (const button of buttons) button.classList.remove('sbLink');
+    const disclosure = (id, glyph, name, item) => {
+      const menu = document.createElement('details'); menu.id = id;
+      const summary = document.createElement('summary');
+      summary.textContent = glyph;
+      summary.title = name;
+      summary.setAttribute('aria-label', name);
+      const content = document.createElement('div'); content.className = 'topOptions';
+      content.append(item);
+      menu.append(summary, content);
+      return menu;
+    };
+    const audioMenu = disclosure('wkAudioMenu', '▾', '저장 옵션', audio);
+    const seatMenu = disclosure('cnMore', '⋯', '공용 PC 메뉴', seat);
+    seat.classList.remove('sbLink');
+    const saveControl = document.createElement('div'); saveControl.className = 'wkSaveControl';
+    saveControl.append(save, audioMenu);
+    actions.append(open, saveControl, saveAs, fresh);
     bar.append(label, actions); top.append(bar);
-    const save = $('wkSave');
+    cn.insertBefore(seatMenu, $('cnHelp'));
+    for (const menu of [audioMenu, seatMenu]) {
+      document.addEventListener('pointerdown', event => {
+        if (menu.open && !menu.contains(event.target)) menu.open = false;
+      });
+      menu.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !menu.open) return;
+        event.stopPropagation();
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      });
+    }
+    new MutationObserver(() => {
+      if (document.body.dataset.mode !== 'show') audioMenu.open = false;
+    }).observe(document.body, {attributes:true, attributeFilter:['data-mode']});
     setTimeout(() => { save.classList.add('wkFlash'); setTimeout(() => save.classList.remove('wkFlash'), 1600); }, 1200);
     const syncTop = () => {
       const height = top.offsetHeight;
