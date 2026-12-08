@@ -180,8 +180,9 @@
     if (!code.trim()) return;
     if (typeof ensureRobot === 'function' && !ensureRobot()) return;
     try { if (typeof ensureFlat === 'function') ensureFlat(); } catch (e) { }
-    window.EXPREVIEW = true; runMotion(code, Number(($('pDelay') || {}).value) || 25);
+    if (typeof lintBlock === 'function' && lintBlock(code)) return;
     tst('«' + what + '» 미리 보기 — 입력창은 그대로예요');
+    window.EXPREVIEW = true; runMotion(code, Number(($('pDelay') || {}).value) || 25);
   }
   /* 카드를 한 번 하고 나면 처음 자세와 몇 도 어긋나는지 (Work 는 «얼마나 더 움직일지» 라 반복하면 쌓인다). for·while 이 있으면 계산하지 않는다 */
   function drift(code) {
@@ -500,6 +501,5 @@
 
   window.__flushPouch = applyEdit;      // 400ms 기다리던 카드 코드 저장을 바로 실행한다
   addEventListener('pagehide', () => { if (!window.WorkBackup?.replacing()) applyEdit(); });      // 창을 닫거나 새로고침하기 전에 대기 중인 카드 코드 저장을 끝낸다
-  addEventListener('storage', e => { if (e.key === KEY) { cancelEdit(); openI = -1; bag = parseBag(e.newValue); paint(); } });      // 다른 탭에서 바꾼 주머니 (펼친 상태는 접는다)
   paint();
 })();

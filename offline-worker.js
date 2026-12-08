@@ -3,25 +3,38 @@ const STORE = 'robot-studio-offline-v1:' + root.pathname;
 const page = new URL('index.html', root);
 const modules = ['microbit-connection.js', 'robot_link.js'];
 
+function scriptUrls(html) {
+  const source = html.replace(/<!--[\s\S]*?-->/g, '');
+  const scripts = [...source.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map(match => match[1]);
+  const map = source.match(/<script\b[^>]*\btype=["']importmap["'][^>]*>([\s\S]*?)<\/script>/i);
+  const imports = map ? Object.values(JSON.parse(map[1]).imports ?? {}) : [];
+  return scripts.length ? [...new Set([...scripts, ...modules, ...imports].map(path => new URL(path, root).href))]
+    .filter(url => url.startsWith(root.href)) : [];
+}
+
 let refresh;
-function prepareOffline() {
-  if (refresh) return refresh;
+function prepareOffline(revalidate = false) {
+  if (refresh) return revalidate ? refresh.catch(() => {}).then(() => prepareOffline(true)) : refresh;
   refresh = (async () => {
     const html = await fetch(page, { cache: 'reload' });
     if (!html.ok) throw new Error('Studio page unavailable');
-    const source = (await html.clone().text()).replace(/<!--[\s\S]*?-->/g, '');
-    const scripts = [...source.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map(match => match[1]);
-    const map = source.match(/<script\b[^>]*\btype=["']importmap["'][^>]*>([\s\S]*?)<\/script>/i);
-    const imports = map ? Object.values(JSON.parse(map[1]).imports ?? {}) : [];
-    if (!scripts.length) throw new Error('Studio scripts unavailable');
-    const urls = [...new Set([...scripts, ...modules, ...imports].map(path => new URL(path, root).href))]
-      .filter(url => url.startsWith(root.href));
+    const source = await html.clone().text();
+    const urls = scriptUrls(source);
+    if (!urls.length) throw new Error('Studio scripts unavailable');
     const cache = await caches.open(STORE);
+    const previous = await cache.match(page);
+    const oldSource = previous ? await previous.text() : '';
+    const changed = source !== oldSource;
     const present = await Promise.all(urls.map(url => cache.match(url)));
-    const missing = urls.filter((url, i) => !present[i]);
-    // Keep the previous page available until the entire new release can open.
-    if (missing.length) await cache.addAll(missing.map(url => new Request(url, { cache: 'reload' })));
+    const updates = urls.filter((url, i) => !present[i] || ((changed || revalidate) && !new URL(url).search));
+    // Use the previous complete release if any new dependency fails.
+    if (updates.length) await cache.addAll(updates.map(url => new Request(url, { cache: 'reload' })));
     await cache.put(page, html.clone());
+    if (changed) {
+      const keep = new Set([...urls, ...scriptUrls(oldSource), page.href]);
+      const entries = await cache.keys();
+      await Promise.all(entries.filter(item => !keep.has(item.url)).map(item => cache.delete(item)));
+    }
     return html;
   })().finally(() => { refresh = null; });
   return refresh;
@@ -38,8 +51,9 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('message', event => {
+  if (event.data === 'skipWaiting') { event.waitUntil(self.skipWaiting()); return; }
   if (event.data !== 'prepareOffline' || !event.ports[0]) return;
-  event.waitUntil(prepareOffline().then(
+  event.waitUntil(prepareOffline(true).then(
     () => event.ports[0].postMessage(true),
     () => event.ports[0].postMessage(false)
   ));

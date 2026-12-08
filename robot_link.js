@@ -134,29 +134,33 @@ export class RobotLink {
         this.conn?.dispose();
         const conn = this.conn = createUSBConnection({ pauseOnHidden: false });
         await conn.initialize();
-        this.conn.addEventListener('status', e => {
+        if (attempt !== this.attempt || this.conn !== conn) { conn.dispose(); throw new Error('연결을 취소했어요'); }
+        conn.addEventListener('status', e => {
           if (conn !== this.conn) return;
           const s = e.status;
           if (s === 'Connected') { if (this.deviceId && (this.status === 'Disconnected' || this.status === 'Paused')) this.setStatus('Connected'); return; }   // 굽기 중 잠깐 끊겼다 라이브러리가 다시 이은 경우
           if (this.status !== 'Connecting' || s === 'Disconnected' || s === 'Paused') this.setStatus(s === 'Paused' ? 'Paused' : 'Disconnected');
         });
-        this.conn.addEventListener('serialdata', e => { if (this.conn === conn) this._onData(e.data); });
-        this.conn.addEventListener('serialreset', () => this.emit('log', '직렬 통신이 다시 시작되었습니다'));
-        this.conn.addEventListener('backgrounderror', e => this.emit('log', '백그라운드 오류: ' + (e.error && (e.error.message || e.error.code) || e.error)));
+        conn.addEventListener('serialdata', e => { if (this.conn === conn) this._onData(e.data); });
+        conn.addEventListener('serialreset', () => this.emit('log', '직렬 통신이 다시 시작되었습니다'));
+        conn.addEventListener('backgrounderror', e => this.emit('log', '백그라운드 오류: ' + (e.error && (e.error.message || e.error.code) || e.error)));
       }
       this.conn.deviceSelectionMode = this.autoMode ? 'UseAnyAllowed' : 'AlwaysAsk';      // 자동 재연결일 때는 «이미 허용한 기기» 로 선택창 없이 잇는다
       const conn = this.conn;
       let timer;
       try {
-        await Promise.race([conn.connect().then(async () => {
+        const pending = conn.connect().then(async () => {
           if (attempt !== this.attempt) {
             await conn.disconnect();
             throw new Error('연결을 취소했어요');
           }
-        }), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('연결 시간이 다 됐어요')), 15000); })]);
+        });
+        void pending.catch(() => {});
+        await Promise.race([pending, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('연결 시간이 다 됐어요')), 15000); })]);
       } finally { clearTimeout(timer); }
-      if (this.conn.status !== 'Connected') throw new Error('연결 후 상태: ' + this.conn.status);
-      this.board = this.conn.getBoardVersion(); this.deviceId = this.conn.getDeviceId();
+      if (attempt !== this.attempt || this.conn !== conn) throw new Error('연결을 취소했어요');
+      if (conn.status !== 'Connected') throw new Error('연결 후 상태: ' + conn.status);
+      this.board = conn.getBoardVersion(); this.deviceId = conn.getDeviceId();
       this.setStatus('Connected');
     } catch (e) {
       if (attempt === this.attempt) await this.disconnect();

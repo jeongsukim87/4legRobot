@@ -159,7 +159,7 @@
     const readyText = '오프라인 준비 완료 · 인터넷 없이 코딩, 시뮬레이션, 작업 파일 저장을 할 수 있어요.';
     const offlineRoot = new URL('./', document.baseURI);
     const cacheName = 'robot-studio-offline-v1:' + offlineRoot.pathname;
-    async function hasOfflineFiles() {
+    async function hasOfflineFiles(matchCurrent = true) {
       const page = await caches.match(new URL('index.html', offlineRoot), { cacheName });
       if (!page) return false;
       const html = new DOMParser().parseFromString(await page.text(), 'text/html');
@@ -171,7 +171,7 @@
           .filter(url => url.startsWith(offlineRoot.href)))];
       };
       const scripts = localScripts(html), current = localScripts(document);
-      if (!scripts.length || current.length !== scripts.length || current.some(url => !scripts.includes(url))) return false;
+      if (!scripts.length || (matchCurrent && (current.length !== scripts.length || current.some(url => !scripts.includes(url))))) return false;
       const files = [...scripts, new URL('microbit-connection.js', offlineRoot).href, new URL('robot_link.js', offlineRoot).href];
       return (await Promise.all(files.map(url => caches.match(url, { cacheName })))).every(Boolean);
     }
@@ -203,7 +203,9 @@
       status.textContent = '오프라인에서 쓸 파일을 준비하고 있어요…';
       try {
         const registration = await serviceWorkers.register(workerUrl);
+        await registration.update().catch(() => {});
         const worker = registration.installing || registration.waiting;
+        registration.waiting?.postMessage('skipWaiting');
         if (worker && worker.state !== 'activated') {
           await new Promise((resolve, reject) => {
             const finish = error => {
@@ -211,6 +213,7 @@
               if (error) reject(error); else resolve();
             };
             const changed = () => {
+              if (worker.state === 'installed') worker.postMessage('skipWaiting');
               if (worker.state === 'activated') finish();
               else if (worker.state === 'redundant') finish(new Error('Installation failed'));
             };
@@ -232,8 +235,8 @@
           });
         }
         await waitForControl();
-        if (!(await hasOfflineFiles())) throw new Error('Offline files unavailable');
-        status.textContent = readyText;
+        if (!(await hasOfflineFiles(false))) throw new Error('Offline files unavailable');
+        status.textContent = await hasOfflineFiles() ? readyText : '최신 파일의 오프라인 준비가 끝났어요. 새로고침하면 최신 화면을 열 수 있어요.';
       } catch (error) {
         status.textContent = '오프라인 준비를 마치지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
       } finally {

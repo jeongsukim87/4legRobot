@@ -80,11 +80,14 @@ async function connect() {
     mb?.dispose();
     connection = mb = prepare();
     await connection.initialize();
+    if (mb !== connection) { connection.dispose(); return; }
     const pending = connection.connect().then(() => { if (mb !== connection) return closeConnection(connection); });
+    void pending.catch(() => {});
     await Promise.race([pending, new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error('연결 시간이 초과되었어요')), 15000);
     })]);
-    connected = mb.status === 'Connected'; if (!connected) throw new Error('연결 후 상태: ' + mb.status);
+    if (mb !== connection) return;
+    connected = connection.status === 'Connected'; if (!connected) throw new Error('연결 후 상태: ' + mb.status);
     setStat('ok', '● 조종기 연결됨'); log('WebUSB 연결 완료'); refresh();
   } catch (e) {
     mb = null;

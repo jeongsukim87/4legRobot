@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261208b"}}</script>
+<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261208d"}}</script>
 <meta charset="utf-8">
-<script src="work_storage.js?v=2"></script>
+<script src="work_storage.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>🕷️ 4Leg Spider Robot Studio</title>
@@ -2418,6 +2418,7 @@ function ldDock(h){ const m=$('#main'); m.style.setProperty('--dock',h+'px'); tr
       if(LAB.busy){ $('#labWrap').style.display='none'; }
       else { if(LAB.pending||LAB.armed)$('#pStop').click(); labClose(); }
     }
+    if(was!=='lab'&&now==='lab'&&typeof LAB!=='undefined'&&LAB.open&&LAB.busy)$('#labWrap').style.display='block';
     if(now==='asm'&&typeof PH!=='undefined'&&PH.on){ try{ phOff(true); }catch(e){} }
     was=now; }).observe(document.body,{attributes:true,attributeFilter:['data-mode']}); }   // 3D 화면을 분석 창 위쪽으로 줄여서 로봇이 가려지지 않게
 function ldShow(R){
@@ -3564,7 +3565,7 @@ async function labRunFast(text,delay){ LAB.busy=true; PH.paused=true; labRender(
   try{ phRun(text,delay); PH.paused=true; if(!PH.run){ LAB.pending=null; return; }      /* phRun 이 paused 를 풀어 화면 루프가 같이 돌았다 (공통검토 #109) */
     while(PH.run&&LAB.pending){ phStepN(500); n+=500; if(n%5000===0&&PH.run){ const b=$('#labRunBtn'); if(b)b.textContent='⚡ 계산 중… '+Math.max(0,PH.sim-PH.run.t0).toFixed(0)+'초 / '+PH.run.end.toFixed(0)+'초'; await labSleep(); } } }
   catch(e){ LAB.pending=null; try{ toast('실험을 끝까지 하지 못했어요 — 다시 눌러 주세요'); }catch(_){} }
-  finally{ PH.paused=false; LAB.busy=false; if(PH.run&&!LAB.pending)PH.run=null; labFinishDisplay(); } }
+  finally{ PH.paused=false; LAB.busy=false; LAB.pending=null; PH.run=null; labFinishDisplay(); } }
 function labSnap(){ if(!PH.on||!PH.body){ toast('물리 모드가 아직 켜지지 않았어요 — 잠시 뒤 다시 눌러 주세요'); return; } const m=phMeasure(), {mg,ok,state}=labSupport(m); LAB.rows.push({exp:LAB.exp,set:labSettingText(),h:m.comH,mg,ok,state,tilt:m.tilt}); labRender(); }
 async function labSteps(n){ for(let i=0;i<n;i++){ if(!PH.on||!PH.world)throw new Error('물리 모드가 꺼져 측정을 멈췄어요'); phControl(PH.dt);      /* 측정 중 물리가 꺼지면 TypeError 로 죽었다 (공통검토 #108 #119) */ PH.world.step(); PH.sim+=PH.dt; PH.nextLog=1e9; if(i%400===399)await labSleep(); } }
 async function labLegsTest(){ const res=[]; for(let i=0;i<4;i++){ LAB.lifts=[0,0,0,0]; phReset(); await labSteps(300); LAB.lifts[i]=100; labApplyTargets(); await labSteps(1500);       // 다리를 «하나씩» 100% 들어 서 있을 수 있는지 잰다 (발 3개 이상 · 몸통이 안 닿음 · 무게중심이 발 삼각형 안 · 기울기 8° 미만)
@@ -3947,7 +3948,7 @@ function musApi(){
 function musResetConn(){ clearTimeout(MUS.readyT); MUS.readyT=null; MUS.connecting=false; }
 function musDropPending(all=false){ musResetConn(); if(MUS.yt&&(all||!MUS.ready)){ ++MUS.pTok; const yt=MUS.yt; MUS.yt=null; MUS.ready=false; try{ yt.destroy&&yt.destroy(); }catch(e){} const host=document.querySelector('#musBox .musDet'); if(host&&!$('#musPlayer'))host.innerHTML='<div id="musPlayer"></div>'; } }
 async function musCue(){
-  const v=musVideo(), box=$('#musBox'); if(!box)return; box.hidden=!v; if(!v){ musDropPending(); musStop(); return; }
+  const v=musVideo(), box=$('#musBox'); if(!box)return; box.hidden=!v; if(!v){ musStop(); musDropPending(true); return; }
   const on=$('#musOn').checked; musSlow(); document.querySelectorAll('#musBox .musDet').forEach(d=>{ d.style.display=on?(d.classList.contains('musDet')&&d.querySelector('#musPlayer')?'block':'flex'):'none'; });
   if(!on){ musStop(); musDropPending(true); musMsg('코드만 불러왔어요. 음악도 듣고 싶으면 «음악도 같이 켜기» 를 눌러요.'); return; }       // 음악을 켜기 전에는 유튜브를 불러오지 않는다 — ▶ 는 코드만 실행한다
   $('#musOff').value=String(musSync(v.n)); $('#musEnd').value=String(musEnd(v.n));
@@ -3983,7 +3984,7 @@ function musArm(){             // «처음부터 실행» 을 누른 순간: 영
   MUS.n=v.n; MUS.off=musUserOff(v.n)/1000; MUS.base=null; MUS.codeEnd=musCodeEnd(); MUS.endAdj=musEnd(v.n); MUS.rate=MUS.codeEnd>1?MUS.codeEnd/Math.max(1,MUS.codeEnd+MUS.endAdj):1; MUS.active=true; MUS.vidOn=false; MUS.run=null; MUS.kPaused=false; MUS.wall0=performance.now(); MUS.lastT=0; MUS.lastWall=MUS.wall0;
   try{ MUS.yt.seekTo(0,true); }catch(e){}
   (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[];      // 앞 실행의 타이머가 새 실행 음악을 끊었다 (공통검토 #118)
-  const lead=Math.max(0,MUS.off); if(lead>0){ try{ MUS.yt.pauseVideo(); }catch(e){} MUS.armT.push(setTimeout(()=>{ if(MUS.active)try{ MUS.yt.playVideo(); }catch(e){} },lead*1000)); } else { try{ MUS.yt.playVideo(); }catch(e){} }
+  const lead=Math.max(0,MUS.off); if(lead>0){ try{ MUS.yt.pauseVideo(); }catch(e){} MUS.armT.push(setTimeout(()=>{ if(MUS.active&&!(PH.run&&PH.paused))try{ MUS.yt.playVideo(); }catch(e){} },lead*1000)); } else { try{ MUS.yt.playVideo(); }catch(e){} }
   /* 4초 안에 안 시작되면 영상을 멈추고 로봇만 보냈다 — 광고·느린 망이면 영상이 영영 안 나왔다 (2026-12-05 연수).
      이제는 영상을 멈추지 않고 기다린다: 광고·불러오는 중이면 그대로, 저절로 시작이 막혔으면 유튜브 ▶ 를 누르라고 안내. 음악이 시작되면 로봇도 그때 같이 간다 */
   const wait0=performance.now(); const chk=()=>{ if(!MUS.active||MUS.vidOn)return; let st=-1; try{ st=MUS.yt.getPlayerState(); }catch(e){}
@@ -3993,6 +3994,12 @@ function musArm(){             // «처음부터 실행» 을 누른 순간: 영
     MUS.armT.push(setTimeout(chk,1000)); };
   MUS.armT.push(setTimeout(chk,4000+lead*1000));       // 음악을 기다리다 로봇이 멈춰 보이지 않게: 4초 안에 안 시작되면 로봇만 움직인다
   musMsg('음악과 함께 시작해요 ♪'); return true;
+}
+function musAlignedVideoTime(codeTime){
+  const points=MUS.alignment, i=points?.findIndex(([, time])=>time>=codeTime);
+  if(!(i>0))return codeTime;
+  const [v0,c0]=points[i-1], [v1,c1]=points[i];
+  return v0+(v1-v0)*(codeTime-c0)/(c1-c0);
 }
 function musClock(){            // 코드 시간(초). 음악과 함께 재생 중이 아니면 null → 원래 시계로 돈다
   if(window.EXTCLK){ const v=window.EXTCLK(); if(v!=null)return v; }       // 공연 탭: 편집기 음악이 시계
@@ -4014,11 +4021,13 @@ async function musKinematic(code,delay){      // 물리를 끈 «단순 재생»
   ensureFlat(); applyD(new Array(12).fill(0)); let D=new Array(12).fill(0), t=0; const seg=[], leds=[];      // 기본 자세에서 시작 (runMotion 과 같음)
   steps.forEach(s=>{ if(s.t==='led'||s.t==='bright'){ leds.push({t,s}); return; } if(s.t==='pause'){ seg.push({t0:t,t1:t+s.ms/1000,from:D,to:D}); t+=s.ms/1000; return; }
     const to=s.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+s.d[i]), dur=Math.max(s.ms,30)/1000; seg.push({t0:t,t1:t+dur,from:D,to}); t+=dur; D=to; });
-  const end=t; let li=0, k=0, cur=null, cPrev=null;
+  const end=t; let li=0, k=0, cur=null, cPrev=null, lastFrame=performance.now(), elapsed=0;
   const wEnd=[]; { let tt=0; steps.forEach(s=>{ if(s.t==='pause')tt+=s.ms/1000; else if(s.t==='work'||s.t==='home'){ tt+=Math.max(s.ms,30)/1000; if(s.t==='work')wEnd.push(tt); } }); }
   const MK=window.MUSKIN={tok,end,nW:wEnd.length,c:0,w:0};      /* 아래 실행 표시·진행 막대가 «실행 대기» 로 남던 것 (공통검토 #162) */
   try{
-  await new Promise(res=>{ const f=()=>{ if(tok!==motionTok)return res(); const c=musClock(); if(c==null)return res();
+  await new Promise(res=>{ const f=now=>{ if(tok!==motionTok)return res(); const dt=Math.min(0.1,Math.max(0,now-lastFrame)/1000); lastFrame=now;
+      const musicTime=musClock(), c=musicTime??(elapsed+dt*(window.PLAYSPEED||1)); elapsed=c;
+      if(cPrev!=null&&c<cPrev-0.03){ k=0; MK.w=0; li=0; cur=null; neoReset(); }
       MK.c=Math.max(0,c); while(MK.w<wEnd.length&&wEnd[MK.w]<=c)MK.w++;
       while(li<leds.length&&leds[li].t<=c){ neoCmd(leds[li].s); li++; }
       while(k<seg.length-1&&seg[k].t1<=c)k++; const sg=seg[k]; if(sg){ const q=Math.max(0,Math.min(1,(c-sg.t0)/Math.max(1e-6,sg.t1-sg.t0))), tg=sg.from.map((v,i)=>v+(sg.to[i]-v)*q), dt=Math.max(0,Math.min(0.1,c-(cPrev==null?c:cPrev))), lim=(typeof SERVO_DPS!=='undefined'?SERVO_DPS:600)*dt; cur=cur?cur.map((v,i)=>v+Math.max(-lim,Math.min(lim,tg[i]-v))):tg; cPrev=c; applyD(cur); }       /* 서보 속도 한계(600°/s)만큼만 따라간다 */
@@ -4365,7 +4374,7 @@ async function pcSeek(T){      // 실행 시각 T 초로 간다 (멈춘 채로).
       try{ const t0=performance.now(); let ok=await pcSeek(T); if(!PH.on||PH.run!==run)return;      /* 가는 사이 ■ 중지·물리 끄기 — 멈춘 실행의 자세·유튜브 위치를 덮어쓰지 않는다 (공통검토 #194) */
         if(!ok){ toast((ln+1)+'번째 줄이 끝난 자세로 가는 중… (미리 계산 전이라 조금 걸려요)'); const R=LD&&LD.view&&LD.view.R&&LD.view.code===code?LD.view.R:null; await phSeek(code,Math.min(k+1,run.wr.length-1),R&&R.phys&&R.phys.snaps); if(!PH.on||PH.run!==run)return; }
         PH.paused=true; PH.at={D:hit.D,w:k,done:false,ln};
-        if(typeof MUS!=='undefined'&&MUS.active&&MUS.ready&&MUS.yt){ try{ MUS.yt.seekTo(Math.max(0,T/(MUS.rate||1)-(MUS.off||0)),true); MUS.yt.pauseVideo(); MUS.base=null; MUS.vidOn=true; }catch(e){} }      /* 음악과 함께였으면 음악도 그 자리로 (▶ 계속 하면 같이 간다) */
+        if(typeof MUS!=='undefined'&&MUS.active&&MUS.ready&&MUS.yt){ try{ MUS.yt.seekTo(Math.max(0,musAlignedVideoTime(T/(MUS.rate||1))-(MUS.off||0)),true); MUS.yt.pauseVideo(); MUS.base=null; MUS.vidOn=true; }catch(e){} }      /* 음악과 함께였으면 음악도 그 자리로 (▶ 계속 하면 같이 간다) */
         toast((ln+1)+'번째 줄 자세예요'+(ok?' ('+Math.round(performance.now()-t0)+'ms)':'')+' — ▶ 계속 하면 여기서 이어 가요'); }
       finally{ busy=false; } return; }
     if(typeof PH!=='undefined'&&PH.on&&PH.run&&!PH.paused)return;      // 물리 실행 중에는 건드리지 않는다
@@ -4492,18 +4501,18 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
-<script src="work_backup.js?v=29"></script>
-<script src="tutorial.js?v=37"></script>
-<script src="pouch.js?v=21"></script>
+<script src="work_backup.js?v=30"></script>
+<script src="tutorial.js?v=38"></script>
+<script src="pouch.js?v=22"></script>
 <script src="motion_dict.js?v=3"></script>
-<script src="gallery.js?v=22"></script>
+<script src="gallery.js?v=23"></script>
 <script src="neo_palette.js?v=7"></script>
-<script src="feedback.js?v=8"></script>
-<script src="errors.js?v=7"></script>
-<script src="studio_ui.js?v=25"></script>
+<script src="feedback.js?v=9"></script>
+<script src="errors.js?v=8"></script>
+<script src="studio_ui.js?v=26"></script>
 <script src="ctrl_tab.js?v=18"></script>
-<script type="module" src="show_tab.js?v=12"></script>
-<script src="perform_editor.js?v=105"></script>
-<script src="robot_ui.js?v=20261208c"></script>
+<script type="module" src="show_tab.js?v=13"></script>
+<script src="perform_editor.js?v=106"></script>
+<script src="robot_ui.js?v=20261208d"></script>
 </body>
 </html>

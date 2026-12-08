@@ -5,7 +5,7 @@
   const PHONE = /(?:^|[^\d.]|(?:^|[^\d])\.)(?:\(?[+]?82\)?[\s.-]*(?:\(?0\)?[\s.-]*|\(0)?|\(?0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)\)?[\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d|\.\d)/;
   const RRN = /(?:^|[^\d])\d{6}[\s.-]*[1-8]\d{6}(?!\d)/;
   const EMAIL = /[\w.+-]+\s*@\s*[\w-]+(?:\s*\.\s*[\w-]+)*\s*\.\s*[A-Za-z]{2,}/;
-  const SCHOOL = /[가-힣A-Za-z○〇]+(?:초등|중|고등)학교|\d+\s*학년\s*\d+\s*반|\d+\s*[-/]\s*\d+\s*반|(?:^|[^가-힣A-Za-z0-9])(?!(?:밀리초|마이크로초|수초|해초|식초|최초|당초|애초|기초|시초|건초|잡초|보정중|재생중|공연중|편집중|실험중|집중|체중|무게중|도중|그중|이중|공중|나중|한중|그리고|아니고|그렇고|어떻고|이렇고|저렇고|최고|최고치|참고|광고|사고|보고|창고|경고|예고|원고|중고|수고|재고|신고|중력|강조하고|[가-힣]*(?:하|했|였|았|었|겠|있|없|같|않|되|돼|려|누르|만들|움직이|움직|올리|내리|돌리|기울이|넣|빼|켜|끄|읽|쓰|찍|열|닫|눌|고르|바라보|보내|지우|바꾸|기다리|고치|멈추)고|[가-힣]*(?:수업|연수|작업|실행|로딩|준비|진행|사용|확인|연결|작동|개발|제작|조립|코딩|저장|테스트|측정|계산|송신|수신|업로드|다운로드|[가-힣]?는)중)(?=(?:에서부터|에서는|에서도|에서|으로|에게|까지|부터|처럼|보다|이며|이고|이랑|으로는|은|는|이|가|을|를|의|에|와|과|도|만|로)?(?:$|[^가-힣A-Za-z0-9])))[가-힣○〇]{2,}[초중고](?=(?:에서부터|에서는|에서도|에서|으로|에게|까지|부터|처럼|보다|이며|이고|이랑|으로는|은|는|이|가|을|를|의|에|와|과|도|만|로)?(?:$|[^가-힣A-Za-z0-9]))/;
+  const SCHOOL = /[가-힣A-Za-z○〇]+(?:초등|중|고등)학교|\d+\s*학년\s*\d+\s*반|\d+\s*[-/]\s*\d+\s*반|(?:^|[^가-힣])(?!(?:[가-힣]*(?:수업|연수|작업|실행|로딩|준비|진행|사용|확인|연결|작동|개발|제작|조립|코딩|저장|테스트|보정|재생|편집|실험|공연|설치|전송|굽기|충전|대기|이동|측정|분석|출력|[가-힣]?는)중|[가-힣]*(?:밀리|마이크로|나노)초|(?:최|당|애|기|연|월|식|양|약|잡|화|태|시|원|수|해|건)초|집중|비중|신중|가중|하중|체중|도중|한중|연중|방중|기중|공중|수중|우중|정중|어중|이중|그중|나중)(?:(?:에서부터|에서는|에서도|에서|으로|이나|까지|부터|처럼|보다|라고|이고|입니다|이에요|예요|에요|이랑|랑|하고|에게|한테|께|로|에|의|은|는|이|가|을|를|과|와|도|만|야)?(?:$|[^가-힣A-Za-z0-9])|\d))[가-힣○〇]{2,}[초중](?=(?:(?:에서부터|에서는|에서도|에서|으로|이나|까지|부터|처럼|보다|라고|이고|입니다|이에요|예요|에요|이랑|랑|하고|에게|한테|께|로|에|의|은|는|이|가|을|를|과|와|도|만|야)?(?:$|[^가-힣A-Za-z0-9])|\d))|(?:^|[^가-힣])(?:[가-힣○〇]{2,}(?:여|외|과|예|체|공|상|농)|[가-힣○〇]+(?:영재|마이스터|자사|정보|디지털|소프트웨어|로봇|항공|해양|국제|자율))고(?=(?:(?:에서부터|에서는|에서도|에서|으로|이나|까지|부터|처럼|보다|라고|이고|입니다|이에요|예요|에요|이랑|랑|하고|에게|한테|께|로|에|의|은|는|이|가|을|를|과|와|도|만|야)?(?:$|[^가-힣A-Za-z0-9])|\d))|(?:^|[^가-힣])[가-힣○〇]{2,}고(?=(?:등학교|교|학생|교사|선생|출신|\s*\d+\s*(?:학년|반)))/;
   function hasPriv(s) { const t = norm(s).replace(DASH, '-'), p = t.replace(/\//g, '-'); return PHONE.test(p) || RRN.test(p) || EMAIL.test(t); }
   function hasSchool(s) { return SCHOOL.test(norm(s).replace(DASH, '-')); }
   function containsPrivateText(value) { return hasPriv(value) || hasSchool(value); }
@@ -47,8 +47,9 @@
     #galWin.fold #galBack {display:block}
     #galBody {padding:10px;overflow:auto;min-height:0;scrollbar-gutter:stable}
     #galBody .galRow,#galSent {margin-bottom:8px}
+    #galPager[hidden],#galWorldUse[hidden]{display:none}
     #galWin [aria-pressed=true] {outline:2px solid #74baff}
-    #galList {display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+    #galList {display:grid;grid-template-columns:repeat(var(--gal-cols,3),minmax(0,1fr));gap:10px}
     .galCard {position:relative;display:grid;align-content:start;gap:4px;min-width:0;overflow-wrap:anywhere;
       padding:7px;border-radius:9px;background:#26334b;cursor:pointer}
     .galArt {position:relative;aspect-ratio:4/3;background:#414a59;display:grid;place-items:center;border-radius:6px;overflow:hidden}
@@ -56,8 +57,7 @@
     .galActions {display:none;position:absolute;inset:7px 7px auto;flex-wrap:wrap;gap:3px;padding:4px;background:#152034eb}
     .galCard:focus-within .galActions,.galCard.touch .galActions {display:flex}
     @media(hover:hover){.galCard:hover .galActions {display:flex}}
-    @media(max-width:699px){#galWin:not(.fold){position:fixed;inset:0!important;width:100%!important;height:100%!important;resize:none}
-      #galList{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:699px){#galWin:not(.fold){position:fixed;inset:0!important;width:100%!important;height:100%!important;resize:none}}
   `;
   document.head.append(css);
 
@@ -135,13 +135,15 @@
   const ban = page.searchParams.get('ban')?.trim();
   const linkState = new URLSearchParams(page.hash.slice(1));
   const linkKey = linkState.get('gkey');
-  let bridgeChannel = linkState.get('gbridge') || window.history.state?.robotGalleryChannel;
+  const savedBridge = window.history.state?.robotGalleryChannel;
+  let bridgeChannel = linkState.get('gbridge');
   const validKey = key => typeof key === 'string' && /^[a-f0-9]{64}$/.test(key);
   let room;
   let cid = globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
   try {
     room = JSON.parse(localStorage.getItem('robot_gallery'));
   } catch (_) {}
+  if (url === null && savedBridge?.url === room?.url && savedBridge?.ban === room?.ban) bridgeChannel = savedBridge?.id;
   if (url !== null && page.searchParams.has('ban')) {
     if (isGalUrl(url) && ban && validKey(linkKey)) {
       const hasRoom = !!(isGalUrl(room?.url) && room.ban);
@@ -162,7 +164,7 @@
       page.hash = linkState.toString();
     }
     const historyState = {...window.history.state};
-    if (bridgeChannel) historyState.robotGalleryChannel = bridgeChannel;
+    if (bridgeChannel) historyState.robotGalleryChannel = { id: bridgeChannel, url: room.url, ban: room.ban };
     else delete historyState.robotGalleryChannel;
     window.history.replaceState(historyState, '', page.href);
   }
@@ -216,7 +218,11 @@
     <div class="galRow"><label hidden>곡 고르기 <select id="galSong"><option value="">전체 곡</option></select></label><label>갈래 <select id="galCat"><option>전체</option><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
     <label>정렬 <select id="galSort"><option>새 작품순</option><option>많이 담은 순</option></select></label><button id="galRefresh">🔄 새로고침</button></div>
     <details id="galSent"><summary>📤 내가 보낸 작품</summary><div id="galStates" role="status"></div></details>
-    <div id="galStatus" role="status"></div><div id="galList"></div></div>`;
+    <div id="galStatus" role="status"></div>
+    <div id="galPager" class="galRow" hidden>
+      <label>한 페이지 <select id="galSize"><option value="auto">자동</option><option value="9">9개</option><option value="16">16개</option><option value="25">25개</option></select></label>
+      <button type="button" id="galPrev">이전</button><span id="galPage" role="status"></span><button type="button" id="galNext">다음</button>
+    </div><div id="galList"></div></div>`;
   document.getElementById('main').append(win);
   document.getElementById('modeTabs').after(panel);
   const classTab = document.getElementById('galClass');
@@ -232,6 +238,17 @@
   const refresh = document.getElementById('galRefresh');
   const list = document.getElementById('galList');
   const status = document.getElementById('galStatus');
+  const pager = win.querySelector('#galPager'), pageSize = win.querySelector('#galSize');
+  const prevPage = win.querySelector('#galPrev'), nextPage = win.querySelector('#galNext'), pageLabel = win.querySelector('#galPage');
+  let pageIndex = 0, shownSize = 0;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function gallerySize() {
+    return pageSize.value === 'auto' ? (win.clientWidth >= 1080 && win.clientHeight >= 680 ? 16 : 9) : Number(pageSize.value);
+  }
+  function columns() {
+    const width = win.querySelector('#galBody').clientWidth;
+    list.style.setProperty('--gal-cols', Math.max(1, Math.min(Math.sqrt(gallerySize()), Math.floor((width - 10) / 160))));
+  }
   const sent = document.getElementById('galSent');
   sent.hidden = !connected;
   document.getElementById('galHint').hidden = connected;
@@ -481,6 +498,7 @@
 
   function pickVisibleBake() {
     let bestCard = null, bestView = null, bestTop = Infinity;
+    const animated = reducedMotion.matches ? null : list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
     for (const card of onscreen) {
       const view = cards.get(card);
       if (!view || baked.has(view.key)) continue;
@@ -521,6 +539,7 @@
         bakeTimer = setTimeout(() => { bakeTimer = 0; schedule(); }, 0);
       }
     }
+    const animated = reducedMotion.matches ? null : list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
     for (const card of onscreen) {
       const view = cards.get(card);
       if (!view) continue;
@@ -531,7 +550,7 @@
         view.last = -1;
         continue;
       }
-      const index = Math.floor(now/125) % pictures.length;
+      const index = card === animated ? Math.floor(now/125) % pictures.length : 0;
       if (index === view.last) continue;
       view.last = index;
       if (!view.canvas) {
@@ -553,7 +572,14 @@
     if (source !== 'dict') visible.sort((a, b) => (source !== 'world' && sort.selectedIndex === 1 ? b.bags - a.bags : 0)
       || (new Date(b.t).getTime() || 0) - (new Date(a.t).getTime() || 0));
     if (artworks.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
-    for (const item of visible) {
+    const size = shownSize = gallerySize(), totalPages = Math.max(1, Math.ceil(visible.length / size));
+    pageIndex = Math.min(pageIndex, totalPages - 1);
+    pager.hidden = !visible.length;
+    pageLabel.textContent = '페이지 ' + (pageIndex + 1) + ' / ' + totalPages + ' · 총 ' + visible.length + '개';
+    prevPage.setAttribute('aria-disabled', String(pageIndex === 0));
+    nextPage.setAttribute('aria-disabled', String(pageIndex + 1 >= totalPages));
+    columns();
+    for (const item of visible.slice(pageIndex * size, (pageIndex + 1) * size)) {
       const card = document.createElement('article');
       card.className = 'galCard'; card.tabIndex = 0;
       const art = document.createElement('div');
@@ -595,6 +621,7 @@
 
   async function load(force = false) {
     const turn = ++request, key = source;
+    pageIndex = 0;
     classTab.setAttribute('aria-pressed', String(key === 'class'));
     schoolTab.setAttribute('aria-pressed', String(key === 'school'));
     worldTab.setAttribute('aria-pressed', String(key === 'world'));
@@ -656,7 +683,9 @@
     show();
   };
   refresh.onclick = () => load(true);
-  category.onchange = sort.onchange = draw;
+  category.onchange = sort.onchange = pageSize.onchange = () => { pageIndex = 0; draw(); };
+  prevPage.onclick = () => { if (prevPage.getAttribute('aria-disabled') === 'false') { pageIndex--; draw(); } };
+  nextPage.onclick = () => { if (nextPage.getAttribute('aria-disabled') === 'false') { pageIndex++; draw(); } };
   let opened = false;
   const bar = win.querySelector('#galBar');
   const body = win.querySelector('#galBody');
@@ -709,7 +738,16 @@
   };
   bar.onpointermove = e => { if (drag) place(e.clientX-drag[0],e.clientY-drag[1]); };
   bar.onlostpointercapture = () => { drag = null; remember(); };
-  new ResizeObserver(() => { fit(); if (win.style.width) remember(); }).observe(win);
+  new ResizeObserver(() => {
+    fit();
+    if (win.style.width) remember();
+    if (win.hidden || win.classList.contains('fold') || !artworks.length) return;
+    columns();
+    if (shownSize !== gallerySize()) {
+      pageIndex = Math.floor(pageIndex * shownSize / gallerySize());
+      draw();
+    }
+  }).observe(win);
   new ResizeObserver(fit).observe(win.parentElement);
   win.querySelector('#galFold').onclick = () => fold(true);
   const openGallery = panel.querySelector('button');
@@ -785,7 +823,8 @@
     <h2 id="galTitle"></h2><button type="button" id="galCross" aria-label="닫기">✕</button>
     <label>동작 이름 <span id="galCount">0/12</span><input type="text" name="motion" maxlength="12" autofocus></label>
     <label>갈래 <select name="cat"><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
-    <label><input type="checkbox" name="allow"> 다른 학교 친구들에게도 보여도 좋아요</label>
+    <label><input type="checkbox" name="allow" aria-describedby="galWorldUse"> 다른 학교 친구들에게도 보여도 좋아요</label>
+    <small id="galWorldUse">선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.</small>
     <small>이름은 받지 않아요. 별명이 자동으로 붙어요. 같은 컴퓨터에서는 모둠을 바꿔도 1분 뒤에 다시 보낼 수 있어요.</small>
     <div id="galError" role="alert"></div>
     <div><button type="submit">보내기</button> <button type="button" id="galClose">닫기</button></div>
@@ -808,6 +847,7 @@
     document.getElementById('galTitle').textContent = '📤 내 동작 자랑하기 — ' + room.ban + ' 반 · ' + team + '모둠';
     form.reset();
     fields.allow.closest('label').hidden = !!room.localOnly;
+    document.getElementById('galWorldUse').hidden = !!room.localOnly;
     count();
     error.textContent = '';
     dialog.showModal();

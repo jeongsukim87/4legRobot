@@ -260,7 +260,6 @@
       let hex, slotSkip = false; try { const b = await buildHex(usedCal); hex = b.hex; lastSent = b.sl; log('코드 칸 넣음: ' + (Object.keys(b.sl).join(' ') || '없음')); } catch (e) { if (slotsMode) throw e;
         if (saveCal && !confirm('저장해 둔 동작을 넣지 못했어요. 기본 동작으로 바꿔도 될까요?')) {
           N('취소했어요. 로봇에 아무것도 굽지 않았어요.');
-          if (link.ready && info) startHb();
           return;
         }
         slotSkip = true; log('코드 칸 건너뜀: ' + (e && e.message || e)); const rr = await fetch('robot_firmware.hex?' + Date.now()); if (!rr.ok) throw new Error('robot_firmware.hex 파일을 찾지 못했어요'); hex = await rr.text(); lastFwHash = fwHash(hex); if (usedCal) hex = link.constructor.patchCal(hex, usedCal.map(v => Math.max(0, Math.min(180, Math.round(+v)))));
@@ -504,7 +503,7 @@
       x = Math.max(0, Math.min(m.width - card.offsetWidth, x)); y = Math.max(0, Math.min(m.height - 34, y)); card.style.left = x + 'px'; card.style.top = y + 'px'; card.style.right = 'auto'; card.style.bottom = 'auto';
     });
     card.addEventListener('pointerup', () => { if (!dragC) return; const moved = dragC.moved; dragC = null; if (moved) lsSet(POSK, { x: parseFloat(card.style.left), y: parseFloat(card.style.top) }); else { card.classList.toggle('min'); lsSet(MINK, card.classList.contains('min')); } });
-    card.addEventListener('dblclick', e => { if (!e.target.closest('.scHead')) return; card.style.left = card.style.top = ''; card.style.right = ''; card.style.bottom = ''; try { localStorage.removeItem(POSK); } catch (_) { } card.classList.remove('min'); lsSet(MINK, false); });
+    card.addEventListener('dblclick', e => { if (!e.target.closest('.scHead')) return; card.style.left = card.style.top = ''; card.style.right = ''; card.style.bottom = ''; try { WorkStorage.removeItem(POSK); } catch (_) { } card.classList.remove('min'); lsSet(MINK, false); });
     const _ro = refreshOpts; refreshOpts = () => { _ro(); slotCardRefresh(); };
     if (el('slotHex')) el('slotHex').onclick = async () => {
       try {
@@ -643,8 +642,8 @@
     return sent;
   }
   async function settleCal() {
-    if (calTimer) {
-      clearTimeout(calTimer); calTimer = 0;
+    if (calTimer || pushAgain) {
+      clearTimeout(calTimer); calTimer = 0; pushAgain = false;
       await applyCal(false);
     } else if (calInFlight) await calInFlight;
   }
@@ -730,7 +729,7 @@
 
   /* ---------- 진짜 로봇도 같이 실행 ---------- */
   const fmt = v => String(Math.round(v * 100) / 100);
-  const OKLINE = [/^for\s*\(/, /^}$/, /^(await\s+)?Work\s*\(/, /pause\s*\(/, /strip\./, /^let\s+strip/, /복귀\s*\(/, /^WorkLst\s*=/, /^[\d\s,\-.\]\[]+$/, /^\]$/, /neopixel/, /^\/\*/, /^\*/, /\*\/$/];
+  const OKLINE = [/^delay\s*=\s*\d+\s*;?$/, /^for\s*\(/, /^}$/, /^(await\s+)?Work\s*\(/, /pause\s*\(/, /strip\./, /^let\s+strip/, /복귀\s*\(/, /^WorkLst\s*=/, /^[\d\s,\-.\]\[]+$/, /^\]$/, /neopixel/, /^\/\*/, /^\*/, /\*\/$/];
   function unsupported(code) {
     const out = []; code.split('\n').forEach((raw, i) => { const l = raw.replace(/\/\/.*$/, '').trim(); if (l && !OKLINE.some(r => r.test(l))) out.push(i + 1); }); return out;
   }
@@ -760,7 +759,7 @@
     const T = {}; const onr = r => { if (measuring) T[r.n] = r.ms; }; let measuring = true; link.on('run', onr);
     let done = false, one = null; const fin = new Promise(res => { one = () => { if (measuring) { done = true; res(); } }; link.on('end', one); setTimeout(res, 40000); });
     try {
-      msg('⏱ 재는 중… 로봇이 다리를 움직여요 (약 10초)'); await link.setCal(cal, false); await link.send('DELAY,' + D);
+      msg('⏱ 재는 중… 로봇이 다리를 움직여요 (약 10초)'); await applyCal(false); await link.send('DELAY,' + D);
       await link.runProgram(lines); await fin; await sleep(300);
       const X = [], Y = [];            // 풀이: (측정시간 − it×delay) = A×it + B×(it×act) + C   (C = 단계마다 붙는 보고·큐 시간, 실시간 연결에서만 생김)
       meta.forEach((m, k) => { if (!m || k < 1) return; const t0 = T[k + 1], t1 = T[k + 2]; if (t0 == null || t1 == null) return; X.push([m.it, m.it * m.act, 1]); Y.push(t1 - t0 - m.it * D); });
@@ -879,7 +878,7 @@
     link.on('rx', onrx);
     try {
       msg('⏱ 재는 중… 로봇이 E 칸 코드를 실행해요 (약 ' + Math.round(totalModel) + '초 · 모델 기준)');
-      await link.setCal(cal, false);
+      await applyCal(false);
       try { await link.send('RUNE'); } catch (e) { throw new Error('이 로봇 프로그램에는 시간 재기 기능이 없어요. 새 로봇 hex(RUNE 명령이 들어 있는 것)를 넣어 주세요.'); }
       const t0 = performance.now();
       while (!endInfo && performance.now() - t0 < (totalModel * 1.6 + 40) * 1000) await sleep(500);
@@ -916,13 +915,13 @@
      음악·시뮬은 이만큼 늦게 시작해서 로봇과 같은 순간에 출발하게 한다. 컴퓨터마다 달라서 숫자를 바꿔 쓸 수 있다(RobotUI.startLatency(숫자)). */
   const startLatency = v => { if (v != null) { try { localStorage.setItem('robot_start_ms', String(Math.max(0, Math.min(1500, Math.round(+v) || 0)))); } catch (e) { } } try { const x = localStorage.getItem('robot_start_ms'); return x == null || x === '' ? 80 : Math.max(0, +x); } catch (e) { return 80; } };      // 새 로봇 프로그램: 신호 → 출발 약 0.1초 이내(LED 모양을 건너뜀). 매번 «SS» 보고로 재서 조금씩 고쳐 간다
   const startLatencyFor = () => (fwSt === 'new' ? startLatency() : 650);      // 예전 로봇 프로그램은 LED 모양(0.3초) + 루프로 0.5~0.65초
-  async function prepE() { if (!link || !link.ready || !info) throw new Error('로봇이 연결되어 있지 않아요'); await link.setCal(cal, false); }      // 깨우기 + 보정값 보내기를 미리 해 둔다 (시작 신호는 빨리 나가도록)
+  async function prepE() { if (!link || !link.ready || !info) throw new Error('로봇이 연결되어 있지 않아요'); await applyCal(false); }      // 깨우기 + 보정값 보내기를 미리 해 둔다 (시작 신호는 빨리 나가도록)
   async function runE(cb, opt) {
     if (!link || !link.ready || !info) throw new Error('로봇이 연결되어 있지 않아요');
     if (busy || active || slotRun) throw new Error('로봇이 다른 일을 하고 있어요');
     if (!slotHooked) { link.on('rx', l => { const p = l.split(','); if (p[0] === 'SS' && slotRun) slotRun.seen = true; if (p[0] === 'SS' && slotRun && slotRun.sent) { const lat = performance.now() - slotRun.sent; slotRun.ss = lat; if (lat > 0 && lat < 1500 && fwSt === 'new') startLatency(Math.round(Math.abs(lat - startLatency()) > 120 ? lat : 0.5 * startLatency() + 0.5 * lat)); return; } if (p[0] !== 'ST' && p[0] !== 'SE' && p[0] !== 'SX') return; if (slotRun) slotRun.seen = true; const end = p[0] !== 'ST', stopped = p[0] === 'SX'; const cb = slotCb; if (end) slotCb = null; if (cb) { try { cb({ end, stopped, n: +(end ? p[2] : p[1]), ms: +(end ? p[3] : p[2]) }); } catch (e) { } } if (end) finishE(stopped); }); slotHooked = true; }      // SX = 로봇에서 멈춤 (공통검토 #82) · 끝(SE·SX)은 한 번만 알린다 — finishE 가 또 부르던 것 (공통검토 #131)
     busy = true; lvl.hold = true; clearInterval(hbTimer); slotCb = cb || null;
-    try { if (!(opt && opt.skipCal)) await link.setCal(cal, false); } catch (e) { busy = false; lvl.hold = false; slotCb = null; throw e; }
+    try { if (!(opt && opt.skipCal)) await applyCal(false); } catch (e) { busy = false; lvl.hold = false; slotCb = null; throw e; }
     const run = slotRun = { t0: performance.now(), sent: performance.now(), seen: false, to: 0, first: 0 };      // RUNE 을 보내기 «전에» 만든다 — OK 와 SS 가 한꺼번에 오면 SS 를 놓쳐 15초 뒤 끝난 것으로 처리됐다 (공통검토 #83)
     try { await link.send('RUNE'); } catch (e) { slotRun = null; busy = false; lvl.hold = false; slotCb = null; throw new Error('이 로봇 프로그램에는 «함께 움직이기»(RUNE)가 없어요. 새 로봇 hex 가 필요해요.'); }
     run.t0 = performance.now(); if (slotRun !== run) return run.t0;      // 보내는 사이 벌써 끝났으면(빈 E 칸·USB 뽑힘) 타이머를 걸지 않는다 (공통검토 #131)

@@ -24,7 +24,7 @@
     state.className = work.dirty ? 'wkDirty' : (work.name ? 'wkOk' : '');
     state.textContent = work.dirty ? '● 파일로 저장 안 한 변경' : (work.name ? '✓ 저장 완료' : '아직 파일로 저장하지 않았어요');
     bar.hidden = !conflict;
-    for (const key of ['wkSave', 'wkSaveAs', 'wkAudio', 'wkLatest', 'wkCopy', 'wkOpen', 'wkNew', 'wkLibrary']) {
+    for (const key of ['wkSave', 'wkSaveAs', 'wkAudio', 'wkLatest', 'wkCopy', 'wkOpen', 'wkNew', 'wkLibrary', 'wkSeat']) {
       $(key).disabled = busy || (conflict && (key === 'wkSave' || key === 'wkSaveAs'));
     }
   }
@@ -54,8 +54,9 @@
       const snapshot = await capture();
       if (snapshot.edit !== edit) { schedule(); return; }
       if (snapshot.warn.length) throw new Error('작업 일부를 읽지 못했어요');
-      if (edit === 0 && !snapshot.draft.name && !Object.keys(snapshot.draft.ls).length && !snapshot.draft.idb?.projects.length) return;
+      if (edit === 0 && !snapshot.draft.name && !Object.keys(snapshot.draft.ls).length && !snapshot.draft.idb?.projects.length) { W.completeMigration(); return; }
       const record = await publish(snapshot);
+      if (record) W.completeMigration();
       if (record && !W.active.name) say('이 브라우저에 자동 저장했어요. 다른 컴퓨터에서도 쓰려면 «저장»으로 파일을 받아요.');
     }).catch(() => say('브라우저에 자동 저장하지 못했어요. «저장»으로 작업 파일을 받아 두세요.'));
   }
@@ -101,8 +102,8 @@
     catch (_) { warn.push('공연 자동 저장'); }
     let idb;
     try {
-      const db = await W.openShow();
-      try { idb = await W.readShow(db); } finally { db.close(); }
+      const db = await W.getShowDb();
+      try { idb = db ? await W.readShow(db) : W.readTemporary(); } finally { db?.close(); }
     } catch (_) {
       warn.push('공연 작업·음악');
     }
@@ -152,29 +153,23 @@
     }
     return data;
   }
-  async function fileIdentity(text) {
-    if (!crypto.subtle) return W.sid();
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, '0')).join('');
-  }
-
   async function syncConflict() {
     const { id } = W.active;
-    const record = await W.read(id);
+    const record = await W.read(id).catch(error => { if (!W.blocked(error)) throw error; return null; });
     if (id !== W.active.id || replacing) return;
     conflict = Boolean(record && record.rev > W.active.rev);
     if (conflict) { clearTimeout(pending); pending = 0; }
     paint();
   }
   W.onRevision(id => { if (id === W.active.id) syncConflict().catch(() => {}); });
-  async function publish(snapshot, fork = false, name) {
+  async function publish(snapshot, fork = false, name, locked = false) {
     if (snapshot.warn.length) return null;
     const current = snapshot.draft;
     const draft = fork ? {
       ...current, id: W.sid(), rev: 0,
       name: name || (current.name ? current.name.replace(/(\.json)?$/i, '_사본.json') : '이름 없는 작업 사본.json')
     } : current;
-    const revision = await W.commit(draft);
+    const revision = await W.commit(draft, locked);
     if (!revision) {
       conflict = true;
       paint();
@@ -191,23 +186,26 @@
     try {
       await queue;
       await window.__holdShow?.();
-      const db = await W.openShow();
+      const db = await W.getShowDb();
+      if (!W.canReload) { db?.close(); throw new Error('이 화면에서 작업을 다시 여는 데 필요한 저장소가 막혀 있어요. 로봇 스튜디오를 새 탭에서 직접 열어 주세요.'); }
+      const contents = () => db ? W.readShow(db) : W.readTemporary();
+      const write = data => db ? W.writeShow(db, data) : W.writeTemporary(data);
       const old = W.active;
       try {
-        const before = await W.readShow(db);
+        const before = await contents();
         const data = record.idb || { projects: [], audio: [] };
         const audio = [...(data.audio || [])], knownAudio = new Set(audio.map(row => row.key));
         const needed = new Set((data.projects || []).map(row => row.value?.state)
           .filter(state => state?.audioOmitted).map(state => state.audioKey || state.songName));
         for (const row of before.audio) if (needed.has(row.key) && !knownAudio.has(row.key)) audio.push(row);
-        await W.writeShow(db, { projects: data.projects, audio });
+        await write({ projects: data.projects, audio });
         try { W.update({ id: record.id, rev: record.rev, name: record.name, dirty, needsCommit: false, ls: W.values(record.ls) }); }
         catch (error) {
-          await W.writeShow(db, before);
+          await write(before);
           W.update(old);
           throw error;
         }
-      } finally { db.close(); }
+      } finally { db?.close(); }
     } catch (error) {
       replacing = false;
       window.__releaseShow?.();
@@ -257,35 +255,47 @@
         const snapshot = await captureCurrent(includeAudio);
         if (snapshot.warn.length) throw new Error('저장하지 못한 내용이 있어요 — ' + snapshot.warn.join(' · '));
         const old = snapshot.draft;
+        const prior = await W.read(old.id).catch(error => { if (!W.blocked(error)) throw error; return null; });
+        if (prior && prior.rev > old.rev) {
+          conflict = true; paint();
+          throw new Error('다른 탭에서 저장한 작업이 있어요. 최신 작업이나 복사본을 선택해 주세요.');
+        }
         let h = selectedHandle || (!asNew && await handleFor(old.id));
-        const requestedName = asNew && !h && old.name ? old.name.replace(/(\.json)?$/i, '_사본.json') : old.name;
-        snapshot.draft = { ...old, name: h?.name || requestedName || defaultName() };
-        const saved = await publish(snapshot, asNew && Boolean(old.name), snapshot.draft.name);
-        if (!saved) throw new Error('다른 탭에서 저장한 작업이 있어요. 최신 작업이나 복사본을 선택해 주세요.');
-        const data = await makeFile(saved, includeAudio), blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+        const newId = asNew && old.name ? W.sid() : old.id;
+        const name = h?.name || (asNew && old.name ? old.name.replace(/(\.json)?$/i, '_사본.json') : old.name) || defaultName();
+        const draft = { ...old, id: newId, rev: newId === old.id ? old.rev : 0, name, dirty: false };
+        const data = await makeFile({ ...draft, rev: draft.rev + 1 }, includeAudio);
+        const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
         if (h) {
           try {
             const writer = await h.createWritable({ mode: 'exclusive' });
             try { await writer.write(blob); await writer.close(); }
             catch (error) { await writer.abort().catch(() => {}); throw error; }
-            await handleFor(saved.id, h);
           } catch (error) {
-            if (!['SecurityError', 'NotAllowedError', 'NotSupportedError'].includes(error.name)) throw error;
+            if (!['SecurityError', 'NotAllowedError', 'NotSupportedError', 'NotFoundError'].includes(error.name)) throw error;
+            await handleFor(old.id, null);
             h = null;
           }
         }
-        if (!h) download(blob, saved.name);
-        await W.markFileSaved(saved.id, saved.rev).catch(() => {});
-        if (edit === snapshot.edit) W.update({ dirty: false });
-        else schedule();
+        if (!h) download(blob, name);
+        const saved = await publish({ ...snapshot, draft }, false, name, true).catch(() => null);
+        if (h) await handleFor(newId, h);
+        if (!saved && !conflict) {
+          W.update({ name });
+        }
+        if (edit === snapshot.edit) {
+          publishedEdit = snapshot.edit;
+          W.update({ dirty: false, needsCommit: false });
+        } else schedule();
         paint();
-        return { name: saved.name, summary: summary(data), data, warn: [], bytes: blob.size, downloaded: !h };
+        return { name, summary: summary(data), data, warn: [], bytes: blob.size, downloaded: !h, browserStored: Boolean(saved) };
       };
-      return navigator.locks ? navigator.locks.request('robot-work-file-' + W.active.id, save) : save();
+      return W.withLock(W.active.id, save);
     });
   }
   async function chooseFile(asNew) {
-    if (!asNew || !window.showSaveFilePicker) return null;
+    if (!window.showSaveFilePicker) return null;
+    if (!asNew && await handleFor(W.active.id)) return null;
     try { return await showSaveFilePicker({ suggestedName: W.active.name || defaultName(), types }); }
     catch (e) {
       if (['SecurityError', 'NotAllowedError', 'NotSupportedError'].includes(e.name)) return null;
@@ -297,13 +307,14 @@
     await perform(async () => {
       const h = await chooseFile(asNew);
       const saved = await saveDoc(asNew, $('wkAudio').checked, h);
-      say('✅ 저장 완료 · ' + saved.name + ' · ' + summaryText(saved.summary));
+      say((saved.downloaded ? '✅ 다운로드로 저장했어요 · ' : '✅ 파일에 저장했어요 · ') + saved.name + ' · ' + (saved.browserStored ? summaryText(saved.summary) : '브라우저에 자동 저장하지 못했어요. 저장한 파일을 보관해 주세요.'));
     });
   }
   async function copyWork() {
     await serialized(async () => {
       const snapshot = await captureCurrent();
       if (snapshot.warn.length) throw new Error('공연까지 읽지 못했어요. 잠시 뒤 복사본 저장을 다시 눌러 주세요.');
+      snapshot.draft.dirty = true;
       const saved = await publish(snapshot, true);
       if (!saved) throw new Error('복사본을 저장하지 못했어요');
       W.update({ dirty: true });
@@ -315,16 +326,19 @@
   async function importText(text, options = {}) {
     const data = parse(text);
     if (!options.skipConfirm && !confirm('이 탭에서 선택한 작업 파일을 열까요?')) return { cancelled: true };
-    const id = W.validId(data.workId) ? data.workId : await fileIdentity(text);
-    const rev = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
+    let id = W.validId(data.workId) ? data.workId : W.sid();
+    let rev = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
+    const latest = await W.read(id).catch(error => { if (!W.blocked(error)) throw error; return null; });
+    const forked = Boolean(latest && latest.rev > rev);
+    if (forked) { id = W.sid(); rev = 0; }
     const record = { id, rev, name: options.name || '', ls: W.values(data.ls), idb: decode(data.idb || {}) };
     await restore(record);
-    return { ok: true, summary: summary(data) };
+    return { ok: true, summary: summary(data), forked };
   }
   async function loadFile(file, handle) {
     if (W.active.dirty && !confirm('이 탭의 저장하지 않은 변경을 대신해 파일을 열까요?')) return;
-    await importText(await file.text(), { skipConfirm: true, name: file.name });
-    await handleFor(W.active.id, handle || null);
+    const imported = await importText(await file.text(), { skipConfirm: true, name: file.name });
+    await handleFor(W.active.id, imported.forked ? null : handle || null);
     location.reload();
   }
   async function onOpen() {
@@ -342,8 +356,8 @@
   async function onNew() {
     await queue;
     await syncConflict();
-    if (W.active.dirty && !confirm('이 탭에서 새 작업을 시작할까요? 아직 파일로 저장하지 않은 변경은 브라우저에 보관해요.')) return;
-    if (W.active.dirty) {
+    if ((W.active.name || W.active.dirty || W.active.rev) && !confirm('이 탭에서 새 작업을 시작할까요? 아직 파일로 저장하지 않은 변경은 브라우저에 보관해요.')) return;
+    if (W.active.needsCommit) {
       const snapshot = await captureCurrent();
       if (snapshot.warn.length || !(await publish(snapshot, conflict))) throw new Error('현재 작업을 보관하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
@@ -351,6 +365,7 @@
     location.reload();
   }
   function leaveSeat() {
+    if (busy || replacing) return;
     if (!confirm('이 PC의 반 연결·보낸 기록·오류 자동 전송 설정·후기 초안을 지우고 화면을 다시 열까요?')) return;
     try {
       SEAT_LOCAL.forEach(key => localStorage.removeItem(key));
