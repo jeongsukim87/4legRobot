@@ -298,12 +298,12 @@
   const SLOT_KEYS = '12345678ABCDEFG', SLK = 'robot_slot_code', SLOT_LEN = { E: 20000 }, slotMax = k => (SLOT_LEN[k] || 600) - 5;      // 칸 글자 자리: 기본 600자, E(1곡 모드 · 약 3분 반)는 4000자
   const SLOT_NAME = { 1: '앞으로 걷기', 2: '뒤로 걷기', 3: '왼쪽으로 걷기', 4: '오른쪽으로 걷기', 5: '빈 칸 · A + ↖ 기울이기', 6: '빈 칸 · A + ↗ 기울이기', 7: '빈 칸 · A + ↙ 기울이기', 8: '빈 칸 · A + ↘ 기울이기', A: '옆으로 비켜가기', B: '장애물 넘어가기', C: '낮은 터널 통과하기', D: '높은 곳 잔해물 치우기', E: '창작 · 1곡 모드', F: '일어서 만세', G: '속도 조절 (비우면)' };
   function slotCompile(code) {
-    const out = [], un = [], notes = []; let depth = 0, skip = 0, round = false; let D = new Array(12).fill(0), pend = false; const lst = [];      /* D: 지금까지 쌓인 각도 변화(미리보기와 같은 계산) · pend: «WorkLst = […]» 뒤 첫 Work */
+    const out = [], un = [], notes = []; let depth = 0, skip = 0, round = false, inactive = false; let D = new Array(12).fill(0), pend = false; const lst = [];      /* D: 지금까지 쌓인 각도 변화(미리보기와 같은 계산) · pend: «WorkLst = […]» 뒤 첫 Work */
     const R = v => { if (Math.abs(v - Math.round(v)) > 0.001) round = true; return Math.round(v); };
     String(code || '').replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, x => x[1] === '/' ? x : x.replace(/[^\n]/g, ' ')).split('\n').forEach((raw, ln) => {      // 블록 주석 /* */ 안의 Work 가 로봇으로 나갔다 — 줄 번호는 그대로 두고 지운다 (공통검토 #91)
       const l = raw.replace(/\/\/.*$/, '').trim(); if (!l) return;
       let m = l.match(/^for\s*\(\s*(?:let|var|const)?\s*\w+\s*=\s*(\d+)\s*;\s*\w+\s*(<=|<)\s*(\d+)\s*;\s*\w+\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/);
-      if (m) { const n = Number(m[3]) - Number(m[1]) + (m[2] === '<=' ? 1 : 0); if (skip || n < 1) { skip++; return; } out.push('L' + n); depth++; lst.push({ n, D0: D.slice(), homes: false }); return; }
+      if (m) { const n = Number(m[3]) - Number(m[1]) + (m[2] === '<=' ? 1 : 0); if (skip || n < 1) { if (!skip) inactive = true; skip++; return; } out.push('L' + n); depth++; lst.push({ n, D0: D.slice(), homes: false }); return; }
       if (l === '}') { if (skip) { skip--; return; } if (depth > 0) { out.push('E'); depth--; const f = lst.pop(); if (f.homes) { if (lst.length) lst.at(-1).homes = true; } else for (let k = 0; k < 12; k++) D[k] = f.D0[k] + f.n * (D[k] - f.D0[k]); } return; }
       if (skip) return;
       m = l.match(/^(?:await\s+)?Work\s*\(([^)]*)\)/);
@@ -333,16 +333,16 @@
       }
       sums.forEach((s, idx) => { const ms = Number(out[idx].slice(1)); out[idx] = 'P' + Math.max(0, Math.round(ms - s.a / s.n)); }); }
     const iD = out.findIndex(x => x.charAt(0) === 'D'), iW = out.findIndex(x => x.charAt(0) === 'W' || x === 'H'); if (iW >= 0 && (iD < 0 || iD > iW)) {      /* 중간에만 delay 가 있어도 맨 앞 속도를 붙인다 (공통검토 #97) */ const dl = Number($('#pDelay') && $('#pDelay').value) || 25; out.unshift('D' + dl); }      // 코드에 delay 줄이 없으면 시뮬과 같은 delay 로 (로봇 기본값 20ms 와 어긋나지 않게)
-    return { text: out.join(';'), un, round, notes, errors: (typeof lintErrors === 'function' ? lintErrors(code) : []) };
+    return { text: out.join(';'), un, round, inactive, notes, errors: (typeof lintErrors === 'function' ? lintErrors(code) : []) };
   }
   const SLSENT = 'robot_slot_sent'; let lastSent = null, slotCardRefresh = () => { };      // SLSENT: 마지막으로 로봇에 구워 넣은 칸 글자
   let slotRefreshExt = () => { };      // 🎭 공연 탭이 칸을 바꾼 뒤 목록·카드를 다시 그리게
   const slotSaved = () => lsGet(SLK, {});
   function slotPut(k, code) { const all = slotSaved(); if (code && String(code).trim()) all[k] = code; else delete all[k]; lsSet(SLK, all); slotRefreshExt(); }
   function slotInfo(k, code) { const t = slotCompile(code || ''); return { len: t.text.length, max: slotMax(k), un: t.un }; }
-  function slotAllCompiled() {      // 저장해 둔 칸을 모두 글자로 — 너무 길면 오류
-    const all = slotSaved(), res = {};
-    SLOT_KEYS.split('').forEach(k => { const c = all[k]; if (!c || !c.trim()) return; const t = slotCompile(c); if (t.errors && t.errors.length) throw new Error('코드 칸 ' + k + ' 에 고칠 곳이 있어요 (' + t.errors[0].ln + '번째 줄: ' + t.errors[0].msg + ') — 고친 뒤에 다시 넣어 주세요'); if (!t.text) return; if (t.text.length > slotMax(k)) throw new Error('코드 칸 ' + k + ' 가 너무 길어요 (' + t.text.length + '/' + slotMax(k) + '글자)'); res[k] = t.text; });
+  function slotAllCompiled(all = slotSaved()) {      // 저장해 둔 칸을 모두 글자로 — 너무 길면 오류
+    const res = {};
+    SLOT_KEYS.split('').forEach(k => { const c = all[k]; if (!c || !c.trim()) return; const t = slotCompile(c); if (t.errors && t.errors.length) throw new Error('코드 칸 ' + k + ' 에 고칠 곳이 있어요 (' + t.errors[0].ln + '번째 줄: ' + t.errors[0].msg + ') — 고친 뒤에 다시 넣어 주세요'); if (!t.text && !t.inactive) return; if (t.text.length > slotMax(k)) throw new Error('코드 칸 ' + k + ' 가 너무 길어요 (' + t.text.length + '/' + slotMax(k) + '글자)'); res[k] = t.text || 'P0'; });
     return res;
   }
   /* ---------- hex 안의 원본 코드(MakeCode 가 열었을 때 보이는 코드)도 내 코드로 바꾸기 ----------
@@ -365,9 +365,8 @@
     while (L.length && !L[0].trim()) L.shift(); while (L.length && !L[L.length - 1].trim()) L.pop();
     return L.map(l => (l.trim() ? '    ' + l : '')).join('\n');
   }
-  function srcEdit(files, calUsed) {      // files['main.ts'] 를 고친다 (hex 안 원본)
+  function srcEdit(files, calUsed, sv = slotSaved()) {      // files['main.ts'] 를 고친다 (hex 안 원본)
     let ts = files['main.ts']; if (typeof ts !== 'string') return;
-    const sv = slotSaved();
     Object.keys(SLOT_FN).forEach(k => {
       const code = sv[k]; if (code == null || !String(code).trim()) return;
       const m = new RegExp('function ' + SLOT_FN[k] + '\\(\\) \\{').exec(ts); if (!m) return;
@@ -413,15 +412,20 @@
   function fwPaint() {
     const e = el('rbFw'); if (e) { e.textContent = !(link && link.ready) ? '' : fwSt === 'new' ? '✅ 로봇 프로그램: 최신이에요' : fwSt === 'old' ? '⚠ 로봇 프로그램이 예전 버전이에요 — «🤖 로봇에 넣기» 나 «로봇 프로그램 넣기» 를 하면 새 버전이 들어가요' : '로봇 프로그램: 최신인지 알 수 없어요 — 한 번 «🤖 로봇에 넣기» 를 하면 최신이 돼요'; e.style.color = fwSt === 'old' ? '#ffcf6a' : fwSt === 'new' ? '#7CFC9a' : '#9aa6c4'; }
   }
-  async function buildHex(calUsed) {
+  async function buildHex(calUsed, saved = slotSaved()) {
     const r = await fetch('robot_firmware.hex?' + Date.now()); if (!r.ok) throw new Error('robot_firmware.hex 파일을 찾지 못했어요');
     let hex = await r.text(); lastFwHash = fwHash(hex); const LK = link ? link.constructor : (await import(RL_URL)).RobotLink;
     if (calUsed) hex = LK.patchCal(hex, calUsed.map(v => Math.max(0, Math.min(180, Math.round(+v)))));
-    const sl = slotAllCompiled(); hex = LK.patchSlots(hex, sl, SLOT_LEN);
-    try { const p = await LK.patchSource(hex, f => srcEdit(f, calUsed)); if (p) hex = p; } catch (e) { log('원본 코드 반영 건너뜀: ' + (e && e.message || e)); }
+    const sl = slotAllCompiled(saved); hex = LK.patchSlots(hex, sl, SLOT_LEN);
+    try { const p = await LK.patchSource(hex, f => srcEdit(f, calUsed, saved)); if (p) hex = p; } catch (e) { log('원본 코드 반영 건너뜀: ' + (e && e.message || e)); }
     if (window.TeamNo) { try { hex = await window.TeamNo.patch(hex); log('팀 번호 ' + window.TeamNo.get() + ' 번으로 시작하게 넣음'); } catch (e) { log('팀 번호 넣기 건너뜀: ' + (e && e.message || e)); } }
     return { hex, sl };
   }
+  function slotStartingDelay(code) {
+    const first = code.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, x => x[1] === '/' ? x : x.replace(/[^\n]/g, ' ')).split('\n').map(x => x.replace(/\/\/.*$/, '').trim()).find(x => x);
+    return /^delay\s*=\s*\d+\s*;?$/.test(first || '') ? 0 : Number($('#pDelay')?.value) || 25;
+  }
+  const withSlotDelay = (code, delay) => delay ? 'delay = ' + delay + '\n' + code : code;
   function slotInit() {
     const sel = el('slotSel'), ta = $('#pText'); if (!sel || !ta) return;
     let cur = '';
@@ -440,7 +444,7 @@
     const save = () => {
       if (!cur) { tst('먼저 칸(1~8·A~F)을 골라 주세요'); return false; }
       if (!ta.value.trim()) { tst('입력창이 비어 있어요 — 코드를 먼저 만들어 주세요'); return false; }
-      let addDl = 0, code = ta.value; { const first = code.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, x => x[1] === '/' ? x : x.replace(/[^\n]/g, ' ')).split('\n').map(x => x.replace(/\/\/.*$/, '').trim()).find(x => x); if (!/^delay\s*=\s*\d+\s*;?$/.test(first || '')) { addDl = Number($('#pDelay') && $('#pDelay').value) || 25; code = 'delay = ' + addDl + '\n' + code; } }      // 담을 때 고른 속도를 코드 맨 위에 적어 둔다 — 안 그러면 나중에 속도 칸만 바뀌어도 이 칸까지 다른 속도로 구워졌다 (공통검토 #97) · /* */ 주석은 건너뛰고, 입력창은 담기에 성공한 뒤에만 바꾼다 (공통검토 #130)
+      const addDl = slotStartingDelay(ta.value), code = withSlotDelay(ta.value, addDl);
       const t = slotCompile(code); if (t.errors && t.errors.length) { const x = t.errors[0]; say('⚠ 고칠 곳이 있어서 칸에 담을 수 없어요 — ' + x.ln + '번째 줄: ' + x.msg + (x.fix ? ' → ' + x.fix : '') + (t.errors.length > 1 ? ' (외 ' + (t.errors.length - 1) + '곳)' : '')); return false; }
       if (t.text.length > slotMax(cur)) { say('⚠ 너무 길어서 저장할 수 없어요 (' + t.text.length + '/' + slotMax(cur) + '글자) — 반복문(for)을 써서 줄여 보세요'); return false; }
       const all = slotSaved(); all[cur] = code;
@@ -505,11 +509,54 @@
     card.addEventListener('pointerup', () => { if (!dragC) return; const moved = dragC.moved; dragC = null; if (moved) lsSet(POSK, { x: parseFloat(card.style.left), y: parseFloat(card.style.top) }); else { card.classList.toggle('min'); lsSet(MINK, card.classList.contains('min')); } });
     card.addEventListener('dblclick', e => { if (!e.target.closest('.scHead')) return; card.style.left = card.style.top = ''; card.style.right = ''; card.style.bottom = ''; try { WorkStorage.removeItem(POSK); } catch (_) { } card.classList.remove('min'); lsSet(MINK, false); });
     const _ro = refreshOpts; refreshOpts = () => { _ro(); slotCardRefresh(); };
+    async function downloadSlots(saved) {
+      if (link?.ready && info && !busy && !active) await settleCal();
+      const calibration = info && Array.isArray(info.cal) && info.cal.length === 12 ? info.cal : cal;
+      const { hex } = await buildHex(calibration, saved);
+      const a = document.createElement('a');
+      const url = URL.createObjectURL(new Blob([hex], { type: 'application/octet-stream' }));
+      a.href = url; a.download = '로봇_내코드.hex';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    const currentHex = el('slotHexCurrent'), hexStatus = el('slotHexStatus');
+    if (currentHex) currentHex.onclick = async () => {
+      if (!cur) {
+        hexStatus.textContent = '파일에 넣을 로봇 동작 칸을 먼저 골라 주세요.';
+        sel.focus();
+        return;
+      }
+      const slot = cur, code = ta.value;
+      if (!code.trim()) { hexStatus.textContent = '입력창에 동작 코드를 먼저 써 주세요.'; return; }
+      const parsed = slotCompile(code);
+      if (parsed.errors.length) {
+        const error = parsed.errors[0];
+        hexStatus.textContent = error.ln + '번째 줄을 먼저 고쳐 주세요. ' + error.msg;
+        return;
+      }
+      const rows = code.split('\n');
+      const unsupported = parsed.un.filter(n => !/^(?:(?:const|let|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^)]*\)\s*;?\s*(?:\/\/.*)?$/.test(rows[n - 1].trim()));
+      if (unsupported.length || (!parsed.text && !parsed.inactive)) {
+        hexStatus.textContent = unsupported.length
+          ? '로봇 파일에 넣을 수 없는 명령이 있어요. ' + unsupported.slice(0, 4).join(', ') + '번째 줄을 확인해 주세요.'
+          : '동작·쉬기·불빛 같은 실행할 블록을 먼저 넣어 주세요.';
+        return;
+      }
+      const startDelay = /(?:^|;)(?:W|H)/.test(parsed.text) ? slotStartingDelay(code) : 0;
+      const saved = { ...slotSaved(), [slot]: withSlotDelay(code, startDelay) };
+      currentHex.disabled = true;
+      hexStatus.textContent = slot + ' 칸에 지금 코드를 담은 파일을 만들고 있어요…';
+      try {
+        await downloadSlots(saved);
+        hexStatus.textContent = '✅ ' + slot + ' 칸에 지금 코드를 담은 «로봇_내코드.hex» 다운로드를 시작했어요.';
+      } catch (error) {
+        hexStatus.textContent = '⚠ .hex 파일을 만들지 못했어요. ' + (error?.message || error);
+      } finally { currentHex.disabled = false; }
+    };
     if (el('slotHex')) el('slotHex').onclick = async () => {
       try {
-        say('hex 를 만드는 중… (몇 초 걸려요)'); if (link?.ready && info && !busy && !active) await settleCal();
-        const b = await buildHex(info && Array.isArray(info.cal) && info.cal.length === 12 ? info.cal : cal);
-        const url = URL.createObjectURL(new Blob([b.hex], { type: 'application/octet-stream' })), a = document.createElement('a'); a.href = url; a.download = '로봇_내코드.hex'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+        say('hex 를 만드는 중… (몇 초 걸려요)');
+        await downloadSlots(slotSaved());
         say('📥 «로봇_내코드.hex» 를 저장했어요 — MakeCode 에서 «가져오기» 로 열면 내 코드가 보여요');
       } catch (e) { say('⚠ hex 를 만들지 못했어요: ' + (e && e.message || e)); }
     };
