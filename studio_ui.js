@@ -17,17 +17,17 @@
     '#sbTop{container-type:inline-size}@container (min-width:540px){#sbTop .modeTabs{grid-template-columns:repeat(8,1fr);gap:3px}#sbTop .modeTabs button{padding:7px 0;font-size:13.5px}}',      // 기본은 깔끔한 2줄(4+3) — 사이드바를 꽤 넓게 늘렸을 때만 1줄
     '#sbTop #cnBox{margin:0 0 5px;padding:2px 6px}',
     '#sbTop #cnBox button{min-height:27px}',
-    '#cnMore,#wkAudioMenu{position:relative;flex:none}',
-    '#cnMore summary,#wkAudioMenu summary{display:grid;place-items:center;min-width:25px;min-height:28px;border:1px solid #445577;border-radius:6px;background:#252e40;color:#e6edff;cursor:pointer;list-style:none;font-size:13px}',
-    '#cnMore summary::-webkit-details-marker,#wkAudioMenu summary::-webkit-details-marker{display:none}',
-    '#cnMore .topOptions,#wkAudioMenu .topOptions{position:absolute;right:0;top:calc(100% + 4px);z-index:2;min-width:max-content;padding:6px;border:1px solid #445577;border-radius:7px;background:#192235;box-shadow:0 5px 14px #0009}',
+    '#cnMore,#wkAudioMenu,#wkMore{position:relative;flex:none}',
+    '#cnMore summary,#wkAudioMenu summary,#wkMore summary{display:grid;place-items:center;min-width:25px;min-height:28px;border:1px solid #445577;border-radius:6px;background:#252e40;color:#e6edff;cursor:pointer;list-style:none;font-size:13px}',
+    '#cnMore summary::-webkit-details-marker,#wkAudioMenu summary::-webkit-details-marker,#wkMore summary::-webkit-details-marker{display:none}',
+    '#cnMore .topOptions,#wkAudioMenu .topOptions,#wkMore .topOptions{position:absolute;right:0;top:calc(100% + 4px);z-index:2;min-width:max-content;padding:6px;border:1px solid #445577;border-radius:7px;background:#192235;box-shadow:0 5px 14px #0009}',
     '#wkAudioMenu{display:none}body[data-mode="show"] #wkAudioMenu{display:block}#wkAudioMenu label{display:flex;align-items:center;gap:5px}',
     '#wkBar .wkSaveControl{display:flex;align-items:stretch;gap:3px;min-width:0}#wkBar .wkSaveControl>button{flex:1}',
     '#sbTop #wkBar{display:flex;flex-direction:column;gap:4px;padding:4px 6px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12px}',
     '#wkBar .wkNm{min-width:0;display:flex;gap:6px;align-items:baseline;overflow:hidden;white-space:nowrap}#wkBar #wkName{overflow:hidden;text-overflow:ellipsis;font-weight:700}',
     '#wkBar #wkState{flex-shrink:0;font-size:0}#wkBar #wkState::before{content:"미저장";font-size:11px;color:#9fb0d4}#wkBar #wkState.wkDirty::before{content:"● 저장 안 함";color:#ffd37a}#wkBar #wkState.wkOk::before{content:"✓ 저장됨";color:#8fd19e}',
-    '#wkBar .wkActions{display:grid;grid-template-columns:1fr 1fr 1.75fr 1fr;gap:4px}',
-    '@container (max-width:310px){#wkBar .wkActions{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+    '#wkBar .wkActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px}',
+    '#wkMore .topOptions{display:grid;gap:4px}',
     '#wkBar button{min-width:0;min-height:28px;margin:0;padding:3px 4px;font-size:12px;white-space:normal}',
     '#wkBox:not(:has(#wkList:not([hidden]),#wkConflict:not([hidden]),#wkNote:not(:empty))){display:none}#wkBox .wkTitle,#wkBox .wkBtns,#wkBox .wkSub:empty{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
     '#pRun2,#pStop2{display:none!important}',
@@ -80,14 +80,14 @@
     const actions = document.createElement('div'); actions.className = 'wkActions';
     const [open, save, saveAs, fresh] = buttons;
     for (const button of buttons) button.classList.remove('sbLink');
-    const disclosure = (id, glyph, name, item) => {
+    const disclosure = (id, glyph, name, ...items) => {
       const menu = document.createElement('details'); menu.id = id;
       const summary = document.createElement('summary');
       summary.textContent = glyph;
       summary.title = name;
       summary.setAttribute('aria-label', name);
       const content = document.createElement('div'); content.className = 'topOptions';
-      content.append(item);
+      content.append(...items);
       menu.append(summary, content);
       return menu;
     };
@@ -96,10 +96,16 @@
     seat.classList.remove('sbLink');
     const saveControl = document.createElement('div'); saveControl.className = 'wkSaveControl';
     saveControl.append(save, audioMenu);
-    actions.append(open, saveControl, saveAs, fresh);
+    const workMenu = disclosure('wkMore', '⋯', '작업 더 보기', saveAs, fresh);
+    workMenu.querySelector('.topOptions').addEventListener('click', event => {
+      if (!event.target.closest('button')) return;
+      workMenu.open = false;
+      workMenu.querySelector('summary').focus();
+    });
+    actions.append(open, saveControl, workMenu);
     bar.append(label, actions); top.append(bar);
     cn.insertBefore(seatMenu, $('cnHelp'));
-    for (const menu of [audioMenu, seatMenu]) {
+    for (const menu of [audioMenu, seatMenu, workMenu]) {
       document.addEventListener('pointerdown', event => {
         if (menu.open && !menu.contains(event.target)) menu.open = false;
       });
