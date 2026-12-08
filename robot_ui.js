@@ -643,6 +643,7 @@
       '<input type="number" min="0" max="180" step="1" id="calIn' + (s - 1) + '" data-i="' + (s - 1) + '">' +
       '<button type="button" data-i="' + (s - 1) + '" data-d="1">+1</button><button type="button" data-i="' + (s - 1) + '" data-d="5">+5</button><span class="calDiff" id="calDf' + (s - 1) + '"></span></div>' +
       '<div class="calBar" data-j="' + j + '" id="calBar' + (s - 1) + '" title="0° ~ 180° 중 지금 값(흰 막대)과 이 코드가 움직이는 범위(초록)"><i class="calNeed"></i><b class="calMark"></b></div>').join('') + '</div>').join('');
+    g.querySelectorAll('[data-i]').forEach(control => control.setAttribute('aria-describedby', 'calGuideInstruction'));
     g.addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) setCal(+b.dataset.i, cal[+b.dataset.i] + +b.dataset.d); });
     g.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.i; if (i != null && e.target.tagName === 'INPUT') setCal(+i, +e.target.value); });
     const cr = el('calRange'); if (cr) cr.addEventListener('click', e => { const b = e.target.closest('button[data-more]'); if (b) { cr._open = b.dataset.more === '1'; paintCal(); } });
