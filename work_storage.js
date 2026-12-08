@@ -3,6 +3,7 @@
   'use strict';
   const tabKey = 'robot_doc_workspace_v2', migrationKey = 'robot_doc_workspace_migrated';
   const signalKey = 'robot_doc_revision_signal';
+  const revisions = typeof BroadcastChannel === 'function' ? new BroadcastChannel(signalKey) : null;
   const workKey = /^(robot_cal_(saved|working|base|done(?::.*)?)$|robot_slot_code$|robot_assembly_v3$|robot_ctrl_step$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_|robot_code_draft$|robot_code_delay$|robot_pouch$|robot_first_motion_hint$)/;
   const viewKey = /^(robot_color|robot_speed|robot_lineSee|robot_mode|robot_sw|robot_phHide|robot_phDetail|robot_slot_card_pos|robot_slot_card_min)$/;
   const scoped = key => workKey.test(key) || viewKey.test(key);
@@ -142,6 +143,7 @@
       };
     });
     if (next) {
+      try { revisions?.postMessage(next.id); } catch (_) {}
       try { localStorage.setItem(signalKey, next.id + ':' + next.rev); } catch (_) {}
     }
     return next;
@@ -172,6 +174,7 @@
     },
     async openShow() { return openShowDb(await ready); },
     onRevision(handler) {
+      revisions?.addEventListener('message', event => handler(event.data));
       addEventListener('storage', event => {
         if (event.key === signalKey && event.newValue) handler(event.newValue.split(':')[0]);
       });

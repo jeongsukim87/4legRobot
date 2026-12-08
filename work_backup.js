@@ -31,7 +31,7 @@
   function markDirty() {
     if (replacing || (Date.now() - initialTime < 5000 && !userEdited)) return;
     edit++;
-    if (!W.active.dirty) W.update({ dirty: true });
+    if (!W.active.dirty || !W.active.needsCommit) W.update({ dirty: true, needsCommit: true });
     schedule();
     paint();
   }
@@ -67,6 +67,7 @@
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && pending) autoSave();
+    else if (!document.hidden) syncConflict().catch(() => {});
   });
 
   /* Browser records use structured clones. Portable files encode audio as base64. */
@@ -181,7 +182,7 @@
     }
     conflict = false;
     publishedEdit = snapshot.edit;
-    W.update({ id: revision.id, rev: revision.rev, name: revision.name });
+    W.update({ id: revision.id, rev: revision.rev, name: revision.name, needsCommit: snapshot.edit !== edit });
     paint();
     return revision;
   }
@@ -200,7 +201,7 @@
           .filter(state => state?.audioOmitted).map(state => state.audioKey || state.songName));
         for (const row of before.audio) if (needed.has(row.key) && !knownAudio.has(row.key)) audio.push(row);
         await W.writeShow(db, { projects: data.projects, audio });
-        try { W.update({ id: record.id, rev: record.rev, name: record.name, dirty, ls: W.values(record.ls) }); }
+        try { W.update({ id: record.id, rev: record.rev, name: record.name, dirty, needsCommit: false, ls: W.values(record.ls) }); }
         catch (error) {
           await W.writeShow(db, before);
           W.update(old);
@@ -428,7 +429,7 @@
         if (handle && W.active.id === id) return handleFor(id, handle);
       }).catch(() => {});
     }
-    if (W.active.dirty || W.legacy) schedule();
+    if (W.active.needsCommit || W.legacy) schedule();
   }
   window.WorkBackup = { collect, saveDoc, importText, summary, isDirty: () => W.active.dirty, markDirty, replacing: () => replacing, includesAudio: () => Boolean($('wkAudio')?.checked) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
