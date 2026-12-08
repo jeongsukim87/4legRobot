@@ -17,13 +17,7 @@
   const endLoop = /^[ \t]*}[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
   const home = /^[ \t]*복귀\s*\(\s*\)[ \t]*;?[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
   const kinds = { work: '동작', pause: '쉬기', light: '불빛', home: '복귀', repeat: '반복' };
-  const examples = {
-    work: 'Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10)',
-    pause: 'basic.pause(500)',
-    light: 'strip.showColor(neopixel.rgb(255, 0, 0))',
-    home: '복귀()',
-    repeat: 'for (let i = 0; i < 2; i++) {\n}',
-  };
+  const emptyRepeat = 'for (let i = 0; i < 2; i++) {\n}';
   function readCall(line) {
     for (const [kind, pattern] of Object.entries(syntax)) {
       const match = line.match(pattern);
@@ -70,14 +64,39 @@
       stack.at(-1).children.push({ kind: 'text', raw: unclosed.raw + encode(unclosed.children) });
     }
     function group(nodes) {
-      const out = [];
+      const root = [], parents = [root];
       for (const node of nodes) {
-        if (node.children) node.children = group(node.children);
-        const previous = out.at(-1);
-        if (node.kind === 'text' && previous?.kind === 'text') previous.raw += node.raw;
-        else out.push(node);
+        const open = node.kind === 'text' && node.raw.match(/^[ \t]*\/\/ ▼ ([^\r\n]+)(?:\r?\n|$)$/);
+        const close = node.kind === 'text' && /^[ \t]*\/\/ ▲[ \t]*(?:\r?\n|$)$/.test(node.raw);
+        if (open) {
+          const packet = {kind:'bundle', name:open[1], raw:node.raw, close:'', children:[]};
+          parents.at(-1).push(packet);
+          parents.push(packet.children);
+        } else if (close && parents.length > 1) {
+          parents.pop();
+          parents.at(-1).at(-1).close = node.raw;
+        } else {
+          if (node.children) node.children = group(node.children);
+          const list = parents.at(-1), previous = list.at(-1);
+          if (node.kind === 'text' && previous?.kind === 'text') previous.raw += node.raw;
+          else list.push(node);
+        }
       }
-      return out;
+      // Older card exports have a heading without an end marker. Treat each such
+      // heading as a new card so consecutive older exports stay independently editable.
+      function closeLegacy(list) {
+        for (let i = 0; i < list.length; i++) {
+          const packet = list[i];
+          if (packet.kind !== 'bundle' || packet.close) continue;
+          const firstNext = packet.children.findIndex(child => child.kind === 'bundle');
+          if (firstNext >= 0) {
+            const next = packet.children.splice(firstNext);
+            list.splice(i + 1, 0, ...next);
+          }
+        }
+      }
+      closeLegacy(root);
+      return root;
     }
     return group(stack[0].children);
   }
@@ -88,7 +107,7 @@
       out += node.raw;
       if (node.children) {
         const inner = encode(node.children);
-        out += inner + (inner && !inner.endsWith('\n') ? '\n' : '') + node.close;
+        out += inner + (inner && node.close && !inner.endsWith('\n') ? '\n' : '') + node.close;
       }
     }
     return out;
@@ -97,7 +116,7 @@
   const area = document.getElementById('codeBlockList');
   const announce = document.getElementById('codeBlockStatus');
   let view = 'text', nodes = [], applying = false, draft = null;
-  const undo = [], selected = new Set();
+  const undo = [], selected = new Set(), expandedBundles = new WeakSet();
   let closeMenu = null;
   try { if (WorkStorage.getItem('robot_code_editor') === 'blocks') view = 'blocks'; } catch (_) {}
   const visible = () => document.body.dataset.mode === 'code' && view === 'blocks';
@@ -213,8 +232,8 @@
           summary.textContent = '모터 각도 · ' + node.args.slice(0, 12).filter(arg => Number(arg)).length + '개 움직임';
         }));
       }
-      details.append(fields);
-      target.append(details, field('나눌 단계', Number(node.args[12] ?? 10), { min: 1, step: 'any' }, val => modifyArg(node, 12, val)));
+      details.append(fields, field('나눌 단계', Number(node.args[12] ?? 10), { min: 1, step: 'any' }, val => modifyArg(node, 12, val)));
+      target.append(details);
     }
     if (node.kind === 'pause') target.append(field('시간 (ms)', Number(node.args[0]), { min: 0, step: 'any' }, val => modifyArg(node, 0, val)));
     if (node.kind === 'light') {
@@ -254,11 +273,6 @@
       target.append(details);
     }
   }
-  function appendBlock(list, kind, path, indent) {
-    const code = examples[kind].split('\n').map(line => indent + line).join('\n');
-    list.push(...decode(code));
-    changed(kinds[kind] + ' 블록을 추가했어요.', [...path, list.length - 1].join('-'));
-  }
   function wrapSelection(list, path, indent) {
     const indexes = list.flatMap((node, i) => selected.has(node) ? [i] : []);
     if (!indexes.length) { announce.textContent = '반복할 블록에 체크해 주세요.'; return; }
@@ -267,24 +281,22 @@
       announce.textContent = '서로 이어져 있는 블록을 선택해 주세요.';
       return;
     }
-    const group = decode(examples.repeat.split('\n').map(line => indent + line).join('\n'))[0];
+    const group = decode(emptyRepeat.split('\n').map(line => indent + line).join('\n'))[0];
     const wrapped = list.splice(first, indexes.length, group);
     for (const node of wrapped) selected.delete(node);
     group.children = decode(encode(wrapped).split('\n').map(line => line.trim() ? '  ' + line : line).join('\n'));
     changed('선택한 블록을 2번 반복하도록 묶었어요.', [...path, first].join('-'));
   }
-  function additions(parent, list, path, indent) {
+  function repeatAction(parent, list, path, indent) {
+    if (!list.length) return;
     const controls = element('div', '', 'codeBlockAdd');
-    for (const [kind, label] of Object.entries(kinds)) {
-      controls.append(button('+ ' + label, () => appendBlock(list, kind, path, indent), label + ' 블록 추가'));
-    }
-    if (list.length) controls.append(button('선택한 블록 2번 반복', () => wrapSelection(list, path, indent)));
+    controls.append(button('선택한 블록 2번 반복', () => wrapSelection(list, path, indent)));
     parent.append(controls);
   }
-  function drawList(list, parent, path = [], indent = '') {
+  function drawList(list, parent, path = [], indent = '', coveredRepeat = null) {
     const ordered = element('ol', '', 'codeBlockItems');
     list.forEach((node, index) => {
-      const nextPath = [...path, index], id = nextPath.join('-'), name = kinds[node.kind] || '텍스트';
+      const nextPath = [...path, index], id = nextPath.join('-'), name = node.name || kinds[node.kind] || '텍스트';
       const block = element('li', '', 'codeBlock');
       block.dataset.kind = node.kind;
       const row = element('div', '', 'codeBlockRow');
@@ -298,11 +310,13 @@
       row.append(choose);
       dimensions(node, row, block);
       const actions = element('div', '', 'codeBlockActions');
-      if (node.kind === 'repeat') {
-        const edit = button('주머니에서 편집', () => editGroup(node, indent, id), '반복 구간을 코드 주머니에서 편집');
+      const repeat = node.kind === 'repeat' ? node :
+        node.kind === 'bundle' && node.children.length === 1 && node.children[0].kind === 'repeat' ? node.children[0] : null;
+      if (repeat && repeat !== coveredRepeat) {
+        const edit = button('주머니에서 편집', () => editGroup(repeat, indent, id), '반복 구간을 코드 주머니에서 편집');
         row.addEventListener('contextmenu', event => {
           if (event.target.closest('input,button,summary')) return;
-          groupMenu(event, edit, () => editGroup(node, indent, id));
+          groupMenu(event, edit, () => editGroup(repeat, indent, id));
         });
         actions.append(edit);
       }
@@ -320,13 +334,23 @@
         const neighbor = list.length ? [...path, Math.min(index, list.length - 1)].join('-') : path.join('-');
         changed(name + ' 블록을 삭제했어요.');
         render();
-        (neighbor ? area.querySelector('[data-block-focus="' + neighbor + '"]') : area.querySelector('.codeBlockAdd button'))?.focus();
+        (neighbor ? area.querySelector('[data-block-focus="' + neighbor + '"]') : popUndo)?.focus();
       }, name + ' 블록 삭제'));
       row.append(actions); block.append(row); ordered.append(block);
-      if (node.children) drawList(node.children, block, nextPath, indent + '  ');
+      if (node.kind === 'bundle') {
+        const details = element('details', '', 'codeBundleDetails');
+        details.open = expandedBundles.has(node);
+        details.ontoggle = () => {
+          if (details.open) expandedBundles.add(node);
+          else expandedBundles.delete(node);
+        };
+        details.append(element('summary', '자세히 보기'));
+        block.append(details);
+        drawList(node.children, details, nextPath, indent, repeat);
+      } else if (node.children) drawList(node.children, block, nextPath, indent + '  ');
     });
     parent.append(ordered);
-    additions(parent, list, path, indent);
+    repeatAction(parent, list, path, indent);
   }
   function render() {
     area.replaceChildren();

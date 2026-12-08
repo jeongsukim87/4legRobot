@@ -16,17 +16,18 @@
     '#sbTop .modeTabs button{padding:7px 2px;font-size:14px;font-weight:700;min-width:0;min-height:28px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}',
     '#sbTop{container-type:inline-size}@container (min-width:540px){#sbTop .modeTabs{grid-template-columns:repeat(8,1fr);gap:3px}#sbTop .modeTabs button{padding:7px 0;font-size:13.5px}}',      // 기본은 깔끔한 2줄(4+3) — 사이드바를 꽤 넓게 늘렸을 때만 1줄
     '#sbTop #cnBox{margin:0 0 5px;padding:3px 8px}',
-    '#sbTop #wkBar{display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12px}',
-    '#wkBar .wkNm{flex:1;min-width:0;display:flex;gap:6px;align-items:baseline;overflow:hidden;white-space:nowrap}#wkBar #wkName{overflow:hidden;text-overflow:ellipsis;font-weight:700}',
-    '#wkBar #wkState{font-size:0}#wkBar #wkState::before{content:"미저장";font-size:11px;color:#9fb0d4}#wkBar #wkState.wkDirty::before{content:"● 저장 안 함";color:#ffd37a}#wkBar #wkState.wkOk::before{content:"✓ 저장됨";color:#8fd19e}',
-    '#wkBar button{padding:4px 8px;font-size:12px;white-space:nowrap}',
+    '#sbTop #wkBar{display:flex;flex-direction:column;gap:4px;padding:4px 6px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12px}',
+    '#wkBar .wkNm{min-width:0;display:flex;gap:6px;align-items:baseline;overflow:hidden;white-space:nowrap}#wkBar #wkName{overflow:hidden;text-overflow:ellipsis;font-weight:700}',
+    '#wkBar #wkState{flex-shrink:0;font-size:0}#wkBar #wkState::before{content:"미저장";font-size:11px;color:#9fb0d4}#wkBar #wkState.wkDirty::before{content:"● 저장 안 함";color:#ffd37a}#wkBar #wkState.wkOk::before{content:"✓ 저장됨";color:#8fd19e}',
+    '#wkBar .wkActions{display:grid;grid-template-columns:1fr 1fr 1.75fr 1fr;gap:4px}',
+    '@container (max-width:310px){#wkBar .wkActions{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+    '#wkBar button{min-width:0;min-height:28px;margin:0;padding:3px 4px;font-size:12px;white-space:normal}',
     '#wkBox .wkTitle,#wkBox .wkBtns{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
     '#pRun2,#pStop2{display:none!important}',
-    'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode .sbHintRun,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt,body[data-mode="show"] #pcode #musBox{display:none!important}',
+    'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt,body[data-mode="show"] #pcode #musBox{display:none!important}',
     '',      // 네오픽셀 켜기는 3D 화면 위 💡 버튼으로 옮김 (2026-12-03)      // 공연 탭의 코드 칸은 «클립 코드» 만 — 동작 칸·도구는 코딩 탭에서
 
-    '.sbHintRun{font-size:12px;color:#9fb0d4;margin:2px 0 4px}',
-    '#side .sbRunNear{display:flex;flex-wrap:wrap;align-items:flex-start}#side .sbRunNear .sbHintRun,#side .sbRunNear #runMsg{flex:1 1 100%;min-width:0;margin-left:0;writing-mode:horizontal-tb;word-break:keep-all}',      // «크게 보기» 에서 글자가 세로로 쪼개지지 않게
+    '#side .sbRunNear{display:flex;flex-wrap:wrap;align-items:flex-start}#side .sbRunNear #runMsg{flex:1 1 100%;min-width:0;margin-left:0;writing-mode:horizontal-tb;word-break:keep-all}',      // «크게 보기» 에서 글자가 세로로 쪼개지지 않게
     '#pbTarget{font-size:11.5px;color:#9fd0ff;padding:0 4px;white-space:nowrap}',
     'body[data-mode="lab"] #pPhys,body[data-mode="show"] #pPhys,body[data-mode="asm"] #pPhys,body[data-mode="lib"] #pPhys{display:none}',      // 공연은 시간표의 🧱 단추가 따로 있고(둘이 어긋났다), 조립에서 누르면 설명서가 닫혔다 (공통검토 #70)
     'body:not([data-mode="lab"]) #labWrap,body:not([data-mode="code"]):not([data-mode="lab"]) #pLoadBox,body:not([data-mode="code"]):not([data-mode="lab"]) #pStabBox,body[data-mode="asm"] #slotCard,body[data-mode="lib"] #slotCard,body[data-mode="asm"] #pPhBox,body[data-mode="lib"] #pPhBox{display:none!important}',      // 다른 탭으로 가도 3D 위 창들이 남아 가렸다 — 그 탭에서만 보이고 돌아오면 다시 보인다 (공통검토 #71)
@@ -61,15 +62,28 @@
   let done = false;
   function build() {
     if (done) return true;
-    const tabs = $('modeTabs'), cn = $('cnBox'), wk = $('wkBox'), op = $('wkOpen'), sv = $('wkSave'), nm = $('wkName'), stt = $('wkState');
-    if (!(tabs && cn && wk && op && sv && nm && stt)) return false;
+    const tabs = $('modeTabs'), cn = $('cnBox'), nm = $('wkName'), stt = $('wkState');
+    const buttons = ['wkOpen', 'wkSave', 'wkSaveAs', 'wkNew'].map($);
+    if (!(tabs && cn && nm && stt && buttons.every(Boolean))) return false;
     const top = document.createElement('div'); top.id = 'sbTop'; tabs.before(top); top.append(tabs, cn);
-    const bar = document.createElement('div'); bar.id = 'wkBar';
-    const lab = document.createElement('span'); lab.className = 'wkNm'; lab.append('📄 ', nm, stt);
-    bar.append(lab, op, sv); top.append(bar);
-    setTimeout(() => { sv.classList.add('wkFlash'); setTimeout(() => sv.classList.remove('wkFlash'), 1600); }, 1200);      // 처음 열 때 한 번만 반짝 (공통검토 #68)
-    document.documentElement.style.setProperty('--sbTopH', top.offsetHeight + 'px');
-    sd.style.scrollPaddingTop = (top.offsetHeight + 8) + 'px';
+    const bar = document.createElement('section'); bar.id = 'wkBar';
+    bar.setAttribute('aria-label', '작업 파일');
+    const label = document.createElement('div'); label.className = 'wkNm'; label.append('📄 ', nm, stt);
+    const actions = document.createElement('div'); actions.className = 'wkActions';
+    for (const button of buttons) {
+      button.classList.remove('sbLink');
+      actions.append(button);
+    }
+    bar.append(label, actions); top.append(bar);
+    const save = $('wkSave');
+    setTimeout(() => { save.classList.add('wkFlash'); setTimeout(() => save.classList.remove('wkFlash'), 1600); }, 1200);
+    const syncTop = () => {
+      const height = top.offsetHeight;
+      document.documentElement.style.setProperty('--sbTopH', height + 'px');
+      sd.style.scrollPaddingTop = (height + 8) + 'px';
+    };
+    syncTop();
+    new ResizeObserver(syncTop).observe(top);
     done = true; return true;
   }
 
@@ -78,8 +92,6 @@
     const ex = $('exBox'), ta = $('pText'); if (!ex || !ta || ex.dataset.moved) return;
     const wrap = ta.parentElement; if (!wrap) return;
     wrap.before(ex); ex.dataset.moved = '1'; const pb = $('pouchDock'); if (pb) ex.after(pb);      /* 👝 주머니도 예시 바로 아래로 — 입력창 아래로 떨어져 안 보였다 (공통검토 #148) */
-    const rm = $('runMsg');
-    if (rm && !document.querySelector('.sbHintRun')) { const h = document.createElement('div'); h.className = 'sbHintRun'; h.textContent = '▶ 실행 · ⏸ 일시정지 · ■ 중지는 3D 화면 아래 막대에 있어요 (Ctrl+Enter 로도 실행돼요)'; rm.before(h); }
     const bar = $('playBar');
     if (bar && !$('pbTarget')) { const s = document.createElement('span'); s.id = 'pbTarget'; bar.appendChild(s); }
   }

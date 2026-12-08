@@ -170,8 +170,9 @@
         if (!setup) setup = line.trim();
         return false;
       }).join('\n').replace(/\s+$/, '').replace(/^\s*\n/, '');
-      add('// ▼ ' + cardTag(card));
+      add('// ▼ ' + card.name);
       add(repeatBody(body, card.n), card.n === 0 ? 1 : parseSp(card.sp));
+      add('// ▲');
     }
     if (setup && !hasSetup) rows.unshift({ text: setup, speed: 1 });
     return scaleProgram(rows);
@@ -218,18 +219,17 @@
     + '#pouchBox .pcErr{flex:1;min-width:0;font-size:11.5px;color:#ff8a80;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}'
     + '#pouchBox .pcCard .pcOrig{flex:none;font-size:11.5px;padding:1px 6px;color:#ffd166;border-color:#5a4a24;background:#262015}'
     + '#pouchBox .pcCard .pcOrig:hover{background:#3a2f1a;border-color:#ffd166}'
-    + '#pouchBox .pcEmpty{font-size:12px;color:#9aa6c4;line-height:1.5;margin:4px 0}'
     + '#pouchBox .pcCnt{color:#ffd166;font-weight:700}'
     + '#pouchBox .pcWarn{color:#ffb347;font-size:13px;cursor:help}'
     + '#pouchBox .pcErrMark{color:#ff8a80;font-size:13px;cursor:pointer;line-height:1}'
     /* 창: 3D 화면 오른쪽에 떠 있는 메모장 — 제목 줄을 끌어 옮기고, ─ 접기 · ✕ 닫기, 오른쪽 아래 모서리로 크기 바꾸기 (2026-12-06 선생님) */
-    + '#pouchBox{position:absolute;top:56px;right:12px;z-index:25;width:340px;min-width:min(220px,calc(100% - 12px));max-width:calc(100% - 12px);display:none;flex-direction:column;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 8px 26px #000b;font-size:12.5px;color:#e8ecf5}'
+    + '#pouchBox{position:absolute;top:56px;right:12px;z-index:25;width:340px;min-width:min(220px,calc(100% - 12px));max-width:calc(100% - 12px);display:none;flex-direction:column;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 8px 26px #000b;font-size:12.5px;color:#e8ecf5;max-height:var(--pcMaxHeight,calc(100% - 64px))}'
     + 'body[data-mode="code"] #pouchBox:not(.off),body[data-mode="show"] #pouchBox:not(.off){display:flex}'
-    + '#pouchBox .pcBar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:linear-gradient(#2a3658,#1f2944);border-bottom:1px solid #3a4a78;border-radius:10px 10px 0 0;cursor:grab;user-select:none;touch-action:none;font-weight:700;color:#cfe0ff}'
+    + '#pouchBox .pcBar{display:flex;flex-shrink:0;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:linear-gradient(#2a3658,#1f2944);border-bottom:1px solid #3a4a78;border-radius:10px 10px 0 0;cursor:grab;user-select:none;touch-action:none;font-weight:700;color:#cfe0ff}'
     + '#pouchBox .pcBar:active{cursor:grabbing}#pouchBox .pcTitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '#pouchBox .pcWinB{width:24px;height:22px;padding:0;min-width:0;border-radius:5px;border:1px solid #44557f;background:#1a2340;color:#cfe0ff;font-size:12px;line-height:1;cursor:pointer}'
     + '#pouchBox .pcWinB:hover{background:#2c3a63}#pouchBox .pcWinB.x:hover{background:#a33;border-color:#c55}'
-    + '#pouchBox .pcBody{padding:6px 8px 22px;overflow:auto;min-height:90px;max-height:60vh}'
+    + '#pouchBox .pcBody{box-sizing:border-box;padding:6px 8px 22px;overflow:auto;min-height:0;height:390px}'
     + '#pouchBox.min{border-radius:10px}#pouchBox.min .pcBody{display:none}#pouchBox.min .pcBar{border-bottom:0;border-radius:10px}'
     + '#pouchBox .sbRow{display:flex;gap:4px;margin-top:5px}#pouchBox .sbRow button{flex:1}'
     + '#pouchDock{width:100%;margin:4px 0}#pouchDock.on{border-color:#ffd166}'
@@ -237,6 +237,8 @@
     + '#pouchBox .pcSep{display:flex;align-items:center;gap:6px;margin:9px 0 2px;color:#8ea0c8;font-size:11.5px}#pouchBox .pcSep:before,#pouchBox .pcSep:after{content:"";flex:1;border-top:1px dashed #44557f}'
     + '#pouchBox .pcQuick button{font-size:12px;padding:4px 2px}#pouchBox .pcQuick .pcDanger{border-color:#a34848;color:#ffb3b3}#pouchBox .pcQuick .pcDanger:hover{background:#4a1f26}'
     + 'body[data-mode="show"] #pouchBox .pcQuick{display:none}'
+    + '#pouchBox .pcPalette{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}#pouchBox [hidden]{display:none!important}'
+    + '#pouchRepeatBox{padding:6px;margin:5px 0;border:1px solid #3a4a78;border-radius:6px}#pouchRepeatChoices label{display:block;overflow-wrap:anywhere}'
     + '#pouchBox .pcWait{align-items:center;flex-wrap:wrap}#pouchBox .pcWait label{display:flex;align-items:center;gap:4px;font-size:12px}#pouchBox .pcWait input{width:5.5em}'
     + '#pouchBox .pcResize{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:2;border-radius:0 0 10px 0}'
     + '#pouchBox .pcResize::after{content:"";position:absolute;right:4px;bottom:4px;width:10px;height:10px;background:linear-gradient(135deg,transparent 35%,#6a7eb0 35%,#6a7eb0 48%,transparent 48%,transparent 65%,#6a7eb0 65%,#6a7eb0 78%,transparent 78%)}'
@@ -245,20 +247,25 @@
     + '@media (pointer:coarse){#pouchBox .pcName{min-width:80px}#pouchBox .pcCard button{min-width:32px;min-height:32px;padding:4px 6px}#pouchBox .pcWinB{min-width:32px;min-height:32px;width:32px;height:32px}#pouchBox .pcBody{padding-bottom:32px}#pouchBox .pcResize{width:32px;height:32px}}';
   document.head.appendChild(css);
 
-  const ex = $('exBox'); if (!ex) return;
+  const editorTools = document.querySelector('.codeEditorTools'); if (!editorTools) return;
   const box = document.createElement('div'); box.id = 'pouchBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '코드 주머니');
   box.innerHTML = '<div class="pcBar" title="끌어서 옮겨요 · 두 번 누르면 제자리로"><span class="pcTitle">👝 코드 주머니 <span class="pcCnt" id="pouchCnt"></span></span>'
     + '<button type="button" class="pcWinB" id="pouchMin" title="접기 / 펴기" aria-label="주머니 창 접기">─</button><button type="button" class="pcWinB x" id="pouchX" title="닫기 — 왼쪽 «👝 코드 주머니» 단추로 다시 열어요" aria-label="주머니 창 닫기">✕</button></div>'
-    + '<div class="pcBody"><div class="pcEmpty" id="pouchEmpty">비어 있어요. 왼쪽 코딩 칸의 <b>📚 예시 가져오기</b>에서 동작을 누르고 <b>«👝 주머니에 담기»</b>, 또는 아래 <b>«＋ 내 코드 담기»</b>.<br>카드마다 <b>×반복</b>과 <b>배속</b>을 정하고 ▲▼ 로 순서를 바꾼 뒤 <b>«📥 입력창에 넣기»</b>.</div>'
+    + '<div class="pcBody"><div class="pcPalette" role="group" aria-label="주머니 카드 추가">'
+    + '<button type="button" id="pouchAddMotion" title="이름이 있는 동작을 골라 카드로 담아요." aria-expanded="false" aria-controls="pouchMotionBox">+ 동작</button><button type="button" id="pouchShowWait" aria-expanded="false" aria-controls="pouchWaitBox">+ 쉬기</button>'
+    + '<button type="button" id="pouchShowColor" aria-expanded="false" aria-controls="pouchColorSlot">+ 불빛</button><button type="button" id="pouchAddHome">+ 복귀</button>'
+    + '<button type="button" id="pouchShowRepeat" title="이어진 카드를 골라 한 묶음으로 반복해요." aria-expanded="false" aria-controls="pouchRepeatBox">+ 반복</button></div>'
+    + '<div id="pouchMotionBox" hidden><div id="pouchBasicMotions" class="pcPalette"></div><details><summary>다른 동작</summary><div id="pouchOtherMotions" class="pcPalette"></div></details></div>'
+    + '<div id="pouchWaitBox" class="sbRow pcWait" hidden><label>쉬는 시간(ms) <input id="pouchWaitMs" type="number" min="1" step="1" required value="500"></label><button id="pouchWaitAdd" type="button">쉬기 담기</button></div>'
+    + '<div id="pouchColorSlot" hidden></div>'
+    + '<div id="pouchRepeatBox" hidden><div id="pouchRepeatChoices"></div><button id="pouchRepeatAdd" type="button">고른 카드 2번 반복</button><p id="pouchRepeatNote" role="status"></p></div>'
     + '<section id="pouchGroupEditor" class="pcCard pcEdit" aria-label="선택한 반복 구간 편집" hidden><strong>선택한 반복 구간</strong>'
     + '<textarea id="pouchGroupCode" class="pcCode" aria-label="반복 구간 코드" rows="6" spellcheck="false"></textarea>'
     + '<div class="pcFoot"><button id="pouchGroupApply" type="button">이 구간에 적용</button><button id="pouchGroupCancel" type="button">구간 편집 닫기</button></div></section>'
     + '<div class="pcList" id="pouchList"></div>'
     + '<div class="sbRow"><button type="button" id="pouchMine" title="입력창의 코드(일부를 골라 두면 고른 부분만)를 카드로 담아요">＋ 내 코드 담기</button><button type="button" id="pouchPlay" title="주머니 전체를 순서대로 로봇이 해 봐요 — 입력창은 그대로예요">▶ 전체 미리 보기</button></div>'
     + '<div class="sbRow"><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 이어 붙여(반복은 for 로 감싸고 배속도 맞춰서) 입력창에 넣어요">📥 입력창에 넣기</button><button type="button" id="pouchClear" title="주머니의 카드를 모두 빼요">비우기</button></div>'
-    + '<div id="pouchColorSlot"></div>'
-    + '<div class="sbRow pcWait"><label>쉬는 시간(ms) <input id="pouchWaitMs" type="number" min="1" step="1" required value="500"></label><button id="pouchWaitAdd" type="button">쉬기 담기</button></div>'
-    + '<div class="pcQuick"><div class="pcSep">입력창에 바로</div><div class="sbRow"><button type="button" id="pqHome" title="입력창 맨 끝에 복귀() 한 줄을 붙여요 — 처음 자세로 돌아가요">복귀()</button>'
+    + '<div class="pcQuick"><div class="pcSep">입력창에 바로</div><div class="sbRow">'
     + '<button type="button" id="pqFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 입력창 끝에 붙여요">보정 Work</button>'
     + '<button type="button" id="pqClear" class="pcDanger" title="입력창의 코드를 모두 지워요 (지운 뒤 «↶ 되돌리기» 로 되돌릴 수 있어요)">입력 지우기</button></div></div></div>'
     + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
@@ -266,13 +273,23 @@
   (document.getElementById('main') || document.body).appendChild(box);
   /* 왼쪽 칸에는 창을 열고 닫는 단추만 둔다 */
   const dock = document.createElement('button'); dock.type = 'button'; dock.id = 'pouchDock'; dock.title = '코드 주머니 창을 열거나 닫아요 — 창은 3D 화면 오른쪽에 떠 있어요';
-  ex.after(dock);
+  editorTools.after(dock);
   window.dispatchEvent(new Event('studio:pouch-ready'));
   const list = $('pouchList');
   /* 창 다루기: 끌어 옮기기 · 접기 · 닫기 · 크기 — 자리는 이 브라우저에 기억 */
   const WK = 'robot_pouch_win', ls = () => { try { return JSON.parse(localStorage.getItem(WK) || '{}') || {}; } catch (_) { return {}; } }, lsw = o => { try { localStorage.setItem(WK, JSON.stringify(Object.assign(ls(), o))); } catch (_) { } };
   const body = box.querySelector('.pcBody');
-  const fit = () => { const m = box.parentElement; if (box.parentElement.id === 'compactPouch' || !box.style.left || !box.offsetWidth) return; const x = Math.max(0, Math.min(m.clientWidth - box.offsetWidth, parseFloat(box.style.left))); const y = Math.max(0, Math.min(m.clientHeight - 36, parseFloat(box.style.top))); box.style.left = x + 'px'; box.style.top = y + 'px'; };
+  const fit = () => {
+    const parent = box.parentElement;
+    if (parent.id === 'compactPouch' || !box.offsetWidth) return;
+    if (box.style.left) {
+      const left = Math.max(0, Math.min(parent.clientWidth - box.offsetWidth, parseFloat(box.style.left)));
+      const top = Math.max(0, Math.min(parent.clientHeight - 130, parseFloat(box.style.top)));
+      box.style.left = left + 'px';
+      box.style.top = top + 'px';
+    }
+    box.style.setProperty('--pcMaxHeight', Math.max(34, parent.clientHeight - box.offsetTop - 8) + 'px');
+  };
   const place = (x, y) => { box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.right = 'auto'; fit(); };
   const showWin = on => { box.classList.toggle('off', !on); dock.classList.toggle('on', on); lsw({ off: !on }); paintDock(); };
   const paintDock = () => { dock.textContent = '👝 코드 주머니' + (bag.length ? ' (' + bag.length + ')' : '') + (box.classList.contains('off') ? ' — 창 열기' : ' — 창 닫기'); };
@@ -325,7 +342,7 @@
     const width = rsz.width + (e.clientX - rsz.x) * (rsz.fromLeft ? -1 : 1);
     box.style.width = Math.max(0, Math.min(available, width)) + 'px';
     if (rsz.fromLeft) box.style.left = right - box.offsetWidth + 'px';
-    body.style.height = Math.max(0, rsz.height + e.clientY - rsz.y) + 'px';
+    body.style.height = Math.max(90, rsz.height + e.clientY - rsz.y) + 'px';
     fit();
   };
   const endRsz = e => {
@@ -385,10 +402,44 @@
     if (focusBtn) { const ob = list.querySelector('.pcCard[data-i="' + i + '"] button[data-k="open"]'); if (ob) ob.focus(); }
   }
 
+  const repeatBox = $('pouchRepeatBox'), repeatChoices = $('pouchRepeatChoices');
+  const repeatNote = $('pouchRepeatNote'), repeatAdd = $('pouchRepeatAdd');
+  const repeatSelection = new WeakSet();
+  const tools = [
+    [$('pouchAddMotion'), $('pouchMotionBox')],
+    [$('pouchShowWait'), $('pouchWaitBox')],
+    [$('pouchShowColor'), $('pouchColorSlot')],
+    [$('pouchShowRepeat'), repeatBox],
+  ];
+  function showTool(target = null) {
+    for (const [button, panel] of tools) {
+      panel.hidden = panel !== target;
+      button.setAttribute('aria-expanded', String(!panel.hidden));
+    }
+  }
+  function paintRepeatChoices() {
+    if (repeatBox.hidden) return;
+    repeatChoices.replaceChildren();
+    bag.forEach((card, index) => {
+      const label = document.createElement('label'), check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = repeatSelection.has(card);
+      check.onchange = () => {
+        if (check.checked) repeatSelection.add(card);
+        else repeatSelection.delete(card);
+        repeatNote.textContent = '';
+      };
+      label.append(check, ' ' + (index + 1) + '. ' + card.name);
+      repeatChoices.append(label);
+    });
+    repeatAdd.disabled = !bag.length;
+    repeatNote.textContent = '';
+  }
+
   function paint() {
+    paintRepeatChoices();
     if (openI >= bag.length) openI = -1;
     $('pouchCnt').textContent = bag.length ? '(' + bag.length + ')' : ''; paintDock();
-    $('pouchEmpty').hidden = bag.length > 0;
     ['pouchPlay', 'pouchPut', 'pouchClear'].forEach(id => { $(id).disabled = !bag.length; });
     list.innerHTML = bag.map((c, i) => {
       const op = i === openI, wt = warnTitle(c), es = errList(c.code), et = errText(es);
@@ -413,7 +464,10 @@
   }
   function add(name, code) {
     code = String(code || '').replace(/\r/g, ''); if (!code.trim()) { tst('담을 코드가 없어요'); return; }
-    applyEdit(); bag.push({ name: uniq(name), code, n: 1, sp: 1, orig: code }); save(); paint(); showPouch();
+    applyEdit();
+    const card = { name: uniq(name), code, n: 1, sp: 1, orig: code };
+    bag.push(card);
+    save(); paint(); showPouch();
     tst('👝 «' + bag[bag.length - 1].name + '» 를 주머니에 담았어요 (' + bag.length + '개)');
   }
   window.pouchAdd = add;
@@ -469,12 +523,77 @@
     else if (e.key === 'Escape' && e.target.classList.contains('pcCode')) { e.preventDefault(); e.stopPropagation(); const card = e.target.closest('.pcCard'), i = card ? +card.dataset.i : -1; applyEdit(); openI = -1; paint(); const ob = list.querySelector('.pcCard[data-i="' + i + '"] button[data-k="open"]'); if (ob) ob.focus(); }
   });
 
+  const motionBox = $('pouchMotionBox');
+  const beginnerMotions = ['앉았다 서기', '앞으로 걷기', '뒤로 걷기', '손인사 1', '왼쪽 돌기', '오른쪽 돌기'];
+  function motionButton(name, code, target) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    button.onclick = () => {
+      showTool();
+      add(name, code);
+      $('pouchAddMotion').focus();
+    };
+    target.append(button);
+  }
+  for (const name of beginnerMotions) motionButton(name, MACROS[name], $('pouchBasicMotions'));
+  for (const [name, code] of Object.entries(MACROS)) {
+    if (!beginnerMotions.includes(name)) motionButton(name, code, $('pouchOtherMotions'));
+  }
+  $('pouchAddMotion').onclick = () => {
+    const open = motionBox.hidden;
+    showTool(open ? motionBox : null);
+    if (open) motionBox.querySelector('button')?.focus();
+  };
+  $('pouchAddHome').onclick = () => {
+    showTool();
+    add('복귀', '복귀()');
+  };
   const waitMs = $('pouchWaitMs');
+  $('pouchShowWait').onclick = () => {
+    const open = $('pouchWaitBox').hidden;
+    showTool(open ? $('pouchWaitBox') : null);
+    if (open) { waitMs.focus(); waitMs.select(); }
+  };
+  $('pouchShowColor').onclick = () => {
+    const panel = $('pouchColorSlot'), open = panel.hidden;
+    showTool(open ? panel : null);
+    if (open) panel.querySelector('button')?.focus();
+  };
+  $('pouchShowRepeat').onclick = () => {
+    const open = repeatBox.hidden;
+    applyEdit();
+    showTool(open ? repeatBox : null);
+    if (open) {
+      paintRepeatChoices();
+      repeatChoices.querySelector('input')?.focus();
+    }
+  };
+  repeatAdd.onclick = () => {
+    applyEdit();
+    const count = bag.filter(card => repeatSelection.has(card)).length;
+    if (!count) { repeatNote.textContent = '반복할 카드에 체크해 주세요.'; return; }
+    const first = bag.findIndex(card => repeatSelection.has(card));
+    const picked = bag.slice(first, first + count);
+    if (!picked.every(card => repeatSelection.has(card))) {
+      repeatNote.textContent = '서로 이어진 카드에 체크해 주세요.';
+      return;
+    }
+    const code = compile(picked);
+    bag.splice(first, count, {name:uniq('반복'), code, n:2, sp:1, orig:code});
+    openI = first;
+    showTool();
+    save(); paint();
+    list.querySelector('.pcCard.open .pcN')?.focus();
+    tst('카드 ' + count + '개를 2번 반복으로 묶었어요.');
+  };
   $('pouchWaitAdd').onclick = () => {
     if (!waitMs.reportValidity()) return;
     const ms = waitMs.valueAsNumber;
     if (!Number.isSafeInteger(ms)) { tst('쉬는 시간을 정수로 입력해 주세요.'); return; }
+    showTool();
     add('쉬기 ' + ms + 'ms', 'basic.pause(' + ms + ')');
+    $('pouchShowWait').focus();
   };
   $('pouchMine').onclick = () => {
     const ta = $('pText'); if (!ta) return;
@@ -488,8 +607,7 @@
     document.addEventListener('pointerdown', e => { const t = e.target; if (t === ta || (t.closest && t.closest('#pouchMine'))) return; delete ta.dataset.selS; delete ta.dataset.selE; }, true); })();      /* 입력창 밖을 누르면 고른 것을 잊는다 (공통검토 #185) */
   $('pouchPlay').onclick = () => { applyEdit(); preview(compile(bag), '주머니 전체'); };
   /* «🛠 도구» 의 원래 단추를 그대로 누른다 — 두 곳이 늘 같게 움직이도록 */
-  const via = (id, msg) => () => { const b = $(id); if (!b) return; const ta = $('pText'), v0 = ta ? ta.value : ''; b.click(); if (msg && ta && ta.value !== v0) tst(msg); };
-  $('pqHome').onclick = via('pAddHome', '복귀() 를 입력창 끝에 붙였어요');
+  const via = id => () => $(id)?.click();
   $('pqFix').onclick = via('pAddFix');
   $('pqClear').onclick = via('pClear');
   $('pouchClear').onclick = () => { if (!bag.length) return; if (!confirm('주머니의 카드 ' + bag.length + '개를 모두 뺄까요?\n(입력창의 코드는 그대로예요)')) return; cancelEdit(); openI = -1; bag = []; save(); paint(); tst('주머니를 비웠어요'); };

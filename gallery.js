@@ -366,12 +366,19 @@
 
   function edit(item) {
     stopGalleryPreview();
+    restoreBar();
+    win.hidden = true;
+    dictOpener = null;
     setMode('code', true);
     const input = document.getElementById('pText');
     exUndoShow(input.value);
-    input.value = source === 'dict' ? window.firstExampleHint?.(item.code) ?? item.code : item.code;
+    if (source === 'dict') {
+      const code = window.firstExampleHint?.(item.code) ?? item.code;
+      input.value = '// ▼ ' + item.name.replace(/\s+/g, ' ') + '\n' + code + '\n// ▲';
+    } else input.value = item.code;
     input.dispatchEvent(new Event('input', {bubbles:true}));
-    input.focus();
+    if (input.closest('.blockSourceHidden')) document.querySelector('#codeBlockList [data-block-focus]')?.focus();
+    else input.focus();
     toast('가져왔어요. ↶ 되돌리기를 누르면 원래 코드로 돌아가요');
   }
 
@@ -676,11 +683,14 @@
   };
   dictTab.onclick = () => { source = 'dict'; load(); };
   song.onchange = () => load();
-  window.openMotionDict = () => {
+  let dictOpener = null, dictMode = null;
+  window.openMotionDict = opener => {
+    dictOpener = opener;
+    dictMode = document.body.dataset.mode;
     source = 'dict';
-    setMode('gallery', true);
     if (opened) load();
     show();
+    dictTab.focus();
   };
   refresh.onclick = () => load(true);
   category.onchange = sort.onchange = pageSize.onchange = () => { pageIndex = 0; draw(); };
@@ -759,10 +769,13 @@
     stopGalleryPreview();
     restoreBar();
     win.hidden = true;
-    openGallery.focus();
+    (dictOpener || openGallery).focus();
+    dictOpener = null;
   };
   openGallery.onclick = show;
   function onMode() {
+    if (dictOpener && document.body.dataset.mode === dictMode) return;
+    dictOpener = null;
     if (document.body.dataset.mode === 'gallery') show();
     else { stopGalleryPreview(); restoreBar(); win.hidden = true; }
   }
