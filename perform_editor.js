@@ -492,8 +492,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
 
   /* ---------- 저장 (자동 · 이름 · 파일) ---------- */
-  const idb = () => WorkStorage.openShow();
-  const idbDo = async (store, mode, fn) => { const db = await idb(); return new Promise((ok, no) => { const tx = db.transaction(store, mode), st = tx.objectStore(store), req = fn(st); const end = () => { try { db.close(); } catch (_) { } }; tx.oncomplete = () => { end(); ok(req && req.result); }; tx.onerror = () => { end(); no(tx.error); }; tx.onabort = () => { end(); no(tx.error || new Error('저장이 중단됐어요 (저장 공간이 모자랄 수 있어요)')); }; }); };      // onabort 가 없어 용량이 차면 영원히 기다렸다 (공통검토 #117)
+  const idb = () => WorkStorage.getShowDb();
+  const idbDo = async (store, mode, fn) => { const db = await idb(); if (!db) return WorkStorage.showInMemory(store, fn); return new Promise((ok, no) => { const tx = db.transaction(store, mode), st = tx.objectStore(store), req = fn(st); const end = () => { try { db.close(); } catch (_) { } }; tx.oncomplete = () => { end(); ok(req && req.result); }; tx.onerror = () => { end(); no(tx.error); }; tx.onabort = () => { end(); no(tx.error || new Error('저장이 중단됐어요 (저장 공간이 모자랄 수 있어요)')); }; }); };      // onabort 가 없어 용량이 차면 영원히 기다렸다 (공통검토 #117)
   /* 음악은 «파일 이름 + 내용 지문» 으로 저장한다 (2026-12-03) — 이름만으로 저장하면 이름이 같은 다른 음악이 앞 공연의 음악을 덮어썼다.
      예전에 이름만으로 저장한 공연은 audioKey 가 없어서 이름으로 찾는다 */
   async function audioKey(e) {
@@ -559,7 +559,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       try {
         const result = await saveAs(S.name, true);
         if (!result.audioOk) throw Object.assign(new Error(AUDIO_FAIL), { code: 'SHOW_AUDIO_STORAGE' });
-        if (!asDirty) autoStatus.textContent = '자동 저장됨';
+        if (!asDirty) autoStatus.textContent = WorkStorage.temporary ? '현재 탭에서만 유지돼요 — 작업 파일을 저장해 주세요' : '자동 저장됨';
       } catch (err) {
         if (!asDirty) {
           autoStatus.textContent = '⚠ 저장 안 됨 — 파일로 내보내기를 해 두세요 ';
@@ -784,9 +784,12 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       if (!silent) mMsg('조종기를 고르는 창이 열려요…'); else mMsg('🎮 꽂혀 있는 조종기에 이어 보는 중…');
       const mod = MOCKC ? null : await import('./microbit-connection.js');
       if (!inShow()) return;
+      if (!silent && MC.c) await mRelease();
+      if (!inShow()) return;
       if (!MC.c) {
         const connection = MC.c = MOCKC ? mockCtl() : mod.createUSBConnection({ pauseOnHidden: false });
         await connection.initialize?.();
+        if (MC.c !== connection) { connection.dispose?.(); return; }
         connection.addEventListener('status', d => {
           if (MC.c !== connection) return;
           const wasConnected = MC.ok;
@@ -800,13 +803,16 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       const connection = MC.c;
       let timer;
       try {
-        await Promise.race([connection.connect().then(async () => {
+        const pending = connection.connect().then(async () => {
           if (MC.c !== connection) { await connection.disconnect(); throw new Error('연결을 취소했어요'); }
-        }), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('연결 시간이 초과되었어요')), 15000); })]);
+        });
+        void pending.catch(() => {});
+        await Promise.race([pending, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('연결 시간이 초과되었어요')), 15000); })]);
       } finally { clearTimeout(timer); }
-      MC.ok = MC.c.status === 'Connected'; mStat(); MC.ready = false; await mSend('CHECK');
-      for (let i = 0; i < 20 && !MC.ready; i++) await new Promise(r => setTimeout(r, 100)); if (!MC.ready) await mSend('CHECK');
-      for (let i = 0; i < 15 && !MC.ready; i++) await new Promise(r => setTimeout(r, 100)); mStat();
+      if (MC.c !== connection) return;
+      MC.ok = connection.status === 'Connected'; mStat(); MC.ready = false; await mSend('CHECK');
+      for (let i = 0; i < 20 && MC.c === connection && !MC.ready; i++) await new Promise(r => setTimeout(r, 100)); if (MC.c !== connection) return; if (!MC.ready) await mSend('CHECK');
+      for (let i = 0; i < 15 && MC.c === connection && !MC.ready; i++) await new Promise(r => setTimeout(r, 100)); if (MC.c !== connection) return; mStat();
       if (MC.ready) { await mTeamSend(); }
       else { try { if (MC.c.clearDevice) await MC.c.clearDevice(); else await MC.c.disconnect(); } catch (e) { } MC.ok = false; mStat(); }      // 응답 없는 기기(로봇 마이크로비트·예전 조종기)를 붙든 채 두어 맨 위 연결 단추가 사라지고, 다시 눌러도 고르는 창이 안 떴다 — 놓아 준다 (공통검토 #86)
       mMsg(MC.ready ? '✅ 조종기가 ' + (silent ? '꽂혀 있어서 저절로 연결했어요' : '응답했어요') + '. «▶ 공연 시작» 을 쓸 수 있어요.' + (MC.team === teamNo() ? ' 조종기 번호도 ' + teamNo() + ' 번으로 맞췄어요.' : ' (조종기 번호 확인은 아래 «공연 번호»)') : '⚠ 조종기가 대답하지 않아 연결을 풀었어요 — 꽂은 것이 조종기인지 보고 다시 «🔌 조종기 연결» (그동안은 아래 «수동»)\n조종기가 맞으면 새 조종기 프로그램(hex)을 넣어야 할 수 있어요');

@@ -3,7 +3,8 @@
   'use strict';
   const tabKey = 'robot_doc_workspace_v2', migrationKey = 'robot_doc_workspace_migrated';
   const signalKey = 'robot_doc_revision_signal';
-  const revisions = typeof BroadcastChannel === 'function' ? new BroadcastChannel(signalKey) : null;
+  let revisions;
+  try { if (typeof BroadcastChannel === 'function') revisions = new BroadcastChannel(signalKey); } catch (_) {}
   const workKey = /^(robot_cal_(saved|working|base|done(?::.*)?)$|robot_slot_code$|robot_assembly_v3$|robot_ctrl_step$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_|robot_code_draft$|robot_code_delay$|robot_pouch$|robot_first_motion_hint$)/;
   const viewKey = /^(robot_color|robot_speed|robot_lineSee|robot_mode|robot_sw|robot_phHide|robot_phDetail|robot_slot_card_pos|robot_slot_card_min)$/;
   const scoped = key => workKey.test(key) || viewKey.test(key);
@@ -49,12 +50,30 @@
     }
   });
   const values = ls => Object.fromEntries(Object.entries(ls || {}).filter(([key, value]) => scoped(key) && typeof value === 'string'));
-  let state;
+  const blocked = error => ['SecurityError', 'NotAllowedError', 'InvalidStateError', 'NotSupportedError'].includes(error?.name);
+  let state, sessionAvailable = true, memoryOnly = false;
+  const memoryShow = { projects: [], audio: [] };
+  function showInMemory(name, action) {
+    const rows = memoryShow[name], find = key => rows.findIndex(row => JSON.stringify(row.key) === JSON.stringify(key));
+    return action({
+      get: key => ({ result: structuredClone(rows[find(key)]?.value) }),
+      getAll: () => ({ result: rows.map(row => structuredClone(row.value)) }),
+      getAllKeys: () => ({ result: rows.map(row => row.key) }),
+      put(value, key = value.name) {
+        const index = find(key), row = { key, value: structuredClone(value) };
+        if (index < 0) rows.push(row); else rows[index] = row;
+        return { result: key };
+      },
+      delete(key) { const index = find(key); if (index >= 0) rows.splice(index, 1); }
+    })?.result;
+  }
   try { state = JSON.parse(sessionStorage.getItem(tabKey)); } catch (_) {}
-  const legacy = !state && (() => { try { return !localStorage.getItem(migrationKey); } catch (_) { return false; } })();
+  const hadWorkspace = validId(state?.view);
+  const legacy = Boolean(state?.migrationPending) || (!state && (() => { try { return !localStorage.getItem(migrationKey); } catch (_) { return false; } })());
   if (!state || !validId(state.id) || !validId(state.view)) {
     state = { id: sid(), view: sid(), rev: 0, name: '', dirty: false, ls: {} };
     if (legacy) {
+      state.migrationPending = true;
       try {
         state.ls = values(Object.fromEntries(Object.keys(localStorage).map(key => [key, localStorage.getItem(key)])));
         state.name = localStorage.getItem('robot_doc_name') || '';
@@ -64,43 +83,51 @@
   }
   function update(fields) {
     const next = { ...state, ...fields };
-    sessionStorage.setItem(tabKey, JSON.stringify(next));
+    try { sessionStorage.setItem(tabKey, JSON.stringify(next)); }
+    catch (error) { if (!blocked(error)) throw error; sessionAvailable = false; }
     state = next;
   }
   const storage = key => scoped(key) ? WorkStorage : localStorage;
   const showName = id => 'robot_show_workspace_' + id;
   // A duplicated tab inherits sessionStorage. Claim a workspace before opening its audio/project DB.
   function claim(view) {
-    if (!navigator.locks) return Promise.resolve(false);
+    if (!navigator.locks) return Promise.resolve(null);
     return new Promise(resolve => {
       navigator.locks.request(showName(view), { ifAvailable: true }, lock => {
         resolve(Boolean(lock));
         if (lock) return new Promise(release => addEventListener('pagehide', event => {
           if (!event.persisted) release();
         }));
-      }).catch(() => resolve(false));
+      }).catch(() => resolve(null));
     });
   }
   const ready = (async () => {
     const previous = state.view;
-    const sameView = await claim(previous);
+    const claimed = await claim(previous).catch(() => null);
+    const nav = performance.getEntriesByType('navigation')[0]?.type;
+    const sameView = claimed === true || (claimed === null && (nav === 'reload' || nav === 'back_forward' || !hadWorkspace));
     if (!sameView) {
       const fresh = sid();
-      await claim(fresh);
+      await claim(fresh).catch(() => null);
       update({ view: fresh });
     } else update({});
     const target = showName(state.view);
-    if (legacy || !sameView) {
-      const source = await openShowDb(legacy ? 'robot_show' : showName(previous));
+    const seedLegacy = legacy && !state.migrationSeeded;
+    if (seedLegacy || !sameView) {
+      const source = await openShowDb(seedLegacy ? 'robot_show' : showName(previous));
       try {
         const data = await readShow(source);
         const db = await openShowDb(target);
         try { await writeShow(db, data); } finally { db.close(); }
       } finally { source.close(); }
     }
-    if (legacy) localStorage.setItem(migrationKey, '1');
+    if (seedLegacy) update({ migrationSeeded: true });
     return target;
-  })();
+  })().catch(error => {
+    if (!blocked(error)) throw error;
+    memoryOnly = true;
+    return null;
+  });
   ready.catch(() => {});
   const openLibrary = () => open('robot_work_library', db => db.createObjectStore('works', { keyPath: 'id' }));
   async function inLibrary(mode, action) {
@@ -131,7 +158,8 @@
       } else result(records.sort((a, b) => b.updated - a.updated));
     };
   });
-  async function commit(draft) {
+  async function commit(draft, locked = false) {
+    if (!locked) return withLock(draft.id, () => commit(draft, true));
     const next = await inLibrary('readwrite', (store, result) => {
       const req = store.get(draft.id);
       req.onsuccess = () => {
@@ -157,9 +185,40 @@
       };
     });
   }
+  async function withLock(id, action) {
+    let entered = false;
+    try {
+      if (navigator.locks) return await navigator.locks.request('robot-work-file-' + id, () => { entered = true; return action(); });
+    } catch (error) { if (entered || !blocked(error)) throw error; }
+    return action();
+  }
+  async function getShowDb() {
+    if (memoryOnly) return null;
+    try {
+      const name = await ready;
+      return name ? await openShowDb(name) : null;
+    } catch (error) {
+      if (!blocked(error)) throw error;
+      memoryOnly = true;
+      return null;
+    }
+  }
+  function completeMigration() {
+    if (!state.migrationPending || memoryOnly || !sessionAvailable) return;
+    try {
+      localStorage.setItem(migrationKey, '1');
+      update({ migrationPending: false });
+    } catch (_) {}
+  }
   const WorkStorage = {
     workKey, legacy, sid, validId, update, values, storage, read, list, commit, markFileSaved, readShow, writeShow,
+    blocked, withLock, getShowDb, completeMigration,
+    get temporary() { return memoryOnly; },
+    get canReload() { return sessionAvailable && !memoryOnly; },
     get active() { return state; },
+    showInMemory,
+    readTemporary: () => structuredClone(memoryShow),
+    writeTemporary(data) { for (const name of stores) memoryShow[name] = structuredClone(data[name] || []); },
     getItem(key) { return Object.hasOwn(state.ls, key) ? state.ls[key] : null; },
     setItem(key, value) {
       value = String(value);

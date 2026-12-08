@@ -31,7 +31,7 @@
     { sel: '#shSecMusic', mode: 'show', txt: '<b>⑤ 🎭 공연</b><br>음악을 고르고, 음악을 <b>구간</b>으로 나눠 구간마다 <b>동작 코드(클립)</b>를 채워요. ▶ 재생하면 음악·화면 로봇·진짜 로봇이 같이 움직여요.' },
     { sel: '#galPanel', mode: 'gallery', txt: '<b>⑥ 🖼 갤러리</b><br>우리 반·우리 학교·모두의 갤러리에서 다른 친구의 로봇 동작을 구경하고, 마음에 드는 동작은 👝 담거나 ✏️ 가져와 써요.' },
     { sel: '#labSec', mode: 'lab', open: ['#labSec'], txt: '<b>⑦ 🔬 실험</b><br>물리 모드, 부하 분석, 과학 실험실이에요. 무게·마찰·경사에 따라 로봇이 어떻게 달라지고 서보모터에 얼마나 큰 힘이 걸리는지 확인해 봐요.' },
-    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>⑧ 📁 자료</b><br>조종기·로봇 프로그램 파일(.hex), 조립 영상, 동작 라이브러리 링크를 모아 둔 곳이에요.' },
+    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>⑧ 📁 자료</b><br>조종기·로봇 프로그램 파일(.hex), 조립 영상, 동작 사전 링크를 모아 둔 곳이에요.' },
     { sel: '#bTabTour', mode: 'asm', last: true, w: 330, txt: '<b>막히면 이 단추를 눌러요 ❓</b><br>지금 보고 있는 탭에서 할 일을 순서대로 알려 줘요.<br>이제 🔧 <b>조립 탭의 «로봇 조립 설명서»</b>부터 시작해 볼까요?' }
   ];
 
@@ -94,7 +94,7 @@
     { sel: '#galBody .galRow', mode: 'gallery', txt: '<b>🖼 ① 우리 반 · 우리 학교 · 모두의 갤러리</b><br>우리 반과 우리 학교, 다른 학교 친구들이 만든 동작을 구경하는 곳이에요.<br><small>선생님이 준 우리 반 링크로 열면 우리 반·우리 학교 작품도 보여요</small>' },
     { sel: '#galCat', mode: 'gallery', txt: '<b>🔎 ② 갈래로 찾아보기</b><br><b>걷기 · 춤 · 인사 · 묘기</b> 갈래를 골라 보고 싶은 동작을 찾아요. 많이 담은 순으로도 볼 수 있어요. 곡별 예제 동작은 <b>📚 동작 사전</b> 탭에 있어요.' },
     { sel: '#galPanel', mode: 'gallery', txt: '<b>👝 ③ 담기 · 크게 보기 · 가져오기</b><br>작품을 누르면 3D 화면에서 <b>▶ 크게 보기</b>가 돼요. 마음에 드는 동작은 <b>👝 담기</b>로 주머니에 모으거나 <b>✏️ 가져오기</b>로 고쳐 써요.' },
-    { sel: tabBtn('code'), mode: 'gallery', last: true, w: 330, txt: '<b>📤 ④ 자랑하기는 ⌨ 코딩 탭에서!</b><br>내가 만든 동작을 올리고 싶으면 <b>⌨ 코딩</b> 탭의 <b>코드 주머니</b>에 내 동작을 담고, 카드의 <b>«📤 자랑»</b>을 눌러요.<br><small>이름 대신 별명이 붙고, 선생님이 확인하면 갤러리에 나와요</small>' }
+    { sel: tabBtn('code'), mode: 'gallery', last: true, w: 330, txt: '<b>📤 ④ 자랑하기는 ⌨ 코딩 탭에서!</b><br>내가 만든 동작을 올리고 싶으면 <b>⌨ 코딩</b> 탭 입력창에 코드를 두고, 3D 화면 위쪽의 <b>«자랑»</b>을 눌러요.<br><small>이름 대신 별명이 붙고, 선생님이 확인하면 갤러리에 나와요</small>' }
   ];
 
   TOURS.lab = [
@@ -106,7 +106,7 @@
   ];
 
   TOURS.lib = [
-    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조종기·로봇 프로그램(.hex), 조립 영상, 동작 라이브러리를 모아 두었어요.' + teacherGalleryButton }
+    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조종기·로봇 프로그램(.hex), 조립 영상, 동작 사전를 모아 두었어요.' + teacherGalleryButton }
   ];
 
   TOURS.teacherGallery = [
@@ -116,7 +116,7 @@
   ];
 
   /* ---------------- 안내 실행 ---------------- */
-  let activeBox = null, activeEnd = null;      // activeEnd: 열려 있는 안내의 리스너 해제·데모 되돌리기 함수 — 새 안내를 켤 때 먼저 부른다 (공통검토 #20)
+  let activeBox = null, activeEnd = null, activeOpener = null;      // activeEnd: 열려 있는 안내의 리스너 해제·데모 되돌리기 함수 — 새 안내를 켤 때 먼저 부른다 (공통검토 #20)
   function openParents(el) { for (let p = el && el.parentElement; p; p = p.parentElement) { if (p.tagName === 'DETAILS' && !p.open) p.open = true; } }
   const shown = el => !!(el && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden' && (el.offsetParent !== null || el.getClientRects().length));
   function canShow(S) {
@@ -147,9 +147,10 @@
     if (!TOURS[name]) name = 'all';
     const steps = TOURS[name]; if (!steps) return;
     const startMode = (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode;
+    const previousOpener = activeBox && activeOpener;
     if (activeBox) { try { if (activeEnd) activeEnd(); } catch (e) { } activeBox.remove(); activeBox = null; activeEnd = null; }
     document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing'));
-    const opener = document.activeElement;      // 안내를 닫으면 키보드 초점을 여기로 돌려준다 (공통검토 #25)
+    const opener = activeOpener = previousOpener?.isConnected ? previousOpener : document.activeElement;      // 안내를 닫으면 키보드 초점을 여기로 돌려준다 (공통검토 #25)
     const box = document.createElement('div'); box.id = 'coach'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '사용 안내'); document.body.appendChild(box); activeBox = box;
     let openedSide = false;
     const keep = { code: $('#pText') ? $('#pText').value : '', after: null, demo: false };
@@ -204,7 +205,7 @@
     activeEnd = cleanup;
     const finish = done => {
       const ae = document.activeElement, back = !ae || ae === document.body || box.contains(ae);
-      box.remove(); activeBox = null; activeEnd = null; document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing')); cleanup();
+      box.remove(); activeBox = null; activeEnd = null; activeOpener = null; document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing')); cleanup();
       setSeen(name); if (name === 'all') { try { localStorage.setItem('robot_coach', '1'); } catch (e) { } }
       if (typeof setMode === 'function') setMode(name === 'all' ? (done ? 'asm' : startMode) : (TABS[name] ? name : startMode), true);
       paintBanner();
@@ -269,7 +270,7 @@
       const teacherButton = box.querySelector('[data-coach-teacher]');
       if (teacherButton) teacherButton.onclick = () => { if (!busy) start('teacherGallery'); };
       box.querySelector('.cSkip').onclick = () => { if (busy) return; finish(false); };
-      const pv = box.querySelector('.cPrev'); if (pv) pv.onclick = () => { if (busy) return; dir = -1; k = visIdx[pos - 1]; show(); };
+      const pv = box.querySelector('.cPrev'); if (pv) pv.onclick = () => { if (busy) return; const prev = steps.findLastIndex((step, i) => i < k && canShow(step)); if (prev < 0) return; dir = -1; k = prev; show(); };
       box.querySelector('.cNext').onclick = () => {
         if (busy) return;
         const next = steps.findIndex((step, i) => i > k && canShow(step));
