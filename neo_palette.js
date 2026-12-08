@@ -32,7 +32,7 @@
   const style = document.createElement('style');
   style.textContent = '#pouchColorSlot{margin-top:7px;padding:5px;border:1px solid #3a4a78;border-radius:6px;background:#1b2338}'
     + '#pouchColorSlot .pcSwatches{display:flex;flex-wrap:wrap;gap:3px}'
-    + '#pouchColorSlot .pcSwatch{display:grid;place-items:center;width:28px;min-height:28px;padding:0}'
+    + '#pouchColorSlot .pcSwatch{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:2px 5px;font-size:11px}'
     + '#pouchColorSlot .pcSwatch i{height:13px;width:13px;border-radius:50%;border:1px solid #9aa6c4}'
     + '#pouchColorSlot .pcSelectedColor{margin:5px 0;font-size:.9em}#pouchColorSlot .pcColorCommit{width:100%}'
     + '#pouchColorSlot .pcOtherColor{padding:3px 6px;min-height:28px;border:1px solid #44557f;border-radius:6px;white-space:nowrap}#pouchColorSlot summary{cursor:pointer}#pouchColorSlot .pcUseColor{margin-left:4px}'
@@ -43,13 +43,14 @@
   const draft = slot.querySelector('.pcColorDraft'), selection = draft.querySelector('.pcSelectedColor');
   let color = null;
   function swatch(hex, label) {
-    const button = document.createElement('button'), dot = document.createElement('i');
+    const button = document.createElement('button'), dot = document.createElement('i'), name = document.createElement('span');
     button.type = 'button';
     button.className = 'pcSwatch';
     button.title = label;
-    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-label', label + ' 색상 선택');
     dot.style.backgroundColor = hex;
-    button.append(dot);
+    name.textContent = label;
+    button.append(dot, name);
     return button;
   }
   const chooseColor = (name, hex) => {
@@ -59,7 +60,7 @@
   };
   for (const pair of ['빨강 FF0000','주황 FF8800','노랑 FFDD00','초록 00CC44','하늘 33CCFF','파랑 0055FF','보라 8833FF','분홍 FF55AA','하양 FFFFFF','끄기 000000']) {
     const [name, value] = pair.split(' ');
-    const hex = '#' + value, button = swatch(hex, name + ' 색상 선택');
+    const hex = '#' + value, button = swatch(hex, name);
     button.onclick = () => chooseColor(name, hex);
     swatches.insertBefore(button, picker.parentElement);
   }
