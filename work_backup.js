@@ -24,7 +24,7 @@
     state.className = work.dirty ? 'wkDirty' : (work.name ? 'wkOk' : '');
     state.textContent = work.dirty ? '● 파일로 저장 안 한 변경' : (work.name ? '✓ 저장 완료' : '아직 파일로 저장하지 않았어요');
     bar.hidden = !conflict;
-    for (const key of ['wkSave', 'wkSaveAs', 'wkAudio', 'wkLatest', 'wkCopy', 'wkOpen', 'wkNew', 'wkLibrary', 'wkSeat']) {
+    for (const key of ['wkSave', 'wkSaveAs', 'wkAudio', 'wkLatest', 'wkCopy', 'wkOpen', 'wkNew', 'wkSeat']) {
       $(key).disabled = busy || (conflict && (key === 'wkSave' || key === 'wkSaveAs'));
     }
   }
@@ -57,7 +57,6 @@
       if (edit === 0 && !snapshot.draft.name && !Object.keys(snapshot.draft.ls).length && !snapshot.draft.idb?.projects.length) { W.completeMigration(); return; }
       const record = await publish(snapshot);
       if (record) W.completeMigration();
-      if (record && !W.active.name) say('이 브라우저에 자동 저장했어요. 다른 컴퓨터에서도 쓰려면 «저장»으로 파일을 받아요.');
     }).catch(() => say('브라우저에 자동 저장하지 못했어요. «저장»으로 작업 파일을 받아 두세요.'));
   }
   addEventListener('beforeunload', event => {
@@ -388,19 +387,32 @@
       paint();
     }
   }
-  async function showLibrary() {
+  async function openChoices() {
     const list = $('wkList');
-    const records = await W.list();
-    list.replaceChildren();
-    if (!records.length) list.textContent = '이 브라우저에 저장된 작업이 아직 없어요.';
-    records.forEach(record => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = (record.name || '이름 없는 작업') + ' · ' + new Date(record.updated).toLocaleString('ko-KR');
-      b.onclick = () => perform(() => openRecord(record.id));
-      list.append(b);
+    if (!list.hidden) { list.hidden = true; return; }
+    await perform(async () => {
+      const records = (await W.list().catch(() => [])).filter(record => record.id !== W.active.id);
+      if (!records.length) return onOpen();
+
+      const file = document.createElement('button');
+      file.type = 'button';
+      file.textContent = '작업 파일 열기';
+      file.onclick = () => { list.hidden = true; perform(onOpen); };
+
+      const recovery = document.createElement('details'), heading = document.createElement('summary');
+      heading.textContent = '이전 작업 복구';
+      recovery.append(heading);
+      for (const record of records) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = (record.name || '이름 없는 작업') + ' · ' + new Date(record.updated).toLocaleString('ko-KR');
+        b.onclick = () => perform(() => openRecord(record.id));
+        recovery.append(b);
+      }
+      list.replaceChildren(file, recovery);
+      list.hidden = false;
+      file.focus();
     });
-    list.hidden = false;
   }
   function init() {
     const tabs = $('modeTabs');
@@ -412,16 +424,15 @@
     box.id = 'wkBox';
     box.innerHTML = '<div class="wkTitle"><span>📄</span><span id="wkName"></span><span id="wkState"></span></div>'
       + '<div class="wkBtns"><button id="wkOpen" type="button" title="작업 파일을 열어요">📂 열기</button><button id="wkSave" type="button" title="작업을 파일로 저장해요 (Ctrl+S)">💾 저장</button></div>'
-      + '<div class="wkSub"><button id="wkSaveAs" class="sbLink" type="button">다른 이름으로 저장</button><button id="wkNew" class="sbLink" type="button">📄 새 작업</button><button id="wkLibrary" class="sbLink" type="button">브라우저 작업</button><button id="wkSeat" class="sbLink" type="button">🧹 자리 비우기</button></div>'
+      + '<div class="wkSub"><button id="wkSaveAs" class="sbLink" type="button">다른 이름으로 저장</button><button id="wkNew" class="sbLink" type="button">📄 새 작업</button><button id="wkSeat" class="sbLink" type="button" title="이 PC의 반 연결과 제출 기록 등을 비워요">🧹 비우기</button></div>'
       + '<div id="wkList" hidden></div><label><input id="wkAudio" type="checkbox"> 음원도 함께 저장</label>'
       + '<div id="wkConflict" hidden><span role="status">다른 탭에서 이 작업을 저장했어요.</span><button id="wkLatest" type="button">최신 작업 열기</button><button id="wkCopy" type="button">복사본으로 저장</button></div>'
       + '<div id="wkNote" role="status"></div><input id="wkFile" type="file" accept=".json,application/json" hidden>';
     tabs.after(box);
     $('wkSave').onclick = () => onSave(false);
     $('wkSaveAs').onclick = () => onSave(true);
-    $('wkOpen').onclick = () => perform(onOpen);
+    $('wkOpen').onclick = openChoices;
     $('wkNew').onclick = () => perform(onNew);
-    $('wkLibrary').onclick = () => $('wkList').hidden ? perform(showLibrary) : ($('wkList').hidden = true);
     $('wkLatest').onclick = () => perform(() => openRecord(W.active.id));
     $('wkCopy').onclick = () => perform(copyWork);
     $('wkSeat').onclick = leaveSeat;
