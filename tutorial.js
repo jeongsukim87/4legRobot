@@ -13,9 +13,11 @@
 
   /* ---------------- 안내 내용 ---------------- */
   const TOURS = {};
+  const teacherGalleryButton = '<br><button type="button" class="cTeacher" data-coach-teacher>교사용 갤러리 설정 안내</button>';
+  const gallerySetupLink = '<a href="gallery-setup/index.html" target="_blank" rel="noopener">설치 파일과 배포 안내 열기</a>';
 
   TOURS.all = [
-    { sel: '#cv', center: true, w: 400, txt: '<b>🎓 4Leg Spider Robot Studio에 오신 걸 환영해요!</b><br>위쪽 탭 순서대로 해요: 🔧 조립 → 🎯 보정 → 🎮 조종 → ⌨ 코딩 → 🎭 공연<br><small>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 · 막히면 «❓ 안내»</small>' },
+    { sel: '#cv', center: true, w: 400, txt: '<b>🎓 4Leg Spider Robot Studio에 오신 걸 환영해요!</b><br>위쪽 탭 순서대로 해요: 🔧 조립 → 🎯 보정 → 🎮 조종 → ⌨ 코딩 → 🎭 공연<br><small>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 · 막히면 «❓ 안내»</small>' + teacherGalleryButton },
     { sel: '#modeTabs', txt: '<b>왼쪽 위의 탭 8개</b>가 단계예요. <b>윗줄 왼쪽부터 아랫줄까지</b> 차례로 따라가면 돼요. 아무 때나 눌러서 오갈 수 있어요.' },
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB 로 꽂고 «연결» — <b>처음 한 번만</b> 누르면 돼요.<br><small>로봇이 없어도 화면 로봇으로 연습할 수 있어요</small>' },
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 — 꼭 저장해 두세요!</b><br>끝나기 전에 <b>«💾 저장»</b>으로 파일을 만들고, 다음에는 «📂 열기»로 이어 써요.<br>⚠ 브라우저에만 두면 다른 브라우저·기록 지우기·컴퓨터 초기화 때 사라져요.' },
@@ -104,7 +106,13 @@
   ];
 
   TOURS.lib = [
-    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조종기·로봇 프로그램(.hex), 조립 영상, 동작 라이브러리를 모아 두었어요.' }
+    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조종기·로봇 프로그램(.hex), 조립 영상, 동작 라이브러리를 모아 두었어요.' + teacherGalleryButton }
+  ];
+
+  TOURS.teacherGallery = [
+    { sel: '#cv', center: true, w: 410, txt: '<b>선생님용 갤러리 준비</b><br><b>① 교사용 시트 만들고 웹 앱 배포</b><br>수업 전에 설치 ZIP을 받으세요. 안내에 따라 교사용 스프레드시트에 파일을 넣고 웹 앱으로 배포하세요.<br>' + gallerySetupLink + '<br><a href="gallery-setup/gallery-manual.pdf" target="_blank" rel="noopener">교사용 매뉴얼 PDF</a>' },
+    { sel: '#cv', center: true, w: 410, txt: '<b>② 반별 링크로 학생 화면 확인</b><br>교사용 시트에서 반 목록을 등록한 뒤 «갤러리 → 반별 링크·QR»을 여세요. 링크는 해당 반에만 전달하고, 테스트용 학생 계정으로 «우리 반»과 «우리 학교»가 열리는지 확인하세요.' },
+    { sel: '#cv', center: true, w: 410, txt: '<b>③ 작품을 반·학교에 공개</b><br>테스트 작품이 접수되면 교사용 «관리 화면 열기»에서 «반에 보이기» 또는 «학교에 보이기»를 선택하세요. 학생 화면에서 선택한 범위에 작품이 보이는지 확인하세요.<br>' + gallerySetupLink }
   ];
 
   /* ---------------- 안내 실행 ---------------- */
@@ -251,6 +259,8 @@
       curPlace = { S, el, ringEl };
       if (!S.center) ringEl.classList.add('coachRing'); (S.also || []).forEach(s => { const e2 = $(s); if (e2) e2.classList.add('coachRing'); });
       box.innerHTML = '<div class="cTxt">' + S.txt + '</div><div class="cBtn"><span>' + nNow + ' / ' + nTot + '</span><button type="button" class="cSkip">건너뛰기</button>' + (hasPrev ? '<button type="button" class="cPrev">◀ 이전</button>' : '') + '<button type="button" class="pri cNext">' + (hasNext ? '다음 ▶' : '끝내기') + '</button></div>';
+      const teacherButton = box.querySelector('[data-coach-teacher]');
+      if (teacherButton) teacherButton.onclick = () => { if (!busy) start('teacherGallery'); };
       box.querySelector('.cSkip').onclick = () => { if (busy) return; finish(false); };
       const pv = box.querySelector('.cPrev'); if (pv) pv.onclick = () => { if (busy) return; dir = -1; k = visIdx[pos - 1]; show(); };
       box.querySelector('.cNext').onclick = () => { if (busy) return; if (!hasNext) { finish(true); return; } dir = 1; k = visIdx[pos + 1]; show(); };
@@ -290,7 +300,7 @@
   }
   function init() {
     const st = document.createElement('style');
-    st.textContent = '#tutBanner{display:none;margin:0 0 8px;padding:6px 8px;border:1px solid #6b5a1f;border-radius:8px;background:#2b2610;font-size:12.5px;line-height:1.45}#tutBanner .tbRow{display:flex;gap:6px;margin-top:5px}#tutBanner button{padding:4px 8px;font-size:12px;cursor:pointer}#coach{transition:opacity .18s;max-height:calc(100vh - 16px);overflow:auto}#coach .cBtn button{white-space:nowrap;padding:5px 9px}.coachRing{animation:coachPulse 1.2s ease-out 2}@keyframes coachPulse{0%{box-shadow:0 0 0 0 rgba(79,156,255,.85)}100%{box-shadow:0 0 0 16px rgba(79,156,255,0)}}#coach .cBtn{flex-wrap:wrap;gap:6px}#bTour,#bTabTour{white-space:nowrap}';
+    st.textContent = '#tutBanner{display:none;margin:0 0 8px;padding:6px 8px;border:1px solid #6b5a1f;border-radius:8px;background:#2b2610;font-size:12.5px;line-height:1.45}#tutBanner .tbRow{display:flex;gap:6px;margin-top:5px}#tutBanner button{padding:4px 8px;font-size:12px;cursor:pointer}#coach{transition:opacity .18s;max-height:calc(100vh - 16px);overflow:auto}#coach .cBtn button{white-space:nowrap;padding:5px 9px}.coachRing{animation:coachPulse 1.2s ease-out 2}@keyframes coachPulse{0%{box-shadow:0 0 0 0 rgba(79,156,255,.85)}100%{box-shadow:0 0 0 16px rgba(79,156,255,0)}}#coach .cBtn{flex-wrap:wrap;gap:6px}#coach .cTeacher{margin-top:8px}#coach .cTxt a{color:#a9d7ff;text-decoration:underline}#bTour,#bTabTour{white-space:nowrap}';
     document.head.appendChild(st);
     const bt = $('#bTour'); if (bt) bt.onclick = () => start('all');
     const tt = $('#bTabTour'); if (tt) tt.onclick = () => start(curTab());
