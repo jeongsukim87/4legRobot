@@ -301,11 +301,12 @@
       throw e;
     }
   }
+  const includesAudio = () => document.body.dataset.mode === 'show' && Boolean($('wkAudio')?.checked);
   async function onSave(asNew) {
     if (busy || conflict) return;
     await perform(async () => {
       const h = await chooseFile(asNew);
-      const saved = await saveDoc(asNew, $('wkAudio').checked, h);
+      const saved = await saveDoc(asNew, includesAudio(), h);
       say((saved.downloaded ? '✅ 다운로드로 저장했어요 · ' : '✅ 파일에 저장했어요 · ') + saved.name + ' · ' + (saved.browserStored ? summaryText(saved.summary) : '브라우저에 자동 저장하지 못했어요. 저장한 파일을 보관해 주세요.'));
     });
   }
@@ -380,7 +381,7 @@
     clearTimeout(pending);
     pending = 0;
     try { await action(); }
-    catch (error) { say(error.name === 'AbortError' ? '취소했어요' : '⚠ ' + (error.message || error)); }
+    catch (error) { say(error.name === 'AbortError' ? '' : '⚠ ' + (error.message || error)); }
     finally {
       busy = false;
       if (!replacing && W.active.dirty && !conflict && edit !== publishedEdit) schedule();
@@ -400,7 +401,7 @@
       file.onclick = () => { list.hidden = true; perform(onOpen); };
 
       const recovery = document.createElement('details'), heading = document.createElement('summary');
-      heading.textContent = '이전 작업 복구';
+      heading.textContent = '자동 저장한 작업';
       recovery.append(heading);
       for (const record of records) {
         const b = document.createElement('button');
@@ -425,7 +426,7 @@
     box.innerHTML = '<div class="wkTitle"><span>📄</span><span id="wkName"></span><span id="wkState"></span></div>'
       + '<div class="wkBtns"><button id="wkOpen" type="button" title="작업 파일을 열어요">📂 열기</button><button id="wkSave" type="button" title="작업을 파일로 저장해요 (Ctrl+S)">💾 저장</button></div>'
       + '<div class="wkSub"><button id="wkSaveAs" class="sbLink" type="button">다른 이름으로 저장</button><button id="wkNew" class="sbLink" type="button">📄 새 작업</button><button id="wkSeat" class="sbLink" type="button" title="이 PC의 반 연결과 제출 기록 등을 비워요">🧹 비우기</button></div>'
-      + '<div id="wkList" hidden></div><label><input id="wkAudio" type="checkbox"> 음원도 함께 저장</label>'
+      + '<div id="wkList" hidden></div><label id="wkAudioOption"><input id="wkAudio" type="checkbox"> 음원도 함께 저장</label>'
       + '<div id="wkConflict" hidden><span role="status">다른 탭에서 이 작업을 저장했어요.</span><button id="wkLatest" type="button">최신 작업 열기</button><button id="wkCopy" type="button">복사본으로 저장</button></div>'
       + '<div id="wkNote" role="status"></div><input id="wkFile" type="file" accept=".json,application/json" hidden>';
     tabs.after(box);
@@ -457,7 +458,7 @@
     }
     if (W.active.needsCommit || W.legacy) schedule();
   }
-  window.WorkBackup = { collect, saveDoc, importText, summary, isDirty: () => W.active.dirty, markDirty, replacing: () => replacing, includesAudio: () => Boolean($('wkAudio')?.checked) };
+  window.WorkBackup = { collect, saveDoc, importText, summary, isDirty: () => W.active.dirty, markDirty, replacing: () => replacing, includesAudio };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

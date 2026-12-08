@@ -31,19 +31,43 @@
     const robot = ok && !!info;      // USB 로 꽂힌 것만으로는 «로봇» 이 아니다 — 로봇 프로그램이 인사(HI)에 답해야 로봇
     const show = document.body.dataset.mode === 'show', SC = window.ShowCtl, ctlOk = !!(SC && SC.ok && SC.ok());      // 공연 탭: 조종기를 꽂아 두면 아래 «공연 조종기» 가 저절로 잇는다
     b.textContent = noResponse ? '다시 연결' : '연결';
-    txt.textContent = noResponse ? '로봇 응답 없음' : robot ? ('로봇 연결됨' + (nm ? ' · 보정 «' + nm + '»' : ''))
-      : ok ? (s && /연결 중|다시 연결|확인/.test(s.textContent) ? '연결하는 중…' : 'micro:bit 연결됨 · 로봇 프로그램이 없어요')
-      : ctlOk ? '🎮 조종기 연결됨' + (SC.ready && SC.ready() ? ' · 공연 준비 끝' : ' · 응답 확인 중…') + (show ? ' (로봇 연결은 필요 없어요)' : '')
-      : needReload ? '⚠ 연결이 안 돼요 — 🔄 새로고침(F5)을 누른 뒤 다시 «연결»'
-      : seenCtrl ? (show ? '🎮 조종기가 꽂혀 있어요 — 아래 공연 조종기에 이어 주는 중…' : '🎮 조종기가 꽂혀 있어요 (로봇 아님) — 로봇을 꽂고 «연결»')
-      : (s && /연결 중|다시 연결/.test(s.textContent) ? '연결하는 중…' : '로봇이 연결되지 않았어요');
-    txt.className = robot || ctlOk ? 'cnOk' : (ok || seenCtrl || needReload) ? 'cnWarn' : ''; b.style.display = ok || ctlOk ? 'none' : ''; el('cnOff').style.display = ok ? '' : 'none'; box.dataset.on = ok ? '1' : '0';
-    const rl = el('cnReload'); if (rl) rl.style.display = needReload && !ok ? '' : 'none';
+    const stage = s?.textContent || '', connecting = /연결 중|다시 연결|확인 중/.test(stage);
+    let status = '로봇 미연결', help = '';
+    if (noResponse) {
+      status = '로봇 응답 없음';
+      help = 'USB 케이블을 다시 꽂고 «다시 연결»을 눌러요.';
+    } else if (robot) status = '로봇 연결됨';
+    else if (ctlOk) status = '조종기 연결됨';
+    else if (connecting) status = '연결 중…';
+    else if (ok) {
+      status = 'micro:bit 연결됨';
+      help = '보정 탭에서 로봇 프로그램을 넣어 주세요.';
+    } else if (needReload) {
+      status = '연결 실패';
+      help = '새로고침한 뒤 다시 연결해 보세요.';
+    } else if (seenCtrl) {
+      status = '조종기 감지됨';
+      if (!show) help = '로봇의 micro:bit를 꽂고 «연결»을 눌러요.';
+    } else if (cnProblem) {
+      status = '연결 실패';
+      help = cnProblem;
+    } else if (s?.classList.contains('bad') || stage.includes('데이터용 USB')) {
+      help = stage.replace(/^●\s*/, '');
+    }
+    const hint = el('cnHelp');
+    if (txt.textContent !== status) txt.textContent = status;
+    txt.title = robot && nm ? '보정 «' + nm + '»' : stage.replace(/^●\s*/, '');
+    if (hint.textContent !== help) hint.textContent = help;
+    hint.hidden = !help;
+    txt.className = robot || ctlOk ? 'cnOk' : help ? 'cnWarn' : '';
+    b.style.display = ok || ctlOk ? 'none' : '';
+    el('cnOff').style.display = ok ? '' : 'none'; box.dataset.on = ok ? '1' : '0';
+    el('cnReload').style.display = needReload && !ok ? '' : 'none';
   }
   function cnInit() {
     const tabs = document.getElementById('modeTabs'); if (!tabs || el('cnBox')) return;
-    const st = document.createElement('style'); st.textContent = '#cnBox{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:5px 8px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12.5px}#cnBox #cnText{flex:1}#cnBox .cnWarn{color:#ffd27a}#cnBox .cnOk{color:#8fd19e}#cnBox button{padding:4px 10px;font-size:12px}'; document.head.appendChild(st);
-    const box = document.createElement('div'); box.id = 'cnBox'; box.innerHTML = '<span>🔌</span><span id="cnText">로봇이 연결되지 않았어요</span><button id="cnBtn" type="button" title="USB 로 꽂은 마이크로비트(V2)를 연결해요. 처음 한 번만 누르면 다음부터는 저절로 연결돼요">연결</button><button id="cnOff" type="button" style="display:none" title="로봇 연결을 끊어요 (끊으면 저절로 다시 연결하지 않아요)">끊기</button><button id="cnReload" type="button" style="display:none" title="페이지를 새로 불러와요. 작업은 이 브라우저에 저장돼 있어서 사라지지 않아요">🔄 새로고침</button>';
+    const st = document.createElement('style'); st.textContent = '#cnBox{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 8px;padding:5px 8px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12.5px}#cnBox #cnText{flex:1;min-width:0}#cnBox #cnHelp{flex:0 0 100%;color:#ffd27a;font-size:11.5px}#cnBox #cnHelp[hidden]{display:none}#cnBox .cnWarn{color:#ffd27a}#cnBox .cnOk{color:#8fd19e}#cnBox button{padding:4px 10px;font-size:12px}'; document.head.appendChild(st);
+    const box = document.createElement('div'); box.id = 'cnBox'; box.innerHTML = '<span aria-hidden="true">🔌</span><span id="cnText" role="status">로봇 미연결</span><button id="cnBtn" type="button" title="USB 로 꽂은 마이크로비트(V2)를 연결해요. 처음 한 번만 누르면 다음부터는 저절로 연결돼요">연결</button><button id="cnOff" type="button" style="display:none" title="로봇 연결을 끊어요 (끊으면 저절로 다시 연결하지 않아요)">끊기</button><button id="cnReload" type="button" style="display:none" title="페이지를 새로 불러와요. 작업은 이 브라우저에 저장돼 있어서 사라지지 않아요">새로고침</button><span id="cnHelp" role="status" hidden></span>';
     tabs.after(box); el('cnBtn').onclick = () => connectClick(); el('cnOff').onclick = () => disconnectClick(); el('cnReload').onclick = () => location.reload();      // 숨은 «로봇 연결» 단추를 대신 누르던 방식은, 자동 연결 중에 그 단추가 잠겨 있어 아무 반응이 없었다 (2026-12-03)
     setInterval(() => { try { cnPaint(); } catch (e) { } }, 1500); cnPaint();
   }
@@ -51,6 +75,7 @@
   function note(text) { const n = el('rbFlashMsg'); if (n) n.textContent = text || ''; }
   const tst = t => { try { toast(t); } catch (_) { } };
   const RESET_TIP = ' 💡 USB 에 꽂은 채로 로봇 몸통에 옮겨 꽂았는데 모터가 움직이지 않으면, 마이크로비트 뒷면의 «리셋 버튼» 을 한 번 눌러요.';      // 켜질 때 한 번 보내는 «기본 자세» 신호가 서보 전원이 들어오기 전에 지나가 버린다 (2026-12-03 선생님)
+  let cnProblem = '';
   let noResponse = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
@@ -172,7 +197,7 @@
     silent = silent === true;      // 클릭 이벤트가 넘어오는 경우(객체)는 소리 내서 한다
     if (busy) { if (link && link.ready) { tst('로봇이 다른 일을 하고 있어요'); return; } if (silent) return; resetStuck(); }      // 연결이 없는데 «작업 중» 으로 남아 있으면 풀고 다시 연결한다
     if (!silent && link && link.status === 'Connecting') { try { await Promise.race([link.disconnect(), sleep(1500)]); } catch (_) { } resetStuck(); }      // 저절로 잇던 것이 멈춰 있으면 접고 새로 (바꿔 꽂은 뒤 «연결» 이 안 먹던 것)
-    noResponse = false; busy = true; el('rbConnect').disabled = true; warn(''); note('');
+    noResponse = false; cnProblem = ''; busy = true; el('rbConnect').disabled = true; warn(''); note('');
     try {
       if (location.protocol === 'file:' && !MOCK) throw new Error('파일을 더블클릭해서 열면 USB 연결이 안 돼요. «로봇스튜디오_열기.bat» 로 열거나 웹 주소(깃허브 페이지)로 들어오세요.');
       const l = await getLink(); stat(silent ? '● 다시 연결하는 중…' : '● 연결 중… (USB 장치 선택창에서 «BBC micro:bit» 를 고르세요)', 'wait');
@@ -182,7 +207,7 @@
       log('연결 실패: ' + (e && e.message || e)); stat('● 연결되지 않음', ''); if (link && link.ready) await link.disconnect().catch(() => 0);
       const msg = String(e && e.message || e), cancel = (e && e.name === 'NotFoundError') || /No device selected|선택/.test(msg);
       if (!silent && cancel) { stat('● 연결하지 않았어요 — 목록에 «BBC micro:bit» 가 없었다면 데이터용 USB 케이블로 바꿔 꽂아요', ''); warn('<b>목록에 «BBC micro:bit» 가 없었나요?</b> (잘못하신 게 아니에요)<details><summary>이렇게 해 봐요</summary><ol style="margin:4px 0 0 18px;padding:0"><li>충전만 되는 케이블이면 목록에 안 나와요 — 데이터용 USB 케이블로 바꿔 꽂아요</li></ol>' + USB_RESET + '</details>'); }      // (공통검토 #60)
-      else if (!silent) { needReload = !/파일을 더블클릭|지원하지 않아요/.test(msg); warn('<b>연결하지 못했어요</b> (잘못하신 게 아니에요)<br>' + (needReload ? '🔄 <b>새로고침(F5)</b> 뒤 다시 «연결» (작업은 저장돼 있어요) <button type="button" onclick="location.reload()">🔄 지금 새로고침</button><details><summary>그래도 안 되면</summary>' + USB_RESET + '<small>' + msg.replace(/</g, '&lt;') + '</small></details>' : msg.replace(/</g, '&lt;'))); }
+      else if (!silent) { needReload = !/파일을 더블클릭|지원하지 않아요/.test(msg); cnProblem = needReload ? '' : msg; cnPaint(); warn('<b>연결하지 못했어요</b> (잘못하신 게 아니에요)<br>' + (needReload ? '🔄 <b>새로고침(F5)</b> 뒤 다시 «연결» (작업은 저장돼 있어요) <button type="button" onclick="location.reload()">🔄 지금 새로고침</button><details><summary>그래도 안 되면</summary>' + USB_RESET + '<small>' + msg.replace(/</g, '&lt;') + '</small></details>' : msg.replace(/</g, '&lt;'))); }
     } finally { busy = false; el('rbConnect').disabled = false; }
   }
   async function afterConnect() {

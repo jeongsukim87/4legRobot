@@ -300,8 +300,15 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 #side .calLegend{font-size:11.5px;color:#9fb0d4;line-height:1.75;padding:2px 6px 8px}#side .calLegend i{display:inline-block;vertical-align:middle;margin:0 4px 0 0;border-radius:3px}#side .calLegend .lgMark{width:3px;height:11px;background:#fff}#side .calLegend .lgOk{width:16px;height:7px;background:#2f8a58cc}#side .calLegend .lgBad{width:16px;height:7px;background:#d93a2bcc}#side .calLegend .lgEnd{width:16px;height:7px;background:linear-gradient(90deg,#5a2a2a,#2a3346)}
 
 #layoutSideToggle{display:none}
-#courseStep{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;margin:0 0 8px;font-size:12px}
-#courseStep[hidden],#touchLegs[hidden]{display:none}
+#courseStep{position:absolute;top:var(--courseTop,54px);left:10px;z-index:16;max-width:calc(100% - 20px);font-size:13px}
+#courseStep[hidden],#courseCard[hidden],#touchLegs[hidden]{display:none}
+#courseToggle{min-height:28px;background:#18243a;border-color:#52668c}
+#courseCard{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:max-content;max-width:min(320px,100%);box-sizing:border-box;margin-top:4px;padding:7px 9px;border:1px solid #52668c;border-radius:8px;background:#18243af5;color:#eaf1ff;box-shadow:0 4px 12px #0007;animation:course-slide .15s ease-out}
+#courseCriterion{flex:1 1 100%;overflow-wrap:anywhere}
+#courseNext{min-height:28px}
+@keyframes course-slide{from{transform:translateX(-8px);opacity:.65}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#courseCard{animation:none}}
+#app.bigSide:not(.sideClosed) #courseStep{display:none}
 #compactPouch:not(:has(#pouchBox)),#compactTools>#compactPhysics:not(:has(#pPhBox[style*="display: block"])){display:none}
 body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
 #side:has(#compactPouch #pouchBox) #pouchDock{display:none}
@@ -332,7 +339,6 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
   <div id="side">
     <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코딩 · 🔬 실험</small></div>
     <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코딩 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코딩 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코딩</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리">📁 자료</button></div>
-    <div id="courseStep" hidden><span id="courseCriterion"></span><button id="courseNext" type="button"></button></div>
     <details id="manBox" class="sbSec" open data-mode="asm">
       <summary>🔧 조립 설명서</summary>
       <div class="manRowH">🎮 조종기</div>
@@ -786,6 +792,10 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
   <div id="split" title="끌어서 왼쪽 창 너비 조절 · 더블클릭: 기본 너비"></div>
   <div id="main">
     <canvas id="cv"></canvas>
+    <section id="courseStep" aria-label="수업 다음 할 일" hidden>
+      <button id="courseToggle" type="button" aria-expanded="false" aria-controls="courseCard">다음 할 일</button>
+      <div id="courseCard" hidden><span id="courseCriterion"></span><button id="courseNext" type="button"></button></div>
+    </section>
     <div id="bar">
       <button id="layoutSideToggle" type="button" aria-controls="side" aria-expanded="true">옆 패널 접기</button>
       <button id="touchLegs" type="button" aria-pressed="false" hidden>다리 움직이기</button>
@@ -905,6 +915,7 @@ tc.setTranslationSnap(1); tc.setRotationSnap(Math.PI/2); tc.setSize(.8);
 (function(){ const fit=()=>{ const b=$('#bar'), pb=$('#playBar'), m=$('#main'); if(!m)return;
   const mr=m.getBoundingClientRect(); document.documentElement.style.setProperty('--mainCX',Math.round(mr.left+mr.width/2)+'px');      // 알림은 3D 화면 가운데에 — 좁은 화면에서 왼쪽 창 단추를 덮었다
   document.documentElement.style.setProperty('--barB',(b&&b.offsetParent?Math.round(b.getBoundingClientRect().bottom):6)+'px');
+  m.style.setProperty('--courseTop',(b&&b.offsetParent ? b.offsetTop+b.offsetHeight+6 : 10)+'px');
   m.style.setProperty('--hintB',(pb&&pb.offsetParent?pb.offsetHeight+24:10)+'px'); };
   const go=()=>{ fit(); if(window.ResizeObserver){ const ro=new ResizeObserver(fit); ['#bar','#playBar'].forEach(s=>{ const e=$(s); if(e)ro.observe(e); }); } addEventListener('resize',fit); };
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',go); else setTimeout(go,0); })();
@@ -4232,12 +4243,57 @@ const COURSE_STEPS={
   show:['음악과 동작이 함께 재생되나요?','작업 파일 저장하기','save'],
   lab:['조건을 바꾸고 결과를 두 번 비교했나요?','코딩으로 돌아가기','code'],
 };
+const courseSeen = new Set();
+let courseMode;
+const courseCard = $('#courseCard'), courseToggle = $('#courseToggle');
+function setCourseOpen(open, returnFocus = false) {
+  courseCard.hidden = !open;
+  courseToggle.setAttribute('aria-expanded', String(open));
+  if (returnFocus) courseToggle.focus();
+}
+function collapseCourse() {
+  if (!courseCard.hidden) setCourseOpen(false, courseCard.contains(document.activeElement));
+}
+courseToggle.onclick = () => setCourseOpen(courseCard.hidden);
+$('#courseStep').addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || courseCard.hidden) return;
+  event.stopPropagation();
+  setCourseOpen(false, true);
+});
+document.addEventListener('studio:performance-play', collapseCourse);
+function checkCourseOverlap() {
+  if (courseCard.hidden || !compactScreen.matches) return;
+  const guide = courseCard.getBoundingClientRect();
+  const overlap = ['#pouchBox', '#galWin', '#shTl'].some(selector => {
+    const panel = $(selector);
+    if (!panel?.getClientRects().length) return false;
+    const box = panel.getBoundingClientRect();
+    return guide.left < box.right && guide.right > box.left && guide.top < box.bottom && guide.bottom > box.top;
+  });
+  if (overlap) collapseCourse();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const changes = new MutationObserver(checkCourseOverlap);
+  const resize = new ResizeObserver(checkCourseOverlap);
+  for (const selector of ['#pouchBox', '#galWin', '#shTl', '#main']) {
+    const panel = $(selector);
+    if (!panel) continue;
+    changes.observe(panel, {attributes:true, attributeFilter:['class','hidden','style']});
+    resize.observe(panel);
+  }
+});
 function refreshCourseStep(mode){
   const step=COURSE_STEPS[mode], row=$('#courseStep'), next=$('#courseNext');
   row.hidden=!step;
+  if (mode !== courseMode) {
+    courseMode = mode;
+    setCourseOpen(Boolean(step && !courseSeen.has(mode) && !(mode === 'show' && window.EDPLAYING)));
+    if (step) courseSeen.add(mode);
+  }
   if(!step)return;
   $('#courseCriterion').textContent=step[0];
   next.textContent=step[1];
+  requestAnimationFrame(checkCourseOverlap);
   next.onclick=()=>{
     if(step[2]==='save'){
       const save=$('#wkSave'); if(save)save.click();
@@ -4549,7 +4605,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
-<script src="work_backup.js?v=31"></script>
+<script src="work_backup.js?v=32"></script>
 <script src="tutorial.js?v=39"></script>
 <script src="pouch.js?v=24"></script>
 <script src="code_blocks.js?v=3"></script>
@@ -4558,10 +4614,10 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="neo_palette.js?v=7"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=8"></script>
-<script src="studio_ui.js?v=27"></script>
+<script src="studio_ui.js?v=28"></script>
 <script src="ctrl_tab.js?v=18"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=106"></script>
-<script src="robot_ui.js?v=20261208e"></script>
+<script src="perform_editor.js?v=107"></script>
+<script src="robot_ui.js?v=20261208f"></script>
 </body>
 </html>
