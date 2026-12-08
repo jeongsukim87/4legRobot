@@ -545,8 +545,8 @@
                ② «이름으로 저장» 은 로봇 몸체별(1모둠·2모둠 …) 목록 — 마이크로비트가 아니라 로봇 몸에 따라 값이 다르므로 이름으로 고른다
                (저장은 이 컴퓨터의 이 브라우저 안에만 — 다른 사람·다른 컴퓨터와는 따로. 파일로 내보내 둘 수 있다) */
   const WK = 'robot_cal_working', SK = 'robot_cal_saved';
-  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
+  const lsGet = (k, d) => { try { const v = WorkStorage.storage(k).getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
+  const lsSet = (k, v) => { try { WorkStorage.storage(k).setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
   const same = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.01);
   const pad3 = v => String(Math.round(v)).padStart(3, '0');
   const calLine = () => 'let 보정문자 = "' + cal.map(pad3).join(' ') + '"';
@@ -688,9 +688,9 @@
     const name = el('calList').value, all = savedAll(); if (!name || !all[name]) return; if (!confirm('«' + name + '» 저장을 지울까요?')) return;
     delete all[name]; lsSet(SK, all);
     const sameName = v => typeof v === 'string' && (v === name || v.trim() === name);
-    try { localStorage.removeItem(DONE + ':' + name); } catch (_) { }
+    try { WorkStorage.removeItem(DONE + ':' + name); } catch (_) { }
     const dn = lsGet(DONE, null);
-    if (sameName(dn)) { try { localStorage.removeItem(DONE); } catch (_) { } }
+    if (sameName(dn)) { try { WorkStorage.removeItem(DONE); } catch (_) { } }
     else if (dn && typeof dn === 'object' && !Array.isArray(dn) && name in dn) { delete dn[name]; lsSet(DONE, dn); }
     const devMap = lsGet(CDK, {});
     if (name in devMap) { delete devMap[name]; lsSet(CDK, devMap); }

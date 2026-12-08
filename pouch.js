@@ -15,9 +15,9 @@
   const cardTag = c => { const sp = parseSp(c.sp); return c.name + (c.n > 1 ? ' ×' + c.n : '') + (sp !== 1 ? ' · ' + sp + '배속' : ''); };
   const parseBag = raw => { try { const v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v.filter(c => c && typeof c.code === 'string').map(c => { const o = { name: clean(c.name), code: c.code, n: clampN(c.n), sp: parseSp(c.sp) }; if (typeof c.orig === 'string') o.orig = c.orig; return o; }) : []; } catch (_) { return []; } };
   let bag = [], openI = -1, editT = 0, editP = null;
-  try { bag = parseBag(localStorage.getItem(KEY)); } catch (e) { }
+  try { bag = parseBag(WorkStorage.getItem(KEY)); } catch (e) { }
   let saveWarned = false;
-  const save = () => { try { bag.length ? localStorage.setItem(KEY, JSON.stringify(bag)) : localStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 브라우저 저장 공간이 부족해 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장»으로 남겨요.'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
+  const save = () => { try { bag.length ? WorkStorage.setItem(KEY, JSON.stringify(bag)) : WorkStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 브라우저 저장 공간이 부족해 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장»으로 남겨요.'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
   function updateSpeed(input, card) {
     const speed = parseSp(input.value, null);
     if (speed === null) return false;

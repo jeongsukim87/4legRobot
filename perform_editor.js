@@ -492,8 +492,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
 
   /* ---------- 저장 (자동 · 이름 · 파일) ---------- */
-  const DBN = 'robot_show';
-  const idb = () => new Promise((ok, no) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => { r.result.createObjectStore('projects', { keyPath: 'name' }); r.result.createObjectStore('audio'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const idb = () => WorkStorage.openShow();
   const idbDo = async (store, mode, fn) => { const db = await idb(); return new Promise((ok, no) => { const tx = db.transaction(store, mode), st = tx.objectStore(store), req = fn(st); const end = () => { try { db.close(); } catch (_) { } }; tx.oncomplete = () => { end(); ok(req && req.result); }; tx.onerror = () => { end(); no(tx.error); }; tx.onabort = () => { end(); no(tx.error || new Error('저장이 중단됐어요 (저장 공간이 모자랄 수 있어요)')); }; }); };      // onabort 가 없어 용량이 차면 영원히 기다렸다 (공통검토 #117)
   /* 음악은 «파일 이름 + 내용 지문» 으로 저장한다 (2026-12-03) — 이름만으로 저장하면 이름이 같은 다른 음악이 앞 공연의 음악을 덮어썼다.
      예전에 이름만으로 저장한 공연은 audioKey 가 없어서 이름으로 찾는다 */
@@ -520,6 +519,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const rec = { name: automatic ? AUTO : projectKey(name), namedDraft: automatic, updated: Date.now(), state: Object.assign(snapshot, { name }) };
     await idbDo('projects', 'readwrite', st => st.put(rec));
     await gcAudio();
+    if (!automatic) window.__markWorkDirty?.();
     return Object.assign({ audioOk }, rec);
   }
   const AUDIO_FAIL = '⚠ 음악은 브라우저 저장 공간이 모자라 저장하지 못했어요 — 맨 위 «💾 저장»으로 파일을 만들어 두세요';
@@ -864,7 +864,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     hud('0 — 지금 B 를 2번 눌러요!'); mUnpause(); rebase(); await auPlay(); mMsg('▶ 음악을 시작했어요. 조종기 B 를 짧게 2번 눌렀다면 로봇들이 함께 움직여요.'); setTimeout(() => { if (tok === mTok) hud(''); }, 1500);
   }
   function mInit() {
-    if (!$('mCtlConn')) return; const ts = $('mTeam'); if (ts && !ts.options.length) { for (let i = 0; i <= 50; i++) ts.add(new Option(i + ' 번', i)); ts.value = String(teamNo()); ts.onchange = () => { try { localStorage.setItem('team_no', ts.value); } catch (e) { } }; }
+    if (!$('mCtlConn')) return; const ts = $('mTeam'); if (ts && !ts.options.length) { for (let i = 0; i <= 50; i++) ts.add(new Option(i + ' 번', i)); ts.value = String(teamNo()); ts.onchange = () => { try { WorkStorage.setItem('team_no', ts.value); } catch (e) { } }; }
     if (window.TeamNo) window.TeamNo.onChange(() => { mTeamInfo(); if (MC.ok && MC.ready) mTeamSend().catch(() => { }); });
     else if (ts) ts.addEventListener('change', () => { mTeamInfo(); if (MC.ok && MC.ready) mTeamSend().catch(() => { }); });
     $('mTeamSet').onclick = () => mTeamSend().catch(e => mMsg('⚠ ' + (e && e.message || e))); mTeamInfo();
@@ -1003,7 +1003,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         msg.textContent = '그 작품을 찾지 못했어요'; await listProjects();
       } finally { list.value = S.name; list.disabled = false; }
     };
-    $('edDel').onclick = async () => { const n = $('edProjList').value; if (!n) { $('edSaveMsg').textContent = '지울 작품을 먼저 목록에서 골라 주세요'; return; } if (!confirm('«' + n + '» 저장을 지울까요?')) return; await idbDo('projects', 'readwrite', st => st.delete(projectKey(n))); await gcAudio(); await listProjects(); $('edSaveMsg').textContent = '지웠어요'; };
+    $('edDel').onclick = async () => { const n = $('edProjList').value; if (!n) { $('edSaveMsg').textContent = '지울 작품을 먼저 목록에서 골라 주세요'; return; } if (!confirm('«' + n + '» 저장을 지울까요?')) return; await idbDo('projects', 'readwrite', st => st.delete(projectKey(n))); await gcAudio(); await listProjects(); window.__markWorkDirty?.(); $('edSaveMsg').textContent = '지웠어요'; };
     $('edExport').onclick = exportFile; $('edImport').onchange = ev => { const f = ev.target.files && ev.target.files[0]; if (f) importFile(f); ev.target.value = ''; };
     /* 이 탭에서는 «실제 로봇 속도(delay)» 기본값을 20ms 로 — 나갈 때는 원래 값으로 돌려 놓는다 */
     /* 공연 탭에서는 «내 코드를 로봇 동작 칸에 넣기» 의 칸도 기본으로 E(창작 · 1곡 모드) 로 — 나갈 때는 원래 칸으로 */

@@ -360,7 +360,7 @@
   (function restoreSavedCtrlParts() {                                              // 이 파일이 늦게 불려 초기 restore() 에서 빠진 저장본의 P_조 계열(및 조종기 부품)을 다시 붙인다
     if (typeof items === 'undefined' || typeof addItem !== 'function') return;
     try {
-      const raw = localStorage.getItem('robot_assembly_v3'); if (!raw) return;
+      const raw = WorkStorage.getItem('robot_assembly_v3'); if (!raw) return;
       const saved = JSON.parse(raw); if (!Array.isArray(saved) || !saved.length) return;
       const isPJo = a => a && typeof a.t === 'string' && a.t.indexOf('P_조') === 0;
       if (!saved.some(isPJo) || items.some(i => i.key && i.key.indexOf('P_조') === 0)) return;

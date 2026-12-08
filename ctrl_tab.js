@@ -35,7 +35,7 @@
   const sayLater = ms => { clearTimeout(sayT); sayT = setTimeout(() => say(''), ms); };
 
   /* ---------- 로봇이 하는 동작 (코드 칸 = 저장해 둔 내 코드, 없으면 기본 동작) ---------- */
-  const savedSlots = () => { try { return JSON.parse(localStorage.getItem('robot_slot_code') || '{}'); } catch (_) { return {}; } };
+  const savedSlots = () => { try { return JSON.parse(WorkStorage.getItem('robot_slot_code') || '{}'); } catch (_) { return {}; } };
   const codeOf = k => { const s = savedSlots()[k]; if (s != null && String(s).trim()) return s; return (typeof SLOTEX !== 'undefined' && SLOTEX[k]) || ''; };
   let demoTok = 0, enterT = 0, shown = false;
   const clearEnter = () => { if (enterT) { clearTimeout(enterT); enterT = 0; } };

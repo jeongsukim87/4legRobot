@@ -30,8 +30,8 @@ css.textContent = `
 document.head.appendChild(css);
 
 let mb = null, connected = false, connecting = false, buf = '', entries = [], selId = null, nextId = 1;
-const lsDelay = () => { try { return JSON.parse(localStorage.getItem('show_delay') || '{}'); } catch (_) { return {}; } };
-const saveDelay = () => { const o = lsDelay(); entries.forEach(e => { o[e.name] = e.delayMs; }); try { localStorage.setItem('show_delay', JSON.stringify(o)); } catch (_) { } };
+const lsDelay = () => { try { return JSON.parse(WorkStorage.getItem('show_delay') || '{}'); } catch (_) { return {}; } };
+const saveDelay = () => { const o = lsDelay(); entries.forEach(e => { o[e.name] = e.delayMs; }); try { WorkStorage.setItem('show_delay', JSON.stringify(o)); } catch (_) { } };
 const logEl = () => $('shLog');
 function log(t) { const el = logEl(); if (!el) return; el.textContent += new Date().toLocaleTimeString('ko-KR', { hour12: false }) + '  ' + t + '\n'; el.scrollTop = el.scrollHeight; }
 function setStat(kind, text) { const el = $('shStat'); if (!el) return; el.className = 'shStat ' + kind; el.textContent = text; }
@@ -153,8 +153,8 @@ function remove(id) {
     if (e.name in o) {
       delete o[e.name];
       try {
-        if (Object.keys(o).length) localStorage.setItem('show_delay', JSON.stringify(o));
-        else localStorage.removeItem('show_delay');
+        if (Object.keys(o).length) WorkStorage.setItem('show_delay', JSON.stringify(o));
+        else WorkStorage.removeItem('show_delay');
       } catch (_) { }
     }
   }
