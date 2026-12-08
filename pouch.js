@@ -9,10 +9,10 @@
   const tst = t => { try { if (typeof toast === 'function') toast(t); } catch (e) { } };
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40) || '코드';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const clampN = v => Math.max(1, Math.min(MAXN, parseInt(v, 10) || 1));
+  const clampN = v => { const count = parseInt(v, 10); return Number.isFinite(count) ? Math.max(0, Math.min(MAXN, count)) : 1; };
   const MIN_SPEED = 0.25, MAX_SPEED = 3;
   const parseSp = (value, fallback = 1) => { const speed = Number(value); return speed >= MIN_SPEED && speed <= MAX_SPEED ? speed : fallback; };
-  const cardTag = c => { const sp = parseSp(c.sp); return c.name + (c.n > 1 ? ' ×' + c.n : '') + (sp !== 1 ? ' · ' + sp + '배속' : ''); };
+  const cardTag = c => { const sp = parseSp(c.sp); return c.name + (c.n !== 1 ? ' ×' + c.n : '') + (sp !== 1 ? ' · ' + sp + '배속' : ''); };
   const parseBag = raw => { try { const v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v.filter(c => c && typeof c.code === 'string').map(c => { const o = { name: clean(c.name), code: c.code, n: clampN(c.n), sp: parseSp(c.sp) }; if (typeof c.orig === 'string') o.orig = c.orig; return o; }) : []; } catch (_) { return []; } };
   let bag = [], openI = -1, editT = 0, editP = null;
   try { bag = parseBag(WorkStorage.getItem(KEY)); } catch (e) { }
@@ -31,8 +31,8 @@
   const pauseLine = /^(\s*(?:await\s+)?(?:basic\s*\.\s*)?pause\s*\(\s*)(\d+(?:\.\d+)?|\.\d+)(\s*\))/;
 
   function repeatBody(body, count) {
-    if (count <= 1) return body;
-    if (/^\s*WorkLst\s*=/m.test(body)) return Array(count).fill(body).join('\n');
+    if (count === 1) return body;
+    if (count > 1 && /^\s*WorkLst\s*=/m.test(body)) return Array(count).fill(body).join('\n');
     let name = 'r', suffix = 2;
     while (new RegExp('\\b' + name + '\\b').test(body)) name = 'r' + suffix++;
     return 'for (let ' + name + ' = 0; ' + name + ' < ' + count + '; ' + name + '++) {\n'
@@ -171,13 +171,14 @@
         return false;
       }).join('\n').replace(/\s+$/, '').replace(/^\s*\n/, '');
       add('// ▼ ' + cardTag(card));
-      add(repeatBody(body, card.n), parseSp(card.sp));
+      add(repeatBody(body, card.n), card.n === 0 ? 1 : parseSp(card.sp));
     }
     if (setup && !hasSetup) rows.unshift({ text: setup, speed: 1 });
     return scaleProgram(rows);
   }
   function preview(code, what) {
     if (!code.trim()) return;
+    if (!parseMotion(code, Number($('pDelay')?.value) || 25).length) { tst('실행할 동작이 없어요. 0회 반복은 건너뛰어요.'); return; }
     if (typeof ensureRobot === 'function' && !ensureRobot()) return;
     try { if (typeof ensureFlat === 'function') ensureFlat(); } catch (e) { }
     if (typeof lintBlock === 'function' && lintBlock(code)) return;
@@ -249,6 +250,9 @@
   box.innerHTML = '<div class="pcBar" title="끌어서 옮겨요 · 두 번 누르면 제자리로"><span class="pcTitle">👝 코드 주머니 <span class="pcCnt" id="pouchCnt"></span></span>'
     + '<button type="button" class="pcWinB" id="pouchMin" title="접기 / 펴기" aria-label="주머니 창 접기">─</button><button type="button" class="pcWinB x" id="pouchX" title="닫기 — 왼쪽 «👝 코드 주머니» 단추로 다시 열어요" aria-label="주머니 창 닫기">✕</button></div>'
     + '<div class="pcBody"><div class="pcEmpty" id="pouchEmpty">비어 있어요. 왼쪽 코딩 칸의 <b>📚 예시 가져오기</b>에서 동작을 누르고 <b>«👝 주머니에 담기»</b>, 또는 아래 <b>«＋ 내 코드 담기»</b>.<br>카드마다 <b>×반복</b>과 <b>배속</b>을 정하고 ▲▼ 로 순서를 바꾼 뒤 <b>«📥 입력창에 넣기»</b>.</div>'
+    + '<section id="pouchGroupEditor" class="pcCard pcEdit" aria-label="선택한 반복 구간 편집" hidden><strong>선택한 반복 구간</strong>'
+    + '<textarea id="pouchGroupCode" class="pcCode" aria-label="반복 구간 코드" rows="6" spellcheck="false"></textarea>'
+    + '<div class="pcFoot"><button id="pouchGroupApply" type="button">이 구간에 적용</button><button id="pouchGroupCancel" type="button">구간 편집 닫기</button></div></section>'
     + '<div class="pcList" id="pouchList"></div>'
     + '<div class="sbRow"><button type="button" id="pouchMine" title="입력창의 코드(일부를 골라 두면 고른 부분만)를 카드로 담아요">＋ 내 코드 담기</button><button type="button" id="pouchPlay" title="주머니 전체를 순서대로 로봇이 해 봐요 — 입력창은 그대로예요">▶ 전체 미리 보기</button></div>'
     + '<div class="sbRow"><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 이어 붙여(반복은 for 로 감싸고 배속도 맞춰서) 입력창에 넣어요">📥 입력창에 넣기</button><button type="button" id="pouchClear" title="주머니의 카드를 모두 빼요">비우기</button></div>'
@@ -274,7 +278,31 @@
   const paintDock = () => { dock.textContent = '👝 코드 주머니' + (bag.length ? ' (' + bag.length + ')' : '') + (box.classList.contains('off') ? ' — 창 열기' : ' — 창 닫기'); };
   { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h) body.style.height = s.h + 'px'; if (s.min) box.classList.add('min'); if (s.off) box.classList.add('off'); dock.classList.toggle('on', !s.off); }
   dock.onclick = () => { const open = box.classList.contains('off'); showWin(open); if (open) { box.classList.remove('min'); lsw({ min: false }); } };
-  $('pouchX').onclick = () => showWin(false);
+  const groupEditor = $('pouchGroupEditor'), groupCode = $('pouchGroupCode');
+  let applyGroup, returnToGroup;
+  function closeGroup() {
+    groupEditor.hidden = true;
+    groupCode.value = '';
+    applyGroup = null;
+    returnToGroup?.();
+    returnToGroup = null;
+  }
+  $('pouchX').onclick = () => { showWin(false); if (applyGroup) closeGroup(); };
+  $('pouchGroupCancel').onclick = closeGroup;
+  $('pouchGroupApply').onclick = () => { if (applyGroup?.(groupCode.value)) closeGroup(); };
+  window.pouchEditGroup = (code, apply, focus) => {
+    groupCode.value = code;
+    applyGroup = apply;
+    returnToGroup = focus;
+    groupEditor.hidden = false;
+    showPouch();
+    groupCode.focus();
+  };
+  function showPouch() {
+    if (box.parentElement.id === 'compactPouch') box.parentElement.open = true;
+    else if (box.classList.contains('off')) showWin(true);
+    if (box.classList.contains('min')) { box.classList.remove('min'); lsw({ min: false }); }
+  }
   $('pouchMin').onclick = () => { box.classList.toggle('min'); lsw({ min: box.classList.contains('min') }); };
   let drag = null; const bar = box.querySelector('.pcBar');
   bar.addEventListener('pointerdown', e => { if (box.parentElement.id === 'compactPouch' || e.target.closest('button')) return; const r = box.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; try { bar.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); });
@@ -369,7 +397,7 @@
         + colorDots(c.code)
         + (et ? '<span class="pcErrMark" title="' + esc(et) + '">⚠</span>' : '')
         + (wt ? '<span class="pcWarn" title="' + esc(wt) + '">⚠</span>' : '')
-        + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (1~' + MAXN + ')">×<input class="pcN" type="number" min="1" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
+        + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (0~' + MAXN + ', 0은 건너뛰기)">×<input class="pcN" type="number" min="0" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
         + '<label class="pcSpeed" title="배속을 직접 입력해요. 짧은 동작이 이어지면 단계 수를 나눠 전체 시간을 맞춰요."><input type="number" inputmode="decimal" class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" min="' + MIN_SPEED + '" max="' + MAX_SPEED + '" step="any" value="' + c.sp + '" aria-label="' + (i + 1) + '번 카드 배속"><span aria-hidden="true">배</span></label>'
         + '<button type="button" data-k="open" title="코드 보기·고치기" aria-label="' + (i + 1) + '번 카드 코드 보기·고치기" aria-expanded="' + (op ? 'true' : 'false') + '">' + (op ? '▴' : '▾') + '</button>'
         + '<button type="button" data-k="up" title="위로" aria-label="' + (i + 1) + '번 카드 위로"' + (i ? '' : ' disabled') + '>▲</button>'
@@ -385,7 +413,7 @@
   }
   function add(name, code) {
     code = String(code || '').replace(/\r/g, ''); if (!code.trim()) { tst('담을 코드가 없어요'); return; }
-    applyEdit(); bag.push({ name: uniq(name), code, n: 1, sp: 1, orig: code }); save(); paint(); if (box.parentElement.id === 'compactPouch') box.parentElement.open = true; else if (box.classList.contains('off')) showWin(true); if (box.classList.contains('min')) { box.classList.remove('min'); lsw({ min: false }); }      // 담으면 창을 보여 준다
+    applyEdit(); bag.push({ name: uniq(name), code, n: 1, sp: 1, orig: code }); save(); paint(); showPouch();
     tst('👝 «' + bag[bag.length - 1].name + '» 를 주머니에 담았어요 (' + bag.length + '개)');
   }
   window.pouchAdd = add;

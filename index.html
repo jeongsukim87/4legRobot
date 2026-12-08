@@ -43,7 +43,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .codeBlock[data-kind="pause"]{border-color:#63d6bc}.codeBlock[data-kind="light"]{border-color:#e88cdb}
 .codeBlock[data-kind="repeat"]{border-color:#efc36e}.codeBlock[data-kind="text"]{border-color:#9baac1;background:#202b3b}
 .codeBlockRow,.codeBlockActions,.codeBlockAdd,.codeBlockFields{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.codeBlockActions{margin-inline-start:auto}.codeBlockAdd{margin-top:6px}
+.codeBlockActions{margin-inline-start:auto}.codeBlockMenu{position:fixed;z-index:45;padding:5px;background:#182437;border:1px solid #6483b9;border-radius:6px}.codeBlock[data-kind="repeat"][data-repeat="0"]>ol{opacity:.65}.codeBlockAdd{margin-top:6px}
 .codeBlockRow strong{flex:0 0 auto}.codeBlockField{display:inline-flex;align-items:center;gap:4px;font-size:12px}
 .codeBlockField input{width:4.5rem}.codeBlockWork,.codeBlockRaw{min-width:0}.codeBlockRaw pre{max-width:100%;max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .codeBlock[data-kind="repeat"]>ol,.codeBlock[data-kind="repeat"]>.codeBlockAdd{margin-inline-start:5px}
@@ -394,6 +394,8 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
           <optgroup label="기능 키 (조종기 B 로 불러요)"><option value="A"></option><option value="B"></option><option value="C"></option><option value="D"></option><option value="E"></option><option value="F"></option><option value="G" disabled></option></optgroup></select></div>
         <div class="sbRow"><button id="slotSave" type="button" disabled title="입력창의 코드를 이 칸에 담아 둬요 (이 브라우저에 보관 · «내 작업» 파일에도 들어가요)">💾 칸에 담기</button><button id="slotLoad" type="button" disabled title="이 칸에 담아 둔 코드(없으면 기본 동작 코드)를 입력창으로 꺼내요">📄 칸에서 꺼내기</button></div>
         <div class="sbRow"><button id="slotSend" type="button" class="pri" disabled title="저장해 둔 모든 칸을 로봇 프로그램에 넣어 굽습니다 (로봇 연결 필요 · 전원을 껐다 켜도 남아요)">🤖 로봇에 넣기</button><button id="slotDef" type="button" disabled title="이 칸의 저장을 지워요 («🤖 로봇에 넣기» 를 하면 로봇도 기본 동작으로)">↺ 기본으로</button></div>
+        <div class="sbRow"><button id="slotHexCurrent" type="button">📥 지금 코드로 .hex 받기</button></div>
+        <div id="slotHexStatus" class="rbNote" role="status"></div>
         <div class="sbRow dev"><button id="slotHex" type="button" title="내 코드가 들어 있는 로봇 프로그램(hex)을 파일로 저장해요 — MakeCode 에서 열면 내 코드가 보여요">📥 프로그램 파일(.hex)로 저장 (MakeCode 에서 열기)</button></div>
         <div id="slotMsg" class="rbNote"></div>
       </div></details>
@@ -4548,8 +4550,8 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 </script>
 <script src="work_backup.js?v=30"></script>
 <script src="tutorial.js?v=39"></script>
-<script src="pouch.js?v=22"></script>
-<script src="code_blocks.js?v=1"></script>
+<script src="pouch.js?v=23"></script>
+<script src="code_blocks.js?v=2"></script>
 <script src="motion_dict.js?v=3"></script>
 <script src="gallery.js?v=23"></script>
 <script src="neo_palette.js?v=7"></script>
@@ -4559,6 +4561,6 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="ctrl_tab.js?v=18"></script>
 <script type="module" src="show_tab.js?v=13"></script>
 <script src="perform_editor.js?v=106"></script>
-<script src="robot_ui.js?v=20261208d"></script>
+<script src="robot_ui.js?v=20261208e"></script>
 </body>
 </html>
