@@ -8,9 +8,9 @@
   'use strict';
   const KEY = 'team_no', MAXN = 50, DEF = 1;
   const clamp = n => Math.max(0, Math.min(MAXN, Math.floor(Number(n)) || 0));
-  const get = () => { try { const v = localStorage.getItem(KEY); if (v != null && v !== '') return clamp(v); const o = localStorage.getItem('show_team'); if (o != null && o !== '') return clamp(o); } catch (e) { } return DEF; };
+  const get = () => { try { const v = WorkStorage.getItem(KEY); if (v != null && v !== '') return clamp(v); const o = WorkStorage.getItem('show_team'); if (o != null && o !== '') return clamp(o); } catch (e) { } return DEF; };
   const subs = [];
-  function set(n) { n = clamp(n); try { localStorage.setItem(KEY, String(n)); } catch (e) { } document.querySelectorAll('select.teamSel').forEach(s => { if (Number(s.value) !== n) s.value = String(n); }); subs.forEach(f => { try { f(n); } catch (e) { } }); return n; }
+  function set(n) { n = clamp(n); try { WorkStorage.setItem(KEY, String(n)); } catch (e) { } document.querySelectorAll('select.teamSel').forEach(s => { if (Number(s.value) !== n) s.value = String(n); }); subs.forEach(f => { try { f(n); } catch (e) { } }); return n; }
   const onChange = f => subs.push(f);
   const two = n => String(clamp(n)).padStart(2, '0');
 
