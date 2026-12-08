@@ -16,7 +16,7 @@ async function prepareOffline() {
   await cache.put(page, html);
 }
 
-self.addEventListener('install', event => event.waitUntil(prepareOffline()));
+self.addEventListener('install', event => event.waitUntil(prepareOffline().then(() => self.skipWaiting())));
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {

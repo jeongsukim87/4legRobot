@@ -149,6 +149,7 @@
     for (let i = 0; i < source.length; i++) {
       const ch = source[i], next = source[i + 1];
       if (quote) {
+        if (quote !== '\x60' && /[\r\n\u2028\u2029]/.test(ch)) return '';
         // 보간식에는 주석을 포함한 복잡한 구문이 올 수 있어 이 코드는 첨부하지 않는다.
         if (quote === '\x60' && ch === '$' && next === '{') return '';
         clean += ch;

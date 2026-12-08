@@ -235,6 +235,7 @@
     + '#pouchBox .pcSep{display:flex;align-items:center;gap:6px;margin:9px 0 2px;color:#8ea0c8;font-size:11.5px}#pouchBox .pcSep:before,#pouchBox .pcSep:after{content:"";flex:1;border-top:1px dashed #44557f}'
     + '#pouchBox .pcQuick button{font-size:12px;padding:4px 2px}#pouchBox .pcQuick .pcDanger{border-color:#a34848;color:#ffb3b3}#pouchBox .pcQuick .pcDanger:hover{background:#4a1f26}'
     + 'body[data-mode="show"] #pouchBox .pcQuick{display:none}'
+    + '#pouchBox .pcWait{align-items:center;flex-wrap:wrap}#pouchBox .pcWait label{display:flex;align-items:center;gap:4px;font-size:12px}#pouchBox .pcWait input{width:5.5em}'
     + '#pouchBox .pcResize{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:2;border-radius:0 0 10px 0}'
     + '#pouchBox .pcResize::after{content:"";position:absolute;right:4px;bottom:4px;width:10px;height:10px;background:linear-gradient(135deg,transparent 35%,#6a7eb0 35%,#6a7eb0 48%,transparent 48%,transparent 65%,#6a7eb0 65%,#6a7eb0 78%,transparent 78%)}'
     + '#pouchBox .pcResizeLeft{left:0;right:auto;cursor:nesw-resize;transform:scaleX(-1)}'
@@ -251,6 +252,7 @@
     + '<div class="sbRow"><button type="button" id="pouchMine" title="입력창의 코드(일부를 골라 두면 고른 부분만)를 카드로 담아요">＋ 내 코드 담기</button><button type="button" id="pouchPlay" title="주머니 전체를 순서대로 로봇이 해 봐요 — 입력창은 그대로예요">▶ 전체 미리 보기</button></div>'
     + '<div class="sbRow"><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 이어 붙여(반복은 for 로 감싸고 배속도 맞춰서) 입력창에 넣어요">📥 입력창에 넣기</button><button type="button" id="pouchClear" title="주머니의 카드를 모두 빼요">비우기</button></div>'
     + '<div id="pouchColorSlot"></div>'
+    + '<div class="sbRow pcWait"><label>쉬는 시간(ms) <input id="pouchWaitMs" type="number" min="1" step="1" required value="500"></label><button id="pouchWaitAdd" type="button">쉬기 담기</button></div>'
     + '<div class="pcQuick"><div class="pcSep">입력창에 바로</div><div class="sbRow"><button type="button" id="pqHome" title="입력창 맨 끝에 복귀() 한 줄을 붙여요 — 처음 자세로 돌아가요">복귀()</button>'
     + '<button type="button" id="pqFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 입력창 끝에 붙여요">보정 Work</button>'
     + '<button type="button" id="pqClear" class="pcDanger" title="입력창의 코드를 모두 지워요 (지운 뒤 «↶ 되돌리기» 로 되돌릴 수 있어요)">입력 지우기</button></div></div></div>'
@@ -438,6 +440,13 @@
     else if (e.key === 'Escape' && e.target.classList.contains('pcCode')) { e.preventDefault(); e.stopPropagation(); const card = e.target.closest('.pcCard'), i = card ? +card.dataset.i : -1; applyEdit(); openI = -1; paint(); const ob = list.querySelector('.pcCard[data-i="' + i + '"] button[data-k="open"]'); if (ob) ob.focus(); }
   });
 
+  const waitMs = $('pouchWaitMs');
+  $('pouchWaitAdd').onclick = () => {
+    if (!waitMs.reportValidity()) return;
+    const ms = waitMs.valueAsNumber;
+    if (!Number.isSafeInteger(ms)) { tst('쉬는 시간을 정수로 입력해 주세요.'); return; }
+    add('쉬기 ' + ms + 'ms', 'basic.pause(' + ms + ')');
+  };
   $('pouchMine').onclick = () => {
     const ta = $('pText'); if (!ta) return;
     const sel = (ta.dataset.selS != null && +ta.dataset.selE > +ta.dataset.selS) ? ta.value.slice(+ta.dataset.selS, +ta.dataset.selE) : '';
@@ -490,7 +499,7 @@
   };
 
   window.__flushPouch = applyEdit;      // 400ms 기다리던 카드 코드 저장을 바로 실행한다
-  addEventListener('pagehide', applyEdit);      // 창을 닫거나 새로고침하기 전에 대기 중인 카드 코드 저장을 끝낸다
+  addEventListener('pagehide', () => { if (!window.WorkBackup?.replacing()) applyEdit(); });      // 창을 닫거나 새로고침하기 전에 대기 중인 카드 코드 저장을 끝낸다
   addEventListener('storage', e => { if (e.key === KEY) { cancelEdit(); openI = -1; bag = parseBag(e.newValue); paint(); } });      // 다른 탭에서 바꾼 주머니 (펼친 상태는 접는다)
   paint();
 })();

@@ -163,8 +163,9 @@
       const page = await caches.match(new URL('index.html', offlineRoot), { cacheName });
       if (!page) return false;
       const html = new DOMParser().parseFromString(await page.text(), 'text/html');
-      const scripts = [...html.querySelectorAll('script[src]')].map(script => script.getAttribute('src'));
-      if (!scripts.length) return false;
+      const localScripts = doc => [...new Set([...doc.querySelectorAll('script[src]')].map(script => new URL(script.getAttribute('src'), offlineRoot).href).filter(url => url.startsWith(offlineRoot.href)))];
+      const scripts = localScripts(html), current = localScripts(document);
+      if (!scripts.length || current.length !== scripts.length || current.some(url => !scripts.includes(url))) return false;
       const files = [...new Set([...scripts, 'microbit-connection.js', 'robot_link.js']
         .map(path => new URL(path, offlineRoot).href).filter(url => url.startsWith(offlineRoot.href)))];
       return (await Promise.all(files.map(url => caches.match(url, { cacheName })))).every(Boolean);
@@ -198,14 +199,18 @@
       try {
         const registration = await serviceWorkers.register(workerUrl);
         const worker = registration.installing || registration.waiting;
-        if (worker && worker.state !== 'activated' && worker.state !== 'installed') {
+        if (worker && worker.state !== 'activated') {
           await new Promise((resolve, reject) => {
-            const changed = () => {
-              if (worker.state === 'installed' || worker.state === 'activated') resolve();
-              if (worker.state === 'redundant') reject(new Error('Installation failed'));
+            const finish = error => {
+              clearTimeout(timer); worker.removeEventListener('statechange', changed);
+              if (error) reject(error); else resolve();
             };
-            worker.addEventListener('statechange', changed);
-            changed();
+            const changed = () => {
+              if (worker.state === 'activated') finish();
+              else if (worker.state === 'redundant') finish(new Error('Installation failed'));
+            };
+            const timer = setTimeout(() => finish(new Error('Activation timed out')), 30000);
+            worker.addEventListener('statechange', changed); changed();
           });
         }
         if (!worker && registration.active) {
