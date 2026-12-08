@@ -126,7 +126,7 @@
     if (typeof u !== 'string') return false;
     try {
       const p = new URL(u);
-      const webAppPath = /^\/(?:macros\/s\/|a\/macros\/[a-z0-9.-]+\/s\/)[\w-]+\/exec$/i;
+      const webAppPath = /^\/(?:macros\/s\/|a\/macros\/[a-z0-9.-]+\/s\/|a\/[a-z0-9.-]+\/macros\/s\/)[\w-]+\/exec$/i;
       return p.origin === 'https://script.google.com' && webAppPath.test(p.pathname)
         && !p.username && !p.password && !p.search && !p.hash;
     } catch (_) { return false; }
@@ -135,7 +135,7 @@
   const ban = page.searchParams.get('ban')?.trim();
   const linkState = new URLSearchParams(page.hash.slice(1));
   const linkKey = linkState.get('gkey');
-  const bridgeChannel = linkState.get('gbridge') || window.history.state?.robotGalleryChannel;
+  let bridgeChannel = linkState.get('gbridge') || window.history.state?.robotGalleryChannel;
   const validKey = key => typeof key === 'string' && /^[a-f0-9]{64}$/.test(key);
   let room;
   let cid = globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
@@ -150,15 +150,21 @@
         room = {url, ban, key:linkKey, localOnly:linkState.get('gscope') === 'local'};
         try { localStorage.setItem('robot_gallery', JSON.stringify(room)); } catch (_) {}
         toast('🖼 ' + ban + ' 반 갤러리에 연결했어요');
-      }
-    } else toast('선생님에게 최신 반 갤러리 링크를 받아 다시 열어 주세요');
+      } else bridgeChannel = null;
+    } else {
+      bridgeChannel = null;
+      toast('선생님에게 최신 반 갤러리 링크를 받아 다시 열어 주세요');
+    }
     page.searchParams.delete('gal');
     page.searchParams.delete('ban');
     if (linkState.has('gkey') || linkState.has('gscope') || linkState.has('gbridge')) {
       for (const key of ['gkey','gscope','gbridge']) linkState.delete(key);
       page.hash = linkState.toString();
     }
-    window.history.replaceState({...window.history.state, ...(bridgeChannel ? {robotGalleryChannel:bridgeChannel} : {})}, '', page.href);
+    const historyState = {...window.history.state};
+    if (bridgeChannel) historyState.robotGalleryChannel = bridgeChannel;
+    else delete historyState.robotGalleryChannel;
+    window.history.replaceState(historyState, '', page.href);
   }
   try {
     const saved = localStorage.getItem('robot_gallery_cid');

@@ -65,7 +65,9 @@ function prepare() {
   return c;
 }
 async function closeConnection(connection) {
-  try { if (connection) await connection.disconnect(); } catch (error) { log('연결 해제 오류: ' + (error?.message || error)); }
+  if (!connection) return;
+  connection.dispose();
+  try { await connection.disconnect(); } catch (error) { log('연결 해제 오류: ' + (error?.message || error)); }
 }
 async function connect() {
   if (connecting || connected) return;
@@ -75,7 +77,9 @@ async function connect() {
     setStat('wait', '● 연결 중…');
     log('조종기 선택창을 엽니다');
     if ($('shConnect')) $('shConnect').disabled = true;
+    mb?.dispose();
     connection = mb = prepare();
+    await connection.initialize();
     const pending = connection.connect().then(() => { if (mb !== connection) return closeConnection(connection); });
     await Promise.race([pending, new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error('연결 시간이 초과되었어요')), 15000);
@@ -185,7 +189,7 @@ async function play() {
 function stop() { playTok++; pending = false; refresh(); const au = $('shAudio'); au.pause(); au.currentTime = 0; log('음악 정지 (로봇은 곡이 끝날 때까지 계속 움직여요)'); msg('shPlayMsg', '음악을 멈췄어요. 로봇은 하던 동작이 끝나야 멈춰요.'); }
 function refresh() {
   const has = entries.some(e => e.id === selId); const set = (id, v) => { const b = $(id); if (b) b.disabled = v; };
-  set('shCheck', !connected); set('shDisconnect', !connected); set('shAdd', pending); document.querySelectorAll('#shList button').forEach(b => { b.disabled = pending; }); set('shPlay', pending || !connected || !has); set('shStop', !$('shAudio') || !$('shAudio').src);
+  set('shConnect', connecting || connected); set('shCheck', !connected); set('shDisconnect', !connected); set('shAdd', pending); document.querySelectorAll('#shList button').forEach(b => { b.disabled = pending; }); set('shPlay', pending || !connected || !has); set('shStop', !$('shAudio') || !$('shAudio').src);
 }
 
 /* ---------- ④ 로봇에 공연 파일 넣기 (보정 자동) ---------- */
