@@ -300,10 +300,10 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 #side .calLegend{font-size:11.5px;color:#9fb0d4;line-height:1.75;padding:2px 6px 8px}#side .calLegend i{display:inline-block;vertical-align:middle;margin:0 4px 0 0;border-radius:3px}#side .calLegend .lgMark{width:3px;height:11px;background:#fff}#side .calLegend .lgOk{width:16px;height:7px;background:#2f8a58cc}#side .calLegend .lgBad{width:16px;height:7px;background:#d93a2bcc}#side .calLegend .lgEnd{width:16px;height:7px;background:linear-gradient(90deg,#5a2a2a,#2a3346)}
 
 #layoutSideToggle{display:none}
-#courseStep{position:absolute;top:var(--courseTop,54px);left:10px;z-index:16;max-width:calc(100% - 20px);font-size:13px}
+#courseStep{font-size:13px}
 #courseStep[hidden],#courseCard[hidden],#touchLegs[hidden]{display:none}
 #courseToggle{min-height:28px;background:#18243a;border-color:#52668c}
-#courseCard{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:max-content;max-width:min(320px,100%);box-sizing:border-box;margin-top:4px;padding:7px 9px;border:1px solid #52668c;border-radius:8px;background:#18243af5;color:#eaf1ff;box-shadow:0 4px 12px #0007;animation:course-slide .15s ease-out}
+#courseCard{position:absolute;top:100%;left:clamp(0px,var(--courseX,0px),max(0px,calc(100% - 285px)));z-index:16;display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:min(285px,100%);box-sizing:border-box;margin-top:4px;padding:7px 9px;border:1px solid #52668c;border-radius:8px;background:#18243af5;color:#eaf1ff;box-shadow:0 4px 12px #0007;animation:course-slide .15s ease-out}
 #courseCriterion{flex:1 1 100%;overflow-wrap:anywhere}
 #courseNext{min-height:28px}
 @keyframes course-slide{from{transform:translateX(-8px);opacity:.65}to{transform:none;opacity:1}}
@@ -792,10 +792,6 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
   <div id="split" title="끌어서 왼쪽 창 너비 조절 · 더블클릭: 기본 너비"></div>
   <div id="main">
     <canvas id="cv"></canvas>
-    <section id="courseStep" aria-label="수업 다음 할 일" hidden>
-      <button id="courseToggle" type="button" aria-expanded="false" aria-controls="courseCard">다음 할 일</button>
-      <div id="courseCard" hidden><span id="courseCriterion"></span><button id="courseNext" type="button"></button></div>
-    </section>
     <div id="bar">
       <button id="layoutSideToggle" type="button" aria-controls="side" aria-expanded="true">옆 패널 접기</button>
       <button id="touchLegs" type="button" aria-pressed="false" hidden>다리 움직이기</button>
@@ -808,7 +804,12 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
         <select id="snapT"><option value="0">이동 자유</option><option value="0.5">0.5mm</option><option value="1" selected>1mm</option><option value="5">5mm</option></select>
         <select id="snapR"><option value="0">회전 자유</option><option value="5">5°</option><option value="15">15°</option><option value="45">45°</option><option value="90" selected>90°</option></select>
       </div>
-      <div class="grp"><label style="font-size:12px"><input type="checkbox" id="angChk"> 각도 상자 모두</label><label style="font-size:12px" title="바닥 격자(그리드)를 보이거나 숨깁니다. GIF 에도 그대로 적용돼요"><input type="checkbox" id="gridChk" checked> 그리드</label><label style="font-size:12px" title="물리로 실행할 때 로봇이 멀리 가면 화면이 따라갑니다"><input type="checkbox" id="followChk" checked> 로봇 따라가기</label><label class="dev" style="font-size:12px" title="(개발자) 1·4·7·10번 서보 선을 관절 축 위에서 홈으로 잡을 자리 후보를 점으로 보여줍니다"><input type="checkbox" id="clipChk"> 선 홈 자리</label><button id="clipMax" class="dev" title="4번 서보 선이 가장 길어지는 자세로 만들고 구간 길이를 적어 줍니다 (끈으로 재 볼 때 비교용)" style="font-size:12px;padding:2px 6px">4번 선 최장</button><button id="clipMin" class="dev" title="4번 서보 선이 가장 짧아지는 자세" style="font-size:12px;padding:2px 6px">최단</button></div>
+      <div class="grp">
+        <section id="courseStep" aria-label="수업 다음 할 일" hidden>
+              <button id="courseToggle" type="button" aria-expanded="false" aria-controls="courseCard">다음 할 일</button>
+              <div id="courseCard" hidden><span id="courseCriterion"></span><button id="courseNext" type="button"></button></div>
+            </section>
+        <label class="dev" style="font-size:12px"><input type="checkbox" id="angChk"> 각도 상자 모두</label><label style="font-size:12px" title="바닥 격자(그리드)를 보이거나 숨깁니다. GIF 에도 그대로 적용돼요"><input type="checkbox" id="gridChk" checked> 그리드</label><label style="font-size:12px" title="물리로 실행할 때 로봇이 멀리 가면 화면이 따라갑니다"><input type="checkbox" id="followChk" checked> 로봇 따라가기</label><label class="dev" style="font-size:12px" title="(개발자) 1·4·7·10번 서보 선을 관절 축 위에서 홈으로 잡을 자리 후보를 점으로 보여줍니다"><input type="checkbox" id="clipChk"> 선 홈 자리</label><button id="clipMax" class="dev" title="4번 서보 선이 가장 길어지는 자세로 만들고 구간 길이를 적어 줍니다 (끈으로 재 볼 때 비교용)" style="font-size:12px;padding:2px 6px">4번 선 최장</button><button id="clipMin" class="dev" title="4번 서보 선이 가장 짧아지는 자세" style="font-size:12px;padding:2px 6px">최단</button></div>
       <div class="grp"><button id="bTour" title="이 로봇 스튜디오 전체가 어떻게 쓰이는지 처음부터 알려 줘요">🎓 전체 안내</button><button id="bTabTour" title="지금 보고 있는 탭에서 할 일을 순서대로 알려 줘요">❓ 안내</button></div>
       <div class="grp"><b>시점</b>
         <select id="viewSel" title="보는 방향을 바꿉니다"><option value="iso">비스듬히</option><option value="top">위</option><option value="front">앞</option><option value="side">옆</option></select>
@@ -915,7 +916,6 @@ tc.setTranslationSnap(1); tc.setRotationSnap(Math.PI/2); tc.setSize(.8);
 (function(){ const fit=()=>{ const b=$('#bar'), pb=$('#playBar'), m=$('#main'); if(!m)return;
   const mr=m.getBoundingClientRect(); document.documentElement.style.setProperty('--mainCX',Math.round(mr.left+mr.width/2)+'px');      // 알림은 3D 화면 가운데에 — 좁은 화면에서 왼쪽 창 단추를 덮었다
   document.documentElement.style.setProperty('--barB',(b&&b.offsetParent?Math.round(b.getBoundingClientRect().bottom):6)+'px');
-  m.style.setProperty('--courseTop',(b&&b.offsetParent ? b.offsetTop+b.offsetHeight+6 : 10)+'px');
   m.style.setProperty('--hintB',(pb&&pb.offsetParent?pb.offsetHeight+24:10)+'px'); };
   const go=()=>{ fit(); if(window.ResizeObserver){ const ro=new ResizeObserver(fit); ['#bar','#playBar'].forEach(s=>{ const e=$(s); if(e)ro.observe(e); }); } addEventListener('resize',fit); };
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',go); else setTimeout(go,0); })();
@@ -4245,10 +4245,15 @@ const COURSE_STEPS={
 };
 const courseSeen = new Set();
 let courseMode;
-const courseCard = $('#courseCard'), courseToggle = $('#courseToggle');
+const courseCard = $('#courseCard'), courseToggle = $('#courseToggle'), courseBar = $('#bar');
+function alignCourseCard() {
+  const left = courseToggle.getBoundingClientRect().left - courseBar.getBoundingClientRect().left;
+  courseBar.style.setProperty('--courseX', Math.max(0,left) + 'px');
+}
 function setCourseOpen(open, returnFocus = false) {
   courseCard.hidden = !open;
   courseToggle.setAttribute('aria-expanded', String(open));
+  if (open) alignCourseCard();
   if (returnFocus) courseToggle.focus();
 }
 function collapseCourse() {
@@ -4262,7 +4267,9 @@ $('#courseStep').addEventListener('keydown', event => {
 });
 document.addEventListener('studio:performance-play', collapseCourse);
 function checkCourseOverlap() {
-  if (courseCard.hidden || !compactScreen.matches) return;
+  if (courseCard.hidden) return;
+  alignCourseCard();
+  if (!compactScreen.matches) return;
   const guide = courseCard.getBoundingClientRect();
   const overlap = ['#pouchBox', '#galWin', '#shTl'].some(selector => {
     const panel = $(selector);
@@ -4275,10 +4282,10 @@ function checkCourseOverlap() {
 document.addEventListener('DOMContentLoaded', () => {
   const changes = new MutationObserver(checkCourseOverlap);
   const resize = new ResizeObserver(checkCourseOverlap);
-  for (const selector of ['#pouchBox', '#galWin', '#shTl', '#main']) {
+  for (const selector of ['#pouchBox', '#galWin', '#shTl', '#main', '#bar']) {
     const panel = $(selector);
     if (!panel) continue;
-    changes.observe(panel, {attributes:true, attributeFilter:['class','hidden','style']});
+    if (panel !== courseBar) changes.observe(panel, {attributes:true, attributeFilter:['class','hidden','style']});
     resize.observe(panel);
   }
 });
@@ -4518,7 +4525,7 @@ $('#viewSel').onchange=e=>{
 $('#bShot').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='조립화면.png';a.href=cv.toDataURL('image/png');a.click();};
 function setDev(v){ DEV=!!v; document.body.classList.toggle('devmode',DEV); $('#bDev').classList.toggle('on',DEV);
   try{ localStorage.setItem('robot_dev',DEV?'1':'0'); }catch(e){}
-  if(!DEV){ select(null); }
+  if(!DEV){ select(null); $('#angChk').checked=false; angOn=false; }
   axes.visible=DEV&&$('#bAxes').classList.contains('on'); applyLook(); resize(); }
 $('#bDev').onclick=()=>setDev(!DEV); if(/[?&]dev=1/.test(location.search)) setDev(true);      // 주소 끝에 ?dev=1 을 붙이면 켜진 채로 열린다
 { const PRE=[['#e3dfd6','흰색'],['#b9bec8','연회색'],['#2b2d33','검정'],['#d9534f','빨강'],['#ee8a3a','주황'],['#e8c547','노랑'],['#4fae6a','초록'],['#4f8fe0','파랑'],['#9a6fd0','보라'],['#e88aa8','분홍']];
@@ -4614,7 +4621,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="neo_palette.js?v=7"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=8"></script>
-<script src="studio_ui.js?v=28"></script>
+<script src="studio_ui.js?v=29"></script>
 <script src="ctrl_tab.js?v=18"></script>
 <script type="module" src="show_tab.js?v=13"></script>
 <script src="perform_editor.js?v=107"></script>
