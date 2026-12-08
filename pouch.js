@@ -158,9 +158,9 @@
     return rows.map(row => rewriteSpeed(row, row.plan[0])).join('\n');
   }
 
-  function compile(list, prefix = '') {
+  function compile(list, prefix = '', suffix = '') {
     let setup = '';
-    const hasSetup = prefix.split('\n').some(line => stripSetup.test(line));
+    const hasSetup = (prefix + '\n' + suffix).split('\n').some(line => stripSetup.test(line));
     const rows = [];
     const add = (text, speed = 1) => text.split('\n').forEach(line => rows.push({ text: line, speed }));
     if (prefix) add(prefix);
@@ -175,7 +175,8 @@
       add('// ▲');
     }
     if (setup && !hasSetup) rows.unshift({ text: setup, speed: 1 });
-    return scaleProgram(rows);
+    const placed = scaleProgram(rows);
+    return suffix ? placed + '\n' + suffix : placed;
   }
   function preview(code, what) {
     if (!code.trim()) return;
@@ -204,7 +205,7 @@
     + '#pouchBox .pcCard.open.hasErr{border-color:#d9534f}'
     + '#pouchBox .pcRow{display:flex;flex-wrap:wrap;align-items:center;gap:3px}'
     + '#pouchBox .pcNo{min-width:16px;text-align:center;font-size:11px;color:#9aa6c4}'
-    + '#pouchBox .pcName{flex:1;min-width:40px;font-size:12.5px;padding:2px 4px;background:#11182a;color:#e8ecf5;border:1px solid #2b3858;border-radius:5px}'
+    + '#pouchBox .pcName{flex:1;min-width:min(92px,45%);font-size:12.5px;padding:2px 4px;background:#11182a;color:#e8ecf5;border:1px solid #2b3858;border-radius:5px}'
     + '#pouchBox .pcRep{display:flex;align-items:center;font-size:12px;color:#ffd166;gap:1px}'
     + '#pouchBox .pcN{width:38px;font-size:12px;padding:1px 2px;background:#11182a;color:#ffd166;border:1px solid #2b3858;border-radius:5px;text-align:center}'
     + '#pouchBox .pcSpeed{display:flex;align-items:center;flex:none;gap:2px;font-size:11.5px;color:#cfe0ff}'
@@ -238,6 +239,18 @@
     + '#pouchBox .pcQuick button{font-size:12px;padding:4px 2px}#pouchBox .pcQuick .pcDanger{border-color:#a34848;color:#ffb3b3}#pouchBox .pcQuick .pcDanger:hover{background:#4a1f26}'
     + 'body[data-mode="show"] #pouchBox .pcQuick{display:none}'
     + '#pouchBox .pcPalette{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}#pouchBox [hidden]{display:none!important}'
+    + '#pouchBox .pcToolbox{margin-bottom:9px;border-bottom:1px solid #34415d;padding-bottom:8px}'
+    + '#pouchBox .pcSectionTitle{display:block;margin:3px 0 6px;color:#e1ebff;font-size:13px}'
+    + '#pouchBox .pcCategories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}'
+    + '#pouchBox .pcCategories button{padding:5px 2px;min-width:0;border-bottom:2px solid #7eacff}'
+    + '#pouchBox #pouchShowColor{border-bottom-color:#ed8bb5}#pouchBox #pouchShowFlow{border-bottom-color:#76d6b0}'
+    + '#pouchBox .pcCategories [aria-expanded="true"]{background:#34496e;color:#fff}'
+    + '#pouchBox .pcDrawer{max-height:185px;overflow:auto;margin-top:5px;padding:4px 2px}'
+    + '#pouchBox .pcMotionLinks{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}'
+    + '#pouchBox .pcMotionLinks button{padding:4px 6px;font-size:12px}'
+    + '#pouchBox .pcScreenReader{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}'
+    + '#pouchBox .pcPlace{display:none}body.codeCanvasAvailable #pouchBox .pcPlace{display:inline-block}'
+    + 'body.codeCanvasAvailable #pouchBox .pcNo{cursor:grab}body.codeCanvasAvailable #pouchBox .pcNo:before{content:"⠿ ";color:#b5d9ff}#pouchBox .pcNo{user-select:none}'
     + '#pouchRepeatBox{padding:6px;margin:5px 0;border:1px solid #3a4a78;border-radius:6px}#pouchRepeatChoices label{display:block;overflow-wrap:anywhere}'
     + '#pouchBox .pcWait{align-items:center;flex-wrap:wrap}#pouchBox .pcWait label{display:flex;align-items:center;gap:4px;font-size:12px}#pouchBox .pcWait input{width:5.5em}'
     + '#pouchBox .pcResize{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:2;border-radius:0 0 10px 0}'
@@ -251,14 +264,22 @@
   const box = document.createElement('div'); box.id = 'pouchBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '코드 주머니');
   box.innerHTML = '<div class="pcBar" title="끌어서 옮겨요 · 두 번 누르면 제자리로"><span class="pcTitle">👝 코드 주머니 <span class="pcCnt" id="pouchCnt"></span></span>'
     + '<button type="button" class="pcWinB" id="pouchMin" title="접기 / 펴기" aria-label="주머니 창 접기">─</button><button type="button" class="pcWinB x" id="pouchX" title="닫기 — 왼쪽 «👝 코드 주머니» 단추로 다시 열어요" aria-label="주머니 창 닫기">✕</button></div>'
-    + '<div class="pcBody"><div class="pcPalette" role="group" aria-label="주머니 카드 추가">'
-    + '<button type="button" id="pouchAddMotion" title="이름이 있는 동작을 골라 카드로 담아요." aria-expanded="false" aria-controls="pouchMotionBox">+ 동작</button><button type="button" id="pouchShowWait" aria-expanded="false" aria-controls="pouchWaitBox">+ 쉬기</button>'
-    + '<button type="button" id="pouchShowColor" aria-expanded="false" aria-controls="pouchColorSlot">+ 불빛</button><button type="button" id="pouchAddHome">+ 복귀</button>'
-    + '<button type="button" id="pouchShowRepeat" title="이어진 카드를 골라 한 묶음으로 반복해요." aria-expanded="false" aria-controls="pouchRepeatBox">+ 반복</button></div>'
-    + '<div id="pouchMotionBox" hidden><div id="pouchBasicMotions" class="pcPalette"></div><details><summary>다른 동작</summary><div id="pouchOtherMotions" class="pcPalette"></div></details></div>'
-    + '<div id="pouchWaitBox" class="sbRow pcWait" hidden><label>쉬는 시간(ms) <input id="pouchWaitMs" type="number" min="1" step="1" required value="500"></label><button id="pouchWaitAdd" type="button">쉬기 담기</button></div>'
-    + '<div id="pouchColorSlot" hidden></div>'
-    + '<div id="pouchRepeatBox" hidden><div id="pouchRepeatChoices"></div><button id="pouchRepeatAdd" type="button">고른 카드 2번 반복</button><p id="pouchRepeatNote" role="status"></p></div>'
+    + '<div class="pcBody"><section class="pcToolbox" aria-label="블록 꾸러미"><strong class="pcSectionTitle">블록 꾸러미</strong>'
+    + '<div class="pcCategories" role="group" aria-label="블록 종류">'
+    + '<button type="button" id="pouchAddMotion" aria-expanded="true" aria-controls="pouchMotionBox">동작</button>'
+    + '<button type="button" id="pouchShowColor" aria-expanded="false" aria-controls="pouchColorSlot">불빛</button>'
+    + '<button type="button" id="pouchShowFlow" aria-expanded="false" aria-controls="pouchFlowBox">쉬기·반복</button></div>'
+    + '<div id="pouchMotionBox" class="pcDrawer"><div id="pouchBasicMotions" class="pcPalette"></div>'
+    + '<div class="pcMotionLinks"><button type="button" id="pouchAddHome">복귀 담기</button><button type="button" id="pouchDictionary">갤러리에서 고르기</button></div>'
+    + '<details><summary>다른 동작</summary><div id="pouchOtherMotions" class="pcPalette"></div></details></div>'
+    + '<div id="pouchColorSlot" class="pcDrawer" hidden></div>'
+    + '<div id="pouchFlowBox" class="pcDrawer" hidden><div class="pcPalette">'
+    + '<button type="button" id="pouchShowWait" aria-expanded="false" aria-controls="pouchWaitBox">쉬기 담기</button>'
+    + '<button type="button" id="pouchShowRepeat" aria-expanded="false" aria-controls="pouchRepeatBox">반복으로 묶기</button></div>'
+    + '<div id="pouchWaitBox" class="sbRow pcWait" hidden><label>쉬는 시간(ms) <input id="pouchWaitMs" type="number" min="1" step="1" required value="500"></label><button id="pouchWaitAdd" type="button">담기</button></div>'
+    + '<div id="pouchRepeatBox" hidden><div id="pouchRepeatChoices"></div><button id="pouchRepeatAdd" type="button">고른 카드 2번 반복</button><p id="pouchRepeatNote" role="status"></p></div></div>'
+    + '</section><div id="pouchAdded" class="pcScreenReader" role="status"></div>'
+    + '<strong class="pcSectionTitle">담은 카드</strong>'
     + '<section id="pouchGroupEditor" class="pcCard pcEdit" aria-label="선택한 반복 구간 편집" hidden><strong>선택한 반복 구간</strong>'
     + '<textarea id="pouchGroupCode" class="pcCode" aria-label="반복 구간 코드" rows="6" spellcheck="false"></textarea>'
     + '<div class="pcFoot"><button id="pouchGroupApply" type="button">이 구간에 적용</button><button id="pouchGroupCancel" type="button">구간 편집 닫기</button></div></section>'
@@ -407,14 +428,27 @@
   const repeatSelection = new WeakSet();
   const tools = [
     [$('pouchAddMotion'), $('pouchMotionBox')],
-    [$('pouchShowWait'), $('pouchWaitBox')],
     [$('pouchShowColor'), $('pouchColorSlot')],
-    [$('pouchShowRepeat'), repeatBox],
+    [$('pouchShowFlow'), $('pouchFlowBox')],
   ];
   function showTool(target = null) {
     for (const [button, panel] of tools) {
       panel.hidden = panel !== target;
       button.setAttribute('aria-expanded', String(!panel.hidden));
+    }
+  }
+  box.querySelector('.pcToolbox').addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const active = tools.find(([, panel]) => !panel.hidden);
+    if (!active) return;
+    event.stopPropagation();
+    showTool();
+    active[0].focus();
+  });
+  function showFlowTool(target = null) {
+    for (const [id, panel] of [['pouchShowWait', $('pouchWaitBox')], ['pouchShowRepeat', repeatBox]]) {
+      panel.hidden = panel !== target;
+      $(id).setAttribute('aria-expanded', String(!panel.hidden));
     }
   }
   function paintRepeatChoices() {
@@ -443,7 +477,7 @@
     ['pouchPlay', 'pouchPut', 'pouchClear'].forEach(id => { $(id).disabled = !bag.length; });
     list.innerHTML = bag.map((c, i) => {
       const op = i === openI, wt = warnTitle(c), es = errList(c.code), et = errText(es);
-      return '<div class="pcCard' + (op ? ' open' : '') + (et ? ' hasErr' : '') + '" data-i="' + i + '"><div class="pcRow"><span class="pcNo">' + (i + 1) + '</span>'
+      return '<div class="pcCard' + (op ? ' open' : '') + (et ? ' hasErr' : '') + '" data-i="' + i + '"><div class="pcRow"><span class="pcNo" draggable="true" title="블록 화면에 끌어 놓기">' + (i + 1) + '</span>'
         + '<input class="pcName" value="' + esc(c.name) + '" aria-label="' + (i + 1) + '번 카드 이름" title="이름 — 입력창에 «// ▼ 이름» 으로 들어가요">'
         + colorDots(c.code)
         + (et ? '<span class="pcErrMark" title="' + esc(et) + '">⚠</span>' : '')
@@ -453,6 +487,7 @@
         + '<button type="button" data-k="open" title="코드 보기·고치기" aria-label="' + (i + 1) + '번 카드 코드 보기·고치기" aria-expanded="' + (op ? 'true' : 'false') + '">' + (op ? '▴' : '▾') + '</button>'
         + '<button type="button" data-k="up" title="위로" aria-label="' + (i + 1) + '번 카드 위로"' + (i ? '' : ' disabled') + '>▲</button>'
         + '<button type="button" data-k="dn" title="아래로" aria-label="' + (i + 1) + '번 카드 아래로"' + (i < bag.length - 1 ? '' : ' disabled') + '>▼</button>'
+        + '<button type="button" class="pcPlace" data-k="place" title="선택한 블록 뒤에 놓기" aria-label="' + (i + 1) + '번 카드를 작업 공간에 놓기">놓기</button>'
         + '<button type="button" data-k="pre" title="이 카드만 미리 보기 (반복·배속 포함)" aria-label="' + (i + 1) + '번 카드 미리 보기">▶</button>'
         + '<button type="button" data-k="del" title="주머니에서 빼기" aria-label="' + (i + 1) + '번 카드 빼기">🗑</button></div>'
         + (op ? '<div class="pcEdit"><textarea class="pcCode" rows="6" spellcheck="false" aria-label="' + (i + 1) + '번 카드 코드">' + esc(c.code) + '</textarea>'
@@ -468,14 +503,33 @@
     const card = { name: uniq(name), code, n: 1, sp: 1, orig: code };
     bag.push(card);
     save(); paint(); showPouch();
+    $('pouchAdded').textContent = card.name + ' 카드 담았어요. 모두 ' + bag.length + '개.';
     tst('👝 «' + bag[bag.length - 1].name + '» 를 주머니에 담았어요 (' + bag.length + '개)');
   }
   window.pouchAdd = add;
+  function placeCard(card, index) {
+    applyEdit();
+    return window.placeOnCodeCanvas?.((prefix, suffix) => compile([card], prefix, suffix), card.name, index);
+  }
+  let draggedCard = null;
+  list.addEventListener('dragstart', event => {
+    const handle = event.target.closest('.pcNo');
+    if (!handle || !document.body.classList.contains('codeCanvasAvailable')) { event.preventDefault(); return; }
+    draggedCard = bag[+handle.closest('.pcCard').dataset.i];
+    event.dataTransfer.effectAllowed = 'copy';
+    event.dataTransfer.setData('application/x-robot-pouch-card', 'card');
+  });
+  list.addEventListener('dragend', () => { draggedCard = null; });
+  window.placeDraggedPouchCard = index => {
+    if (draggedCard && bag.includes(draggedCard)) placeCard(draggedCard, index);
+    draggedCard = null;
+  };
 
   list.addEventListener('click', e => {
     const em = e.target.closest('.pcErrMark');
     if (em) { const card = em.closest('.pcCard'); if (card) toggleOpen(+card.dataset.i, false); return; }
     const b = e.target.closest('button[data-k]'); if (!b) return; const card = b.closest('.pcCard'), i = +card.dataset.i, k = b.dataset.k; if (!bag[i]) return;
+    if (k === 'place') { placeCard(bag[i]); return; }
     if (k === 'open') { toggleOpen(i, true); return; }
     if (k === 'orig') { const c = bag[i]; if (typeof c.orig !== 'string') return; cancelEdit(); c.code = c.orig; save(); const ta = card.querySelector('.pcCode'); if (ta) ta.value = c.code; syncCard(card, c); tst('«' + c.name + '» 코드를 처음대로 되돌렸어요'); return; }
     if (k === 'del') {
@@ -529,11 +583,7 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = name;
-    button.onclick = () => {
-      showTool();
-      add(name, code);
-      $('pouchAddMotion').focus();
-    };
+    button.onclick = () => add(name, code);
     target.append(button);
   }
   for (const name of beginnerMotions) motionButton(name, MACROS[name], $('pouchBasicMotions'));
@@ -545,14 +595,17 @@
     showTool(open ? motionBox : null);
     if (open) motionBox.querySelector('button')?.focus();
   };
-  $('pouchAddHome').onclick = () => {
-    showTool();
-    add('복귀', '복귀()');
+  $('pouchAddHome').onclick = () => add('복귀', '복귀()');
+  $('pouchDictionary').onclick = event => window.openMotionDict?.(event.currentTarget);
+  $('pouchShowFlow').onclick = () => {
+    const panel = $('pouchFlowBox'), open = panel.hidden;
+    showTool(open ? panel : null);
+    if (open) $('pouchShowWait').focus();
   };
   const waitMs = $('pouchWaitMs');
   $('pouchShowWait').onclick = () => {
     const open = $('pouchWaitBox').hidden;
-    showTool(open ? $('pouchWaitBox') : null);
+    showFlowTool(open ? $('pouchWaitBox') : null);
     if (open) { waitMs.focus(); waitMs.select(); }
   };
   $('pouchShowColor').onclick = () => {
@@ -563,7 +616,7 @@
   $('pouchShowRepeat').onclick = () => {
     const open = repeatBox.hidden;
     applyEdit();
-    showTool(open ? repeatBox : null);
+    showFlowTool(open ? repeatBox : null);
     if (open) {
       paintRepeatChoices();
       repeatChoices.querySelector('input')?.focus();
@@ -582,7 +635,7 @@
     const code = compile(picked);
     bag.splice(first, count, {name:uniq('반복'), code, n:2, sp:1, orig:code});
     openI = first;
-    showTool();
+    showFlowTool();
     save(); paint();
     list.querySelector('.pcCard.open .pcN')?.focus();
     tst('카드 ' + count + '개를 2번 반복으로 묶었어요.');
@@ -591,9 +644,8 @@
     if (!waitMs.reportValidity()) return;
     const ms = waitMs.valueAsNumber;
     if (!Number.isSafeInteger(ms)) { tst('쉬는 시간을 정수로 입력해 주세요.'); return; }
-    showTool();
     add('쉬기 ' + ms + 'ms', 'basic.pause(' + ms + ')');
-    $('pouchShowWait').focus();
+    waitMs.focus(); waitMs.select();
   };
   $('pouchMine').onclick = () => {
     const ta = $('pText'); if (!ta) return;

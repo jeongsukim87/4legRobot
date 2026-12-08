@@ -16,6 +16,7 @@
   const loopSyntax = /^([ \t]*for\s*\(\s*(?:(?:let|var|const)\s+)?(\w+)\s*=\s*(\d+)\s*;\s*\2\s*(<=|<)\s*)(\d+)(\s*;\s*\2\s*(?:\+\+|\+=\s*1)\s*\)\s*\{[ \t]*(?:\/\/[^\n]*)?(?:\n|$))$/;
   const endLoop = /^[ \t]*}[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
   const home = /^[ \t]*복귀\s*\(\s*\)[ \t]*;?[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
+  const isLightSetup = node => node.kind === 'text' && /^(?:(?:let|const|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^()\n]+\)\s*;?$/.test(node.raw.trim());
   const kinds = { work: '동작', pause: '쉬기', light: '불빛', home: '복귀', repeat: '반복' };
   const emptyRepeat = 'for (let i = 0; i < 2; i++) {\n}';
   function readCall(line) {
@@ -117,6 +118,29 @@
   const announce = document.getElementById('codeBlockStatus');
   let view = 'text', nodes = [], applying = false, draft = null;
   const undo = [], selected = new Set(), expandedBundles = new WeakSet();
+  let activeNode = null, activeBlock = null, choosing = false;
+  const selectMode = document.getElementById('codeCanvasSelect');
+  function selectBlock(node, block) {
+    if (activeBlock && activeBlock !== block) {
+      activeBlock.classList.remove('is-active');
+      activeBlock.querySelector(':scope > .codeBlockRow > .codeBlockFace')?.setAttribute('aria-expanded','false');
+    }
+    activeNode = node;
+    activeBlock = block;
+    if (block) {
+      block.classList.add('is-active');
+      block.querySelector(':scope > .codeBlockRow > .codeBlockFace')?.setAttribute('aria-expanded','true');
+    }
+  }
+  selectMode.onclick = () => {
+    choosing = !choosing;
+    panel.classList.toggle('choosing', choosing);
+    selectMode.setAttribute('aria-pressed', String(choosing));
+    if (!choosing) {
+      selected.clear();
+      area.querySelectorAll('.codeBlockChoose input').forEach(check => { check.checked = false; });
+    }
+  };
   let closeMenu = null;
   try { if (WorkStorage.getItem('robot_code_editor') === 'blocks') view = 'blocks'; } catch (_) {}
   const visible = () => document.body.dataset.mode === 'code' && view === 'blocks';
@@ -299,23 +323,62 @@
       const nextPath = [...path, index], id = nextPath.join('-'), name = node.name || kinds[node.kind] || '텍스트';
       const block = element('li', '', 'codeBlock');
       block.dataset.kind = node.kind;
+      if (!path.length && isLightSetup(node)) block.classList.add('codeBlockSetup');
       const row = element('div', '', 'codeBlockRow');
-      const heading = element('strong', name);
-      heading.tabIndex = -1; heading.dataset.blockFocus = id; row.append(heading);
+      const heading = button('', () => {
+        if (activeNode === node) {
+          block.classList.remove('is-active');
+          heading.setAttribute('aria-expanded','false');
+          selectBlock(null, null);
+        } else selectBlock(node, block);
+      }, name);
+      heading.className = 'codeBlockFace';
+      heading.dataset.blockFocus = id;
+      heading.setAttribute('aria-expanded', 'false');
+      heading.append(element('strong', name));
+      const repeat = node.kind === 'repeat' ? node :
+        node.kind === 'bundle' && node.children.length === 1 && node.children[0].kind === 'repeat' ? node.children[0] : null;
+      const badge = element('span', '', 'codeBlockBadge');
+      if (node.kind === 'pause') badge.textContent = Number(node.args[0]) + ' ms';
+      if (node.kind === 'light') {
+        const hex = '#' + node.args.map(v => Number(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+        badge.textContent = hex;
+        badge.style.setProperty('--block-light', hex);
+      }
+      if (repeat) badge.textContent = repeatCount(repeat) + '회';
+      if (badge.textContent) {
+        heading.append(badge);
+        heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
+      }
+      if (repeat && node.kind === 'bundle') block.addEventListener('change', () => {
+        badge.textContent = repeatCount(repeat) + '회';
+        heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
+      });
+      row.append(heading);
       const choose = element('label', '', 'codeBlockChoose');
       const check = element('input'); check.type = 'checkbox'; check.checked = selected.has(node);
       check.setAttribute('aria-label', path.concat(index).map(i => i + 1).join('-') + '번 ' + name + ' 블록 선택');
       check.onchange = () => { if (check.checked) selected.add(node); else selected.delete(node); };
       choose.append(check, document.createTextNode('선택'));
       row.append(choose);
-      dimensions(node, row, block);
+      const editor = element('div', '', 'codeBlockEditor');
+      dimensions(node, editor, block);
+      editor.addEventListener('change', () => {
+        if (node.kind === 'pause') badge.textContent = Number(node.args[0]) + ' ms';
+        if (node.kind === 'light') {
+          const hex = '#' + node.args.map(v => Number(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+          badge.textContent = hex;
+          badge.style.setProperty('--block-light', hex);
+        }
+        if (node.kind === 'repeat') badge.textContent = repeatCount(node) + '회';
+        if (badge.textContent) heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
+      });
       const actions = element('div', '', 'codeBlockActions');
-      const repeat = node.kind === 'repeat' ? node :
-        node.kind === 'bundle' && node.children.length === 1 && node.children[0].kind === 'repeat' ? node.children[0] : null;
       if (repeat && repeat !== coveredRepeat) {
         const edit = button('주머니에서 편집', () => editGroup(repeat, indent, id), '반복 구간을 코드 주머니에서 편집');
         row.addEventListener('contextmenu', event => {
-          if (event.target.closest('input,button,summary')) return;
+          if (event.target.closest('input,summary')) return;
+          selectBlock(node, block);
           groupMenu(event, edit, () => editGroup(repeat, indent, id));
         });
         actions.append(edit);
@@ -330,13 +393,15 @@
       }
       actions.append(button('삭제', () => {
         list.splice(index, 1);
+        if (activeNode === node) activeNode = null;
         selected.delete(node);
         const neighbor = list.length ? [...path, Math.min(index, list.length - 1)].join('-') : path.join('-');
         changed(name + ' 블록을 삭제했어요.');
         render();
         (neighbor ? area.querySelector('[data-block-focus="' + neighbor + '"]') : popUndo)?.focus();
       }, name + ' 블록 삭제'));
-      row.append(actions); block.append(row); ordered.append(block);
+      editor.append(actions); block.append(row, editor); ordered.append(block);
+      if (activeNode === node) selectBlock(node, block);
       if (node.kind === 'bundle') {
         const details = element('details', '', 'codeBundleDetails');
         details.open = expandedBundles.has(node);
@@ -353,7 +418,9 @@
     repeatAction(parent, list, path, indent);
   }
   function render() {
+    activeBlock = null;
     area.replaceChildren();
+    if (!nodes.some(node => !isLightSetup(node))) area.append(element('p','주머니의 카드를 여기에 놓아요.', 'codeCanvasEmpty'));
     drawList(nodes, area);
     popUndo.disabled = !undo.length;
   }
@@ -361,6 +428,7 @@
     if (!visible() || draft === text.value) return;
     if (draft !== null) undo.length = 0;
     selected.clear();
+    activeNode = null;
     draft = text.value;
     nodes = decode(draft);
     render();
@@ -369,6 +437,7 @@
     const coding = document.body.dataset.mode === 'code';
     modes.hidden = !coding;
     panel.hidden = !visible();
+    document.body.classList.toggle('codeCanvasAvailable', visible());
     if (!visible()) closeMenu?.();
     sourceBox.classList.toggle('blockSourceHidden', visible());
     for (const b of modes.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.editor === view));
@@ -385,12 +454,79 @@
     if (previous == null) return;
     store(previous, false);
     nodes = decode(previous);
+    activeNode = null;
     selected.clear();
     render();
     announce.textContent = '이전 코드로 되돌렸어요.';
     if (popUndo.disabled) modes.querySelector('[data-editor="blocks"]').focus();
   };
+  const topBlocks = () => [...area.querySelectorAll(':scope > .codeBlockItems > .codeBlock')];
+  const rootBlock = element => element?.closest('#codeBlockList > .codeBlockItems > .codeBlock');
+  window.placeOnCodeCanvas = (build, name, at) => {
+    if (!visible() || text.readOnly) return false;
+    const index = at ?? (activeBlock ? topBlocks().indexOf(rootBlock(activeBlock)) + 1 : nodes.length);
+    const prefix = encode(nodes.slice(0,index)), suffix = encode(nodes.slice(index));
+    const next = build(prefix, suffix);
+    if (next === text.value) return false;
+    const focusWasInCanvas = area.contains(document.activeElement);
+    store(next);
+    nodes = decode(next);
+    activeNode = null;
+    selected.clear();
+    render();
+    if (focusWasInCanvas) {
+      const entries = topBlocks();
+      const placed = entries.slice(index).find(block => block.querySelector(':scope > .codeBlockRow strong')?.textContent === name);
+      (placed || entries[index])?.querySelector(':scope > .codeBlockRow > .codeBlockFace')?.focus();
+    }
+    announce.textContent = name + ' 카드를 작업 공간에 놓았어요.';
+    return true;
+  };
+  let dropBlock = null;
+  function clearDrop() {
+    dropBlock?.classList.remove('dropBefore','dropAfter');
+    dropBlock = null;
+    area.classList.remove('placing');
+  }
+  function placement(event) {
+    const block = rootBlock(event.target);
+    const bounds = block?.getBoundingClientRect();
+    const before = bounds && event.clientY < bounds.top + bounds.height / 2;
+    return {block, before, index: block ? topBlocks().indexOf(block) + (before ? 0 : 1) : nodes.length};
+  }
+  area.addEventListener('dragover', event => {
+    if (!event.dataTransfer.types.includes('application/x-robot-pouch-card')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    const {block,before} = placement(event);
+    clearDrop();
+    dropBlock = block;
+    if (block) block.classList.add(before ? 'dropBefore' : 'dropAfter');
+    else area.classList.add('placing');
+  });
+  area.addEventListener('dragleave', event => {
+    if (!area.contains(event.relatedTarget)) clearDrop();
+  });
+  area.addEventListener('drop', event => {
+    if (!event.dataTransfer.types.includes('application/x-robot-pouch-card')) return;
+    event.preventDefault();
+    const {index} = placement(event);
+    clearDrop();
+    window.placeDraggedPouchCard?.(index);
+  });
+  document.addEventListener('dragend', clearDrop);
   panel.addEventListener('keydown', event => {
+    const face = event.target.closest('.codeBlockFace');
+    if (face && ['ArrowUp','ArrowDown'].includes(event.key) && !event.altKey) {
+      event.preventDefault();
+      const visibleFaces = [...area.querySelectorAll('.codeBlockFace')].filter(item => item.getClientRects().length);
+      const offset = event.key === 'ArrowUp' ? -1 : 1;
+      visibleFaces[visibleFaces.indexOf(face) + offset]?.focus();
+    }
+    if (face && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey) {
+      event.preventDefault();
+      popUndo.click();
+    }
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       document.getElementById('pRun').click();
