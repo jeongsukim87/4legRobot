@@ -169,12 +169,14 @@
           const audio = incoming[names.indexOf('audio')], projects = incoming[names.indexOf('projects')] || [];
           const present = new Set((audio || []).map(row => row.key));
           const keys = [...new Set(projects.map(row => row.value && row.value.state)
-            .filter(state => state && state.audioOmitted && typeof state.audioKey === 'string' && state.audioKey && !present.has(state.audioKey))
-            .map(state => state.audioKey))];
+             .filter(state => state?.audioOmitted)
+            .map(state => state.audioKey || state.songName)
+            .filter(key => typeof key === 'string' && key && !present.has(key)))];
           if (!audio || !keys.length) { writeIncoming(); return; }
           let left = keys.length;
           for (const key of keys) {
             const read = tx.objectStore('audio').get(key);
+            read.onerror = () => tx.abort();
             read.onsuccess = () => {
               if (read.result instanceof Blob) audio.push({ key, value: read.result });
               if (!--left) writeIncoming();
@@ -278,28 +280,34 @@
     if (!lsGet(NAME) && await hasWork()) return confirm('파일로 저장한 적 없는 작업이 있어요 — 이대로 하면 사라져요. 계속할까요?\n(취소하고 먼저 «💾 저장» 을 누를 수 있어요)');
     return true;
   }
+  let replacingWork = false;
   async function loadFile(f, handle) {
     try {
       if (!(await askLeave())) { say('취소했어요'); return; }
       try { if (window.__holdShow) await window.__holdShow(); } catch (e) { }      // 공연 자동 저장을 먼저 멈춘다 (공통검토 #30)
+      replacingWork = true;
       const r = await importText(await f.text(), { skipConfirm: true });
       lsSetRaw(NAME, f.name); lsSetRaw(DIRTY, '0'); lsSetRaw(LAST, String(Date.now())); await putHandle(handle || null);
       say('✅ «' + f.name + '» 을 열었어요 — ' + fmtSum(r.summary) + ' · 잠시 뒤 화면을 새로 고쳐요');
       setTimeout(() => location.reload(), 1200);
-    } catch (e) { try { if (window.__releaseShow) window.__releaseShow(); } catch (_) { } say('⚠ ' + (e && e.message || e)); }      // 잘못된 파일이면 멈췄던 공연 자동 저장을 다시 켠다 (공통검토 #98)
+    } catch (e) { replacingWork = false; try { if (window.__releaseShow) window.__releaseShow(); } catch (_) { } say('⚠ ' + (e && e.message || e)); }      // 잘못된 파일이면 멈췄던 공연 자동 저장을 다시 켠다 (공통검토 #98)
   }
   async function onOpen() {
     if (window.showOpenFilePicker) {
       try { const [h] = await showOpenFilePicker({ types: pickerTypes }); await loadFile(await h.getFile(), h); }
-      catch (e) { if (!(e && e.name === 'AbortError')) say('⚠ ' + (e && e.message || e)); }
+      catch (e) {
+        if (['SecurityError', 'NotAllowedError', 'NotSupportedError'].includes(e?.name)) $('wkFile').click();
+        else if (e?.name !== 'AbortError') say('⚠ ' + (e && e.message || e));
+      }
     } else $('wkFile').click();
   }
   async function onNew() {
     if (!(await askLeave())) return;
     if (!confirm('새 작업을 시작할까요? 보정 로봇 목록·공연·내 코드가 모두 지워져요.\n(저장해 둔 파일은 그대로예요)')) return;
     try { if (window.__holdShow) await window.__holdShow(); } catch (e) { }      // 공연 자동 저장을 먼저 멈춘다 (공통검토 #30)
+    replacingWork = true;
     try { await applyData({ ls: {}, idb: { projects: [], audio: [] } }); }
-    catch (e) { try { if (window.__releaseShow) window.__releaseShow(); } catch (_) { } say('⚠ 새 작업을 시작하지 못했어요 — 새로고침(F5) 뒤 다시 눌러요 (' + (e && e.message || e) + ')'); return; }      // 실패하면 자동 저장이 멈춘 채 남았다 (공통검토 #104)
+    catch (e) { replacingWork = false; try { if (window.__releaseShow) window.__releaseShow(); } catch (_) { } say('⚠ 새 작업을 시작하지 못했어요 — 새로고침(F5) 뒤 다시 눌러요 (' + (e && e.message || e) + ')'); return; }      // 실패하면 자동 저장이 멈춘 채 남았다 (공통검토 #104)
     _rem.call(localStorage, NAME); lsSetRaw(DIRTY, '0'); await putHandle(null);
     say('새 작업을 시작해요 — 잠시 뒤 화면을 새로 고쳐요'); setTimeout(() => location.reload(), 900);
   }
@@ -339,6 +347,6 @@
     paintDoc();
     if (!lsGet(NAME)) hasWork().then(h => { if (h) nudge(); });
   }
-  window.WorkBackup = { collect, saveDoc, importText, summary, isDirty, markDirty, includesAudio: () => !!$('wkAudio')?.checked };
+  window.WorkBackup = { collect, saveDoc, importText, summary, isDirty, markDirty, replacing: () => replacingWork, includesAudio: () => !!$('wkAudio')?.checked };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

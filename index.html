@@ -264,7 +264,7 @@ button.hwDl{cursor:pointer;text-align:left;font-family:inherit}.hwDl:disabled{op
 .why{margin:4px 6px;padding:5px 8px;border-radius:7px;border-left:4px solid #888;background:#171e2f;font-size:12.5px;line-height:1.45;color:#dbe4ff}
 .why b{display:block;margin-bottom:1px}.why.w1{border-color:#ff8a65}.why.w1 b{color:#ffab91}.why.w2{border-color:#4fc3f7}.why.w2 b{color:#81d4fa}.why.w3{border-color:#ffd54f}.why.w3 b{color:#ffe082}.why.w4{border-color:#81c784}.why.w4 b{color:#a5d6a7}
 #slotBox{margin:4px 6px 6px;padding:6px;border:1px solid #3a4a78;border-radius:8px;background:#141a2b}#slotBox .sbRow{margin:3px 0}#slotBox select{max-width:100%}#slotMsg{margin-top:3px;font-size:12px;line-height:1.4}
-body[data-mode="lab"] #side{display:flex;flex-direction:column}body[data-mode="lab"] #side>*{order:0}body[data-mode="lab"] #labSec{order:1}body[data-mode="lab"] #pcode{order:2}body[data-mode="lab"] #side>.sbFoot{order:3}
+body[data-mode="lab"] #side{display:flex;flex-direction:column}body[data-mode="lab"] #side>*{order:0}body[data-mode="lab"] #labSec{order:1}body[data-mode="lab"] #pcode,body[data-mode="lab"] #compactTools{order:2}body[data-mode="lab"] #side>.sbFoot{order:3}
 body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode="robot"] #side>*{order:0}body[data-mode="robot"] #pcode{order:1}body[data-mode="robot"] #lvlSec,body[data-mode="robot"] #camSec,body[data-mode="robot"] #rbLog{order:2}body[data-mode="robot"] #side>.sbFoot,body[data-mode="robot"] #libSec{order:3}
 .taWrap.allView{outline:2px solid #ffd166;border-radius:6px}.taWrap.allView #pText{cursor:not-allowed}
 #slotCard{position:absolute;right:12px;bottom:76px;z-index:24;width:210px;max-width:44%;background:#141a2bee;border:1px solid #3a4a78;border-radius:10px;padding:6px;box-shadow:0 4px 16px #0008;font-size:12.5px}
@@ -336,6 +336,11 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
       <summary>⌨ 로봇 코드 실행</summary>
       <div class="sbRow"><button id="bLib" class="sbLib" title="동작 라이브러리의 동작을 바로 보고 담아요">📚 동작 사전</button><button id="bBig" title="코드 입력창을 크게 봅니다">⛶ 크게 보기</button><button id="bNoBlank" type="button" title="입력창의 빈 줄을 모두 지워요 (// 설명 줄은 남아요 · ↶ 되돌리기 가능)">빈 줄 없애기</button></div>
       <label class="sbLineSee" title="켜 두면 입력창의 Work 줄을 마우스로 누를 때 로봇이 그 줄이 끝난 자세가 됩니다. 실행 대기 중에는 물리 계산 없이 자세만, ⏸ 멈춘 실행 중에는 물리까지 계산한 자세예요"><input type="checkbox" id="lineSee" checked> 줄 누르면 자세 보기</label>
+      <div id="edClipNav" class="edClipNav" role="group" aria-label="편집할 공연 구간" hidden>
+        <button id="edClipPrev" type="button" aria-controls="pText">이전 구간</button>
+        <span id="edClipPosition" role="status"></span>
+        <button id="edClipNext" type="button" aria-controls="pText">다음 구간</button>
+      </div>
       <div class="taWrap"><textarea id="pText" spellcheck="false" placeholder="Work(...)&#10;basic.pause(500) // 0.5초 쉬기, 1000 = 1초&#10;Work(...) 여러 줄 입력 (Work(), basic.pause() ...)"></textarea><div id="segClip"><div id="segMarks"></div></div></div>
       <div class="sbRunNear"><button id="pRun2" class="runBtn" type="button" title="입력창의 코드를 처음 자세부터 실행합니다 (입력창에서 Ctrl+Enter 도 돼요) — 3D 화면 아래 재생 막대와 같아요">▶ 실행</button><button id="pStop2" type="button" title="실행을 끝냅니다">■ 중지</button><button id="exUndo" type="button" hidden title="예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다">↶ 되돌리기</button><div id="runMsg" class="runMsg">코드를 입력하면 실행 가능 여부를 확인합니다.</div></div>
       <div class="runInfoRow"><div id="runInfo" class="runInfo">움직임 0개 · 쉬는 시간 0초 · 예상 시간 0초</div><span id="sumBadge" class="sumBadge" hidden></span></div>
@@ -3047,7 +3052,7 @@ const CODEDRAFT={v:null};      // 공연 탭에 있는 동안 맡아 두는 코�
   try{ const v=localStorage.getItem(KC); if(v!=null&&!ta.value.trim()&&v.trim()){ ta.value=v; ta.dispatchEvent(new Event('input')); } const d=localStorage.getItem(KD); if(d&&[...dl.options].some(o=>o.value===d)){ dl.value=d; dl.dispatchEvent(new Event('change')); } }catch(e){}
   const inShow=()=>document.body.dataset.mode==='show', cur=()=>inShow()?CODEDRAFT.v:ta.value;      // 공연 탭에서는 입력창이 «클립» 을 보여 주므로, 코딩 초안은 CODEDRAFT 에 따로 둔다
   const warning=document.createElement('div'); warning.hidden=true; warning.setAttribute('role','status'); warning.textContent='⚠ 코드가 저장되지 않았어요. 💾 저장으로 파일을 만들어 두세요'; ta.closest('.taWrap').after(warning);
-  let last=ta.value, tm=0; const flush=()=>{ clearTimeout(tm); const v=cur(); if(window.__tourDemo||v==null||(v===last&&warning.hidden))return; try{ localStorage.setItem(KC,v); last=v; warning.hidden=true; }catch(e){ warning.hidden=false; } };      // 처음(또는 복원한) 값에서 바뀐 때만 — 저장 파일을 열고 다시 불러올 때 빈 창이 파일 속 초안을 덮어쓰지 않는다      // 안내(튜토리얼)가 잠깐 넣는 예시 줄은 저장하지 않는다
+  let last=ta.value, tm=0; const flush=()=>{ clearTimeout(tm); const v=cur(); if(window.__tourDemo||window.WorkBackup?.replacing()||v==null||(v===last&&warning.hidden))return; try{ localStorage.setItem(KC,v); last=v; warning.hidden=true; }catch(e){ warning.hidden=false; } };      // 처음(또는 복원한) 값에서 바뀐 때만 — 저장 파일을 열고 다시 불러올 때 빈 창이 파일 속 초안을 덮어쓰지 않는다      // 안내(튜토리얼)가 잠깐 넣는 예시 줄은 저장하지 않는다
   window.__flushDraft=flush;      // 내 작업 파일을 만들기 직전에 부른다 (예시·라이브러리처럼 코드가 «입력 없이» 바뀐 경우도 담기도록)
   ta.addEventListener('input',()=>{ if(inShow())return; clearTimeout(tm); tm=setTimeout(flush,400); });      // 공연 클립 입력은 코딩 초안이 아니다
   dl.addEventListener('change',()=>{ if(inShow())return; try{ localStorage.setItem(KD,dl.value); }catch(e){} });      // 공연 탭이 잠깐 바꾸는 속도도 코딩 속도로 저장하지 않는다
@@ -3627,6 +3632,7 @@ function labRunBlock(e,busy){ return '<div class="labSec" style="margin-top:6px"
 function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TXT[e], busy=LAB.busy?' disabled':'';
   const active=document.activeElement;
   const focusKey=b.contains(active)?active.dataset.labFocus:undefined;
+  const focusId=b.contains(active)&&active.id;
   let optionIndex=0;
   const advancedOpen=Boolean(b.querySelector('.labAdvanced[open]'))||!LAB_CORE.includes(e);
   const tab=([id,name])=>'<button type="button" data-lab-focus="experiment-'+id+'" class="'+(id===e?'on':'')+'" aria-pressed="'+(id===e)+'" onclick="labSetExp(\''+id+'\')"'+busy+'>'+name+'</button>';
@@ -3665,7 +3671,8 @@ function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TX
   const cg=()=>{ const m=Number($('#labCm').value), x=Number($('#labCx').value), y=Number($('#labCy').value); $('#labCmV').textContent=m+'g'; $('#labCxV').textContent=(x<0?'앞 ':x>0?'뒤 ':'')+(x?Math.abs(x)+'mm':'가운데'); $('#labCyV').textContent=(y<0?'왼 ':y>0?'오른 ':'')+(y?Math.abs(y)+'mm':'가운데'); return [m,x,y]; };
   ['labCm','labCx','labCy'].forEach(id=>q(id,el=>{ el.oninput=cg; el.onchange=()=>labSetCargo(...cg()); }));
   labChips(); labLive();
-  if(focusKey)b.querySelector('[data-lab-focus="'+focusKey+'"]:not(:disabled)')?.focus({preventScroll:true});
+  const restored=focusKey?b.querySelector('[data-lab-focus="'+focusKey+'"]'):focusId&&document.getElementById(focusId);
+  if(restored&&b.contains(restored)&&!restored.disabled)restored.focus({preventScroll:true});
 }
 async function labOpen(){ if(!labInitialized){ labInitialized=true; labRestore(LAB_DEFAULT); } LAB.open=true; labBadge(); labWrap(); labSetHide(false); $('#labWrap').style.display='block'; $('#bLab').classList.add('on'); PH.userOff=false; labRender(); if(!PH.on&&ensureRobot()){ await phOn(true); labRender(); } clearInterval(LAB.timer); LAB.timer=setInterval(()=>{ if(!LAB.busy)labLive(); },200); }
 function labClose(){ if(LAB.busy)return; LAB.open=false; labVisClear(); $('#labWrap').style.display='none'; $('#bLab').classList.remove('on'); clearInterval(LAB.timer); labBadge(); }      // 닫아도 바꾼 값·기록은 그대로 둔다 (잘못 눌러도 손해가 없게) — 되돌리기는 «↺ 처음 값으로»
@@ -4111,7 +4118,7 @@ const LIBRARY=[
 const compactScreen=matchMedia('(max-width:900px) and (orientation:portrait), (max-width:1200px) and (max-height:680px) and (orientation:landscape)');
 const shortLandscape=matchMedia('(max-width:1200px) and (max-height:680px) and (orientation:landscape)');
 const compactTools=document.createElement('div'), compactPouch=document.createElement('details'), compactPhysics=document.createElement('details');
-compactTools.id='compactTools'; compactPouch.id='compactPouch'; compactPhysics.id='compactPhysics';
+compactTools.id='compactTools'; compactTools.dataset.mode='code show lab'; compactPouch.id='compactPouch'; compactPhysics.id='compactPhysics';
 compactPouch.innerHTML='<summary>코드 주머니</summary>';
 compactPhysics.innerHTML='<summary>물리 설정</summary>';
 compactTools.append(compactPouch,compactPhysics);
@@ -4463,18 +4470,18 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
-<script src="work_backup.js?v=26"></script>
-<script src="tutorial.js?v=36"></script>
-<script src="pouch.js?v=19"></script>
+<script src="work_backup.js?v=27"></script>
+<script src="tutorial.js?v=37"></script>
+<script src="pouch.js?v=20"></script>
 <script src="motion_dict.js?v=3"></script>
 <script src="gallery.js?v=20"></script>
-<script src="neo_palette.js?v=6"></script>
+<script src="neo_palette.js?v=7"></script>
 <script src="feedback.js?v=7"></script>
-<script src="errors.js?v=5"></script>
-<script src="studio_ui.js?v=23"></script>
+<script src="errors.js?v=6"></script>
+<script src="studio_ui.js?v=24"></script>
 <script src="ctrl_tab.js?v=17"></script>
 <script type="module" src="show_tab.js?v=10"></script>
-<script src="perform_editor.js?v=102"></script>
+<script src="perform_editor.js?v=103"></script>
 <script src="robot_ui.js?v=20261206h"></script>
 </body>
 </html>

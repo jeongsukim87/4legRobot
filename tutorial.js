@@ -28,7 +28,7 @@
     { sel: '#ctSec1', mode: 'ctrl', txt: '<b>③ 🎮 조종</b><br>조종기와 로봇의 <b>번호(라디오 그룹)</b>를 맞추고(선생님이 정한 모둠 번호), 조종기로 로봇을 걷게 하고 기능 키를 쓰는 법을 3D 조종기로 보여 줘요.' },
     { sel: '#pcode', mode: 'code', txt: '<b>④ ⌨ 코딩</b><br>코드를 쓰고 «▶ 처음부터 실행» — 화면 로봇(연결했으면 진짜 로봇도)이 움직여요.<br><small>예시를 가져오거나 다리를 끌어서 만들 수도 있어요</small>' },
     { sel: '#bLib', mode: 'code', txt: '<b>«📚 동작 사전»</b><br>같은 화면의 갤러리 창에서 곡별 동작을 보고 <b>«👝 담기»</b>·<b>«✏️ 가져오기»</b>로 바로 써요.<br><small>내 동작을 만들기 전에 비슷한 동작을 찾아봐요</small>' },
-    { sel: '#shSecMusic', mode: 'show', txt: '<b>⑤ 🎭 공연</b><br>음악을 고르고, 음악을 <b>섹션</b>으로 나눠 구간마다 <b>동작 코드(클립)</b>를 채워요. ▶ 재생하면 음악·화면 로봇·진짜 로봇이 같이 움직여요.' },
+    { sel: '#shSecMusic', mode: 'show', txt: '<b>⑤ 🎭 공연</b><br>음악을 고르고, 음악을 <b>구간</b>으로 나눠 구간마다 <b>동작 코드(클립)</b>를 채워요. ▶ 재생하면 음악·화면 로봇·진짜 로봇이 같이 움직여요.' },
     { sel: '#galPanel', mode: 'gallery', txt: '<b>⑥ 🖼 갤러리</b><br>우리 반·우리 학교·모두의 갤러리에서 다른 친구의 로봇 동작을 구경하고, 마음에 드는 동작은 👝 담거나 ✏️ 가져와 써요.' },
     { sel: '#labSec', mode: 'lab', open: ['#labSec'], txt: '<b>⑦ 🔬 실험</b><br>물리 모드, 부하 분석, 과학 실험실이에요. 무게·마찰·경사에 따라 로봇이 어떻게 달라지고 서보모터에 얼마나 큰 힘이 걸리는지 확인해 봐요.' },
     { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>⑧ 📁 자료</b><br>조종기·로봇 프로그램 파일(.hex), 조립 영상, 동작 라이브러리 링크를 모아 둔 곳이에요.' },
@@ -80,7 +80,7 @@
 
   TOURS.show = [
     { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 ① 음악</b><br>음악 파일을 골라요 (약 3분까지). 아래 플레이어로 들어 볼 수 있어요.' },
-    { sel: '#shSecEd', mode: 'show', txt: '<b>✂ ② 섹션 · 클립</b><br>🎵 음악 넣기 → ✂ 구간(섹션) 나누기 → 🧩 구간마다 동작 코드(클립) 채우기' },
+    { sel: '#shSecEd', mode: 'show', txt: '<b>✂ ② 구간 · 클립</b><br>🎵 음악 넣기 → ✂ 구간 나누기 → 🧩 구간마다 동작 코드(클립) 채우기' },
     { sel: '#shTl', mode: 'show', txt: '<b>⏱ 시간표</b><br>빨간 선이 지금 위치예요. 눌러서 옮기고, 구간 경계는 끌어서 바꿔요. 아래 <b>▶ 재생</b>을 누르면 음악과 화면 로봇이 같이 움직여요.<br><small>음악을 아직 안 골랐다면 시간표와 ▶ 재생은 ① 에서 음악을 고른 뒤에 나타나요.</small>' },      // 곡이 없으면 안 보이는 것을 가리키던 것 (공통검토 #139)
     { sel: '#pText', mode: 'show', txt: '<b>🧩 클립 코드 쓰기</b><br>시간표에서 구간을 누르면 그 구간 코드가 여기 나와요. 고치면 클립이 바뀌어요.' },      // 클립을 실제로 쓰는 곳 (공통검토 #39)
     { sel: '#shSecSave', mode: 'show', open: ['#shSecSave'], txt: '<b>💾 ③ 공연 작품</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요.<br><small>오래 남기려면 맨 위 «💾 저장»으로 파일도 만들어요</small>' },
@@ -92,9 +92,9 @@
 
   TOURS.gallery = [
     { sel: '#galBody .galRow', mode: 'gallery', txt: '<b>🖼 ① 우리 반 · 우리 학교 · 모두의 갤러리</b><br>우리 반과 우리 학교, 다른 학교 친구들이 만든 동작을 구경하는 곳이에요.<br><small>선생님이 준 우리 반 링크로 열면 우리 반·우리 학교 작품도 보여요</small>' },
-    { sel: '#galCat', mode: 'gallery', txt: '<b>🔎 ② 갈래로 찾아보기</b><br><b>걷기 · 춤 · 인사 · 묘기</b> 갈래를 골라 보고 싶은 동작을 찾아요. 많이 담은 순으로도 볼 수 있어요. 동작 라이브러리의 곡별 동작은 <b>📚 동작 사전</b> 탭에 있어요.' },
+    { sel: '#galCat', mode: 'gallery', txt: '<b>🔎 ② 갈래로 찾아보기</b><br><b>걷기 · 춤 · 인사 · 묘기</b> 갈래를 골라 보고 싶은 동작을 찾아요. 많이 담은 순으로도 볼 수 있어요. 곡별 예제 동작은 <b>📚 동작 사전</b> 탭에 있어요.' },
     { sel: '#galPanel', mode: 'gallery', txt: '<b>👝 ③ 담기 · 크게 보기 · 가져오기</b><br>작품을 누르면 3D 화면에서 <b>▶ 크게 보기</b>가 돼요. 마음에 드는 동작은 <b>👝 담기</b>로 주머니에 모으거나 <b>✏️ 가져오기</b>로 고쳐 써요.' },
-    { sel: tabBtn('code'), mode: 'gallery', last: true, w: 330, txt: '<b>📤 ④ 자랑하기는 ⌨ 코딩 탭에서!</b><br>내가 만든 동작을 올리고 싶으면 <b>⌨ 코딩</b> 탭의 <b>«📤 자랑하기»</b>를 눌러요.<br><small>이름 대신 별명이 붙고, 선생님이 확인하면 갤러리에 나와요</small>' }
+    { sel: tabBtn('code'), mode: 'gallery', last: true, w: 330, txt: '<b>📤 ④ 자랑하기는 ⌨ 코딩 탭에서!</b><br>내가 만든 동작을 올리고 싶으면 <b>⌨ 코딩</b> 탭의 <b>코드 주머니</b>에 내 동작을 담고, 카드의 <b>«📤 자랑»</b>을 눌러요.<br><small>이름 대신 별명이 붙고, 선생님이 확인하면 갤러리에 나와요</small>' }
   ];
 
   TOURS.lab = [
@@ -118,12 +118,13 @@
   /* ---------------- 안내 실행 ---------------- */
   let activeBox = null, activeEnd = null;      // activeEnd: 열려 있는 안내의 리스너 해제·데모 되돌리기 함수 — 새 안내를 켤 때 먼저 부른다 (공통검토 #20)
   function openParents(el) { for (let p = el && el.parentElement; p; p = p.parentElement) { if (p.tagName === 'DETAILS' && !p.open) p.open = true; } }
-  const shown = el => !!(el && (el.offsetParent !== null || el.getClientRects().length));
+  const shown = el => !!(el && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden' && (el.offsetParent !== null || el.getClientRects().length));
   function canShow(S) {
     const el = $(S.sel);
     if (!el) return false;
     if (S.center) return true;
     const cm = curTab(), diffMode = !!(S.mode && S.mode !== cm);
+    const collapsedSide = Boolean(el.closest('#side') && $('#app').classList.contains('sideClosed'));
     if (!diffMode && shown(el)) return true;
     for (let p = el; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
       if (diffMode) {
@@ -137,7 +138,7 @@
       }
       if (p.hidden) return false;
       const cs = getComputedStyle(p);
-      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      if (cs.display === 'none' || (cs.visibility === 'hidden' && !(collapsedSide && p.closest('#side')))) return false;
     }
     return true;
   }
@@ -150,6 +151,7 @@
     document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing'));
     const opener = document.activeElement;      // 안내를 닫으면 키보드 초점을 여기로 돌려준다 (공통검토 #25)
     const box = document.createElement('div'); box.id = 'coach'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '사용 안내'); document.body.appendChild(box); activeBox = box;
+    let openedSide = false;
     const keep = { code: $('#pText') ? $('#pText').value : '', after: null, demo: false };
     const restore = () => { if (!keep.demo) return; keep.demo = false; window.__tourDemo = false;
       try { if (keep.mode && typeof MODE !== 'undefined' && MODE.cur !== keep.mode && typeof setMode === 'function') setMode(keep.mode, true); } catch (e) { }      // 시연한 탭(코딩)으로 먼저 돌아가서 되돌린다 — 공연 탭에서 누르면 공연 클립을 덮어썼다 (공통검토 #138)
@@ -197,6 +199,7 @@
       if (sideEl) sideEl.removeEventListener('scroll', onMove);
       removeEventListener('pagehide', onPageHide, true);
       restore();
+      if (openedSide && !$('#app').classList.contains('sideClosed') && !$('#layoutSideToggle')?.hidden) $('#layoutSideToggle')?.click();
     };
     activeEnd = cleanup;
     const finish = done => {
@@ -243,6 +246,10 @@
       }
       (S.open || []).forEach(s => { const e = $(s); if (e && e.tagName === 'DETAILS') e.open = true; else if (e) openParents(e); });
       let el = $(S.sel);
+      if (!S.center && el?.closest('#side') && $('#app').classList.contains('sideClosed')) {
+        $('#layoutSideToggle')?.click();
+        openedSide = true;
+      }
       if (el) openParents(el);
       if (!el || (!shown(el) && !S.center)) {
         skipped.add(k); k += dir;
@@ -263,7 +270,12 @@
       if (teacherButton) teacherButton.onclick = () => { if (!busy) start('teacherGallery'); };
       box.querySelector('.cSkip').onclick = () => { if (busy) return; finish(false); };
       const pv = box.querySelector('.cPrev'); if (pv) pv.onclick = () => { if (busy) return; dir = -1; k = visIdx[pos - 1]; show(); };
-      box.querySelector('.cNext').onclick = () => { if (busy) return; if (!hasNext) { finish(true); return; } dir = 1; k = visIdx[pos + 1]; show(); };
+      box.querySelector('.cNext').onclick = () => {
+        if (busy) return;
+        const next = steps.findIndex((step, i) => i > k && canShow(step));
+        if (next < 0) { finish(true); return; }
+        dir = 1; k = next; show();
+      };
       /* 입력창이 비어 있을 때만 바로 실행해 볼 예시 한 줄 — 빈 채로 따라가면 ② 실행에서 «Work 코드를 찾지 못했어요» 로 첫 실행이 실패했다 (공통검토 #26)
          코드가 이미 있으면 단추를 보이지 않고, 눌러도 비어 있을 때만 넣는다 */
       const exTa = $('#pText'), exCode = S.example && typeof MACROS !== 'undefined' && MACROS[S.example];
