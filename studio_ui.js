@@ -163,11 +163,16 @@
       const page = await caches.match(new URL('index.html', offlineRoot), { cacheName });
       if (!page) return false;
       const html = new DOMParser().parseFromString(await page.text(), 'text/html');
-      const localScripts = doc => [...new Set([...doc.querySelectorAll('script[src]')].map(script => new URL(script.getAttribute('src'), offlineRoot).href).filter(url => url.startsWith(offlineRoot.href)))];
+      const localScripts = doc => {
+        const scripts = [...doc.querySelectorAll('script[src]')].map(script => script.getAttribute('src'));
+        const map = doc.querySelector('script[type="importmap"]');
+        const imports = map ? Object.values(JSON.parse(map.textContent).imports ?? {}) : [];
+        return [...new Set([...scripts, ...imports].map(path => new URL(path, offlineRoot).href)
+          .filter(url => url.startsWith(offlineRoot.href)))];
+      };
       const scripts = localScripts(html), current = localScripts(document);
       if (!scripts.length || current.length !== scripts.length || current.some(url => !scripts.includes(url))) return false;
-      const files = [...new Set([...scripts, 'microbit-connection.js', 'robot_link.js']
-        .map(path => new URL(path, offlineRoot).href).filter(url => url.startsWith(offlineRoot.href)))];
+      const files = [...scripts, new URL('microbit-connection.js', offlineRoot).href, new URL('robot_link.js', offlineRoot).href];
       return (await Promise.all(files.map(url => caches.match(url, { cacheName })))).every(Boolean);
     }
     const serviceWorkers = navigator.serviceWorker;

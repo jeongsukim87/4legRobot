@@ -99,6 +99,7 @@ export class RobotLink {
   off(ev, fn) { const a = this.handlers[ev]; if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } return this; }
   /* 끊기면 기다리던 응답을 모두 풀어 준다 — 안 그러면 케이블을 뽑아도 화면이 최대 15초 매달렸다 (공통검토 #169) */
   _flushWaits() {
+    this.finishTimedGroup?.resolve(false);
     const a = this.waitAck; this.waitAck = null; if (a) a.rej(new Error('로봇 연결이 끊겼어요'));
     const h = this.waitHello; this.waitHello = null; if (h) h(null);
     const c = this.waitAcc; this.waitAcc = null; if (c) c(null);
@@ -190,7 +191,12 @@ export class RobotLink {
       const w = this.waitRun; this.waitRun = []; w.forEach(f => f());
     } else if (c === 'END' || c === 'LATE' || c === 'STOPPED') {
       if (c === 'STOPPED') this.tok++;      // 로봇 A+B 비상 정지 뒤에도 남은 단계를 계속 보내 다시 움직였다 (공통검토 #81)
-      this.emit(c.toLowerCase(), null); if (c !== 'LATE') { const w = this.waitRun; this.waitRun = []; w.forEach(f => f()); }
+      if (c === 'END' && this.finishTimedGroup?.tok === this.tok) this.finishTimedGroup.resolve(true);
+      else {
+        if (c === 'STOPPED') this.finishTimedGroup?.resolve(false);
+        this.emit(c.toLowerCase(), null);
+      }
+      if (c !== 'LATE') { const w = this.waitRun; this.waitRun = []; w.forEach(f => f()); }
     } else if (c === 'ACC') {
       if (this.waitAcc) { const w = this.waitAcc; this.waitAcc = null; w({ x: +p[1], y: +p[2], z: +p[3] }); }
     } else if (c === 'ERR') {
@@ -383,8 +389,8 @@ export class RobotLink {
 
   /* ---------- 프로그램 실행: 앞서 채우고 로봇 시계로 돈다 ---------- */
   _nextRun(ms) { return new Promise(res => { const f = () => { const i = this.waitRun.indexOf(f); if (i >= 0) this.waitRun.splice(i, 1); res(); }; this.waitRun.push(f); setTimeout(f, ms); }); }      /* 시간이 다 된 것은 목록에서 뺀다 (공통검토 #169) */
-  async runProgram(lines, { goAfter = 40 } = {}) {
-    const tok = ++this.tok; this.free = this.limit; let started = false;
+  async runProgram(lines, { goAfter = 40, tok = ++this.tok } = {}) {
+    if (tok !== this.tok) return false; this.free = this.limit; let started = false;
     for (let i = 0; i < lines.length; i++) {
       if (tok !== this.tok) return false;
       while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
@@ -396,5 +402,30 @@ export class RobotLink {
     if (!started) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; }
     await this.send('FIN', true, 1500, tok); return tok === this.tok;
   }
-  async stop() { this.tok++; this.waitRun.splice(0).forEach(wake => wake()); if (this.ready) await this.send('STOP', false); }
+  async runTimedProgram(program) {
+    const tok = ++this.tok;
+    for (let i = 0; i < program.length; i++) {
+      const group = program[i];
+      if (tok !== this.tok) return false;
+      await this.send('DELAY,' + group.delay, true, 1500, tok);
+      if (i === program.length - 1) return this.runProgram(group.lines, { tok });
+      // Firmware applies DELAY immediately. Wait for the previous queue to drain.
+      let timer, wait;
+      const drained = new Promise(resolve => { wait = this.finishTimedGroup = { tok, resolve }; });
+      try {
+        if (!(await this.runProgram(group.lines, { tok }))) return false;
+        const timeout = new Promise(resolve => {
+          timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
+        });
+        const finished = await Promise.race([drained, timeout]);
+        if (finished == null) throw new Error('로봇의 앞 동작이 끝났는지 확인하지 못했어요');
+        if (!finished) return false;
+      } finally {
+        clearTimeout(timer);
+        if (this.finishTimedGroup === wait) this.finishTimedGroup = null;
+      }
+    }
+    return false;
+  }
+  async stop() { this.tok++; this.finishTimedGroup?.resolve(false); this.waitRun.splice(0).forEach(wake => wake()); if (this.ready) await this.send('STOP', false); }
 }
