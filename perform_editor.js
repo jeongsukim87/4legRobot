@@ -771,7 +771,9 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       async connect() { if (globalThis.__mockKind !== 'ctrl') throw new Error('조종기가 아니에요 (가짜)'); c.status = 'Connected'; c.fire('status', { status: 'Connected' }); },
       async disconnect() { c.status = 'Disconnected'; c.fire('status', { status: 'Disconnected' }); },
       async serialWrite(t) { if (globalThis.__mockKind !== 'ctrl') return; t = t.trim(); setTimeout(() => { if (t === 'CHECK') c.fire('serialdata', { data: 'READY\n' }); else if (t.startsWith('GROUP:')) c.fire('serialdata', { data: t + '\n' }); }, 20); } };
-    addEventListener('mbchange', e => { if (e.detail && e.detail.type === 'gone' && c.status === 'Connected') { c.status = 'NoAuthorizedDevice'; c.fire('status', { status: 'NoAuthorizedDevice' }); } });      // 진짜 연결처럼: 뽑히면 끊긴다
+    const removed = e => { if (e.detail?.type === 'gone' && c.status === 'Connected') { c.status = 'NoAuthorizedDevice'; c.fire('status', { status: 'NoAuthorizedDevice' }); } };
+    addEventListener('mbchange', removed);
+    c.dispose = () => removeEventListener('mbchange', removed);
     return c;
   }
   const MOCKC = /mockrobot/.test(location.search);
@@ -781,25 +783,47 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     try {
       if (!silent) mMsg('조종기를 고르는 창이 열려요…'); else mMsg('🎮 꽂혀 있는 조종기에 이어 보는 중…');
       const mod = MOCKC ? null : await import('./microbit-connection.js');
+      if (!inShow()) return;
       if (!MC.c) {
-        MC.c = MOCKC ? mockCtl() : mod.createUSBConnection({ pauseOnHidden: false });
-        MC.c.addEventListener('status', d => { MC.ok = d.status === 'Connected'; if (!MC.ok) MC.ready = false; mStat(); });
-        MC.c.addEventListener('serialdata', p => { MC.buf += typeof p.data === 'string' ? p.data : String(p.data == null ? '' : p.data); const L = MC.buf.split(/\r?\n/); MC.buf = L.pop() || ''; L.forEach(l => { l = l.trim(); if (l === 'READY') { MC.ready = true; mStat(); } else if (l.startsWith('GROUP:')) { MC.team = Number(l.slice(6)); mTeamInfo(); } }); });
+        const connection = MC.c = MOCKC ? mockCtl() : mod.createUSBConnection({ pauseOnHidden: false });
+        await connection.initialize?.();
+        connection.addEventListener('status', d => {
+          if (MC.c !== connection) return;
+          const wasConnected = MC.ok;
+          MC.ok = d.status === 'Connected';
+          if (!MC.ok) { MC.ready = false; if (wasConnected) mCancel(); }
+          mStat();
+        });
+        connection.addEventListener('serialdata', p => { if (MC.c !== connection) return; MC.buf += typeof p.data === 'string' ? p.data : String(p.data == null ? '' : p.data); const L = MC.buf.split(/\r?\n/); MC.buf = L.pop() || ''; L.forEach(l => { l = l.trim(); if (l === 'READY') { MC.ready = true; mStat(); } else if (l.startsWith('GROUP:')) { MC.team = Number(l.slice(6)); mTeamInfo(); } }); });
       }
       MC.c.deviceSelectionMode = silent ? 'UseAnyAllowed' : 'AlwaysAsk';      // 저절로 이을 때는 이미 허용한 기기로 (선택창 없이)
-      await Promise.race([MC.c.connect(), new Promise((_, no) => setTimeout(() => no(new Error('연결 시간이 초과되었어요')), 15000))]);
+      const connection = MC.c;
+      let timer;
+      try {
+        await Promise.race([connection.connect().then(async () => {
+          if (MC.c !== connection) { await connection.disconnect(); throw new Error('연결을 취소했어요'); }
+        }), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('연결 시간이 초과되었어요')), 15000); })]);
+      } finally { clearTimeout(timer); }
       MC.ok = MC.c.status === 'Connected'; mStat(); MC.ready = false; await mSend('CHECK');
       for (let i = 0; i < 20 && !MC.ready; i++) await new Promise(r => setTimeout(r, 100)); if (!MC.ready) await mSend('CHECK');
       for (let i = 0; i < 15 && !MC.ready; i++) await new Promise(r => setTimeout(r, 100)); mStat();
       if (MC.ready) { await mTeamSend(); }
       else { try { if (MC.c.clearDevice) await MC.c.clearDevice(); else await MC.c.disconnect(); } catch (e) { } MC.ok = false; mStat(); }      // 응답 없는 기기(로봇 마이크로비트·예전 조종기)를 붙든 채 두어 맨 위 연결 단추가 사라지고, 다시 눌러도 고르는 창이 안 떴다 — 놓아 준다 (공통검토 #86)
       mMsg(MC.ready ? '✅ 조종기가 ' + (silent ? '꽂혀 있어서 저절로 연결했어요' : '응답했어요') + '. «▶ 공연 시작» 을 쓸 수 있어요.' + (MC.team === teamNo() ? ' 조종기 번호도 ' + teamNo() + ' 번으로 맞췄어요.' : ' (조종기 번호 확인은 아래 «공연 번호»)') : '⚠ 조종기가 대답하지 않아 연결을 풀었어요 — 꽂은 것이 조종기인지 보고 다시 «🔌 조종기 연결» (그동안은 아래 «수동»)\n조종기가 맞으면 새 조종기 프로그램(hex)을 넣어야 할 수 있어요');
-    } catch (e) { MC.ok = false; MC.ready = false; mStat(); if (silent) mMsg('조종기를 저절로 잇지 못했어요 — 아래 «🔌 조종기 연결» 을 눌러 주세요.'); else mMsg('조종기에 연결하지 못했어요 (잘못하신 게 아니에요) — MakeCode 탭을 닫고 USB 를 다시 꽂은 뒤 다시 눌러요\n그래도 안 되면: 주소창 맨 왼쪽 아이콘(🔒·⚙·가로 막대 모양) → «BBC micro:bit» 의 «권한 재설정» → 새로고침(F5) 뒤 다시 눌러요\n(' + (e && (e.message || e.code) || e) + ')'); }
+    } catch (e) { mRelease(); if (silent) mMsg('조종기를 저절로 잇지 못했어요 — 아래 «🔌 조종기 연결» 을 눌러 주세요.'); else mMsg('조종기에 연결하지 못했어요 (잘못하신 게 아니에요) — MakeCode 탭을 닫고 USB 를 다시 꽂은 뒤 다시 눌러요\n그래도 안 되면: 주소창 맨 왼쪽 아이콘(🔒·⚙·가로 막대 모양) → «BBC micro:bit» 의 «권한 재설정» → 새로고침(F5) 뒤 다시 눌러요\n(' + (e && (e.message || e.code) || e) + ')'); }
     finally { MC.connecting = false; }
   }
   /* 공연 탭에 들어왔을 때 · 조종기를 꽂았을 때: 맨 위 연결이 «조종기» 라고 알아보면 이 탭의 조종기 연결로 저절로 잇는다 (2026-12-03 선생님: 조종기 연결을 또 누르는 게 번거롭다) */
   function mAuto() { const R = window.RobotUI; if (document.body.dataset.mode !== 'show' || MC.ok || MC.connecting) return; if (R && R.lastKind && R.lastKind() === 'ctrl') mConnect(true); }
-  function mRelease() { if (MC.c && MC.ok) { try { MC.c.disconnect(); } catch (e) { } } MC.ok = false; MC.ready = false; mStat(); }      // 다른 탭에서 같은 마이크로비트에 코드를 넣을 수 있게 놓아 준다
+  function mRelease() {
+    const connection = MC.c;
+    MC.c = null; MC.ok = false; MC.ready = false; MC.buf = '';
+    if (connection) {
+      connection.dispose?.();
+      void connection.disconnect().catch(() => {});
+    }
+    mStat();
+  }
   window.ShowCtl = { ok: () => MC.ok, ready: () => MC.ready };
   /* 여러 대 공연의 시작 번호표 (2026-12-03): ⏹ 정지 · 공연 탭 떠나기 · 음악 바꾸기 · 한 대 재생 시작 때 번호가 바뀌어,
      기다리던 «기능 E» 신호와 3초 세기 뒤 음악 시작이 취소된다 */

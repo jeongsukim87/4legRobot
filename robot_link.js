@@ -130,7 +130,9 @@ export class RobotLink {
       }
       if (!navigator.usb) throw new Error('이 브라우저는 USB 연결을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.');
       {
+        this.conn?.dispose();
         const conn = this.conn = createUSBConnection({ pauseOnHidden: false });
+        await conn.initialize();
         this.conn.addEventListener('status', e => {
           if (conn !== this.conn) return;
           const s = e.status;
@@ -155,13 +157,18 @@ export class RobotLink {
       if (this.conn.status !== 'Connected') throw new Error('연결 후 상태: ' + this.conn.status);
       this.board = this.conn.getBoardVersion(); this.deviceId = this.conn.getDeviceId();
       this.setStatus('Connected');
-    } catch (e) { if (attempt === this.attempt) { this.attempt++; this.conn = null; this.setStatus('Disconnected'); } throw e; }
+    } catch (e) {
+      if (attempt === this.attempt) await this.disconnect();
+      throw e;
+    }
   }
   async disconnect() {
     this.attempt++;
     const conn = this.conn; this.conn = null;
     this.setStatus('Disconnected');
-    try { if (conn) await conn.disconnect(); } catch (_) {}
+    if (!conn) return;
+    conn.dispose();
+    try { await conn.disconnect(); } catch (_) {}
   }
 
   /* ---------- 받기 ---------- */
