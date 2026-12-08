@@ -118,6 +118,7 @@
   const announce = document.getElementById('codeBlockStatus');
   let view = 'text', nodes = [], applying = false, draft = null;
   const undo = [], selected = new Set(), expandedBundles = new WeakSet();
+  const blockPositions = new WeakMap(), listElements = new WeakMap();
   let activeNode = null, activeBlock = null, choosing = false;
   const selectMode = document.getElementById('codeCanvasSelect');
   function selectBlock(node, block) {
@@ -156,10 +157,10 @@
     b.onclick = action;
     return b;
   }
-  function store(next, keepHistory = true) {
+  function store(next, keepHistory = true, undoFocus = null) {
     if (text.value === next) return;
     if (keepHistory) {
-      undo.push(text.value);
+      undo.push({source:text.value, focus:undoFocus});
       if (undo.length > 30) undo.shift();
     }
     draft = next;
@@ -171,8 +172,8 @@
     } finally { applying = false; }
     popUndo.disabled = !undo.length;
   }
-  function changed(message, target) {
-    store(encode(nodes));
+  function changed(message, target, undoFocus) {
+    store(encode(nodes), true, undoFocus);
     if (message) announce.textContent = message;
     if (target) { render(); area.querySelector('[data-block-focus="' + target + '"]')?.focus(); }
   }
@@ -317,12 +318,33 @@
     controls.append(button('선택한 블록 2번 반복', () => wrapSelection(list, path, indent)));
     parent.append(controls);
   }
+  function canMoveBlock(position, destination) {
+    const {list, index, node} = position;
+    return visible() && !text.readOnly && list[index] === node && destination !== index &&
+      destination >= 0 && destination < list.length && (list !== nodes || (!isLightSetup(node) && !isLightSetup(list[destination])));
+  }
+  function moveBlock(position, destination) {
+    const {list, index, node, path, name} = position;
+    if (!canMoveBlock(position, destination)) return false;
+    list.splice(index, 1);
+    list.splice(destination, 0, node);
+    for (const item of list) {
+      if (item.kind === 'bundle' && !item.close) item.close = /^[ \t]*/.exec(item.raw)[0] + '// ▲';
+    }
+    activeNode = node;
+    const order = list.slice(0, destination + 1).filter(item => list !== nodes || !isLightSetup(item)).length;
+    changed(name + ' 블록을 ' + order + '번째로 옮겼어요.', [...path, destination].join('-'), [...path, index].join('-'));
+    return true;
+  }
   function drawList(list, parent, path = [], indent = '', coveredRepeat = null) {
     const ordered = element('ol', '', 'codeBlockItems');
+    listElements.set(list, ordered);
     list.forEach((node, index) => {
       const nextPath = [...path, index], id = nextPath.join('-'), name = node.name || kinds[node.kind] || '텍스트';
       const block = element('li', '', 'codeBlock');
       block.dataset.kind = node.kind;
+      const position = {list, index, node, path, name};
+      blockPositions.set(block, position);
       if (!path.length && isLightSetup(node)) block.classList.add('codeBlockSetup');
       const row = element('div', '', 'codeBlockRow');
       const heading = button('', () => {
@@ -333,6 +355,11 @@
         } else selectBlock(node, block);
       }, name);
       heading.className = 'codeBlockFace';
+      if (!block.classList.contains('codeBlockSetup')) {
+        heading.draggable = true;
+        heading.title = '끌어서 순서 바꾸기 · Alt + ↑/↓';
+        heading.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+      }
       heading.dataset.blockFocus = id;
       heading.setAttribute('aria-expanded', 'false');
       heading.append(element('strong', name));
@@ -384,12 +411,9 @@
         actions.append(edit);
       }
       for (const [delta, label] of [[-1, '위로'], [1, '아래로']]) {
-        const b = button(label, () => {
-          const destination = index + delta;
-          [list[index], list[destination]] = [list[destination], list[index]];
-          changed(name + ' 블록을 옮겼어요.', [...path, destination].join('-'));
-        }, name + ' 블록 ' + label);
-        b.disabled = !list[index + delta]; actions.append(b);
+        const b = button(label, () => moveBlock(position, index + delta), name + ' 블록 ' + label);
+        b.title = label + (delta < 0 ? ' (Alt+↑)' : ' (Alt+↓)');
+        b.disabled = !canMoveBlock(position, index + delta); actions.append(b);
       }
       actions.append(button('삭제', () => {
         list.splice(index, 1);
@@ -452,13 +476,19 @@
   popUndo.onclick = () => {
     const previous = undo.pop();
     if (previous == null) return;
-    store(previous, false);
-    nodes = decode(previous);
+    store(previous.source, false);
+    nodes = decode(previous.source);
     activeNode = null;
     selected.clear();
     render();
     announce.textContent = '이전 코드로 되돌렸어요.';
-    if (popUndo.disabled) modes.querySelector('[data-editor="blocks"]').focus();
+    const restored = previous.focus && area.querySelector('[data-block-focus="' + previous.focus + '"]');
+    if (restored) {
+      for (let parent = restored.parentElement; parent && parent !== area; parent = parent.parentElement) {
+        if (parent.matches('.codeBundleDetails')) parent.open = true;
+      }
+      restored.focus();
+    } else if (popUndo.disabled) modes.querySelector('[data-editor="blocks"]').focus();
   };
   const topBlocks = () => [...area.querySelectorAll(':scope > .codeBlockItems > .codeBlock')];
   const rootBlock = element => element?.closest('#codeBlockList > .codeBlockItems > .codeBlock');
@@ -482,42 +512,100 @@
     announce.textContent = name + ' 카드를 작업 공간에 놓았어요.';
     return true;
   };
-  let dropBlock = null;
+  const canvasDragType = 'application/x-robot-canvas-block';
+  const pouchDragType = 'application/x-robot-pouch-card';
+  let draggedBlock = null, dropBlock = null;
+  const dropLabel = element('span', '여기에 놓기', 'codeDropLabel');
+  dropLabel.setAttribute('aria-hidden', 'true');
   function clearDrop() {
     dropBlock?.classList.remove('dropBefore','dropAfter');
     dropBlock = null;
+    dropLabel.remove();
     area.classList.remove('placing');
   }
-  function placement(event) {
-    const block = rootBlock(event.target);
-    const bounds = block?.getBoundingClientRect();
-    const before = bounds && event.clientY < bounds.top + bounds.height / 2;
-    return {block, before, index: block ? topBlocks().indexOf(block) + (before ? 0 : 1) : nodes.length};
+  function placement(event, moving) {
+    const list = moving?.list || nodes, ordered = listElements.get(list);
+    let block = moving ? event.target.closest('.codeBlock') : rootBlock(event.target);
+    const underPointer = event.target.closest('.codeBlockItems');
+    if (moving && underPointer && underPointer !== ordered) {
+      announce.textContent = '같은 묶음 안에서만 옮길 수 있어요.';
+      return null;
+    }
+    if (moving && list !== nodes && !underPointer) return null;
+    if (block?.parentElement !== ordered) block = null;
+    function aboveCenter(item) {
+      const bounds = item.getBoundingClientRect();
+      return event.clientY < bounds.top + bounds.height / 2;
+    }
+    if (!block && ordered) {
+      const visibleBlocks = [...ordered.children].filter(item => !item.classList.contains('codeBlockSetup'));
+      block = visibleBlocks.find(aboveCenter) || visibleBlocks.at(-1);
+    }
+    const before = Boolean(block && aboveCenter(block));
+    const slot = block ? blockPositions.get(block).index + (before ? 0 : 1) : list.length;
+    const index = moving && slot > moving.index ? slot - 1 : slot;
+    return !moving || canMoveBlock(moving, index) ? {block, before, index} : null;
+  }
+  area.addEventListener('dragstart', event => {
+    const face = event.target.closest('.codeBlockFace[draggable="true"]');
+    if (!face || !visible() || text.readOnly) return;
+    draggedBlock = face.closest('.codeBlock');
+    draggedBlock.classList.add('moving');
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData(canvasDragType, 'block');
+  });
+  function dragSource(event) {
+    const {types} = event.dataTransfer;
+    if (draggedBlock?.isConnected && types.includes(canvasDragType)) return blockPositions.get(draggedBlock);
+    return types.includes(pouchDragType) ? null : undefined;
   }
   area.addEventListener('dragover', event => {
-    if (!event.dataTransfer.types.includes('application/x-robot-pouch-card')) return;
+    const moving = dragSource(event);
+    if (moving === undefined) return;
+    const target = placement(event, moving);
+    if (!target) { clearDrop(); return; }
     event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
-    const {block,before} = placement(event);
+    event.dataTransfer.dropEffect = moving ? 'move' : 'copy';
+    const {block,before} = target;
+    const edge = before ? 'dropBefore' : 'dropAfter';
+    if (block === dropBlock && (block ? block.classList.contains(edge) : area.classList.contains('placing'))) return;
     clearDrop();
     dropBlock = block;
-    if (block) block.classList.add(before ? 'dropBefore' : 'dropAfter');
-    else area.classList.add('placing');
+    if (block) {
+      block.classList.add(edge);
+      block.append(dropLabel);
+    } else {
+      area.classList.add('placing');
+      area.append(dropLabel);
+    }
   });
   area.addEventListener('dragleave', event => {
     if (!area.contains(event.relatedTarget)) clearDrop();
   });
   area.addEventListener('drop', event => {
-    if (!event.dataTransfer.types.includes('application/x-robot-pouch-card')) return;
+    const moving = dragSource(event);
+    if (moving === undefined) return;
     event.preventDefault();
-    const {index} = placement(event);
+    const target = placement(event, moving);
     clearDrop();
-    window.placeDraggedPouchCard?.(index);
+    if (!target) return;
+    if (moving) moveBlock(moving, target.index);
+    else window.placeDraggedPouchCard?.(target.index);
   });
-  document.addEventListener('dragend', clearDrop);
+  document.addEventListener('dragend', () => {
+    clearDrop();
+    draggedBlock?.classList.remove('moving');
+    draggedBlock = null;
+  });
   panel.addEventListener('keydown', event => {
     const face = event.target.closest('.codeBlockFace');
-    if (face && ['ArrowUp','ArrowDown'].includes(event.key) && !event.altKey) {
+    if (face && event.altKey && ['ArrowUp','ArrowDown'].includes(event.key)) {
+      event.preventDefault();
+      const position = blockPositions.get(face.closest('.codeBlock'));
+      const next = position.index + (event.key === 'ArrowUp' ? -1 : 1);
+      if (!moveBlock(position, next))
+        announce.textContent = event.key === 'ArrowUp' ? '이미 맨 위에 있어요.' : '이미 맨 아래에 있어요.';
+    } else if (face && ['ArrowUp','ArrowDown'].includes(event.key)) {
       event.preventDefault();
       const visibleFaces = [...area.querySelectorAll('.codeBlockFace')].filter(item => item.getClientRects().length);
       const offset = event.key === 'ArrowUp' ? -1 : 1;
