@@ -66,7 +66,7 @@
   ];
 
   TOURS.code = [
-    { sel: '#pText', mode: 'code', example: '앉았다 서기', txt: '<b>① 코드 쓰기</b><br><b>Work(…)</b> 한 줄 = 한 동작 · <b>basic.pause(500)</b> = 쉬기<br><small>틀린 줄은 입력창 아래에 이유와 고치는 법이 나와요</small>' },
+    { sel: '#pText', mode: 'code', example: '앉았다 서기', blockTxt: '<b>① 블록으로 코드 쓰기</b><br>동작·쉬기 블록을 추가하고 «위로»·«아래로» 순서를 바꿔요. «자바스크립트»를 누르면 같은 코드가 글자로 보여요.', txt: '<b>① 코드 쓰기</b><br><b>Work(…)</b> 한 줄 = 한 동작 · <b>basic.pause(500)</b> = 쉬기<br><small>틀린 줄은 입력창 아래에 이유와 고치는 법이 나와요</small>' },
     { sel: '#pRun', mode: 'code', txt: '<b>② ▶ 실행</b><br>«▶ 처음부터 실행»(Ctrl+Enter) — 화면 로봇이 움직여요. «■ 중지»로 멈춰요.' },
     { sel: '#pDelay', mode: 'code', txt: '<b>③ 실제 로봇 속도</b><br><b>25ms(보통)</b>와 <b>20ms(빠르게)</b> 중에서 골라요. 진짜 로봇 코드와 같은 값을 골라야 화면과 로봇의 동작 시간이 같아요.' },
     { sel: '#pMacros', mode: 'code', open: ['#exBox'], txt: '<b>④ 📚 예시 가져오기</b><br>동작 예시를 누르면 <b>👝 주머니에 담거나</b>, 입력창에 넣거나, 미리 보기만 할 수 있어요. 주머니에 모아 <b>순서·반복</b>을 정한 뒤 한 번에 넣어요.' },
@@ -119,8 +119,9 @@
   let activeBox = null, activeEnd = null, activeOpener = null;      // activeEnd: 열려 있는 안내의 리스너 해제·데모 되돌리기 함수 — 새 안내를 켤 때 먼저 부른다 (공통검토 #20)
   function openParents(el) { for (let p = el && el.parentElement; p; p = p.parentElement) { if (p.tagName === 'DETAILS' && !p.open) p.open = true; } }
   const shown = el => !!(el && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden' && (el.offsetParent !== null || el.getClientRects().length));
+  const stepTarget = S => S.blockTxt && shown($('#codeBlocks')) ? $('#codeBlocks') : $(S.sel);
   function canShow(S) {
-    const el = $(S.sel);
+    const el = stepTarget(S);
     if (!el) return false;
     if (S.center) return true;
     const cm = curTab(), diffMode = !!(S.mode && S.mode !== cm);
@@ -239,6 +240,7 @@
       if (keep.demo && !steps[k].demo) restore();      // 데모 단계에서 «◀ 이전» 으로 나가도 되돌린다 — 다음 쪽만 보던 때는 가짜 Work 줄이 남고 자동 저장이 멈췄다 (공통검토 #20)
       const S = steps[k];
       if (S.mode && typeof MODE !== 'undefined' && MODE.cur !== S.mode) setMode(S.mode, true);
+      if (S.blockTxt) await Promise.resolve(); // Let the editor update after a tab switch.
       if (S.mode === 'gallery') {
         await Promise.resolve();
         if (my !== seq || !document.body.contains(box)) return;
@@ -246,7 +248,7 @@
         if (gw && t0 && gw.contains(t0) && (gw.hidden || gw.classList.contains('fold'))) { const gb = $('#galPanel button'); if (gb) gb.click(); }
       }
       (S.open || []).forEach(s => { const e = $(s); if (e && e.tagName === 'DETAILS') e.open = true; else if (e) openParents(e); });
-      let el = $(S.sel);
+      let el = stepTarget(S);
       if (!S.center && el?.closest('#side') && $('#app').classList.contains('sideClosed')) {
         $('#layoutSideToggle')?.click();
         openedSide = true;
@@ -266,7 +268,7 @@
       let ringEl = el; if (S.ring === 'label') ringEl = el.closest('label') || el.parentElement || el;
       curPlace = { S, el, ringEl };
       if (!S.center) ringEl.classList.add('coachRing'); (S.also || []).forEach(s => { const e2 = $(s); if (e2) e2.classList.add('coachRing'); });
-      box.innerHTML = '<div class="cTxt">' + S.txt + '</div><div class="cBtn"><span>' + nNow + ' / ' + nTot + '</span><button type="button" class="cSkip">건너뛰기</button>' + (hasPrev ? '<button type="button" class="cPrev">◀ 이전</button>' : '') + '<button type="button" class="pri cNext">' + (hasNext ? '다음 ▶' : '끝내기') + '</button></div>';
+      box.innerHTML = '<div class="cTxt">' + (el.id === 'codeBlocks' ? S.blockTxt : S.txt) + '</div><div class="cBtn"><span>' + nNow + ' / ' + nTot + '</span><button type="button" class="cSkip">건너뛰기</button>' + (hasPrev ? '<button type="button" class="cPrev">◀ 이전</button>' : '') + '<button type="button" class="pri cNext">' + (hasNext ? '다음 ▶' : '끝내기') + '</button></div>';
       const teacherButton = box.querySelector('[data-coach-teacher]');
       if (teacherButton) teacherButton.onclick = () => { if (!busy) start('teacherGallery'); };
       box.querySelector('.cSkip').onclick = () => { if (busy) return; finish(false); };

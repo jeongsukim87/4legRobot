@@ -3,7 +3,7 @@
 <head>
 <script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261208d"}}</script>
 <meta charset="utf-8">
-<script src="work_storage.js?v=3"></script>
+<script src="work_storage.js?v=4"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>🕷️ 4Leg Spider Robot Studio</title>
@@ -27,8 +27,26 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.45 "Malgun Gothic",system-ui,sans-serif}
 #app{--sw:340px;display:grid;grid-template-columns:var(--sw) 6px minmax(0,1fr);height:100%}
-#app.bigSide{--sw:560px}
-#app.bigSide #pText{height:420px}
+#app.bigSide:not(.sideClosed){grid-template-columns:minmax(0,1fr) minmax(80px,12vw)}
+#app.bigSide:not(.sideClosed) #split{display:none}
+#app.bigSide:not(.sideClosed) #main{grid-column:2}
+#app.bigSide:not(.sideClosed) #side>:not(#modeTabs):not(#pcode):not(#compactTools){display:none!important}
+#app.bigSide:not(.sideClosed) #pcode>summary,#app.bigSide:not(.sideClosed) :is(#bar,#hint,#shTl,#playBar){display:none!important}
+#app.bigSide:not(.sideClosed) #pText{height:clamp(230px,61dvh,760px)}
+#app.bigSide:not(.sideClosed) .codeEditorTools{position:sticky;top:0;z-index:4;background:var(--panel);padding:5px 0}
+#codeFocusRun[hidden],#codeFocusStop[hidden],#codeFocusPouch[hidden],#codeEditorModes[hidden],#codeBlocks[hidden],.blockSourceHidden{display:none!important}
+#codeEditorModes{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:4px 0}
+#codeEditorModes button[aria-pressed=true]{background:#24518a;color:#fff;border-color:#7eb8ff}
+#codeBlocks{padding:7px;border:1px solid #41557a;border-radius:8px;background:#141d2c}
+.codeBlockItems{padding:0;list-style:none;margin:0}
+.codeBlock{border-inline-start:4px solid #83adff;border-radius:6px;background:#24334b;margin:5px 0;padding:5px 6px}
+.codeBlock[data-kind="pause"]{border-color:#63d6bc}.codeBlock[data-kind="light"]{border-color:#e88cdb}
+.codeBlock[data-kind="repeat"]{border-color:#efc36e}.codeBlock[data-kind="text"]{border-color:#9baac1;background:#202b3b}
+.codeBlockRow,.codeBlockActions,.codeBlockAdd,.codeBlockFields{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.codeBlockActions{margin-inline-start:auto}.codeBlockAdd{margin-top:6px}
+.codeBlockRow strong{flex:0 0 auto}.codeBlockField{display:inline-flex;align-items:center;gap:4px;font-size:12px}
+.codeBlockField input{width:4.5rem}.codeBlockWork,.codeBlockRaw{min-width:0}.codeBlockRaw pre{max-width:100%;max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.codeBlock[data-kind="repeat"]>ol,.codeBlock[data-kind="repeat"]>.codeBlockAdd{margin-inline-start:5px}
 #side .sbFoot{margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--line);text-align:center;font-size:12px;color:#9aa6c4;line-height:1.5}
 #side .sbFoot .ft{font-weight:700;color:#c9d3ee;margin:0 0 6px;font-size:12px}#side .sbFoot img{opacity:.8;vertical-align:middle}#side .sbFoot img:hover{opacity:1}#side .sbFoot p{margin:6px 0}
 .pvOv{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}.pvOv[hidden]{display:none}
@@ -297,7 +315,9 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
 #compactTools>details{margin:6px 0}
 #compactTools>details>summary,.labAdvanced>summary{cursor:pointer;color:#b9d1ff;padding:4px 0}
 @media (max-width:900px) and (orientation:portrait){
-  #app,#app.bigSide{grid-template-columns:minmax(0,1fr);grid-template-rows:44% minmax(0,1fr)}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:44% minmax(0,1fr)}
+  #app.bigSide:not(.sideClosed){grid-template-columns:minmax(0,1fr);grid-template-rows:12% minmax(0,1fr)}
+  #app.bigSide:not(.sideClosed) #main{grid-column:1}
   #main{grid-column:1;grid-row:1}#side{grid-column:1;grid-row:2}#split{display:none}
 }
 @media (max-width:1200px) and (max-height:680px) and (orientation:landscape){
@@ -335,12 +355,21 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
     </details>
     <details id="pcode" class="sbSec" open data-mode="code lab show">
       <summary>⌨ 로봇 코드 실행</summary>
-      <div class="sbRow"><button id="bLib" class="sbLib" title="동작 라이브러리의 동작을 바로 보고 담아요">📚 동작 사전</button><button id="bBig" title="코드 입력창을 크게 봅니다">⛶ 크게 보기</button><button id="bNoBlank" type="button" title="입력창의 빈 줄을 모두 지워요 (// 설명 줄은 남아요 · ↶ 되돌리기 가능)">빈 줄 없애기</button></div>
+      <div class="sbRow codeEditorTools"><button id="bLib" class="sbLib" title="동작 라이브러리의 동작을 바로 보고 담아요">📚 동작 사전</button><button id="bBig" type="button" aria-pressed="false" title="입력 영역을 화면 대부분으로 넓혀요">⛶ 크게 보기</button><button id="codeFocusRun" type="button" hidden>▶ 실행</button><button id="codeFocusStop" type="button" hidden>■ 중지</button><button id="codeFocusPouch" type="button" aria-controls="compactPouch" hidden>코드 주머니</button><button id="bNoBlank" type="button" title="입력창의 빈 줄을 모두 지워요 (// 설명 줄은 남아요 · ↶ 되돌리기 가능)">빈 줄 없애기</button></div>
       <label class="sbLineSee" title="켜 두면 입력창의 Work 줄을 마우스로 누를 때 로봇이 그 줄이 끝난 자세가 됩니다. 실행 대기 중에는 물리 계산 없이 자세만, ⏸ 멈춘 실행 중에는 물리까지 계산한 자세예요"><input type="checkbox" id="lineSee" checked> 줄 누르면 자세 보기</label>
       <div id="edClipNav" class="edClipNav" role="group" aria-label="편집할 공연 구간" hidden>
         <button id="edClipPrev" type="button" aria-controls="pText">이전 구간</button>
         <span id="edClipPosition" role="status"></span>
         <button id="edClipNext" type="button" aria-controls="pText">다음 구간</button>
+      </div>
+      <div id="codeEditorModes" role="group" aria-label="코드 편집 모드" hidden>
+        <button type="button" data-editor="blocks" aria-controls="codeBlocks">블록</button>
+        <button type="button" data-editor="text" aria-controls="pText" aria-pressed="true">자바스크립트</button>
+      </div>
+      <div id="codeBlocks" hidden>
+        <button id="codeBlockUndo" type="button" disabled>↶ 블록 편집 되돌리기</button>
+        <div id="codeBlockList"></div>
+        <span id="codeBlockStatus" role="status"></span>
       </div>
       <div class="taWrap"><textarea id="pText" spellcheck="false" placeholder="Work(...)&#10;basic.pause(500) // 0.5초 쉬기, 1000 = 1초&#10;Work(...) 여러 줄 입력 (Work(), basic.pause() ...)"></textarea><div id="segClip"><div id="segMarks"></div></div></div>
       <div class="sbRunNear"><button id="pRun2" class="runBtn" type="button" title="입력창의 코드를 처음 자세부터 실행합니다 (입력창에서 Ctrl+Enter 도 돼요) — 3D 화면 아래 재생 막대와 같아요">▶ 실행</button><button id="pStop2" type="button" title="실행을 끝냅니다">■ 중지</button><button id="exUndo" type="button" hidden title="예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다">↶ 되돌리기</button><div id="runMsg" class="runMsg">코드를 입력하면 실행 가능 여부를 확인합니다.</div></div>
@@ -3075,7 +3104,22 @@ $('#pAddFix').onclick=()=>{ codeStats(); const D=window.__resid||[]; if(!D.some(
   const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'Work('+D.map(v=>Math.abs(v)<0.05?0:f1(-v)).join(', ')+', 10)'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; toast('합계를 되돌리는 Work 를 끝에 붙였어요'); };
 $('#pReset').onclick=()=>{ $('#pBasic').click(); };
 $('#pPause').onclick=()=>{ if(typeof PH!=='undefined'&&PH.run){ PH.paused=!PH.paused; if(typeof ldHeadTick==='function')ldHeadTick(); } else if((typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||(window.RobotUI&&RobotUI.active&&RobotUI.active())||(window.MUSKIN&&window.MUSKIN.tok===motionTok))toast('일시정지는 «물리 모드» 로 실행할 때만 돼요 — 지금 멈추려면 ■ 중지를 눌러요. 일시정지를 쓰려면 3D 위 «물리 모드» 를 켜고 다시 실행해요'); else toast('▶ 실행 중일 때 누르면 멈춰요 (물리 모드)'); };      // 물리 없이 실행 중인데 «실행 중일 때 누르라» 고 했다 (공통검토 #47)
-$('#bBig').onclick=e=>{ const on=$('#app').classList.toggle('bigSide'); $('#app').style.removeProperty('--sw'); try{WorkStorage.removeItem('robot_sw');}catch(_){} e.target.textContent=on?'⛶ 작게 보기':'⛶ 크게 보기'; resize(); };
+function codeFocusView(on){
+  const app=$('#app'), button=$('#bBig'), show=document.body.dataset.mode==='show';
+  app.classList.toggle('bigSide',on);
+  button.textContent=on?'⛶ 작게 보기':'⛶ 크게 보기';
+  button.setAttribute('aria-pressed',String(on));
+  $('#codeFocusRun').hidden=!on;
+  $('#codeFocusRun').textContent=show?'▶ 공연 재생 / 일시정지':'▶ 실행';
+  $('#codeFocusStop').hidden=!on||show;
+  $('#codeFocusPouch').hidden=!on;
+  if(on){ $('#pcode').open=true; $('#side').scrollTop=0; }
+  dockCompactTools();
+}
+$('#bBig').onclick=()=>codeFocusView(!$('#app').classList.contains('bigSide'));
+$('#codeFocusRun').onclick=()=>$(document.body.dataset.mode==='show'?'#edPlay':'#pRun')?.click();
+$('#codeFocusStop').onclick=()=>$('#pStop').click();
+$('#codeFocusPouch').onclick=()=>{ const pocket=$('#compactPouch'); pocket.open=true; pocket.querySelector('summary').focus(); };
 setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=(typeof PH!=='undefined'&&PH.run)||(typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||!!(window.RobotUI&&RobotUI.active&&RobotUI.active())||!!(window.MUSKIN&&window.MUSKIN.tok===motionTok);      /* 물리 · 보통 실행 · 진짜 로봇 실행 · 음악 맞춰 단순 재생(#162) 모두 */ const t=run?(PH.run&&PH.paused?'일시정지':'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기'); statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(PH.run&&PH.paused?' pz':' go'):''); const pb=$('#pPause'); if(pb)pb.textContent=run&&PH.run&&PH.paused?'▶ 계속':'⏸ 일시정지'; },250);
 let statLast='';
 $('#pRun').addEventListener('click',()=>{ statLast='start'; });
@@ -3109,14 +3153,14 @@ $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]')
 
 /* ---------- 왼쪽 창 너비 조절 (경계선을 끌기) ---------- */
 (function(){ const app=$('#app'), sp=$('#split'); if(!sp)return; const clamp=w=>Math.round(Math.max(260,Math.min(w,innerWidth-320)));
-  const setW=(w,save)=>{ app.style.setProperty('--sw',clamp(w)+'px'); app.classList.remove('bigSide'); const b=$('#bBig'); if(b)b.textContent='⛶ 크게 보기'; resize(); if(save){ try{WorkStorage.setItem('robot_sw',String(clamp(w)));}catch(_){} } };
+  const setW=(w,save)=>{ app.style.setProperty('--sw',clamp(w)+'px'); resize(); if(save){ try{WorkStorage.setItem('robot_sw',String(clamp(w)));}catch(_){} } };
   try{ const v=Number(WorkStorage.getItem('robot_sw')); if(v)setW(v,false); }catch(_){}
   sp.addEventListener('pointerdown',e=>{ e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('drag'); document.body.classList.add('splitting'); });
   sp.addEventListener('pointermove',e=>{ if(!sp.classList.contains('drag'))return; setW(e.clientX-app.getBoundingClientRect().left-3,false); });
   const end=e=>{ if(!sp.classList.contains('drag'))return; sp.classList.remove('drag'); document.body.classList.remove('splitting'); setW($('#side').getBoundingClientRect().width,true); };
   sp.addEventListener('pointerup',end); sp.addEventListener('pointercancel',end);
   sp.addEventListener('dblclick',()=>{ app.style.removeProperty('--sw'); app.classList.remove('bigSide'); try{WorkStorage.removeItem('robot_sw');}catch(_){} resize(); });
-  addEventListener('resize',()=>{ const w=$('#side').getBoundingClientRect().width; if(w>innerWidth-320)setW(innerWidth-320,false); }); })();
+  addEventListener('resize',()=>{ if(app.classList.contains('bigSide'))return; const w=$('#side').getBoundingClientRect().width; if(w>innerWidth-320)setW(innerWidth-320,false); }); })();
 
 /* ---------- 마우스를 올리면 뜨는 설명 (설명이 없는 단추·칸에만 넣는다. 동작 예시 단추는 빼고) ---------- */
 (function(){ const T={
@@ -4158,7 +4202,7 @@ function dockCompactTools(){
   if(!shortLandscape.matches){
     $('#app').classList.remove('sideClosed'); rocker.textContent='옆 패널 접기'; rocker.setAttribute('aria-expanded','true');
   }
-  if(compactScreen.matches){
+  if(compactScreen.matches||$('#app').classList.contains('bigSide')){
     if(pouch&&pouch.parentElement!==compactPouch)compactPouch.appendChild(pouch);
     if(phys.parentElement!==compactPhysics)compactPhysics.appendChild(phys);
   }else{
@@ -4211,6 +4255,7 @@ function setMode(m,save){
   const ta=$('#pText'), toShow=m==='show'&&prevM!=='show', fromShow=prevM==='show'&&m!=='show';
   if(toShow&&ta){ try{ if(window.__flushDraft)window.__flushDraft(); }catch(e){} CODEDRAFT.v=ta.value; }      // 공연 탭으로 갈 때 코딩 초안을 맡겨 두고
   document.body.dataset.mode=m;
+  if($('#app').classList.contains('bigSide'))codeFocusView(m==='code'||m==='show');
   refreshCourseStep(m); refreshTouchTools();
   if(fromShow&&ta&&CODEDRAFT.v!=null){ const v=CODEDRAFT.v; CODEDRAFT.v=null; ta.readOnly=false; if(ta.parentElement)ta.parentElement.classList.remove('allView'); if(ta.value!==v){ ta.value=v; ta.dispatchEvent(new Event('input')); } }      // 돌아오면 그대로 꺼내 놓는다 (클립 내용은 공연 쪽에만 남는다)
   if(prevM!=='code'&&m==='code')musCue();
@@ -4502,8 +4547,9 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
 <script src="work_backup.js?v=30"></script>
-<script src="tutorial.js?v=38"></script>
+<script src="tutorial.js?v=39"></script>
 <script src="pouch.js?v=22"></script>
+<script src="code_blocks.js?v=1"></script>
 <script src="motion_dict.js?v=3"></script>
 <script src="gallery.js?v=23"></script>
 <script src="neo_palette.js?v=7"></script>
