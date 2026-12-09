@@ -1147,7 +1147,7 @@
   paletteTile($('repeatTool'),repeatCard).onclick=()=>{
     showTool();
     if(document.body.classList.contains('codeCanvasAvailable') && !repeatTarget && draftPanel.hidden){      /* 블록 화면: 빈 반복 블록을 바로 코드에 놓는다 */
-      { const v=window.freeLoopVar?.()||'i'; window.placeOnCodeCanvas?.('for (let '+v+' = 0; '+v+' < 2; '+v+'++) {\n}','반복'); }
+      { const v=window.freeLoopVar?.()||'i'; window.placeOnCodeCanvas?.('for (let '+v+' = 0; '+v+' < 1; '+v+'++) {\n}','반복'); }
       return;
     }
     const copy=repeatTarget ? addFromPalette(repeatCard()) : insertPocket(repeatCard(),{cards:bag});
