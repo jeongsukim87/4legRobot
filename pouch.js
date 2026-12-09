@@ -418,6 +418,7 @@
     + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리 보기</button><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 여러 줄 입력에 넣어요">📥 입력창에 넣기</button></div></section>'
     + '<section id="pouchMyDrawer" aria-label="내 블록" hidden><button id="pouchNewBlock" type="button">＋ 내 블록 만들기</button><div id="pouchMyLibrary" class="pcPalette"></div>'
     + '<section id="pocketCustomDraft" aria-label="내 블록 만들기" hidden><label>블록 이름 <input id="pocketName" maxlength="40" required></label>'
+    + '<button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 한 칸이 돼요">📸 지금 자세 담기</button><p id="pocketPoseHint">3D 로봇 다리를 끌어 자세를 만들고 눌러요</p>'
     + '<div id="pocketDraftItems" class="pcList"></div><div class="pcPalette"><button type="button" id="pocketSaveBlock">내 블록 저장</button><button type="button" id="pocketCancelBlock">취소</button></div></section></section>'
     + '</div></div></div>'
     + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
@@ -726,6 +727,7 @@
       caption.className='pcCardName';
       const wait=card.code.match(waitPattern);
       caption.textContent=wait?'쉬기':card.name;
+      if(card.thumb){ const img=document.createElement('img'); img.className='pcMotionThumb'; img.src=card.thumb; img.alt=''; face.append(img); }
       face.append(caption);
       pocketFaces.set(card,face);
       face.className='pcClipFace';
@@ -733,11 +735,20 @@
       face.draggable=true;
       const badge=document.createElement('span');
       const paintBadge=()=>{
-        badge.textContent=card.group==='repeat' || wait ? '' : card.n!==1 ? card.n+'회' : window.codePouchClipInfo?.(card.code)?.detail || '';
+        badge.textContent=card.group==='repeat' || wait || card.thumb ? '' : card.n!==1 ? card.n+'회' : window.codePouchClipInfo?.(card.code)?.detail || '';
       };
       paintBadge();
       face.append(badge);
-      row.append(face,pocketButton('×',()=>{
+      if(card.thumb){      /* 모션: Work 의 13번째 숫자(나눌 단계 — 클수록 천천히)만 고친다 */
+        const steps=Number(card.code.match(/,\s*([\d.]+)\s*\)\s*;?\s*$/)?.[1]) || 10;
+        const field=pocketNumber('단계',steps,{min:1,max:200,step:1},value=>editPocket(cards,()=>{
+          card.code=card.code.replace(/,\s*[\d.]+(\s*\)\s*;?\s*)$/,', '+value+'$1'); card.orig=card.code;
+        },false));
+        const input=field.querySelector('input'); input.previousSibling?.remove?.(); input.setAttribute('aria-label','나눌 단계'); input.title='나눌 단계 — 클수록 천천히 움직여요';
+        field.className='pcClipSpeed pcMotionSteps'; row.append(face,field);
+      }
+      if(!card.thumb)row.append(face);
+      row.append(pocketButton('×',()=>{
         editPocket(cards,()=>cards.splice(cards.indexOf(card),1));
         (host.querySelector('.pcClipFace') || dock).focus();
       },card.name+' 빼기'));
@@ -801,7 +812,7 @@
           value=>editPocket(cards,()=>{card.code='basic.pause('+Math.round(value*1000)+')';},false));
         duration.className='pcWaitDuration';
         row.insertBefore(duration,row.lastElementChild);
-      }else if(/\bWork\s*\(/.test(card.code)){
+      }else if(!card.thumb && /\bWork\s*\(/.test(card.code)){
         const speed=pocketNumber('속도 ',card.sp,{min:MIN_SPEED,max:MAX_SPEED,step:'any',inputMode:'decimal'},
           value=>editPocket(cards,()=>{card.sp=value;},false),'1배');
         speed.className='pcClipSpeed';
@@ -1212,6 +1223,14 @@
     $('pouchNewBlock').hidden=true;
     $('pocketName').focus();
     renderDraft();
+  };
+  $('pocketAddPose').onclick=()=>{
+    const motion=window.captureMotion?.();
+    if(!motion){tst('3D 로봇의 다리를 끌어 자세를 먼저 바꿔 주세요.');return;}
+    const n=customDraft.children.filter(card=>card.thumb).length+1;
+    const card={...makeCard('모션 '+n,motion.code),thumb:motion.thumb};
+    editPocket(customDraft.children,()=>customDraft.children.push(card));
+    tst('모션 '+n+' 을 담았어요 — 이 자세가 다음 모션의 기준이에요.');
   };
   $('pocketCancelBlock').onclick=closeBuilder;
   $('pocketSaveBlock').onclick=()=>{

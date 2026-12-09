@@ -105,6 +105,10 @@ body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화�
 body.codeCanvasAvailable #pouchBox .pcWork>#pouchOptions{position:static;inset:auto;width:auto;max-height:45%;flex:none;margin:0 0 6px;overflow:auto}
 body.codeCanvasAvailable #pouchBox .pcWork>#codeBlocks{flex:1 1 0;min-height:0}
 .pcWork>#codeBlocks .codeCanvasEmpty{display:none}
+body.codeCanvasAvailable #sbOutBox{display:none}      /* 블록 화면: 다리를 끌어 만드는 동작은 «내 블록 → 📸 지금 자세 담기» 로 */
+#pouchBox .pcMotionThumb{width:48px;height:36px;flex:none;border-radius:4px;object-fit:cover;background:#0d1420}
+#pocketAddPose{width:100%;margin:4px 0}
+#pocketPoseHint{margin:0 0 4px;font-size:11px;color:#9fb3cf}
 .pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor>.codeBlockActions{display:none}      /* 동작 바꾸기 단추는 오른쪽 클릭 때만 */
 .pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor:not(:has(>:not(.codeBlockActions))){display:none}
 .pcWork>#codeBlocks #codeBlockStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -603,7 +607,7 @@ body:is([data-mode="code"],[data-mode="show"]) #app.sideFolded #sideFold{left:4p
       <div class="sbRunNear"><button id="pRun2" class="runBtn" type="button" title="입력창의 코드를 처음 자세부터 실행합니다 (입력창에서 Ctrl+Enter 도 돼요) — 3D 화면 아래 재생 막대와 같아요">▶ 실행</button><button id="pStop2" type="button" title="실행을 끝냅니다">■ 중지</button><button id="exUndo" type="button" hidden title="예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다">↶ 되돌리기</button><div id="runMsg" class="runMsg"></div></div>
       <div class="runInfoRow"><div id="runInfo" class="runInfo">움직임 0개 · 쉬는 시간 0초 · 예상 시간 0초</div><span id="sumBadge" class="sumBadge" hidden></span></div>
       <div id="lintBox" class="rbWarn" style="display:none"></div>
-      <div class="sbOutBox">
+      <div class="sbOutBox" id="sbOutBox">
         <div class="sbOutHead" title="3D 화면에서 다리를 마우스로 끌면 여기에 코드가 생겨요">다리를 끌어 만든 Work</div>
         <input type="text" id="outWork" readonly placeholder="다리를 드래그하면 Work 코드가 생성됩니다">
         <div class="sbRow2"><button id="bCopyWork">복사</button><button id="bAppendWork" class="sbBlue" disabled>여러 줄에 추가</button></div>
@@ -3302,6 +3306,16 @@ function insertWorkLine(line){
     if(new Set(idx).size===idx.length&&POSE.insertW<idx.length-1){ at=idx[POSE.insertW]; lines.splice(at+1,0,line); ta.value=lines.join('\n'); POSE.insertW++; return at+2; } }
   ta.value=(txt.trim()?txt.replace(/\s+$/,'')+'\n':'')+line; POSE.insertW=null; return null;
 }
+window.captureMotion=()=>{      /* 내 블록 «📸 지금 자세 담기»: 끌어 만든 자세를 Work 한 줄 + 작은 사진으로 돌려주고, 이 자세를 다음 모션의 기준으로 삼는다 */
+  const d=poseDelta(); if(!d.some(v=>v!==0))return null;
+  const code=workLine(); let thumb='';
+  try{ const size=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), asp=camera.aspect;      // 화면과 같은 시점으로 4:3 작은 그림을 따로 그려 찍는다
+    renderer.setPixelRatio(1); renderer.setSize(128,96,false); camera.aspect=4/3; camera.updateProjectionMatrix(); renderer.render(scene,camera);
+    thumb=renderer.domElement.toDataURL('image/jpeg',.7);
+    renderer.setPixelRatio(pr); renderer.setSize(size.x,size.y,false); camera.aspect=asp; camera.updateProjectionMatrix(); try{ resize(); }catch(e){} renderer.render(scene,camera); }catch(e){}
+  POSE.base=curD.slice(); angRefresh(true); poseOutput();
+  return {code,thumb};
+};
 function poseOutput(){ const o=$('#outWork'); if(o)o.value=poseDelta().some(v=>v!==0)?workLine():''; const b=$('#bAppendWork'); if(b)b.disabled=!poseDelta().some(v=>v!==0); }
 
 /* --- 다리 끌기 --- */
