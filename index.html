@@ -55,7 +55,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .codeBlockBadge{font-size:11px;color:#c6d8f5;white-space:nowrap}
 .codeBlock[data-kind="light"]>.codeBlockRow .codeBlockBadge::before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;border:1px solid #9cb6d4;border-radius:50%;background:var(--block-light)}
 .codeBlockEditor{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:4px 2px 1px}
-.codeBlock:not(.is-active)>.codeBlockEditor,.codeBlock:not(.is-active)>.codeBundleDetails:not([open]){display:none}
+.codeBlock[data-kind="repeat"]>.codeBlockEditor:empty{display:none}.codeBlock>.codeBlockRow>.repeatCountField{margin-inline-start:2px}.codeBlock:not(.is-active)>.codeBlockEditor,.codeBlock:not(.is-active)>.codeBundleDetails:not([open]){display:none}
 #codeBlockList{position:relative}
 .codeBlockFace[draggable="true"]{cursor:grab}
 .codeBlockFace[draggable="true"]::before{content:"⠿";color:#b7d4fb;flex:none}
@@ -76,7 +76,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .clipSlotButton:hover,.clipSlotButton[aria-expanded="true"],.movingClip .clipSlotButton{border-color:#98d7ff;background:#28476a}
 .codeClipSlot.dropHere>.clipSlotButton{opacity:0}
 .pcWork>#codeBlocks{display:flex;flex-direction:column;flex:1;min-height:80px;min-width:0}.pcWork>#codeBlocks #codeBlockList{flex:1;max-height:none;min-height:0}
-.pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap}.pcWork>#codeBlocks .codeBlock:not([data-kind="repeat"])>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
+.pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap}.pcWork>#codeBlocks .codeBlock>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .repeatCountField input{width:52px;text-align:center}.pcWork>#codeBlocks .clipSpeed{font-size:0;gap:0}.pcWork>#codeBlocks .clipSpeed input{font-size:12px;width:54px}.pcWork>#codeBlocks .codeBlockItems>.codeBlock[data-kind="repeat"]{width:100%}.pcWork>#codeBlocks .codeBlockRow button,.pcWork>#codeBlocks .repeatCountField{white-space:nowrap;flex:0 0 auto}.pcWork>#codeBlocks .codeBlockRow .clipRepeatToggle{margin-inline-start:auto}.codeBlock[data-kind="repeat"]>.codeBlockRow .codeBlockBadge{display:none}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
 #pouchBox .pcUndo{display:none}body.codeCanvasAvailable #pouchBox .pcUndo{display:inline-flex}      /* 블록 화면에서만 되돌리기·다시 하기 */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */

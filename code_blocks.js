@@ -361,7 +361,10 @@
       badge.textContent = count ? count + '회' : '0회 · 건너뜀';
       heading.setAttribute('aria-label', blockName(node) + ' · ' + badge.textContent);
     };
-    target.append(label, countField);
+    countField.classList.add('repeatCountField');
+    if (countField.firstChild && countField.firstChild.nodeType === 3) countField.firstChild.textContent = '';
+    countField.append(element('span', '번'));      /* 주머니 카드처럼 «반복 [1] 번» */
+    return countField;      /* 이름 칸은 두지 않는다 — 횟수는 접어 둔 줄에서도 바로 고친다 */
   }
 
   const hexColor = node => '#' + node.args.map(value => Number(value).toString(16).padStart(2, '0')).join('').toUpperCase();
@@ -711,7 +714,7 @@
       row.append(heading);
       const editor = element('div', '', 'codeBlockEditor');
       dimensions(action, editor);
-      if (repeat) openRepeatFields(repeat, position, editor, nameLabel);
+      if (repeat) { if (name === '반복 묶음') nameLabel.textContent = '반복'; row.append(openRepeatFields(repeat, position, editor, nameLabel)); }
       if (!repeat && node.kind==='bundle' && (node.speed || /\bWork\s*\(/.test(encode(node.children)))) {
         const speed=field('속도',node.speed?.value ?? 1,{
           min:.25,max:3,step:'any',inputMode:'decimal',placeholder:'1배',title:'속도 (비우면 1배)'
@@ -738,8 +741,10 @@
         replace.setAttribute('aria-expanded', 'false');
         actions.append(replace);
       }
-      actions.append(button('옮기기', () => selectDestination(position)));
-      actions.append(button('주머니에 담기', () => saveToPouch(position)));
+      if (!repeat) {
+        actions.append(button('옮기기', () => selectDestination(position)));
+        actions.append(button('주머니에 담기', () => saveToPouch(position)));
+      }
       const remove=button('×', () => {
         list.splice(index, 1);
         if (activeNode === position.node) activeNode = null;
