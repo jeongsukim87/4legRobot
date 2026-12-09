@@ -75,6 +75,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .clipSlotButton{box-sizing:border-box;width:28px;min-height:24px;padding:0;border:1px dashed #637992;background:#1b283a;color:#cde1fe;font-weight:700}
 .clipSlotButton:hover,.clipSlotButton[aria-expanded="true"],.movingClip .clipSlotButton{border-color:#98d7ff;background:#28476a}
 .codeClipSlot.dropHere>.clipSlotButton{opacity:0}
+.pcWork>#codeBlocks{display:flex;flex-direction:column;flex:1;min-height:80px;min-width:0}.pcWork>#codeBlocks #codeBlockList{flex:1;max-height:none;min-height:0}
+body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */
 body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */
 .codeClipSlot.dropHere::after,#pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty)::after{
@@ -3467,7 +3469,7 @@ $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]')
   window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!m.hidden)close(); }); })();
 
 /* ---------- 왼쪽 창 너비 조절 (경계선을 끌기) ---------- */
-(function(){ const app=$('#app'), sp=$('#split'); if(!sp)return; const clamp=w=>Math.round(Math.max(260,Math.min(w,innerWidth-350)));
+(function(){ const app=$('#app'), sp=$('#split'); if(!sp)return; const clamp=w=>Math.round(Math.max(170,Math.min(w,innerWidth-350)));
   const setW=(w,save)=>{
     app.style.setProperty('--sw',clamp(w)+'px');
     resize();
