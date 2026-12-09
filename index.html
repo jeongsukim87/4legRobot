@@ -101,7 +101,7 @@ body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화�
 .pcWork>#codeBlocks .repeatInside>.codeBlockItems:not(:has(>.codeBlock)){min-height:34px;border:1px dashed color-mix(in srgb,var(--category-color,#87e889) 55%,transparent);border-radius:5px;display:flex;align-items:center}
 /* 블록 창: 빈 화면 안내·«…했어요» 알림 글씨는 보이지 않게 (화면 읽기 프로그램에는 그대로 읽힌다) */
 /* 블록 창: 고르는 창(동작 목록)이 코드를 덮지 않게 — 위에 끼워 넣고 코드는 아래로 밀린다 */
-body.codeCanvasAvailable #pouchBox .pcWork>#pouchOptions{position:static;inset:auto;width:auto;max-height:45%;flex:none;margin:0 0 6px;overflow:auto}
+body.codeCanvasAvailable #pouchBox .pcWork>#pouchOptions{position:absolute;z-index:6;left:0;right:auto;bottom:auto;width:max-content;max-width:calc(100% - 4px);max-height:60%;margin:0;overflow:auto;box-shadow:0 8px 22px #000a}      /* 누른 갈래 바로 옆(같은 높이)에 뜬다 — 하나 고르거나 바깥을 누르면 닫힌다 */
 body.codeCanvasAvailable #pouchBox .pcWork>#codeBlocks{flex:1 1 0;min-height:0}
 .pcWork>#codeBlocks .codeCanvasEmpty{display:none}
 .pcWork>#codeBlocks .codeBlock:not(.is-open):not(.ctxOpen)>.codeBlockEditor{display:none!important}      /* 세부 내용은 두 번 눌렀을 때만 */
