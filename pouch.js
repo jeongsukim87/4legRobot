@@ -239,7 +239,7 @@
     try { if (typeof attachNeoForCode === 'function') { window.EXPREVIEW = false; attachNeoForCode(code); } } catch (e) { }
     window.EXPREVIEW = true; runMotion(code, Number(($('pDelay') || {}).value) || 25);
   }
-  function stopPreview() { try { if (window.EXPREVIEW && typeof stopMotion === 'function') stopMotion(); } catch (e) { } }
+  function stopPreview() { try { if (window.EXPREVIEW && typeof stopMotion === 'function') { stopMotion(); if (typeof PH !== 'undefined' && PH.on && typeof phReset === 'function') phReset(); else { ensureFlat(); applyD(new Array(12).fill(0)); } } } catch (e) { } }      /* 마우스를 치우면 멈추고 기본 자세로 */
   /* 카드를 한 번 하고 나면 처음 자세와 몇 도 어긋나는지 (Work 는 «얼마나 더 움직일지» 라 반복하면 쌓인다). for·while 이 있으면 계산하지 않는다 */
   function drift(code) {
     code = String(code).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');      /* 주석 속 «복귀()» 설명에 속아 경고가 사라졌다 (공통검토 #163) */
