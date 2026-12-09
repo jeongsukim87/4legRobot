@@ -721,7 +721,8 @@
       pocketCards.set(block,{card,cards});
       row.className='pcRow';
       const blockView=document.body.classList.contains('codeCanvasAvailable');
-      const face=pocketButton('',()=>blockView?placeCard(card):preview(compile([card]),card.name),
+      const inDraft=Boolean(host.closest?.('#pocketCustomDraft'));      /* 내 블록을 만드는 중에는 눌러도 본 코드에 넣지 않고 미리 보기만 */
+      const face=pocketButton('',()=>blockView&&!inDraft?placeCard(card):preview(compile([card]),card.name),
         card.name+(blockView?' 캔버스로 꺼내기':' 미리 보기'));
       const caption=document.createElement('strong');
       caption.className='pcCardName';
