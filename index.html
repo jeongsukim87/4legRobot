@@ -99,24 +99,18 @@ body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화�
 .pcWork>#codeBlocks .codeBlockBadge:empty::before{margin-right:0;width:12px;height:12px}
 .pcWork>#codeBlocks .codeBlockEditor .pcColorDots{display:flex;flex-wrap:wrap;gap:4px}
 .pcWork>#codeBlocks .repeatInside>.codeBlockItems:not(:has(>.codeBlock)){min-height:34px;border:1px dashed color-mix(in srgb,var(--category-color,#87e889) 55%,transparent);border-radius:5px;display:flex;align-items:center}
+.pcWork>#codeBlocks .repeatPacket.is-active>.repeatInside{background:color-mix(in srgb,var(--category-color,#87e889) 8%,transparent)}
 /* 블록 창: 빈 화면 안내·«…했어요» 알림 글씨는 보이지 않게 (화면 읽기 프로그램에는 그대로 읽힌다) */
 /* 블록 창: 고르는 창(동작 목록)이 코드를 덮지 않게 — 위에 끼워 넣고 코드는 아래로 밀린다 */
 body.codeCanvasAvailable #pouchBox .pcWork>#pouchOptions{position:static;inset:auto;width:auto;max-height:45%;flex:none;margin:0 0 6px;overflow:auto}
 body.codeCanvasAvailable #pouchBox .pcWork>#codeBlocks{flex:1 1 0;min-height:0}
 .pcWork>#codeBlocks .codeCanvasEmpty{display:none}
-/* 자바스크립트 화면 카드와 크기까지 똑같이: 높이·줄 간격·카드 사이 4px */
-.pcWork>#codeBlocks .codeBlock{margin:0 0 4px!important}
-.pcWork>#codeBlocks .codeBlock>.codeBlockRow>.codeBlockFace,.pcWork>#codeBlocks .codeBlock>.codeBlockRow>button,.pcWork>#codeBlocks .codeBlockActions button{min-height:0!important;line-height:1.4;font-size:12px}
-.pcWork>#codeBlocks .codeBlock>.codeBlockRow>.clipDelete{margin:0;padding:1px 5px}
-.pcWork>#codeBlocks .codeBlock>.codeBlockRow>.clipRepeatToggle{padding:1px 5px}
-.pcWork>#codeBlocks .repeatCountField{margin:0!important;color:#c3edcc}
-.pcWork>#codeBlocks .repeatCountField input{font-size:12.5px!important;padding:2px 3px!important}
-.pcWork>#codeBlocks .codeBlock input:not([type="color"]){height:23px!important}
 .pcWork>#codeBlocks .clipSpeed input,.pcWork>#codeBlocks .repeatCountField input{appearance:textfield;-moz-appearance:textfield;font-size:12px!important}      /* 자바스크립트 화면 카드처럼: «1배»를 흰 글씨로 오른쪽에 */
 .pcWork>#codeBlocks .clipSpeed input{width:50px!important;text-align:right}
 .pcWork>#codeBlocks .clipSpeed input::placeholder{color:#e8ecf3;opacity:1}
 .pcWork>#codeBlocks .codeBlock input::-webkit-inner-spin-button{appearance:none}
 .pcWork>#codeBlocks .repeatCountField input{width:60px!important;text-align:center}
+.pcWork>#codeBlocks .repeatPacket.is-active>.codeBlockRow>.codeBlockFace{border-color:#79b7ff}
 
 body.codeCanvasAvailable #sbOutBox{display:none}      /* 블록 화면: 다리를 끌어 만드는 동작은 «내 블록 → 📸 지금 자세 담기» 로 */
 #pouchBox .pcMotionThumb{width:48px;height:36px;flex:none;border-radius:4px;object-fit:cover;background:#0d1420}
