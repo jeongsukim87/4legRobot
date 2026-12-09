@@ -284,7 +284,11 @@
     icon.className='blockCategoryIcon';
     icon.setAttribute('aria-hidden','true');
     icon.textContent=categoryIcons[category];
-    button.prepend(icon);
+    const label=document.createElement('span');      /* 글씨를 따로 감싼다 — 칸이 좁아지면 글씨는 숨기고 아이콘만 크게 */
+    label.className='blockCategoryLabel';
+    label.append(...[...button.childNodes]);
+    button.append(icon,label);
+    if(!button.title)button.title=category;
   }
   function colorize(node,category){
     if(!categoryColors[category])return;
