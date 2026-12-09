@@ -469,11 +469,21 @@
         event.dataTransfer.setData(choiceDragType,'clip');
       };
     }
-    function choice(label,make,category){
+    function hoverPreview(tile,code,label){
+      if(typeof code!=='string'||!code.trim()||!library.preview)return;
+      let timer=0, playing=false;
+      const stop=()=>{clearTimeout(timer);if(playing){playing=false;library.stopPreview();}};
+      const start=()=>{clearTimeout(timer);timer=setTimeout(()=>{playing=true;library.preview(code,label);},250);};
+      tile.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')start();});
+      tile.addEventListener('focus',start);
+      for(const type of ['pointerleave','blur','pointerdown','dragstart'])tile.addEventListener(type,stop);
+    }
+    function choice(label,make,category,previewCode){
       const tile=button(label,()=>put(make));
       tile.className='clipChoice blockPaletteChoice';
       library.colorize(tile,category);
       draggable(tile,make);
+      hoverPreview(tile,previewCode,label);
       return tile;
     }
     function focusPicker(control){
@@ -487,7 +497,7 @@
         if(control.hasAttribute('aria-expanded'))control.setAttribute('aria-expanded',String(control.dataset.blockCategory===category));
       }
       if(library.categories.includes(category)){
-        library.fill(category,items,clip=>choice(clip.label||clip.name,()=>motionClip(clip),category));
+        library.fill(category,items,clip=>choice(clip.label||clip.name,()=>motionClip(clip),category,clip.code));
       }else if(category==='쉬기'){
         const duration=element('label','쉬는 시간(ms) ','clipWait'), input=element('input');
         Object.assign(input,{type:'number',min:1,step:1,required:true,value:'500'});
@@ -634,6 +644,7 @@
       } else openPicker(add, destination);
     }, path.length ? '묶음 안 ' + label : label);
     add.className = 'clipSlotButton';
+    if (!path.length && !ordered.children.length) slot.classList.add('topSlot');
     add.setAttribute('aria-expanded','false');
     slot.append(add);
     clipSlots.set(slot, destination);

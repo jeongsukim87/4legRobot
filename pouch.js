@@ -228,15 +228,18 @@
     const placed = scaleProgram(rows);
     return suffix ? placed + '\n' + suffix : placed;
   }
-  function preview(code, what) {
+  function preview(code, what, quiet) {
     if (!code.trim()) return;
     if (!parseMotion(code, Number($('pDelay')?.value) || 25).length) { tst('실행할 동작이 없어요. 0회 반복은 건너뛰어요.'); return; }
     if (typeof ensureRobot === 'function' && !ensureRobot()) return;
     try { if (typeof ensureFlat === 'function') ensureFlat(); } catch (e) { }
     if (typeof lintBlock === 'function' && lintBlock(code)) return;
-    tst('«' + what + '» 미리 보기 — 입력창은 그대로예요');
+    if (!quiet) tst('«' + what + '» 미리 보기 — 입력창은 그대로예요');
+    /* 불빛 코드가 있으면 네오픽셀을 자동으로 달고 실행한다 (미리 보기 중에는 달지 않던 것을 — 예시 실행은 코드대로 보여 준다) */
+    try { if (typeof attachNeoForCode === 'function') { window.EXPREVIEW = false; attachNeoForCode(code); } } catch (e) { }
     window.EXPREVIEW = true; runMotion(code, Number(($('pDelay') || {}).value) || 25);
   }
+  function stopPreview() { try { if (window.EXPREVIEW && typeof stopMotion === 'function') stopMotion(); } catch (e) { } }
   /* 카드를 한 번 하고 나면 처음 자세와 몇 도 어긋나는지 (Work 는 «얼마나 더 움직일지» 라 반복하면 쌓인다). for·while 이 있으면 계산하지 않는다 */
   function drift(code) {
     code = String(code).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');      /* 주석 속 «복귀()» 설명에 속아 경고가 사라졌다 (공통검토 #163) */
@@ -280,6 +283,8 @@
   const danceKey = (group, clip) => group.title + ' · ' + clip.id;
   const danceName = (group, item, index) => group.title + ' · ' + window.motionClipName(item,index);
   window.robotClipLibrary = {
+    preview: (code, what) => preview(String(code || ''), what, true),
+    stopPreview,
     categories,
     paletteCategories,
     decorateCategoryButton,

@@ -75,6 +75,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .clipSlotButton{box-sizing:border-box;width:28px;min-height:24px;padding:0;border:1px dashed #637992;background:#1b283a;color:#cde1fe;font-weight:700}
 .clipSlotButton:hover,.clipSlotButton[aria-expanded="true"],.movingClip .clipSlotButton{border-color:#98d7ff;background:#28476a}
 .codeClipSlot.dropHere>.clipSlotButton{opacity:0}
+.codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */
+body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */
 .codeClipSlot.dropHere::after,#pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty)::after{
   content:"";position:absolute;pointer-events:none;z-index:3;inset-inline:3px;height:4px;border-radius:4px;
   background:#91e5ff;box-shadow:0 0 0 1px #162a3d,0 0 6px #50cfff80
@@ -122,11 +124,14 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 #pouchTrayEmpty{margin:20px 0;color:#b7c6db;text-align:center}
 #pouchDock.pcReceiving{outline:2px solid #91e5ff;background:#223951}
 #pouchBox .pcBody{display:flex;flex-direction:column;gap:5px}
-.pcWorkspace{display:grid;grid-template-columns:clamp(82px,26%,106px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
+.pcWorkspace{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:clamp(82px,26%,106px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
 .pcToolbox,.pcWork{display:flex;flex-direction:column;min-width:0;min-height:0}
 .pcToolbox{padding-inline-end:5px;border-inline-end:1px solid #34415d}
 .pcToolbox>.blockPaletteCategories{gap:2px;overflow:auto;overscroll-behavior:contain;padding:3px 2px}
-.pcToolbox .blockPaletteCategories>button[data-block-category]{min-height:24px;padding-block:2px;line-height:18px}
+.pcToolbox>.blockPaletteCategories{flex:1 1 300px;min-height:0;overflow:hidden;container-type:size;display:flex;flex-direction:column;gap:2px;padding:2px}   /* 창을 아무리 줄여도 스크롤이 생기지 않게: 높이·너비에 맞춰 단추와 글자가 같이 줄어든다 */
+.pcToolbox .blockPaletteCategories>button[data-block-category]{flex:1 1 0;min-height:0;max-height:28px;overflow:hidden;text-overflow:ellipsis;padding:0 4px;line-height:1.1;
+  font-size:clamp(6px,min(calc((100cqh - 24px)/11*.62),calc((100cqw - 10px)/7.0)),13px)}
+.pcToolbox .blockPaletteCategories>button[data-block-category] .blockCategoryIcon{font-size:1em}
 .pcWork{position:relative;gap:6px}
 #pouchMyDrawer{flex:none;max-height:46%;min-width:0;overflow:auto;overscroll-behavior:contain}
 #pouchMyLibrary:empty{display:none}
