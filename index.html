@@ -503,11 +503,12 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
 #app{position:relative}
 #sideFold{position:absolute;z-index:30;top:50%;left:calc(var(--sw) - 2px);width:18px;height:56px;margin-top:-28px;padding:0;border:1px solid #4b5f93;border-left:0;border-radius:0 9px 9px 0;background:#223052;color:#cfe0ff;font-size:15px;line-height:1;cursor:pointer;opacity:.82}
 #sideFold:hover,#sideFold:focus-visible{opacity:1;background:#2f4275}
-#app.sideFolded{grid-template-columns:0 6px minmax(0,1fr)}
-#app.sideFolded #side{visibility:hidden;padding:0;overflow:hidden}
-#app.sideFolded #sideFold{left:4px}
+#sideFold{display:none}body[data-mode="code"] #sideFold,body[data-mode="show"] #sideFold{display:block}      /* 편집 공간이 필요한 코드·공연 탭에서만 */
+body:is([data-mode="code"],[data-mode="show"]) #app.sideFolded{grid-template-columns:0 6px minmax(0,1fr)}
+body:is([data-mode="code"],[data-mode="show"]) #app.sideFolded #side{visibility:hidden;padding:0;overflow:hidden}
+body:is([data-mode="code"],[data-mode="show"]) #app.sideFolded #sideFold{left:4px}
 @media (max-width:900px) and (orientation:portrait){
-  #sideFold{display:none}
+  #sideFold,body[data-mode] #sideFold{display:none!important}
   body.codeCanvasAvailable #pouchDock{position:sticky;top:0;z-index:5;background:#203552}
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:44% minmax(0,1fr)}
   #main{grid-column:1;grid-row:1}#side{grid-column:1;grid-row:2}#split{display:none}
@@ -3494,9 +3495,10 @@ $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]')
 /* ---------- 왼쪽 창 접기·펴기 (경계선 옆 ‹ › 단추) ---------- */
 (function(){ const app=$('#app'), side=$('#side'); if(!app||!side)return;
   const b=document.createElement('button'); b.id='sideFold'; b.type='button'; app.appendChild(b);
-  const paint=()=>{ const f=app.classList.contains('sideFolded'); b.textContent=f?'›':'‹'; b.title=f?'왼쪽 창 펼치기':'왼쪽 창 접기'; b.setAttribute('aria-label',b.title); b.setAttribute('aria-expanded',String(!f)); side.inert=f||app.classList.contains('sideClosed'); };
+  const paint=()=>{ const f=app.classList.contains('sideFolded'); b.textContent=f?'›':'‹'; b.title=f?'왼쪽 창 펼치기':'왼쪽 창 접기'; b.setAttribute('aria-label',b.title); b.setAttribute('aria-expanded',String(!f)); const live=['code','show'].includes(document.body.dataset.mode); side.inert=(f&&live)||app.classList.contains('sideClosed'); };
   const set=(f,save)=>{ app.classList.toggle('sideFolded',f); paint(); if(save){ try{WorkStorage.setItem('robot_side_folded',f?'1':'0');}catch(_){} } resize(); };
   b.onclick=()=>set(!app.classList.contains('sideFolded'),true);
+  new MutationObserver(()=>{ paint(); resize(); }).observe(document.body,{attributes:true,attributeFilter:['data-mode']});      /* 탭을 바꾸면 접힘 여부에 맞게 다시 맞춘다 */
   try{ if(WorkStorage.getItem('robot_side_folded')==='1')set(true,false); else paint(); }catch(_){ paint(); } })();
 
 /* ---------- 마우스를 올리면 뜨는 설명 (설명이 없는 단추·칸에만 넣는다. 동작 예시 단추는 빼고) ---------- */
