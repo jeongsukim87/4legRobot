@@ -76,6 +76,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .clipSlotButton:hover,.clipSlotButton[aria-expanded="true"],.movingClip .clipSlotButton{border-color:#98d7ff;background:#28476a}
 .codeClipSlot.dropHere>.clipSlotButton{opacity:0}
 .pcWork>#codeBlocks{display:flex;flex-direction:column;flex:1;min-height:80px;min-width:0}.pcWork>#codeBlocks #codeBlockList{flex:1;max-height:none;min-height:0}
+.pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap}.pcWork>#codeBlocks .codeBlock:not([data-kind="repeat"])>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
+#pouchBox .pcUndo{display:none}body.codeCanvasAvailable #pouchBox .pcUndo{display:inline-flex}      /* 블록 화면에서만 되돌리기·다시 하기 */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */
 body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */
