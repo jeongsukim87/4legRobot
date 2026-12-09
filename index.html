@@ -558,6 +558,7 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
 #compactTools #pPhBox #pPhScroll{display:block;max-height:none!important;overflow:visible}
 #compactTools #pPhTab,#compactPouch .pcResize,#compactPouch .pcWinB:not(.pcUndo){display:none!important}
 #compactPouch #pouchBox{display:flex;max-height:none}
+#compactPouch #pouchBox.min .pcBody{display:flex!important}      /* 큰 화면에서 ─ 로 접어 둔 주머니가 좁은 화면에서 안 보이던 것 (#260) */
 #compactPouch #pouchBox .pcBody{height:clamp(340px,58dvh,490px)!important;max-height:none}
 #compactPouch #pouchBox .pcBar{touch-action:auto;cursor:default}
 #pouchDock+#compactPouch:not([open]),#pouchDock+#compactPouch>summary{display:none}
@@ -569,9 +570,10 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
 #sideFold{position:absolute;z-index:30;top:50%;left:calc(var(--sw) - 2px);width:18px;height:56px;margin-top:-28px;padding:0;border:1px solid #4b5f93;border-left:0;border-radius:0 9px 9px 0;background:#223052;color:#cfe0ff;font-size:15px;line-height:1;cursor:pointer;opacity:.82}
 #sideFold:hover,#sideFold:focus-visible{opacity:1;background:#2f4275}
 #sideFold{display:none}body[data-mode="code"] #sideFold,body[data-mode="show"] #sideFold{display:block}      /* 편집 공간이 필요한 코드·공연 탭에서만 */
-body:is([data-mode="code"],[data-mode="show"]) #app.sideFolded{grid-template-columns:0 6px minmax(0,1fr)}
-body:is([data-mode="code"],[data-mode="show"]) #app.sideFolded #side{visibility:hidden;padding:0;overflow:hidden}
-body:is([data-mode="code"],[data-mode="show"]) #app.sideFolded #sideFold{left:4px}
+body:is([data-mode="code"],[data-mode="show"]):not(.compactScr) #app.sideFolded{grid-template-columns:0 6px minmax(0,1fr)}
+body:is([data-mode="code"],[data-mode="show"]):not(.compactScr) #app.sideFolded #side{visibility:hidden;padding:0;overflow:hidden}
+body:is([data-mode="code"],[data-mode="show"]):not(.compactScr) #app.sideFolded #sideFold{left:4px}
+body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼쪽 창 닫기/열기»(#layoutSideToggle) 하나만 (#260) */
 @media (max-width:900px) and (orientation:portrait){
   #sideFold,body[data-mode] #sideFold{display:none!important}
   body.codeCanvasAvailable #pouchDock{position:sticky;top:0;z-index:5;background:#203552}
@@ -3590,9 +3592,12 @@ $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]')
   addEventListener('resize',()=>{ const w=$('#side').getBoundingClientRect().width; if(innerWidth>900&&w>innerWidth-350)setW(innerWidth-350,false); }); })();
 
 /* ---------- 왼쪽 창 접기·펴기 (경계선 옆 ‹ › 단추) ---------- */
+window.syncSideInert=()=>{ const app=$('#app'), side=$('#side'); if(!app||!side)return;      /* 왼쪽 창을 키보드에서 막을지 — 접힘(코드·공연·큰 화면)·닫힘 둘 다 본다 (#260: 한쪽이 다른 쪽을 덮어쓰던 것) */
+  const folded=app.classList.contains('sideFolded')&&['code','show'].includes(document.body.dataset.mode)&&!document.body.classList.contains('compactScr');
+  side.inert=folded||app.classList.contains('sideClosed'); };
 (function(){ const app=$('#app'), side=$('#side'); if(!app||!side)return;
   const b=document.createElement('button'); b.id='sideFold'; b.type='button'; app.appendChild(b);
-  const paint=()=>{ const f=app.classList.contains('sideFolded'); b.textContent=f?'›':'‹'; b.title=f?'왼쪽 창 펼치기':'왼쪽 창 접기'; b.setAttribute('aria-label',b.title); b.setAttribute('aria-expanded',String(!f)); const live=['code','show'].includes(document.body.dataset.mode); side.inert=(f&&live)||app.classList.contains('sideClosed'); };
+  const paint=()=>{ const f=app.classList.contains('sideFolded'); b.textContent=f?'›':'‹'; b.title=f?'왼쪽 창 펼치기':'왼쪽 창 접기'; b.setAttribute('aria-label',b.title); b.setAttribute('aria-expanded',String(!f)); window.syncSideInert(); };
   const set=(f,save)=>{ app.classList.toggle('sideFolded',f); paint(); if(save){ try{WorkStorage.setItem('robot_side_folded',f?'1':'0');}catch(_){} } resize(); };
   b.onclick=()=>set(!app.classList.contains('sideFolded'),true);
   new MutationObserver(()=>{ paint(); resize(); }).observe(document.body,{attributes:true,attributeFilter:['data-mode']});      /* 탭을 바꾸면 접힘 여부에 맞게 다시 맞춘다 */
@@ -4693,7 +4698,7 @@ function dockCompactTools(){
   const physParent = compact ? compactPhysics : $('#main');
   if(pouch && pouch.parentElement !== pouchParent) pouchParent.appendChild(pouch);
   if(phys.parentElement !== physParent) physParent.appendChild(phys);
-  side.inert=$('#app').classList.contains('sideClosed');
+  document.body.classList.toggle('compactScr',compactScreen.matches); window.syncSideInert();
   resize(); phFitBox();
 }
 $('#layoutSideToggle').onclick=()=>{
@@ -4703,6 +4708,7 @@ $('#layoutSideToggle').onclick=()=>{
   dockCompactTools();
 };
 compactScreen.addEventListener('change',dockCompactTools);
+addEventListener('resize',()=>{ if(document.body.classList.contains('compactScr')!==compactScreen.matches)dockCompactTools(); });      // change 가 안 오는 환경에서도 좁은/넓은 화면 전환을 놓치지 않게 (#260)
 shortLandscape.addEventListener('change',dockCompactTools);
 addEventListener('studio:pouch-ready',dockCompactTools);
 addEventListener('studio:block-view',resize);
@@ -5025,7 +5031,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="tutorial.js?v=43"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="neo_palette.js?v=13"></script>
-<script src="pouch.js?v=60"></script>
+<script src="pouch.js?v=61"></script>
 <script src="code_blocks.js?v=28"></script>
 <script src="gallery.js?v=33"></script>
 <script src="feedback.js?v=9"></script>

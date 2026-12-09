@@ -475,7 +475,7 @@
     else showWin(false);
     paintDock();
   };
-  $('pouchX').onclick = () => { showWin(false); dock.focus(); };
+  $('pouchX').onclick = () => { showWin(false); if (dock.closest('[inert]')) document.getElementById('sideFold')?.focus(); else dock.focus(); };      /* 왼쪽 창이 접혀 있으면 «펼치기» 단추로 (#260) */
   function showPouch() {
     if (box.parentElement.matches('details')) box.parentElement.open = true;
     if (box.classList.contains('off')) showWin(true);
