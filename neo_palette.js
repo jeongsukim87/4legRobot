@@ -23,58 +23,40 @@
     if (prepared) { lines.unshift(setup); line++; }
     return {code:lines.join('\n'),line,prepared};
   }
-  globalThis.NeoPalette = {apply};
-  if (typeof document === 'undefined') return;
-  const slot = document.querySelector('#pouchColorSlot');
-  if (!slot || typeof window.pouchAdd !== 'function') return;
-  slot.innerHTML = '<div class="pcSwatches" role="group" aria-label="기본 불빛 색상"><details class="pcOtherColor"><summary>다른 색</summary><input type="color" aria-label="다른 색 선택" value="#ff8800"><button type="button" class="pcUseColor">이 색 선택</button></details></div>'
-    + '<div class="pcColorDraft" hidden><p class="pcSelectedColor" role="status"></p><button type="button" class="pcColorCommit">색 담기 <span aria-hidden="true">▴</span></button></div>';
-  const style = document.createElement('style');
-  style.textContent = '#pouchColorSlot{margin-top:7px;padding:5px;border:1px solid #3a4a78;border-radius:6px;background:#1b2338}'
-    + '#pouchColorSlot .pcSwatches{display:flex;flex-wrap:wrap;gap:3px}'
-    + '#pouchColorSlot .pcSwatch{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:2px 5px;font-size:11px}'
-    + '#pouchColorSlot .pcSwatch i{height:13px;width:13px;border-radius:50%;border:1px solid #9aa6c4}'
-    + '#pouchColorSlot .pcSelectedColor{margin:5px 0;font-size:.9em}#pouchColorSlot .pcColorCommit{width:100%}'
-    + '#pouchColorSlot .pcOtherColor{padding:3px 6px;min-height:28px;border:1px solid #44557f;border-radius:6px;white-space:nowrap}#pouchColorSlot summary{cursor:pointer}#pouchColorSlot .pcUseColor{margin-left:4px}'
-    + '#pouchColorSlot .pcOtherColor:focus-within{outline:2px solid #87a5ec}'
-    + '#pouchColorSlot input[type=color]{width:35px;height:26px;vertical-align:middle;cursor:pointer}';
-  document.head.append(style);
-  const swatches = slot.querySelector('.pcSwatches'), picker = slot.querySelector('input');
-  const draft = slot.querySelector('.pcColorDraft'), selection = draft.querySelector('.pcSelectedColor');
-  let color = null;
-  function swatch(hex, label) {
-    const button = document.createElement('button'), dot = document.createElement('i'), name = document.createElement('span');
-    button.type = 'button';
-    button.className = 'pcSwatch';
-    button.title = label;
-    button.setAttribute('aria-label', label + ' 색상 선택');
-    dot.style.backgroundColor = hex;
-    name.textContent = label;
-    button.append(dot, name);
-    return button;
+  const colors=[
+    ['빨강','#FF0000'],['주황','#FF8800'],['노랑','#FFDD00'],['초록','#00CC44'],
+    ['하늘','#33CCFF'],['파랑','#0055FF'],['보라','#8833FF'],['분홍','#FF55AA'],['하양','#FFFFFF'],['끄기','#000000']
+  ];
+  function pick(host,choose,drag=null,verb='넣기',dotsOnly=false){
+    const swatches=document.createElement('div');
+    swatches.className=dotsOnly?'pcSwatches pcColorDots':'pcSwatches';
+    swatches.setAttribute('role','group');
+    swatches.setAttribute('aria-label','기본 불빛 색상');
+    for(const [label,hex] of colors){
+      const button=document.createElement('button'), dot=document.createElement('i');
+      button.type='button';
+      button.className='pcSwatch';
+      button.setAttribute('aria-label',label+' 색상 '+verb);
+      dot.style.backgroundColor=hex;
+      button.title=label;
+      button.append(dot);
+      if(!dotsOnly)button.append(label);
+      button.onclick=()=>choose(label,hex);
+      drag?.(button,hex);
+      swatches.append(button);
+    }
+    const custom=document.createElement('details');
+    custom.className='pcOtherColor';
+    custom.innerHTML='<summary>다른 색</summary><input type="color" aria-label="다른 색 선택" value="#ff8800">';
+    const picker=custom.querySelector('input');
+    picker.onchange=()=>{
+      choose(picker.value.toUpperCase(),picker.value);
+      if(!custom.isConnected)return;
+      custom.open=false;
+      custom.querySelector('summary').focus();
+    };
+    swatches.append(custom);
+    host.append(swatches);
   }
-  const chooseColor = (name, hex) => {
-    color = {name, hex};
-    draft.hidden = false;
-    selection.textContent = name + ' 선택됨';
-  };
-  for (const pair of ['빨강 FF0000','주황 FF8800','노랑 FFDD00','초록 00CC44','하늘 33CCFF','파랑 0055FF','보라 8833FF','분홍 FF55AA','하양 FFFFFF','끄기 000000']) {
-    const [name, value] = pair.split(' ');
-    const hex = '#' + value, button = swatch(hex, name);
-    button.onclick = () => chooseColor(name, hex);
-    swatches.insertBefore(button, picker.parentElement);
-  }
-  slot.querySelector('.pcUseColor').onclick = () => {
-    chooseColor(picker.value.toUpperCase(), picker.value);
-    picker.parentElement.open = false;
-    picker.parentElement.querySelector('summary').focus();
-  };
-  draft.querySelector('.pcColorCommit').onclick = () => {
-    if (!color) return;
-    window.pouchAdd('불빛 ' + color.name, setup + '\n' + colorCode(color.hex));
-    color = null;
-    draft.hidden = true;
-    selection.textContent = '';
-    swatches.firstElementChild.focus();
-  };
+  globalThis.NeoPalette={apply,colors,pick};
 })();

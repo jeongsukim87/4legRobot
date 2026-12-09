@@ -17,10 +17,10 @@
     '#sbTop{container-type:inline-size}@container (min-width:540px){#sbTop .modeTabs{grid-template-columns:repeat(8,1fr);gap:3px}#sbTop .modeTabs button{padding:7px 0;font-size:13.5px}}',      // 기본은 깔끔한 2줄(4+3) — 사이드바를 꽤 넓게 늘렸을 때만 1줄
     '#sbTop #cnBox{margin:0 0 5px;padding:2px 6px}',
     '#sbTop #cnBox button{min-height:27px}',
-    '#cnMore,#wkAudioMenu,#wkMore{position:relative;flex:none}',
-    '#cnMore summary,#wkAudioMenu summary,#wkMore summary{display:grid;place-items:center;min-width:25px;min-height:28px;border:1px solid #445577;border-radius:6px;background:#252e40;color:#e6edff;cursor:pointer;list-style:none;font-size:13px}',
-    '#cnMore summary::-webkit-details-marker,#wkAudioMenu summary::-webkit-details-marker,#wkMore summary::-webkit-details-marker{display:none}',
-    '#cnMore .topOptions,#wkAudioMenu .topOptions,#wkMore .topOptions{position:absolute;right:0;top:calc(100% + 4px);z-index:2;min-width:max-content;padding:6px;border:1px solid #445577;border-radius:7px;background:#192235;box-shadow:0 5px 14px #0009}',
+    '#wkAudioMenu,#wkMore{position:relative;flex:none}',
+    '#wkAudioMenu summary,#wkMore summary{display:grid;place-items:center;min-width:25px;min-height:28px;border:1px solid #445577;border-radius:6px;background:#252e40;color:#e6edff;cursor:pointer;list-style:none;font-size:13px}',
+    '#wkAudioMenu summary::-webkit-details-marker,#wkMore summary::-webkit-details-marker{display:none}',
+    '#wkAudioMenu .topOptions,#wkMore .topOptions{position:absolute;right:0;top:calc(100% + 4px);z-index:2;min-width:max-content;padding:6px;border:1px solid #445577;border-radius:7px;background:#192235;box-shadow:0 5px 14px #0009}',
     '#wkAudioMenu{display:none}body[data-mode="show"] #wkAudioMenu{display:block}#wkAudioMenu label{display:flex;align-items:center;gap:5px}',
     '#wkBar .wkSaveControl{display:flex;align-items:stretch;gap:3px;min-width:0}#wkBar .wkSaveControl>button{flex:1}',
     '#sbTop #wkBar{display:flex;flex-direction:column;gap:4px;padding:4px 6px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12px}',
@@ -92,11 +92,10 @@
       return menu;
     };
     const audioMenu = disclosure('wkAudioMenu', '▾', '저장 옵션', audio);
-    const seatMenu = disclosure('cnMore', '⋯', '공용 PC 메뉴', seat);
     seat.classList.remove('sbLink');
     const saveControl = document.createElement('div'); saveControl.className = 'wkSaveControl';
     saveControl.append(save, audioMenu);
-    const workMenu = disclosure('wkMore', '⋯', '작업 더 보기', saveAs, fresh);
+    const workMenu = disclosure('wkMore', '⋯', '작업 더 보기', saveAs, fresh, seat);
     workMenu.querySelector('.topOptions').addEventListener('click', event => {
       if (!event.target.closest('button')) return;
       workMenu.open = false;
@@ -104,8 +103,7 @@
     });
     actions.append(open, saveControl, workMenu);
     bar.append(label, actions); top.append(bar);
-    cn.insertBefore(seatMenu, $('cnHelp'));
-    for (const menu of [audioMenu, seatMenu, workMenu]) {
+    for (const menu of [audioMenu, workMenu]) {
       document.addEventListener('pointerdown', event => {
         if (menu.open && !menu.contains(event.target)) menu.open = false;
       });
@@ -134,7 +132,7 @@
   function codeTab() {
     const ex = $('exBox'), ta = $('pText'); if (!ex || !ta || ex.dataset.moved) return;
     const wrap = ta.parentElement; if (!wrap) return;
-    wrap.before(ex); ex.dataset.moved = '1'; const pb = $('pouchDock'); if (pb) ex.after(pb);      /* 👝 주머니도 예시 바로 아래로 — 입력창 아래로 떨어져 안 보였다 (공통검토 #148) */
+    wrap.before(ex); ex.dataset.moved = '1';
     const bar = $('playBar');
     if (bar && !$('pbTarget')) { const s = document.createElement('span'); s.id = 'pbTarget'; bar.appendChild(s); }
   }
@@ -172,10 +170,11 @@
   /* 6) 예시를 고르면 목록을 접고 코딩창이 바로 보이게 */
   function exFlow() {
     const ex = $('exBox'), ta = $('pText'); if (!ex || !ta || ex.dataset.flow) return; ex.dataset.flow = '1';
-    const settle = () => setTimeout(() => { if ($('exPick')) return; ex.open = false; goTo(ta.parentElement); }, 120);
-    const mac = $('pMacros'); if (mac) mac.addEventListener('click', e => { if (e.target.closest('button')) settle(); });
-    const song = $('songSel'); if (song) song.addEventListener('change', () => { if (song.value) settle(); });
-    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#exPick button[data-a]'); if (b) setTimeout(() => { ex.open = false; goTo(ta.parentElement); }, 150); }, true);
+    $('songSel')?.addEventListener('change', event => {
+      if(!event.currentTarget.value)return;
+      ex.open=false;
+      goTo(document.body.classList.contains('codeCanvasAvailable')?$('codeBlocks'):ta.parentElement);
+    });
   }
   /* 7) 과학 실험실이 열리면 물리 상태창을 접어서 접기 단추가 가려지지 않게 (닫으면 원래대로) */
   let autoFold = false;

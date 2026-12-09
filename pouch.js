@@ -1,28 +1,73 @@
 /* pouch.js — 👝 코드 주머니 · 빈 줄 없애기 (2026-12-05 연수 뒤 선생님 제안)
-   · 동작 예시를 «주머니에 담기» 하면 카드 한 장(작은 주머니)이 된다. 카드마다 이름 · 반복 ×N · 배속 · 코드 보기·고치기(▾) · 순서(▲▼) · 미리 보기 · 빼기
+   · 동작 예시를 «주머니에 담기» 하면 카드 한 장(작은 주머니)이 된다. 카드마다 이름 · 반복 ×N · 속도 · 코드 보기·고치기(▾) · 순서(▲▼) · 미리 보기 · 빼기
    · 카드를 줄 세운 목록이 «큰 줄기» — «📥 입력창에 넣기» 로 순서대로 이어 붙이고, 반복은 for 로 감싸 입력창에 넣는다
    · 내 코드(입력창 전체 또는 고른 부분)도 담을 수 있다. 주머니는 이 브라우저(robot_pouch)에 남고 «내 작업» 파일에도 들어간다
    · «빈 줄 없애기»: 입력창의 빈 줄만 지운다 (// 설명 줄은 남긴다). ↶ 되돌리기 가능 */
 (function () {
   'use strict';
-  const KEY = 'robot_pouch', MAXN = 50, $ = id => document.getElementById(id);
+  const KEY = 'robot_pouch', MAXN = 50, MAX_REPEAT = 4000, $ = id => document.getElementById(id);
   const tst = t => { try { if (typeof toast === 'function') toast(t); } catch (e) { } };
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40) || '코드';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const clampN = v => { const count = parseInt(v, 10); return Number.isFinite(count) ? Math.max(0, Math.min(MAXN, count)) : 1; };
   const MIN_SPEED = 0.25, MAX_SPEED = 3;
   const parseSp = (value, fallback = 1) => { const speed = Number(value); return speed >= MIN_SPEED && speed <= MAX_SPEED ? speed : fallback; };
-  const cardTag = c => { const sp = parseSp(c.sp); return c.name + (c.n !== 1 ? ' ×' + c.n : '') + (sp !== 1 ? ' · ' + sp + '배속' : ''); };
-  const parseBag = raw => { try { const v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v.filter(c => c && typeof c.code === 'string').map(c => { const o = { name: clean(c.name), code: c.code, n: clampN(c.n), sp: parseSp(c.sp) }; if (typeof c.orig === 'string') o.orig = c.orig; return o; }) : []; } catch (_) { return []; } };
-  let bag = [], openI = -1, editT = 0, editP = null;
-  try { bag = parseBag(WorkStorage.getItem(KEY)); } catch (e) { }
+  const cardTag = c => { const sp = parseSp(c.sp); return c.name + (c.n !== 1 ? ' ×' + c.n : '') + (sp !== 1 ? ' · ' + sp + '배' : ''); };
+  const waitPattern=/^\s*basic\.pause\(\s*(\d+)\s*\)\s*;?\s*$/;
+  const makeCard = (name, code, n = 1, sp = 1) => ({name:clean(name),code,n,sp,orig:code});
+  function readCards(raw) {
+    function normalize(list, depth = 0) {
+      if (!Array.isArray(list) || depth > 24) return [];
+      return list.filter(c => c && typeof c.code === 'string').map(c => {
+        const card=makeCard(c.name,c.code,clampN(c.n),parseSp(c.sp));
+        if(typeof c.orig==='string') card.orig=c.orig;
+        if(['repeat','custom'].includes(c.group) && Array.isArray(c.children)){
+          card.group=c.group;
+          if(c.group==='repeat' && Number.isInteger(c.n))card.n=Math.max(0,Math.min(MAX_REPEAT,c.n));
+          card.children=normalize(c.children,depth+1);
+        }
+        return card;
+      });
+    }
+    try { return normalize(JSON.parse(raw || '[]')); } catch (_) { return []; }
+  }
+  const MY_KEY='robot_custom_blocks';
+  let bag=[], myBlocks=[];
+  try { bag=readCards(WorkStorage.getItem(KEY)); myBlocks=readCards(WorkStorage.getItem(MY_KEY)); } catch (_) {}
+  let openI=-1, editT=0, editP=null, customDraft=null;
+  const pouchUndo=[], pouchRedo=[];
+  let historyStep=0;
+  window.nextClipHistoryStep=()=>++historyStep;
+  function rememberPouch() {
+    pouchUndo.push({bag:structuredClone(bag),at:window.nextClipHistoryStep()});
+    if(pouchUndo.length>20) pouchUndo.shift();
+    pouchRedo.length=0;
+    window.clearCanvasRedo?.();
+  }
+  function restorePouch(redo) {
+    const from=redo?pouchRedo:pouchUndo, to=redo?pouchUndo:pouchRedo;
+    const item=from.pop();
+    if(!item)return;
+    to.push({bag:structuredClone(bag),at:window.nextClipHistoryStep()});
+    cancelEdit();
+    bag=item.bag;
+    openI=-1;
+    save();
+    paint();
+    tst(redo?'주머니 변경을 다시 적용했어요.':'주머니를 한 단계 되돌렸어요.');
+  }
+  window.pouchHistory={
+    time:redo=>(redo?pouchRedo:pouchUndo).at(-1)?.at ?? -1,
+    clearRedo:()=>{pouchRedo.length=0;},
+    restore:restorePouch
+  };
   let saveWarned = false;
   const save = () => { try { bag.length ? WorkStorage.setItem(KEY, JSON.stringify(bag)) : WorkStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 브라우저 저장 공간이 부족해 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장»으로 남겨요.'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
   function updateSpeed(input, card) {
-    const speed = parseSp(input.value, null);
+    const speed = input.value===""&&!input.validity.badInput?1:parseSp(input.value, null);
     if (speed === null) return false;
     input.classList.toggle('on', speed !== 1);
-    if (card.sp !== speed) { card.sp = speed; save(); }
+    if (card.sp !== speed) { rememberPouch(); card.sp = speed; save(); }
     return true;
   }
 
@@ -30,8 +75,8 @@
   const workLine = /^(\s*(?:await\s+)?Work\s*\()([^)]*)(\))/;
   const pauseLine = /^(\s*(?:await\s+)?(?:basic\s*\.\s*)?pause\s*\(\s*)(\d+(?:\.\d+)?|\.\d+)(\s*\))/;
 
-  function repeatBody(body, count) {
-    if (count === 1) return body;
+  function repeatBody(body, count, keepLoop = false) {
+    if (count === 1 && !keepLoop) return body;
     if (count > 1 && /^\s*WorkLst\s*=/m.test(body)) return Array(count).fill(body).join('\n');
     let name = 'r', suffix = 2;
     while (new RegExp('\\b' + name + '\\b').test(body)) name = 'r' + suffix++;
@@ -158,20 +203,25 @@
     return rows.map(row => rewriteSpeed(row, row.plan[0])).join('\n');
   }
 
-  function compile(list, prefix = '', suffix = '') {
+  window.scaleClipText = (source, speed) => scaleProgram(source.split('\n').map(text => ({text,speed})));
+  function compile(list, prefix = '', suffix = '', keepSpeed = false) {
     let setup = '';
     const hasSetup = (prefix + '\n' + suffix).split('\n').some(line => stripSetup.test(line));
     const rows = [];
     const add = (text, speed = 1) => text.split('\n').forEach(line => rows.push({ text: line, speed }));
     if (prefix) add(prefix);
     for (const card of list) {
-      const body = card.code.split('\n').filter(line => {
+      const body = (card.children ? compile(card.children,'','',keepSpeed) : card.code).split('\n').filter(line => {
         if (!stripSetup.test(line)) return true;
         if (!setup) setup = line.trim();
         return false;
       }).join('\n').replace(/\s+$/, '').replace(/^\s*\n/, '');
       add('// ▼ ' + card.name);
-      add(repeatBody(body, card.n), card.n === 0 ? 1 : parseSp(card.sp));
+      const speed=card.children || card.n===0 ? 1 : parseSp(card.sp);
+      if (keepSpeed && card.n===1 && speed!==1) {
+        add('// @clip-speed '+JSON.stringify([speed,body]));
+        add(window.scaleClipText(body,speed));
+      } else add(repeatBody(body,card.n,card.group==='repeat'),speed);
       add('// ▲');
     }
     if (setup && !hasSetup) rows.unshift({ text: setup, speed: 1 });
@@ -195,6 +245,78 @@
     if (/복귀\s*\(/.test(code)) return 0; return Math.max(...t.map(Math.abs));
   }
   function uniq(name) { let n = clean(name), k = 2; const has = x => bag.some(c => c.name === x); if (!has(n)) return n; while (has(n + ' (' + k + ')')) k++; return n + ' (' + k + ')'; }
+
+  const motionCategories = {
+    이동: ['앞으로 걷기', '뒤로 걷기', '왼쪽 돌기', '오른쪽 돌기', '앞으로 기어가기', '왼쪽으로 이동', '오른쪽으로 이동', '옆으로 비켜가기'],
+    자세: ['앉았다 서기', '앉아 벌리기', '기본 자세로 돌아가기'],
+    표현: ['손인사 1', '손인사 2'],
+    묘기: ['서서 벌리기', '일어나 만세'],
+    안무: [],
+    미션: ['장애물 넘어가기', '장애물 연속 넘기', '높은 곳 잔해물 치우기', '창작 예시']
+  };
+  const extraMotions = {'옆으로 비켜가기':SLOTEX.A, '장애물 연속 넘기':SLOTEX.B, '창작 예시':SLOTEX.E};
+  const categories=Object.keys(motionCategories);
+  const paletteCategories=[...categories,'불빛','쉬기','반복','표정·LED','내 블록','동작 사전'];
+  const categoryColors={이동:'#79b7ff', 자세:'#69e2d0', 표현:'#ffa8d9', 묘기:'#ffd174', 안무:'#b9a8ff', 미션:'#e2e984',
+    불빛:'#ff967e', 쉬기:'#c1cadb', 반복:'#87e889', '표정·LED':'#f5a3ff', '내 블록':'#83d6ff', '동작 사전':'#ddbd9a'};
+  const categoryIcons={
+    이동:'👣', 자세:'🧍', 표현:'👋', 묘기:'🤸', 안무:'🎵', 미션:'🎯',
+    불빛:'💡', 쉬기:'⏸️', 반복:'🔁', '표정·LED':'🙂', '내 블록':'🧩', '동작 사전':'📚'
+  };
+  function decorateCategoryButton(button,category){
+    colorize(button,category);
+    const icon=document.createElement('span');
+    icon.className='blockCategoryIcon';
+    icon.setAttribute('aria-hidden','true');
+    icon.textContent=categoryIcons[category];
+    button.prepend(icon);
+  }
+  function colorize(node,category){
+    if(!categoryColors[category])return;
+    node.dataset.blockCategory=category;
+    node.style.setProperty('--category-color',categoryColors[category]);
+  }
+  const danceGroups = () => (window.MOTION_DICT || []).filter(group => group.no > 0 && group.items.length);
+  const danceKey = (group, clip) => group.title + ' · ' + clip.id;
+  const danceName = (group, item, index) => group.title + ' · ' + window.motionClipName(item,index);
+  window.robotClipLibrary = {
+    categories,
+    paletteCategories,
+    decorateCategoryButton,
+    colorize,
+    customClips:()=>myBlocks.map(card=>({name:card.name,code:compile([card],'','',true)})),
+    categoryOf(name) {
+      return categories.find(category => motionCategories[category].includes(name)) ||
+        (danceGroups().some(group => group.items.some((clip,index) => name === clean(danceName(group,clip,index)) || name === danceKey(group,clip) || name.startsWith(danceKey(group,clip)+' · '))) ? '안무' : null);
+    },
+    has(name) { return Boolean(this.categoryOf(name)); },
+    isCustom(name){return myBlocks.some(card=>card.name===name);},
+    fill(category, parent, makeTile) {
+      if (category !== '안무') {
+        for (const name of motionCategories[category]) {
+          parent.append(makeTile({name, code:name === '기본 자세로 돌아가기' ? '복귀()' : extraMotions[name] ?? MACROS[name]}));
+        }
+        return;
+      }
+      const songs = danceGroups();
+      const song = document.createElement('select'), clips = document.createElement('div');
+      song.className = 'clipSongPicker';
+      song.setAttribute('aria-label','안무 곡 선택');
+      clips.className = 'clipDanceChoices';
+      for (const group of songs) song.add(new Option(group.title, String(group.no)));
+      function showClips() {
+        clips.replaceChildren();
+        const group = songs.find(group => String(group.no) === song.value);
+        if (!group) return;
+        group.items.forEach((clip,index)=>{
+          clips.append(makeTile({name:danceName(group,clip,index),label:window.motionClipName(clip,index),code:clip.code}));
+        });
+      }
+      song.onchange = showClips;
+      parent.append(song, clips);
+      showClips();
+    }
+  };
 
   /* ---------- 화면 ---------- */
   const css = document.createElement('style');
@@ -224,34 +346,25 @@
     + '#pouchBox .pcWarn{color:#ffb347;font-size:13px;cursor:help}'
     + '#pouchBox .pcErrMark{color:#ff8a80;font-size:13px;cursor:pointer;line-height:1}'
     /* 창: 3D 화면 오른쪽에 떠 있는 메모장 — 제목 줄을 끌어 옮기고, ─ 접기 · ✕ 닫기, 오른쪽 아래 모서리로 크기 바꾸기 (2026-12-06 선생님) */
-    + '#pouchBox{position:absolute;top:56px;right:12px;z-index:25;width:340px;min-width:min(220px,calc(100% - 12px));max-width:calc(100% - 12px);display:none;flex-direction:column;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 8px 26px #000b;font-size:12.5px;color:#e8ecf5;max-height:var(--pcMaxHeight,calc(100% - 64px))}'
+    + '#pouchBox{position:absolute;top:56px;left:8px;z-index:25;width:390px;container-type:inline-size;min-width:min(220px,calc(100% - 12px));max-width:calc(100% - 12px);display:none;flex-direction:column;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 8px 26px #000b;font-size:12.5px;color:#e8ecf5;max-height:var(--pcMaxHeight,calc(100% - 64px))}'
     + 'body[data-mode="code"] #pouchBox:not(.off),body[data-mode="show"] #pouchBox:not(.off){display:flex}'
+    + '#main:not(.dictPaired)>#pouchBox:not([style*="left:"]){max-width:min(44%,calc(100% - 16px))}'
     + '#pouchBox .pcBar{display:flex;flex-shrink:0;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:linear-gradient(#2a3658,#1f2944);border-bottom:1px solid #3a4a78;border-radius:10px 10px 0 0;cursor:grab;user-select:none;touch-action:none;font-weight:700;color:#cfe0ff}'
     + '#pouchBox .pcBar:active{cursor:grabbing}#pouchBox .pcTitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '#pouchBox .pcWinB{width:24px;height:22px;padding:0;min-width:0;border-radius:5px;border:1px solid #44557f;background:#1a2340;color:#cfe0ff;font-size:12px;line-height:1;cursor:pointer}'
     + '#pouchBox .pcWinB:hover{background:#2c3a63}#pouchBox .pcWinB.x:hover{background:#a33;border-color:#c55}'
-    + '#pouchBox .pcBody{box-sizing:border-box;padding:6px 8px 22px;overflow:auto;min-height:0;height:390px}'
+    + '#pouchBox .pcBody{box-sizing:border-box;padding:7px 8px 13px;overflow:auto;min-height:0;height:460px}'
     + '#pouchBox.min{border-radius:10px}#pouchBox.min .pcBody{display:none}#pouchBox.min .pcBar{border-bottom:0;border-radius:10px}'
     + '#pouchBox .sbRow{display:flex;gap:4px;margin-top:5px}#pouchBox .sbRow button{flex:1}'
     + '#pouchDock{width:100%;margin:4px 0}#pouchDock.on{border-color:#ffd166}'
-    /* 입력창에 바로 — «🛠 도구» 안에 접혀 있어 잘 안 쓰던 단추를 늘 떠 있는 창에 (2026-12-06 선생님). 공연 탭(클립 코드)에서는 숨긴다 */
     + '#pouchBox .pcSep{display:flex;align-items:center;gap:6px;margin:9px 0 2px;color:#8ea0c8;font-size:11.5px}#pouchBox .pcSep:before,#pouchBox .pcSep:after{content:"";flex:1;border-top:1px dashed #44557f}'
-    + '#pouchBox .pcQuick button{font-size:12px;padding:4px 2px}#pouchBox .pcQuick .pcDanger{border-color:#a34848;color:#ffb3b3}#pouchBox .pcQuick .pcDanger:hover{background:#4a1f26}'
-    + 'body[data-mode="show"] #pouchBox .pcQuick{display:none}'
     + '#pouchBox .pcPalette{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}#pouchBox [hidden]{display:none!important}'
-    + '#pouchBox .pcToolbox{margin-bottom:9px;border-bottom:1px solid #34415d;padding-bottom:8px}'
     + '#pouchBox .pcSectionTitle{display:block;margin:3px 0 6px;color:#e1ebff;font-size:13px}'
-    + '#pouchBox .pcCategories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}'
-    + '#pouchBox .pcCategories button{padding:5px 2px;min-width:0;border-bottom:2px solid #7eacff}'
-    + '#pouchBox #pouchShowColor{border-bottom-color:#ed8bb5}#pouchBox #pouchShowFlow{border-bottom-color:#76d6b0}'
-    + '#pouchBox .pcCategories [aria-expanded="true"]{background:#34496e;color:#fff}'
-    + '#pouchBox .pcDrawer{max-height:185px;overflow:auto;margin-top:5px;padding:4px 2px}'
     + '#pouchBox .pcMotionLinks{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}'
     + '#pouchBox .pcMotionLinks button{padding:4px 6px;font-size:12px}'
     + '#pouchBox .pcScreenReader{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}'
     + '#pouchBox .pcPlace{display:none}body.codeCanvasAvailable #pouchBox .pcPlace{display:inline-block}'
     + 'body.codeCanvasAvailable #pouchBox .pcNo{cursor:grab}body.codeCanvasAvailable #pouchBox .pcNo:before{content:"⠿ ";color:#b5d9ff}#pouchBox .pcNo{user-select:none}'
-    + '#pouchRepeatBox{padding:6px;margin:5px 0;border:1px solid #3a4a78;border-radius:6px}#pouchRepeatChoices label{display:block;overflow-wrap:anywhere}'
     + '#pouchBox .pcWait{align-items:center;flex-wrap:wrap}#pouchBox .pcWait label{display:flex;align-items:center;gap:4px;font-size:12px}#pouchBox .pcWait input{width:5.5em}'
     + '#pouchBox .pcResize{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:2;border-radius:0 0 10px 0}'
     + '#pouchBox .pcResize::after{content:"";position:absolute;right:4px;bottom:4px;width:10px;height:10px;background:linear-gradient(135deg,transparent 35%,#6a7eb0 35%,#6a7eb0 48%,transparent 48%,transparent 65%,#6a7eb0 65%,#6a7eb0 78%,transparent 78%)}'
@@ -264,48 +377,52 @@
   const box = document.createElement('div'); box.id = 'pouchBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '코드 주머니');
   box.innerHTML = '<div class="pcBar" title="끌어서 옮겨요 · 두 번 누르면 제자리로"><span class="pcTitle">👝 코드 주머니 <span class="pcCnt" id="pouchCnt"></span></span>'
     + '<button type="button" class="pcWinB" id="pouchMin" title="접기 / 펴기" aria-label="주머니 창 접기">─</button><button type="button" class="pcWinB x" id="pouchX" title="닫기 — 왼쪽 «👝 코드 주머니» 단추로 다시 열어요" aria-label="주머니 창 닫기">✕</button></div>'
-    + '<div class="pcBody"><section id="pouchGroupEditor" aria-labelledby="pouchGroupTitle" hidden>'
-    + '<strong class="pcSectionTitle" id="pouchGroupTitle"></strong><div class="pcGroupFields">'
-    + '<label>묶음 이름 <input id="pouchGroupName" maxlength="40" required></label>'
-    + '<label>반복 횟수 <input id="pouchGroupCount" type="number" min="0" max="4000" step="1" required> 회</label></div></section>'
-    + '<section class="pcToolbox" aria-label="블록 꾸러미"><strong class="pcSectionTitle">블록 꾸러미</strong>'
-    + '<div class="pcCategories" role="group" aria-label="블록 종류">'
-    + '<button type="button" id="pouchAddMotion" aria-expanded="true" aria-controls="pouchMotionBox">동작</button>'
+    + '<div class="pcBody">'
+    + '<div id="pouchAdded" class="pcScreenReader" role="status"></div>'
+    + '<button type="button" id="pouchCategoryToggle" aria-controls="pouchToolbox" aria-expanded="false">블록 꾸러미</button>'
+    + '<div class="pcWorkspace">'
+    + '<section id="pouchToolbox" class="pcToolbox" aria-label="블록 갈래 목록">'
+    + '<div id="pouchMotionCategories" class="blockPaletteCategories" role="group" aria-label="블록 갈래">'
     + '<button type="button" id="pouchShowColor" aria-expanded="false" aria-controls="pouchColorSlot">불빛</button>'
-    + '<button type="button" id="pouchShowFlow" aria-expanded="false" aria-controls="pouchFlowBox">쉬기·반복</button></div>'
-    + '<div id="pouchMotionBox" class="pcDrawer"><div id="pouchBasicMotions" class="pcPalette"></div>'
-    + '<div class="pcMotionLinks"><button type="button" id="pouchAddHome">복귀 담기</button><button type="button" id="pouchDictionary">갤러리에서 고르기</button></div>'
-    + '<details><summary>다른 동작</summary><div id="pouchOtherMotions" class="pcPalette"></div></details></div>'
-    + '<div id="pouchColorSlot" class="pcDrawer" hidden></div>'
-    + '<div id="pouchFlowBox" class="pcDrawer" hidden><div class="pcPalette">'
-    + '<button type="button" id="pouchShowWait" aria-expanded="false" aria-controls="pouchWaitBox">쉬기 담기</button>'
-    + '<button type="button" id="pouchShowRepeat" aria-expanded="false" aria-controls="pouchRepeatBox">반복으로 묶기</button></div>'
-    + '<div id="pouchWaitBox" class="sbRow pcWait" hidden><label>쉬는 시간(ms) <input id="pouchWaitMs" type="number" min="1" step="1" required value="500"></label><button id="pouchWaitAdd" type="button">담기</button></div>'
-    + '<div id="pouchRepeatBox" hidden><div id="pouchRepeatChoices"></div><button id="pouchRepeatAdd" type="button">고른 카드 2번 반복</button><p id="pouchRepeatNote" role="status"></p></div></div>'
-    + '</section><div id="pouchAdded" class="pcScreenReader" role="status"></div>'
-    + '<section class="pcTray" aria-labelledby="pouchTrayTitle"><strong class="pcSectionTitle" id="pouchTrayTitle">담은 카드</strong>'
-    + '<div class="pcList" id="pouchList"></div><ol id="pouchGroupCards" hidden></ol>'
-    + '<p id="pouchTrayEmpty">여기에 블록을 담아요</p></section>'
-    + '<div id="pouchGroupActions" hidden><button type="button" id="pouchGroupCancel">취소</button><button id="pouchGroupApply" class="pri" type="button">이 묶음에 적용</button></div>'
-    + '<div class="sbRow"><button type="button" id="pouchMine" title="입력창의 코드(일부를 골라 두면 고른 부분만)를 카드로 담아요">＋ 내 코드 담기</button><button type="button" id="pouchPlay" title="주머니 전체를 순서대로 로봇이 해 봐요 — 입력창은 그대로예요">▶ 전체 미리 보기</button></div>'
-    + '<div class="sbRow"><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 이어 붙여(반복은 for 로 감싸고 배속도 맞춰서) 입력창에 넣어요">📥 입력창에 넣기</button><button type="button" id="pouchClear" title="주머니의 카드를 모두 빼요">비우기</button></div>'
-    + '<div class="pcQuick"><div class="pcSep">입력창에 바로</div><div class="sbRow">'
-    + '<button type="button" id="pqFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 입력창 끝에 붙여요">보정 Work</button>'
-    + '<button type="button" id="pqClear" class="pcDanger" title="입력창의 코드를 모두 지워요 (지운 뒤 «↶ 되돌리기» 로 되돌릴 수 있어요)">입력 지우기</button></div></div></div>'
+    + '<button type="button" id="pouchShowWait">쉬기</button>'
+    + '<button type="button" id="repeatTool">반복</button>'
+    + '<button type="button" id="pouchMatrixTool" aria-expanded="false" aria-controls="pouchMatrixBox">표정·LED</button>'
+    + '<button type="button" id="pouchMyBlocks" aria-expanded="false" aria-controls="pouchMyDrawer">내 블록</button>'
+    + '<button type="button" id="pouchDictionary">동작 사전</button></div></section>'
+    + '<div class="pcWork">'
+    + '<div id="pouchOptions" hidden>'
+    + '<div id="pouchMotionBox" hidden><div id="pouchBasicMotions" class="pcPalette"></div></div>'
+    + '<div id="pouchColorSlot" hidden></div><div id="pouchMatrixBox" class="matrixPicker" hidden></div>'
+    + '</div>'
+    + '<section id="pouchTray" class="pcTray" aria-label="담은 카드" tabindex="0">'
+    + '<div class="pcTrayCards"><div class="pcList" id="pouchList"></div><p id="pouchTrayEmpty">여기에 블록을 담아요</p></div>'
+    + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리 보기</button><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 여러 줄 입력에 넣어요">📥 입력창에 넣기</button></div></section>'
+    + '<section id="pouchMyDrawer" aria-label="내 블록" hidden><button id="pouchNewBlock" type="button">＋ 내 블록 만들기</button><div id="pouchMyLibrary" class="pcPalette"></div>'
+    + '<section id="pocketCustomDraft" aria-label="내 블록 만들기" hidden><label>블록 이름 <input id="pocketName" maxlength="40" required></label>'
+    + '<div id="pocketDraftItems" class="pcList"></div><div class="pcPalette"><button type="button" id="pocketSaveBlock">내 블록 저장</button><button type="button" id="pocketCancelBlock">취소</button></div></section></section>'
+    + '</div></div></div>'
     + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
     + '<div class="pcResize" title="오른쪽이나 아래로 끌어서 창을 넓혀요"></div>';
   (document.getElementById('main') || document.body).appendChild(box);
   /* 왼쪽 칸에는 창을 열고 닫는 단추만 둔다 */
-  const dock = document.createElement('button'); dock.type = 'button'; dock.id = 'pouchDock'; dock.title = '코드 주머니 창을 열거나 닫아요 — 창은 3D 화면 오른쪽에 떠 있어요';
+  const dock = document.createElement('button'); dock.type = 'button'; dock.id = 'pouchDock'; dock.title = '코드 주머니 열기 또는 닫기'; dock.setAttribute('aria-controls','pouchBox');
   editorTools.after(dock);
   window.dispatchEvent(new Event('studio:pouch-ready'));
   const list = $('pouchList');
   /* 창 다루기: 끌어 옮기기 · 접기 · 닫기 · 크기 — 자리는 이 브라우저에 기억 */
   const WK = 'robot_pouch_win', ls = () => { try { return JSON.parse(localStorage.getItem(WK) || '{}') || {}; } catch (_) { return {}; } }, lsw = o => { try { localStorage.setItem(WK, JSON.stringify(Object.assign(ls(), o))); } catch (_) { } };
   const body = box.querySelector('.pcBody');
+  const stage=$('main');
   const fit = () => {
     const parent = box.parentElement;
-    if (parent.id === 'compactPouch' || !box.offsetWidth) return;
+    const floating=parent===stage && !stage.classList.contains('dictPaired') && box.offsetWidth>0;
+    const offset=floating && !box.style.left && !box.classList.contains('min') ? box.offsetLeft+box.offsetWidth+8 : 0;
+    const value=offset ? offset+'px' : '';
+    if(stage.style.getPropertyValue('--pcSpace')!==value){
+      stage.style.setProperty('--pcSpace',value);
+      resize();
+    }
+    if (!floating) return;
     if (box.style.left) {
       const left = Math.max(0, Math.min(parent.clientWidth - box.offsetWidth, parseFloat(box.style.left)));
       const top = Math.max(0, Math.min(parent.clientHeight - 130, parseFloat(box.style.top)));
@@ -316,122 +433,37 @@
   };
   const place = (x, y) => { box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.right = 'auto'; fit(); };
   const showWin = on => { box.classList.toggle('off', !on); dock.classList.toggle('on', on); lsw({ off: !on }); paintDock(); };
-  const paintDock = () => { dock.textContent = '👝 코드 주머니' + (bag.length ? ' (' + bag.length + ')' : '') + (box.classList.contains('off') ? ' — 창 열기' : ' — 창 닫기'); };
-  { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h) body.style.height = s.h + 'px'; if (s.min) box.classList.add('min'); if (s.off) box.classList.add('off'); dock.classList.toggle('on', !s.off); }
-  dock.onclick = () => { const open = box.classList.contains('off'); showWin(open); if (open) { box.classList.remove('min'); lsw({ min: false }); } else closeGroup(); };
-  const groupEditor = $('pouchGroupEditor'), groupCards = $('pouchGroupCards');
-  const groupName = $('pouchGroupName'), groupCount = $('pouchGroupCount');
-  const tray = list.closest('.pcTray'), toolbox = box.querySelector('.pcToolbox');
-  let groupDraft = null;
-  function renderGroup(focusIndex, action) {
-    const cards = groupDraft.cards;
-    groupCards.replaceChildren();
-    $('pouchTrayEmpty').hidden = Boolean(cards.length);
-    cards.forEach((card, index) => {
-      const row = document.createElement('li'), details = document.createElement('details');
-      const summary = document.createElement('summary'), code = document.createElement('textarea');
-      summary.textContent = (index + 1) + '. ' + card.name;
-      code.className = 'pcCode';
-      code.setAttribute('aria-label', card.name + ' 코드');
-      code.rows = 3;
-      code.value = card.code;
-      code.oninput = () => { card.code = code.value; };
-      details.append(summary, code);
-      row.append(details);
-      for (const [offset, label, symbol] of [[-1,'위로','↑'],[1,'아래로','↓'],[0,'빼기','×']]) {
-        const dest = index + offset, btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = symbol;
-        btn.dataset.action = label;
-        btn.setAttribute('aria-label', card.name + ' ' + label);
-        btn.title = label;
-        btn.disabled = dest < 0 || dest >= cards.length;
-        btn.onclick = () => {
-          cards.splice(index, 1);
-          if (offset) cards.splice(dest, 0, card);
-          renderGroup(Math.min(dest, cards.length - 1), label);
-        };
-        row.append(btn);
-      }
-      groupCards.append(row);
-    });
-    if (focusIndex !== undefined) {
-      const row = groupCards.children[focusIndex];
-      (row?.querySelector('[data-action="' + action + '"]:enabled') || row?.querySelector('summary') || groupName).focus();
-    }
-  }
-  function closeGroup() {
-    if (!groupDraft) return;
-    const {onClose, previousTool} = groupDraft;
-    groupDraft = null;
-    box.classList.remove('editingGroup');
-    groupEditor.hidden = groupCards.hidden = $('pouchGroupActions').hidden = true;
-    groupCards.replaceChildren();
-    list.hidden = false;
-    $('pouchTrayTitle').textContent = '담은 카드';
-    $('pouchShowFlow').textContent = '쉬기·반복';
-    $('pouchTrayEmpty').hidden = Boolean(bag.length);
-    $('pouchGroupActions').before(tray);
-    showTool(previousTool);
-    onClose();
-  }
-  $('pouchX').onclick = () => { showWin(false); closeGroup(); };
-  $('pouchGroupCancel').onclick = closeGroup;
-  $('pouchGroupApply').onclick = () => {
-    groupName.setCustomValidity(groupName.value.trim() ? '' : '묶음 이름을 입력해 주세요.');
-    if (!groupName.reportValidity() || !groupCount.reportValidity()) return;
-    const cards = groupDraft.cards;
-    const setup = cards.find(card => card.setup)?.setup;
-    const hasSetup = $('pText').value.split('\n').some(line => stripSetup.test(line));
-    const name = groupName.value === groupDraft.name ? groupDraft.name : clean(groupName.value);
-    if (groupDraft.apply({name, count:groupCount.valueAsNumber, cards, setup:hasSetup ? null : setup})) closeGroup();
+  const paintDock = () => {
+    const isOpen = box.parentElement.matches('details') ? box.parentElement.open : !box.classList.contains('off') && !box.classList.contains('min');
+    dock.textContent = '👝 코드 주머니' + (bag.length ? ' (' + bag.length + ')' : '');
+    dock.setAttribute('aria-expanded', String(isOpen));
   };
-  groupName.oninput = () => groupName.setCustomValidity('');
-  box.addEventListener('keydown', event => {
-    if (groupDraft && event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      closeGroup();
-    }
-  }, true);
-  window.pouchEditGroup = ({name, count, cards}, apply, onClose) => {
-    if (groupDraft) { groupName.focus(); return false; }
-    applyEdit();
-    const previousTool = tools.find(([, drawer]) => !drawer.hidden)?.[1];
-    groupDraft = {name, cards:cards.map(card => ({...card})), apply, onClose, previousTool};
-    box.classList.add('editingGroup');
-    groupEditor.hidden = groupCards.hidden = $('pouchGroupActions').hidden = false;
-    list.hidden = true;
-    $('pouchGroupTitle').textContent = '«' + name + '» 묶음 편집 중';
-    $('pouchTrayTitle').textContent = '이 묶음에 담은 블록';
-    $('pouchShowFlow').textContent = '쉬기';
-    toolbox.before(tray);
-    groupName.value = name;
-    groupName.setCustomValidity('');
-    groupCount.value = count;
-    showFlowTool();
-    showTool();
-    renderGroup();
+  { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h) body.style.height = s.h + 'px'; if (s.min) box.classList.add('min'); if (s.off !== false) box.classList.add('off'); dock.classList.toggle('on', s.off === false); }
+  function revealPouch() {
     showPouch();
-    body.scrollTop = 0;
-    groupName.focus();
-    groupName.select();
-    return true;
+    if (box.parentElement.matches('details')) box.scrollIntoView({block:'nearest'});
+  }
+  dock.onclick = () => {
+    if (box.parentElement.matches('details')) {
+      if (box.parentElement.open) box.parentElement.open = false;
+      else revealPouch();
+    } else if (box.classList.contains('off') || box.classList.contains('min')) revealPouch();
+    else showWin(false);
+    paintDock();
   };
-  new MutationObserver(() => {
-    if (groupDraft && !document.body.classList.contains('codeCanvasAvailable')) closeGroup();
-  }).observe(document.body, {attributes:true, attributeFilter:['class']});
+  $('pouchX').onclick = () => { showWin(false); dock.focus(); };
   function showPouch() {
-    if (box.parentElement.id === 'compactPouch') box.parentElement.open = true;
-    else if (box.classList.contains('off')) showWin(true);
+    if (box.parentElement.matches('details')) box.parentElement.open = true;
+    if (box.classList.contains('off')) showWin(true);
     if (box.classList.contains('min')) { box.classList.remove('min'); lsw({ min: false }); }
   }
+  $('compactPouch').addEventListener('toggle', () => paintDock());
   $('pouchMin').onclick = () => { box.classList.toggle('min'); lsw({ min: box.classList.contains('min') }); };
   let drag = null; const bar = box.querySelector('.pcBar');
-  bar.addEventListener('pointerdown', e => { if (box.parentElement.id === 'compactPouch' || e.target.closest('button')) return; const r = box.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; try { bar.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); });
+  bar.addEventListener('pointerdown', e => { if (box.parentElement.matches('details,.dictPaired') || e.target.closest('button')) return; const r = box.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; try { bar.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); });
   bar.addEventListener('pointermove', e => { if (!drag) return; const m = box.parentElement.getBoundingClientRect(); place(e.clientX - drag.dx - m.left, e.clientY - drag.dy - m.top); });
   bar.addEventListener('pointerup', () => { if (!drag) return; drag = null; if (box.style.left) lsw({ x: parseFloat(box.style.left), y: parseFloat(box.style.top) }); });
-  bar.addEventListener('dblclick', e => { if (box.parentElement.id === 'compactPouch' || e.target.closest('button')) return; box.style.left = box.style.top = box.style.right = box.style.width = ''; body.style.height = ''; lsw({ x: null, y: null, w: null, h: null }); });
+  bar.addEventListener('dblclick', e => { if (box.parentElement.matches('details,.dictPaired') || e.target.closest('button')) return; box.style.left = box.style.top = box.style.right = box.style.width = ''; body.style.height = ''; lsw({ x: null, y: null, w: null, h: null }); });
   let rsz = null;
   const startRsz = e => {
     if (rsz || !e.isPrimary || e.button !== 0) return;
@@ -463,7 +495,10 @@
     grip.addEventListener('pointercancel', endRsz);
     grip.addEventListener('lostpointercapture', endRsz);
   }
-  if (typeof ResizeObserver === 'function') { const observer = new ResizeObserver(fit); observer.observe(box); observer.observe(box.parentElement); }
+  const observer=new ResizeObserver(fit);
+  observer.observe(box);
+  observer.observe(stage);
+  new MutationObserver(fit).observe(stage,{attributes:true,attributeFilter:['class']});
   addEventListener('resize', fit);
 
   const warnTitle = c => { const d = c.n > 1 ? drift(c.code) : 0; return d >= 1 ? '끝나면 처음 자세와 최대 ' + d + '° 달라져 ×' + c.n + '에 ' + d * c.n + '° 쌓여요. 자세가 틀어지면 횟수를 줄이거나 끝에 복귀()를 넣어요.' : ''; };
@@ -500,7 +535,7 @@
   function applyEdit() {
     clearTimeout(editT); editT = 0; const p = editP; editP = null; if (!p || !bag[p.i]) return;
     const code = p.ta.value.replace(/\r/g, '');
-    if (bag[p.i].code !== code) { bag[p.i].code = code; save(); }
+    if (bag[p.i].code !== code) { rememberPouch(); bag[p.i].code = code; save(); }
     if (p.card && p.card.isConnected) syncCard(p.card, bag[p.i]);
   }
   function toggleOpen(i, focusBtn) {
@@ -508,73 +543,99 @@
     if (focusBtn) { const ob = list.querySelector('.pcCard[data-i="' + i + '"] button[data-k="open"]'); if (ob) ob.focus(); }
   }
 
-  const repeatBox = $('pouchRepeatBox'), repeatChoices = $('pouchRepeatChoices');
-  const repeatNote = $('pouchRepeatNote'), repeatAdd = $('pouchRepeatAdd');
-  const repeatSelection = new WeakSet();
+  const motionBox = $('pouchMotionBox'), motionCategoriesBar = $('pouchMotionCategories');
+  const categoryToggle = $('pouchCategoryToggle');
+  const options = $('pouchOptions'), myDrawer=$('pouchMyDrawer'), myControl=$('pouchMyBlocks'), draftPanel = $('pocketCustomDraft');
+  let openCategory = null, repeatTarget = null;
+  function expandCategories(open) {
+    categoryToggle.setAttribute('aria-expanded',String(open));
+    categoryToggle.textContent=open?'꾸러미 접기':'블록 꾸러미';
+  }
+  categoryToggle.onclick=()=>{
+    const open=categoryToggle.getAttribute('aria-expanded')==='false';
+    expandCategories(open);
+    if(!open){ repeatTarget=null; showTool(); paint(); }
+  };
   const tools = [
-    [$('pouchAddMotion'), $('pouchMotionBox')],
     [$('pouchShowColor'), $('pouchColorSlot')],
-    [$('pouchShowFlow'), $('pouchFlowBox')],
+    [$('pouchMatrixTool'), $('pouchMatrixBox')],
   ];
-  function showTool(target = null) {
+  let optionAnchor=null;
+  function positionOptions(){
+    if(options.hidden || !optionAnchor)return;
+    const work=options.parentElement.getBoundingClientRect();
+    const row=optionAnchor.getBoundingClientRect();
+    options.style.top=Math.max(0,Math.min(row.top-work.top,work.height-options.offsetHeight-4))+'px';
+  }
+  new ResizeObserver(positionOptions).observe(options);
+  motionCategoriesBar.addEventListener('scroll',positionOptions);
+  function showTool(target = null, anchor = null) {
+    optionAnchor=anchor;
+    options.hidden = !target || target === myDrawer;
+    myDrawer.hidden = target !== myDrawer && draftPanel.hidden;
+    myControl.setAttribute('aria-expanded',String(!myDrawer.hidden));
+    if(!options.hidden)options.scrollTop=0;
+    if (target !== motionBox) {
+      openCategory = null;
+      motionBox.hidden = true;
+      for (const category of motionCategoriesBar.querySelectorAll('[aria-controls="pouchMotionBox"]')) category.setAttribute('aria-expanded', 'false');
+    }
     for (const [button, panel] of tools) {
       panel.hidden = panel !== target;
       button.setAttribute('aria-expanded', String(!panel.hidden));
     }
+    positionOptions();
   }
-  box.querySelector('.pcToolbox').addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    const active = tools.find(([, panel]) => !panel.hidden);
-    if (!active) return;
-    event.stopPropagation();
-    showTool();
-    active[0].focus();
-  });
-  function showFlowTool(target = null) {
-    for (const [id, panel] of [['pouchShowWait', $('pouchWaitBox')], ['pouchShowRepeat', repeatBox]]) {
-      panel.hidden = panel !== target;
-      $(id).setAttribute('aria-expanded', String(!panel.hidden));
+  box.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || (!repeatTarget && !event.target.closest('.pcToolbox,#pouchOptions,#pouchMyDrawer'))) return;
+    if (repeatTarget) {
+      const selected=repeatTarget;
+      repeatTarget=null;
+      showTool();
+      paint();
+      renderDraft();
+      pocketFaces.get(selected)?.focus();
+      event.stopPropagation();
+      return;
     }
-  }
-  function paintRepeatChoices() {
-    if (repeatBox.hidden) return;
-    repeatChoices.replaceChildren();
-    bag.forEach((card, index) => {
-      const label = document.createElement('label'), check = document.createElement('input');
-      check.type = 'checkbox';
-      check.checked = repeatSelection.has(card);
-      check.onchange = () => {
-        if (check.checked) repeatSelection.add(card);
-        else repeatSelection.delete(card);
-        repeatNote.textContent = '';
-      };
-      label.append(check, ' ' + (index + 1) + '. ' + card.name);
-      repeatChoices.append(label);
-    });
-    repeatAdd.disabled = !bag.length;
-    repeatNote.textContent = '';
-  }
-
+    const active = tools.find(([, panel]) => !panel.hidden)?.[0] ||
+      motionCategoriesBar.querySelector('[aria-expanded="true"]');
+    if (!active && myDrawer.hidden) return;
+    event.stopPropagation();
+    if(!active)hideBuilder();
+    showTool();
+    (active||myControl).focus();
+  });
   function paint() {
-    if (!groupDraft) $('pouchTrayEmpty').hidden = Boolean(bag.length);
-    paintRepeatChoices();
+    pocketLists.set(list,bag);
+    if(repeatTarget && canHold({children:bag},repeatTarget.children) &&
+      (!customDraft || canHold(customDraft,repeatTarget.children))) repeatTarget=null;
+    $('pouchTrayEmpty').hidden = Boolean(bag.length);
+    $('pouchTrayActions').hidden = !bag.length;
     if (openI >= bag.length) openI = -1;
     $('pouchCnt').textContent = bag.length ? '(' + bag.length + ')' : ''; paintDock();
-    ['pouchPlay', 'pouchPut', 'pouchClear'].forEach(id => { $(id).disabled = !bag.length; });
+    ['pouchPlay', 'pouchPut'].forEach(id => { $(id).disabled = !bag.length; });
+    if (document.body.classList.contains('codeCanvasAvailable') || bag.some(card => card.children || waitPattern.test(card.code))) {
+      renderPocket(bag,list);
+      return;
+    }
     list.innerHTML = bag.map((c, i) => {
       const op = i === openI, wt = warnTitle(c), es = errList(c.code), et = errText(es);
-      return '<div class="pcCard' + (op ? ' open' : '') + (et ? ' hasErr' : '') + '" data-i="' + i + '"><div class="pcRow"><span class="pcNo" draggable="true" title="블록 화면에 끌어 놓기">' + (i + 1) + '</span>'
+      const info = c.n === 1 ? window.codePouchClipInfo?.(c.code) : {detail:c.n + '회', kind:'repeat'};
+      const tag = esc(c.name) + (info ? ' <span data-kind="' + info.kind + '"' +
+        (info.color ? ' style="--pocket-color:' + info.color + '"' : '') + '>' + esc(info.detail) + '</span>' : '');
+      return '<div class="pcCard' + (op ? ' open' : '') + (et ? ' hasErr' : '') + '" tabindex="0" aria-label="' + esc(c.name) + '" data-i="' + i + '"><div class="pcRow"><button type="button" class="pcClipFace" data-k="place" draggable="true" title="끌어 놓거나 눌러서 꺼내기">' + tag + '</button><span class="pcNo" draggable="true" title="블록 화면에 끌어 놓기">' + (i + 1) + '</span>'
         + '<input class="pcName" value="' + esc(c.name) + '" aria-label="' + (i + 1) + '번 카드 이름" title="이름 — 입력창에 «// ▼ 이름» 으로 들어가요">'
         + colorDots(c.code)
         + (et ? '<span class="pcErrMark" title="' + esc(et) + '">⚠</span>' : '')
         + (wt ? '<span class="pcWarn" title="' + esc(wt) + '">⚠</span>' : '')
         + '<label class="pcRep" title="이 카드를 몇 번 되풀이할지 (0~' + MAXN + ', 0은 건너뛰기)">×<input class="pcN" type="number" min="0" max="' + MAXN + '" value="' + c.n + '" aria-label="' + (i + 1) + '번 카드 반복 횟수"></label>'
-        + '<label class="pcSpeed" title="배속을 직접 입력해요. 짧은 동작이 이어지면 단계 수를 나눠 전체 시간을 맞춰요."><input type="number" inputmode="decimal" class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" min="' + MIN_SPEED + '" max="' + MAX_SPEED + '" step="any" value="' + c.sp + '" aria-label="' + (i + 1) + '번 카드 배속"><span aria-hidden="true">배</span></label>'
+        + '<label class="pcSpeed" title="속도를 배수로 입력해요. 짧은 동작이 이어지면 단계 수를 나눠 전체 시간을 맞춰요."><input type="number" inputmode="decimal" class="pcSp' + (c.sp !== 1 ? ' on' : '') + '" min="' + MIN_SPEED + '" max="' + MAX_SPEED + '" step="any" placeholder="1배" value="' + (c.sp===1?'':c.sp) + '" aria-label="' + (i + 1) + '번 카드 속도"></label>'
         + '<button type="button" data-k="open" title="코드 보기·고치기" aria-label="' + (i + 1) + '번 카드 코드 보기·고치기" aria-expanded="' + (op ? 'true' : 'false') + '">' + (op ? '▴' : '▾') + '</button>'
         + '<button type="button" data-k="up" title="위로" aria-label="' + (i + 1) + '번 카드 위로"' + (i ? '' : ' disabled') + '>▲</button>'
         + '<button type="button" data-k="dn" title="아래로" aria-label="' + (i + 1) + '번 카드 아래로"' + (i < bag.length - 1 ? '' : ' disabled') + '>▼</button>'
         + '<button type="button" class="pcPlace" data-k="place" title="선택한 블록 뒤에 놓기" aria-label="' + (i + 1) + '번 카드를 작업 공간에 놓기">놓기</button>'
-        + '<button type="button" data-k="pre" title="이 카드만 미리 보기 (반복·배속 포함)" aria-label="' + (i + 1) + '번 카드 미리 보기">▶</button>'
+        + '<button type="button" data-k="pre" title="이 카드만 미리 보기 (반복·속도 포함)" aria-label="' + (i + 1) + '번 카드 미리 보기">▶</button>'
         + '<button type="button" data-k="del" title="주머니에서 빼기" aria-label="' + (i + 1) + '번 카드 빼기">🗑</button></div>'
         + (op ? '<div class="pcEdit"><textarea class="pcCode" rows="6" spellcheck="false" aria-label="' + (i + 1) + '번 카드 코드">' + esc(c.code) + '</textarea>'
           + '<div class="pcFoot"><span class="pcErr" title="' + esc(et) + '">' + esc(et) + '</span>'
@@ -583,50 +644,353 @@
     }).join('');
     if (openI >= 0 && bag[openI]) { const ta = list.querySelector('.pcCard[data-i="' + openI + '"] .pcCode'); if (ta) ta.value = bag[openI].code; }      /* 첫 줄이 빈 줄이어도 그대로 보이게 */
   }
-  function add(name, code) {
-    code = String(code || '').replace(/\r/g, ''); if (!code.trim()) { tst('담을 코드가 없어요'); return; }
-    if (groupDraft) {
-      const lines = code.split('\n'), setup = lines.find(line => stripSetup.test(line));
-      const body = lines.filter(line => !stripSetup.test(line)).join('\n');
-      groupDraft.cards.push({name:clean(name), code:'// ▼ ' + clean(name) + '\n' + body + '\n// ▲\n', setup});
-      renderGroup();
-      $('pouchAdded').textContent = name + ' 추가. 이 묶음에 담은 블록 ' + groupDraft.cards.length + '개.';
-      return;
+  const pouchType='application/x-robot-pouch-card', canvasType='application/x-robot-canvas-block';
+  const pocketLists=new WeakMap(), pocketCards=new WeakMap(), pocketFaces=new WeakMap();
+  const tray=$('pouchTray'), draftItems=$('pocketDraftItems');
+  let draggedPocket=null, highlight=null;
+  const foldedGroups=new WeakMap();
+  const canHold=(card,dest)=>!card.children || (card.children!==dest && card.children.every(part=>canHold(part,dest)));
+  function pocketButton(text, onClick, label=text){
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=text;
+    button.setAttribute('aria-label',label);
+    button.onclick=onClick;
+    return button;
+  }
+  function renderDraft(){
+    if(customDraft) renderPocket(customDraft.children,draftItems);
+  }
+  function editPocket(cards, change, redraw=true){
+    if(!customDraft || canHold(customDraft,cards)) rememberPouch();
+    change();
+    save();
+    if(redraw){paint();renderDraft();}
+  }
+  function pocketNumber(labelText, value, limits, update, placeholder=''){
+    const label=document.createElement('label'), field=document.createElement('input');
+    field.type='number';
+    Object.assign(field,limits);
+    field.value=placeholder && value===1?'':value;
+    if(placeholder){
+      field.placeholder=placeholder;
+      field.setAttribute('aria-label',labelText.trim());
+      field.title='속도 (비우면 1배)';
     }
-    applyEdit();
-    const card = { name: uniq(name), code, n: 1, sp: 1, orig: code };
-    bag.push(card);
-    save(); paint(); showPouch();
-    $('pouchAdded').textContent = card.name + ' 카드 담았어요. 모두 ' + bag.length + '개.';
-    tst('👝 «' + bag[bag.length - 1].name + '» 를 주머니에 담았어요 (' + bag.length + '개)');
+    field.onchange=()=>{
+      if(!field.checkValidity() || (!placeholder && !field.value)) {
+        field.value=placeholder && value===1?'':value;
+        return;
+      }
+      const next=field.value===''?1:field.valueAsNumber;
+      if(next!==value){value=next;update(value);}
+    };
+    label.append(...(placeholder?[field]:[labelText,field]));
+    return label;
   }
-  window.pouchAdd = add;
-  function placeCard(card, index) {
-    applyEdit();
-    return window.placeOnCodeCanvas?.((prefix, suffix) => compile([card], prefix, suffix), card.name, index);
+  function renderPocket(cards, host){
+    pocketLists.set(host,cards);
+    host.replaceChildren();
+    for(const card of cards){
+      const block=document.createElement('div'), row=document.createElement('div');
+      block.className='pcCard pcVisualCard'+(card.children?' pocketGroup':'');
+      const category=card.group==='repeat'?'반복':card.group==='custom'?'내 블록':
+        window.robotClipLibrary.categoryOf(card.name.replace(/ \(\d+\)$/,'')) ||
+        ({light:'불빛',pause:'쉬기',matrix:'표정·LED'})[window.codePouchClipInfo?.(card.code)?.kind];
+      colorize(block,category);
+      pocketCards.set(block,{card,cards});
+      row.className='pcRow';
+      const blockView=document.body.classList.contains('codeCanvasAvailable');
+      const face=pocketButton('',()=>blockView?placeCard(card):preview(compile([card]),card.name),
+        card.name+(blockView?' 캔버스로 꺼내기':' 미리 보기'));
+      const caption=document.createElement('strong');
+      caption.className='pcCardName';
+      const wait=card.code.match(waitPattern);
+      caption.textContent=wait?'쉬기':card.name;
+      face.append(caption);
+      pocketFaces.set(card,face);
+      face.className='pcClipFace';
+      face.title=card.name+' · 끌어 옮기거나 눌러서 캔버스에 놓기';
+      face.draggable=true;
+      const badge=document.createElement('span');
+      const paintBadge=()=>{
+        badge.textContent=card.group==='repeat' || wait ? '' : card.n!==1 ? card.n+'회' : window.codePouchClipInfo?.(card.code)?.detail || '';
+      };
+      paintBadge();
+      face.append(badge);
+      row.append(face,pocketButton('×',()=>{
+        editPocket(cards,()=>cards.splice(cards.indexOf(card),1));
+        (host.querySelector('.pcClipFace') || dock).focus();
+      },card.name+' 빼기'));
+      block.append(row);
+      if(card.children){
+        const body=document.createElement('div'), children=document.createElement('div');
+        body.className='pocketGroupBody';
+        body.hidden=foldedGroups.get(card) ?? card.group==='custom';
+        const toggle=pocketButton(body.hidden?'펼치기':'접기',()=>{
+          body.hidden=!body.hidden;
+          foldedGroups.set(card,body.hidden);
+          toggle.textContent=body.hidden?'펼치기':'접기';
+          toggle.setAttribute('aria-expanded',String(!body.hidden));
+        },card.name+' 안쪽 동작 보기');
+        toggle.setAttribute('aria-expanded',String(!body.hidden));
+        row.insertBefore(toggle,row.lastElementChild);
+        face.onclick=event=>{if(event.detail===0)toggle.click();};
+        face.ondblclick=()=>toggle.click();
+        face.setAttribute('aria-label',card.name+' 펼치기 또는 접기');
+        face.title='끌어서 옮기기 · 두 번 누르면 펼치거나 접어요';
+        const destination=blockView?'캔버스에 놓기':'여러 줄 입력에 넣기';
+        const place=pocketButton('↗',()=>{
+          if(blockView)placeCard(card);
+          else put('add',[card]);
+        },card.name+' '+destination);
+        place.title=destination;
+        row.insertBefore(place,row.lastElementChild);
+        if(card.group==='repeat'){
+          const count=pocketNumber('반복 횟수',card.n,{min:0,max:MAX_REPEAT,step:1},
+            value=>editPocket(cards,()=>{card.n=value;},false));
+          const input=count.querySelector('input');
+          input.setAttribute('aria-label','반복 횟수');
+          input.title='0번이면 건너뛰어요';
+          input.previousSibling.remove();
+          count.className='pcRepeatCount';
+          count.append('번');
+          row.insertBefore(count,toggle);
+        }
+        children.className='pcList';
+        renderPocket(card.children,children);
+        body.append(children);
+        if(card.group==='repeat') {
+          face.setAttribute('aria-keyshortcuts','Alt+Enter');
+          face.title+=' · Alt+Enter로 반복 안에 추가';
+          face.addEventListener('keydown',event=>{
+            if(!event.altKey || event.key!=='Enter')return;
+            event.preventDefault();
+            repeatTarget=card;
+            expandCategories(true);
+            paint();
+            renderDraft();
+            showTool();
+            motionCategoriesBar.querySelector('button').click();
+            $('pouchAdded').textContent='반복 안에 넣을 블록을 골라요.';
+          });
+          block.classList.toggle('pocketTarget',repeatTarget===card);
+        }
+        block.append(body);
+      }else if(wait){
+        const duration=pocketNumber('쉬는 시간(초) ',Number(wait[1])/1000,{min:.001,step:.001,inputMode:'decimal'},
+          value=>editPocket(cards,()=>{card.code='basic.pause('+Math.round(value*1000)+')';},false));
+        duration.className='pcWaitDuration';
+        row.insertBefore(duration,row.lastElementChild);
+      }else if(/\bWork\s*\(/.test(card.code)){
+        const speed=pocketNumber('속도 ',card.sp,{min:MIN_SPEED,max:MAX_SPEED,step:'any',inputMode:'decimal'},
+          value=>editPocket(cards,()=>{card.sp=value;},false),'1배');
+        speed.className='pcClipSpeed';
+        row.insertBefore(speed,row.lastElementChild);
+      }
+      if (!blockView && !card.children) {
+        const advanced=document.createElement('details'), title=document.createElement('summary');
+        const name=document.createElement('input'), code=document.createElement('textarea');
+        title.textContent='카드 고치기';
+        name.value=card.name;
+        name.setAttribute('aria-label','카드 이름');
+        name.onchange=()=>editPocket(cards,()=>{card.name=clean(name.value);});
+        code.className='pcCode';
+        code.value=card.code;
+        code.rows=3;
+        code.setAttribute('aria-label','카드 코드');
+        code.onchange=()=>editPocket(cards,()=>{card.code=code.value;},false);
+        advanced.append(title,name,pocketNumber('반복 횟수 ',card.n,{min:0,max:MAXN,step:1},
+          value=>editPocket(cards,()=>{card.n=value;},false)),code);
+        block.append(advanced);
+      }
+      host.append(block);
+    }
+    if(!cards.length && host!==list){
+      const placeholder=document.createElement('span');
+      placeholder.className='pocketGap';
+      placeholder.textContent='여기에 블록 놓기';
+      host.append(placeholder);
+    }
   }
-  let draggedCard = null;
-  list.addEventListener('dragstart', event => {
-    const handle = event.target.closest('.pcNo');
-    if (!handle || !document.body.classList.contains('codeCanvasAvailable')) { event.preventDefault(); return; }
-    draggedCard = bag[+handle.closest('.pcCard').dataset.i];
-    event.dataTransfer.effectAllowed = 'copy';
-    event.dataTransfer.setData('application/x-robot-pouch-card', 'card');
-  });
-  list.addEventListener('dragend', () => { draggedCard = null; });
-  window.placeDraggedPouchCard = index => {
-    if (draggedCard && bag.includes(draggedCard)) placeCard(draggedCard, index);
-    draggedCard = null;
+  function insertPocket(card,target){
+    const cards=target?.cards ?? (draftPanel.hidden ? bag : customDraft.children), copy=structuredClone(card);
+    if(!card)return;
+    if(cards===bag && !copy.group) copy.name=uniq(copy.name);
+    editPocket(cards,()=>cards.splice(target?.index ?? cards.length,0,copy));
+    showPouch();
+    $('pouchAdded').textContent=copy.name+' 카드를 담았어요.';
+    return copy;
+  }
+  function addFromPalette(card) {
+    const target=repeatTarget;
+    repeatTarget=null;
+    showTool();
+    const copy=insertPocket(card,target ? {cards:target.children} : undefined);
+    (pocketFaces.get(copy) || (target && pocketFaces.get(target)) || tray).focus();
+    return copy;
+  }
+  function add(name,code,target){
+    code=String(code||'').replace(/\r/g,'');
+    if(!code.trim()){tst('담을 코드가 없어요');return;}
+    applyEdit();
+    insertPocket(makeCard(name,code),typeof target==='number'?{cards:bag,index:target}:target);
+  }
+  window.pouchAdd=add;
+  window.pouchInsertCard=insertPocket;
+  window.makePouchCard=makeCard;
+  function placeCard(card,target){
+    applyEdit();
+    if(card.sp!==1 && card.n===1 && !card.children) return window.placeSpeedClip?.(card.name,card.code,card.sp,target);
+    return window.placeOnCodeCanvas?.(compile([card],'','',true),card.name,target);
+  }
+  function dragPocket(event,packet){
+    draggedPocket=packet;
+    event.dataTransfer.effectAllowed=packet.cards?'copyMove':'copy';
+    event.dataTransfer.setData(pouchType,'card');
+  }
+  function paletteTile(button,make){
+    button.draggable=true;
+    button.classList.add('pocketLibraryTile');
+    button.ondragstart=event=>{
+      const card=make();
+      if(!card){event.preventDefault();return;}
+      dragPocket(event,{card});
+      if(options.contains(button))options.classList.add('draggingChoice');
+    };
+    return button;
+  }
+  window.placeDraggedPouchCard=target=>{
+    if(draggedPocket) placeCard(draggedPocket.card,target);
+    draggedPocket=null;
   };
+  for(const host of [list,draftItems])host.addEventListener('dragstart',event=>{
+    const card=event.target.closest('.pcClipFace,.pcNo')?.closest('.pcCard');
+    const legacy=card && bag[Number(card.dataset.i)];
+    const origin=pocketCards.get(card) || (legacy && {card:legacy,cards:bag});
+    if(origin)dragPocket(event,origin);
+  });
+  function clearPocketDrop(){
+    if(highlight)highlight.element.classList.remove(highlight.marker);
+    highlight=null;
+  }
+  function pocketDestination(event){
+    const group=event.target.closest('.pocketGroupBody');
+    let listNode=event.target.closest('.pcList');
+    if(group && !group.contains(listNode))listNode=group.querySelector(':scope > .pcList');
+    const cards=pocketLists.get(listNode) || (event.currentTarget===draftItems ? customDraft?.children : bag);
+    if(!cards)return null;
+    const holder=listNode || (event.currentTarget===draftItems ? draftItems : list);
+    const blocks=[...holder.querySelectorAll(':scope > .pcCard')];
+    const next=event.currentTarget===dock ? -1 : blocks.findIndex(block=>{
+      const bounds=block.getBoundingClientRect();
+      return event.clientY < bounds.top+bounds.height/2;
+    });
+    const index=next<0 ? cards.length : next;
+    if(draggedPocket && (!canHold(draggedPocket.card,cards) ||
+      (draggedPocket.cards===cards && [index,index-1].includes(cards.indexOf(draggedPocket.card)))))return null;
+    if(event.currentTarget===dock)return {cards,index,element:dock,marker:'pcReceiving'};
+    if(next>=0)return {cards,index,element:blocks[next],marker:'pcDropBefore'};
+    const last=blocks.at(-1);
+    if(last)return {cards,index,element:last,marker:'pcDropAfter'};
+    const gap=holder.querySelector(':scope > .pocketGap') || $('pouchTrayEmpty');
+    return {cards,index,element:gap,marker:'pcDropEmpty'};
+  }
+  for(const target of [dock,tray,draftItems]){
+    target.addEventListener('dragover',event=>{
+      const canvas=event.dataTransfer.types.includes(canvasType);
+      if(!canvas&&!draggedPocket)return;
+      const dest=pocketDestination(event);
+      if(!dest){clearPocketDrop();return;}
+      event.preventDefault();
+      event.dataTransfer.dropEffect=draggedPocket?.cards && (!customDraft || canHold(customDraft,dest.cards))?'move':'copy';
+      if(highlight?.element!==dest.element || highlight?.marker!==dest.marker){
+        clearPocketDrop();
+        highlight=dest;
+        dest.element.classList.add(dest.marker);
+      }
+    });
+    target.addEventListener('dragleave',event=>{if(!target.contains(event.relatedTarget))clearPocketDrop();});
+    target.addEventListener('drop',event=>{
+      const canvas=event.dataTransfer.types.includes(canvasType), source=draggedPocket;
+      if(!canvas&&!source)return;
+      const dest=pocketDestination(event);
+      clearPocketDrop();
+      if(!dest)return;
+      event.preventDefault();
+      if(canvas)window.copyDraggedClipToPouch?.(dest);
+      else if(!source.cards || (customDraft && !canHold(customDraft,dest.cards) && canHold(customDraft,source.cards)))insertPocket(source.card,dest);
+      else {
+        const old=source.cards.indexOf(source.card);
+        editPocket(dest.cards===customDraft?.children?source.cards:dest.cards,()=>{
+          source.cards.splice(old,1);
+          dest.cards.splice(dest.index-Number(dest.cards===source.cards&&old<dest.index),0,source.card);
+        });
+      }
+      if(options.classList.contains('draggingChoice'))showTool();
+      if(target===dock)revealPouch();
+    });
+  }
+  document.addEventListener('dragend',()=>{
+    draggedPocket=null;
+    clearPocketDrop();
+    options.classList.remove('draggingChoice');
+  });
+  window.addEventListener('studio:block-view',paint);
+  const cardClipboardType='application/x-robot-studio-pouch-card';
+  let copiedCard=null;
+  function clipboardTarget(event){
+    if(event.target.closest('input,textarea,select,[contenteditable]'))return null;
+    const block=event.target.closest('.pcCard');
+    if(!block)return {cards:bag};
+    return pocketCards.get(block) || {card:bag[Number(block.dataset.i)],cards:bag};
+  }
+  tray.addEventListener('copy',event=>{
+    const from=clipboardTarget(event);
+    if(!from?.card || !event.clipboardData || window.getSelection()?.toString())return;
+    applyEdit();
+    const code=compile([from.card],'','',true);
+    const data=JSON.stringify([from.card]);
+    event.clipboardData.setData('text/plain',code);
+    event.clipboardData.setData(cardClipboardType,data);
+    event.preventDefault();
+    copiedCard={code,data};
+    $('pouchAdded').textContent=from.card.name+' 카드를 복사했어요.';
+  });
+  tray.addEventListener('paste',event=>{
+    const target=clipboardTarget(event);
+    if(!target || !event.clipboardData)return;
+    const plain=event.clipboardData.getData('text/plain');
+    const data=event.clipboardData.getData(cardClipboardType) || (copiedCard?.code===plain ? copiedCard.data : '');
+    const [card]=readCards(data);
+    if(!card)return;
+    event.preventDefault();
+    const index=target.card ? target.cards.indexOf(target.card)+1 : target.cards.length;
+    const copy=insertPocket(card,{cards:target.cards,index});
+    (pocketFaces.get(copy)||list.querySelector('.pcCard[data-i="'+index+'"]')||tray).focus();
+  });
+  function keyboardReorder(event){
+    if(!event.altKey||!event.target.matches('.pcClipFace')||!['ArrowUp','ArrowDown'].includes(event.key))return;
+    const {card,cards}=pocketCards.get(event.target.closest('.pcCard'));
+    const index=cards.indexOf(card),next=index+(event.key==='ArrowUp'?-1:1);
+    if(next<0||next>=cards.length)return;
+    event.preventDefault();
+    editPocket(cards,()=>{cards.splice(index,1);cards.splice(next,0,card);});
+    pocketFaces.get(card)?.focus();
+  }
+  list.addEventListener('keydown',keyboardReorder);
+  draftItems.addEventListener('keydown',keyboardReorder);
 
   list.addEventListener('click', e => {
+    if(e.target.closest('.pcVisualCard'))return;
     const em = e.target.closest('.pcErrMark');
     if (em) { const card = em.closest('.pcCard'); if (card) toggleOpen(+card.dataset.i, false); return; }
     const b = e.target.closest('button[data-k]'); if (!b) return; const card = b.closest('.pcCard'), i = +card.dataset.i, k = b.dataset.k; if (!bag[i]) return;
     if (k === 'place') { placeCard(bag[i]); return; }
     if (k === 'open') { toggleOpen(i, true); return; }
-    if (k === 'orig') { const c = bag[i]; if (typeof c.orig !== 'string') return; cancelEdit(); c.code = c.orig; save(); const ta = card.querySelector('.pcCode'); if (ta) ta.value = c.code; syncCard(card, c); tst('«' + c.name + '» 코드를 처음대로 되돌렸어요'); return; }
+    if (k === 'orig') { const c = bag[i]; if (typeof c.orig !== 'string' || c.code===c.orig) return; rememberPouch(); cancelEdit(); c.code = c.orig; save(); const ta = card.querySelector('.pcCode'); if (ta) ta.value = c.code; syncCard(card, c); tst('«' + c.name + '» 코드를 처음대로 되돌렸어요'); return; }
     if (k === 'del') {
+      rememberPouch();
       if (editP && editP.i === i) cancelEdit(); else applyEdit();
       const nm = bag[i].name;
       bag.splice(i, 1);
@@ -635,12 +999,12 @@
       paint();
       tst('«' + nm + '» 를 주머니에서 뺐어요');
       const next = list.querySelector('.pcCard[data-i="' + Math.min(i, bag.length - 1) + '"] button[data-k="del"]');
-      (next || $('pouchMine')).focus();
+      (next||dock).focus();
       return;
     }
     applyEdit();
-    if (k === 'up' && i > 0) { [bag[i - 1], bag[i]] = [bag[i], bag[i - 1]]; if (openI === i) openI = i - 1; else if (openI === i - 1) openI = i; save(); paint(); const nb = list.querySelector('.pcCard[data-i="' + (i - 1) + '"] button[data-k="up"]'); (nb && !nb.disabled ? nb : list.querySelector('.pcCard[data-i="' + (i - 1) + '"] button[data-k="dn"]')).focus(); }
-    else if (k === 'dn' && i < bag.length - 1) { [bag[i + 1], bag[i]] = [bag[i], bag[i + 1]]; if (openI === i) openI = i + 1; else if (openI === i + 1) openI = i; save(); paint(); const nb = list.querySelector('.pcCard[data-i="' + (i + 1) + '"] button[data-k="dn"]'); (nb && !nb.disabled ? nb : list.querySelector('.pcCard[data-i="' + (i + 1) + '"] button[data-k="up"]')).focus(); }
+    if (k === 'up' && i > 0) { rememberPouch(); [bag[i - 1], bag[i]] = [bag[i], bag[i - 1]]; if (openI === i) openI = i - 1; else if (openI === i - 1) openI = i; save(); paint(); const nb = list.querySelector('.pcCard[data-i="' + (i - 1) + '"] button[data-k="up"]'); (nb && !nb.disabled ? nb : list.querySelector('.pcCard[data-i="' + (i - 1) + '"] button[data-k="dn"]')).focus(); }
+    else if (k === 'dn' && i < bag.length - 1) { rememberPouch(); [bag[i + 1], bag[i]] = [bag[i], bag[i + 1]]; if (openI === i) openI = i + 1; else if (openI === i + 1) openI = i; save(); paint(); const nb = list.querySelector('.pcCard[data-i="' + (i + 1) + '"] button[data-k="dn"]'); (nb && !nb.disabled ? nb : list.querySelector('.pcCard[data-i="' + (i + 1) + '"] button[data-k="up"]')).focus(); }
     else if (k === 'pre') preview(compile([bag[i]]), cardTag(bag[i]));
   });
   list.addEventListener('dblclick', e => {
@@ -658,10 +1022,12 @@
   });
   list.addEventListener('change', e => {
     const card = e.target.closest('.pcCard'); if (!card) return; const c = bag[+card.dataset.i]; if (!c) return;
-    if (e.target.classList.contains('pcN')) { applyEdit(); c.n = clampN(e.target.value); e.target.value = c.n; save(); syncCard(card, c); }      /* 목록 전체를 다시 그리지 않고 이 카드의 ⚠ 표시만 바꿔 다른 단추 클릭이 씹히지 않게 한다 */
+    if (e.target.classList.contains('pcN')) { applyEdit(); const next=clampN(e.target.value); if(c.n!==next)rememberPouch(); c.n = next; e.target.value = c.n; save(); syncCard(card, c); }      /* 목록 전체를 다시 그리지 않고 이 카드의 ⚠ 표시만 바꿔 다른 단추 클릭이 씹히지 않게 한다 */
     else if (e.target.classList.contains('pcSp')) {
-      if (!updateSpeed(e.target, c)) tst('배속은 ' + MIN_SPEED + '부터 ' + MAX_SPEED + '까지 숫자로 입력해 주세요.');
-      e.target.value = c.sp;
+      if (!updateSpeed(e.target, c)) {
+        tst('속도는 ' + MIN_SPEED + '부터 ' + MAX_SPEED + '까지 숫자로 입력해 주세요.');
+        e.target.value = c.sp===1?'':c.sp;
+      } else if(e.target.value!=='') e.target.value=c.sp;
     }
     else if (e.target.classList.contains('pcName')) { c.name = clean(e.target.value); e.target.value = c.name; save(); }
     else if (e.target.classList.contains('pcCode')) applyEdit();
@@ -671,100 +1037,157 @@
     else if (e.key === 'Escape' && e.target.classList.contains('pcCode')) { e.preventDefault(); e.stopPropagation(); const card = e.target.closest('.pcCard'), i = card ? +card.dataset.i : -1; applyEdit(); openI = -1; paint(); const ob = list.querySelector('.pcCard[data-i="' + i + '"] button[data-k="open"]'); if (ob) ob.focus(); }
   });
 
-  const motionBox = $('pouchMotionBox');
-  const beginnerMotions = ['앉았다 서기', '앞으로 걷기', '뒤로 걷기', '손인사 1', '왼쪽 돌기', '오른쪽 돌기'];
-  function motionButton(name, code, target) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = name;
-    button.onclick = () => add(name, code);
-    target.append(button);
+  for (const category of window.robotClipLibrary.categories) {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.textContent = category;
+    decorateCategoryButton(control,category);
+    control.setAttribute('aria-expanded', 'false');
+    control.setAttribute('aria-controls', 'pouchMotionBox');
+    control.onclick = () => {
+      if (openCategory === category) { showTool(); return; }
+      showTool(motionBox,control);
+      openCategory = category;
+      for (const button of motionCategoriesBar.querySelectorAll('[aria-controls="pouchMotionBox"]')) button.setAttribute('aria-expanded', String(button === control));
+      const choices = $('pouchBasicMotions');
+      choices.replaceChildren();
+      window.robotClipLibrary.fill(category, choices, ({name, label, code}) => {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.textContent = label || name;
+        colorize(tile,category);
+        tile.classList.add('blockPaletteChoice');
+        tile.onclick = () => addFromPalette(makeCard(name,window.firstExampleHint?.(code) ?? code));
+        return paletteTile(tile,()=>makeCard(name,code));
+      });
+      motionBox.hidden = false;
+      positionOptions();
+      choices.firstElementChild?.focus();
+    };
+    motionCategoriesBar.insertBefore(control,$('pouchShowColor'));
   }
-  for (const name of beginnerMotions) motionButton(name, MACROS[name], $('pouchBasicMotions'));
-  for (const [name, code] of Object.entries(MACROS)) {
-    if (!beginnerMotions.includes(name)) motionButton(name, code, $('pouchOtherMotions'));
+  const paletteIds={'불빛':'pouchShowColor','쉬기':'pouchShowWait','반복':'repeatTool','표정·LED':'pouchMatrixTool',
+    '내 블록':'pouchMyBlocks','동작 사전':'pouchDictionary'};
+  for(const category of paletteCategories){
+    const control=$(paletteIds[category]);
+    if(control)decorateCategoryButton(control,category);
   }
-  $('pouchAddMotion').onclick = () => {
-    const open = motionBox.hidden;
-    showTool(open ? motionBox : null);
-    if (open) motionBox.querySelector('button')?.focus();
+  $('pouchDictionary').onclick = event => window.openMotionDict?.(event.currentTarget,
+    repeatTarget ? item=>addFromPalette(makeCard(item.name,window.firstExampleHint?.(item.code) ?? item.code)) : null);
+  for(const [control,drawer] of tools) control.onclick=()=>{
+    const open=drawer.hidden;
+    showTool(open?drawer:null,control);
+    if(open) drawer.querySelector('input,button')?.focus();
   };
-  $('pouchAddHome').onclick = () => add('복귀', '복귀()');
-  $('pouchDictionary').onclick = event => window.openMotionDict?.(event.currentTarget);
-  $('pouchShowFlow').onclick = () => {
-    const panel = $('pouchFlowBox'), open = panel.hidden;
-    showTool(open ? panel : null);
-    if (open) $('pouchShowWait').focus();
-  };
-  const waitMs = $('pouchWaitMs');
-  $('pouchShowWait').onclick = () => {
-    const open = $('pouchWaitBox').hidden;
-    showFlowTool(open ? $('pouchWaitBox') : null);
-    if (open) { waitMs.focus(); waitMs.select(); }
-  };
-  $('pouchShowColor').onclick = () => {
-    const panel = $('pouchColorSlot'), open = panel.hidden;
-    showTool(open ? panel : null);
-    if (open) panel.querySelector('button')?.focus();
-  };
-  $('pouchShowRepeat').onclick = () => {
-    const open = repeatBox.hidden;
-    applyEdit();
-    showFlowTool(open ? repeatBox : null);
-    if (open) {
-      paintRepeatChoices();
-      repeatChoices.querySelector('input')?.focus();
+  const waitCard=()=>makeCard('쉬기','basic.pause(500)');
+  paletteTile($('pouchShowWait'),waitCard).onclick=()=>addFromPalette(waitCard());
+  myControl.onclick=()=>{
+    if(myDrawer.hidden){
+      showTool(myDrawer);
+      $('pouchNewBlock').focus();
+    }else{
+      hideBuilder();
+      showTool();
     }
   };
-  repeatAdd.onclick = () => {
-    applyEdit();
-    const count = bag.filter(card => repeatSelection.has(card)).length;
-    if (!count) { repeatNote.textContent = '반복할 카드에 체크해 주세요.'; return; }
-    const first = bag.findIndex(card => repeatSelection.has(card));
-    const picked = bag.slice(first, first + count);
-    if (!picked.every(card => repeatSelection.has(card))) {
-      repeatNote.textContent = '서로 이어진 카드에 체크해 주세요.';
-      return;
+  const repeatCard=()=>({...makeCard('반복','',1),group:'repeat',children:[]});
+  paletteTile($('repeatTool'),repeatCard).onclick=()=>{
+    showTool();
+    const copy=repeatTarget ? addFromPalette(repeatCard()) : insertPocket(repeatCard(),{cards:bag});
+    pocketFaces.get(copy)?.closest('.pocketGroup')?.querySelector('.pcRepeatCount input')?.focus();
+  };
+  const colorCard=(name,hex)=>makeCard('불빛 '+name,NeoPalette.apply('',0,hex).code);
+  NeoPalette.pick($('pouchColorSlot'),(name,hex)=>addFromPalette(colorCard(name,hex)),
+    (tile,hex)=>paletteTile(tile,()=>colorCard(tile.title,hex)),'담기',true);
+  StudioMatrix.pick($('pouchMatrixBox'),(name,code)=>addFromPalette(makeCard(name,code)),
+    (tile,code)=>paletteTile(tile,()=>{
+      const text=code();
+      return makeCard(StudioMatrix.read(text).label,text);
+    }));
+  function drawMyCards(){
+    const host=$('pouchMyLibrary');
+    host.replaceChildren();
+    for(const card of myBlocks){
+      const tile=paletteTile(pocketButton(card.name,()=>addFromPalette(card)),()=>card);
+      tile.classList.add('blockPaletteChoice');
+      colorize(tile,'내 블록');
+      host.append(tile);
     }
-    const code = compile(picked);
-    bag.splice(first, count, {name:uniq('반복'), code, n:2, sp:1, orig:code});
-    openI = first;
-    showFlowTool();
-    save(); paint();
-    list.querySelector('.pcCard.open .pcN')?.focus();
-    tst('카드 ' + count + '개를 2번 반복으로 묶었어요.');
+  }
+  window.openPouchCustomBlocks=()=>{
+    revealPouch();
+    expandCategories(true);
+    showTool($('pouchMyDrawer'));
+    $('pouchNewBlock').focus();
   };
-  $('pouchWaitAdd').onclick = () => {
-    if (!waitMs.reportValidity()) return;
-    const ms = waitMs.valueAsNumber;
-    if (!Number.isSafeInteger(ms)) { tst('쉬는 시간을 정수로 입력해 주세요.'); return; }
-    add('쉬기 ' + ms + 'ms', 'basic.pause(' + ms + ')');
-    waitMs.focus(); waitMs.select();
+  function hideBuilder(){
+    if(repeatTarget && customDraft && !canHold(customDraft,repeatTarget.children))repeatTarget=null;
+    draftPanel.hidden=true;
+    $('pouchNewBlock').hidden=false;
+    $('pouchNewBlock').textContent=customDraft?'내 블록 이어서 만들기':'＋ 내 블록 만들기';
+  }
+  function closeBuilder(){
+    hideBuilder();
+    customDraft=null;
+    $('pouchNewBlock').textContent='＋ 내 블록 만들기';
+    $('pouchNewBlock').focus();
+  }
+  function resetPouchPanels(){
+    hideBuilder();
+    repeatTarget=null;
+    showTool();
+    paint();
+  }
+  let currentTab=document.body.dataset.mode;
+  new MutationObserver(()=>{
+    const next=document.body.dataset.mode;
+    if(next===currentTab)return;
+    currentTab=next;
+    resetPouchPanels();
+  }).observe(document.body,{attributes:true,attributeFilter:['data-mode']});
+  addEventListener('pageshow',event=>{if(event.persisted)resetPouchPanels();});
+  $('pouchNewBlock').onclick=()=>{
+    if(!customDraft){
+      customDraft={...makeCard('내 블록',''),group:'custom',children:[]};
+      $('pocketName').value='';
+    }
+    draftPanel.hidden=false;
+    $('pouchNewBlock').hidden=true;
+    $('pocketName').focus();
+    renderDraft();
   };
-  $('pouchMine').onclick = () => {
-    const ta = $('pText'); if (!ta) return;
-    const sel = (ta.dataset.selS != null && +ta.dataset.selE > +ta.dataset.selS) ? ta.value.slice(+ta.dataset.selS, +ta.dataset.selE) : '';
-    add(sel.trim() ? '고른 코드' : '내 코드', sel.trim() ? sel : ta.value);
-    delete ta.dataset.selS; delete ta.dataset.selE;      /* 담은 뒤에는 잊는다 — 다음엔 전체를 담으려 해도 예전 조각이 담겼다 (공통검토 #185) */
+  $('pocketCancelBlock').onclick=closeBuilder;
+  $('pocketSaveBlock').onclick=()=>{
+    const name=$('pocketName');
+    if(!name.reportValidity()||!name.value.trim())return;
+    if(!customDraft.children.length){tst('먼저 내 블록에 동작을 담아 주세요.');return;}
+    customDraft.name=clean(name.value);
+    myBlocks.push(structuredClone(customDraft));
+    try{WorkStorage.setItem(MY_KEY,JSON.stringify(myBlocks));}
+    catch(_){myBlocks.pop();tst('저장 공간을 확인해 주세요.');return;}
+    drawMyCards();
+    showTool($('pouchMyDrawer'));
+    closeBuilder();
+    tst('내 블록을 저장했어요.');
   };
-  /* 단추를 누르면 입력창의 선택이 풀리기 전에 기억해 둔다 */
-  (function () { const ta = $('pText'); if (!ta) return; const keep = () => { ta.dataset.selS = ta.selectionStart; ta.dataset.selE = ta.selectionEnd; };
-    ['select', 'keyup', 'mouseup', 'input'].forEach(ev => ta.addEventListener(ev, keep));
-    document.addEventListener('pointerdown', e => { const t = e.target; if (t === ta || (t.closest && t.closest('#pouchMine'))) return; delete ta.dataset.selS; delete ta.dataset.selE; }, true); })();      /* 입력창 밖을 누르면 고른 것을 잊는다 (공통검토 #185) */
-  $('pouchPlay').onclick = () => { applyEdit(); preview(compile(bag), '주머니 전체'); };
-  /* «🛠 도구» 의 원래 단추를 그대로 누른다 — 두 곳이 늘 같게 움직이도록 */
-  const via = id => () => $(id)?.click();
-  $('pqFix').onclick = via('pAddFix');
-  $('pqClear').onclick = via('pClear');
-  $('pouchClear').onclick = () => { if (!bag.length) return; if (!confirm('주머니의 카드 ' + bag.length + '개를 모두 뺄까요?\n(입력창의 코드는 그대로예요)')) return; cancelEdit(); openI = -1; bag = []; save(); paint(); tst('주머니를 비웠어요'); };
+  drawMyCards();
+  function previewPocket() { applyEdit(); preview(compile(bag), '주머니 전체'); }
+  window.hasPocketPreview = () => document.body.dataset.mode === 'code' && bag.length > 0 && !$('pText').value.trim();
+  $('pouchPlay').onclick = previewPocket;
+  function clearPouch() { if (!bag.length) return; if (!confirm('주머니의 카드 ' + bag.length + '개를 모두 뺄까요?\n(입력창의 코드는 그대로예요)')) return; rememberPouch(); cancelEdit(); openI = -1; bag = []; save(); paint(); tray.focus({preventScroll:true}); tst('주머니를 비웠어요'); }
+  window.pouchCardActions={canClear:()=>bag.length>0,clear:clearPouch};
 
   const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 섹션을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
-  function put(mode) {
-    applyEdit(); const ta = $('pText'); if (!ta || !bag.length) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value;
-    ta.value = compile(bag, mode === 'add' ? prev.trimEnd() : '');
-    ta.dispatchEvent(new Event('input'));
+  function put(mode,cards=bag) {
+    applyEdit(); const ta = $('pText'); if (!ta || !cards.length) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value;
+    const codeTab=['code','show'].includes(document.body.dataset.mode);
+    const next=compile(cards,mode==='add'?prev.trimEnd():'','',codeTab);
+    if(!window.applyCodeEditorText?.(next)){
+      ta.value=next;
+      ta.dispatchEvent(new Event('input'));
+    }
     if (prev.trim()) { const u = $('exUndo'); if (u) u.title = '넣기 전, 내가 쓰던 코드로 되돌립니다'; try { exUndoShow(prev); } catch (e) { } }
-    tst('📥 주머니 ' + bag.length + '개를 입력창' + (mode === 'add' ? ' 뒤에 붙였어요' : '에 넣었어요') + ' — ▶ 실행으로 확인해요');
+    tst('📥 주머니 ' + cards.length + '개를 입력창' + (mode === 'add' ? ' 뒤에 붙였어요' : '에 넣었어요') + ' — ▶ 실행으로 확인해요');
   }
   $('pouchPut').onclick = () => {
     const ta = $('pText'); if (!ta || !bag.length) return; if (ta.readOnly) { roMsg(); return; }

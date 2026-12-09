@@ -57,7 +57,31 @@
     .galActions {display:none;position:absolute;inset:7px 7px auto;flex-wrap:wrap;gap:3px;padding:4px;background:#152034eb}
     .galCard:focus-within .galActions,.galCard.touch .galActions {display:flex}
     @media(hover:hover){.galCard:hover .galActions {display:flex}}
-    @media(max-width:699px){#galWin:not(.fold){position:fixed;inset:0!important;width:100%!important;height:100%!important;resize:none}}
+    @media(hover:none){.galCard.directPreview .galActions {display:flex}}
+    #main.dictPaired{--dict-pocket:clamp(min(48%,180px),33%,350px)}
+    #main.dictPaired>#pouchBox{left:auto!important;right:8px!important;top:52px!important;width:var(--dict-pocket)!important;
+      min-width:0;max-height:calc(100% - 52px - var(--dict-bottom,110px))}
+    #main.dictPaired>#pouchBox .pcBody{padding-inline:5px}
+    #main.dictPaired>#pouchBox .pcTray{padding-inline:4px}
+    #main.dictPaired>#pouchBox .pcVisualCard{padding:3px 4px}
+    #main.dictPaired>#pouchBox .pocketGroupBody{padding:2px 0 0 3px;margin-inline-start:2px}
+    #main.dictPaired>#pouchBox .pcRow>button{white-space:nowrap}
+    #main.dictPaired>#pouchBox .pcRepeatCount input{width:35px}
+    #main.dictPaired>#pouchBox .pcClipSpeed input{width:44px;text-align:center;padding-inline:1px}
+    #main.dictPaired>#pouchBox #pouchTrayActions button{padding:4px 2px;word-break:keep-all}
+    #main.dictPaired>#pouchBox .pcBar{cursor:default}
+    #main.dictPaired>#pouchBox .pcResize,#galWin:is(.pouchPair,.clipInsert) #galTabs{display:none}
+    #galWin.pouchPair:not(.fold){left:8px;top:52px;width:calc(100% - var(--dict-pocket) - 24px);
+      max-width:calc(100% - var(--dict-pocket) - 16px);height:calc(100% - 52px - var(--dict-bottom,110px));max-height:calc(100% - var(--dict-bottom,110px));resize:none}
+    #galWin.pouchPair.fold {bottom:62px}
+    #galSizeGrip{display:none}
+    #galWin.pouchPair:not(.fold) #galSizeGrip{display:block;position:absolute;bottom:0;right:0;width:23px;height:23px;
+      min-width:0;padding:0;cursor:nwse-resize;touch-action:none;border-radius:6px 0 11px 0;color:#bdccee}
+    @media(max-width:699px){#galWin:not(.fold,.pouchPair){position:fixed;inset:0!important;width:100%!important;height:100%!important;resize:none}}
+    @media(max-width:699px) and (orientation:portrait){
+      #main.dictPaired>#pouchBox,#galWin.pouchPair:not(.fold){top:8px}
+      #main.dictPaired>#pouchBox,#galWin.pouchPair:not(.fold){height:calc(100% - 8px - var(--dict-bottom,58px));max-height:calc(100% - 8px - var(--dict-bottom,58px))}
+    }
   `;
   document.head.append(css);
 
@@ -115,6 +139,8 @@
     window.addEventListener('load', () => setTimeout(() => {
       document.querySelector('#coach .cSkip')?.click();
       document.querySelector('#modeTabs button[data-m="code"]')?.click();
+      aimStudioCamera('iso',560);
+      orbit.update();
       window.dispatchEvent(new Event('resize'));
       ready = true;
       if (last) run();
@@ -213,7 +239,7 @@
   win.setAttribute('aria-label','갤러리');
   win.innerHTML = `<header id="galBar"><strong>🖼 갤러리</strong><button id="galBack">🖼 갤러리로 돌아가기</button>
     <button id="galFold" aria-label="접기">▁</button><button id="galExit" aria-label="닫기">✕</button></header>
-    <div id="galBody"><div class="galRow"><button id="galClass">🧑‍🤝‍🧑 우리 반</button><button id="galSchool">🏫 우리 학교</button><button id="galWorld">🌏 모두의 갤러리</button><button id="galDict">📚 동작 사전</button></div>
+    <div id="galBody"><div class="galRow" id="galTabs"><button id="galClass">🧑‍🤝‍🧑 우리 반</button><button id="galSchool">🏫 우리 학교</button><button id="galWorld">🌏 모두의 갤러리</button><button id="galDict">📚 동작 사전</button></div>
     <p id="galHint">선생님이 준 우리 반 링크로 한 번 열면 우리 반과 우리 학교 작품도 보여요</p>
     <div class="galRow"><label hidden>곡 고르기 <select id="galSong"><option value="">전체 곡</option></select></label><label>갈래 <select id="galCat"><option>전체</option><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
     <label>정렬 <select id="galSort"><option>새 작품순</option><option>많이 담은 순</option></select></label><button id="galRefresh">🔄 새로고침</button></div>
@@ -222,7 +248,7 @@
     <div id="galPager" class="galRow" hidden>
       <label>한 페이지 <select id="galSize"><option value="auto">자동</option><option value="9">9개</option><option value="16">16개</option><option value="25">25개</option></select></label>
       <button type="button" id="galPrev">이전</button><span id="galPage" role="status"></span><button type="button" id="galNext">다음</button>
-    </div><div id="galList"></div></div>`;
+    </div><div id="galList"></div></div><button id="galSizeGrip" type="button" aria-label="동작 사전 크기 조절" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" title="끌거나 화살표로 크기 조절">◢</button>`;
   document.getElementById('main').append(win);
   document.getElementById('modeTabs').after(panel);
   const classTab = document.getElementById('galClass');
@@ -231,7 +257,7 @@
   const dictTab = document.getElementById('galDict');
   const song = document.getElementById('galSong');
   for (const group of window.MOTION_DICT || []) {
-    song.add(new Option(group.no + '. ' + group.title, String(group.no)));
+    song.add(new Option(group.title, String(group.no)));
   }
   const category = document.getElementById('galCat');
   const sort = document.getElementById('galSort');
@@ -318,22 +344,55 @@
   }
 
   // 갤러리 작품을 크게 보는 동안에는 «▶ 처음부터 실행» 이 입력창 코드가 아니라 그 작품을 다시 보여 준다
-  let watching = null;
+  let watching = null, previousView = null;
   document.getElementById('pRun')?.addEventListener('click', e => {
-    if (!watching || !win.classList.contains('fold') || document.body.dataset.mode !== 'gallery') return;
+    if (!watching || !win.classList.contains('fold') || (source !== 'dict' && document.body.dataset.mode !== 'gallery')) return;
     e.preventDefault(); e.stopImmediatePropagation();
     document.getElementById('pStop')?.click();
-    setTimeout(() => { if (watching) preview(watching); }, 50);
+    playCardPreview({...watching});
   }, true);
+
+  async function playCardPreview(watch) {
+    watching = watch;
+    const previousRun = PH.run;
+    try {
+      await preview(watch.item);
+      if (!watch.returnToList || watching !== watch) return;
+      const physicsRun = PH.run;
+      while (watching === watch && PH.on && physicsRun && physicsRun !== previousRun && PH.run === physicsRun)
+        await new Promise(requestAnimationFrame);
+    } catch (error) {
+      console.error(error);
+    }
+    if (!watch.returnToList || watching !== watch) return;
+    const focus = document.activeElement;
+    fold(false, false);
+    fit();
+    if (focus === document.body || win.contains(focus))
+      (watch.card.isConnected ? watch.card : source === 'dict' ? song : worldTab).focus({preventScroll:true});
+  }
+
   function preview(item) {
     if (!ensureRobot()) return;
     ensureFlat();
+    if (!previousView) {
+      previousView = {position:camera.position.clone(), target:orbit.target.clone()};
+      const bounds = new THREE.Box3();
+      for (const part of items) bounds.union(meshBox(part.obj));
+      bounds.getCenter(orbit.target);
+      aimStudioCamera('iso', Math.max(420,bounds.getSize(new THREE.Vector3()).length()*1.5));
+      orbit.update();
+    }
     window.EXPREVIEW = true;
     showBar(item.code);
-    runMotion(item.code, Number(document.getElementById('pDelay').value) || 25);
+    return runMotion(item.code, Number(document.getElementById('pDelay').value) || 25);
   }
 
   function bag(item) {
+    if(source==='dict' && dictInsert && win.classList.contains('pouchPair')) {
+      edit(item);
+      return;
+    }
     window.pouchAdd(item.name, source === 'dict' ? window.firstExampleHint?.(item.code) ?? item.code : item.code);
     if (source === 'dict' || source === 'world' || !item.id) return;
     const key = room.ban + '|' + item.id;
@@ -358,16 +417,30 @@
     else sendOnce();
   }
 
-  function stopGalleryPreview() {
+  function stopGalleryPreview(stopPlayback = true) {
     if (!watching) return;
     watching = null;
-    document.getElementById('pStop')?.click();
+    if (stopPlayback) document.getElementById('pStop')?.click();
+    window.EXPREVIEW = false;
+    if (previousView) {
+      orbit.target.copy(previousView.target);
+      camera.position.copy(previousView.position);
+      orbit.update();
+      previousView = null;
+    }
   }
 
   function edit(item) {
+    if(source==='dict'&&dictInsert){
+      const insert=dictInsert;
+      closeGallery(false);
+      insert(item);
+      return;
+    }
     stopGalleryPreview();
     restoreBar();
     win.hidden = true;
+    setPouchPair(false);
     dictOpener = null;
     setMode('code', true);
     const input = document.getElementById('pText');
@@ -471,8 +544,7 @@
           for (const it of items) bounds.union(meshBox(it.obj));
           bounds.getCenter(orbit.target);
           const distance = Math.max(100,bounds.getSize(new THREE.Vector3()).length()*1.2);
-          camera.position.set(1,-1,0.8).normalize().multiplyScalar(distance).add(orbit.target);
-          camera.lookAt(orbit.target);
+          aimStudioCamera('iso',distance);
           job.camTarget = orbit.target.clone();
           job.camPos = camera.position.clone();
         }
@@ -586,9 +658,13 @@
     prevPage.setAttribute('aria-disabled', String(pageIndex === 0));
     nextPage.setAttribute('aria-disabled', String(pageIndex + 1 >= totalPages));
     columns();
+    const fromDictionary = source === 'dict';
+    const fromWorld = source === 'world';
+    const returnToList = fromDictionary || fromWorld;
+    const pouchOnly = fromWorld || (fromDictionary && win.classList.contains('pouchPair'));
     for (const item of visible.slice(pageIndex * size, (pageIndex + 1) * size)) {
       const card = document.createElement('article');
-      card.className = 'galCard'; card.tabIndex = 0;
+      card.className = returnToList ? 'galCard directPreview' : 'galCard'; card.tabIndex = 0;
       const art = document.createElement('div');
       art.className = 'galArt'; art.textContent = '🤖 준비 중…';
       const title = document.createElement('strong');
@@ -602,8 +678,14 @@
       info.textContent = source === 'dict' ? item.songTitle : [item.nick,source === 'school' ? item.ban : '',item.cat,source !== 'world' ? '👝 ' + (Number(item.bags)||0) : ''].filter(Boolean).join(' · ');
       const actions = document.createElement('div');
       actions.className = 'galActions';
-      const watch = () => { watching = item; fold(true); preview(item); };
-      for (const [label,act] of [['▶ 크게 보기',watch],['👝 담기',bag],['✏️ 가져오기',edit]]) {
+      const watch = () => {
+        fold(true);
+        playCardPreview({item, card, returnToList});
+      };
+      const buttons = [['👝 담기',bag]];
+      if (!returnToList) buttons.unshift(['▶ 크게 보기',watch]);
+      if (!pouchOnly) buttons.push([dictInsert&&fromDictionary?'＋ 여기에 넣기':'✏️ 가져오기',edit]);
+      for (const [label,act] of buttons) {
         const b = document.createElement('button');
         b.textContent = label;
         b.onclick = event => { event.stopPropagation(); act(item); };
@@ -612,12 +694,16 @@
       let touch = false;
       card.onpointerdown = e => { touch = e.pointerType === 'touch'; };
       card.onclick = () => {
-        if (touch && !card.classList.contains('touch')) {
+        if (!returnToList && touch && !card.classList.contains('touch')) {
           list.querySelector('.touch')?.classList.remove('touch');
           card.classList.add('touch');
         } else watch();
       };
-      card.onkeydown = e => { if (e.target === card && e.key === 'Enter') watch(); };
+      card.onkeydown = e => {
+        if (e.target !== card || (e.key !== 'Enter' && !(returnToList && e.key === ' '))) return;
+        e.preventDefault();
+        watch();
+      };
       card.append(art,title,info,actions); list.append(card);
       let hash = 2166136261;
       for (const ch of item.code) hash = Math.imul(hash ^ ch.codePointAt(0),16777619);
@@ -642,9 +728,9 @@
     if (dictionary) {
       artworks = (window.MOTION_DICT || [])
         .filter(group => !song.value || String(group.no) === song.value)
-        .flatMap(group => group.items.map(item => ({
-          id:item.id, name:item.name || item.id, code:item.code,
-          songTitle:group.no + '. ' + group.title + (item.name ? ' · ' + item.id : '')
+        .flatMap(group => group.items.map((item,index) => ({
+          id:item.id, name:window.motionClipName(item,index), code:item.code,
+          songTitle:group.title
         })));
       status.textContent = window.MOTION_DICT ? '' : '동작 사전을 불러오지 못했어요';
       draw();
@@ -683,14 +769,43 @@
   };
   dictTab.onclick = () => { source = 'dict'; load(); };
   song.onchange = () => load();
-  let dictOpener = null, dictMode = null;
-  window.openMotionDict = opener => {
+  let dictOpener = null, dictMode = null, dictInsert=null, normalPosition = '';
+  const playBar=document.getElementById('playBar');
+  const pairBottom=()=>Math.max(14,playBar.offsetHeight+19);
+  function fitPairBottom(){
+    if(win.classList.contains('pouchPair'))win.parentElement.style.setProperty('--dict-bottom',pairBottom()+'px');
+  }
+  new ResizeObserver(fitPairBottom).observe(playBar);
+  function setWindowTitle(dictionary){
+    win.setAttribute('aria-label',dictionary?'동작 사전':'갤러리');
+    win.querySelector('#galBar strong').textContent=dictionary?'📚 동작 사전':'🖼 갤러리';
+    win.querySelector('#galBack').textContent=dictionary?'📚 동작 사전으로 돌아가기':'🖼 갤러리로 돌아가기';
+  }
+  function setPouchPair(enabled){
+    const parent=win.parentElement;
+    if(win.classList.contains('pouchPair')===enabled)return;
+    if(enabled){
+      normalPosition=win.style.cssText;
+      win.style.cssText='';
+    }else win.style.cssText=normalPosition;
+    win.classList.toggle('pouchPair',enabled);
+    parent.classList.toggle('dictPaired',enabled);
+    setWindowTitle(enabled||Boolean(dictInsert));
+    dockCompactTools();
+    fitPairBottom();
+  }
+  window.openMotionDict = (opener,insert=null) => {
     dictOpener = opener;
+    dictInsert=insert;
+    win.classList.toggle('clipInsert',Boolean(insert));
     dictMode = document.body.dataset.mode;
     source = 'dict';
+    const paired=Boolean(opener?.closest('#pouchBox'));
+    setPouchPair(paired);
+    setWindowTitle(paired||Boolean(insert));
     if (opened) load();
     show();
-    dictTab.focus();
+    (insert||win.classList.contains('pouchPair')?song:dictTab).focus();
   };
   refresh.onclick = () => load(true);
   category.onchange = sort.onchange = pageSize.onchange = () => { pageIndex = 0; draw(); };
@@ -701,8 +816,8 @@
   const body = win.querySelector('#galBody');
   const mobile = matchMedia('(max-width:699px)');
   let scroll = 0, drag = null;
-  function fold(small) {
-    if (!small) { stopGalleryPreview(); restoreBar(); }
+  function fold(small, stopPlayback = true) {
+    if (!small) { stopGalleryPreview(stopPlayback); restoreBar(); }
     if (small) scroll = body.scrollTop;
     const returnFocus = small && win.contains(document.activeElement);
     win.classList.toggle('fold',small);
@@ -720,17 +835,23 @@
     }
     schedule();
   }
+  function dictionaryRight(){
+    const main=win.parentElement;
+    if(!win.classList.contains('pouchPair'))return main.clientWidth;
+    const pouch=document.getElementById('pouchBox');
+    return pouch.offsetWidth?pouch.offsetLeft-8:main.clientWidth;
+  }
   function place(x,y) {
     const main = win.parentElement;
-    win.style.left = Math.max(0,Math.min(x,main.clientWidth-win.offsetWidth)) + 'px';
+    win.style.left = Math.max(0,Math.min(x,dictionaryRight()-win.offsetWidth)) + 'px';
     win.style.top = Math.max(0,Math.min(y,main.clientHeight-win.offsetHeight)) + 'px';
   }
   function fit() {
-    if (!win.hidden && !mobile.matches && !win.classList.contains('fold') && win.style.left)
+    if (!win.hidden && (!mobile.matches || win.classList.contains('pouchPair')) && !win.classList.contains('fold') && win.style.left)
       place(parseFloat(win.style.left),parseFloat(win.style.top));
   }
   function remember() {
-    if (mobile.matches || win.hidden || win.classList.contains('fold')) return;
+    if (mobile.matches || win.hidden || win.classList.contains('fold') || win.classList.contains('pouchPair')) return;
     try { localStorage.setItem('robot_gallery_win',JSON.stringify({
       x:win.offsetLeft,y:win.offsetTop,w:win.style.width,h:win.style.height
     })); } catch (_) {}
@@ -742,12 +863,35 @@
     }
   } catch (_) {}
   bar.onpointerdown = e => {
-    if (e.target.closest('button') || mobile.matches || win.classList.contains('fold')) return;
+    if (e.target.closest('button') || (mobile.matches && !win.classList.contains('pouchPair')) || win.classList.contains('fold')) return;
     drag = [e.clientX-win.offsetLeft,e.clientY-win.offsetTop];
     bar.setPointerCapture(e.pointerId);
   };
   bar.onpointermove = e => { if (drag) place(e.clientX-drag[0],e.clientY-drag[1]); };
   bar.onlostpointercapture = () => { drag = null; remember(); };
+  const grip=win.querySelector('#galSizeGrip');
+  function setDictionarySize(width,height){
+    const maxWidth=dictionaryRight()-win.offsetLeft, maxHeight=win.parentElement.clientHeight-win.offsetTop-pairBottom();
+    win.style.width=Math.min(maxWidth,Math.max(165,width))+'px';
+    win.style.height=Math.min(maxHeight,Math.max(142,height))+'px';
+  }
+  let sizing=null;
+  grip.onpointerdown=event=>{
+    if(event.button!==0)return;
+    sizing={x:event.clientX,y:event.clientY,w:win.offsetWidth,h:win.offsetHeight};
+    grip.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+  grip.onpointermove=event=>{
+    if(sizing)setDictionarySize(sizing.w+event.clientX-sizing.x,sizing.h+event.clientY-sizing.y);
+  };
+  grip.onlostpointercapture=()=>{sizing=null;};
+  grip.onkeydown=event=>{
+    const delta={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[event.key];
+    if(!delta)return;
+    event.preventDefault();
+    setDictionarySize(win.offsetWidth+delta[0],win.offsetHeight+delta[1]);
+  };
   new ResizeObserver(() => {
     fit();
     if (win.style.width) remember();
@@ -763,21 +907,29 @@
   const openGallery = panel.querySelector('button');
   win.querySelector('#galBack').onclick = () => {
     show();
-    win.querySelector('button[aria-pressed="true"]')?.focus();
+    (dictInsert||win.classList.contains('pouchPair')?song:win.querySelector('button[aria-pressed="true"]'))?.focus();
   };
-  win.querySelector('#galExit').onclick = () => {
+  function closeGallery(returnFocus=true){
     stopGalleryPreview();
     restoreBar();
-    win.hidden = true;
-    (dictOpener || openGallery).focus();
-    dictOpener = null;
-  };
+    win.hidden=true;
+    setPouchPair(false);
+    if(returnFocus)(dictOpener||openGallery).focus();
+    dictOpener=dictInsert=null;
+    win.classList.remove('clipInsert');
+    setWindowTitle(false);
+  }
+  win.querySelector('#galExit').onclick = () => closeGallery();
   openGallery.onclick = show;
   function onMode() {
     if (dictOpener && document.body.dataset.mode === dictMode) return;
-    dictOpener = null;
-    if (document.body.dataset.mode === 'gallery') show();
-    else { stopGalleryPreview(); restoreBar(); win.hidden = true; }
+    if(document.body.dataset.mode==='gallery'){
+      setPouchPair(false);
+      dictOpener=dictInsert=null;
+      win.classList.remove('clipInsert');
+      setWindowTitle(false);
+      show();
+    }else closeGallery(false);
   }
   setMode(document.body.dataset.mode, false);
   new MutationObserver(onMode).observe(document.body, {attributes:true, attributeFilter:['data-mode']});
@@ -826,7 +978,7 @@
   const open = document.createElement('button');
   open.id = 'galSend';
   open.type = 'button';
-  open.textContent = '자랑';
+  open.textContent = '📤 자랑';
   open.title = '내 동작을 반 갤러리에 올리기';
   document.getElementById('bTabTour').after(open);
   const dialog = document.createElement('dialog');

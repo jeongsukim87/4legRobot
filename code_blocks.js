@@ -16,10 +16,13 @@
   const loopSyntax = /^([ \t]*for\s*\(\s*(?:(?:let|var|const)\s+)?(\w+)\s*=\s*(\d+)\s*;\s*\2\s*(<=|<)\s*)(\d+)(\s*;\s*\2\s*(?:\+\+|\+=\s*1)\s*\)\s*\{[ \t]*(?:\/\/[^\n]*)?(?:\n|$))$/;
   const endLoop = /^[ \t]*}[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
   const home = /^[ \t]*복귀\s*\(\s*\)[ \t]*;?[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
-  const isLightSetup = node => node.kind === 'text' && /^(?:(?:let|const|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^()\n]+\)\s*;?$/.test(node.raw.trim());
-  const kinds = { work: '동작', pause: '쉬기', light: '불빛', home: '복귀', repeat: '반복' };
-  const emptyRepeat = 'for (let i = 0; i < 2; i++) {\n}';
+  const stripInitializer = /^\s*(?:(?:let|const|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^()\n]+\)\s*;?\s*(?:\/\/[^\n]*)?$/;
+  const isLightSetup = node => node.kind === 'text' && stripInitializer.test(node.raw.trim());
+  const kinds = { matrix:'표정·LED', work: '동작', pause: '쉬기', light: '불빛', home: '복귀', repeat: '반복' };
+  const emptyRepeat = 'for (let i = 0; i < 1; i++) {\n}';
   function readCall(line) {
+    const matrix=StudioMatrix.read(line.replace(/\/\/.*$/m,'').trim());
+    if(matrix)return {kind:'matrix',raw:line,matrix};
     for (const [kind, pattern] of Object.entries(syntax)) {
       const match = line.match(pattern);
       if (!match) continue;
@@ -79,7 +82,20 @@
         } else {
           if (node.children) node.children = group(node.children);
           const list = parents.at(-1), previous = list.at(-1);
-          if (node.kind === 'text' && previous?.kind === 'text') previous.raw += node.raw;
+          const metadata = node.kind === 'text' && /^[ \t]*\/\/ @clip-speed (.+?)[ \t]*(?:\n|$)$/.exec(node.raw);
+          const bundle = parents.length > 1 && parents.at(-2).at(-1);
+          if(metadata && bundle && !list.length){
+            try{
+              const [speed,base] = JSON.parse(metadata[1]);
+              if(typeof base==='string' && Number.isFinite(speed) && speed>=.25 && speed<=3){
+                bundle.speed={value:speed,base};
+                bundle.raw+=node.raw;
+                continue;
+              }
+            }catch(_){}
+          }
+
+          if (node.kind === 'text' && previous?.kind === 'text' && !isLightSetup(node) && !isLightSetup(previous)) previous.raw += node.raw;
           else list.push(node);
         }
       }
@@ -101,26 +117,116 @@
     }
     return group(stack[0].children);
   }
-  function encode(nodes) {
-    let out = '';
+  function encode(nodes, onSpan, startLine = 0) {
+    let out = '', line = startLine;
+    function append(source) {
+      out += source;
+      if (onSpan) line += (source.match(/\n/g) || []).length;
+    }
     for (const node of nodes) {
-      if (out && !out.endsWith('\n')) out += '\n';
-      out += node.raw;
+      if (out && !out.endsWith('\n')) append('\n');
+      const first = line;
+      append(node.raw);
       if (node.children) {
-        const inner = encode(node.children);
-        out += inner + (inner && node.close && !inner.endsWith('\n') ? '\n' : '') + node.close;
+        const inner = encode(node.children, onSpan, line);
+        append(inner + (inner && node.close && !inner.endsWith('\n') ? '\n' : '') + node.close);
       }
+      if (onSpan) onSpan(node, first, line - Number(out.endsWith('\n')));
     }
     return out;
   }
-  const popUndo = document.getElementById('codeBlockUndo');
+  const groupedSongs=new WeakMap();
+  window.groupSongExample=song=>{
+    if(groupedSongs.has(song))return groupedSongs.get(song);
+    const source=song.t, nodes=decode(source), ranges=[];
+    const top=new Set(nodes), byFirst=new Map(), delay=Number(source.match(/delay\s*(\d+)\s*ms/)?.[1]||25);
+    const workKey=step=>step.t==='home'?'H':step.t==='work'&&step.d.some(Boolean)?step.d.join(','):null;
+    const steps=parseMotion(source,delay);
+    encode(nodes,(node,first,last)=>{if(top.has(node))ranges.push({node,first,last,steps:[],keys:[]});});
+    const byLine=[];
+    for(const range of ranges)for(let line=range.first;line<=range.last;line++)byLine[line]=range;
+    for(const step of steps){
+      const range=byLine[step.ln];
+      if(!range)continue;
+      range.steps.push(step);
+      const key=workKey(step);
+      if(key)range.keys.push(key);
+    }
+    const songNo=Number(song.n.match(/^\d+/)?.[0]);
+    const matches=(window.MOTION_DICT||[]).flatMap(group=>group.items.flatMap((item,index)=>{
+      if(!item.name&&group.no!==songNo)return [];
+      return [{name:window.motionClipName(item,index),code:item.code}];
+    }));
+    for(const [name,code] of Object.entries(MACROS))matches.push({name,code});
+    for(const {name,code} of matches){
+      const keys=parseMotion(code,delay).map(workKey).filter(Boolean);
+      if(keys.length<2)continue;
+      const options=byFirst.get(keys[0])||[];
+      options.push({name,keys});
+      byFirst.set(keys[0],options);
+    }
+    for(const options of byFirst.values())options.sort((a,b)=>
+      b.keys.length-a.keys.length||Number(/^구간 /.test(a.name))-Number(/^구간 /.test(b.name)));
+    function matchAt(start){
+      for(const match of byFirst.get(ranges[start].keys[0])||[]){
+        let offset=0;
+        for(let end=start;end<ranges.length;end++){
+          const {keys}=ranges[end];
+          if(!keys.every((key,index)=>key===match.keys[offset+index]))break;
+          offset+=keys.length;
+          if(offset===match.keys.length)return {name:match.name,end:end+1};
+        }
+      }
+      return null;
+    }
+    const firstMove=ranges.findIndex(range=>range.keys.length);
+    if(firstMove<0)return source;
+    let first=0;
+    for(let i=0;i<firstMove;i++)if(isLightSetup(ranges[i].node))first=i+1;
+    const grouped=nodes.slice(0,first);
+    let pending=[], balance=Array(12).fill(0), moved=false, motionNumber=0;
+    const flush=name=>{
+      if(!pending.length)return;
+      grouped.push(namedBundle(name||'동작 '+(++motionNumber),pending,''));
+      pending=[];balance.fill(0);moved=false;
+    };
+    for(let i=first;i<ranges.length;){
+      const range=ranges[i], match=range.keys.length?matchAt(i):null;
+      if(match){
+        if(moved)flush();
+        pending.push(...nodes.slice(i,match.end));
+        flush(match.name);
+        i=match.end;
+        continue;
+      }
+      pending.push(range.node);
+      for(const step of range.steps){
+        if(step.t==='home'){balance.fill(0);moved=true;}
+        else if(step.t==='work'&&step.d.some(Boolean)){
+          step.d.forEach((value,motor)=>{balance[motor]+=value;});
+          moved=true;
+        }
+      }
+      if(moved&&balance.every(angle=>Math.abs(angle)<0.05))flush();
+      i++;
+    }
+    if(moved)flush();
+    else if(pending.length){
+      const last=grouped.at(-1);
+      if(last?.kind==='bundle')last.children.push(...pending);
+      else grouped.push(...pending);
+    }
+    const output=encode(grouped);
+    groupedSongs.set(song,output);
+    return output;
+  };
   const area = document.getElementById('codeBlockList');
   const announce = document.getElementById('codeBlockStatus');
-  let view = 'text', nodes = [], applying = false, draft = null;
-  const undo = [], selected = new Set(), expandedBundles = new WeakSet();
-  const blockPositions = new WeakMap(), listElements = new WeakMap(), repeatFaces = new WeakMap();
-  let activeNode = null, activeBlock = null, choosing = false;
-  const selectMode = document.getElementById('codeCanvasSelect');
+  let view = 'blocks', nodes = [], applying = false, draft = null, textHistory = false;
+  const undo = [], redo = [], expandedBundles = new WeakSet(), collapsedRepeats = new WeakSet();
+  const blockPositions = new WeakMap(), clipSlots = new WeakMap();
+  let picker = null, keyboardMove = null;
+  let activeNode = null, activeBlock = null;
   function selectBlock(node, block) {
     if (activeBlock && activeBlock !== block) {
       activeBlock.classList.remove('is-active');
@@ -133,18 +239,18 @@
       block.querySelector(':scope > .codeBlockRow > .codeBlockFace')?.setAttribute('aria-expanded','true');
     }
   }
-  selectMode.onclick = () => {
-    choosing = !choosing;
-    panel.classList.toggle('choosing', choosing);
-    selectMode.setAttribute('aria-pressed', String(choosing));
-    if (!choosing) {
-      selected.clear();
-      area.querySelectorAll('.codeBlockChoose input').forEach(check => { check.checked = false; });
-    }
-  };
-  let closeMenu = null;
-  try { if (WorkStorage.getItem('robot_code_editor') === 'blocks') view = 'blocks'; } catch (_) {}
-  const visible = () => document.body.dataset.mode === 'code' && view === 'blocks';
+  try { if (WorkStorage.getItem('robot_code_editor') === 'text') view = 'text'; } catch (_) {}
+  const supportsBlocks=()=>['code','show'].includes(document.body.dataset.mode);
+  const visible=()=>supportsBlocks()&&view==='blocks'&&!text.readOnly;
+  let editedScope;
+  function syncEditorScope(){
+    const mode=document.body.dataset.mode, key=mode==='show'?'show:'+text.dataset.studioClip:mode;
+    if(editedScope===key)return;
+    editedScope=key;
+    draft=null;
+    textHistory=false;
+    undo.length=redo.length=0;
+  }
   const element = (tag, label, className) => {
     const node = document.createElement(tag);
     if (label) node.textContent = label;
@@ -160,8 +266,10 @@
   function store(next, keepHistory = true, undoFocus = null) {
     if (text.value === next) return;
     if (keepHistory) {
-      undo.push({source:text.value, focus:undoFocus});
+      undo.push({source:text.value, focus:undoFocus, at:window.nextClipHistoryStep()});
       if (undo.length > 30) undo.shift();
+      redo.length=0;
+      window.pouchHistory.clearRedo();
     }
     draft = next;
     applying = true;
@@ -170,27 +278,27 @@
       text.dispatchEvent(new Event('input', { bubbles: true }));
       window.__flushDraft?.();
     } finally { applying = false; }
-    popUndo.disabled = !undo.length;
   }
   function changed(message, target, undoFocus) {
     store(encode(nodes), true, undoFocus);
     if (message) announce.textContent = message;
     if (target) { render(); area.querySelector('[data-block-focus="' + target + '"]')?.focus(); }
   }
-  function field(label, value, limits, edit) {
+  function field(label, value, limits, edit, defaultValue) {
     const wrap = element('label', label, 'codeBlockField');
     const input = element('input');
-    input.type = 'number'; input.value = value;
+    input.type = 'number'; input.value = value === defaultValue ? '' : value;
     for (const [key, val] of Object.entries(limits)) input[key] = val;
     let lastValue = input.value;
     input.onchange = () => {
-      if (!input.value.trim() || !input.checkValidity() || !Number.isFinite(input.valueAsNumber)) {
+      const useDefault = defaultValue !== undefined && input.value === '' && !input.validity.badInput;
+      if (!useDefault && (!input.value.trim() || !input.checkValidity() || !Number.isFinite(input.valueAsNumber))) {
         announce.textContent = label + '에 입력할 수 있는 숫자를 써 주세요.';
         input.value = lastValue;
         return;
       }
       lastValue = input.value;
-      edit(lastValue);
+      edit(useDefault ? String(defaultValue) : lastValue);
     };
     wrap.append(input);
     return wrap;
@@ -207,110 +315,232 @@
   const repeatOf = node => node.kind === 'repeat' ? node :
     node.kind === 'bundle' && node.children.length === 1 && node.children[0].kind === 'repeat' ? node.children[0] : null;
   const blockName = node => node.name || (node.kind === 'repeat' ? '반복 묶음' : kinds[node.kind]) || '텍스트';
-  function namedBundle(name, node, indent) {
-    return {kind:'bundle', name, raw:indent + '// ▼ ' + name + '\n', children:[node], close:indent + '// ▲\n'};
+  function namedBundle(name, children, indent) {
+    return {kind:'bundle', name, raw:indent + '// ▼ ' + name + '\n', children, close:indent + '// ▲\n'};
   }
-  function editGroup(position, id, block, creating = false) {
-    if (!visible() || text.readOnly || !window.pouchEditGroup) return;
-    const {list, index, node} = position, repeat = repeatOf(node);
-    const before = text.value, root = nodes, name = blockName(node);
-    const cards = repeat.children.map(child => ({name:blockName(child), code:encode([child])}));
-    const face = () => area.querySelector('[data-block-focus="' + id + '"]');
-    const opened = window.pouchEditGroup({name, count:repeatCount(repeat), cards}, revised => {
-      if (!visible() || text.readOnly || nodes !== root || (!creating && list[index] !== node) || text.value !== before) {
-        announce.textContent = '캔버스가 바뀌었어요. 취소한 뒤 묶음을 다시 열어 주세요.';
-        toast(announce.textContent);
-        return false;
+  function openRepeatFields(repeat, position, target, nameLabel) {
+    let {node} = position;
+    const {list, index} = position;
+    const label = element('label', '묶음 이름', 'codeBlockField');
+    const name = element('input');
+    name.type = 'text';
+    name.className = 'clipRepeatName';
+    name.value = blockName(node);
+    name.maxLength = 40;
+    name.onchange = () => {
+      const value = name.value.trim();
+      if (!value || value === blockName(node)) { name.value = blockName(node); return; }
+      if (node.kind === 'bundle') {
+        node.raw = node.raw.replace(/(\/\/ ▼ )[^\r\n]+/, (_, prefix) => prefix + value);
+        node.name = value;
+      } else {
+        const bundle = namedBundle(value, [node], /^[ \t]*/.exec(node.raw)[0]);
+        if (collapsedRepeats.has(node)) collapsedRepeats.add(bundle);
+        position.node = activeNode = node = list[index] = bundle;
+        clipFaces.set(bundle, clipFaces.get(repeat));
       }
-      if (!creating && revised.name === name && revised.count === repeatCount(repeat) &&
-          cards.length === revised.cards.length && cards.every((card, i) => card.code === revised.cards[i].code)) return true;
-      if (creating) list.splice(index, 0, node);
-      if (revised.name !== name) {
-        if (node.kind === 'bundle') {
-          node.raw = node.raw.replace(/(\/\/ ▼ )[^\r\n]+/, (_, prefix) => prefix + revised.name);
-          node.name = revised.name;
-        } else {
-          list[index] = namedBundle(revised.name, repeat, /^[ \t]*/.exec(repeat.raw)[0]);
-        }
-      }
-      if (revised.count !== repeatCount(repeat)) {
-        const end = repeat.start + revised.count - (repeat.loop[4] === '<=' ? 1 : 0);
-        const prefix = end < 0 ? repeat.loop[1].replace(/<=\s*$/, '< ') : repeat.loop[1];
-        repeat.end = Math.max(0, end);
-        repeat.raw = prefix + repeat.end + repeat.loop[6];
-        repeat.loop = repeat.raw.match(loopSyntax);
-      }
-      const body = revised.cards.map(card => card.code).reduce((out, code) =>
-        out + (out && !out.endsWith('\n') ? '\n' : '') + code, '');
-      repeat.children = decode(body);
-      if (revised.setup) {
-        nodes.unshift({kind:'text', raw:revised.setup + '\n'});
-      }
-      activeNode = list.find(item => repeatOf(item) === repeat);
-      changed('«' + revised.name + '» 묶음에 적용했어요.');
-      render();
+      nameLabel.textContent = value;
+      updateLabel();
+      changed('묶음 이름을 바꿨어요.');
+    };
+    label.append(name);
+    const countField = field('반복 횟수', repeatCount(repeat), {min:0, max:4000, step:1}, value => {
+      const end = repeat.start + Number(value) - (repeat.loop[4] === '<=' ? 1 : 0);
+      const prefix = end < 0 ? repeat.loop[1].replace(/<=\s*$/, '< ') : repeat.loop[1];
+      repeat.end = Math.max(0, end);
+      repeat.raw = prefix + repeat.end + repeat.loop[6];
+      repeat.loop = repeat.raw.match(loopSyntax);
+      updateLabel();
+      changed('반복 횟수를 바꿨어요.');
+    });
+    const updateLabel = () => {
+      const block = target.parentElement, count = repeatCount(repeat);
+      block.dataset.repeat = String(count);
+      const heading = block.querySelector(':scope > .codeBlockRow > .codeBlockFace');
+      const badge = heading.querySelector('.codeBlockBadge');
+      badge.textContent = count ? count + '회' : '0회 · 건너뜀';
+      heading.setAttribute('aria-label', blockName(node) + ' · ' + badge.textContent);
+    };
+    target.append(label, countField);
+  }
+
+  const hexColor = node => '#' + node.args.map(value => Number(value).toString(16).padStart(2, '0')).join('').toUpperCase();
+  let draggedChoice = null;
+  const choiceDragType = 'application/x-robot-clip-choice';
+  const leadingSetup = () => nodes[0] && isLightSetup(nodes[0]) ? 1 : 0;
+  const repeatClip = () => namedBundle('반복 묶음', decode(emptyRepeat), '');
+  const motionClip = ({name, code}) => namedBundle(name, decode(window.firstExampleHint?.(code) ?? code), '');
+  const simpleClip = source => decode(source)[0];
+  function speedHeader(node, value, base) {
+    const opener = node.raw.split('\n')[0] + '\n';
+    node.speed = value===1 ? null : {value,base};
+    node.raw = opener + (node.speed ? '// @clip-speed '+JSON.stringify([value,base])+'\n' : '');
+  }
+  const comparableCode = code => code.split('\n').map(line=>line.trim()).join('\n').trim();
+  function originalClipCode(node){
+    const live=encode(node.children).trimEnd(), prior=node.speed;
+    return prior && comparableCode(window.scaleClipText(prior.base,prior.value))===comparableCode(live)?prior.base:live;
+  }
+  function changeClipSpeed(node, value){
+    const base = originalClipCode(node);
+    node.children = decode(window.scaleClipText(base,value));
+    speedHeader(node,value,base);
+  }
+  function addClip(target, make) {
+    if (!visible() || text.readOnly) return false;
+    const {list, index, path} = target;
+    const node = make();
+    const position = target.replace ? list.indexOf(target.replace) : index;
+    if (position < 0) return false;
+    list.splice(position, target.replace ? 1 : 0, node);
+    closeLegacyBundles(list);
+    if (node.setup) ensureSetup(node.setup);
+    activeNode = null;
+    commitClip(blockName(node) + ' 클립을 놓았어요.', node, [...path, position].join('-'));
+    return true;
+  }
+  function makeLight(hex) {
+    const {code} = NeoPalette.apply('', 0, hex);
+    const [setup, light] = code.split('\n');
+    return {...simpleClip(light), setup};
+  }
+  function ensureSetup(setup) {
+    if (!text.value.split('\n').some(line => stripInitializer.test(line))) {
+      nodes.unshift({kind:'text', raw:setup + '\n'});
       return true;
-    }, () => {
-      panel.inert = false;
-      block?.classList.remove('editingRepeat');
-      const edited = repeatFaces.get(repeat);
-      if (visible()) (edited?.isConnected ? edited : (creating ? newRepeat : face()))?.focus();
-    });
-    if (opened !== false) {
-      panel.inert = true;
-      block?.classList.add('editingRepeat');
     }
+    return false;
   }
-  const newRepeat = document.getElementById('codeNewRepeat');
-  newRepeat.onclick = () => {
-    const group = namedBundle('반복 묶음', decode(emptyRepeat)[0], '');
-    const index = activeBlock ? topBlocks().indexOf(rootBlock(activeBlock)) + 1 : nodes.length;
-    editGroup({list:nodes, index, node:group}, String(index), null, true);
-  };
-  function groupMenu(event, anchor, action) {
-    event.preventDefault();
-    event.stopPropagation();
-    closeMenu?.();
-    const menu = element('div', '', 'codeBlockMenu');
-    menu.append(button('코드 주머니에서 편집', () => { closeMenu?.(); action(); }));
-    document.body.append(menu);
-    menu.style.left = Math.min(event.clientX, innerWidth - menu.offsetWidth - 4) + 'px';
-    menu.style.top = Math.min(event.clientY, innerHeight - menu.offsetHeight - 4) + 'px';
-    const outside = e => { if (!menu.contains(e.target)) closeMenu?.(); };
-    const escape = e => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu?.(); anchor.focus(); } };
-    closeMenu = () => {
-      document.removeEventListener('pointerdown', outside, true);
-      document.removeEventListener('keydown', escape, true);
-      menu.remove();
-      closeMenu = null;
+  function commitClip(message, node, undoFocus) {
+    changed(message, null, undoFocus);
+    render();
+    const heading = clipFaces.get(node);
+    heading?.focus();
+  }
+  const clipFaces = new WeakMap();
+  function closePicker(returnFocus = false) {
+    if (!picker) return;
+    const {anchor, menu} = picker;
+    picker = null;
+    menu.remove();
+    anchor.setAttribute('aria-expanded', 'false');
+    if (returnFocus) anchor.focus();
+  }
+  function positionPicker() {
+    if (!picker) return;
+    const {anchor, menu}=picker;
+    const from=anchor.getBoundingClientRect(), limit=area.getBoundingClientRect();
+    if (from.bottom<=limit.top || from.top>=limit.bottom || from.bottom<=0 || from.top>=innerHeight) {
+      if (!draggedChoice) closePicker();
+      return;
+    }
+    menu.style.left=Math.max(8,Math.min(from.right+6,innerWidth-menu.offsetWidth-8))+'px';
+    menu.style.top=Math.max(8,Math.min(from.top,innerHeight-menu.offsetHeight-8))+'px';
+  }
+  document.addEventListener('scroll',event=>{
+    if(picker && !picker.menu.contains(event.target))positionPicker();
+  },true);
+  window.addEventListener('resize',positionPicker);
+  function openPicker(anchor, destination, replacement = null) {
+    if (picker?.anchor === anchor) { closePicker(true); return; }
+    closePicker();
+    const library=window.robotClipLibrary;
+    const menu=element('div','','clipPicker'), categories=element('div','','blockPaletteCategories');
+    const items=element('div','','clipChoices');
+    categories.setAttribute('role','group');
+    categories.setAttribute('aria-label','블록 갈래');
+    menu.setAttribute('role','group');
+    menu.setAttribute('aria-label',replacement?'바꿀 동작 고르기':'추가할 블록 고르기');
+    menu.append(categories,items);
+    anchor.after(menu);
+    anchor.setAttribute('aria-expanded','true');
+    picker={anchor,menu};
+    const put=make=>{
+      closePicker();
+      addClip({...destination,replace:replacement},make);
     };
-    document.addEventListener('pointerdown', outside, true);
-    document.addEventListener('keydown', escape, true);
-    menu.firstElementChild.focus();
+    function draggable(tile,make){
+      if(replacement)return;
+      tile.draggable=true;
+      tile.ondragstart=event=>{
+        draggedChoice=make;
+        menu.classList.add('draggingChoice');
+        event.dataTransfer.effectAllowed='copy';
+        event.dataTransfer.setData(choiceDragType,'clip');
+      };
+    }
+    function choice(label,make,category){
+      const tile=button(label,()=>put(make));
+      tile.className='clipChoice blockPaletteChoice';
+      library.colorize(tile,category);
+      draggable(tile,make);
+      return tile;
+    }
+    function focusPicker(control){
+      if(!control)return;
+      control.focus({preventScroll:true});
+      control.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+    function show(category,focus=false) {
+      items.replaceChildren();
+      for(const control of menu.querySelectorAll('.clipCategory')) {
+        if(control.hasAttribute('aria-expanded'))control.setAttribute('aria-expanded',String(control.dataset.blockCategory===category));
+      }
+      if(library.categories.includes(category)){
+        library.fill(category,items,clip=>choice(clip.label||clip.name,()=>motionClip(clip),category));
+      }else if(category==='쉬기'){
+        const duration=element('label','쉬는 시간(ms) ','clipWait'), input=element('input');
+        Object.assign(input,{type:'number',min:1,step:1,required:true,value:'500'});
+        duration.append(input);
+        const make=()=>simpleClip('basic.pause('+input.valueAsNumber+')');
+        const add=button('쉬기 넣기',()=>{if(input.reportValidity())put(make);});
+        draggable(add,make);
+        add.addEventListener('dragstart',event=>{if(!input.reportValidity())event.preventDefault();});
+        items.append(duration,add);
+      }else if(category==='불빛'){
+        NeoPalette.pick(items,(_,hex)=>put(()=>makeLight(hex)),(tile,hex)=>draggable(tile,()=>makeLight(hex)));
+      }else if(category==='표정·LED'){
+        StudioMatrix.pick(items,(_,code)=>put(()=>simpleClip(code)),(tile,code)=>draggable(tile,()=>simpleClip(code())));
+      }else if(category==='내 블록'){
+        const clips=library.customClips();
+        for(const {name,code} of clips)items.append(choice(name,()=>{
+          const parsed=decode(code), setup=parsed.find(isLightSetup), clip=parsed.find(node=>node!==setup);
+          if(setup)clip.setup=setup.raw.trim();
+          return clip;
+        },category));
+        if(!clips.length)items.append(button('주머니에서 내 블록 만들기',()=>{
+          closePicker();
+          window.openPouchCustomBlocks();
+        }));
+      }
+      positionPicker();
+      if(focus)focusPicker(items.querySelector('select,input:not([type="color"]),button'));
+    }
+    function openDictionary(){
+      const slot=anchor.closest('.codeClipSlot');
+      closePicker();
+      window.openMotionDict(anchor, item=>{
+        if(!slot?.isConnected || !visible())return;
+        const target=clipSlots.get(slot);
+        addClip(target,()=>motionClip(item));
+      });
+    }
+    for(const category of library.paletteCategories){
+      if(replacement&&!library.categories.includes(category))continue;
+      const action={반복:()=>put(repeatClip),'동작 사전':openDictionary}[category];
+      const control=button(category,action||(()=>show(category,true)));
+      control.className='clipCategory';
+      library.decorateCategoryButton(control,category);
+      if(!action)control.setAttribute('aria-expanded','false');
+      if(category==='반복')draggable(control,repeatClip);
+      categories.append(control);
+    }
+    const existing=replacement&&library.categoryOf(blockName(replacement));
+    anchor.scrollIntoView({block:'nearest',inline:'nearest'});
+    show(existing||'이동');
+    focusPicker(categories.querySelector('[aria-expanded="true"]'));
   }
-  function nestedGroupEditors(owner, repeat, parent) {
-    const details = element('details', '', 'nestedRepeatList');
-    details.append(element('summary', '안쪽 반복 묶음'));
-    const visit = list => list.forEach((node, index) => {
-      const inner = repeatOf(node);
-      if (inner) {
-        const label = blockName(node) + ' · ' + repeatCount(inner) + '회';
-        const edit = button(label, () => editGroup({list, index, node}, '', edit), label + ' 묶음 고치기');
-        repeatFaces.set(inner, edit);
-        details.append(edit);
-        nestedGroupEditors(node, inner, details);
-      } else if (node.children) visit(node.children);
-    });
-    visit(repeat.children);
-    if (details.childElementCount === 1) return;
-    details.open = expandedBundles.has(owner);
-    details.ontoggle = () => {
-      if (details.open) expandedBundles.add(owner);
-      else expandedBundles.delete(owner);
-    };
-    parent.append(details);
-  }
-  function dimensions(node, target, block) {
+  function dimensions(node, target) {
     if (node.kind === 'work') {
       const details = element('details', '', 'codeBlockWork');
       const count = node.args.slice(0, 12).filter(arg => Number(arg)).length;
@@ -326,7 +556,7 @@
       details.append(fields, field('나눌 단계', Number(node.args[12] ?? 10), { min: 1, step: 'any' }, val => modifyArg(node, 12, val)));
       target.append(details);
     }
-    if (node.kind === 'pause') target.append(field('시간 (ms)', Number(node.args[0]), { min: 0, step: 'any' }, val => modifyArg(node, 0, val)));
+    if (node.kind === 'pause') target.append(field('쉬는 시간 (초)', Number(node.args[0]) / 1000, { min: 0, step: 0.001 }, val => modifyArg(node, 0, String(Math.round(Number(val) * 1000)))));
     if (node.kind === 'light') {
       const color = element('input'); color.type = 'color';
       color.setAttribute('aria-label', '불빛 색');
@@ -334,92 +564,131 @@
       color.onchange = () => {
         const rgb = color.value.slice(1).match(/../g).map(v => String(parseInt(v, 16)));
         node.args = node.args.map((value, i) => value.replace(numberToken, rgb[i]));
+        node.suffix = node.suffix.replace(/(\/\/\s*)#[0-9a-f]{6}\b/i, '$1' + color.value.toUpperCase());
         node.raw = node.prefix + node.args.join(',') + node.suffix;
         changed();
       };
       target.append(color);
     }
+    if(node.kind==='matrix')StudioMatrix.pick(target,(name,code)=>{
+      const ending=node.raw.endsWith('\n')?'\n':'';
+      node.matrix=StudioMatrix.read(code);
+      node.raw=/^[ 	]*/.exec(node.raw)[0]+code+ending;
+      changed(name+' 표시로 바꿨어요.');
+      render();
+    },null,node.matrix);
     if (node.kind === 'text') {
       const details = element('details', '', 'codeBlockRaw');
       details.append(element('summary', '원문 보기'), element('pre', node.raw));
       target.append(details);
     }
   }
-  function wrapSelection(list, path, indent) {
-    const indexes = list.flatMap((node, i) => selected.has(node) ? [i] : []);
-    if (!indexes.length) { announce.textContent = '반복할 블록에 체크해 주세요.'; return; }
-    const first = indexes[0], last = indexes.at(-1);
-    if (last - first + 1 !== indexes.length) {
-      announce.textContent = '서로 이어져 있는 블록을 선택해 주세요.';
-      return;
-    }
-    const group = decode(emptyRepeat.split('\n').map(line => indent + line).join('\n'))[0];
-    const wrapped = list.splice(first, indexes.length, namedBundle('반복 묶음', group, indent));
-    for (const node of wrapped) selected.delete(node);
-    group.children = decode(encode(wrapped).split('\n').map(line => line.trim() ? '  ' + line : line).join('\n'));
-    changed('선택한 블록을 2번 반복하도록 묶었어요.', [...path, first].join('-'));
-  }
-  function repeatAction(parent, list, path, indent) {
-    if (!list.length) return;
-    const controls = element('div', '', 'codeBlockAdd');
-    controls.append(button('선택한 블록 2번 반복', () => wrapSelection(list, path, indent)));
-    parent.append(controls);
-  }
-  function canMoveBlock(position, destination) {
-    const {list, index, node} = position;
-    return visible() && !text.readOnly && list[index] === node && destination !== index &&
-      destination >= 0 && destination < list.length && (list !== nodes || (!isLightSetup(node) && !isLightSetup(list[destination])));
-  }
-  function moveBlock(position, destination) {
-    const {list, index, node, path, name} = position;
-    if (!canMoveBlock(position, destination)) return false;
-    list.splice(index, 1);
-    list.splice(destination, 0, node);
+  function closeLegacyBundles(list) {
     for (const item of list) {
       if (item.kind === 'bundle' && !item.close) item.close = /^[ \t]*/.exec(item.raw)[0] + '// ▲';
     }
-    activeNode = node;
-    const order = list.slice(0, destination + 1).filter(item => list !== nodes || !isLightSetup(item)).length;
-    changed(name + ' 블록을 ' + order + '번째로 옮겼어요.', [...path, destination].join('-'), [...path, index].join('-'));
+  }
+  function canDrop(moving, target) {
+    if (!visible() || text.readOnly || !target) return false;
+    if (!moving) return true;
+    const {list, node} = moving;
+    const index = list.indexOf(node);
+    return index >= 0 && !isLightSetup(node) && !moving.block.contains(target.element) &&
+      (list !== target.list || (target.index !== index && target.index !== index + 1));
+  }
+  function moveClip(moving, target) {
+    if (!canDrop(moving, target)) return false;
+    const {list, node, path} = moving, index = list.indexOf(node);
+    list.splice(index, 1);
+    target.list.splice(target.index - Number(list === target.list && index < target.index), 0, node);
+    closeLegacyBundles(target.list);
+    activeNode = null;
+    commitClip(blockName(node) + ' 클립을 옮겼어요.', node, [...path, index].join('-'));
     return true;
+  }
+  function selectDestination(position) {
+    keyboardMove = position;
+    area.classList.add('movingClip');
+    const next = [...area.querySelectorAll('.clipSlotButton')].find(btn =>
+      btn.getClientRects().length && canDrop(position, clipSlots.get(btn.parentElement)));
+    if (next) {
+      announce.textContent = '옮길 자리의 ＋를 눌러 주세요.';
+      next.focus();
+    } else cancelMove(true);
+  }
+  function cancelMove(returnFocus = false) {
+    const previous = keyboardMove;
+    keyboardMove = null;
+    area.classList.remove('movingClip');
+    if (returnFocus) clipFaces.get(previous?.node)?.focus();
+  }
+  function drawSlot(list, index, path, ordered) {
+    const slot = element('li', '', 'codeClipSlot');
+    const destination = {list, index, path, element:slot};
+    const visibleIndex = index - (list === nodes ? leadingSetup() : 0);
+    const label = list.length === (list === nodes ? leadingSetup() : 0) ? '클립 추가' : (visibleIndex + 1) + '번째 자리에 클립 추가';
+    const add = button('＋', () => {
+      if (keyboardMove) {
+        if (canDrop(keyboardMove, destination)) moveClip(keyboardMove, destination);
+        else announce.textContent = '다른 자리를 골라 주세요.';
+      } else openPicker(add, destination);
+    }, path.length ? '묶음 안 ' + label : label);
+    add.className = 'clipSlotButton';
+    add.setAttribute('aria-expanded','false');
+    slot.append(add);
+    clipSlots.set(slot, destination);
+    ordered.append(slot);
   }
   function drawList(list, parent, path = [], indent = '') {
     const ordered = element('ol', '', 'codeBlockItems');
-    listElements.set(list, ordered);
     list.forEach((node, index) => {
       const nextPath = [...path, index], id = nextPath.join('-'), name = blockName(node);
       const block = element('li', '', 'codeBlock');
       block.dataset.kind = node.kind;
-      const position = {list, index, node, path, name};
+      if (!path.length && isLightSetup(node)) return;
+      if(node.kind==='text'&&!node.raw.trim())return;
+      drawSlot(list, index, path, ordered);
+      const position = {list, index, node, path, block};
       blockPositions.set(block, position);
-      if (!path.length && isLightSetup(node)) block.classList.add('codeBlockSetup');
       const row = element('div', '', 'codeBlockRow');
       const heading = button('', () => {
-        if (activeNode === node) {
+        if (activeNode === position.node) {
           block.classList.remove('is-active');
           heading.setAttribute('aria-expanded','false');
           selectBlock(null, null);
-        } else selectBlock(node, block);
+        } else selectBlock(position.node, block);
       }, name);
       heading.className = 'codeBlockFace';
-      if (!block.classList.contains('codeBlockSetup')) {
-        heading.draggable = true;
-        heading.title = '끌어서 순서 바꾸기 · Alt + ↑/↓';
-        heading.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
-      }
+      heading.draggable = true;
+      heading.title = '끌어서 순서 바꾸기 · Alt + ↑/↓';
+      heading.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
       heading.dataset.blockFocus = id;
       heading.setAttribute('aria-expanded', 'false');
-      heading.append(element('strong', name));
+      const nameLabel = element('strong', name);
+      heading.append(nameLabel);
+      clipFaces.set(node, heading);
       const repeat = repeatOf(node);
+      const child = node.kind === 'bundle' && node.children.length === 1 ? node.children[0] : node;
+      const action = ['pause','light','matrix'].includes(child.kind) ? child : node;
+      const library=window.robotClipLibrary;
+      const category=repeat?'반복':
+        library.categoryOf(name) || (library.isCustom(name)?'내 블록':{
+          work:'이동',home:'자세',pause:'쉬기',light:'불빛',matrix:'표정·LED'
+        }[action.kind]);
+      library.colorize(block,category);
+      block.dataset.clipType = repeat ? 'repeat' : action.kind === 'bundle' ? 'motion' : action.kind;
       const badge = element('span', '', 'codeBlockBadge');
-      if (node.kind === 'pause') badge.textContent = Number(node.args[0]) + ' ms';
-      if (node.kind === 'light') {
-        const hex = '#' + node.args.map(v => Number(v).toString(16).padStart(2, '0')).join('').toUpperCase();
-        badge.textContent = hex;
+      if (action.kind === 'pause') badge.textContent = Number(action.args[0]) / 1000 + '초';
+      if (action.kind === 'light') {
+        const hex = hexColor(action);
+        badge.textContent = window.NeoPalette?.colors.find(([, value]) => value === hex)?.[0] || hex;
         badge.style.setProperty('--block-light', hex);
       }
+      if(action.kind==='matrix'){
+        badge.textContent=action.matrix.label+(action.matrix.frameMs?(action.matrix.wait?' · 끝까지 대기':' · 동작과 함께'):'');
+        heading.append(StudioMatrix.thumbnail(action.matrix.frames[0]));
+      }
       if (repeat) {
-        repeatFaces.set(repeat, heading);
         block.classList.add('repeatPacket');
         block.dataset.repeat = String(repeatCount(repeat));
         badge.textContent = repeatCount(repeat) ? repeatCount(repeat) + '회' : '0회 · 건너뜀';
@@ -429,215 +698,305 @@
         heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
       }
       row.append(heading);
-      const choose = element('label', '', 'codeBlockChoose');
-      const check = element('input'); check.type = 'checkbox'; check.checked = selected.has(node);
-      check.setAttribute('aria-label', path.concat(index).map(i => i + 1).join('-') + '번 ' + name + ' 블록 선택');
-      check.onchange = () => { if (check.checked) selected.add(node); else selected.delete(node); };
-      choose.append(check, document.createTextNode('선택'));
-      row.append(choose);
       const editor = element('div', '', 'codeBlockEditor');
-      dimensions(node, editor, block);
+      dimensions(action, editor);
+      if (repeat) openRepeatFields(repeat, position, editor, nameLabel);
+      if (!repeat && node.kind==='bundle' && (node.speed || /\bWork\s*\(/.test(encode(node.children)))) {
+        const speed=field('속도',node.speed?.value ?? 1,{
+          min:.25,max:3,step:'any',inputMode:'decimal',placeholder:'1배',title:'속도 (비우면 1배)'
+        },value=>{
+          changeClipSpeed(node,Number(value));
+          changed('속도를 바꿨어요.');
+        },1);
+        speed.classList.add('clipSpeed');
+        row.append(speed);
+      }
       editor.addEventListener('change', () => {
-        if (node.kind === 'pause') badge.textContent = Number(node.args[0]) + ' ms';
-        if (node.kind === 'light') {
-          const hex = '#' + node.args.map(v => Number(v).toString(16).padStart(2, '0')).join('').toUpperCase();
-          badge.textContent = hex;
+        if (repeat) return;
+        if (action.kind === 'pause') badge.textContent = Number(action.args[0]) / 1000 + '초';
+        if (action.kind === 'light') {
+          const hex = hexColor(action);
+          badge.textContent = window.NeoPalette?.colors.find(([, value]) => value === hex)?.[0] || hex;
           badge.style.setProperty('--block-light', hex);
         }
         if (badge.textContent) heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
       });
       const actions = element('div', '', 'codeBlockActions');
-      if (repeat) {
-        const open = () => editGroup(position, id, block);
-        const edit = button('묶음 고치기', open, name + ' 묶음 고치기');
-        edit.className = 'repeatEdit';
-        heading.title = '두 번 누르거나 Enter로 묶음 고치기 · Alt + ↑/↓로 옮기기';
-        heading.addEventListener('dblclick', open);
-        heading.addEventListener('keydown', event => {
-          if (event.key !== 'Enter' || event.ctrlKey || event.metaKey || event.altKey) return;
-          event.preventDefault();
-          if (!event.repeat) open();
-        });
-        row.append(edit);
-        row.addEventListener('contextmenu', event => {
-          if (event.target.closest('input,summary')) return;
-          selectBlock(node, block);
-          groupMenu(event, edit, open);
-        });
+      if (!repeat && node.kind === 'bundle' && window.robotClipLibrary.has(name)) {
+        const replace = button('동작 바꾸기', () => openPicker(replace, {list, index, path}, node));
+        replace.setAttribute('aria-expanded', 'false');
+        actions.append(replace);
       }
-      for (const [delta, label] of [[-1, '위로'], [1, '아래로']]) {
-        const b = button(label, () => moveBlock(position, index + delta), name + ' 블록 ' + label);
-        b.title = label + (delta < 0 ? ' (Alt+↑)' : ' (Alt+↓)');
-        b.disabled = !canMoveBlock(position, index + delta); actions.append(b);
-      }
-      actions.append(button('삭제', () => {
+      actions.append(button('옮기기', () => selectDestination(position)));
+      actions.append(button('주머니에 담기', () => saveToPouch(position)));
+      const remove=button('×', () => {
         list.splice(index, 1);
-        if (activeNode === node) activeNode = null;
-        selected.delete(node);
+        if (activeNode === position.node) activeNode = null;
         const neighbor = list.length ? [...path, Math.min(index, list.length - 1)].join('-') : path.join('-');
         changed(name + ' 블록을 삭제했어요.');
         render();
-        (neighbor ? area.querySelector('[data-block-focus="' + neighbor + '"]') : popUndo)?.focus();
-      }, name + ' 블록 삭제'));
+        (area.querySelector('[data-block-focus="' + neighbor + '"]') || area.querySelector('.clipSlotButton'))?.focus();
+      }, name + ' 블록 삭제');
+      remove.className='clipDelete';
+      remove.title=name+' 삭제 · Ctrl+Z로 되돌리기';
       editor.append(actions); block.append(row, editor); ordered.append(block);
       if (activeNode === node) selectBlock(node, block);
       if (repeat) {
-        const names = repeat.children.map(blockName);
-        const summary = names.slice(0, 3).join(' → ') + (names.length > 3 ? ' 외 ' + (names.length - 3) + '개' : '');
-        block.append(element('div', summary || '묶음 고치기에서 블록을 담아요', 'repeatSequence'));
-        nestedGroupEditors(node, repeat, block);
-      } else if (node.kind === 'bundle') {
+        const inside = element('div', '', 'repeatInside');
+        inside.hidden = collapsedRepeats.has(node);
+        const toggle = button(inside.hidden ? '펼치기' : '접기', () => {
+          inside.hidden = !inside.hidden;
+          if (inside.hidden) collapsedRepeats.add(position.node);
+          else collapsedRepeats.delete(position.node);
+          toggle.textContent = inside.hidden ? '펼치기' : '접기';
+          toggle.setAttribute('aria-expanded', String(!inside.hidden));
+        }, name + ' 안쪽 클립 보기');
+        toggle.setAttribute('aria-expanded', String(!inside.hidden));
+        toggle.className = 'clipRepeatToggle';
+        row.append(toggle);
+        block.append(inside);
+        drawList(repeat.children, inside, nextPath, indent + '  ');
+      } else if (node.kind === 'bundle' && !window.robotClipLibrary.has(name) && action === node) {
         const details = element('details', '', 'codeBundleDetails');
         details.open = expandedBundles.has(node);
         details.ontoggle = () => {
           if (details.open) expandedBundles.add(node);
           else expandedBundles.delete(node);
         };
-        details.append(element('summary', '자세히 보기'));
+        details.append(element('summary', '안쪽 클립'));
         block.append(details);
         drawList(node.children, details, nextPath, indent);
-      } else if (node.children) drawList(node.children, block, nextPath, indent + '  ');
+      }
+      row.append(remove);
     });
+    drawSlot(list, list.length, path, ordered);
     parent.append(ordered);
-    repeatAction(parent, list, path, indent);
   }
+  let playingClip = null, indexedSource = null, playingSpans = [];
+  window.syncPlayingCodeClip = line => {
+    let heading = null;
+    if (Number.isInteger(line) && visible()) {
+      if (indexedSource !== text.value) {
+        indexedSource = text.value;
+        playingSpans = [];
+        encode(nodes, (node, first, last) => {
+          const face = clipFaces.get(node);
+          if (face?.isConnected) playingSpans.push({face, first, last});
+        });
+      }
+      // Children are indexed before their parent. A folded group is the visible fallback.
+      heading = playingSpans.find(span => span.first <= line && line <= span.last &&
+        span.face.getClientRects().length)?.face || null;
+    }
+    if (heading === playingClip) return;
+    playingClip?.removeAttribute('aria-current');
+    playingClip?.closest('.codeBlock')?.classList.remove('runningClip');
+    playingClip = heading;
+    if (!heading) return;
+    const block = heading.closest('.codeBlock');
+    heading.setAttribute('aria-current','step');
+    block.classList.add('runningClip');
+    const bounds = heading.getBoundingClientRect(), viewport = area.getBoundingClientRect();
+    if (bounds.top < viewport.top || bounds.bottom > viewport.bottom) {
+      area.scrollTop += bounds.top - viewport.top - area.clientHeight * 0.25;
+    }
+  };
   function render() {
+    indexedSource = null;
+    closePicker();
+    cancelMove();
     activeBlock = null;
     area.replaceChildren();
-    if (!nodes.some(node => !isLightSetup(node))) area.append(element('p','주머니의 카드를 여기에 놓아요.', 'codeCanvasEmpty'));
+    if (!nodes.some(node => !isLightSetup(node))) area.append(element('p','＋를 눌러 첫 행동을 골라요.', 'codeCanvasEmpty'));
     drawList(nodes, area);
-    popUndo.disabled = !undo.length;
   }
   function refresh() {
+    syncEditorScope();
     if (!visible() || draft === text.value) return;
-    if (draft !== null) undo.length = 0;
-    selected.clear();
+    if (draft !== null) {
+      undo.length=redo.length=0;
+      window.pouchHistory.clearRedo();
+    }
     activeNode = null;
     draft = text.value;
     nodes = decode(draft);
     render();
   }
   function sync() {
-    const coding = document.body.dataset.mode === 'code';
-    modes.hidden = !coding;
-    panel.hidden = !visible();
-    document.body.classList.toggle('codeCanvasAvailable', visible());
-    if (!visible()) closeMenu?.();
+    syncEditorScope();
+    modes.hidden=!supportsBlocks()||text.readOnly;
+    panel.hidden=!visible();
+    const blocks = visible();
+    if (document.body.classList.contains('codeCanvasAvailable') !== blocks) {
+      document.body.classList.toggle('codeCanvasAvailable', blocks);
+      window.dispatchEvent(new Event('studio:block-view'));
+    }
+    if (!blocks) { closePicker(); cancelMove(); }
     sourceBox.classList.toggle('blockSourceHidden', visible());
     for (const b of modes.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.editor === view));
     if (visible()) refresh();
   }
   for (const b of modes.querySelectorAll('button')) b.onclick = () => {
     view = b.dataset.editor;
-    delete text.dataset.selS; delete text.dataset.selE;
     try { WorkStorage.setItem('robot_code_editor', view); } catch (_) {}
     sync();
   };
-  popUndo.onclick = () => {
-    const previous = undo.pop();
-    if (previous == null) return;
+  window.clearCanvasRedo=()=>{redo.length=0;};
+  window.applyCodeEditorText=source=>{
+    if(!supportsBlocks()||text.readOnly)return false;
+    syncEditorScope();
+    textHistory=!visible();
+    store(source);
+    nodes=decode(source);
+    activeNode=null;
+    render();
+    return true;
+  };
+  function restoreClip(fromPocket,reapply) {
+    const from=reapply?redo:undo, to=reapply?undo:redo;
+    const canvasTime=supportsBlocks()&&!text.readOnly ? from.at(-1)?.at ?? -1 : -1;
+    if (window.pouchHistory.time(reapply) > canvasTime && (visible() || fromPocket)) {
+      const oldFocus=document.activeElement;
+      window.pouchHistory.restore(reapply);
+      if(!oldFocus?.isConnected)document.querySelector('#pouchList .pcClipFace, #pouchDock')?.focus();
+      return true;
+    }
+    if (canvasTime<0) return false;
+    const previous=from.pop();
+    to.push({source:text.value,focus:document.activeElement?.dataset.blockFocus,at:window.nextClipHistoryStep()});
     store(previous.source, false);
     nodes = decode(previous.source);
     activeNode = null;
-    selected.clear();
     render();
-    announce.textContent = '이전 코드로 되돌렸어요.';
+    announce.textContent=reapply?'코드 변경을 다시 적용했어요.':'이전 코드로 되돌렸어요.';
     const restored = previous.focus && area.querySelector('[data-block-focus="' + previous.focus + '"]');
     if (restored) {
       for (let parent = restored.parentElement; parent && parent !== area; parent = parent.parentElement) {
         if (parent.matches('.codeBundleDetails')) parent.open = true;
+        if (parent.matches('.repeatInside[hidden]')) parent.parentElement.querySelector(':scope > .codeBlockRow > .clipRepeatToggle')?.click();
       }
       restored.focus();
-    } else if (popUndo.disabled) modes.querySelector('[data-editor="blocks"]').focus();
-  };
-  const topBlocks = () => [...area.querySelectorAll(':scope > .codeBlockItems > .codeBlock')];
-  const rootBlock = element => element?.closest('#codeBlockList > .codeBlockItems > .codeBlock');
-  window.placeOnCodeCanvas = (build, name, at) => {
-    if (!visible() || text.readOnly) return false;
-    const index = at ?? (activeBlock ? topBlocks().indexOf(rootBlock(activeBlock)) + 1 : nodes.length);
-    const prefix = encode(nodes.slice(0,index)), suffix = encode(nodes.slice(index));
-    const next = build(prefix, suffix);
-    if (next === text.value) return false;
-    const focusWasInCanvas = area.contains(document.activeElement);
-    store(next);
-    nodes = decode(next);
-    activeNode = null;
-    selected.clear();
-    render();
-    if (focusWasInCanvas) {
-      const entries = topBlocks();
-      const placed = entries.slice(index).find(block => block.querySelector(':scope > .codeBlockRow strong')?.textContent === name);
-      (placed || entries[index])?.querySelector(':scope > .codeBlockRow > .codeBlockFace')?.focus();
-    }
-    announce.textContent = name + ' 카드를 작업 공간에 놓았어요.';
+    } else if(visible()&&!document.activeElement?.closest('#pouchBox')) area.querySelector('.clipSlotButton')?.focus();
     return true;
-  };
+  }
+  document.addEventListener('keydown',event=>{
+    if(!(event.ctrlKey||event.metaKey)||event.altKey||event.key.toLowerCase()!=='z')return;
+    const target=event.target, fromPocket=Boolean(target.closest('#pouchBox'));
+    if(!fromPocket&&!supportsBlocks())return;
+    const inText=target===text&&textHistory&&text.value===draft;
+    if(!inText&&target.closest('input,textarea,select,[contenteditable]'))return;
+    if(!inText&&!fromPocket&&!target.closest('#codeBlocks,#codeEditorModes,#pouchDock')&&target!==document.body)return;
+    if(restoreClip(fromPocket,event.shiftKey))event.preventDefault();
+  });
   const canvasDragType = 'application/x-robot-canvas-block';
   const pouchDragType = 'application/x-robot-pouch-card';
-  let draggedBlock = null, dropBlock = null;
-  const dropLabel = element('span', '여기에 놓기', 'codeDropLabel');
-  dropLabel.setAttribute('aria-hidden', 'true');
-  function clearDrop() {
-    dropBlock?.classList.remove('dropBefore','dropAfter');
-    dropBlock = null;
-    dropLabel.remove();
-    area.classList.remove('placing');
+  let draggedBlock = null, dropSlot = null;
+  function saveToPouch(position, target){
+    const setup=text.value.split('\n').find(line=>stripInitializer.test(line));
+    function pocketCard(node){
+      const repeat=repeatOf(node), name=blockName(node);
+      if(repeat) return {
+        ...window.makePouchCard(name,'',repeatCount(repeat)),
+        group:'repeat',
+        children:repeat.children.map(pocketCard)
+      };
+      const code=node.speed?originalClipCode(node):encode(node.kind==='bundle'?node.children:[node]);
+      const needsSetup=setup && /\bstrip\s*\.\s*showColor\s*\(/.test(noBlockCmt(code));
+      return window.makePouchCard(name,(needsSetup?setup.trim()+'\n':'')+code,1,node.speed?.value);
+    }
+    window.pouchInsertCard(pocketCard(position.node),target);
   }
-  function placement(event, moving) {
-    const list = moving?.list || nodes, ordered = listElements.get(list);
-    let block = moving ? event.target.closest('.codeBlock') : rootBlock(event.target);
-    const underPointer = event.target.closest('.codeBlockItems');
-    if (moving && underPointer && underPointer !== ordered) {
-      announce.textContent = '같은 묶음 안에서만 옮길 수 있어요.';
-      return null;
+  window.copyDraggedClipToPouch = index => {
+    if (!draggedBlock?.isConnected) return false;
+    saveToPouch(blockPositions.get(draggedBlock), index);
+    return true;
+  };
+  window.codePouchClipInfo = code => {
+    const parts = decode(code).filter(node => !isLightSetup(node));
+    if (parts.length !== 1) return null;
+    const repeat = repeatOf(parts[0]);
+    if (repeat) return {detail:repeatCount(repeat) + '회', kind:'repeat'};
+    const clip = parts[0];
+    if (clip.kind === 'matrix') return {detail:clip.matrix.label,kind:'matrix'};
+    if (clip.kind === 'pause') return {detail:Number(clip.args[0]) / 1000 + '초', kind:'pause'};
+    if (clip.kind === 'light') {
+      const color = hexColor(clip);
+      return {detail:window.NeoPalette?.colors.find(([, value]) => color === value)?.[0] || color, kind:'light', color};
     }
-    if (moving && list !== nodes && !underPointer) return null;
-    if (block?.parentElement !== ordered) block = null;
-    function aboveCenter(item) {
-      const bounds = item.getBoundingClientRect();
-      return event.clientY < bounds.top + bounds.height / 2;
+    return null;
+  };
+  window.placeSpeedClip = (name, source, speed, target) => {
+    if (!visible() || text.readOnly) return false;
+    const lines = source.split('\n'), setup = lines.find(line => stripInitializer.test(line));
+    const base = lines.filter(line => !stripInitializer.test(line)).join('\n').trimEnd();
+    const active = activeBlock && blockPositions.get(activeBlock);
+    const destination = target || (active ? {...active,index:active.list.indexOf(active.node)+1} : {list:nodes,index:nodes.length,path:[]});
+    return addClip(destination,()=>{
+      const clip = namedBundle(name,decode(window.scaleClipText(base,speed)),'');
+      clip.setup=setup;
+      speedHeader(clip,speed,base);
+      return clip;
+    });
+  };
+  window.placeOnCodeCanvas = (source, name, target) => {
+    if (!visible() || text.readOnly) return false;
+    const incoming = decode(source), setup = incoming.find(isLightSetup);
+    const clips = incoming.filter(node => node !== setup);
+    if (!clips.length) return false;
+    const selected = activeBlock && blockPositions.get(activeBlock);
+    const list = target?.list || selected?.list || nodes;
+    const index = target?.index ?? (selected ? list.indexOf(selected.node) + 1 : list.length);
+    list.splice(index, 0, ...clips);
+    closeLegacyBundles(list);
+    if (setup) ensureSetup(setup.raw.trim());
+    activeNode = null;
+    commitClip(name + ' 클립을 놓았어요.', clips[0]);
+    return true;
+  };
+  function clearDrop() {
+    dropSlot?.classList.remove('dropHere');
+    dropSlot = null;
+  }
+  function placement(event) {
+    const direct = event.target.closest('.codeClipSlot');
+    if (direct) return clipSlots.get(direct);
+    const block = event.target.closest('.codeBlock');
+    const row = block?.querySelector(':scope > .codeBlockRow');
+    if (row && event.target.closest('.codeBlockItems') === block.parentElement) {
+      const bounds = row.getBoundingClientRect();
+      const slot = event.clientY < bounds.top + bounds.height / 2 ? block.previousElementSibling : block.nextElementSibling;
+      return clipSlots.get(slot);
     }
-    if (!block && ordered) {
-      const visibleBlocks = [...ordered.children].filter(item => !item.classList.contains('codeBlockSetup'));
-      block = visibleBlocks.find(aboveCenter) || visibleBlocks.at(-1);
-    }
-    const before = Boolean(block && aboveCenter(block));
-    const slot = block ? blockPositions.get(block).index + (before ? 0 : 1) : list.length;
-    const index = moving && slot > moving.index ? slot - 1 : slot;
-    return !moving || canMoveBlock(moving, index) ? {block, before, index} : null;
+    const ordered = event.target.closest('.codeBlockItems') || area.querySelector(':scope > .codeBlockItems');
+    const slots = [...ordered.children].filter(child => clipSlots.has(child));
+    const closest = slots.reduce((best, slot) =>
+      Math.abs(slot.getBoundingClientRect().top - event.clientY) < Math.abs(best.getBoundingClientRect().top - event.clientY) ? slot : best, slots[0]);
+    return clipSlots.get(closest);
   }
   area.addEventListener('dragstart', event => {
     const face = event.target.closest('.codeBlockFace[draggable="true"]');
     if (!face || !visible() || text.readOnly) return;
     draggedBlock = face.closest('.codeBlock');
     draggedBlock.classList.add('moving');
-    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.effectAllowed = 'copyMove';
     event.dataTransfer.setData(canvasDragType, 'block');
   });
   function dragSource(event) {
     const {types} = event.dataTransfer;
     if (draggedBlock?.isConnected && types.includes(canvasDragType)) return blockPositions.get(draggedBlock);
-    return types.includes(pouchDragType) ? null : undefined;
+    return types.includes(pouchDragType) || types.includes(choiceDragType) ? null : undefined;
   }
   area.addEventListener('dragover', event => {
     const moving = dragSource(event);
     if (moving === undefined) return;
-    const target = placement(event, moving);
-    if (!target) { clearDrop(); return; }
+    const target = placement(event);
+    if (!canDrop(moving, target)) { clearDrop(); return; }
     event.preventDefault();
     event.dataTransfer.dropEffect = moving ? 'move' : 'copy';
-    const {block,before} = target;
-    const edge = before ? 'dropBefore' : 'dropAfter';
-    if (block === dropBlock && (block ? block.classList.contains(edge) : area.classList.contains('placing'))) return;
+    if (dropSlot === target.element) return;
     clearDrop();
-    dropBlock = block;
-    if (block) {
-      block.classList.add(edge);
-      block.append(dropLabel);
-    } else {
-      area.classList.add('placing');
-      area.append(dropLabel);
-    }
+    dropSlot = target.element;
+    dropSlot.classList.add('dropHere');
   });
   area.addEventListener('dragleave', event => {
     if (!area.contains(event.relatedTarget)) clearDrop();
@@ -646,24 +1005,32 @@
     const moving = dragSource(event);
     if (moving === undefined) return;
     event.preventDefault();
-    const target = placement(event, moving);
+    const target = placement(event);
     clearDrop();
-    if (!target) return;
-    if (moving) moveBlock(moving, target.index);
-    else window.placeDraggedPouchCard?.(target.index);
+    if (!canDrop(moving, target)) return;
+    if (moving) moveClip(moving, target);
+    else if (event.dataTransfer.types.includes(choiceDragType) && draggedChoice) addClip(target, draggedChoice);
+    else window.placeDraggedPouchCard?.(target);
   });
   document.addEventListener('dragend', () => {
     clearDrop();
     draggedBlock?.classList.remove('moving');
     draggedBlock = null;
+    draggedChoice = null;
+    picker?.menu.classList.remove('draggingChoice');
+  });
+  document.addEventListener('pointerdown', event => {
+    if (picker && !picker.menu.contains(event.target) && !picker.anchor.contains(event.target)) closePicker();
   });
   panel.addEventListener('keydown', event => {
     const face = event.target.closest('.codeBlockFace');
     if (face && event.altKey && ['ArrowUp','ArrowDown'].includes(event.key)) {
       event.preventDefault();
       const position = blockPositions.get(face.closest('.codeBlock'));
-      const next = position.index + (event.key === 'ArrowUp' ? -1 : 1);
-      if (!moveBlock(position, next))
+      const up = event.key === 'ArrowUp';
+      const adjacent = up ? position.block.previousElementSibling?.previousElementSibling : position.block.nextElementSibling?.nextElementSibling;
+      const target = clipSlots.get(up ? adjacent?.previousElementSibling : adjacent?.nextElementSibling);
+      if (!moveClip(position, target))
         announce.textContent = event.key === 'ArrowUp' ? '이미 맨 위에 있어요.' : '이미 맨 아래에 있어요.';
     } else if (face && ['ArrowUp','ArrowDown'].includes(event.key)) {
       event.preventDefault();
@@ -671,16 +1038,121 @@
       const offset = event.key === 'ArrowUp' ? -1 : 1;
       visibleFaces[visibleFaces.indexOf(face) + offset]?.focus();
     }
-    if (face && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey) {
+    if (event.key === 'Escape' && (picker || keyboardMove)) {
       event.preventDefault();
-      popUndo.click();
+      closePicker(true);
+      cancelMove(true);
     }
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      document.getElementById('pRun').click();
+      document.getElementById(document.body.dataset.mode==='show'?'edPlay':'pRun').click();
     }
   });
-  text.addEventListener('input', () => { if (!applying) refresh(); });
-  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+  let clearMenu=null;
+  function closeClearMenu(focus=false){
+    if(!clearMenu)return;
+    const {node,anchor}=clearMenu;
+    clearMenu=null;
+    node.remove();
+    if(focus&&anchor.isConnected)anchor.focus({preventScroll:true});
+  }
+  function textEditCommands(){
+    const {value,selectionStart:start,selectionEnd:end}=text;
+    const selected=value.slice(start,end);
+    const mode=document.body.dataset.mode;
+    const replace=next=>{
+      if(text.readOnly||text.value!==value||document.body.dataset.mode!==mode)return;
+      const source=value.slice(0,start)+next+value.slice(end);
+      if(!window.applyCodeEditorText(source)){
+        text.setRangeText(next,start,end,'end');
+        text.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      text.setSelectionRange(start+next.length,start+next.length);
+    };
+    const copy=async ()=>{
+      try{await navigator.clipboard.writeText(selected);return true;}
+      catch(_){return document.execCommand('copy');}
+    };
+    return [
+      ['잘라내기',async()=>{if(await copy())replace('');},Boolean(selected)&&!text.readOnly],
+      ['복사',copy,Boolean(selected)],
+      ['붙여넣기',async()=>{
+        try{replace(await navigator.clipboard.readText());}
+        catch(_){toast('Ctrl+V로 붙여넣어 주세요.');}
+      },!text.readOnly],
+      ['모두 선택',()=>text.select(),Boolean(value)]
+    ];
+  }
+  function openClearMenu(event,scope){
+    const pouch=scope==='pouch', textMode=scope==='text';
+    const clear=pouch ? window.pouchCardActions.clear : ()=>document.getElementById('pClear').click();
+    const canClear=pouch ? window.pouchCardActions.canClear() : !text.readOnly&&Boolean(text.value);
+    if(!textMode&&!canClear)return;
+    event.preventDefault();
+    closeClearMenu();
+    closePicker();
+    const anchor=textMode?text:
+      (event.target.closest('button')||document.getElementById(pouch?'pouchTray':'codeBlockList'));
+    const node=element('div','','codeClearMenu');
+    node.setAttribute('role','menu');
+    node.setAttribute('aria-label',pouch?'코드 주머니 메뉴':'여러 줄 입력 메뉴');
+    const commands=textMode?textEditCommands():[];
+    commands.push(['모두 지우기',clear,canClear]);
+    for(const [label,action,enabled] of commands){
+      const item=button(label,()=>{closeClearMenu(true);action();});
+      item.setAttribute('role','menuitem');
+      item.disabled=!enabled;
+      node.append(item);
+    }
+    document.body.append(node);
+    clearMenu={node,anchor};
+    const keyboard=event.type==='keydown'||(!event.clientX&&!event.clientY);
+    const bounds=anchor.getBoundingClientRect();
+    const x=keyboard?bounds.left:event.clientX, y=keyboard?bounds.bottom:event.clientY;
+    node.style.left=Math.min(Math.max(4,x),innerWidth-node.offsetWidth-4)+'px';
+    node.style.top=Math.min(Math.max(4,y),innerHeight-node.offsetHeight-4)+'px';
+    const items=[...node.querySelectorAll('button:not(:disabled)')];
+    items[0]?.focus({preventScroll:true});
+    node.onkeydown=key=>{
+      if(key.key==='Escape'){key.preventDefault();closeClearMenu(true);return;}
+      if(key.key==='Tab'){closeClearMenu(true);return;}
+      const index=items.indexOf(document.activeElement);
+      const next={ArrowDown:index+1,ArrowUp:index-1,Home:0,End:items.length-1}[key.key];
+      if(next!=null&&items.length){
+        key.preventDefault();
+        items[(next+items.length)%items.length].focus();
+      }
+    };
+  }
+  area.tabIndex=-1;
+  for(const [region,scope] of [[text,'text'],[area,'canvas'],[document.getElementById('pouchTray'),'pouch']]){
+    region.addEventListener('contextmenu',event=>{
+      if(event.shiftKey)return;
+      if(scope!=='text'&&event.target.closest('input,textarea,select,[contenteditable]'))return;
+      openClearMenu(event,scope);
+    });
+    region.addEventListener('keydown',event=>{
+      if(event.key!=='ContextMenu'&&!(event.shiftKey&&event.key==='F10'))return;
+      if(scope!=='text'&&event.target.closest('input,textarea,select,[contenteditable]'))return;
+      openClearMenu(event,scope);
+    });
+  }
+  document.addEventListener('pointerdown',event=>{
+    if(clearMenu&&!clearMenu.node.contains(event.target))closeClearMenu();
+  },true);
+  window.addEventListener('resize',()=>closeClearMenu());
+  text.addEventListener('input', () => {
+    if(applying)return;
+    syncEditorScope();
+    textHistory=false;
+    if(visible())refresh();
+    else if(text.value!==draft){
+      undo.length=redo.length=0;
+      window.pouchHistory.clearRedo();
+    }
+  });
+  const observer=new MutationObserver(()=>{closeClearMenu();sync();});
+  observer.observe(document.body,{attributes:true,attributeFilter:['data-mode']});
+  observer.observe(text,{attributes:true,attributeFilter:['readonly','data-studio-clip']});
   sync();
 })();
