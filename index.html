@@ -397,6 +397,7 @@ body.devmode .nodev{display:none}
 #side .sbFile input{font-size:12px;max-width:100%}
 #side .sbOpt{font-size:12px;justify-content:space-between}
 #side .sbOpt label{display:flex;align-items:center;gap:4px}
+#side .sbOpt #bToShow{padding:3px 9px;white-space:nowrap;flex:none}
 #side textarea{width:100%;height:190px;background:#0e121a;color:#e8ecf5;border:1px solid #3a4560;border-radius:6px;font:12px/1.4 Consolas,monospace;padding:6px;resize:vertical;white-space:pre}
 #side .sbRun{display:grid;grid-template-columns:1.5fr 1.15fr .85fr;gap:6px;margin:8px 0 4px}
 #side .runBtn{background:#16a34a;border-color:#16a34a;color:#fff;font-weight:700;font-size:14px;padding:9px 6px}
@@ -634,7 +635,7 @@ body:is([data-mode="code"],[data-mode="show"]) #app.sideFolded #sideFold{left:4p
         <input type="text" id="outWork" readonly placeholder="다리를 드래그하면 Work 코드가 생성됩니다">
         <div class="sbRow2"><button id="bCopyWork">복사</button><button id="bAppendWork" class="sbBlue" disabled>여러 줄에 추가</button></div>
       </div>
-      <div class="sbRow sbOpt"><label>실제 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label></div>
+      <div class="sbRow sbOpt"><label>실제 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label><button type="button" id="bToShow" title="지금 코드를 공연 탭 시간표 맨 끝에 새 구간으로 넣어요 (기존 공연은 그대로, 이 코드도 그대로 남아요)">🎭 공연에 쓰기</button></div>
       <details id="exBox" class="sbSub sbEx"><summary title="예제 음악과 함께 쓰는 코드 불러오기">🎵 예제 음악</summary><div class="sbExIn">
         <select id="songSel" class="sbFull"><option value="">예제 음악 불러오기...</option></select>
       </div></details>
@@ -3354,6 +3355,12 @@ window.captureMotion=()=>{      /* 내 블록 «📸 지금 자세 담기»: 끌
   return {code,thumb};
 };
 window.captureHome=()=>{ applyD(new Array(12).fill(0)); return window.captureMotion(); };      /* 내 블록 «↺ 기본 자세로»: 화면 로봇을 기본 자세로 돌려 놓고 그 움직임을 모션 한 칸으로 담는다 (이미 기본 자세면 null) */
+$('#bToShow').onclick=()=>{      /* 코드 탭 → 공연 탭: 지금 코드를 공연 시간표 맨 끝에 이어 붙인다 */
+  try{ if(window.__flushDraft)window.__flushDraft(); }catch(e){}
+  const code=$('#pText').value; if(!code.trim()){ toast('보낼 코드가 없어요 — 먼저 코드를 만들어요'); return; }
+  document.querySelector('#modeTabs button[data-m="show"]').click();
+  setTimeout(()=>{ const r=window.ShowCtl?.appendCode?.(code); toast(r?('🎭 '+r.msg):'공연 탭을 아직 준비하는 중이에요 — 잠시 뒤 다시 눌러 주세요'); },60);
+};
 function poseOutput(){ const o=$('#outWork'); if(o)o.value=poseDelta().some(v=>v!==0)?workLine():''; const b=$('#bAppendWork'); if(b)b.disabled=!poseDelta().some(v=>v!==0); }
 
 /* --- 다리 끌기 --- */
@@ -5025,7 +5032,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="studio_ui.js?v=33"></script>
 <script src="ctrl_tab.js?v=18"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=112"></script>
+<script src="perform_editor.js?v=113"></script>
 <script src="robot_ui.js?v=20261210e"></script>
 </body>
 </html>
