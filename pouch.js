@@ -635,7 +635,7 @@
     if (openI >= bag.length) openI = -1;
     $('pouchCnt').textContent = bag.length && !document.body.classList.contains('codeCanvasAvailable') ? '(' + bag.length + ')' : ''; paintDock();
     ['pouchPlay', 'pouchPut'].forEach(id => { $(id).disabled = !bag.length; });
-    if (document.body.classList.contains('codeCanvasAvailable') || bag.some(card => card.children || waitPattern.test(card.code))) {
+    if (true) {      /* 자바스크립트 화면도 블록 화면과 같은 카드 모양으로 (예전 번호·▲▼·🗑 목록은 쓰지 않는다) */
       renderPocket(bag,list);
       return;
     }
