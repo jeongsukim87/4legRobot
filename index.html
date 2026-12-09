@@ -78,7 +78,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .pcWork>#codeBlocks{display:flex;flex-direction:column;flex:1;min-height:80px;min-width:0}.pcWork>#codeBlocks #codeBlockList{flex:1;max-height:none;min-height:0}
 .pcWork>#codeBlocks .codeBlockFace{flex:1 1 auto;min-width:0;max-width:100%}.pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pcWork>#codeBlocks .codeBlock>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .repeatCountField input{width:52px;text-align:center}.pcWork>#codeBlocks .clipSpeed{font-size:0;gap:0}.pcWork>#codeBlocks .clipSpeed input{font-size:12px;width:54px}.pcWork>#codeBlocks .codeBlockItems>.codeBlock[data-kind="repeat"]{width:100%}.pcWork>#codeBlocks .codeBlockRow button,.pcWork>#codeBlocks .repeatCountField{white-space:nowrap;flex:0 0 auto}.pcWork>#codeBlocks .codeBlockRow .clipRepeatToggle{margin-inline-start:auto}.codeBlock[data-kind="repeat"]>.codeBlockRow .codeBlockBadge{display:none}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
 #pouchBox .pcUndo{display:none}body.codeCanvasAvailable #pouchBox .pcUndo{display:inline-flex}      /* 블록 화면에서만 되돌리기·다시 하기 */
-body.codeCanvasAvailable #pouchBox{width:480px}      /* 블록 화면 기본 너비(끌어서 바꾼 너비는 그대로 우선) */
+body.codeCanvasAvailable #pouchBox{width:390px;height:min(600px,calc(100% - 70px))}      /* 블록 화면 기본 너비(끌어서 바꾼 너비는 그대로 우선) */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .pcWork>#codeBlocks:not(.movingClip) .clipSlotButton{display:none}.pcWork>#codeBlocks:not(.movingClip) .codeClipSlot{min-height:6px}.pcWork>#codeBlocks .codeClipSlot.topSlot:last-child{display:none}      /* 블록 창에서는 ＋ 없이 왼쪽 목록에서 고른다 (옮기기 중에만 자리 단추가 나온다) */
 /* 블록 창의 블록을 자바스크립트 화면의 주머니 카드와 똑같이 (카드 · 색 띠 · 이름 알약 · 입력칸 · × 단추) */
@@ -178,7 +178,7 @@ body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}
 #pouchTrayEmpty{margin:20px 0;color:#b7c6db;text-align:center}
 #pouchDock.pcReceiving{outline:2px solid #91e5ff;background:#223951}
 #pouchBox .pcBody{display:flex;flex-direction:column;gap:5px}
-.pcWorkspace{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:clamp(68px,28%,150px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
+.pcWorkspace{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:clamp(68px,30%,150px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
 .pcToolbox,.pcWork{display:flex;flex-direction:column;min-width:0;min-height:0}
 .pcToolbox{padding-inline-end:5px;border-inline-end:1px solid #34415d}
 .pcToolbox>.blockPaletteCategories{gap:2px;overflow:auto;overscroll-behavior:contain;padding:3px 2px}
