@@ -832,6 +832,8 @@
   function addFromPalette(card) {
     if (document.body.classList.contains('codeCanvasAvailable') && !repeatTarget && draftPanel.hidden) {      /* 블록 화면: 모음에서 고른 블록은 카드 칸이 아니라 바로 코드(블록 편집기)에 들어간다 */
       placeCard(card);
+      showTool();      /* 하나 고르면 고르는 창은 닫는다 — 위쪽 블록이 가려지지 않게 */
+      requestAnimationFrame(()=>{ const l=$('codeBlockList'); if(l) l.scrollTop=l.scrollHeight; });      /* 맨 뒤에 놓였으니 새 블록이 보이게 */
       return null;
     }
     const target=repeatTarget;
@@ -969,6 +971,11 @@
     $('pouchX').addEventListener('click',()=>{ closedByUser=true; });
     $('pouchUndo').onclick=()=>window.canvasHistory?.(false); $('pouchRedo').onclick=()=>window.canvasHistory?.(true);
     dock.addEventListener('click',()=>{ closedByUser=false; });
+    box.addEventListener('pointerdown',e=>{      /* 블록 화면: 고르는 창 밖(편집 칸 등)을 누르면 창을 닫는다 */
+      if(!document.body.classList.contains('codeCanvasAvailable')||options.hidden)return;
+      if(e.target.closest('#pouchOptions,.pcToolbox'))return;
+      showTool();
+    },true);
     window.addEventListener('studio:block-view',()=>{ sync(); paintDock(); paint(); }); sync(); paintDock();
   }
   const cardClipboardType='application/x-robot-studio-pouch-card';
