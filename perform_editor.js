@@ -863,7 +863,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     compute();
     const last = S.secs[S.secs.length - 1];
     if (!String(last.code || '').trim()) { last.code = code; compute(); select(last.id); S.dirty = true; autosaveSoon(); return { ok: true, msg: '«' + last.name + '» 에 넣었어요 (' + f1(last.start) + '초부터)' }; }
-    const t = Math.round((last.start + last.clipDur) * 10) / 10;
+    const t = Math.ceil(clipEnd(last) * 10 - 1e-6) / 10;      // 시작 미세 조정(off)까지 넣고, 반올림으로 앞 클립 끝보다 앞서지 않게 (공통검토 #266)
     if (t < last.end - .2) {
       const nb = newSec('구간 ' + S.nextId, t, last.end, code); last.end = t; S.secs.push(nb); renumber(); compute(); select(nb.id); S.dirty = true; autosaveSoon();
       return { ok: true, msg: '맨 끝 «' + nb.name + '» 에 넣었어요 (' + f1(t) + '초부터)' };
