@@ -234,6 +234,7 @@
       if (window.EDPLAYING) return true;
       if (typeof MUS !== 'undefined' && MUS.active) return true;
       if (typeof RUNINFO !== 'undefined' && RUNINFO && !RUNINFO.done && !window.EXPREVIEW) return true;
+      if (typeof PH !== 'undefined' && PH.run && !window.EXPREVIEW) return true;      // 물리 모드로 본 코드가 실행 중 (공통검토 #267)
       if (typeof POSE !== 'undefined' && POSE.base) return true;
     } catch (e) { }
     return false;
