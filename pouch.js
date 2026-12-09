@@ -228,8 +228,20 @@
     const placed = scaleProgram(rows);
     return suffix ? placed + '\n' + suffix : placed;
   }
+  let previewOwned = false;      /* 마우스 미리 보기가 직접 시작한 실행인지 — 아니면 멈출 때 남의 실행을 건드리지 않는다 */
+  function hoverBusy() {      /* 실행·유튜브·공연·자세 편집 중이면 마우스 미리 보기는 끼어들지 않는다 */
+    try {
+      if (window.EDPLAYING) return true;
+      if (typeof MUS !== 'undefined' && MUS.active) return true;
+      if (typeof RUNINFO !== 'undefined' && RUNINFO && !RUNINFO.done && !window.EXPREVIEW) return true;
+      if (typeof POSE !== 'undefined' && POSE.base) return true;
+    } catch (e) { }
+    return false;
+  }
   function preview(code, what, quiet) {
     if (!code.trim()) return;
+    previewOwned = false;
+    if (quiet && hoverBusy()) return;
     if (!parseMotion(code, Number($('pDelay')?.value) || 25).length) { tst('실행할 동작이 없어요. 0회 반복은 건너뛰어요.'); return; }
     if (typeof ensureRobot === 'function' && !ensureRobot()) return;
     try { if (typeof ensureFlat === 'function') ensureFlat(); } catch (e) { }
@@ -237,9 +249,9 @@
     if (!quiet) tst('«' + what + '» 미리 보기 — 입력창은 그대로예요');
     /* 불빛 코드가 있으면 네오픽셀을 자동으로 달고 실행한다 (미리 보기 중에는 달지 않던 것을 — 예시 실행은 코드대로 보여 준다) */
     try { if (typeof attachNeoForCode === 'function') { window.EXPREVIEW = false; attachNeoForCode(code); } } catch (e) { }
-    window.EXPREVIEW = true; runMotion(code, Number(($('pDelay') || {}).value) || 25);
+    window.EXPREVIEW = true; previewOwned = Boolean(quiet); runMotion(code, Number(($('pDelay') || {}).value) || 25);
   }
-  function stopPreview() { try { if (window.EXPREVIEW && typeof stopMotion === 'function') { stopMotion(); if (typeof PH !== 'undefined' && PH.on && typeof phReset === 'function') phReset(); else { ensureFlat(); applyD(new Array(12).fill(0)); } } } catch (e) { } }      /* 마우스를 치우면 멈추고 기본 자세로 */
+  function stopPreview() { try { if (!previewOwned) return; previewOwned = false; if (window.EXPREVIEW && typeof stopMotion === 'function') { stopMotion(); window.EXPREVIEW = false; if (typeof RUNPOS !== 'undefined') RUNPOS.active = false; if (typeof PH !== 'undefined' && PH.on && typeof phReset === 'function') phReset(true); else { ensureFlat(); applyD(new Array(12).fill(0)); } } } catch (e) { } }      /* 마우스를 치우면 멈추고 기본 자세로 */
   /* 카드를 한 번 하고 나면 처음 자세와 몇 도 어긋나는지 (Work 는 «얼마나 더 움직일지» 라 반복하면 쌓인다). for·while 이 있으면 계산하지 않는다 */
   function drift(code) {
     code = String(code).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');      /* 주석 속 «복귀()» 설명에 속아 경고가 사라졌다 (공통검토 #163) */
@@ -1135,7 +1147,7 @@
   paletteTile($('repeatTool'),repeatCard).onclick=()=>{
     showTool();
     if(document.body.classList.contains('codeCanvasAvailable') && !repeatTarget && draftPanel.hidden){      /* 블록 화면: 빈 반복 블록을 바로 코드에 놓는다 */
-      window.placeOnCodeCanvas?.('for (let i = 0; i < 2; i++) {\n}','반복');
+      { const v=window.freeLoopVar?.()||'i'; window.placeOnCodeCanvas?.('for (let '+v+' = 0; '+v+' < 2; '+v+'++) {\n}','반복'); }
       return;
     }
     const copy=repeatTarget ? addFromPalette(repeatCard()) : insertPocket(repeatCard(),{cards:bag});

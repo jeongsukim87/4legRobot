@@ -10,12 +10,12 @@
   const call = (start, end = '') => new RegExp('^([ \\t]*' + start + '[ \\t]*)([^()\\n]*?)(' + end + trail + ')$');
   const syntax = {
     work: call('(?:await[ \\t]+)?Work[ \\t]*\\(', '\\)'),
-    pause: call('(?:basic\\.)?pause[ \\t]*\\(', '\\)'),
+    pause: call('(?:await[ \\t]+)?(?:basic\\.)?pause[ \\t]*\\(', '\\)'),
     light: call('strip\\.showColor[ \\t]*\\([ \\t]*neopixel\\.rgb[ \\t]*\\(', '\\)[ \\t]*\\)'),
   };
   const loopSyntax = /^([ \t]*for\s*\(\s*(?:(?:let|var|const)\s+)?(\w+)\s*=\s*(\d+)\s*;\s*\2\s*(<=|<)\s*)(\d+)(\s*;\s*\2\s*(?:\+\+|\+=\s*1)\s*\)\s*\{[ \t]*(?:\/\/[^\n]*)?(?:\n|$))$/;
   const endLoop = /^[ \t]*}[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
-  const home = /^[ \t]*복귀\s*\(\s*\)[ \t]*;?[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
+  const home = /^[ \t]*(?:await[ \t]+)?복귀\s*\(\s*\)[ \t]*;?[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
   const stripInitializer = /^\s*(?:(?:let|const|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^()\n]+\)\s*;?\s*(?:\/\/[^\n]*)?$/;
   const isLightSetup = node => node.kind === 'text' && stripInitializer.test(node.raw.trim());
   const kinds = { matrix:'표정·LED', work: '동작', pause: '쉬기', light: '불빛', home: '복귀', repeat: '반복' };
@@ -371,7 +371,14 @@
   let draggedChoice = null;
   const choiceDragType = 'application/x-robot-clip-choice';
   const leadingSetup = () => nodes[0] && isLightSetup(nodes[0]) ? 1 : 0;
-  const repeatClip = () => namedBundle('반복 묶음', decode(emptyRepeat), '');
+  const freeLoopVar = () => {      // 이미 쓰는 반복 변수(i)와 겹치지 않게 (중첩 반복에서 let i 중복 선언 방지)
+    const src = text.value;
+    for (const v of ['i', 'j', 'k', 'm', 'n']) if (!new RegExp('\\b' + v + '\\b').test(src)) return v;
+    let n = 2; while (new RegExp('\\br' + n + '\\b').test(src)) n++;
+    return 'r' + n;
+  };
+  window.freeLoopVar = freeLoopVar;
+  const repeatClip = () => namedBundle('반복 묶음', decode(emptyRepeat.replace(/\bi\b/g, freeLoopVar())), '');
   const motionClip = ({name, code}) => namedBundle(name, decode(window.firstExampleHint?.(code) ?? code), '');
   const simpleClip = source => decode(source)[0];
   function speedHeader(node, value, base) {
@@ -553,7 +560,12 @@
     show(existing||'이동');
     focusPicker(categories.querySelector('[aria-expanded="true"]'));
   }
-  function dimensions(node, target) {
+  function syncBundleName(owner, action, name) {      // 안쪽 값(색·표정)을 바꾸면 바깥 «// ▼ 이름» 제목도 같이 바꾼다
+    if (!owner || owner === action || owner.kind !== 'bundle' || !name) return;
+    owner.name = name;
+    owner.raw = owner.raw.replace(/(\/\/ ▼ )[^\r\n]+/, (_, prefix) => prefix + name);
+  }
+  function dimensions(node, target, owner) {
     if (node.kind === 'work') {
       const details = element('details', '', 'codeBlockWork');
       const count = node.args.slice(0, 12).filter(arg => Number(arg)).length;
@@ -579,6 +591,8 @@
         node.args = node.args.map((value, i) => value.replace(numberToken, rgb[i]));
         node.suffix = node.suffix.replace(/(\/\/\s*)#[0-9a-f]{6}\b/i, '$1' + color.value.toUpperCase());
         node.raw = node.prefix + node.args.join(',') + node.suffix;
+        const hex = color.value.toUpperCase();
+        syncBundleName(owner, node, '불빛 ' + (window.NeoPalette?.colors.find(([, value]) => value === hex)?.[0] || hex));
         changed();
       };
       target.append(color);
@@ -587,6 +601,7 @@
       const ending=node.raw.endsWith('\n')?'\n':'';
       node.matrix=StudioMatrix.read(code);
       node.raw=/^[ 	]*/.exec(node.raw)[0]+code+ending;
+      syncBundleName(owner, node, name);
       changed(name+' 표시로 바꿨어요.');
       render();
     },null,node.matrix);
@@ -713,7 +728,7 @@
       }
       row.append(heading);
       const editor = element('div', '', 'codeBlockEditor');
-      dimensions(action, editor);
+      dimensions(action, editor, node);
       if (repeat) { if (name === '반복 묶음') nameLabel.textContent = '반복'; row.append(openRepeatFields(repeat, position, editor, nameLabel)); }
       if (!repeat && node.kind==='bundle' && (node.speed || /\bWork\s*\(/.test(encode(node.children)))) {
         const speed=field('속도',node.speed?.value ?? 1,{
@@ -823,7 +838,7 @@
     cancelMove();
     activeBlock = null;
     area.replaceChildren();
-    if (!nodes.some(node => !isLightSetup(node))) area.append(element('p','＋를 눌러 첫 행동을 골라요.', 'codeCanvasEmpty'));
+    if (!nodes.some(node => !isLightSetup(node) && (node.kind !== 'text' || node.raw.trim()))) area.append(element('p','왼쪽 목록에서 갈래를 누르고 첫 동작을 골라요.', 'codeCanvasEmpty'));
     drawList(nodes, area);
   }
   function refresh() {
@@ -868,10 +883,10 @@
     render();
     return true;
   };
-  function restoreClip(fromPocket,reapply) {
+  function restoreClip(fromPocket,reapply,canvasOnly=false) {
     const from=reapply?redo:undo, to=reapply?undo:redo;
     const canvasTime=supportsBlocks()&&!text.readOnly ? from.at(-1)?.at ?? -1 : -1;
-    if (window.pouchHistory.time(reapply) > canvasTime && (visible() || fromPocket)) {
+    if (!canvasOnly && window.pouchHistory.time(reapply) > canvasTime && (visible() || fromPocket)) {
       const oldFocus=document.activeElement;
       window.pouchHistory.restore(reapply);
       if(!oldFocus?.isConnected)document.querySelector('#pouchList .pcClipFace, #pouchDock')?.focus();
@@ -904,7 +919,7 @@
     if(!inText&&!fromPocket&&!target.closest('#codeBlocks,#codeEditorModes,#pouchDock')&&target!==document.body)return;
     if(restoreClip(fromPocket,event.shiftKey))event.preventDefault();
   });
-  window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply));
+  window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply),true);
   const canvasDragType = 'application/x-robot-canvas-block';
   const pouchDragType = 'application/x-robot-pouch-card';
   let draggedBlock = null, dropSlot = null;

@@ -48,6 +48,7 @@
     #galBody {padding:10px;overflow:auto;min-height:0;scrollbar-gutter:stable}
     #galBody .galRow,#galSent {margin-bottom:8px}
     #galPager[hidden],#galWorldUse[hidden]{display:none}
+    #galPager button[aria-disabled="true"]{opacity:.45;cursor:default}
     #galWin [aria-pressed=true] {outline:2px solid #74baff}
     #galList {display:grid;grid-template-columns:repeat(var(--gal-cols,3),minmax(0,1fr));gap:10px}
     .galCard {position:relative;display:grid;align-content:start;gap:4px;min-width:0;overflow-wrap:anywhere;
@@ -825,7 +826,7 @@
     if (!small) { body.scrollTop = scroll; schedule(); }
   }
   function show() {
-    const reopening = win.hidden || win.classList.contains('fold');
+    const reopening = win.hidden;      // 크게 보기(fold)에서 돌아올 때는 보던 쪽·스크롤을 그대로 둔다
     win.hidden = false;
     if (win.classList.contains('fold')) fold(false);
     fit();

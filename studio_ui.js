@@ -59,7 +59,7 @@
   const stickyH = () => { const t = $('sbTop'); return t ? t.offsetHeight : 0; };
   window.studioStickyH = stickyH;
   const goTo = el => {      // 고정 메뉴에 가리지 않게 맞춰서 스크롤
-    if (!el) return; if (el.tagName === 'DETAILS') el.open = true;
+    if (!el || !sd.contains(el)) return; if (el.tagName === 'DETAILS') el.open = true;
     const sr = sd.getBoundingClientRect(), tr = el.getBoundingClientRect();
     const nav = $('ctNav'), extra = (nav && nav.offsetParent !== null) ? nav.offsetHeight + 4 : 0;
     sd.scrollTo({ top: Math.max(0, sd.scrollTop + (tr.top - sr.top) - stickyH() - extra - 6), behavior: 'smooth' });
