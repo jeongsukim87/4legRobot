@@ -1187,12 +1187,24 @@ function resize(){
   const width=Math.max(1,cv.clientWidth),height=Math.max(100,cv.clientHeight);
   renderer.setSize(width,height,false);
   camera.aspect=width/height;
-  const shift=document.body.dataset.mode==='code'?Math.round(width*.24):0;      /* 코드 탭: 왼쪽에 코드 주머니가 떠 있으니 로봇을 살짝 오른쪽으로 */
+  const shift=viewShift(width);
   if(shift)camera.setViewOffset(width,height,-shift,0,width,height); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
+function viewShift(width){      /* 3D 위에 떠 있는 창(코드 주머니·갤러리)을 피해, 남은 가장 넓은 빈 곳 가운데에 로봇이 보이게 */
+  const c=cv.getBoundingClientRect(); if(c.width<50)return 0;
+  const cover=['pouchBox','galWin'].map(id=>document.getElementById(id)).filter(el=>el&&!el.hidden&&el.offsetParent!==null)
+    .map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.right>c.left&&r.left<c.right&&r.bottom>c.top&&r.top<c.bottom&&r.width<c.width*.85)
+    .map(r=>[Math.max(0,r.left-c.left),Math.min(c.width,r.right-c.left)]).sort((a,b)=>a[0]-b[0]);
+  if(!cover.length)return 0;
+  let best=[0,0],x=0;
+  for(const [a,b] of cover){ if(a-x>best[1]-best[0])best=[x,a]; x=Math.max(x,b); }
+  if(c.width-x>best[1]-best[0])best=[x,c.width];
+  if(best[1]-best[0]<c.width*.2)return 0;
+  return Math.round(((best[0]+best[1])/2-c.width/2)*width/c.width);
+}
 addEventListener('resize',resize);
-new MutationObserver(()=>resize()).observe(document.body,{attributes:true,attributeFilter:['data-mode']});
+{ let last=0; setInterval(()=>{ if(document.hidden)return; const v=viewShift(Math.max(1,cv.clientWidth)); if(v!==last){ last=v; resize(); } },250); }      // 주머니·갤러리 창을 열고·닫고·옮기면 로봇 자리를 다시 맞춘다
 
 /* ---------- 부품 만들기 ---------- */
 const PALETTE=[0xe8a33d,0x5aa9e6,0x7bc86c,0xe36b6b,0xb48ee0,0x4ecdc4,0xf2c14e,0xff8fab,0x9aa5b1,0x6ba292,0xd08c60,0xa3c4f3,0xcfbaf0];
