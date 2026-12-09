@@ -123,7 +123,8 @@ body.codeCanvasAvailable #pouchBox .pcWork>#codeBlocks{flex:1 1 0;min-height:0}
 
 body.codeCanvasAvailable #sbOutBox{display:none}      /* 블록 화면: 다리를 끌어 만드는 동작은 «내 블록 → 📸 지금 자세 담기» 로 */
 #pouchBox .pcMotionThumb{width:48px;height:36px;flex:none;border-radius:4px;object-fit:cover;background:#0d1420}
-#pocketAddPose,#pocketAddHome{width:100%;margin:4px 0}
+#pouchBox .pcPoseRow{display:flex;gap:6px;margin:4px 0}#pouchBox .pcPoseRow>button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pouchBox .pcDraftRow{display:flex!important;flex-wrap:nowrap!important;gap:6px}#pouchBox .pcDraftRow>button{flex:1 1 0;min-width:0;white-space:nowrap}
 .pcMyMenu{position:fixed;z-index:9999;display:flex;flex-direction:column;gap:2px;padding:4px;background:#1b2338;border:1px solid #4b5f93;border-radius:7px;box-shadow:0 6px 18px #0008}.pcMyMenu button{text-align:left;padding:4px 10px;white-space:nowrap}
 #pocketPoseHint{margin:0 0 4px;font-size:11px;color:#9fb3cf}
 .pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor>.codeBlockActions{display:none}      /* 동작 바꾸기 단추는 오른쪽 클릭 때만 */
@@ -5024,7 +5025,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="tutorial.js?v=43"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="neo_palette.js?v=13"></script>
-<script src="pouch.js?v=58"></script>
+<script src="pouch.js?v=60"></script>
 <script src="code_blocks.js?v=28"></script>
 <script src="gallery.js?v=33"></script>
 <script src="feedback.js?v=9"></script>
