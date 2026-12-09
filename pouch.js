@@ -422,7 +422,7 @@
     + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리 보기</button><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 여러 줄 입력에 넣어요">📥 입력창에 넣기</button></div></section>'
     + '<section id="pouchMyDrawer" aria-label="내 블록" hidden><button id="pouchNewBlock" type="button">＋ 내 블록 만들기</button><div id="pouchMyLibrary" class="pcPalette"></div>'
     + '<section id="pocketCustomDraft" aria-label="내 블록 만들기" hidden><label>블록 이름 <input id="pocketName" maxlength="40" required></label>'
-    + '<button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 한 칸이 돼요">📸 지금 자세 담기</button><p id="pocketPoseHint">3D 로봇 다리를 끌어 자세를 만들고 눌러요</p>'
+    + '<button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 한 칸이 돼요">📸 지금 자세 담기</button><button type="button" id="pocketAddHome" title="로봇을 기본 자세로 돌아가게 하는 모션을 담아요">↺ 기본 자세로 돌아가기</button><p id="pocketPoseHint">3D 로봇 다리를 끌어 자세를 만들고 눌러요</p>'
     + '<div id="pocketDraftItems" class="pcList"></div><div class="pcPalette"><button type="button" id="pocketSaveBlock">내 블록 저장</button><button type="button" id="pocketCancelBlock">취소</button></div></section></section>'
     + '</div></div></div>'
     + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
@@ -1273,6 +1273,13 @@
     const card={...makeCard('모션 '+n,motion.code),thumb:motion.thumb};
     editPocket(customDraft.children,()=>customDraft.children.push(card));
     tst('모션 '+n+' 을 담았어요 — 이 자세가 다음 모션의 기준이에요.');
+  };
+  $('pocketAddHome').onclick=()=>{
+    const motion=window.captureHome?.();
+    if(!motion){tst('지금이 이미 기본 자세예요.');return;}
+    const card={...makeCard('기본 자세로',motion.code),thumb:motion.thumb};
+    editPocket(customDraft.children,()=>customDraft.children.push(card));
+    tst('«기본 자세로» 모션을 담았어요.');
   };
   $('pocketCancelBlock').onclick=closeBuilder;
   $('pocketSaveBlock').onclick=()=>{
