@@ -227,6 +227,12 @@
   const blockPositions = new WeakMap(), clipSlots = new WeakMap();
   let picker = null, keyboardMove = null;
   let activeNode = null, activeBlock = null;
+  document.addEventListener('pointerdown', event => {      // 빈 바탕을 누르면 열어 둔 블록이 닫힌다
+    if (!activeBlock || !event.target.closest?.('#codeBlocks') || event.target.closest('.codeBlock,#pouchOptions,button,input,select')) return;
+    activeBlock.querySelector(':scope > .codeBlockRow > .codeBlockFace')?.setAttribute('aria-expanded', 'false');
+    activeBlock.classList.remove('is-active');
+    selectBlock(null, null);
+  }, true);
   function selectBlock(node, block) {
     if (activeBlock && activeBlock !== block) {
       activeBlock.classList.remove('is-active');
@@ -583,19 +589,17 @@
     }
     if (node.kind === 'pause') target.append(field('쉬는 시간 (초)', Number(node.args[0]) / 1000, { min: 0, step: 0.001 }, val => modifyArg(node, 0, String(Math.round(Number(val) * 1000)))));
     if (node.kind === 'light') {
-      const color = element('input'); color.type = 'color';
-      color.setAttribute('aria-label', '불빛 색');
-      color.value = '#' + node.args.map(v => Number(v).toString(16).padStart(2, '0')).join('');
-      color.onchange = () => {
-        const rgb = color.value.slice(1).match(/../g).map(v => String(parseInt(v, 16)));
+      const choose = (_, picked) => {      // 정해 둔 몇 가지 색만 동그라미로 — 색을 누르면 바로 바뀐다
+        const hex = picked.toUpperCase(), rgb = hex.slice(1).match(/../g).map(v => String(parseInt(v, 16)));
         node.args = node.args.map((value, i) => value.replace(numberToken, rgb[i]));
-        node.suffix = node.suffix.replace(/(\/\/\s*)#[0-9a-f]{6}\b/i, '$1' + color.value.toUpperCase());
+        node.suffix = node.suffix.replace(/(\/\/\s*)#[0-9a-f]{6}\b/i, '$1' + hex);
         node.raw = node.prefix + node.args.join(',') + node.suffix;
-        const hex = color.value.toUpperCase();
         syncBundleName(owner, node, '불빛 ' + (window.NeoPalette?.colors.find(([, value]) => value === hex)?.[0] || hex));
         changed();
+        target.dispatchEvent(new Event('change', {bubbles: true}));
       };
-      target.append(color);
+      window.NeoPalette.pick(target, choose, null, '바꾸기', true);
+      target.querySelector('.pcOtherColor')?.remove();
     }
     if(node.kind==='matrix')StudioMatrix.pick(target,(name,code)=>{
       const ending=node.raw.endsWith('\n')?'\n':'';
@@ -710,11 +714,11 @@
       if (action.kind === 'pause') badge.textContent = Number(action.args[0]) / 1000 + '초';
       if (action.kind === 'light') {
         const hex = hexColor(action);
-        badge.textContent = window.NeoPalette?.colors.find(([, value]) => value === hex)?.[0] || hex;
-        badge.style.setProperty('--block-light', hex);
+        badge.style.setProperty('--block-light', hex);      // 색 이름 글씨 없이 동그라미만 — 제목·이름이 겹쳐 보이지 않게
+        nameLabel.textContent = '불빛';
       }
       if(action.kind==='matrix'){
-        badge.textContent=action.matrix.label+(action.matrix.frameMs?(action.matrix.wait?' · 끝까지 대기':' · 동작과 함께'):'');
+        badge.textContent=action.matrix.frameMs?(action.matrix.wait?'끝까지 대기':'동작과 함께'):'';
         heading.append(StudioMatrix.thumbnail(action.matrix.frames[0]));
       }
       if (repeat) {
@@ -722,9 +726,9 @@
         block.dataset.repeat = String(repeatCount(repeat));
         badge.textContent = repeatCount(repeat) ? repeatCount(repeat) + '회' : '0회 · 건너뜀';
       }
-      if (badge.textContent) {
+      if (badge.textContent || action.kind === 'light') {
         heading.append(badge);
-        heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
+        heading.setAttribute('aria-label', name + (badge.textContent ? ' · ' + badge.textContent : ''));
       }
       row.append(heading);
       const editor = element('div', '', 'codeBlockEditor');
@@ -738,16 +742,14 @@
           changed('속도를 바꿨어요.');
         },1);
         speed.classList.add('clipSpeed');
+        speed.firstChild.textContent = '';      // «속도» 글씨는 빼고 칸만 (placeholder 1배 + 설명으로 충분)
+        speed.querySelector('input').setAttribute('aria-label', '속도');
         row.append(speed);
       }
       editor.addEventListener('change', () => {
         if (repeat) return;
         if (action.kind === 'pause') badge.textContent = Number(action.args[0]) / 1000 + '초';
-        if (action.kind === 'light') {
-          const hex = hexColor(action);
-          badge.textContent = window.NeoPalette?.colors.find(([, value]) => value === hex)?.[0] || hex;
-          badge.style.setProperty('--block-light', hex);
-        }
+        if (action.kind === 'light') badge.style.setProperty('--block-light', hexColor(action));
         if (badge.textContent) heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
       });
       const actions = element('div', '', 'codeBlockActions');
@@ -755,10 +757,6 @@
         const replace = button('동작 바꾸기', () => openPicker(replace, {list, index, path}, node));
         replace.setAttribute('aria-expanded', 'false');
         actions.append(replace);
-      }
-      if (!repeat) {
-        actions.append(button('옮기기', () => selectDestination(position)));
-        actions.append(button('주머니에 담기', () => saveToPouch(position)));
       }
       const remove=button('×', () => {
         list.splice(index, 1);

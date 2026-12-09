@@ -81,6 +81,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 body.codeCanvasAvailable #pouchBox{width:480px}      /* 블록 화면 기본 너비(끌어서 바꾼 너비는 그대로 우선) */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .pcWork>#codeBlocks:not(.movingClip) .clipSlotButton{display:none}.pcWork>#codeBlocks:not(.movingClip) .codeClipSlot{min-height:6px}.pcWork>#codeBlocks .codeClipSlot.topSlot:last-child{display:none}      /* 블록 창에서는 ＋ 없이 왼쪽 목록에서 고른다 (옮기기 중에만 자리 단추가 나온다) */
+/* 블록 창의 블록을 예전 코드 주머니 카드처럼: 얇은 한 줄 · 4px 색 띠 · 보통 굵기 이름 · 끄는 점 없음 */
+.pcWork>#codeBlocks .codeBlock{border:0;border-inline-start:4px solid var(--category-color,#53668d);border-radius:5px;padding:0;margin:0 0 4px}
+.pcWork>#codeBlocks .codeBlock>.codeBlockRow{gap:4px;padding:1px 4px 1px 0;min-height:32px;align-items:center}
+.pcWork>#codeBlocks .codeBlockFace{padding:3px 8px;background:transparent}
+.pcWork>#codeBlocks .codeBlockFace::before{display:none}
+.pcWork>#codeBlocks .codeBlockFace strong{font-weight:400}
+.pcWork>#codeBlocks .codeBlock.is-active{outline:1px solid color-mix(in srgb,var(--category-color,#9bd5ff) 70%,#fff);outline-offset:0}
+.pcWork>#codeBlocks .codeBlockEditor{padding:4px 8px 6px}
+.pcWork>#codeBlocks .codeBlockBadge:empty::before{margin-right:0;width:13px;height:13px}
+.pcWork>#codeBlocks .codeBlockEditor .pcColorDots{display:flex;flex-wrap:wrap;gap:4px}
 .codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */
 body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */
 .codeClipSlot.dropHere::after,#pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty)::after{
