@@ -1180,8 +1180,43 @@
       const tile=paletteTile(pocketButton(card.name,()=>addFromPalette(card)),()=>card);
       tile.classList.add('blockPaletteChoice');
       colorize(tile,'내 블록');
+      tile.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();myBlockMenu(event,myBlocks.indexOf(card));});
+      tile.title=(tile.title?tile.title+' · ':'')+'마우스 오른쪽: 수정·삭제';
       host.append(tile);
     }
+  }
+  let editingIndex=-1, myMenu=null;      /* 내 블록 오른쪽 클릭: 수정(만들기 칸에 다시 열기) · 삭제 */
+  function closeMyMenu(){ myMenu?.remove(); myMenu=null; }
+  document.addEventListener('pointerdown',event=>{ if(myMenu&&!myMenu.contains(event.target))closeMyMenu(); },true);
+  function myBlockMenu(event,index){
+    closeMyMenu();
+    if(index<0)return;
+    myMenu=document.createElement('div');
+    myMenu.className='pcMyMenu'; myMenu.setAttribute('role','menu');
+    const item=(label,run)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=label;b.onclick=()=>{closeMyMenu();run();};myMenu.append(b);return b;};
+    item('✏️ 수정',()=>editMyBlock(index));
+    item('🗑 삭제',()=>{
+      if(!confirm('«'+myBlocks[index].name+'» 내 블록을 지울까요?\n(코드에 이미 놓은 블록은 그대로예요)'))return;
+      const removed=myBlocks.splice(index,1);
+      try{WorkStorage.setItem(MY_KEY,JSON.stringify(myBlocks));}catch(_){myBlocks.splice(index,0,...removed);tst('저장 공간을 확인해 주세요.');return;}
+      if(editingIndex===index)closeBuilder(); else if(editingIndex>index)editingIndex--;
+      drawMyCards(); tst('내 블록을 지웠어요.');
+    });
+    myMenu.style.left=event.clientX+'px'; myMenu.style.top=event.clientY+'px';
+    document.body.append(myMenu);
+    myMenu.querySelector('button').focus();
+    myMenu.addEventListener('keydown',e=>{if(e.key==='Escape')closeMyMenu();});
+  }
+  function editMyBlock(index){
+    customDraft=structuredClone(myBlocks[index]);
+    editingIndex=index;
+    $('pocketName').value=customDraft.name;
+    $('pocketSaveBlock').textContent='고친 내용 저장';
+    showTool($('pouchMyDrawer'));
+    draftPanel.hidden=false;
+    $('pouchNewBlock').hidden=true;
+    renderDraft();
+    $('pocketName').focus();
   }
   window.openPouchCustomBlocks=()=>{
     revealPouch();
@@ -1198,6 +1233,8 @@
   function closeBuilder(){
     hideBuilder();
     customDraft=null;
+    editingIndex=-1;
+    $('pocketSaveBlock').textContent='내 블록 저장';
     $('pouchNewBlock').textContent='＋ 내 블록 만들기';
     $('pouchNewBlock').focus();
   }
@@ -1239,13 +1276,14 @@
     if(!name.reportValidity()||!name.value.trim())return;
     if(!customDraft.children.length){tst('먼저 내 블록에 동작을 담아 주세요.');return;}
     customDraft.name=clean(name.value);
-    myBlocks.push(structuredClone(customDraft));
+    const editing=editingIndex>=0 && editingIndex<myBlocks.length, before=editing?myBlocks[editingIndex]:null;
+    if(editing)myBlocks[editingIndex]=structuredClone(customDraft); else myBlocks.push(structuredClone(customDraft));
     try{WorkStorage.setItem(MY_KEY,JSON.stringify(myBlocks));}
-    catch(_){myBlocks.pop();tst('저장 공간을 확인해 주세요.');return;}
+    catch(_){if(editing)myBlocks[editingIndex]=before; else myBlocks.pop();tst('저장 공간을 확인해 주세요.');return;}
     drawMyCards();
     showTool($('pouchMyDrawer'));
     closeBuilder();
-    tst('내 블록을 저장했어요.');
+    tst(editing?'내 블록을 고쳤어요.':'내 블록을 저장했어요.');
   };
   drawMyCards();
   function previewPocket() { applyEdit(); preview(compile(bag), '주머니 전체'); }
