@@ -320,7 +320,7 @@ button.sm{padding:1px 7px}
 .grp{display:flex;gap:4px;align-items:center;background:rgba(31,36,48,.92);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
 .grp b{color:var(--dim);font-weight:400;font-size:12px;margin-right:2px}
 .dev{}
-body.codeCanvasAvailable #pAddHome,body.codeCanvasAvailable #pClear{display:none}   /* 블록 화면에는 «기본 자세로 돌아가기» 블록과 «모두 지우기» 명령이 따로 있다 */
+body.codeCanvasAvailable #pAddHome,#pClear{display:none}   /* 블록 화면에는 «기본 자세로 돌아가기» 블록과 «모두 지우기» 명령이 따로 있다 */
 #pAddFix[hidden]{display:none}body.codeCanvasAvailable .sbRow2:has(#pAddFix[hidden]){display:none}
 body:not(.devmode) .dev,body:not(.devmode) #info{display:none!important}
 body.devmode .nodev{display:none}
@@ -340,7 +340,7 @@ body.devmode .nodev{display:none}
 #side .runStat.go{color:#7dff9a}#side .runStat.pz{color:#ffd27a}
 #side .runMsg:empty{display:none}#side .runMsg{font-size:12px;color:var(--dim);margin:2px 0}
 #side .runInfo{font-size:12px;color:#7dd3fc;font-weight:700;margin:2px 0 6px}
-#side .sbRow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}#side .toolRow{grid-template-columns:1fr 1fr}
+#side .sbRow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}#side .toolRow{grid-template-columns:1fr}
 #side .sbRun button,#side .sbRow3 button,#side .sbRow2 button{white-space:nowrap;padding-left:4px;padding-right:4px;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:clip}
 #side .sbOpt1{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);margin:2px 0 4px;cursor:pointer}
 #side .taWrap{position:relative}
@@ -1008,7 +1008,7 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
         <button id="bClear">비우기</button>
       </div>
       <div class="grp"><b>자세</b>
-        <button id="pBasic">기본 자세</button>
+        <button id="pBasic">↺ 기본 자세</button>
         <button id="pAsm" class="dev">조립 자세</button>
         <button id="pPhys">물리 모드</button>
       </div>
