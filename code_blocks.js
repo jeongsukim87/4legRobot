@@ -899,6 +899,7 @@
     if(!inText&&!fromPocket&&!target.closest('#codeBlocks,#codeEditorModes,#pouchDock')&&target!==document.body)return;
     if(restoreClip(fromPocket,event.shiftKey))event.preventDefault();
   });
+  window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply));
   const canvasDragType = 'application/x-robot-canvas-block';
   const pouchDragType = 'application/x-robot-pouch-card';
   let draggedBlock = null, dropSlot = null;

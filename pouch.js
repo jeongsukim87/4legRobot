@@ -354,6 +354,7 @@
     + '#pouchBox{position:absolute;top:56px;left:8px;z-index:25;width:390px;container-type:inline-size;min-width:min(220px,calc(100% - 12px));max-width:calc(100% - 12px);display:none;flex-direction:column;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 8px 26px #000b;font-size:12.5px;color:#e8ecf5;max-height:var(--pcMaxHeight,calc(100% - 64px))}'
     + 'body[data-mode="code"] #pouchBox:not(.off),body[data-mode="show"] #pouchBox:not(.off){display:flex}'
     + '#main:not(.dictPaired)>#pouchBox:not([style*="left:"]){max-width:min(44%,calc(100% - 16px))}'
+    + 'body.codeCanvasAvailable #main:not(.dictPaired)>#pouchBox:not([style*="left:"]){max-width:min(72%,calc(100% - 16px))}'
     + '#pouchBox .pcBar{display:flex;flex-shrink:0;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:linear-gradient(#2a3658,#1f2944);border-bottom:1px solid #3a4a78;border-radius:10px 10px 0 0;cursor:grab;user-select:none;touch-action:none;font-weight:700;color:#cfe0ff}'
     + '#pouchBox .pcBar:active{cursor:grabbing}#pouchBox .pcTitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '#pouchBox .pcWinB{width:24px;height:22px;padding:0;min-width:0;border-radius:5px;border:1px solid #44557f;background:#1a2340;color:#cfe0ff;font-size:12px;line-height:1;cursor:pointer}'
@@ -381,6 +382,7 @@
   const editorTools = document.querySelector('.codeEditorTools'); if (!editorTools) return;
   const box = document.createElement('div'); box.id = 'pouchBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '코드 주머니');
   box.innerHTML = '<div class="pcBar" title="끌어서 옮겨요 · 두 번 누르면 제자리로"><span class="pcTitle">👝 코드 주머니 <span class="pcCnt" id="pouchCnt"></span></span>'
+    + '<button type="button" class="pcWinB pcUndo" id="pouchUndo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶</button><button type="button" class="pcWinB pcUndo" id="pouchRedo" title="다시 하기 (Ctrl+Shift+Z)" aria-label="다시 하기">↷</button>'
     + '<button type="button" class="pcWinB" id="pouchMin" title="접기 / 펴기" aria-label="주머니 창 접기">─</button><button type="button" class="pcWinB x" id="pouchX" title="닫기 — 왼쪽 «👝 코드 주머니» 단추로 다시 열어요" aria-label="주머니 창 닫기">✕</button></div>'
     + '<div class="pcBody">'
     + '<div id="pouchAdded" class="pcScreenReader" role="status"></div>'
@@ -440,7 +442,7 @@
   const showWin = on => { box.classList.toggle('off', !on); dock.classList.toggle('on', on); lsw({ off: !on }); paintDock(); };
   const paintDock = () => {
     const isOpen = box.parentElement.matches('details') ? box.parentElement.open : !box.classList.contains('off') && !box.classList.contains('min');
-    dock.textContent = '👝 코드 주머니' + (bag.length ? ' (' + bag.length + ')' : '');
+    dock.textContent = '👝 코드 주머니' + (bag.length && !document.body.classList.contains('codeCanvasAvailable') ? ' (' + bag.length + ')' : '');
     dock.setAttribute('aria-expanded', String(isOpen));
   };
   { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h) body.style.height = s.h + 'px'; if (s.min) box.classList.add('min'); if (s.off !== false) box.classList.add('off'); dock.classList.toggle('on', s.off === false); }
@@ -618,7 +620,7 @@
     $('pouchTrayEmpty').hidden = Boolean(bag.length);
     $('pouchTrayActions').hidden = !bag.length;
     if (openI >= bag.length) openI = -1;
-    $('pouchCnt').textContent = bag.length ? '(' + bag.length + ')' : ''; paintDock();
+    $('pouchCnt').textContent = bag.length && !document.body.classList.contains('codeCanvasAvailable') ? '(' + bag.length + ')' : ''; paintDock();
     ['pouchPlay', 'pouchPut'].forEach(id => { $(id).disabled = !bag.length; });
     if (document.body.classList.contains('codeCanvasAvailable') || bag.some(card => card.children || waitPattern.test(card.code))) {
       renderPocket(bag,list);
@@ -965,8 +967,9 @@
       if(on&&!closedByUser) showPouch();
     };
     $('pouchX').addEventListener('click',()=>{ closedByUser=true; });
+    $('pouchUndo').onclick=()=>window.canvasHistory?.(false); $('pouchRedo').onclick=()=>window.canvasHistory?.(true);
     dock.addEventListener('click',()=>{ closedByUser=false; });
-    window.addEventListener('studio:block-view',sync); sync();
+    window.addEventListener('studio:block-view',()=>{ sync(); paintDock(); paint(); }); sync(); paintDock();
   }
   const cardClipboardType='application/x-robot-studio-pouch-card';
   let copiedCard=null;
