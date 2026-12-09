@@ -398,7 +398,7 @@
   const editorTools = document.querySelector('.codeEditorTools'); if (!editorTools) return;
   const box = document.createElement('div'); box.id = 'pouchBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '코드 주머니');
   box.innerHTML = '<div class="pcBar" title="끌어서 옮겨요 · 두 번 누르면 제자리로"><span class="pcTitle">👝 코드 주머니 <span class="pcCnt" id="pouchCnt"></span></span>'
-    + '<button type="button" class="pcWinB pcUndo" id="pouchUndo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶</button><button type="button" class="pcWinB pcUndo" id="pouchRedo" title="다시 하기 (Ctrl+Shift+Z)" aria-label="다시 하기">↷</button>'
+    + '<button type="button" class="pcWinB pcUndo" id="pouchUndo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶</button><button type="button" class="pcWinB pcUndo" id="pouchRedo" title="다시 하기 (Ctrl+Y · Ctrl+Shift+Z)" aria-label="다시 하기">↷</button>'
     + '<button type="button" class="pcWinB" id="pouchMin" title="접기 / 펴기" aria-label="주머니 창 접기">─</button><button type="button" class="pcWinB x" id="pouchX" title="닫기 — 왼쪽 «👝 코드 주머니» 단추로 다시 열어요" aria-label="주머니 창 닫기">✕</button></div>'
     + '<div class="pcBody">'
     + '<div id="pouchAdded" class="pcScreenReader" role="status"></div>'

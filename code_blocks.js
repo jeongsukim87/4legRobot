@@ -928,13 +928,15 @@
     return true;
   }
   document.addEventListener('keydown',event=>{
-    if(!(event.ctrlKey||event.metaKey)||event.altKey||event.key.toLowerCase()!=='z')return;
+    const key=event.key.toLowerCase();      /* Ctrl+Z 되돌리기 · Ctrl+Shift+Z / Ctrl+Y 다시 하기 */
+    if(!(event.ctrlKey||event.metaKey)||event.altKey||(key!=='z'&&key!=='y'))return;
+    const redo=event.shiftKey||key==='y';
     const target=event.target, fromPocket=Boolean(target.closest('#pouchBox'));
     if(!fromPocket&&!supportsBlocks())return;
     const inText=target===text&&textHistory&&text.value===draft;
     if(!inText&&target.closest('input,textarea,select,[contenteditable]'))return;
-    if(!inText&&!fromPocket&&!target.closest('#codeBlocks,#codeEditorModes,#pouchDock')&&target!==document.body)return;
-    if(restoreClip(fromPocket,event.shiftKey))event.preventDefault();
+    if(!inText&&!fromPocket&&document.body.dataset.mode!=='code')return;      // 코드 탭이면 3D 화면·왼쪽 칸을 누른 뒤에도 된다 (글 입력칸 안은 그 칸의 되돌리기)
+    if(restoreClip(fromPocket,redo))event.preventDefault();
   });
   window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply),true);
   const canvasDragType = 'application/x-robot-canvas-block';
