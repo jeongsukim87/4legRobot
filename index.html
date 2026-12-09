@@ -1187,9 +1187,12 @@ function resize(){
   const width=Math.max(1,cv.clientWidth),height=Math.max(100,cv.clientHeight);
   renderer.setSize(width,height,false);
   camera.aspect=width/height;
+  const shift=document.body.dataset.mode==='code'?Math.round(width*.24):0;      /* 코드 탭: 왼쪽에 코드 주머니가 떠 있으니 로봇을 살짝 오른쪽으로 */
+  if(shift)camera.setViewOffset(width,height,-shift,0,width,height); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
 addEventListener('resize',resize);
+new MutationObserver(()=>resize()).observe(document.body,{attributes:true,attributeFilter:['data-mode']});
 
 /* ---------- 부품 만들기 ---------- */
 const PALETTE=[0xe8a33d,0x5aa9e6,0x7bc86c,0xe36b6b,0xb48ee0,0x4ecdc4,0xf2c14e,0xff8fab,0x9aa5b1,0x6ba292,0xd08c60,0xa3c4f3,0xcfbaf0];
@@ -3332,7 +3335,7 @@ window.captureMotion=()=>{      /* 내 블록 «📸 지금 자세 담기»: 끌
   const d=poseDelta(); if(!d.some(v=>v!==0))return null;
   const code=workLine(); let thumb='';
   try{ const size=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), asp=camera.aspect;      // 화면과 같은 시점으로 4:3 작은 그림을 따로 그려 찍는다
-    renderer.setPixelRatio(1); renderer.setSize(128,96,false); camera.aspect=4/3; camera.updateProjectionMatrix(); renderer.render(scene,camera);
+    renderer.setPixelRatio(1); renderer.setSize(128,96,false); camera.aspect=4/3; camera.clearViewOffset(); camera.updateProjectionMatrix(); renderer.render(scene,camera);
     thumb=renderer.domElement.toDataURL('image/jpeg',.7);
     renderer.setPixelRatio(pr); renderer.setSize(size.x,size.y,false); camera.aspect=asp; camera.updateProjectionMatrix(); try{ resize(); }catch(e){} renderer.render(scene,camera); }catch(e){}
   POSE.base=curD.slice(); angRefresh(true); poseOutput();
@@ -3722,7 +3725,7 @@ async function gifExport(opts){
     const frames=Math.ceil((T+1)*fps)+1, cs=Math.round(100/fps), ledList=usePhys?sc.leds:ledEvents(steps); neoReset();
     camSave={pos:camera.position.clone(),tgt:orbit.target.clone(),up:camera.up.clone(),damp:orbit.enableDamping,grid:grid.visible,axes:axes.visible,gp:grid.position.clone()};
     back=camera.position.clone().sub(orbit.target).normalize(); orbit.enableDamping=false; if(!gifGridOn())grid.visible=false; axes.visible=false;
-    wasPR=renderer.getPixelRatio(); renderer.setPixelRatio(2); renderer.setSize(W,H,false); camera.aspect=W/H; camera.updateProjectionMatrix(); if(PH.ov){ ovWas=PH.ov.visible; PH.ov.visible=false; }   // 2배 크기로 그려서 줄이면 선이 매끈해진다
+    wasPR=renderer.getPixelRatio(); renderer.setPixelRatio(2); renderer.setSize(W,H,false); camera.aspect=W/H; camera.clearViewOffset(); camera.updateProjectionMatrix(); if(PH.ov){ ovWas=PH.ov.visible; PH.ov.visible=false; }   // 2배 크기로 그려서 줄이면 선이 매끈해진다
     const c2=document.createElement('canvas'); c2.width=W; c2.height=H; const g2=c2.getContext('2d',{willReadFrequently:true}); g2.imageSmoothingEnabled=true; g2.imageSmoothingQuality='high';
     let gif=null, curPart=-1; const parts=[]; const base=PH.sim, dt=PH.dt;
     const tick=tg=>{ PH.joints.forEach((J,i)=>{ J.target=tg[i]; }); phControl(dt); PH.world.step(); PH.sim+=dt; };
