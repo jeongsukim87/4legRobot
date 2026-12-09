@@ -75,6 +75,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .clipSlotButton{box-sizing:border-box;width:28px;min-height:24px;padding:0;border:1px dashed #637992;background:#1b283a;color:#cde1fe;font-weight:700}
 .clipSlotButton:hover,.clipSlotButton[aria-expanded="true"],.movingClip .clipSlotButton{border-color:#98d7ff;background:#28476a}
 .codeClipSlot.dropHere>.clipSlotButton{opacity:0}
+.codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */
+body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */
 .codeClipSlot.dropHere::after,#pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty)::after{
   content:"";position:absolute;pointer-events:none;z-index:3;inset-inline:3px;height:4px;border-radius:4px;
   background:#91e5ff;box-shadow:0 0 0 1px #162a3d,0 0 6px #50cfff80
@@ -122,11 +124,14 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 #pouchTrayEmpty{margin:20px 0;color:#b7c6db;text-align:center}
 #pouchDock.pcReceiving{outline:2px solid #91e5ff;background:#223951}
 #pouchBox .pcBody{display:flex;flex-direction:column;gap:5px}
-.pcWorkspace{display:grid;grid-template-columns:clamp(82px,26%,106px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
+.pcWorkspace{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:clamp(82px,26%,106px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
 .pcToolbox,.pcWork{display:flex;flex-direction:column;min-width:0;min-height:0}
 .pcToolbox{padding-inline-end:5px;border-inline-end:1px solid #34415d}
 .pcToolbox>.blockPaletteCategories{gap:2px;overflow:auto;overscroll-behavior:contain;padding:3px 2px}
-.pcToolbox .blockPaletteCategories>button[data-block-category]{min-height:24px;padding-block:2px;line-height:18px}
+.pcToolbox>.blockPaletteCategories{flex:1 1 300px;min-height:0;overflow:hidden;container-type:size;display:flex;flex-direction:column;gap:2px;padding:2px}   /* 창을 아무리 줄여도 스크롤이 생기지 않게: 높이·너비에 맞춰 단추와 글자가 같이 줄어든다 */
+.pcToolbox .blockPaletteCategories>button[data-block-category]{flex:1 1 0;min-height:0;max-height:28px;overflow:hidden;text-overflow:ellipsis;padding:0 4px;line-height:1.1;
+  font-size:clamp(6px,min(calc((100cqh - 24px)/11*.62),calc((100cqw - 10px)/7.0)),13px)}
+.pcToolbox .blockPaletteCategories>button[data-block-category] .blockCategoryIcon{font-size:1em}
 .pcWork{position:relative;gap:6px}
 #pouchMyDrawer{flex:none;max-height:46%;min-width:0;overflow:auto;overscroll-behavior:contain}
 #pouchMyLibrary:empty{display:none}
@@ -315,6 +320,8 @@ button.sm{padding:1px 7px}
 .grp{display:flex;gap:4px;align-items:center;background:rgba(31,36,48,.92);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
 .grp b{color:var(--dim);font-weight:400;font-size:12px;margin-right:2px}
 .dev{}
+body.codeCanvasAvailable #pAddHome,#pClear{display:none}   /* 블록 화면에는 «기본 자세로 돌아가기» 블록과 «모두 지우기» 명령이 따로 있다 */
+#pAddFix[hidden]{display:none}body.codeCanvasAvailable .sbRow2:has(#pAddFix[hidden]){display:none}
 body:not(.devmode) .dev,body:not(.devmode) #info{display:none!important}
 body.devmode .nodev{display:none}
 #side .sbRow{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
@@ -333,7 +340,7 @@ body.devmode .nodev{display:none}
 #side .runStat.go{color:#7dff9a}#side .runStat.pz{color:#ffd27a}
 #side .runMsg:empty{display:none}#side .runMsg{font-size:12px;color:var(--dim);margin:2px 0}
 #side .runInfo{font-size:12px;color:#7dd3fc;font-weight:700;margin:2px 0 6px}
-#side .sbRow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}body:not(.devmode) #side .toolRow{grid-template-columns:1fr 1fr}
+#side .sbRow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}#side .toolRow{grid-template-columns:1fr}
 #side .sbRun button,#side .sbRow3 button,#side .sbRow2 button{white-space:nowrap;padding-left:4px;padding-right:4px;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:clip}
 #side .sbOpt1{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);margin:2px 0 4px;cursor:pointer}
 #side .taWrap{position:relative}
@@ -579,7 +586,7 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
         <div id="musMsg" style="font-size:12px;margin-top:4px;color:#9fd4ff">코드만 불러왔어요. 음악도 듣고 싶으면 «음악도 같이 켜기» 를 눌러요.</div>
       </div>
       <details id="toolsDet" class="sbSub sbTools"><summary title="자세 초기화 · GIF 저장 · 입력 지우기 · 복귀() 추가 · 보정 Work 추가">🛠 도구</summary><div class="sbToolsIn">
-        <div class="sbRow3 toolRow"><button id="pReset">↺ 자세 초기화</button><button id="bGif" class="dev" disabled title="다음 단계에서 연결해요">GIF 저장</button><button id="pClear">모두 지우기</button></div>
+        <div class="sbRow3 toolRow"><button id="bGif" disabled title="코드를 처음부터 끝까지 돌려 움직이는 GIF 로 저장합니다">GIF 저장</button><button id="pClear">모두 지우기</button></div>
         <div class="sbRow dev"><button id="bGifSeg" title="입력창의 하늘색 점선(모든 모터 합이 0이 되는 지점)마다 나눠서 구간별 GIF 여러 개로 저장합니다">GIF 0 지점 구간별 내보내기</button><label class="sbOpt" title="0 지점으로 나누되, 조각이 이 시간보다 짧으면 다음 조각과 합칩니다" style="white-space:nowrap">최소 <input id="gifMin" type="number" min="0" max="60" step="1" value="8" style="width:42px">초</label></div>
         <div id="neoRow" class="sbRow sbOpt"><label title="켜면 3D 로봇의 아랫다리에 네오픽셀 막대 4개와 몸통판의 연결판(W)을 달아, 코드의 strip.showColor(...) 색이 화면에서 켜져요. 끄면 막대만 빠지고 코드는 그대로예요 (막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요)"><input type="checkbox" id="neoCode"> 💡 네오픽셀 막대 보기 (3D)</label></div>
         <div class="sbRow2"><button id="pAddHome">복귀() 추가</button><button id="pAddFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 끝에 붙입니다">보정 Work 추가</button></div>
@@ -1001,7 +1008,7 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
         <button id="bClear">비우기</button>
       </div>
       <div class="grp"><b>자세</b>
-        <button id="pBasic">기본 자세</button>
+        <button id="pBasic">↺ 기본 자세</button>
         <button id="pAsm" class="dev">조립 자세</button>
         <button id="pPhys">물리 모드</button>
       </div>
@@ -3375,6 +3382,7 @@ function codeStats(){
   setSegMarks(closed.map(x=>x.end));                       // 코드 입력창 위에 하늘색 점선: 합이 0이 되는 줄 바로 아래
   const sd=$('#sumTitle'); if(sd)sd.textContent='모터별 분석 자세히'+(closed.length?' · 🔹 구간 '+segs.length+'개':'');
   window.__resid=D;
+  { const fix=$("#pAddFix"); if(fix)fix.hidden=!D.some(v=>Math.abs(v)>0.5); }      /* 합계가 0 이 아닐 때만 «보정 Work 추가» 를 보인다 */
   { const bg=$('#sumBadge'); if(bg){ const anyBad=D.some(v=>Math.abs(v)>0.5); bg.hidden=!w.length; bg.className='sumBadge'+(anyBad?' bad':'');      // Work 개수 줄 옆 상태창: 처음 자세로 돌아오는지
       bg.textContent=anyBad?'⚠ 합계 0 아님':'모든 모터 합계 0 👍'; bg.title=anyBad?'모터별 Work 합계가 0이 아니라 처음 자세로 돌아오지 않아요 — «모터별 분석 자세히»에서 확인하고 «보정 Work 추가»로 되돌릴 수 있어요':'모든 모터의 Work 합계가 0이에요 — 끝나면 처음 자세로 돌아와요'; } }
   const bad=D.map(v=>Math.abs(v)>0.5);
@@ -3418,7 +3426,6 @@ $('#pClear').onclick=()=>{
 $('#pAddHome').onclick=()=>{ const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'복귀()'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; };
 $('#pAddFix').onclick=()=>{ codeStats(); const D=window.__resid||[]; if(!D.some(v=>Math.abs(v)>0.5)){ toast('보정할 값이 없어요 — 모든 합계가 0이에요'); return; }
   const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'Work('+D.map(v=>Math.abs(v)<0.05?0:f1(-v)).join(', ')+', 10)'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; toast('합계를 되돌리는 Work 를 끝에 붙였어요'); };
-$('#pReset').onclick=()=>{ $('#pBasic').click(); };
 $('#pPause').onclick=()=>{ if(typeof PH!=='undefined'&&PH.run){ PH.paused=!PH.paused; if(typeof ldHeadTick==='function')ldHeadTick(); } else if((typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||(window.RobotUI&&RobotUI.active&&RobotUI.active())||(window.MUSKIN&&window.MUSKIN.tok===motionTok))toast('일시정지는 «물리 모드» 로 실행할 때만 돼요 — 지금 멈추려면 ■ 중지를 눌러요. 일시정지를 쓰려면 3D 위 «물리 모드» 를 켜고 다시 실행해요'); else toast('▶ 실행 중일 때 누르면 멈춰요 (물리 모드)'); };      // 물리 없이 실행 중인데 «실행 중일 때 누르라» 고 했다 (공통검토 #47)
 function codeFocusView(on){
   const app=$('#app'), button=$('#bBig');
@@ -3484,7 +3491,6 @@ $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]')
   pRun:'입력창의 코드를 처음 자세부터 실행합니다',
   pPause:'실행을 잠깐 멈추거나 다시 이어 갑니다. 멈춘 자세에서 다리를 끌어 Work 를 만들 수도 있어요',
   pStop:'실행을 끝냅니다',
-  pReset:'로봇을 기본 자세로 되돌립니다 (입력한 코드는 그대로예요)',
   pClear:'코드 입력창을 비웁니다',
   pAddHome:'입력창 끝에 복귀() 를 넣습니다 — 실제 로봇이 처음 자세로 돌아가는 명령이에요',
   pLoad:'코드를 실행했을 때 서보모터마다 힘을 얼마나 쓰는지(%) 계산해서 보여 줍니다. 위험선을 넘는 줄을 찾을 수 있어요',
