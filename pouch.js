@@ -21,6 +21,7 @@
       return list.filter(c => c && typeof c.code === 'string').map(c => {
         const card=makeCard(c.name,c.code,clampN(c.n),parseSp(c.sp));
         if(typeof c.orig==='string') card.orig=c.orig;
+        if(typeof c.thumb==='string' && /^data:image\/(?:jpeg|png);base64,/.test(c.thumb) && c.thumb.length<60000) card.thumb=c.thumb;      // «📸 자세 담기» 사진 — 새로고침해도 남게 (공통검토 #268)
         if(['repeat','custom'].includes(c.group) && Array.isArray(c.children)){
           card.group=c.group;
           if(c.group==='repeat' && Number.isInteger(c.n))card.n=Math.max(0,Math.min(MAX_REPEAT,c.n));
@@ -1214,6 +1215,8 @@
     myMenu.addEventListener('keydown',e=>{if(e.key==='Escape')closeMyMenu();});
   }
   function editMyBlock(index){
+    if(customDraft && editingIndex!==index && !draftPanel.hidden && (customDraft.children.length || $('pocketName').value.trim()) &&
+      !confirm('만들던 내 블록이 저장되지 않았어요.'+String.fromCharCode(10)+'지우고 «'+myBlocks[index].name+'» 을(를) 고칠까요?'))return;      // 저장 전 초안이 말없이 사라지던 것 (공통검토 #269)
     customDraft=structuredClone(myBlocks[index]);
     editingIndex=index;
     $('pocketName').value=customDraft.name;
