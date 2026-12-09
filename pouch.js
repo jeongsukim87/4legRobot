@@ -423,7 +423,7 @@
     + '<section id="pouchMyDrawer" aria-label="내 블록" hidden><button id="pouchNewBlock" type="button">＋ 내 블록 만들기</button><div id="pouchMyLibrary" class="pcPalette"></div>'
     + '<section id="pocketCustomDraft" aria-label="내 블록 만들기" hidden><label>블록 이름 <input id="pocketName" maxlength="40" required></label>'
     + '<button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 한 칸이 돼요">📸 지금 자세 담기</button><button type="button" id="pocketAddHome" title="로봇을 기본 자세로 돌아가게 하는 모션을 담아요">↺ 기본 자세로 돌아가기</button><p id="pocketPoseHint">3D 로봇 다리를 끌어 자세를 만들고 눌러요</p>'
-    + '<div id="pocketDraftItems" class="pcList"></div><div class="pcPalette"><button type="button" id="pocketSaveBlock">내 블록 저장</button><button type="button" id="pocketCancelBlock">취소</button></div></section></section>'
+    + '<div id="pocketDraftItems" class="pcList"></div><div class="pcPalette"><button type="button" id="pocketSaveBlock">내 블록 저장</button><button type="button" id="pocketCancelBlock">취소</button><button type="button" id="pocketTryBlock" title="지금 만든 내 블록이 어떻게 움직이는지 3D 로봇으로 보여 줘요">▶ 확인해 보기</button></div></section></section>'
     + '</div></div></div>'
     + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
     + '<div class="pcResize" title="오른쪽이나 아래로 끌어서 창을 넓혀요"></div>';
@@ -1283,6 +1283,7 @@
     tst('«기본 자세로» 모션을 담았어요.');
   };
   $('pocketCancelBlock').onclick=closeBuilder;
+  $('pocketTryBlock').onclick=()=>{ if(!customDraft?.children.length){tst('먼저 내 블록에 동작을 담아 주세요.');return;} preview(compile(customDraft.children),$('pocketName').value.trim()||'내 블록'); };
   $('pocketSaveBlock').onclick=()=>{
     const name=$('pocketName');
     if(!name.reportValidity()||!name.value.trim())return;
