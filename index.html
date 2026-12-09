@@ -78,6 +78,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .pcWork>#codeBlocks{display:flex;flex-direction:column;flex:1;min-height:80px;min-width:0}.pcWork>#codeBlocks #codeBlockList{flex:1;max-height:none;min-height:0}
 .pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap}.pcWork>#codeBlocks .codeBlock:not([data-kind="repeat"])>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
 #pouchBox .pcUndo{display:none}body.codeCanvasAvailable #pouchBox .pcUndo{display:inline-flex}      /* 블록 화면에서만 되돌리기·다시 하기 */
+body.codeCanvasAvailable #pouchBox{width:480px}      /* 블록 화면 기본 너비(끌어서 바꾼 너비는 그대로 우선) */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */
 body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */
@@ -128,13 +129,13 @@ body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}
 #pouchTrayEmpty{margin:20px 0;color:#b7c6db;text-align:center}
 #pouchDock.pcReceiving{outline:2px solid #91e5ff;background:#223951}
 #pouchBox .pcBody{display:flex;flex-direction:column;gap:5px}
-.pcWorkspace{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:clamp(82px,26%,106px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
+.pcWorkspace{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:clamp(126px,32%,150px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
 .pcToolbox,.pcWork{display:flex;flex-direction:column;min-width:0;min-height:0}
 .pcToolbox{padding-inline-end:5px;border-inline-end:1px solid #34415d}
 .pcToolbox>.blockPaletteCategories{gap:2px;overflow:auto;overscroll-behavior:contain;padding:3px 2px}
 .pcToolbox>.blockPaletteCategories{flex:1 1 300px;min-height:0;overflow:hidden;container-type:size;display:flex;flex-direction:column;gap:2px;padding:2px}   /* 창을 아무리 줄여도 스크롤이 생기지 않게: 높이·너비에 맞춰 단추와 글자가 같이 줄어든다 */
-.pcToolbox .blockPaletteCategories>button[data-block-category]{flex:1 1 0;min-height:0;max-height:28px;overflow:hidden;text-overflow:ellipsis;padding:0 4px;line-height:1.1;
-  font-size:clamp(6px,min(calc((100cqh - 24px)/11*.62),calc((100cqw - 10px)/7.0)),13px)}
+.pcToolbox .blockPaletteCategories>button[data-block-category]{flex:1 1 0;min-height:0;max-height:40px;overflow:hidden;text-overflow:ellipsis;padding:0 5px;line-height:1.1;
+  font-size:clamp(7px,min(calc((100cqh - 24px)/11*.62),calc((100cqw - 10px)/7)),17px)}
 .pcToolbox .blockPaletteCategories>button[data-block-category] .blockCategoryIcon{font-size:1em}
 .pcWork{position:relative;gap:6px}
 #pouchMyDrawer{flex:none;max-height:46%;min-width:0;overflow:auto;overscroll-behavior:contain}
