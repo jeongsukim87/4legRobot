@@ -68,6 +68,26 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 #codeBlockList{position:relative}
 .codeBlockFace[draggable="true"]{cursor:grab}
 .codeBlockFace[draggable="true"]::before{content:"⠿";color:#b7d4fb;flex:none}
+.codeBlockItems>.repeatPacket{border:1px solid #8e754b;border-inline-start:5px solid #efc36e;background:#302c27;padding:5px 8px}
+.repeatPacket>.codeBlockRow .codeBlockBadge{border-radius:12px;padding:2px 7px;background:#554329;color:#ffe1a2;font-weight:bold}
+.repeatSequence{border-inline-start:2px solid #a78a58;margin:4px 2px 2px 8px;padding:3px 7px;color:#e0d5be;font-size:12px;overflow-wrap:anywhere}
+.repeatEdit{font-size:12px}.repeatPacket.editingRepeat{outline:2px solid #efc36e}
+.nestedRepeatList{margin:4px 0 0 8px;padding-left:6px;border-left:2px solid #a78a58}.nestedRepeatList summary{cursor:pointer;color:#e4d8c0}
+.nestedRepeatList button{display:block;margin:4px 0}.nestedRepeatList button.editingRepeat{outline:2px solid #efc36e}
+.pcTray{border:1px dashed #8196b6;border-radius:8px;padding:4px 8px;min-height:64px;background:#101927}
+#pouchTrayEmpty{margin:8px 0;color:#b7c6db;text-align:center}
+#pouchBox.editingGroup .pcTray{border:2px solid #efc36e;background:#24221f}
+#pouchBox.editingGroup .pcToolbox{margin:7px 0 0}
+#pouchBox #pouchGroupTitle{color:#ffe1a2}.pcGroupFields{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pcGroupFields label{display:flex;align-items:center;gap:4px}.pcGroupFields input{width:8em;max-width:100%}#pouchGroupCount{width:4em}
+#pouchGroupCards{list-style:none;padding:0;margin:3px 0}
+#pouchGroupCards li{display:flex;align-items:start;gap:3px;margin:4px 0;padding:4px;background:#303238;border-radius:5px}
+#pouchGroupCards details{flex:1;min-width:0}#pouchGroupCards summary{cursor:pointer;overflow-wrap:anywhere}
+#pouchGroupCards button{min-width:24px;padding:1px 4px}
+#pouchGroupActions{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:5px;padding:7px 0;background:#141a2b}
+#pouchBox.editingGroup .pcBody>.sbRow,#pouchBox.editingGroup .pcQuick,#pouchBox.editingGroup #pouchShowRepeat,#pouchBox.editingGroup #pouchDictionary{display:none}
+#pouchBox.editingGroup .pcCnt{display:none}
+.repeatPacket.editingRepeat>.codeBlockRow .repeatEdit{font-size:0}.repeatPacket.editingRepeat>.codeBlockRow .repeatEdit::after{content:'편집 중';font-size:12px}
 .codeBlock.moving{opacity:.55}
 #codeBlocks .codeBlock.dropBefore{box-shadow:0 -3px #91e5ff}#codeBlocks .codeBlock.dropAfter{box-shadow:0 3px #91e5ff}
 .codeDropLabel{position:absolute;right:0;z-index:2;padding:1px 5px;border-radius:4px;background:#a8e7ff;color:#102235;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
@@ -410,7 +430,7 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
         <button type="button" data-editor="text" aria-controls="pText" aria-pressed="true">자바스크립트</button>
       </div>
       <div id="codeBlocks" hidden>
-        <div class="codeCanvasTools"><button id="codeCanvasSelect" type="button" aria-pressed="false">묶을 블록 선택</button><button id="codeBlockUndo" type="button" disabled>↶ 되돌리기</button></div>
+        <div class="codeCanvasTools"><button id="codeNewRepeat" type="button">＋ 반복 묶음</button><button id="codeCanvasSelect" type="button" aria-pressed="false">묶을 블록 선택</button><button id="codeBlockUndo" type="button" disabled>↶ 되돌리기</button></div>
         <div id="codeBlockList"></div>
         <span id="codeBlockStatus" role="status"></span>
       </div>
@@ -4741,8 +4761,8 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 </script>
 <script src="work_backup.js?v=32"></script>
 <script src="tutorial.js?v=39"></script>
-<script src="pouch.js?v=25"></script>
-<script src="code_blocks.js?v=5"></script>
+<script src="pouch.js?v=26"></script>
+<script src="code_blocks.js?v=6"></script>
 <script src="motion_dict.js?v=3"></script>
 <script src="gallery.js?v=24"></script>
 <script src="neo_palette.js?v=8"></script>

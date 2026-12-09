@@ -118,7 +118,7 @@
   const announce = document.getElementById('codeBlockStatus');
   let view = 'text', nodes = [], applying = false, draft = null;
   const undo = [], selected = new Set(), expandedBundles = new WeakSet();
-  const blockPositions = new WeakMap(), listElements = new WeakMap();
+  const blockPositions = new WeakMap(), listElements = new WeakMap(), repeatFaces = new WeakMap();
   let activeNode = null, activeBlock = null, choosing = false;
   const selectMode = document.getElementById('codeCanvasSelect');
   function selectBlock(node, block) {
@@ -204,25 +204,69 @@
   const numberToken = /[+-]?(?:\d+(?:\.\d+)?|\.\d+)/;
 
   const repeatCount = node => Math.max(0, node.end - node.start + (node.loop[4] === '<=' ? 1 : 0));
-  function editGroup(node, indent, id) {
-    if (!visible() || !window.pouchEditGroup) return;
-    const root = nodes;
-    let before = text.value;
-    const innerIndent = indent + '  ';
-    const code = encode(node.children).split('\n').map(line => line.startsWith(innerIndent) ? line.slice(innerIndent.length) : line).join('\n');
-    window.pouchEditGroup(code, revised => {
-      if (!visible() || nodes !== root || text.value !== before) {
-        announce.textContent = '코딩 화면의 구간이 바뀌었어요. 그 구간에서 편집을 다시 열어 주세요.';
+  const repeatOf = node => node.kind === 'repeat' ? node :
+    node.kind === 'bundle' && node.children.length === 1 && node.children[0].kind === 'repeat' ? node.children[0] : null;
+  const blockName = node => node.name || (node.kind === 'repeat' ? '반복 묶음' : kinds[node.kind]) || '텍스트';
+  function namedBundle(name, node, indent) {
+    return {kind:'bundle', name, raw:indent + '// ▼ ' + name + '\n', children:[node], close:indent + '// ▲\n'};
+  }
+  function editGroup(position, id, block, creating = false) {
+    if (!visible() || text.readOnly || !window.pouchEditGroup) return;
+    const {list, index, node} = position, repeat = repeatOf(node);
+    const before = text.value, root = nodes, name = blockName(node);
+    const cards = repeat.children.map(child => ({name:blockName(child), code:encode([child])}));
+    const face = () => area.querySelector('[data-block-focus="' + id + '"]');
+    const opened = window.pouchEditGroup({name, count:repeatCount(repeat), cards}, revised => {
+      if (!visible() || text.readOnly || nodes !== root || (!creating && list[index] !== node) || text.value !== before) {
+        announce.textContent = '캔버스가 바뀌었어요. 취소한 뒤 묶음을 다시 열어 주세요.';
         toast(announce.textContent);
         return false;
       }
-      node.children = decode(revised.split('\n').map(line => line.trim() ? innerIndent + line : line).join('\n'));
-      changed('코드 주머니에서 편집한 내용을 적용했어요.');
-      before = text.value;
+      if (!creating && revised.name === name && revised.count === repeatCount(repeat) &&
+          cards.length === revised.cards.length && cards.every((card, i) => card.code === revised.cards[i].code)) return true;
+      if (creating) list.splice(index, 0, node);
+      if (revised.name !== name) {
+        if (node.kind === 'bundle') {
+          node.raw = node.raw.replace(/(\/\/ ▼ )[^\r\n]+/, (_, prefix) => prefix + revised.name);
+          node.name = revised.name;
+        } else {
+          list[index] = namedBundle(revised.name, repeat, /^[ \t]*/.exec(repeat.raw)[0]);
+        }
+      }
+      if (revised.count !== repeatCount(repeat)) {
+        const end = repeat.start + revised.count - (repeat.loop[4] === '<=' ? 1 : 0);
+        const prefix = end < 0 ? repeat.loop[1].replace(/<=\s*$/, '< ') : repeat.loop[1];
+        repeat.end = Math.max(0, end);
+        repeat.raw = prefix + repeat.end + repeat.loop[6];
+        repeat.loop = repeat.raw.match(loopSyntax);
+      }
+      const body = revised.cards.map(card => card.code).reduce((out, code) =>
+        out + (out && !out.endsWith('\n') ? '\n' : '') + code, '');
+      repeat.children = decode(body);
+      if (revised.setup) {
+        nodes.unshift({kind:'text', raw:revised.setup + '\n'});
+      }
+      activeNode = list.find(item => repeatOf(item) === repeat);
+      changed('«' + revised.name + '» 묶음에 적용했어요.');
       render();
       return true;
-    }, () => area.querySelector('[data-block-focus="' + id + '"]')?.focus());
+    }, () => {
+      panel.inert = false;
+      block?.classList.remove('editingRepeat');
+      const edited = repeatFaces.get(repeat);
+      if (visible()) (edited?.isConnected ? edited : (creating ? newRepeat : face()))?.focus();
+    });
+    if (opened !== false) {
+      panel.inert = true;
+      block?.classList.add('editingRepeat');
+    }
   }
+  const newRepeat = document.getElementById('codeNewRepeat');
+  newRepeat.onclick = () => {
+    const group = namedBundle('반복 묶음', decode(emptyRepeat)[0], '');
+    const index = activeBlock ? topBlocks().indexOf(rootBlock(activeBlock)) + 1 : nodes.length;
+    editGroup({list:nodes, index, node:group}, String(index), null, true);
+  };
   function groupMenu(event, anchor, action) {
     event.preventDefault();
     event.stopPropagation();
@@ -243,6 +287,28 @@
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('keydown', escape, true);
     menu.firstElementChild.focus();
+  }
+  function nestedGroupEditors(owner, repeat, parent) {
+    const details = element('details', '', 'nestedRepeatList');
+    details.append(element('summary', '안쪽 반복 묶음'));
+    const visit = list => list.forEach((node, index) => {
+      const inner = repeatOf(node);
+      if (inner) {
+        const label = blockName(node) + ' · ' + repeatCount(inner) + '회';
+        const edit = button(label, () => editGroup({list, index, node}, '', edit), label + ' 묶음 고치기');
+        repeatFaces.set(inner, edit);
+        details.append(edit);
+        nestedGroupEditors(node, inner, details);
+      } else if (node.children) visit(node.children);
+    });
+    visit(repeat.children);
+    if (details.childElementCount === 1) return;
+    details.open = expandedBundles.has(owner);
+    details.ontoggle = () => {
+      if (details.open) expandedBundles.add(owner);
+      else expandedBundles.delete(owner);
+    };
+    parent.append(details);
   }
   function dimensions(node, target, block) {
     if (node.kind === 'work') {
@@ -273,25 +339,6 @@
       };
       target.append(color);
     }
-    if (node.kind === 'repeat') {
-      const note = element('span', '0회 · 실행 건너뛰기');
-      note.hidden = repeatCount(node) !== 0;
-      block.dataset.repeat = String(repeatCount(node));
-      target.append(field('횟수', repeatCount(node), { min: 0, max: 4000, step: 1 }, val => {
-        const finish = node.start + Number(val) - (node.loop[4] === '<=' ? 1 : 0);
-        if (finish < 0) {
-          node.raw = node.loop[1].replace(/<=\s*$/, '< ') + '0' + node.loop[6];
-          node.loop = node.raw.match(loopSyntax);
-          node.end = 0;
-        } else {
-          node.end = finish;
-          node.raw = node.loop[1] + node.end + node.loop[6];
-        }
-        block.dataset.repeat = String(repeatCount(node));
-        note.hidden = repeatCount(node) !== 0;
-        changed();
-      }), note);
-    }
     if (node.kind === 'text') {
       const details = element('details', '', 'codeBlockRaw');
       details.append(element('summary', '원문 보기'), element('pre', node.raw));
@@ -307,7 +354,7 @@
       return;
     }
     const group = decode(emptyRepeat.split('\n').map(line => indent + line).join('\n'))[0];
-    const wrapped = list.splice(first, indexes.length, group);
+    const wrapped = list.splice(first, indexes.length, namedBundle('반복 묶음', group, indent));
     for (const node of wrapped) selected.delete(node);
     group.children = decode(encode(wrapped).split('\n').map(line => line.trim() ? '  ' + line : line).join('\n'));
     changed('선택한 블록을 2번 반복하도록 묶었어요.', [...path, first].join('-'));
@@ -336,11 +383,11 @@
     changed(name + ' 블록을 ' + order + '번째로 옮겼어요.', [...path, destination].join('-'), [...path, index].join('-'));
     return true;
   }
-  function drawList(list, parent, path = [], indent = '', coveredRepeat = null) {
+  function drawList(list, parent, path = [], indent = '') {
     const ordered = element('ol', '', 'codeBlockItems');
     listElements.set(list, ordered);
     list.forEach((node, index) => {
-      const nextPath = [...path, index], id = nextPath.join('-'), name = node.name || kinds[node.kind] || '텍스트';
+      const nextPath = [...path, index], id = nextPath.join('-'), name = blockName(node);
       const block = element('li', '', 'codeBlock');
       block.dataset.kind = node.kind;
       const position = {list, index, node, path, name};
@@ -363,8 +410,7 @@
       heading.dataset.blockFocus = id;
       heading.setAttribute('aria-expanded', 'false');
       heading.append(element('strong', name));
-      const repeat = node.kind === 'repeat' ? node :
-        node.kind === 'bundle' && node.children.length === 1 && node.children[0].kind === 'repeat' ? node.children[0] : null;
+      const repeat = repeatOf(node);
       const badge = element('span', '', 'codeBlockBadge');
       if (node.kind === 'pause') badge.textContent = Number(node.args[0]) + ' ms';
       if (node.kind === 'light') {
@@ -372,15 +418,16 @@
         badge.textContent = hex;
         badge.style.setProperty('--block-light', hex);
       }
-      if (repeat) badge.textContent = repeatCount(repeat) + '회';
+      if (repeat) {
+        repeatFaces.set(repeat, heading);
+        block.classList.add('repeatPacket');
+        block.dataset.repeat = String(repeatCount(repeat));
+        badge.textContent = repeatCount(repeat) ? repeatCount(repeat) + '회' : '0회 · 건너뜀';
+      }
       if (badge.textContent) {
         heading.append(badge);
         heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
       }
-      if (repeat && node.kind === 'bundle') block.addEventListener('change', () => {
-        badge.textContent = repeatCount(repeat) + '회';
-        heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
-      });
       row.append(heading);
       const choose = element('label', '', 'codeBlockChoose');
       const check = element('input'); check.type = 'checkbox'; check.checked = selected.has(node);
@@ -397,18 +444,26 @@
           badge.textContent = hex;
           badge.style.setProperty('--block-light', hex);
         }
-        if (node.kind === 'repeat') badge.textContent = repeatCount(node) + '회';
         if (badge.textContent) heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
       });
       const actions = element('div', '', 'codeBlockActions');
-      if (repeat && repeat !== coveredRepeat) {
-        const edit = button('주머니에서 편집', () => editGroup(repeat, indent, id), '반복 구간을 코드 주머니에서 편집');
+      if (repeat) {
+        const open = () => editGroup(position, id, block);
+        const edit = button('묶음 고치기', open, name + ' 묶음 고치기');
+        edit.className = 'repeatEdit';
+        heading.title = '두 번 누르거나 Enter로 묶음 고치기 · Alt + ↑/↓로 옮기기';
+        heading.addEventListener('dblclick', open);
+        heading.addEventListener('keydown', event => {
+          if (event.key !== 'Enter' || event.ctrlKey || event.metaKey || event.altKey) return;
+          event.preventDefault();
+          if (!event.repeat) open();
+        });
+        row.append(edit);
         row.addEventListener('contextmenu', event => {
           if (event.target.closest('input,summary')) return;
           selectBlock(node, block);
-          groupMenu(event, edit, () => editGroup(repeat, indent, id));
+          groupMenu(event, edit, open);
         });
-        actions.append(edit);
       }
       for (const [delta, label] of [[-1, '위로'], [1, '아래로']]) {
         const b = button(label, () => moveBlock(position, index + delta), name + ' 블록 ' + label);
@@ -426,7 +481,12 @@
       }, name + ' 블록 삭제'));
       editor.append(actions); block.append(row, editor); ordered.append(block);
       if (activeNode === node) selectBlock(node, block);
-      if (node.kind === 'bundle') {
+      if (repeat) {
+        const names = repeat.children.map(blockName);
+        const summary = names.slice(0, 3).join(' → ') + (names.length > 3 ? ' 외 ' + (names.length - 3) + '개' : '');
+        block.append(element('div', summary || '묶음 고치기에서 블록을 담아요', 'repeatSequence'));
+        nestedGroupEditors(node, repeat, block);
+      } else if (node.kind === 'bundle') {
         const details = element('details', '', 'codeBundleDetails');
         details.open = expandedBundles.has(node);
         details.ontoggle = () => {
@@ -435,7 +495,7 @@
         };
         details.append(element('summary', '자세히 보기'));
         block.append(details);
-        drawList(node.children, details, nextPath, indent, repeat);
+        drawList(node.children, details, nextPath, indent);
       } else if (node.children) drawList(node.children, block, nextPath, indent + '  ');
     });
     parent.append(ordered);

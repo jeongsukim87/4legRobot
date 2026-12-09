@@ -264,7 +264,11 @@
   const box = document.createElement('div'); box.id = 'pouchBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '코드 주머니');
   box.innerHTML = '<div class="pcBar" title="끌어서 옮겨요 · 두 번 누르면 제자리로"><span class="pcTitle">👝 코드 주머니 <span class="pcCnt" id="pouchCnt"></span></span>'
     + '<button type="button" class="pcWinB" id="pouchMin" title="접기 / 펴기" aria-label="주머니 창 접기">─</button><button type="button" class="pcWinB x" id="pouchX" title="닫기 — 왼쪽 «👝 코드 주머니» 단추로 다시 열어요" aria-label="주머니 창 닫기">✕</button></div>'
-    + '<div class="pcBody"><section class="pcToolbox" aria-label="블록 꾸러미"><strong class="pcSectionTitle">블록 꾸러미</strong>'
+    + '<div class="pcBody"><section id="pouchGroupEditor" aria-labelledby="pouchGroupTitle" hidden>'
+    + '<strong class="pcSectionTitle" id="pouchGroupTitle"></strong><div class="pcGroupFields">'
+    + '<label>묶음 이름 <input id="pouchGroupName" maxlength="40" required></label>'
+    + '<label>반복 횟수 <input id="pouchGroupCount" type="number" min="0" max="4000" step="1" required> 회</label></div></section>'
+    + '<section class="pcToolbox" aria-label="블록 꾸러미"><strong class="pcSectionTitle">블록 꾸러미</strong>'
     + '<div class="pcCategories" role="group" aria-label="블록 종류">'
     + '<button type="button" id="pouchAddMotion" aria-expanded="true" aria-controls="pouchMotionBox">동작</button>'
     + '<button type="button" id="pouchShowColor" aria-expanded="false" aria-controls="pouchColorSlot">불빛</button>'
@@ -279,11 +283,10 @@
     + '<div id="pouchWaitBox" class="sbRow pcWait" hidden><label>쉬는 시간(ms) <input id="pouchWaitMs" type="number" min="1" step="1" required value="500"></label><button id="pouchWaitAdd" type="button">담기</button></div>'
     + '<div id="pouchRepeatBox" hidden><div id="pouchRepeatChoices"></div><button id="pouchRepeatAdd" type="button">고른 카드 2번 반복</button><p id="pouchRepeatNote" role="status"></p></div></div>'
     + '</section><div id="pouchAdded" class="pcScreenReader" role="status"></div>'
-    + '<strong class="pcSectionTitle">담은 카드</strong>'
-    + '<section id="pouchGroupEditor" class="pcCard pcEdit" aria-label="선택한 반복 구간 편집" hidden><strong>선택한 반복 구간</strong>'
-    + '<textarea id="pouchGroupCode" class="pcCode" aria-label="반복 구간 코드" rows="6" spellcheck="false"></textarea>'
-    + '<div class="pcFoot"><button id="pouchGroupApply" type="button">이 구간에 적용</button><button id="pouchGroupCancel" type="button">구간 편집 닫기</button></div></section>'
-    + '<div class="pcList" id="pouchList"></div>'
+    + '<section class="pcTray" aria-labelledby="pouchTrayTitle"><strong class="pcSectionTitle" id="pouchTrayTitle">담은 카드</strong>'
+    + '<div class="pcList" id="pouchList"></div><ol id="pouchGroupCards" hidden></ol>'
+    + '<p id="pouchTrayEmpty">여기에 블록을 담아요</p></section>'
+    + '<div id="pouchGroupActions" hidden><button type="button" id="pouchGroupCancel">취소</button><button id="pouchGroupApply" class="pri" type="button">이 묶음에 적용</button></div>'
     + '<div class="sbRow"><button type="button" id="pouchMine" title="입력창의 코드(일부를 골라 두면 고른 부분만)를 카드로 담아요">＋ 내 코드 담기</button><button type="button" id="pouchPlay" title="주머니 전체를 순서대로 로봇이 해 봐요 — 입력창은 그대로예요">▶ 전체 미리 보기</button></div>'
     + '<div class="sbRow"><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 이어 붙여(반복은 for 로 감싸고 배속도 맞춰서) 입력창에 넣어요">📥 입력창에 넣기</button><button type="button" id="pouchClear" title="주머니의 카드를 모두 빼요">비우기</button></div>'
     + '<div class="pcQuick"><div class="pcSep">입력창에 바로</div><div class="sbRow">'
@@ -315,27 +318,109 @@
   const showWin = on => { box.classList.toggle('off', !on); dock.classList.toggle('on', on); lsw({ off: !on }); paintDock(); };
   const paintDock = () => { dock.textContent = '👝 코드 주머니' + (bag.length ? ' (' + bag.length + ')' : '') + (box.classList.contains('off') ? ' — 창 열기' : ' — 창 닫기'); };
   { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h) body.style.height = s.h + 'px'; if (s.min) box.classList.add('min'); if (s.off) box.classList.add('off'); dock.classList.toggle('on', !s.off); }
-  dock.onclick = () => { const open = box.classList.contains('off'); showWin(open); if (open) { box.classList.remove('min'); lsw({ min: false }); } };
-  const groupEditor = $('pouchGroupEditor'), groupCode = $('pouchGroupCode');
-  let applyGroup, returnToGroup;
-  function closeGroup() {
-    groupEditor.hidden = true;
-    groupCode.value = '';
-    applyGroup = null;
-    returnToGroup?.();
-    returnToGroup = null;
+  dock.onclick = () => { const open = box.classList.contains('off'); showWin(open); if (open) { box.classList.remove('min'); lsw({ min: false }); } else closeGroup(); };
+  const groupEditor = $('pouchGroupEditor'), groupCards = $('pouchGroupCards');
+  const groupName = $('pouchGroupName'), groupCount = $('pouchGroupCount');
+  const tray = list.closest('.pcTray'), toolbox = box.querySelector('.pcToolbox');
+  let groupDraft = null;
+  function renderGroup(focusIndex, action) {
+    const cards = groupDraft.cards;
+    groupCards.replaceChildren();
+    $('pouchTrayEmpty').hidden = Boolean(cards.length);
+    cards.forEach((card, index) => {
+      const row = document.createElement('li'), details = document.createElement('details');
+      const summary = document.createElement('summary'), code = document.createElement('textarea');
+      summary.textContent = (index + 1) + '. ' + card.name;
+      code.className = 'pcCode';
+      code.setAttribute('aria-label', card.name + ' 코드');
+      code.rows = 3;
+      code.value = card.code;
+      code.oninput = () => { card.code = code.value; };
+      details.append(summary, code);
+      row.append(details);
+      for (const [offset, label, symbol] of [[-1,'위로','↑'],[1,'아래로','↓'],[0,'빼기','×']]) {
+        const dest = index + offset, btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = symbol;
+        btn.dataset.action = label;
+        btn.setAttribute('aria-label', card.name + ' ' + label);
+        btn.title = label;
+        btn.disabled = dest < 0 || dest >= cards.length;
+        btn.onclick = () => {
+          cards.splice(index, 1);
+          if (offset) cards.splice(dest, 0, card);
+          renderGroup(Math.min(dest, cards.length - 1), label);
+        };
+        row.append(btn);
+      }
+      groupCards.append(row);
+    });
+    if (focusIndex !== undefined) {
+      const row = groupCards.children[focusIndex];
+      (row?.querySelector('[data-action="' + action + '"]:enabled') || row?.querySelector('summary') || groupName).focus();
+    }
   }
-  $('pouchX').onclick = () => { showWin(false); if (applyGroup) closeGroup(); };
+  function closeGroup() {
+    if (!groupDraft) return;
+    const {onClose, previousTool} = groupDraft;
+    groupDraft = null;
+    box.classList.remove('editingGroup');
+    groupEditor.hidden = groupCards.hidden = $('pouchGroupActions').hidden = true;
+    groupCards.replaceChildren();
+    list.hidden = false;
+    $('pouchTrayTitle').textContent = '담은 카드';
+    $('pouchShowFlow').textContent = '쉬기·반복';
+    $('pouchTrayEmpty').hidden = Boolean(bag.length);
+    $('pouchGroupActions').before(tray);
+    showTool(previousTool);
+    onClose();
+  }
+  $('pouchX').onclick = () => { showWin(false); closeGroup(); };
   $('pouchGroupCancel').onclick = closeGroup;
-  $('pouchGroupApply').onclick = () => { if (applyGroup?.(groupCode.value)) closeGroup(); };
-  window.pouchEditGroup = (code, apply, focus) => {
-    groupCode.value = code;
-    applyGroup = apply;
-    returnToGroup = focus;
-    groupEditor.hidden = false;
-    showPouch();
-    groupCode.focus();
+  $('pouchGroupApply').onclick = () => {
+    groupName.setCustomValidity(groupName.value.trim() ? '' : '묶음 이름을 입력해 주세요.');
+    if (!groupName.reportValidity() || !groupCount.reportValidity()) return;
+    const cards = groupDraft.cards;
+    const setup = cards.find(card => card.setup)?.setup;
+    const hasSetup = $('pText').value.split('\n').some(line => stripSetup.test(line));
+    const name = groupName.value === groupDraft.name ? groupDraft.name : clean(groupName.value);
+    if (groupDraft.apply({name, count:groupCount.valueAsNumber, cards, setup:hasSetup ? null : setup})) closeGroup();
   };
+  groupName.oninput = () => groupName.setCustomValidity('');
+  box.addEventListener('keydown', event => {
+    if (groupDraft && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeGroup();
+    }
+  }, true);
+  window.pouchEditGroup = ({name, count, cards}, apply, onClose) => {
+    if (groupDraft) { groupName.focus(); return false; }
+    applyEdit();
+    const previousTool = tools.find(([, drawer]) => !drawer.hidden)?.[1];
+    groupDraft = {name, cards:cards.map(card => ({...card})), apply, onClose, previousTool};
+    box.classList.add('editingGroup');
+    groupEditor.hidden = groupCards.hidden = $('pouchGroupActions').hidden = false;
+    list.hidden = true;
+    $('pouchGroupTitle').textContent = '«' + name + '» 묶음 편집 중';
+    $('pouchTrayTitle').textContent = '이 묶음에 담은 블록';
+    $('pouchShowFlow').textContent = '쉬기';
+    toolbox.before(tray);
+    groupName.value = name;
+    groupName.setCustomValidity('');
+    groupCount.value = count;
+    showFlowTool();
+    showTool();
+    renderGroup();
+    showPouch();
+    body.scrollTop = 0;
+    groupName.focus();
+    groupName.select();
+    return true;
+  };
+  new MutationObserver(() => {
+    if (groupDraft && !document.body.classList.contains('codeCanvasAvailable')) closeGroup();
+  }).observe(document.body, {attributes:true, attributeFilter:['class']});
   function showPouch() {
     if (box.parentElement.id === 'compactPouch') box.parentElement.open = true;
     else if (box.classList.contains('off')) showWin(true);
@@ -471,6 +556,7 @@
   }
 
   function paint() {
+    if (!groupDraft) $('pouchTrayEmpty').hidden = Boolean(bag.length);
     paintRepeatChoices();
     if (openI >= bag.length) openI = -1;
     $('pouchCnt').textContent = bag.length ? '(' + bag.length + ')' : ''; paintDock();
@@ -499,6 +585,14 @@
   }
   function add(name, code) {
     code = String(code || '').replace(/\r/g, ''); if (!code.trim()) { tst('담을 코드가 없어요'); return; }
+    if (groupDraft) {
+      const lines = code.split('\n'), setup = lines.find(line => stripSetup.test(line));
+      const body = lines.filter(line => !stripSetup.test(line)).join('\n');
+      groupDraft.cards.push({name:clean(name), code:'// ▼ ' + clean(name) + '\n' + body + '\n// ▲\n', setup});
+      renderGroup();
+      $('pouchAdded').textContent = name + ' 추가. 이 묶음에 담은 블록 ' + groupDraft.cards.length + '개.';
+      return;
+    }
     applyEdit();
     const card = { name: uniq(name), code, n: 1, sp: 1, orig: code };
     bag.push(card);
