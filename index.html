@@ -104,6 +104,9 @@ body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화�
 body.codeCanvasAvailable #pouchBox .pcWork>#pouchOptions{position:static;inset:auto;width:auto;max-height:45%;flex:none;margin:0 0 6px;overflow:auto}
 body.codeCanvasAvailable #pouchBox .pcWork>#codeBlocks{flex:1 1 0;min-height:0}
 .pcWork>#codeBlocks .codeCanvasEmpty{display:none}
+.pcWork>#codeBlocks .codeBlock:not(.is-open):not(.ctxOpen)>.codeBlockEditor{display:none!important}      /* 세부 내용은 두 번 눌렀을 때만 */
+.pcWork>#codeBlocks .codeBlock.ctxOpen:not(.is-open)>.codeBlockEditor>:not(.codeBlockActions){display:none}
+.pcWork>#codeBlocks .codeBlock.is-open>.codeBlockEditor{display:flex}
 /* 자바스크립트 화면 카드와 크기까지 똑같이: 높이·줄 간격·카드 사이 4px */
 .pcWork>#codeBlocks .codeBlock{margin:0 0 4px!important}
 .pcWork>#codeBlocks .codeBlock>.codeBlockRow>.codeBlockFace,.pcWork>#codeBlocks .codeBlock>.codeBlockRow>button,.pcWork>#codeBlocks .codeBlockActions button{min-height:0!important;line-height:1.4;font-size:12px}

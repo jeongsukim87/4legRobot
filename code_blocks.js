@@ -226,16 +226,18 @@
   const undo = [], redo = [], expandedBundles = new WeakSet(), collapsedRepeats = new WeakSet();
   const blockPositions = new WeakMap(), clipSlots = new WeakMap();
   let picker = null, keyboardMove = null;
-  let activeNode = null, activeBlock = null;
+  let activeNode = null, activeBlock = null, openNode = null;      // openNode: 두 번 눌러 세부 내용을 펼친 블록
   document.addEventListener('pointerdown', event => {      // 빈 바탕을 누르면 열어 둔 블록이 닫힌다
     if (!activeBlock || !event.target.closest?.('#codeBlocks') || event.target.closest('.codeBlock,#pouchOptions,button,input,select')) return;
     activeBlock.querySelector(':scope > .codeBlockRow > .codeBlockFace')?.setAttribute('aria-expanded', 'false');
-    activeBlock.classList.remove('is-active');
+    activeBlock.classList.remove('is-active', 'is-open');
+    openNode = null;
     selectBlock(null, null);
   }, true);
   function selectBlock(node, block) {
     if (activeBlock && activeBlock !== block) {
-      activeBlock.classList.remove('is-active');
+      activeBlock.classList.remove('is-active', 'is-open');
+      if (openNode !== node) openNode = null;
       activeBlock.querySelector(':scope > .codeBlockRow > .codeBlockFace')?.setAttribute('aria-expanded','false');
     }
     activeNode = node;
@@ -586,21 +588,7 @@
     owner.raw = owner.raw.replace(/(\/\/ ▼ )[^\r\n]+/, (_, prefix) => prefix + name);
   }
   function dimensions(node, target, owner) {
-    if (node.kind === 'work') {
-      const details = element('details', '', 'codeBlockWork');
-      const count = node.args.slice(0, 12).filter(arg => Number(arg)).length;
-      const summary = element('summary', '모터 각도 · ' + count + '개 움직임');
-      details.append(summary);
-      const fields = element('div', '', 'codeBlockFields');
-      for (let i = 0; i < 12; i++) {
-        fields.append(field('모터 ' + (i + 1) + ' (°)', Number(node.args[i]), { step: 'any' }, val => {
-          modifyArg(node, i, val);
-          summary.textContent = '모터 각도 · ' + node.args.slice(0, 12).filter(arg => Number(arg)).length + '개 움직임';
-        }));
-      }
-      details.append(fields, field('나눌 단계', Number(node.args[12] ?? 10), { min: 1, step: 'any' }, val => modifyArg(node, 12, val)));
-      target.append(details);
-    }
+    if (node.kind === 'work') target.append(field('나눌 단계', Number(node.args[12] ?? 10), { min: 1, step: 'any', title: '클수록 천천히 움직여요' }, val => modifyArg(node, 12, val)));      // 모터 각도 숫자는 보이지 않는다 — 몇 개가 움직이는지는 블록 이름 옆에
     if (node.kind === 'pause') target.append(field('쉬는 시간 (초)', Number(node.args[0]) / 1000, { min: 0, step: 0.001 }, val => modifyArg(node, 0, String(Math.round(Number(val) * 1000)))));
     if (node.kind === 'light') {
       const choose = (_, picked) => {      // 정해 둔 몇 가지 색만 동그라미로 — 색을 누르면 바로 바뀐다
@@ -726,6 +714,7 @@
       block.dataset.clipType = repeat ? 'repeat' : action.kind === 'bundle' ? 'motion' : action.kind;
       const badge = element('span', '', 'codeBlockBadge');
       if (action.kind === 'pause') badge.textContent = Number(action.args[0]) / 1000 + '초';
+      if (action.kind === 'work') badge.textContent = action.args.slice(0, 12).filter(arg => Number(arg)).length + '개 움직임';
       if (action.kind === 'light') {
         const hex = hexColor(action);
         badge.style.setProperty('--block-light', hex);      // 색 이름 글씨 없이 동그라미만 — 제목·이름이 겹쳐 보이지 않게
@@ -791,6 +780,15 @@
       remove.title=name+' 삭제 · Ctrl+Z로 되돌리기';
       editor.append(actions); block.append(row, editor); ordered.append(block);
       if (activeNode === node) selectBlock(node, block);
+      if (openNode === node) block.classList.add('is-open');
+      const toggleOpen = () => {      // 두 번 누르면(키보드는 Enter) 세부 내용을 펼치고 접는다
+        const open = !block.classList.contains('is-open');
+        if (activeNode !== position.node) selectBlock(position.node, block);
+        block.classList.toggle('is-open', open);
+        openNode = open ? position.node : null;
+      };
+      heading.addEventListener('dblclick', event => { event.preventDefault(); toggleOpen(); });
+      heading.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.altKey) { event.preventDefault(); toggleOpen(); } });
       if (repeat) {
         const inside = element('div', '', 'repeatInside');
         inside.hidden = collapsedRepeats.has(node);
