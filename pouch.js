@@ -228,8 +228,20 @@
     const placed = scaleProgram(rows);
     return suffix ? placed + '\n' + suffix : placed;
   }
+  let previewOwned = false;      /* 마우스 미리 보기가 직접 시작한 실행인지 — 아니면 멈출 때 남의 실행을 건드리지 않는다 */
+  function hoverBusy() {      /* 실행·유튜브·공연·자세 편집 중이면 마우스 미리 보기는 끼어들지 않는다 */
+    try {
+      if (window.EDPLAYING) return true;
+      if (typeof MUS !== 'undefined' && MUS.active) return true;
+      if (typeof RUNINFO !== 'undefined' && RUNINFO && !RUNINFO.done && !window.EXPREVIEW) return true;
+      if (typeof POSE !== 'undefined' && POSE.base) return true;
+    } catch (e) { }
+    return false;
+  }
   function preview(code, what, quiet) {
     if (!code.trim()) return;
+    previewOwned = false;
+    if (quiet && hoverBusy()) return;
     if (!parseMotion(code, Number($('pDelay')?.value) || 25).length) { tst('실행할 동작이 없어요. 0회 반복은 건너뛰어요.'); return; }
     if (typeof ensureRobot === 'function' && !ensureRobot()) return;
     try { if (typeof ensureFlat === 'function') ensureFlat(); } catch (e) { }
@@ -237,9 +249,9 @@
     if (!quiet) tst('«' + what + '» 미리 보기 — 입력창은 그대로예요');
     /* 불빛 코드가 있으면 네오픽셀을 자동으로 달고 실행한다 (미리 보기 중에는 달지 않던 것을 — 예시 실행은 코드대로 보여 준다) */
     try { if (typeof attachNeoForCode === 'function') { window.EXPREVIEW = false; attachNeoForCode(code); } } catch (e) { }
-    window.EXPREVIEW = true; runMotion(code, Number(($('pDelay') || {}).value) || 25);
+    window.EXPREVIEW = true; previewOwned = Boolean(quiet); runMotion(code, Number(($('pDelay') || {}).value) || 25);
   }
-  function stopPreview() { try { if (window.EXPREVIEW && typeof stopMotion === 'function') { stopMotion(); if (typeof PH !== 'undefined' && PH.on && typeof phReset === 'function') phReset(); else { ensureFlat(); applyD(new Array(12).fill(0)); } } } catch (e) { } }      /* 마우스를 치우면 멈추고 기본 자세로 */
+  function stopPreview() { try { if (!previewOwned) return; previewOwned = false; if (window.EXPREVIEW && typeof stopMotion === 'function') { stopMotion(); window.EXPREVIEW = false; if (typeof RUNPOS !== 'undefined') RUNPOS.active = false; if (typeof PH !== 'undefined' && PH.on && typeof phReset === 'function') phReset(true); else { ensureFlat(); applyD(new Array(12).fill(0)); } } } catch (e) { } }      /* 마우스를 치우면 멈추고 기본 자세로 */
   /* 카드를 한 번 하고 나면 처음 자세와 몇 도 어긋나는지 (Work 는 «얼마나 더 움직일지» 라 반복하면 쌓인다). for·while 이 있으면 계산하지 않는다 */
   function drift(code) {
     code = String(code).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');      /* 주석 속 «복귀()» 설명에 속아 경고가 사라졌다 (공통검토 #163) */
@@ -272,7 +284,11 @@
     icon.className='blockCategoryIcon';
     icon.setAttribute('aria-hidden','true');
     icon.textContent=categoryIcons[category];
-    button.prepend(icon);
+    const label=document.createElement('span');      /* 글씨를 따로 감싼다 — 칸이 좁아지면 글씨는 숨기고 아이콘만 크게 */
+    label.className='blockCategoryLabel';
+    label.append(...[...button.childNodes]);
+    button.append(icon,label);
+    if(!button.title)button.title=category;
   }
   function colorize(node,category){
     if(!categoryColors[category])return;
@@ -382,7 +398,7 @@
   const editorTools = document.querySelector('.codeEditorTools'); if (!editorTools) return;
   const box = document.createElement('div'); box.id = 'pouchBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '코드 주머니');
   box.innerHTML = '<div class="pcBar" title="끌어서 옮겨요 · 두 번 누르면 제자리로"><span class="pcTitle">👝 코드 주머니 <span class="pcCnt" id="pouchCnt"></span></span>'
-    + '<button type="button" class="pcWinB pcUndo" id="pouchUndo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶</button><button type="button" class="pcWinB pcUndo" id="pouchRedo" title="다시 하기 (Ctrl+Shift+Z)" aria-label="다시 하기">↷</button>'
+    + '<button type="button" class="pcWinB pcUndo" id="pouchUndo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶</button><button type="button" class="pcWinB pcUndo" id="pouchRedo" title="다시 하기 (Ctrl+Y · Ctrl+Shift+Z)" aria-label="다시 하기">↷</button>'
     + '<button type="button" class="pcWinB" id="pouchMin" title="접기 / 펴기" aria-label="주머니 창 접기">─</button><button type="button" class="pcWinB x" id="pouchX" title="닫기 — 왼쪽 «👝 코드 주머니» 단추로 다시 열어요" aria-label="주머니 창 닫기">✕</button></div>'
     + '<div class="pcBody">'
     + '<div id="pouchAdded" class="pcScreenReader" role="status"></div>'
@@ -406,7 +422,8 @@
     + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리 보기</button><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 여러 줄 입력에 넣어요">📥 입력창에 넣기</button></div></section>'
     + '<section id="pouchMyDrawer" aria-label="내 블록" hidden><button id="pouchNewBlock" type="button">＋ 내 블록 만들기</button><div id="pouchMyLibrary" class="pcPalette"></div>'
     + '<section id="pocketCustomDraft" aria-label="내 블록 만들기" hidden><label>블록 이름 <input id="pocketName" maxlength="40" required></label>'
-    + '<div id="pocketDraftItems" class="pcList"></div><div class="pcPalette"><button type="button" id="pocketSaveBlock">내 블록 저장</button><button type="button" id="pocketCancelBlock">취소</button></div></section></section>'
+    + '<div class="pcPoseRow"><button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 한 칸이 돼요">📸 자세 담기</button><button type="button" id="pocketAddHome" title="로봇을 기본 자세로 돌아가게 하는 모션을 담아요">↺ 기본 자세로</button></div><p id="pocketPoseHint">3D 로봇 다리를 끌어 자세를 만들고 눌러요</p>'
+    + '<div id="pocketDraftItems" class="pcList"></div><div class="pcPalette pcDraftRow"><button type="button" id="pocketTryBlock" title="지금 만든 내 블록이 어떻게 움직이는지 3D 로봇으로 보여 줘요">▶ 확인</button><button type="button" id="pocketSaveBlock" title="내 블록으로 저장해요">💾 저장</button><button type="button" id="pocketCancelBlock">취소</button></div></section></section>'
     + '</div></div></div>'
     + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
     + '<div class="pcResize" title="오른쪽이나 아래로 끌어서 창을 넓혀요"></div>';
@@ -622,7 +639,7 @@
     if (openI >= bag.length) openI = -1;
     $('pouchCnt').textContent = bag.length && !document.body.classList.contains('codeCanvasAvailable') ? '(' + bag.length + ')' : ''; paintDock();
     ['pouchPlay', 'pouchPut'].forEach(id => { $(id).disabled = !bag.length; });
-    if (document.body.classList.contains('codeCanvasAvailable') || bag.some(card => card.children || waitPattern.test(card.code))) {
+    if (true) {      /* 자바스크립트 화면도 블록 화면과 같은 카드 모양으로 (예전 번호·▲▼·🗑 목록은 쓰지 않는다) */
       renderPocket(bag,list);
       return;
     }
@@ -708,12 +725,14 @@
       pocketCards.set(block,{card,cards});
       row.className='pcRow';
       const blockView=document.body.classList.contains('codeCanvasAvailable');
-      const face=pocketButton('',()=>blockView?placeCard(card):preview(compile([card]),card.name),
+      const inDraft=Boolean(host.closest?.('#pocketCustomDraft'));      /* 내 블록을 만드는 중에는 눌러도 본 코드에 넣지 않고 미리 보기만 */
+      const face=pocketButton('',()=>blockView&&!inDraft?placeCard(card):preview(compile([card]),card.name),
         card.name+(blockView?' 캔버스로 꺼내기':' 미리 보기'));
       const caption=document.createElement('strong');
       caption.className='pcCardName';
       const wait=card.code.match(waitPattern);
       caption.textContent=wait?'쉬기':card.name;
+      if(card.thumb){ const img=document.createElement('img'); img.className='pcMotionThumb'; img.src=card.thumb; img.alt=''; face.append(img); }
       face.append(caption);
       pocketFaces.set(card,face);
       face.className='pcClipFace';
@@ -721,11 +740,20 @@
       face.draggable=true;
       const badge=document.createElement('span');
       const paintBadge=()=>{
-        badge.textContent=card.group==='repeat' || wait ? '' : card.n!==1 ? card.n+'회' : window.codePouchClipInfo?.(card.code)?.detail || '';
+        badge.textContent=card.group==='repeat' || wait || card.thumb ? '' : card.n!==1 ? card.n+'회' : window.codePouchClipInfo?.(card.code)?.detail || '';
       };
       paintBadge();
       face.append(badge);
-      row.append(face,pocketButton('×',()=>{
+      if(card.thumb){      /* 모션: Work 의 13번째 숫자(나눌 단계 — 클수록 천천히)만 고친다 */
+        const steps=Number(card.code.match(/,\s*([\d.]+)\s*\)\s*;?\s*$/)?.[1]) || 10;
+        const field=pocketNumber('단계',steps,{min:1,max:200,step:1},value=>editPocket(cards,()=>{
+          card.code=card.code.replace(/,\s*[\d.]+(\s*\)\s*;?\s*)$/,', '+value+'$1'); card.orig=card.code;
+        },false));
+        const input=field.querySelector('input'); input.previousSibling?.remove?.(); input.setAttribute('aria-label','나눌 단계'); input.title='나눌 단계 — 클수록 천천히 움직여요';
+        field.className='pcClipSpeed pcMotionSteps'; row.append(face,field);
+      }
+      if(!card.thumb)row.append(face);
+      row.append(pocketButton('×',()=>{
         editPocket(cards,()=>cards.splice(cards.indexOf(card),1));
         (host.querySelector('.pcClipFace') || dock).focus();
       },card.name+' 빼기'));
@@ -789,7 +817,7 @@
           value=>editPocket(cards,()=>{card.code='basic.pause('+Math.round(value*1000)+')';},false));
         duration.className='pcWaitDuration';
         row.insertBefore(duration,row.lastElementChild);
-      }else if(/\bWork\s*\(/.test(card.code)){
+      }else if(!card.thumb && /\bWork\s*\(/.test(card.code)){
         const speed=pocketNumber('속도 ',card.sp,{min:MIN_SPEED,max:MAX_SPEED,step:'any',inputMode:'decimal'},
           value=>editPocket(cards,()=>{card.sp=value;},false),'1배');
         speed.className='pcClipSpeed';
@@ -833,7 +861,7 @@
     if (document.body.classList.contains('codeCanvasAvailable') && !repeatTarget && draftPanel.hidden) {      /* 블록 화면: 모음에서 고른 블록은 카드 칸이 아니라 바로 코드(블록 편집기)에 들어간다 */
       placeCard(card);
       showTool();      /* 하나 고르면 고르는 창은 닫는다 — 위쪽 블록이 가려지지 않게 */
-      requestAnimationFrame(()=>{ const l=$('codeBlockList'); if(l) l.scrollTop=l.scrollHeight; });      /* 맨 뒤에 놓였으니 새 블록이 보이게 */
+      requestAnimationFrame(()=>{ const f=document.activeElement; if(f?.closest?.('#codeBlockList')) f.scrollIntoView({block:'nearest'}); else { const l=$('codeBlockList'); if(l) l.scrollTop=l.scrollHeight; } });      /* 맨 뒤에 놓였으니 새 블록이 보이게 */
       return null;
     }
     const target=repeatTarget;
@@ -847,6 +875,7 @@
     code=String(code||'').replace(/\r/g,'');
     if(!code.trim()){tst('담을 코드가 없어요');return;}
     applyEdit();
+    if(target==null && document.body.classList.contains('codeCanvasAvailable')){ showPouch(); addFromPalette(makeCard(name,code)); tst('«'+name+'» 을(를) 코드에 담았어요.'); return; }      /* 블록 화면: 동작 사전 «담기» 도 코드(블록)에 바로 넣는다 — 숨은 카드 칸에 들어가 안 보이던 것 */
     insertPocket(makeCard(name,code),typeof target==='number'?{cards:bag,index:target}:target);
   }
   window.pouchAdd=add;
@@ -1135,7 +1164,7 @@
   paletteTile($('repeatTool'),repeatCard).onclick=()=>{
     showTool();
     if(document.body.classList.contains('codeCanvasAvailable') && !repeatTarget && draftPanel.hidden){      /* 블록 화면: 빈 반복 블록을 바로 코드에 놓는다 */
-      window.placeOnCodeCanvas?.('for (let i = 0; i < 2; i++) {\n}','반복');
+      { const v=window.freeLoopVar?.()||'i'; window.placeOnCodeCanvas?.('for (let '+v+' = 0; '+v+' < 1; '+v+'++) {\n}','반복'); }
       return;
     }
     const copy=repeatTarget ? addFromPalette(repeatCard()) : insertPocket(repeatCard(),{cards:bag});
@@ -1156,8 +1185,43 @@
       const tile=paletteTile(pocketButton(card.name,()=>addFromPalette(card)),()=>card);
       tile.classList.add('blockPaletteChoice');
       colorize(tile,'내 블록');
+      tile.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();myBlockMenu(event,myBlocks.indexOf(card));});
+      tile.title=(tile.title?tile.title+' · ':'')+'마우스 오른쪽: 수정·삭제';
       host.append(tile);
     }
+  }
+  let editingIndex=-1, myMenu=null;      /* 내 블록 오른쪽 클릭: 수정(만들기 칸에 다시 열기) · 삭제 */
+  function closeMyMenu(){ myMenu?.remove(); myMenu=null; }
+  document.addEventListener('pointerdown',event=>{ if(myMenu&&!myMenu.contains(event.target))closeMyMenu(); },true);
+  function myBlockMenu(event,index){
+    closeMyMenu();
+    if(index<0)return;
+    myMenu=document.createElement('div');
+    myMenu.className='pcMyMenu'; myMenu.setAttribute('role','menu');
+    const item=(label,run)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=label;b.onclick=()=>{closeMyMenu();run();};myMenu.append(b);return b;};
+    item('✏️ 수정',()=>editMyBlock(index));
+    item('🗑 삭제',()=>{
+      if(!confirm('«'+myBlocks[index].name+'» 내 블록을 지울까요?\n(코드에 이미 놓은 블록은 그대로예요)'))return;
+      const removed=myBlocks.splice(index,1);
+      try{WorkStorage.setItem(MY_KEY,JSON.stringify(myBlocks));}catch(_){myBlocks.splice(index,0,...removed);tst('저장 공간을 확인해 주세요.');return;}
+      if(editingIndex===index)closeBuilder(); else if(editingIndex>index)editingIndex--;
+      drawMyCards(); tst('내 블록을 지웠어요.');
+    });
+    myMenu.style.left=event.clientX+'px'; myMenu.style.top=event.clientY+'px';
+    document.body.append(myMenu);
+    myMenu.querySelector('button').focus();
+    myMenu.addEventListener('keydown',e=>{if(e.key==='Escape')closeMyMenu();});
+  }
+  function editMyBlock(index){
+    customDraft=structuredClone(myBlocks[index]);
+    editingIndex=index;
+    $('pocketName').value=customDraft.name;
+    $('pocketSaveBlock').textContent='💾 고쳐 저장';
+    showTool($('pouchMyDrawer'));
+    draftPanel.hidden=false;
+    $('pouchNewBlock').hidden=true;
+    renderDraft();
+    $('pocketName').focus();
   }
   window.openPouchCustomBlocks=()=>{
     revealPouch();
@@ -1174,6 +1238,8 @@
   function closeBuilder(){
     hideBuilder();
     customDraft=null;
+    editingIndex=-1;
+    $('pocketSaveBlock').textContent='💾 저장';
     $('pouchNewBlock').textContent='＋ 내 블록 만들기';
     $('pouchNewBlock').focus();
   }
@@ -1201,19 +1267,36 @@
     $('pocketName').focus();
     renderDraft();
   };
+  $('pocketAddPose').onclick=()=>{
+    const motion=window.captureMotion?.();
+    if(!motion){tst('3D 로봇의 다리를 끌어 자세를 먼저 바꿔 주세요.');return;}
+    const n=customDraft.children.filter(card=>card.thumb).length+1;
+    const card={...makeCard('모션 '+n,motion.code),thumb:motion.thumb};
+    editPocket(customDraft.children,()=>customDraft.children.push(card));
+    tst('모션 '+n+' 을 담았어요 — 이 자세가 다음 모션의 기준이에요.');
+  };
+  $('pocketAddHome').onclick=()=>{
+    const motion=window.captureHome?.();
+    if(!motion){tst('지금이 이미 기본 자세예요.');return;}
+    const card={...makeCard('기본 자세로',motion.code),thumb:motion.thumb};
+    editPocket(customDraft.children,()=>customDraft.children.push(card));
+    tst('«기본 자세로» 모션을 담았어요.');
+  };
   $('pocketCancelBlock').onclick=closeBuilder;
+  $('pocketTryBlock').onclick=()=>{ if(!customDraft?.children.length){tst('먼저 내 블록에 동작을 담아 주세요.');return;} preview(compile(customDraft.children),$('pocketName').value.trim()||'내 블록'); };
   $('pocketSaveBlock').onclick=()=>{
     const name=$('pocketName');
     if(!name.reportValidity()||!name.value.trim())return;
     if(!customDraft.children.length){tst('먼저 내 블록에 동작을 담아 주세요.');return;}
     customDraft.name=clean(name.value);
-    myBlocks.push(structuredClone(customDraft));
+    const editing=editingIndex>=0 && editingIndex<myBlocks.length, before=editing?myBlocks[editingIndex]:null;
+    if(editing)myBlocks[editingIndex]=structuredClone(customDraft); else myBlocks.push(structuredClone(customDraft));
     try{WorkStorage.setItem(MY_KEY,JSON.stringify(myBlocks));}
-    catch(_){myBlocks.pop();tst('저장 공간을 확인해 주세요.');return;}
+    catch(_){if(editing)myBlocks[editingIndex]=before; else myBlocks.pop();tst('저장 공간을 확인해 주세요.');return;}
     drawMyCards();
     showTool($('pouchMyDrawer'));
     closeBuilder();
-    tst('내 블록을 저장했어요.');
+    tst(editing?'내 블록을 고쳤어요.':'내 블록을 저장했어요.');
   };
   drawMyCards();
   function previewPocket() { applyEdit(); preview(compile(bag), '주머니 전체'); }

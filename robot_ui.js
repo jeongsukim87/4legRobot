@@ -590,7 +590,18 @@
         return;
       }
       const startDelay = /(?:^|;)(?:W|H)/.test(parsed.text) ? slotStartingDelay(code) : 0;
-      const saved = { ...slotSaved(), [slot]: withSlotDelay(code, startDelay) };
+      const prepared = withSlotDelay(code, startDelay);
+      const finalText = slotCompile(prepared).text;
+      if (finalText.length > slotMax(slot)) {
+        hexStatus.textContent = '⚠ 코드가 너무 길어서 ' + slot + ' 칸에 담을 수 없어요 (' + finalText.length + '/' + slotMax(slot) + '글자). 반복문(for)으로 줄여 보세요.';
+        return;
+      }
+      const otherValid = Object.fromEntries(Object.entries(slotSaved()).filter(([k, v]) => {   // 다른 칸의 깨진 코드가 지금 받기를 막지 않게
+        if (k === slot || !v || !v.trim()) return false;
+        const t = slotCompile(v);
+        return !(t.errors && t.errors.length) && t.text.length <= slotMax(k);
+      }));
+      const saved = { ...otherValid, [slot]: prepared };
       currentHex.disabled = true;
       hexStatus.textContent = slot + ' 칸에 지금 코드를 담은 파일을 만들고 있어요…';
       try {
@@ -824,7 +835,7 @@
 
   /* ---------- 진짜 로봇도 같이 실행 ---------- */
   const fmt = v => String(Math.round(v * 100) / 100);
-  const OKLINE = [/^delay\s*=\s*\d+\s*;?$/, /^for\s*\(/, /^}$/, /^(await\s+)?Work\s*\(/, /pause\s*\(/, /strip\./, /^let\s+strip/, /복귀\s*\(/, /^WorkLst\s*=/, /^[\d\s,\-.\]\[]+$/, /^\]$/, /neopixel/, /^\/\*/, /^\*/, /\*\/$/];
+  const OKLINE = [/^matrix\s*\./, /^delay\s*=\s*\d+\s*;?$/, /^for\s*\(/, /^}$/, /^(await\s+)?Work\s*\(/, /pause\s*\(/, /strip\./, /^let\s+strip/, /복귀\s*\(/, /^WorkLst\s*=/, /^[\d\s,\-.\]\[]+$/, /^\]$/, /neopixel/, /^\/\*/, /^\*/, /\*\/$/];
   function unsupported(code) {
     const out = []; code.split('\n').forEach((raw, i) => { const l = raw.replace(/\/\/.*$/, '').trim(); if (l && !OKLINE.some(r => r.test(l))) out.push(i + 1); }); return out;
   }

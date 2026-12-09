@@ -852,7 +852,26 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     }
     mStat();
   }
-  window.ShowCtl = { ok: () => MC.ok, ready: () => MC.ready };
+  /* 코드 탭 «🎭 공연에 쓰기»: 기존 공연은 그대로 두고, 마지막 구간 클립이 끝나는 곳에 새 구간으로 이어 붙인다 */
+  function appendCode(code) {
+    code = String(code || '').replace(/\r/g, '').replace(/\s+$/, '');
+    if (!code.trim()) return { ok: false, msg: '보낼 코드가 없어요' };
+    if (!S.secs.length) {      // 아직 음악을 안 골랐다: 입력창(구간 1이 될 코드)에 이어 둔다
+      const was = (S.looseCode || '').replace(/\s+$/, ''); ta.value = (was ? was + '\n' : '') + code; ta.dispatchEvent(new Event('input'));
+      return { ok: true, msg: '코드를 담아 뒀어요 — ① 에서 음악을 고르면 첫 구간이 돼요' };
+    }
+    compute();
+    const last = S.secs[S.secs.length - 1];
+    if (!String(last.code || '').trim()) { last.code = code; compute(); select(last.id); S.dirty = true; autosaveSoon(); return { ok: true, msg: '«' + last.name + '» 에 넣었어요 (' + f1(last.start) + '초부터)' }; }
+    const t = Math.round((last.start + last.clipDur) * 10) / 10;
+    if (t < last.end - .2) {
+      const nb = newSec('구간 ' + S.nextId, t, last.end, code); last.end = t; S.secs.push(nb); renumber(); compute(); select(nb.id); S.dirty = true; autosaveSoon();
+      return { ok: true, msg: '맨 끝 «' + nb.name + '» 에 넣었어요 (' + f1(t) + '초부터)' };
+    }
+    last.code = String(last.code).replace(/\s+$/, '') + '\n// ▼ 코드 탭에서 가져옴\n' + code; compute(); select(last.id); S.dirty = true; autosaveSoon();
+    return { ok: true, msg: '음악 끝까지 자리가 없어 마지막 구간 «' + last.name + '» 끝에 이어 붙였어요' };
+  }
+  window.ShowCtl = { ok: () => MC.ok, ready: () => MC.ready, appendCode };
   /* 여러 대 공연의 시작 번호표 (2026-12-03): ⏹ 정지 · 공연 탭 떠나기 · 음악 바꾸기 · 한 대 재생 시작 때 번호가 바뀌어,
      기다리던 «기능 E» 신호와 3초 세기 뒤 음악 시작이 취소된다 */
   let mTok = 0; const hud = t => { const h = $('ctrlHud'); if (h) { h.textContent = t || ''; h.style.display = t ? 'block' : 'none'; } };

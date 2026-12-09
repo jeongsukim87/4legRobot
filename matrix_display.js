@@ -81,7 +81,7 @@ const StudioMatrix = (() => {
   function play(s,active,rate,standalone=false,offset=0){
     const token=++live;
     const start=performance.now()-offset/rate;
-    deadline=start+Math.max(standalone?1100:0,duration(s))/rate;
+    deadline=start+Math.max(standalone||s.frames.length===1?1100:0,duration(s))/rate;
     const animate=now=>{
       if(token!==live)return;
       if(!active()){paint(null);return;}
