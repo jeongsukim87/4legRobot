@@ -81,15 +81,22 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 body.codeCanvasAvailable #pouchBox{width:480px}      /* 블록 화면 기본 너비(끌어서 바꾼 너비는 그대로 우선) */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .pcWork>#codeBlocks:not(.movingClip) .clipSlotButton{display:none}.pcWork>#codeBlocks:not(.movingClip) .codeClipSlot{min-height:6px}.pcWork>#codeBlocks .codeClipSlot.topSlot:last-child{display:none}      /* 블록 창에서는 ＋ 없이 왼쪽 목록에서 고른다 (옮기기 중에만 자리 단추가 나온다) */
-/* 블록 창의 블록을 예전 코드 주머니 카드처럼: 얇은 한 줄 · 4px 색 띠 · 보통 굵기 이름 · 끄는 점 없음 */
-.pcWork>#codeBlocks .codeBlock{border:0;border-inline-start:4px solid var(--category-color,#53668d);border-radius:5px;padding:0;margin:0 0 4px}
-.pcWork>#codeBlocks .codeBlock>.codeBlockRow{gap:4px;padding:1px 4px 1px 0;min-height:32px;align-items:center}
-.pcWork>#codeBlocks .codeBlockFace{padding:3px 8px;background:transparent}
+/* 블록 창의 블록을 자바스크립트 화면의 주머니 카드와 똑같이 (카드 · 색 띠 · 이름 알약 · 입력칸 · × 단추) */
+.pcWork>#codeBlocks{background:#101927;border:.8px dashed #8196b6;border-radius:8px}
+.pcWork>#codeBlocks #codeBlockList{padding:4px 8px}
+.pcWork>#codeBlocks .codeBlock{background:#1b2338!important;border:.8px solid #33416a;border-inline-start:4px solid var(--category-color,#53668d);border-radius:8px;padding:3px 4px;margin:0 0 5px}
+.pcWork>#codeBlocks .codeBlock>.codeBlockRow{gap:3px;padding:0;min-height:0;align-items:center;flex-wrap:nowrap}
+.pcWork>#codeBlocks .codeBlock>.codeBlockRow>.codeBlockFace{flex:1 1 auto;min-width:0;min-height:24px;padding:1px 5px;gap:5px;border:.8px solid #323a4a;border-radius:6px;background:color-mix(in srgb,var(--category-color,#53668d) 10%,#1c283c);color:var(--category-color,#d6e6fc);font-size:12px;font-weight:400}
 .pcWork>#codeBlocks .codeBlockFace::before{display:none}
 .pcWork>#codeBlocks .codeBlockFace strong{font-weight:400}
+.pcWork>#codeBlocks .codeBlock input:not([type="color"]){box-sizing:border-box;height:24px;background:#2a3242;border:.8px solid #323a4a;border-radius:6px;color:#e8ecf3;font-size:12px;padding:2px 4px}
+.pcWork>#codeBlocks .codeBlock>.codeBlockRow>button:not(.codeBlockFace),.pcWork>#codeBlocks .codeBlockActions button{min-height:24px;background:#2a3242;border:.8px solid #323a4a;border-radius:6px;color:#e8ecf3;font-size:12px;padding:1px 6px}
+.pcWork>#codeBlocks .codeBlock>.codeBlockRow>label{font-size:12.5px;color:#e8ecf3}
+.pcWork>#codeBlocks .repeatInside{margin:4px 0 2px 5px;padding:5px;border-left:1.6px solid var(--category-color,#87e889)}
 .pcWork>#codeBlocks .codeBlock.is-active{outline:1px solid color-mix(in srgb,var(--category-color,#9bd5ff) 70%,#fff);outline-offset:0}
-.pcWork>#codeBlocks .codeBlockEditor{padding:4px 8px 6px}
-.pcWork>#codeBlocks .codeBlockBadge:empty::before{margin-right:0;width:13px;height:13px}
+.pcWork>#codeBlocks .codeBlockEditor{padding:4px 2px 2px}
+.pcWork>#codeBlocks .codeBlockBadge{font-size:11px}
+.pcWork>#codeBlocks .codeBlockBadge:empty::before{margin-right:0;width:12px;height:12px}
 .pcWork>#codeBlocks .codeBlockEditor .pcColorDots{display:flex;flex-wrap:wrap;gap:4px}
 .pcWork>#codeBlocks .repeatInside>.codeBlockItems:not(:has(>.codeBlock)){min-height:34px;border:1px dashed color-mix(in srgb,var(--category-color,#87e889) 55%,transparent);border-radius:5px;display:flex;align-items:center}
 .pcWork>#codeBlocks .repeatInside>.codeBlockItems:not(:has(>.codeBlock))::before{content:'반복을 누르고 왼쪽에서 동작을 골라요 (끌어 놓아도 돼요)';padding:0 8px;font-size:12px;color:#9fb3cf}
