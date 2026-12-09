@@ -136,6 +136,12 @@ body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}
 .pcToolbox .blockPaletteCategories>button[data-block-category]{flex:1 1 0;min-height:0;max-height:28px;overflow:hidden;text-overflow:ellipsis;padding:0 4px;line-height:1.1;
   font-size:clamp(6px,min(calc((100cqh - 24px)/11*.62),calc((100cqw - 10px)/7.0)),13px)}
 .pcToolbox .blockPaletteCategories>button[data-block-category] .blockCategoryIcon{font-size:1em}
+/* MakeCode 처럼: 칸마다 굵은 색 띠 · 색을 입힌 아이콘 · 색 글씨 · 칸 사이 가는 선 */
+#pouchBox .pcToolbox .blockPaletteCategories>button[data-block-category]{border-radius:0;border:0;border-inline-start:7px solid var(--category-color);border-bottom:1px solid #2b3855;background:#161e30;gap:7px;padding:0 6px 0 7px;font-weight:600}
+#pouchBox .pcToolbox .blockPaletteCategories>button[data-block-category]:hover{background:color-mix(in srgb,var(--category-color) 14%,#161e30)}
+#pouchBox .pcToolbox .blockPaletteCategories>button[aria-expanded="true"]{background:color-mix(in srgb,var(--category-color) 26%,#161e30)}
+#pouchBox .pcToolbox .blockPaletteCategories>button[data-block-category] .blockCategoryIcon{font-size:1.3em;width:1.3em;color:transparent;text-shadow:0 0 0 var(--category-color)}
+
 .pcWork{position:relative;gap:6px}
 #pouchMyDrawer{flex:none;max-height:46%;min-width:0;overflow:auto;overscroll-behavior:contain}
 #pouchMyLibrary:empty{display:none}
