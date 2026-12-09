@@ -875,6 +875,7 @@
     code=String(code||'').replace(/\r/g,'');
     if(!code.trim()){tst('담을 코드가 없어요');return;}
     applyEdit();
+    if(target==null && document.body.classList.contains('codeCanvasAvailable')){ showPouch(); addFromPalette(makeCard(name,code)); tst('«'+name+'» 을(를) 코드에 담았어요.'); return; }      /* 블록 화면: 동작 사전 «담기» 도 코드(블록)에 바로 넣는다 — 숨은 카드 칸에 들어가 안 보이던 것 */
     insertPocket(makeCard(name,code),typeof target==='number'?{cards:bag,index:target}:target);
   }
   window.pouchAdd=add;
