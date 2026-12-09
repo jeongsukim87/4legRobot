@@ -790,7 +790,7 @@
     cal = all[name].cal.map(Number); el('calName').value = name; updateSteps(); paintCal(); persist(); sendCalSoon(); tst('«' + name + '» 값을 불러왔어요');
   }
   function delNamed() {
-    const name = el('calList').value, all = savedAll(); if (!name || !all[name]) return; if (!confirm('«' + name + '» 저장을 지울까요?')) return;
+    const name = el('calList').value, all = savedAll(); if (!name || !all[name]) { tst('지울 저장을 목록에서 먼저 골라 주세요'); return; } if (!confirm('«' + name + '» 저장을 지울까요?')) return;
     delete all[name]; lsSet(SK, all);
     const sameName = v => typeof v === 'string' && (v === name || v.trim() === name);
     try { WorkStorage.removeItem(DONE + ':' + name); } catch (_) { }
