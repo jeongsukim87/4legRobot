@@ -828,6 +828,10 @@
     return copy;
   }
   function addFromPalette(card) {
+    if (document.body.classList.contains('codeCanvasAvailable') && !repeatTarget && draftPanel.hidden) {      /* 블록 화면: 모음에서 고른 블록은 카드 칸이 아니라 바로 코드(블록 편집기)에 들어간다 */
+      placeCard(card);
+      return null;
+    }
     const target=repeatTarget;
     repeatTarget=null;
     showTool();
@@ -857,6 +861,13 @@
   function paletteTile(button,make){
     button.draggable=true;
     button.classList.add('pocketLibraryTile');
+    { let timer=0, playing=false;      /* 마우스를 올리면 그 카드를 화면 로봇이 잠깐 보여 준다 */
+      const stop=()=>{clearTimeout(timer);if(playing){playing=false;stopPreview();}};
+      button.addEventListener('pointerenter',e=>{ if(e.pointerType==='touch')return; clearTimeout(timer); timer=setTimeout(()=>{
+        let card=null; try{card=make();}catch(_){}
+        if(!card||card.group||!String(card.code||'').trim())return;
+        playing=true; preview(String(card.code),card.name,true); },250); });
+      for(const type of ['pointerleave','blur','pointerdown','dragstart'])button.addEventListener(type,stop); }
     button.ondragstart=event=>{
       const card=make();
       if(!card){event.preventDefault();return;}
@@ -942,6 +953,21 @@
     options.classList.remove('draggingChoice');
   });
   window.addEventListener('studio:block-view',paint);
+  /* 블록 화면은 떠 있는 주머니 창 안에서 한다 — 사이드바의 블록 편집기를 이 창으로 옮겨 오고, 자바스크립트 화면에서는 제자리로 돌려 보낸다 */
+  {
+    const panel=document.getElementById('codeBlocks'), home=panel&&panel.parentNode, homeNext=panel&&panel.nextSibling;
+    const work=box.querySelector('.pcWork'), trayBox=$('pouchTray'); let closedByUser=false;
+    const sync=()=>{
+      if(!panel||!work||!trayBox)return;
+      const on=document.body.classList.contains('codeCanvasAvailable');
+      if(on&&panel.parentNode!==work) work.insertBefore(panel,trayBox);
+      else if(!on&&panel.parentNode===work) home.insertBefore(panel,homeNext&&homeNext.parentNode===home?homeNext:null);
+      if(on&&!closedByUser) showPouch();
+    };
+    $('pouchX').addEventListener('click',()=>{ closedByUser=true; });
+    dock.addEventListener('click',()=>{ closedByUser=false; });
+    window.addEventListener('studio:block-view',sync); sync();
+  }
   const cardClipboardType='application/x-robot-studio-pouch-card';
   let copiedCard=null;
   function clipboardTarget(event){
@@ -1098,6 +1124,10 @@
   const repeatCard=()=>({...makeCard('반복','',1),group:'repeat',children:[]});
   paletteTile($('repeatTool'),repeatCard).onclick=()=>{
     showTool();
+    if(document.body.classList.contains('codeCanvasAvailable') && !repeatTarget && draftPanel.hidden){      /* 블록 화면: 빈 반복 블록을 바로 코드에 놓는다 */
+      window.placeOnCodeCanvas?.('for (let i = 0; i < 2; i++) {\n}','반복');
+      return;
+    }
     const copy=repeatTarget ? addFromPalette(repeatCard()) : insertPocket(repeatCard(),{cards:bag});
     pocketFaces.get(copy)?.closest('.pocketGroup')?.querySelector('.pcRepeatCount input')?.focus();
   };
