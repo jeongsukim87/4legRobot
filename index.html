@@ -100,6 +100,9 @@ body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화�
 .pcWork>#codeBlocks .codeBlockEditor .pcColorDots{display:flex;flex-wrap:wrap;gap:4px}
 .pcWork>#codeBlocks .repeatInside>.codeBlockItems:not(:has(>.codeBlock)){min-height:34px;border:1px dashed color-mix(in srgb,var(--category-color,#87e889) 55%,transparent);border-radius:5px;display:flex;align-items:center}
 .pcWork>#codeBlocks .repeatPacket.is-active>.repeatInside{background:color-mix(in srgb,var(--category-color,#87e889) 8%,transparent)}
+/* 블록 창: 빈 화면 안내·«…했어요» 알림 글씨는 보이지 않게 (화면 읽기 프로그램에는 그대로 읽힌다) */
+.pcWork>#codeBlocks .codeCanvasEmpty{display:none}
+.pcWork>#codeBlocks #codeBlockStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */
 body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */
 .codeClipSlot.dropHere::after,#pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty)::after{
