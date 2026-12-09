@@ -91,6 +91,9 @@ body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화�
 .pcWork>#codeBlocks .codeBlockEditor{padding:4px 8px 6px}
 .pcWork>#codeBlocks .codeBlockBadge:empty::before{margin-right:0;width:13px;height:13px}
 .pcWork>#codeBlocks .codeBlockEditor .pcColorDots{display:flex;flex-wrap:wrap;gap:4px}
+.pcWork>#codeBlocks .repeatInside>.codeBlockItems:not(:has(>.codeBlock)){min-height:34px;border:1px dashed color-mix(in srgb,var(--category-color,#87e889) 55%,transparent);border-radius:5px;display:flex;align-items:center}
+.pcWork>#codeBlocks .repeatInside>.codeBlockItems:not(:has(>.codeBlock))::before{content:'반복을 누르고 왼쪽에서 동작을 골라요 (끌어 놓아도 돼요)';padding:0 8px;font-size:12px;color:#9fb3cf}
+.pcWork>#codeBlocks .repeatPacket.is-active>.repeatInside{background:color-mix(in srgb,var(--category-color,#87e889) 8%,transparent)}
 .codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */
 body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */
 .codeClipSlot.dropHere::after,#pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty)::after{

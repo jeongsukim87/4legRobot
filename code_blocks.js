@@ -402,6 +402,19 @@
     node.children = decode(window.scaleClipText(base,value));
     speedHeader(node,value,base);
   }
+  let keepRepeat = null;      // 반복 블록을 골라 둔 채 왼쪽에서 동작을 고르면 그 반복 «안»에 차례로 들어간다
+  function canvasTarget(target) {
+    if (target) return target;
+    const selected = activeBlock && blockPositions.get(activeBlock);
+    if (!selected) return {list:nodes, index:nodes.length, path:[]};
+    const loop = repeatOf(selected.node);
+    if (loop) {
+      keepRepeat = selected.node;
+      collapsedRepeats.delete(selected.node);
+      return {list:loop.children, index:loop.children.length, path:[...selected.path, selected.list.indexOf(selected.node)]};
+    }
+    return {...selected, index:selected.list.indexOf(selected.node) + 1};
+  }
   function addClip(target, make) {
     if (!visible() || text.readOnly) return false;
     const {list, index, path} = target;
@@ -411,7 +424,7 @@
     list.splice(position, target.replace ? 1 : 0, node);
     closeLegacyBundles(list);
     if (node.setup) ensureSetup(node.setup);
-    activeNode = null;
+    activeNode = keepRepeat; keepRepeat = null;
     commitClip(blockName(node) + ' 클립을 놓았어요.', node, [...path, position].join('-'));
     return true;
   }
@@ -959,8 +972,7 @@
     if (!visible() || text.readOnly) return false;
     const lines = source.split('\n'), setup = lines.find(line => stripInitializer.test(line));
     const base = lines.filter(line => !stripInitializer.test(line)).join('\n').trimEnd();
-    const active = activeBlock && blockPositions.get(activeBlock);
-    const destination = target || (active ? {...active,index:active.list.indexOf(active.node)+1} : {list:nodes,index:nodes.length,path:[]});
+    const destination = canvasTarget(target);
     return addClip(destination,()=>{
       const clip = namedBundle(name,decode(window.scaleClipText(base,speed)),'');
       clip.setup=setup;
@@ -973,13 +985,11 @@
     const incoming = decode(source), setup = incoming.find(isLightSetup);
     const clips = incoming.filter(node => node !== setup);
     if (!clips.length) return false;
-    const selected = activeBlock && blockPositions.get(activeBlock);
-    const list = target?.list || selected?.list || nodes;
-    const index = target?.index ?? (selected ? list.indexOf(selected.node) + 1 : list.length);
+    const {list, index} = canvasTarget(target);
     list.splice(index, 0, ...clips);
     closeLegacyBundles(list);
     if (setup) ensureSetup(setup.raw.trim());
-    activeNode = null;
+    activeNode = keepRepeat; keepRepeat = null;
     commitClip(name + ' 클립을 놓았어요.', clips[0]);
     return true;
   };
