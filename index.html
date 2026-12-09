@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261208d"}}</script>
+<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261209-led"}}</script>
 <meta charset="utf-8">
-<script src="work_storage.js?v=4"></script>
+<script src="work_storage.js?v=6"></script>
+<script src="matrix_display.js?v=4"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>🕷️ 4Leg Spider Robot Studio</title>
@@ -26,15 +27,9 @@
 :root{--bg:#161a22;--panel:#1f2430;--line:#323a4a;--fg:#e8ecf3;--dim:#9aa4b5;--acc:#4f9cff;--ok:#3ecf8e}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.45 "Malgun Gothic",system-ui,sans-serif}
-#app{--sw:340px;display:grid;grid-template-columns:var(--sw) 6px minmax(0,1fr);height:100%}
-#app.bigSide:not(.sideClosed){grid-template-columns:minmax(0,1fr) minmax(80px,12vw)}
-#app.bigSide:not(.sideClosed) #split{display:none}
-#app.bigSide:not(.sideClosed) #main{grid-column:2}
-#app.bigSide:not(.sideClosed) #side>:not(#modeTabs):not(#pcode):not(#compactTools){display:none!important}
-#app.bigSide:not(.sideClosed) #pcode>summary,#app.bigSide:not(.sideClosed) :is(#bar,#hint,#shTl,#playBar){display:none!important}
-#app.bigSide:not(.sideClosed) #pText{height:clamp(230px,61dvh,760px)}
-#app.bigSide:not(.sideClosed) .codeEditorTools{position:sticky;top:0;z-index:4;background:var(--panel);padding:5px 0}
-#codeFocusRun[hidden],#codeFocusStop[hidden],#codeFocusPouch[hidden],#codeEditorModes[hidden],#codeBlocks[hidden],.blockSourceHidden{display:none!important}
+#app{--sw:min(50vw,clamp(420px,35vw,500px));display:grid;grid-template-columns:var(--sw) 6px minmax(0,1fr);height:100%}
+#app.bigSide #pText{height:clamp(270px,57dvh,760px)}
+#codeEditorModes[hidden],#codeBlocks[hidden],.blockSourceHidden{display:none!important}
 #codeEditorModes{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:4px 0}
 #codeEditorModes button[aria-pressed=true]{background:#24518a;color:#fff;border-color:#7eb8ff}
 #codeBlocks{padding:7px;border:1px solid #41557a;border-radius:8px;background:#141d2c}
@@ -44,14 +39,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .codeBlock[data-kind="bundle"]{border-color:#76aafa}.codeBundleDetails>summary{cursor:pointer;color:#bcd0f4}.codeBlock[data-kind="repeat"]{border-color:#efc36e}.codeBlock[data-kind="text"]{border-color:#9baac1;background:#202b3b}
 .codeBlockRow,.codeBlockActions,.codeBlockAdd,.codeBlockFields{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .codeBlockActions{margin-inline-start:auto}.codeBlockMenu{position:fixed;z-index:45;padding:5px;background:#182437;border:1px solid #6483b9;border-radius:6px}.codeBlock[data-kind="repeat"][data-repeat="0"]>ol{opacity:.65}.codeBlockAdd{margin-top:6px}
-.codeBlockRow strong{flex:0 0 auto}.codeBlockField{display:inline-flex;align-items:center;gap:4px;font-size:12px}
+.codeBlockRow strong{flex:0 1 auto;min-width:0}.codeBlockField{display:inline-flex;align-items:center;gap:4px;font-size:12px}
 .codeBlockField input{width:4.5rem}.codeBlockWork,.codeBlockRaw{min-width:0}.codeBlockRaw pre{max-width:100%;max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .codeBlock[data-kind="repeat"]>ol,.codeBlock[data-kind="repeat"]>.codeBlockAdd{margin-inline-start:5px}
 #codeBlocks{background:radial-gradient(circle at 1px 1px,#35435a 1px,transparent 1.3px) 0 0/16px 16px,#141d2c}
-.codeCanvasTools{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
-#codeBlockList{min-height:98px;padding:6px 8px 16px;border-radius:6px}
-#codeBlockList .codeBlockSetup{display:none}
-#codeBlockList.placing{outline:2px dashed #a5d9fd}
+#codeBlockList{min-height:125px;max-height:clamp(175px,48vh,540px);overflow:auto;padding:6px 8px 12px;border-radius:6px;scrollbar-gutter:stable}
 .codeCanvasEmpty{display:grid;min-height:80px;margin:0;place-items:center;border:1px dashed #526987;border-radius:7px;color:#b4c8e3}
 .codeBlockItems>.codeBlock{width:fit-content;min-width:min(132px,100%);max-width:100%;box-sizing:border-box;margin:0 0 5px}
 .codeBlockItems>.codeBlock.is-active{outline:2px solid #9bd5ff;outline-offset:1px}
@@ -64,16 +56,152 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .codeBlock[data-kind="light"]>.codeBlockRow .codeBlockBadge::before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;border:1px solid #9cb6d4;border-radius:50%;background:var(--block-light)}
 .codeBlockEditor{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:4px 2px 1px}
 .codeBlock:not(.is-active)>.codeBlockEditor,.codeBlock:not(.is-active)>.codeBundleDetails:not([open]){display:none}
-#codeBlocks:not(.choosing) .codeBlockChoose,#codeBlocks:not(.choosing) .codeBlockAdd{display:none}
 #codeBlockList{position:relative}
 .codeBlockFace[draggable="true"]{cursor:grab}
 .codeBlockFace[draggable="true"]::before{content:"⠿";color:#b7d4fb;flex:none}
+.codeBlockItems>.repeatPacket{border:1px solid #8e754b;border-inline-start:5px solid #efc36e;background:#302c27;padding:5px 8px}
+.repeatPacket>.codeBlockRow .codeBlockBadge{border-radius:12px;padding:2px 7px;background:#554329;color:#ffe1a2;font-weight:bold}
+.codeBlockItems>.codeBlock{width:100%;min-width:0;margin:0}
+#codeBlockList>.codeBlockItems{display:block}
+.codeBlockItems>.codeBlock::after{display:none!important}
+.codeBlock[data-clip-type="light"]>.codeBlockRow .codeBlockBadge::before{content:'';display:inline-block;width:10px;height:10px;margin-right:5px;border:1px solid #9cb6d4;border-radius:50%;background:var(--block-light)}
+.codeBlockRow .codeBlockFace{flex:1;min-width:0;flex-wrap:wrap}
+.codeBlockActions{margin-inline-start:0}
+.codeBlockRow>button:not(.codeBlockFace),.codeBlockActions button{font-size:12px}
+.repeatInside{margin:4px 0 0 6px;padding:0 0 2px 9px;border-left:3px solid #b99457}
+.repeatPacket[data-repeat="0"]>.repeatInside{opacity:.68}
+.clipRepeatName{width:min(8rem,100%)!important}
+.codeClipSlot{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:26px;padding:1px 0 1px 7px;border-radius:4px}
+.clipSlotButton{box-sizing:border-box;width:28px;min-height:24px;padding:0;border:1px dashed #637992;background:#1b283a;color:#cde1fe;font-weight:700}
+.clipSlotButton:hover,.clipSlotButton[aria-expanded="true"],.movingClip .clipSlotButton{border-color:#98d7ff;background:#28476a}
+.codeClipSlot.dropHere>.clipSlotButton{opacity:0}
+.codeClipSlot.dropHere::after,#pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty)::after{
+  content:"";position:absolute;pointer-events:none;z-index:3;inset-inline:3px;height:4px;border-radius:4px;
+  background:#91e5ff;box-shadow:0 0 0 1px #162a3d,0 0 6px #50cfff80
+}
+.codeClipSlot.dropHere::after,#pouchBox .pcDropEmpty::after{top:50%;transform:translateY(-50%)}
+.clipPicker{display:grid;gap:7px;
+  position:fixed;z-index:46;width:min(366px,calc(100vw - 16px));box-sizing:border-box;padding:6px;
+  border:1px solid #6985ad;border-radius:7px;background:#1c293c;box-shadow:0 8px 22px #0009}
+.clipPicker.draggingChoice,#pouchOptions.draggingChoice{opacity:.18;pointer-events:none}
+.clipPicker button{padding:3px 7px;min-height:28px}
+.clipChoices{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:5px;min-width:0}
+.clipPicker>.blockPaletteCategories{grid-template-columns:repeat(4,minmax(0,1fr))}
+.clipPicker>.blockPaletteCategories>button{justify-content:center;border-inline-start-width:1px;border-bottom:3px solid var(--category-color)}
+.clipPicker>.clipChoices{max-height:clamp(90px,26dvh,250px);overflow:auto;padding:3px;overscroll-behavior:contain}
+@media(max-width:335px){.clipPicker>.blockPaletteCategories{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.blockPaletteCategories{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px}
+.blockPaletteCategories>button[data-block-category]{
+  color:var(--category-color);border-inline-start:3px solid var(--category-color);min-width:0;min-height:28px;
+  display:flex;align-items:center;gap:4px;padding:3px 5px;text-align:start;white-space:nowrap
+}
+.blockCategoryIcon{flex:none;width:1.15em;text-align:center;font-size:.95em;line-height:1}
+.blockPaletteCategories>button[aria-expanded="true"]{background:color-mix(in srgb,var(--category-color) 24%,#192338)}
+.blockPaletteChoice[data-block-category]{color:var(--category-color);border-inline-start:3px solid var(--category-color)}
+.clipChoice[draggable="true"],.pcSwatch[draggable="true"]{cursor:grab}
+.clipWait{display:flex;align-items:center;gap:4px}.clipWait input{width:5.5em}
+.codeBlock[data-block-category]{border-inline-start-color:var(--category-color);background:color-mix(in srgb,var(--category-color) 9%,#1a2333)}
+.codeBlock[data-block-category]>.codeBlockRow>.codeBlockFace,
+#pouchBox .pcVisualCard[data-block-category]>.pcRow>.pcClipFace{color:var(--category-color)}
+.codeBlock[data-block-category]>.codeBlockRow>.codeBlockFace::before{color:inherit}
+.repeatPacket>.repeatInside{border-inline-start-color:var(--category-color,#87e889)}
+.repeatPacket>.codeBlockRow .codeBlockBadge{background:color-mix(in srgb,var(--category-color,#87e889) 16%,#192335);color:var(--category-color,#87e889)}
+#pouchBox .pcVisualCard[data-block-category]>.pcRow>.pcClipFace{background:color-mix(in srgb,var(--category-color) 10%,#1c283c)}
+#pouchColorSlot{padding:5px;border:1px solid #3a4a78;border-radius:6px;background:#1b2338}
+.pcSwatches{display:flex;flex-wrap:wrap;gap:4px}
+.pcSwatches .pcSwatch{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:2px 5px}
+.pcSwatch i{width:13px;height:13px;border-radius:50%;border:1px solid #c0cadb}
+.pcSwatches .pcOtherColor{width:auto;padding:3px 6px;border:1px solid #44557f;border-radius:6px}
+.pcOtherColor summary{cursor:pointer}
+.pcOtherColor input[type=color]{width:35px;height:26px;vertical-align:middle;cursor:pointer}
+.clipSongPicker{width:100%;min-width:0;text-overflow:ellipsis}
+.clipDanceChoices{display:flex;flex-wrap:wrap;gap:4px;max-height:90px;overflow:auto;padding:2px;width:100%}
+.clipChoices details{width:100%;max-height:130px;overflow:auto}.clipChoices details button{margin:3px 4px 0 0}
+.clipChoices summary{cursor:pointer}
+.pcTray{border:1px dashed #8196b6;border-radius:8px;padding:4px 8px;min-height:114px;background:#101927}
+#pouchTrayEmpty{margin:20px 0;color:#b7c6db;text-align:center}
+#pouchDock.pcReceiving{outline:2px solid #91e5ff;background:#223951}
+#pouchBox .pcBody{display:flex;flex-direction:column;gap:5px}
+.pcWorkspace{display:grid;grid-template-columns:clamp(82px,26%,106px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
+.pcToolbox,.pcWork{display:flex;flex-direction:column;min-width:0;min-height:0}
+.pcToolbox{padding-inline-end:5px;border-inline-end:1px solid #34415d}
+.pcToolbox>.blockPaletteCategories{gap:2px;overflow:auto;overscroll-behavior:contain;padding:3px 2px}
+.pcToolbox .blockPaletteCategories>button[data-block-category]{min-height:24px;padding-block:2px;line-height:18px}
+.pcWork{position:relative;gap:6px}
+#pouchMyDrawer{flex:none;max-height:46%;min-width:0;overflow:auto;overscroll-behavior:contain}
+#pouchMyLibrary:empty{display:none}
+#pouchOptions{position:absolute;z-index:3;inset:0 auto auto -4px;width:min(245px,100%);max-height:calc(100% - 12px);
+  box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:7px;
+  border:1px solid #6985ad;border-radius:7px;background:#1c293c;box-shadow:0 8px 22px #0009}
+#pouchBox .pcTray{display:flex;flex-direction:column;flex:1;box-sizing:border-box;min-width:0;min-height:70px}
+.pcTrayCards{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 3px}
+#pouchBox #pouchTrayActions{flex:none}
+#pouchBox #pouchTrayActions button{padding-inline:3px;word-break:keep-all}
+#pouchCategoryToggle{display:none;align-self:flex-start}
+#pouchBox .pocketTarget>.pocketGroupBody{outline:1px solid #9cf0a6;outline-offset:1px}
+#pouchBox .pcWaitDuration{white-space:nowrap;font-size:12px}
+#pouchBox .pcWaitDuration input{width:4.3em}
+#pouchBox .pcRepeatCount,#pouchBox .pocketGroup .pcRow>button{white-space:nowrap}
+.pcColorDots .pcSwatch{justify-content:center;min-width:29px}
+.pcColorDots .pcSwatch i{width:15px;height:15px}
+@container(max-width:285px){
+  #pouchCategoryToggle{display:block}
+  #pouchCategoryToggle[aria-expanded="false"]+.pcWorkspace{grid-template-columns:minmax(0,1fr)}
+  #pouchCategoryToggle[aria-expanded="false"]+.pcWorkspace .pcToolbox{display:none}
+  #pouchBox #pouchTrayActions{flex-wrap:wrap}
+}
+#pouchBox .pcClipFace{display:none}
+body.codeCanvasAvailable #pouchBox .pcCard:not(.pcVisualCard)>.pcRow>:not(.pcClipFace):not([data-k="del"]),
+body.codeCanvasAvailable #pouchBox .pcEdit,
+body.codeCanvasAvailable #pouchBox .pcBody>.sbRow{display:none}
+body.codeCanvasAvailable #pouchBox .pcClipFace{display:flex;align-items:center;justify-content:space-between;flex:1;min-width:0;min-height:32px;gap:6px;background:#263a58;text-align:left;overflow-wrap:anywhere;cursor:grab}
+#pouchBox .pcClipFace span{padding:1px 4px;color:#d6e6fc;white-space:nowrap}
+#pouchBox .pcClipFace [data-kind="repeat"]{color:#ffe1a2}
+#pouchBox .pcClipFace [data-kind="light"]::before{content:'';display:inline-block;width:10px;height:10px;margin-right:4px;border:1px solid #b0c2da;border-radius:50%;background:var(--pocket-color)}
+#pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty){position:relative}
+#pouchBox .pcDropBefore::after{top:0;transform:translateY(-75%)}
+#pouchBox .pcDropAfter::after{bottom:0;transform:translateY(75%)}
+@media(max-height:680px){#codeBlockList{max-height:clamp(155px,36vh,235px)}}
+#app.bigSide #codeBlockList{height:clamp(255px,54dvh,720px);max-height:none}
+body.codeCanvasAvailable #bNoBlank{display:none!important}
+body #pouchBox .pcVisualCard{border-inline-start:4px solid var(--category-color,#53668d)}
+.pocketGroupBody{padding:5px;margin:4px 0 2px 5px;border-inline-start:2px solid var(--category-color,#7f96b0);min-width:0}
+.pocketGroupBody>.pcList{min-height:32px}.pocketGap{display:block;padding:4px;min-height:24px;color:#b8c7de;border:1px dashed #6882a3;border-radius:5px}
+.pocketGroup input[type="number"],.pcClipSpeed input{width:60px}.pocketGroup input[type="text"]{width:min(140px,65%)}
+body #pouchBox .pcVisualCard .pcClipFace{display:flex;cursor:grab;min-width:0;justify-content:space-between;gap:5px;align-items:center;flex:1}
+body #pouchBox .pcVisualCard .pcRow>*{min-width:0}.pcVisualCard .pcClipFace>strong{overflow-wrap:anywhere;font-weight:400}
+#main.dictPaired .pcClipFace>.pcCardName{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main.dictPaired .pcClipFace>span:empty{display:none}
+#pocketCustomDraft{padding:6px;border:1px solid #7895c3;border-radius:7px;margin:6px 0}
+#pocketCustomDraft input{max-width:100%}
+#pouchBox .pcTray{position:relative}
+.codeClearMenu{position:fixed;z-index:1002;display:grid;min-width:132px;gap:3px;padding:5px;border:1px solid #6985ad;
+  border-radius:7px;background:#1c293c;box-shadow:0 6px 18px #0008}
+.codeClearMenu button{display:block;text-align:left;padding:4px 8px}
+.codeClearMenu button:last-child{color:#ffb0b0}
+#pouchBox .pcVisualCard>.pcRow{flex-wrap:nowrap}
+#pouchBox .pcClipSpeed input{width:50px;appearance:textfield;text-align:right;font-size:12px;padding:2px 4px}
+#pouchBox .pcClipSpeed input::placeholder{color:#bac9df}
+#pouchBox .pcClipSpeed input::-webkit-inner-spin-button{appearance:none}
+#pouchBox .pcRepeatCount{display:flex;flex:none;align-items:center;gap:3px;color:#c3edcc}
+#pouchBox .pcRepeatCount input{width:48px;min-width:0;text-align:center;padding:2px 3px}
+.codeBlockRow .clipDelete{min-width:25px;padding:1px 5px;margin-inline-start:3px}
+.matrixTabs,.matrixTiles,.matrixControls{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:5px 0}
+.matrixTiles button{display:inline-flex;align-items:center;gap:6px;padding:4px}
+.matrixTabs button[aria-pressed="true"],.matrixTiles button[aria-pressed="true"]{background:#513767;border-color:#ec9aff}
+.matrixThumbnail,.matrixPixels{display:inline-grid;grid-template-columns:repeat(5,1fr);gap:2px;background:#202033;padding:3px;border-radius:3px;flex:none}
+.matrixThumbnail i{width:3px;height:3px;background:#493849;border-radius:1px}
+.matrixThumbnail i.on{background:#ff7777}
+.matrixPixels button{min-width:24px;min-height:24px;padding:0;background:#393041;border:1px solid #626078}
+.matrixPixels button[aria-pressed="true"]{background:#ff7c8d}
+.matrixControls label{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#pouchBox #pouchMatrixBox{max-height:none}
+#repeatTool[draggable="true"],#pouchShowWait[draggable="true"],.pocketLibraryTile{cursor:grab}
+.clipSpeed{color:#a7d3ff!important}
+.codeBlock.runningClip{outline:2px solid #ffd166;outline-offset:-1px;background:#4d3c23}
+.codeBlock.runningClip>.codeBlockRow .codeBlockFace::after{content:'▶ 실행 중';color:#ffe2a0;font-size:11px;font-weight:700;white-space:nowrap}
+@media(pointer:coarse){.clipSlotButton{min-width:40px;min-height:38px}}
 .codeBlock.moving{opacity:.55}
-#codeBlocks .codeBlock.dropBefore{box-shadow:0 -3px #91e5ff}#codeBlocks .codeBlock.dropAfter{box-shadow:0 3px #91e5ff}
-.codeDropLabel{position:absolute;right:0;z-index:2;padding:1px 5px;border-radius:4px;background:#a8e7ff;color:#102235;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
-.dropBefore>.codeDropLabel{top:0;transform:translateY(-100%)}
-.dropAfter>.codeDropLabel{bottom:0;transform:translateY(100%)}
-.placing>.codeDropLabel{bottom:0}
 
 
 #side .sbFoot{margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--line);text-align:center;font-size:12px;color:#9aa6c4;line-height:1.5}
@@ -159,7 +287,6 @@ button.sm{padding:1px 7px}
 /* 💡 네오픽셀 버튼 (3D 화면 위, 코딩·공연·실험 탭에서만) — 2026-12-03 사이드바 체크를 옮겨 왔다 */
 #neoGrp{display:none}body[data-mode="code"] #neoGrp,body[data-mode="show"] #neoGrp,body[data-mode="lab"] #neoGrp{display:flex}#neoRow{display:none!important}
 #bNeo.on{background:#f5c542!important;border-color:#ffe08a!important;color:#2a1d00!important;box-shadow:0 0 8px #ffd54a99}
-@keyframes neoHint{0%,100%{box-shadow:0 0 0 0 #ffd54a00}50%{box-shadow:0 0 0 3px #ffd54acc}}#bNeo.hint{animation:neoHint 1.4s ease-in-out infinite;border-color:#ffd54a}
 @keyframes phFlash{0%,100%{box-shadow:0 0 0 0 #ffd27a00}50%{box-shadow:0 0 0 4px #ffd27acc;background:#5a4410}}#pPhOff.flash{animation:phFlash .6s 4}
 #pPhBox{transition:transform .28s ease}
 #pPhScroll{overflow-y:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:6px}
@@ -167,9 +294,24 @@ button.sm{padding:1px 7px}
 .phTab{position:absolute;right:-30px;top:12px;width:30px;height:64px;padding:0;border-radius:0 10px 10px 0;background:#171c28ee;border:1px solid #3a4560;border-left:0;color:#cfe0ff;font-size:15px;cursor:pointer}
 .phTab:hover{background:#243553}
 #pPhBox.hide .phTab{height:auto;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0}.phTab .phTabS{writing-mode:vertical-rl;font-size:13px;font-weight:700;letter-spacing:1px}
-#cv{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--dock,0px));display:block;touch-action:none}
+#shTimeDet{position:relative}
+#shTimeDet>summary{list-style:none;cursor:pointer;padding:4px 9px;border:1px solid #465779;border-radius:6px;background:#253249}
+#shTimeDet>summary::-webkit-details-marker{display:none}
+#shTimePanel{position:absolute;z-index:9;right:0;top:calc(100% + 5px);box-sizing:border-box;width:min(250px,75vw);
+  border:1px solid #6985ad;border-radius:7px;padding:8px;background:#1c293c;box-shadow:0 8px 24px #0008}
+#shTimePanel input{width:76px}
+#cv{position:absolute;left:var(--pcSpace,0px);top:0;width:calc(100% - var(--pcSpace,0px));height:calc(100% - var(--dock,0px));display:block;touch-action:none}
 #bar{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 #bar>*{pointer-events:auto}
+#viewOptions{position:relative;z-index:19}
+#viewOptions summary{display:grid;place-items:center;min-width:34px;min-height:32px;cursor:pointer;list-style:none;border:1px solid #415578;border-radius:7px;background:#263348;font-size:19px;line-height:1}
+#viewOptions summary::-webkit-details-marker{display:none}
+#viewOptions[open] summary{background:#344e72;border-color:#80b1f5}
+#viewOptionsPanel{position:absolute;top:calc(100% + 6px);right:0;width:min(205px,calc(100vw - 22px));display:grid;gap:8px;padding:10px;border:1px solid #526688;border-radius:8px;background:#1c2638;box-shadow:0 4px 12px #0009}
+#viewOptionsPanel label{display:flex;align-items:center;gap:6px}
+#viewOptionsPanel .viewSelect{justify-content:space-between}
+#viewOptionsPanel .robotColorOption{display:block}
+#viewOptionsPanel #colPop{position:static!important;max-width:100%}
 .grp{display:flex;gap:4px;align-items:center;background:rgba(31,36,48,.92);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
 .grp b{color:var(--dim);font-weight:400;font-size:12px;margin-right:2px}
 .dev{}
@@ -208,7 +350,6 @@ body.devmode .nodev{display:none}
 #side .sbSub{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:#10141d}
 #side .sbSub>summary{cursor:pointer;padding:5px 8px;font-size:12px;color:var(--dim)}
 #side .sbH{font-weight:700;margin:10px 0 4px;font-size:12px;color:var(--dim)}
-#side .sbMacros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#side .sbMacros button{padding:4px 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0}
 #side .sbNote{font-weight:400;font-size:12px;color:#7dd3fc;margin-left:6px}
 #side .sbNote2{font-size:12px;color:#9bd0ee;text-align:center;margin:6px 2px}
 #side .sbBlue{background:#0b7fc7;border-color:#0b7fc7;color:#fff;font-weight:700}
@@ -235,7 +376,6 @@ body.devmode .nodev{display:none}
 #info .g{display:grid;grid-template-columns:22px 1fr 22px 1fr;gap:4px 6px;align-items:center}
 #info input[type=number]{width:100%;padding:3px 5px}
 #info .btns{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-#hint{position:absolute;left:10px;bottom:calc(10px + var(--dock,0px));color:var(--dim);font-size:12px;background:rgba(31,36,48,.8);padding:5px 8px;border-radius:6px;max-width:520px}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:10}
 #dlg>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;width:min(720px,92vw)}
 #dlg textarea{width:100%;height:260px;background:#12151c;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 Consolas,monospace}
@@ -250,7 +390,7 @@ body.devmode .nodev{display:none}
 #side .sbPhys{background:#1b2a44;border-color:#4f9cff;color:#cfe0ff;font-weight:700}#side .sbPhys.on{background:#4f9cff;color:#fff}
 #side .sbTools .sbToolsIn{padding:0 8px 4px}#side .sbTools .sbRow3,#side .sbTools .sbRow2,#side .sbTools .sbRow{margin:4px 0}
 #side .sbRunNear{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 2px}#side .sbRunNear .runMsg{flex:1 1 100%;margin:0}#side .sbRunNear button{flex:0 0 auto;padding:6px 12px;font-size:13px;margin:0;white-space:nowrap}#side .sbRunNear .runBtn{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}#side .sbRunNear .runMsg{flex:1;min-width:0;margin:0}
-#side .sbEx>summary{font-weight:700;color:#cfe0ff}#side .sbEx .sbExIn{padding:2px 2px 6px}#side .sbEx .sbMacros{gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}#side .sbEx .sbMacros button{white-space:normal;word-break:keep-all;line-height:1.25;padding:5px 3px;font-size:12.5px;overflow:visible;text-overflow:clip}#side .sbEx .sbH{margin:8px 0 4px}
+#side .sbEx>summary{font-weight:700;color:#cfe0ff}#side .sbEx .sbExIn{padding:2px 2px 6px}
 #exPick{position:fixed;z-index:1000;width:250px;background:#1d2740;border:2px solid #4f9cff;border-radius:10px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;box-shadow:0 8px 24px #000a}
 #exPick .exT{grid-column:1/-1;font-size:13px;line-height:1.45;color:#e8ecf5}#exPick .exT span{color:#9aa6c4;font-size:12px}#exPick button{padding:6px 4px;font-size:13px}
 #side #exUndo{background:#3d2a0e;border-color:#a8741f;color:#ffd27a}
@@ -296,7 +436,6 @@ body.devmode .nodev{display:none}
 #side #calLine{width:100%;font-size:12px}
 .playBar .rbChip{background:#1b2232;color:#9aa6c4;border:1px dashed #4a5878;font-size:12.5px}.playBar .rbChip:hover{color:#fff;border-color:#4f9cff}
 .playBar .rbPlayLb{display:flex;align-items:center;gap:4px;font-size:12.5px;color:#cfd8ee;white-space:nowrap;padding:0 4px}
-#hint{bottom:calc(var(--hintB,64px) + var(--dock,0px))!important}body[data-mode="asm"] #hint{bottom:calc(10px + var(--dock,0px))!important}#pman[style*="display: block"]~#hint,body[data-mode="show"] #hint{display:none!important}
 .phHead{display:flex;align-items:center;gap:6px;margin-bottom:2px}.phHead b{color:#e8ecf5}.phHead #pPhT{color:#9aa6c0}.phHead #pPhMore{margin-left:auto;padding:2px 8px;font-size:12px}
 #side .taWrap{position:relative}
 #side #pHl{position:absolute;margin:0;overflow:hidden;pointer-events:none;box-sizing:border-box;font:12px/1.4 Consolas,monospace;padding:6px;white-space:pre;color:#e8ecf5;background:#0e121a;border:1px solid transparent;border-radius:6px;tab-size:8}
@@ -337,31 +476,23 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 #side .calLegend{font-size:11.5px;color:#9fb0d4;line-height:1.75;padding:2px 6px 8px}#side .calLegend i{display:inline-block;vertical-align:middle;margin:0 4px 0 0;border-radius:3px}#side .calLegend .lgMark{width:3px;height:11px;background:#fff}#side .calLegend .lgOk{width:16px;height:7px;background:#2f8a58cc}#side .calLegend .lgBad{width:16px;height:7px;background:#d93a2bcc}#side .calLegend .lgEnd{width:16px;height:7px;background:linear-gradient(90deg,#5a2a2a,#2a3346)}
 
 #layoutSideToggle{display:none}
-#courseStep{font-size:13px}
-#courseStep[hidden],#courseCard[hidden],#touchLegs[hidden]{display:none}
-#courseToggle{min-height:28px;background:#18243a;border-color:#52668c}
-#courseCard{position:absolute;top:100%;left:clamp(0px,var(--courseX,0px),max(0px,calc(100% - 285px)));z-index:16;display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:min(285px,100%);box-sizing:border-box;margin-top:4px;padding:7px 9px;border:1px solid #52668c;border-radius:8px;background:#18243af5;color:#eaf1ff;box-shadow:0 4px 12px #0007;animation:course-slide .15s ease-out}
-#courseCriterion{flex:1 1 100%;overflow-wrap:anywhere}
-#courseNext{min-height:28px}
-@keyframes course-slide{from{transform:translateX(-8px);opacity:.65}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){#courseCard{animation:none}}
-#app.bigSide:not(.sideClosed) #courseStep{display:none}
+#touchLegs[hidden]{display:none!important}
 #compactPouch:not(:has(#pouchBox)),#compactTools>#compactPhysics:not(:has(#pPhBox[style*="display: block"])){display:none}
 body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
-#side:has(#compactPouch #pouchBox) #pouchDock{display:none}
 #compactTools{margin:6px 0}
 #compactPouch #pouchBox,#compactTools #pPhBox{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;transform:none!important;margin:5px 0}
 #compactTools #pPhBox #pPhScroll{display:block;max-height:none!important;overflow:visible}
 #compactTools #pPhTab,#compactPouch .pcResize,#compactPouch .pcWinB{display:none!important}
 #compactPouch #pouchBox{display:flex;max-height:none}
-#compactPouch #pouchBox .pcBody{display:block;height:auto!important;max-height:none}
-#compactTools #pouchBox .pcBar{touch-action:auto;cursor:default}
+#compactPouch #pouchBox .pcBody{height:clamp(340px,58dvh,490px)!important;max-height:none}
+#compactPouch #pouchBox .pcBar{touch-action:auto;cursor:default}
+#pouchDock+#compactPouch:not([open]),#pouchDock+#compactPouch>summary{display:none}
+#pouchDock+#compactPouch #pouchBox{box-sizing:border-box;min-width:0}
 #compactTools>details{margin:6px 0}
-#compactTools>details>summary,.labAdvanced>summary{cursor:pointer;color:#b9d1ff;padding:4px 0}
+#compactTools>details>summary,#compactPouch>summary,.labAdvanced>summary{cursor:pointer;color:#b9d1ff;padding:4px 0}
 @media (max-width:900px) and (orientation:portrait){
+  body.codeCanvasAvailable #pouchDock{position:sticky;top:0;z-index:5;background:#203552}
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:44% minmax(0,1fr)}
-  #app.bigSide:not(.sideClosed){grid-template-columns:minmax(0,1fr);grid-template-rows:12% minmax(0,1fr)}
-  #app.bigSide:not(.sideClosed) #main{grid-column:1}
   #main{grid-column:1;grid-row:1}#side{grid-column:1;grid-row:2}#split{display:none}
 }
 @media (max-width:1200px) and (max-height:680px) and (orientation:landscape){
@@ -374,8 +505,8 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
 <body>
 <div id="app">
   <div id="side">
-    <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코딩 · 🔬 실험</small></div>
-    <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코딩 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코딩 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코딩</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리">📁 자료</button></div>
+    <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코드 · 🔬 실험</small></div>
+    <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코드 탭 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코드 탭 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코드</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리">📁 자료</button></div>
     <details id="manBox" class="sbSec" open data-mode="asm">
       <summary>🔧 조립 설명서</summary>
       <div class="manRowH">🎮 조종기</div>
@@ -398,7 +529,7 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
     </details>
     <details id="pcode" class="sbSec" open data-mode="code lab show">
       <summary>⌨ 로봇 코드 실행</summary>
-      <div class="sbRow codeEditorTools"><button id="bLib" class="sbLib" title="동작 라이브러리의 동작을 바로 보고 담아요">📚 동작 사전</button><button id="bBig" type="button" aria-pressed="false" title="입력 영역을 화면 대부분으로 넓혀요">⛶ 크게 보기</button><button id="codeFocusRun" type="button" hidden>▶ 실행</button><button id="codeFocusStop" type="button" hidden>■ 중지</button><button id="codeFocusPouch" type="button" aria-controls="compactPouch" hidden>코드 주머니</button><button id="bNoBlank" type="button" title="입력창의 빈 줄을 모두 지워요 (// 설명 줄은 남아요 · ↶ 되돌리기 가능)">빈 줄 없애기</button></div>
+      <div class="sbRow codeEditorTools"><button id="bLib" class="sbLib" title="동작 라이브러리의 동작을 바로 보고 담아요">📚 동작 사전</button><button id="bBig" type="button" aria-pressed="false" title="코드창을 세로로 늘려요">⛶ 크게 보기</button><button id="bNoBlank" type="button" title="입력창의 빈 줄을 모두 지워요 (// 설명 줄은 남아요 · ↶ 되돌리기 가능)">빈 줄 없애기</button></div>
       <label class="sbLineSee" title="켜 두면 입력창의 Work 줄을 마우스로 누를 때 로봇이 그 줄이 끝난 자세가 됩니다. 실행 대기 중에는 물리 계산 없이 자세만, ⏸ 멈춘 실행 중에는 물리까지 계산한 자세예요"><input type="checkbox" id="lineSee" checked> 줄 누르면 자세 보기</label>
       <div id="edClipNav" class="edClipNav" role="group" aria-label="편집할 공연 구간" hidden>
         <button id="edClipPrev" type="button" aria-controls="pText">이전 구간</button>
@@ -406,11 +537,10 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
         <button id="edClipNext" type="button" aria-controls="pText">다음 구간</button>
       </div>
       <div id="codeEditorModes" role="group" aria-label="코드 편집 모드" hidden>
-        <button type="button" data-editor="blocks" aria-controls="codeBlocks">블록</button>
-        <button type="button" data-editor="text" aria-controls="pText" aria-pressed="true">자바스크립트</button>
+        <button type="button" data-editor="blocks" aria-controls="codeBlocks" aria-pressed="true">블록</button>
+        <button type="button" data-editor="text" aria-controls="pText" aria-pressed="false">자바스크립트</button>
       </div>
       <div id="codeBlocks" hidden>
-        <div class="codeCanvasTools"><button id="codeCanvasSelect" type="button" aria-pressed="false">묶을 블록 선택</button><button id="codeBlockUndo" type="button" disabled>↶ 되돌리기</button></div>
         <div id="codeBlockList"></div>
         <span id="codeBlockStatus" role="status"></span>
       </div>
@@ -424,10 +554,8 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
         <div class="sbRow2"><button id="bCopyWork">복사</button><button id="bAppendWork" class="sbBlue" disabled>여러 줄에 추가</button></div>
       </div>
       <div class="sbRow sbOpt"><label>실제 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label></div>
-      <details id="exBox" class="sbSub sbEx"><summary title="동작 예시와 예제 음악 — 내 코드에 이어 붙이거나 미리 볼 수 있어요">📚 예시 가져오기 (동작 예시 · 예제 음악)</summary><div class="sbExIn">
+      <details id="exBox" class="sbSub sbEx"><summary title="예제 음악과 함께 쓰는 코드 불러오기">🎵 예제 음악</summary><div class="sbExIn">
         <select id="songSel" class="sbFull"><option value="">예제 음악 불러오기...</option></select>
-        <div class="sbH">동작 예시</div>
-        <div id="pMacros" class="sbMacros"></div>
       </div></details>
       <details id="slotDet" class="sbSub sbEx"><summary title="입력창에 만든 코드를 로봇의 동작 칸(1~8·A~F)에 넣어요 — 코드를 만들고 실행해 본 뒤에 쓰는 기능이에요">🤖 내 코드를 로봇 동작 칸에 넣기</summary>
       <div class="slotBox" id="slotBox">
@@ -451,7 +579,7 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
         <div id="musMsg" style="font-size:12px;margin-top:4px;color:#9fd4ff">코드만 불러왔어요. 음악도 듣고 싶으면 «음악도 같이 켜기» 를 눌러요.</div>
       </div>
       <details id="toolsDet" class="sbSub sbTools"><summary title="자세 초기화 · GIF 저장 · 입력 지우기 · 복귀() 추가 · 보정 Work 추가">🛠 도구</summary><div class="sbToolsIn">
-        <div class="sbRow3 toolRow"><button id="pReset">↺ 자세 초기화</button><button id="bGif" class="dev" disabled title="다음 단계에서 연결해요">GIF 저장</button><button id="pClear">입력 지우기</button></div>
+        <div class="sbRow3 toolRow"><button id="pReset">↺ 자세 초기화</button><button id="bGif" class="dev" disabled title="다음 단계에서 연결해요">GIF 저장</button><button id="pClear">모두 지우기</button></div>
         <div class="sbRow dev"><button id="bGifSeg" title="입력창의 하늘색 점선(모든 모터 합이 0이 되는 지점)마다 나눠서 구간별 GIF 여러 개로 저장합니다">GIF 0 지점 구간별 내보내기</button><label class="sbOpt" title="0 지점으로 나누되, 조각이 이 시간보다 짧으면 다음 조각과 합칩니다" style="white-space:nowrap">최소 <input id="gifMin" type="number" min="0" max="60" step="1" value="8" style="width:42px">초</label></div>
         <div id="neoRow" class="sbRow sbOpt"><label title="켜면 3D 로봇의 아랫다리에 네오픽셀 막대 4개와 몸통판의 연결판(W)을 달아, 코드의 strip.showColor(...) 색이 화면에서 켜져요. 끄면 막대만 빠지고 코드는 그대로예요 (막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요)"><input type="checkbox" id="neoCode"> 💡 네오픽셀 막대 보기 (3D)</label></div>
         <div class="sbRow2"><button id="pAddHome">복귀() 추가</button><button id="pAddFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 끝에 붙입니다">보정 Work 추가</button></div>
@@ -516,7 +644,7 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
     <details id="shSecMusic" class="sbSec" open data-mode="show">
       <summary>🎵 ① 음악</summary>
       <div class="edInfo">음악 한 곡을 골라요 (약 3분까지).</div>
-      <div class="sbRow"><button id="edFileBtn" type="button" style="flex:1">🎵 음악 파일 고르기</button><input id="edFile" type="file" accept="audio/*" hidden></div>
+      <div class="sbRow"><button id="edFileBtn" class="pri" type="button" style="flex:1">🎵 음악 파일 고르기</button><input id="edFile" type="file" accept="audio/*" hidden></div>
       <div id="edSongName" class="edInfo"></div>
       <audio id="edAudio" controls preload="auto" style="width:calc(100% - 12px);margin:4px 6px"></audio>
     </details>
@@ -543,16 +671,21 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
       <div id="eGauge" class="edGauge" title="코드 칸 E 에 들어가는 글자 수"><i></i></div>
       <div id="eInfo" class="edInfo"></div>
       <div id="eRobot" class="edInfo"></div>
-      <div class="edRow"><button id="edRobotConn" class="dev" type="button" title="로봇(마이크로비트 V2)을 USB 로 꽂고 눌러요">🔌 로봇 연결</button><button id="edToE" type="button" class="pri dev">📥 E 칸에 넣기</button><button id="edSendE" type="button" class="pri" title="칸 E 를 포함해 저장해 둔 모든 칸을 로봇 프로그램에 구워 넣어요 (몇 초)">🤖 로봇에 넣기</button></div>
+      <div class="edRow"><button id="edRobotConn" class="dev" type="button" title="로봇(마이크로비트 V2)을 USB 로 꽂고 눌러요">🔌 로봇 연결</button><button id="edToE" type="button" class="pri dev">📥 E 칸에 넣기</button><button id="edSendE" type="button" class="pri" title="칸 E 를 포함해 저장해 둔 모든 칸을 로봇 프로그램에 구워 넣어요 (몇 초)">🤖 로봇에 넣기</button>
+        <details id="shTimeDet"><summary aria-label="음악 타이밍" title="음악 타이밍">⋯</summary>
+          <div id="shTimePanel">
+            <strong>음악 타이밍</strong>
+            <div class="edRow"><label for="edDelay">시작 시차 (ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0"></div>
+            <div class="edInfo">로봇이 음악보다 먼저 움직이면 값을 올려요.</div>
+            <div class="dev">
+              <div class="edRow"><button id="edFitRobot" type="button" title="실물 로봇을 한 번 끝까지 움직여 화면 로봇의 속도를 맞춰요.">🤖 로봇에 맞추기</button><button id="edScaleOne" type="button" title="화면 속도 보정을 없애요 (×1)">↩ 되돌리기</button></div>
+              <div id="edScaleTxt" class="edInfo"></div>
+              <div class="edRow"><label for="edScale">시뮬레이션 시간 ×</label><input id="edScale" type="number" step="0.01" min="0.2" max="5" value="1"></div>
+            </div>
+          </div>
+        </details>
+      </div>
       <div id="edSendMsg" class="edInfo"></div>
-      <details id="shTimeDet" class="sbSub"><summary>⏱ 음악·로봇이 어긋날 때 (고급)</summary>
-      <div class="edInfo"><b>① 처음부터 어긋날 때</b> — 로봇이 음악보다 <b>먼저</b> 움직이면 숫자를 <b>키워요</b> (보통 100~200). 1000ms = 1초예요.</div>
-      <div class="edRow"><label for="edDelay" style="font-size:12.5px" title="로봇(과 화면 속 로봇)을 음악보다 이만큼 늦게 출발시켜요. 소리가 늦게 나오는 컴퓨터에서 보통 100~200ms 가 필요해요">로봇 출발을 늦추기 (ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0" style="width:84px"></div>
-      <div class="edInfo" style="margin-top:6px"><b>② 곡 끝으로 갈수록 어긋날 때</b> — 화면 속 로봇이 진짜 로봇보다 <b>먼저 끝나면</b> 눌러요. 진짜 로봇이 한 번 끝까지 움직여 보고, 화면 로봇의 속도를 자동으로 맞춰 줘요 (곡 길이만큼 걸리고 로봇이 움직여요).</div>
-      <div class="edRow"><button id="edFitRobot" type="button" title="로봇을 한 번 끝까지 돌려 보고, 화면 속 로봇의 속도를 진짜 로봇에 맞춰요. 먼저 맨 위 «연결» 로 로봇을 이어 주세요">🤖 로봇에 맞추기</button><button id="edScaleOne" type="button" title="화면 속도 보정을 없애요 (×1)">↩ 되돌리기</button></div>
-      <div id="edScaleTxt" class="edInfo"></div>
-      <div class="edRow dev"><label for="edScale" style="font-size:12.5px" title="화면 속 로봇의 동작 시간에 곱하는 배율 (1 = 그대로, 1.0049 = 0.49% 느리게)">시뮬레이션 시간 ×</label><input id="edScale" type="number" step="0.01" min="0.2" max="5" value="1" style="width:70px"></div>
-      </details>
     </details>
     <details id="shSecMulti" class="sbSec" data-mode="show">
       <summary>🤖🤖 ⑤ 여러 대 함께 공연하기</summary>
@@ -600,7 +733,7 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
       <div class="sbRow"><button id="rbFlash" type="button" title="마이크로비트에 «로봇 프로그램»(컴퓨터 명령을 받는 프로그램)를 넣어요">⬇ 로봇 프로그램 넣기 (처음 한 번)</button></div>
       <div id="rbFlashMsg" class="rbMsg"></div>
       <div class="rbNote" style="padding:0 6px;font-size:12px"><span title="켜질 때 보내는 «기본 자세» 신호가 서보 전원이 들어오기 전에 지나가서 그래요">💡 로봇 몸통에 옮겨 꽂았는데 <b>모터가 안 움직이면</b> → 마이크로비트 뒷면 <b>리셋 버튼</b>을 한 번</span></div>
-      <ol id="rbSteps" class="rbSteps"><li data-s="1">USB 로 로봇 연결</li><li data-s="2">로봇 프로그램 넣기 <small>(처음 한 번)</small></li><li data-s="3">기본 자세 맞추기 <small>(아래)</small></li><li data-s="4">«⌨ 코딩» 탭에서 ▶ 실행</li><li class="dev" data-s="5" id="calHex" role="button" tabindex="0" title="지금 값이 들어 있는 로봇 프로그램 파일(.hex)을 내려받아요. 마이크로비트 드라이브(MICROBIT)에 끌어다 놓아 쓸 수 있어요">⬇ 이 값이 들어간 로봇 프로그램(.hex) 받기 <small>(선택 · 눌러요)</small></li></ol>
+      <ol id="rbSteps" class="rbSteps"><li data-s="1">USB 로 로봇 연결</li><li data-s="2">로봇 프로그램 넣기 <small>(처음 한 번)</small></li><li data-s="3">기본 자세 맞추기 <small>(아래)</small></li><li data-s="4">«⌨ 코드» 탭에서 ▶ 실행</li><li class="dev" data-s="5" id="calHex" role="button" tabindex="0" title="지금 값이 들어 있는 로봇 프로그램 파일(.hex)을 내려받아요. 마이크로비트 드라이브(MICROBIT)에 끌어다 놓아 쓸 수 있어요">⬇ 이 값이 들어간 로봇 프로그램(.hex) 받기 <small>(선택 · 눌러요)</small></li></ol>
     </details>
     <details id="calSec" class="sbSec" open data-mode="robot">
       <summary>🎚 기본 자세 맞추기 (보정)</summary>
@@ -851,16 +984,9 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
         <select id="snapT"><option value="0">이동 자유</option><option value="0.5">0.5mm</option><option value="1" selected>1mm</option><option value="5">5mm</option></select>
         <select id="snapR"><option value="0">회전 자유</option><option value="5">5°</option><option value="15">15°</option><option value="45">45°</option><option value="90" selected>90°</option></select>
       </div>
-      <div class="grp">
-        <section id="courseStep" aria-label="수업 다음 할 일" hidden>
-              <button id="courseToggle" type="button" aria-expanded="false" aria-controls="courseCard">다음 할 일</button>
-              <div id="courseCard" hidden><span id="courseCriterion"></span><button id="courseNext" type="button"></button></div>
-            </section>
-        <label class="dev" style="font-size:12px"><input type="checkbox" id="angChk"> 각도 상자 모두</label><label style="font-size:12px" title="바닥 격자(그리드)를 보이거나 숨깁니다. GIF 에도 그대로 적용돼요"><input type="checkbox" id="gridChk" checked> 그리드</label><label style="font-size:12px" title="물리로 실행할 때 로봇이 멀리 가면 화면이 따라갑니다"><input type="checkbox" id="followChk" checked> 로봇 따라가기</label><label class="dev" style="font-size:12px" title="(개발자) 1·4·7·10번 서보 선을 관절 축 위에서 홈으로 잡을 자리 후보를 점으로 보여줍니다"><input type="checkbox" id="clipChk"> 선 홈 자리</label><button id="clipMax" class="dev" title="4번 서보 선이 가장 길어지는 자세로 만들고 구간 길이를 적어 줍니다 (끈으로 재 볼 때 비교용)" style="font-size:12px;padding:2px 6px">4번 선 최장</button><button id="clipMin" class="dev" title="4번 서보 선이 가장 짧아지는 자세" style="font-size:12px;padding:2px 6px">최단</button></div>
+      <div class="grp dev">
+        <label class="dev" style="font-size:12px"><input type="checkbox" id="angChk"> 각도 상자 모두</label><label class="dev" style="font-size:12px" title="(개발자) 1·4·7·10번 서보 선을 관절 축 위에서 홈으로 잡을 자리 후보를 점으로 보여줍니다"><input type="checkbox" id="clipChk"> 선 홈 자리</label><button id="clipMax" class="dev" title="4번 서보 선이 가장 길어지는 자세로 만들고 구간 길이를 적어 줍니다 (끈으로 재 볼 때 비교용)" style="font-size:12px;padding:2px 6px">4번 선 최장</button><button id="clipMin" class="dev" title="4번 서보 선이 가장 짧아지는 자세" style="font-size:12px;padding:2px 6px">최단</button></div>
       <div class="grp"><button id="bTour" title="이 로봇 스튜디오 전체가 어떻게 쓰이는지 처음부터 알려 줘요">🎓 전체 안내</button><button id="bTabTour" title="지금 보고 있는 탭에서 할 일을 순서대로 알려 줘요">❓ 안내</button></div>
-      <div class="grp"><b>시점</b>
-        <select id="viewSel" title="보는 방향을 바꿉니다"><option value="iso">비스듬히</option><option value="top">위</option><option value="front">앞</option><option value="side">옆</option></select>
-      </div>
       <div class="grp dev"><b>보기</b>
         <button id="bGhost">나머지 흐리게</button>
         <button id="bLabel">알파벳</button>
@@ -878,21 +1004,31 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
         <button id="pBasic">기본 자세</button>
         <button id="pAsm" class="dev">조립 자세</button>
         <button id="pPhys">물리 모드</button>
-        <label style="font-size:12px"><input type="checkbox" id="pGround" checked> 바닥에 놓기</label>
       </div>
       <div class="grp dev">
         <button id="bUndo">되돌리기</button>
         <button id="bIo" class="pri">상태 주고받기</button>
         <button id="bShot">그림 저장</button>
       </div>
-      <div class="grp" style="position:relative"><button id="bColor" title="3D 프린트 부품(출력물) 색을 고릅니다">🎨 로봇 색</button>
+      <div class="grp" id="neoGrp"><button id="bNeo" type="button" title="3D 로봇의 아랫다리에 네오픽셀(LED) 막대 4개를 달거나 떼요. 달면 코드의 strip.showColor(...) 색이 화면에서 켜져요. 코드는 그대로예요 — 막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요">💡 네오픽셀</button></div>
+      <details id="viewOptions">
+        <summary aria-label="3D 보기 설정" title="3D 보기 설정">⋯</summary>
+        <div id="viewOptionsPanel">
+          <label style="font-size:12px" title="바닥 격자(그리드)를 보이거나 숨깁니다. GIF 에도 그대로 적용돼요"><input type="checkbox" id="gridChk" checked> 그리드</label>
+          <label style="font-size:12px" title="물리로 실행할 때 로봇이 멀리 가면 화면이 따라갑니다"><input type="checkbox" id="followChk" checked> 로봇 따라가기</label>
+      <label class="viewSelect">시점
+        <select id="viewSel" title="보는 방향을 바꿉니다"><option value="iso">비스듬히</option><option value="top">위</option><option value="front">앞</option><option value="side">옆</option></select>
+      </label>
+        <label style="font-size:12px"><input type="checkbox" id="pGround" checked> 바닥에 놓기</label>
+      <div class="robotColorOption"><button id="bColor" title="3D 프린트 부품(출력물) 색을 고릅니다">🎨 로봇 색</button>
         <div id="colPop" style="display:none;position:absolute;top:100%;left:0;margin-top:4px;z-index:30;background:#1f2430;border:1px solid var(--line);border-radius:8px;padding:8px;width:176px">
           <div style="font-size:12px;color:var(--dim);margin-bottom:6px" title="3D 프린터로 뽑은 부품의 색만 바뀌어요 (서보·배터리 등은 그대로)">출력물 색</div>
           <div id="colSw" style="display:flex;flex-wrap:wrap;gap:6px"></div>
           <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px">직접 고르기 <input type="color" id="colPick" style="width:36px;height:24px;padding:0;border:0;background:none"></label>
         </div>
       </div>
-      <div class="grp" id="neoGrp"><button id="bNeo" type="button" title="3D 로봇의 아랫다리에 네오픽셀(LED) 막대 4개를 달거나 떼요. 달면 코드의 strip.showColor(...) 색이 화면에서 켜져요. 코드는 그대로예요 — 막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요">💡 네오픽셀</button></div>
+        </div>
+      </details>
     </div>
     <div id="mBadge" style="display:none;position:absolute;left:18px;top:74px;z-index:22;font-size:38px;font-weight:800;color:#ffd166;background:#171c28dd;border:3px solid #c08a2a;border-radius:14px;padding:6px 18px;pointer-events:none"></div>
     <div id="pman" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(46px + var(--dock,0px));z-index:21;width:560px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:12px 14px;font-size:13px">
@@ -918,8 +1054,7 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
     <div id="pLoadBox" style="display:none;position:absolute;right:12px;top:150px;z-index:23;width:380px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:10px 12px;font-size:12px"></div>
     <div id="pStabBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;font-size:13px;background:#171c28dd;border:1px solid #3a4560;border-radius:10px;padding:6px 12px;pointer-events:none"></div>
     <div id="pPhBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;width:330px;max-width:60%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
-    <div id="playBar" class="playBar"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행합니다">▶ 처음부터 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 갑니다">⏸ 일시정지</button><button id="pStop" title="실행을 끝냅니다">■ 중지</button><button id="rbChip" type="button" class="rbChip" title="진짜 로봇을 연결하면 ▶ 를 누를 때 로봇도 같이 움직여요 — 누르면 «🎯 보정» 탭으로 가요">🔌 로봇</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div></div>
-    <div id="hint"><span class="nodev">오른쪽 버튼 드래그 = 화면 돌리기 · 휠 누르고 드래그 = 화면 옮기기 · 휠 = 확대</span><span class="dev">오른쪽 버튼 드래그 = 화면 돌리기 · 휠 누르고 드래그(또는 Shift+오른쪽) = 화면 옮기기 · 휠 = 확대 · 부품 클릭 = 선택 후 화살표/고리를 끌어 이동·회전 · Del = 삭제 · Ctrl+D = 복제</span></div>
+    <div id="playBar" class="playBar"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행합니다">▶ 처음부터 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 갑니다">⏸ 일시정지</button><button id="pStop" title="실행을 끝냅니다">■ 중지</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div></div>
     <div id="info"><h4 id="iname">부품을 클릭하세요</h4><div id="ibody"></div></div>
   </div>
 </div>
@@ -959,15 +1094,20 @@ const frontArrow=new THREE.ArrowHelper(new THREE.Vector3(-1,0,0),new THREE.Vecto
 const tc=new THREE.TransformControls(camera,cv); scene.add(tc);
 tc.setTranslationSnap(1); tc.setRotationSnap(Math.PI/2); tc.setSize(.8);
 
-/* 3D 위 툴바·아래 재생 막대의 실제 높이를 재서 알림·조종 안내(HUD)·조작 안내가 겹치지 않게 한다 — 툴바가 두 줄, 재생 막대가 두 줄이 되면 고정 숫자로는 가렸다 (공통검토 #44) */
-(function(){ const fit=()=>{ const b=$('#bar'), pb=$('#playBar'), m=$('#main'); if(!m)return;
+/* 3D 위 툴바의 높이와 무대 가운데를 재서 알림과 조종 안내(HUD)가 겹치지 않게 한다 — 툴바가 두 줄, 재생 막대가 두 줄이 되면 고정 숫자로는 가렸다 (공통검토 #44) */
+(function(){ const fit=()=>{ const b=$('#bar'), m=$('#main'); if(!m)return;
   const mr=m.getBoundingClientRect(); document.documentElement.style.setProperty('--mainCX',Math.round(mr.left+mr.width/2)+'px');      // 알림은 3D 화면 가운데에 — 좁은 화면에서 왼쪽 창 단추를 덮었다
   document.documentElement.style.setProperty('--barB',(b&&b.offsetParent?Math.round(b.getBoundingClientRect().bottom):6)+'px');
-  m.style.setProperty('--hintB',(pb&&pb.offsetParent?pb.offsetHeight+24:10)+'px'); };
-  const go=()=>{ fit(); if(window.ResizeObserver){ const ro=new ResizeObserver(fit); ['#bar','#playBar'].forEach(s=>{ const e=$(s); if(e)ro.observe(e); }); } addEventListener('resize',fit); };
+  };
+  const go=()=>{ fit(); if(window.ResizeObserver){ const ro=new ResizeObserver(fit); ro.observe($('#bar')); } addEventListener('resize',fit); };
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',go); else setTimeout(go,0); })();
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',Math.min(6000,Math.max(1800,String(t).length*60)));}      /* 긴 알림이 1.8초 만에 사라졌다 — 글자 수만큼 (최대 6초) (공통검토 #76) */
-function resize(){const r=$('#main').getBoundingClientRect(), dk=parseFloat(getComputedStyle($('#main')).getPropertyValue('--dock'))||0;renderer.setSize(r.width,Math.max(100,r.height-dk),false);camera.aspect=r.width/Math.max(100,r.height-dk);camera.updateProjectionMatrix();}
+function resize(){
+  const width=Math.max(1,cv.clientWidth),height=Math.max(100,cv.clientHeight);
+  renderer.setSize(width,height,false);
+  camera.aspect=width/height;
+  camera.updateProjectionMatrix();
+}
 addEventListener('resize',resize);
 
 /* ---------- 부품 만들기 ---------- */
@@ -1399,6 +1539,12 @@ function parseMotion(code,delay){
       add({t:'work',d:a.slice(0,12),sp,ln}); } return;}
     m=l.match(/(?:basic\.)?pause\s*\(\s*(\d+(?:\.\d+)?|\.\d+)\s*\)/); if(m){add({t:'pause',ms:Number(m[1]),ln});return;}      // 1.2.3 같은 값은 숫자가 아니라 시간이 NaN 이 됐다 (공통검토 #92)
     m=l.match(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)/); if(m){add({t:'led',c:[+m[1],+m[2],+m[3]],ms:0,ln});return;}      // 네오픽셀 색
+    const display=StudioMatrix.read(l);
+    if(display){
+      add({...display,t:'matrix',ms:0,ln});
+      if(display.wait)add({t:'pause',ms:StudioMatrix.duration(display),ln});
+      return;
+    }
     m=l.match(/strip\.setBrightness\s*\(\s*(\d+)\s*\)/); if(m){add({t:'bright',v:+m[1],ms:0,ln});return;}
     if(/복귀\s*\(/.test(l))add({t:'home',ln});
     if(motionReset.test(l))add({t:'reset',ms:0,ln});       // 실제 로봇 코드의 «WorkLst = [기본 각도]» : 서보 기준값을 처음 자세로 되돌린다 (복귀와 같은 뜻, 다음 Work 가 그 자리에서 시작)
@@ -1480,6 +1626,10 @@ function lintMotion(code){
       return;
     }
     { const dm=l.match(/^delay\s*=\s*(\d+)\s*;?$/); if(dm&&(+dm[1]<1||+dm[1]>100)){ add('error','delay 는 1~100 사이로 써요 (지금 '+dm[1]+')','로봇은 1~100 만 알아들어요. 보통 20~30'); return; } }      /* 0 이나 9999 가 그대로 로봇 칸에 구워졌다 (공통검토 #171) */
+    if(StudioMatrix.isCommand(l)){
+      if(!StudioMatrix.read(l))add('error','표정·LED 명령을 읽지 못했어요.','코드 주머니의 «표정·LED»에서 다시 골라 넣어요.');
+      return;
+    }
     const strip=l.match(/^strip\s*\.\s*(\w*)/);
     if(strip){
       const names=['showColor','setBrightness','show','clear'], hidden=['show','clear','showRainbow','rotate','shift','setPixelColor','range'], name=strip[1];
@@ -1529,13 +1679,18 @@ function neoPlaybackHint(hasColor){
 async function runMotion(code,delay){
   if(lintBlock(code))return;
   const tok=++motionTok, steps=parseMotion(code,delay||25); if(!steps.length){toast('Work(...) 코드를 찾지 못했어요');return;}
+  StudioMatrix.cancel();
   const cut=motionCutMessage(code,steps.cutLine), lightHint=neoPlaybackHint(steps.some(s=>s.t==='led'));
   if(cut||lightHint)toast(cut||lightHint);
   ensureFlat(); applyD(new Array(12).fill(0)); let D=new Array(12).fill(0), n=0, wc=0;      /* 언제나 기본 자세에서 시작 — 진짜 로봇도 «H,0»(기본 자세)부터 한다. 멈춘 자세에서 이어 가면 화면·로봇이 어긋나고 다리가 계속 꺾였다 (2026-12-02) */
-  RUNINFO={tok, sp:window.PLAYSPEED||1, t0:performance.now(), total:steps.reduce((a,s)=>a+(s.t==='pause'?s.ms:(s.t==='work'||s.t==='home')?Math.max(s.ms,30):0),0)/1000, nW:steps.filter(s=>s.t==='work').length};      /* 재생 막대가 진행을 그린다 */
+  RUNINFO={tok, code, sp:window.PLAYSPEED||1, t0:performance.now(), total:steps.reduce((a,s)=>a+(s.t==='pause'?s.ms:(s.t==='work'||s.t==='home')?Math.max(s.ms,30):0),0)/1000, nW:steps.filter(s=>s.t==='work').length};      /* 재생 막대가 진행을 그린다 */
   RUNPOS={active:true,D:D.slice(),w:-1};
   for(const st of steps){
     if(tok!==motionTok)return; n++; if(Number.isFinite(st.ln))RUNLN=st.ln;
+    if(st.t==='matrix'){
+      StudioMatrix.play(st,()=>tok===motionTok,window.PLAYSPEED||1,!RUNINFO.total);
+      continue;
+    }
     if(st.t==='led'||st.t==='bright'){ neoCmd(st); continue; }
     if(st.t==='pause'){
       const deadline=performance.now()+st.ms/(window.PLAYSPEED||1);
@@ -1553,21 +1708,20 @@ async function runMotion(code,delay){
     await new Promise(res=>{const f=now=>{if(tok!==motionTok)return res(); if(RUNINFO)RUNINFO.live=performance.now();const k=Math.min(1,(now-t0)/dur);applyD(from.map((v,i)=>v+(to[i]-v)*k));k<1?requestAnimationFrame(f):res();};requestAnimationFrame(f);});
     D=to;
   }
-  if(tok===motionTok){ RUNINFO.done=true; RUNPOS.active=false; RUNLN=null; toast(cut||lightHint||'동작 끝 ('+n+'단계)'); }
+  if(tok===motionTok){ RUNINFO.done=true; RUNPOS.active=false; RUNLN=null; if(RUNINFO.total)StudioMatrix.conclude(); toast(cut||lightHint||'동작 끝 ('+n+'단계)'); }
 }
 let RUNPOS={active:false}, RUNLN=null;       /* RUNLN: 화면 실행이 지금 몇 번째 코드 줄을 하고 있는지 (입력창에 표시) */
        /* 화면 실행(물리 아님)이 어느 Work 까지 갔는지 — 끝까지 가면 active=false */
-const stopMotion=()=>{motionTok++;};
+const stopMotion=()=>{motionTok++;StudioMatrix.cancel();};
 function ensureRobot(){
   if(!items.some(i=>/^T /.test(i.name))){ restore(BODY_DRAFT.concat(LEG_DRAFT)); resetFlatCache(); }
   return items.some(i=>/^T /.test(i.name));
 }
 $('#pAsm').onclick=()=>{ if(!ensureRobot())return; stopMotion(); flatten(); curD=D_REF.slice(); toast('조립 자세 (다리 수평)'); };
 $('#pBasic').onclick=()=>{ if(!ensureRobot())return; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); toast('기본 자세 = Work(0,…,0)'); };
-$('#pRun').onclick=()=>{ if(!ensureRobot())return; ensureFlat(); runMotion($('#pText').value,labRunDelay()); };
+$('#pRun').onclick=()=>{ if(window.hasPocketPreview?.()) { $('#pouchPlay').click(); return; } if(!ensureRobot())return; ensureFlat(); runMotion($('#pText').value,labRunDelay()); };
 $('#pStop').onclick=()=>{ stopMotion(); RUNLN=null; };      /* 줄을 눌러 본 뒤 ■ 중지해도 노란 실행 띠가 남았다 (공통검토 #193) */
 $('#pOne').onclick=()=>{ const m=$('#pText').value.match(/Work\s*\(([^)]*)\)/); if(!m){toast('Work(...) 가 없어요');return;} const a=m[1].split(',').map(Number); if(a.length<12){toast('값이 12개 필요해요');return;} if(!ensureRobot())return; stopMotion(); ensureFlat(); applyD(a.slice(0,12)); toast('Work 자세 적용'); };
-const pm=$('#pMacros'); Object.keys(MACROS).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.title=k;b.onclick=()=>{ if(typeof exampleClick==='function')return exampleClick(k,b); const dm=(MACROS[k].match(/delay\s*(\d+)\s*ms/)||[])[1]||'20'; if(dm&&[...$('#pDelay').options].some(o=>o.value===dm)&&$('#pDelay').value!==dm){ $('#pDelay').value=dm; $('#pDelay').dispatchEvent(new Event('change')); } $('#pText').value=MACROS[k]; $('#pText').dispatchEvent(new Event('input')); $('#pRun').click(); };       /* 기본 동작(예시)은 모두 delay 20ms 가 기본 — 동작 안에 «delay ○○ms» 가 적혀 있으면 그 값 */pm.appendChild(b);});
 $('#pGround').onchange=e=>{groundOn=e.target.checked;};
 
 /* ---------- 조립 설명서 v3 : 조립 영상 순서 · 유닛 1개씩(×개수, 거울 짝은 따로) · 선 연결·배터리 확대 · 전원 → 기본 자세 → 혼 ---------- */
@@ -1754,7 +1908,7 @@ const STEPS=[
  {t:'중간 관절 모양 만들고 서보 혼 끼우기',d:'이어서 윗다리를 하나씩 위로 들어 올려 기본 자세 모양(약 37°)을 만들어요. 옆에서 보아 허벅지 서보 위쪽 나사와 무릎 서보 아래쪽 나사가 같은 높이(수평)가 되면 돼요. 모양이 되면 관절 서보 혼 4개를 하나씩 끼워요.',type:'phase',phase:1,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
  {t:'아랫다리 관절 모양 만들고 서보 혼 끼우기',d:'마지막으로 아랫다리를 하나씩 아래로 굽혀 땅과 수직이 되게 해요(옆에서 보아 똑바로 아래로). 모양이 되면 아랫다리 서보 혼 4개를 하나씩 끼워요. 혼은 가능한 한 45°에 맞추고 안 들어가면 롱노즈를 써요. 혼은 한 칸에 약 5°라서 한 칸 정도 차이는 괜찮아요.',type:'phase',phase:2,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
  {t:'(선택) 네오픽셀 막대 달기 — 핀 3개 납땜 (S · V · G)',d:'(선택) 아랫다리에 LED 막대를 달아요 — 안 달면 건너뛰어요\n① 막대 끝 구멍 3개에 핀 납땜 (S · V · G, 안쪽 → 가장자리, 핀은 LED 쪽으로)\n② 막대를 아랫다리 날 바깥 레일 옆에 대기 (핀은 무릎 쪽)\n③ Ø2×10 나사 2개로 조이기 — 다리 4개 모두\n④ 연결판 W 를 몸통판 A 의 높은 기둥 2개 위에 나사 2개로\n⑤ 막대 핀을 연결판에 꽂고, 연결판 → 보드 P0 로 잇기\n💡 사이드바 «💡 네오픽셀» 체크로 화면에서 달고 뺄 수 있어요',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns,MG3.neo],hi:[MG3.neo],wires:'all',batwire:'all',neo:true,mult:'막대 4개 (핀 3개씩: S · V · G) + 연결판 W 1개 + 나사 Ø2×10 2개',cam:{t:V3(-90,-78,25),d:190,dir:V3(-.9,-.55,.45)}},
- {t:'완성 — 기본 자세로 작동시키기',goCal:true,d:'조립이 끝났어요! 🎉 이제 «🎯 보정» 탭에서 진짜 로봇의 기본 자세를 화면의 로봇과 똑같이 맞춰요. 나사 기준으로 맞춘 것을 마지막으로 다듬는 단계예요. 보정이 끝나면 «⌨ 코딩» 탭에서 걷기·인사 동작을 실행해 보세요. 더 꾸미고 싶으면 «네오픽셀 확장하기» 단계에서 LED 막대를 달 수 있어요.',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns],hi:[],pose:'basic',wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:420}},
+ {t:'완성 — 기본 자세로 작동시키기',goCal:true,d:'조립이 끝났어요! 🎉 이제 «🎯 보정» 탭에서 진짜 로봇의 기본 자세를 화면의 로봇과 똑같이 맞춰요. 나사 기준으로 맞춘 것을 마지막으로 다듬는 단계예요. 보정이 끝나면 «⌨ 코드» 탭에서 걷기·인사 동작을 실행해 보세요. 더 꾸미고 싶으면 «네오픽셀 확장하기» 단계에서 LED 막대를 달 수 있어요.',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns],hi:[],pose:'basic',wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:420}},
 ];
 { const k=STEPS.findIndex(s=>/네오픽셀 막대 달기/.test(s.t)); if(k>=0){ const N=STEPS.splice(k,1)[0];
   const wcam=()=>{ const w=items.find(i=>i.key==='P_W'), c=w?meshBox(w.obj).getCenter(new THREE.Vector3()):V3(24,14,40); return {t:c,d:150,dir:V3(-.45,-.65,.6)}; };
@@ -2056,7 +2210,7 @@ function manJumpBtn(S){       // 확장 «납땜 확인» 에서 2번 납땜 애
   let b=$('#mJump'); if(!b){ b=document.createElement('button'); b.id='mJump'; b.className='mJump'; const end=$('#mEnd'); end.parentNode.insertBefore(b,end); }
   const kS=STEPS.findIndex(s=>s.type==='solder');
   if(S.goCal){ b.textContent='🎯 보정 탭으로 가서 맞추기'; b.style.display=''; b.onclick=()=>{ endManual(); setMode('robot',true); }; return; }
-  if(S.neodemo){ b.textContent='⌨ 코드를 입력창에 넣기'; b.style.display=''; b.onclick=()=>{ endManual(); setMode('code',true); showCode(S.code); toast('코드를 입력창에 넣었어요 — «처음부터 실행» 을 눌러 보세요'); }; return; }      // 설명서를 닫고 코딩 탭으로 — 설명서를 끝낼 때처럼 네오픽셀은 떼어 낸다 (공통검토 #22)
+  if(S.neodemo){ b.textContent='⌨ 코드를 입력창에 넣기'; b.style.display=''; b.onclick=()=>{ endManual(); setMode('code',true); showCode(S.code); toast('코드를 입력창에 넣었어요 — «처음부터 실행» 을 눌러 보세요'); }; return; }      // 설명서를 닫고 코드 탭으로 — 설명서를 끝낼 때처럼 네오픽셀은 떼어 낸다 (공통검토 #22)
   if(S.p0lab&&kS>=0){ b.textContent='▶ 3번 납땜 애니메이션 보기'; b.style.display=''; b.onclick=()=>{ manReturn=manStep; clearLabs(); showStep(kS); }; }
   else if(S.type==='solder'&&manReturn!=null){ const k=manReturn; b.textContent='↩ '+stepNo(k)[0]+'번 «네오픽셀 확장하기»로 돌아가기'; b.style.display=''; b.onclick=()=>{ manReturn=null; clearLabs(); showStep(k); }; }
   else { b.style.display='none'; if(S.type!=='solder')manReturn=null; }
@@ -2711,7 +2865,7 @@ function phControl(dt){
 }
 function phSchedule(code,delay){
   const steps=parseMotion(code,delay||25), seq=[], leds=[]; let D=new Array(12).fill(0), t=0, from=phTargets(D), wc=0;   // w: 이 구간이 속한 Work 번호(쉼·복귀는 바로 앞 Work 에 붙인다)
-  steps.forEach(s=>{ if(s.t==='led'||s.t==='bright'){ leds.push({t,s}); return; }      // 네오픽셀 색 바꾸기는 시간이 걸리지 않는다
+  steps.forEach(s=>{ if(displayEvent(s)){ leds.push({t,s}); return; }
     if(s.t==='pause'){ if(!(s.ms>0))return;      /* pause(0) 은 길이 0 구간이 돼 0/0=NaN 으로 물리가 망가졌다 (공통검토 #172) */ seq.push({t0:t,t1:t+s.ms/1000,from,to:from,w:Math.max(0,wc-1),D:D.slice(),ln:s.ln}); t+=s.ms/1000; return; }
     const w=s.t==='home'?Math.max(0,wc-1):wc++;
     if(s.t==='home'){ D=new Array(12).fill(0); } else D=D.map((v,i)=>v+s.d[i]); const to=phTargets(D), dur=Math.max(s.ms,30)/1000; seq.push({t0:t,t1:t+dur,from,to,w,D:D.slice(),ln:s.ln}); t+=dur; from=to; });       /* D: 이 구간이 끝났을 때의 모터 값(Work 누적) — 멈춘 자세에서 다리를 끌 때 쓴다 */
@@ -2719,11 +2873,14 @@ function phSchedule(code,delay){
 }
 function phRun(code,delay){ if(!PH.on)return; const s=phSchedule(code,delay); PH.at=null;
   const cut=motionCutMessage(code,s.cutLine), lightHint=neoPlaybackHint(s.leds.some(({s})=>s.t==='led'));
+  StudioMatrix.cancel();
   if(!s.seq.length){
     if(!s.leds.length){ toast('Work(...) 코드를 찾지 못했어요'); return; }
     PH.run=null;
     neoAt(s.leds,0);
-    toast(lightHint||'불빛을 적용했어요');
+    const display=s.leds.filter(({s})=>s.t==='matrix').at(-1);
+    if(display)StudioMatrix.play(display.s,()=>!PH.run,PH.speed,true);
+    toast(lightHint||(display?'5×5 LED를 표시했어요':'불빛을 적용했어요'));
     return;
   }
   /* 실행할 때마다 «처음 자세에서 0.3초 가만히 선 상태»로 새로 시작한다 — 앞 실행이 남긴 흔들림·위치가 달라서 같은 코드가 어떤 때는 되고 어떤 때는 안 되는 일을 막는다 */
@@ -2754,7 +2911,7 @@ function phSlew(){ const lim=PH_OMEGA*PH.dt;      /* 고른 서보의 속도를 
 function phApplyRun(){
   if(!PH.run)return; const t=PH.sim-PH.run.t0; neoAt(PH.run.leds,t); const sg=PH.run.seq.find(x=>t>=x.t0&&t<x.t1);
   if(sg){ const k=(t-sg.t0)/(sg.t1-sg.t0); PH.joints.forEach((J,i)=>{ J.target=sg.from[i]+(sg.to[i]-sg.from[i])*k; }); phSlew(); PH.at={D:sg.D,w:sg.w,done:false,ln:sg.ln}; }       /* PH.at: 지금 어느 Work 를 하고 있는지 (멈추고 다리를 끌 때 그 Work 가 끝난 자세에서 시작) */
-  else if(t>=PH.run.end){ const last=PH.run.seq[PH.run.seq.length-1]; PH.joints.forEach((J,i)=>{ J.target=last.to[i]; }); phSlew(); PH.at={D:last.D,w:last.w,done:true}; if(t>PH.run.end+0.2){ phSummarize(); PH.run=null; toast('동작 끝 — 아래 요약을 보세요'); if(window.labDone)labDone(PH.summary); } }
+  else if(t>=PH.run.end){ const last=PH.run.seq[PH.run.seq.length-1]; PH.joints.forEach((J,i)=>{ J.target=last.to[i]; }); phSlew(); PH.at={D:last.D,w:last.w,done:true}; if(t>PH.run.end+0.2){ const matrix=PH.run.leds._matrix; phSummarize(); PH.run=null; if(matrix&&StudioMatrix.duration(matrix.s)>(t-matrix.t)*1000&&document.body.dataset.mode!=='show'){ StudioMatrix.play(matrix.s,()=>!PH.run,PH.speed,false,(t-matrix.t)*1000); StudioMatrix.conclude(); }else StudioMatrix.cancel(); toast('동작 끝 — 아래 요약을 보세요'); if(window.labDone)labDone(PH.summary); } }
 }
 function phStepN(n){ for(let i=0;i<n;i++){ phApplyRun(); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; phLogTick(); } }
 /* ---------- 부하 분석용 자동 물리 계산: 화면 없이 곡 전체를 빠르게 돌려 Work 한 줄마다 서보 힘·기울기·넘어짐을 잰다 ---------- */
@@ -2927,6 +3084,7 @@ function phFitBox(){ const box=$('#pPhBox'), sc=$('#pPhScroll'), main=$('#main')
 setInterval(phFitBox,700);
 addEventListener('resize',phFitBox);
 function phOff(silent){
+  StudioMatrix.cancel();
   PH.on=false; cancelAnimationFrame(PH.raf); try{ if(typeof labVisClear==='function')labVisClear(); }catch(e){}      /* 물리를 꺼도 짐·발판이 남았다 (공통검토 #107) */ if(PH.sg)PH.sg.visible=false; if(grid.material)grid.material.opacity=1; if(PH.ov){ PH.ov.matrix.identity(); } grid.visible=$('#gridChk')?$('#gridChk').checked:true; $('#pPhBox').style.display='none'; $('#pPhys').classList.remove('on'); if(PH.ov)PH.ov.visible=false; grid.position.set(0,0,0);
   try{ if(typeof pcStop==='function'){ pcStop(); PC.run=null; PC.snaps=[]; } }catch(e){}      /* 미리 계산 저장(많으면 40MB)도 물리를 끌 때 비운다 (공통검토 #194) */
   try{ PH.world.free(); }catch(e){} PH.world=null; flatten(); resetFlatCache(); ensureFlat(); applyD(new Array(12).fill(0)); if(!silent)toast('물리 모드 끔');
@@ -2940,9 +3098,10 @@ $('#pStab').addEventListener('change',e=>{ if(PH.on&&e.target.checked){ e.target
 { const _rm=runMotion; let busy=false;
   runMotion=async function(code,delay){
     if(lintBlock(code))return;      // 물리 모드(기본)로 실행하는 길도 같은 코드 점검을 따른다
-    if(PH.userOff)return _rm(code,delay);
+    if(PH.userOff){ attachNeoForCode(code); return _rm(code,delay); }
     if(busy)return; busy=true;
     try {
+      attachNeoForCode(code);
       const attempt = PH.on ? motionTok : await phOn(true);
       if (attempt !== motionTok) return;
       if (!PH.on) return _rm(code,delay);
@@ -3099,7 +3258,7 @@ function angHit(e, frontOnly = false){
   return hit&&legTagOf(hit.object.userData.item.name)?hit:null;
 }
 let touchLegEdit=false;
-const touchLegs=$('#touchLegs'), touchAvailable=matchMedia('(any-pointer:coarse)');
+const touchLegs=$('#touchLegs'), touchAvailable=matchMedia('(pointer:coarse)');
 function refreshTouchTools(){
   touchLegs.hidden=!touchAvailable.matches||!['code','show'].includes(document.body.dataset.mode);
   if(touchLegs.hidden){ touchLegEdit=false; touchLegs.setAttribute('aria-pressed','false'); }
@@ -3161,15 +3320,15 @@ $('#gridChk').onchange=e=>{ grid.visible=e.target.checked; };   // 바닥 그리
 /* ---------- 사이드바(로봇 코드 실행): 곡 목록 · 파일 추가 · 코드 점검 · 상태 표시 ---------- */
 const userSongs=[]; let curSong=null;   // curSong: {t:원본 코드}
 function neoFilter(t){ return t; }      /* 2026-12-03 선생님: 예시 코드에는 네오픽셀 줄을 늘 넣는다(체크와 상관없이). 막대가 없는 로봇에서도 그 줄은 그냥 지나가서 괜찮다. 체크는 3D 막대만 달고 뗀다 */
-function showCode(t){
+function showCode(t,example=null){
   curSong={t}; const d=(t.match(/delay\s*(\d+)\s*ms/)||[])[1]; if(d&&[...$('#pDelay').options].some(o=>o.value===d)&&$('#pDelay').value!==d){ $('#pDelay').value=d; $('#pDelay').dispatchEvent(new Event('change')); }      // 곡 안내에 적힌 delay 로 맞춘다 (change 까지 보내야 코드와 함께 저장된다)
-  $('#pText').value=neoFilter(t); $('#pText').dispatchEvent(new Event('input')); $('#pText').scrollTop=0; if(typeof POSE!=='undefined'){ POSE.base=null; }
+  $('#pText').value=neoFilter(example&&window.groupSongExample?window.groupSongExample(example):t); $('#pText').dispatchEvent(new Event('input')); $('#pText').scrollTop=0; if(typeof POSE!=='undefined'){ POSE.base=null; }
 }
 (function buildSongs(){
   const sel=$('#songSel'); const g=document.createElement('optgroup'); g.label='예제 음악 ('+SONGS.length+'곡)';
   SONGS.forEach((s,i)=>{ const o=document.createElement('option'); o.value='s'+i; o.textContent=s.n; g.appendChild(o); }); sel.appendChild(g);
   let selPrev=''; sel.addEventListener('focus',()=>{ selPrev=sel.value; });
-  sel.onchange=()=>{ const v=sel.value; if(!v)return; if($('#pText').readOnly){ sel.value=selPrev; toast('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요'); return; }      /* 저장되지 않는 «전체 코드» 창에 덮어쓰고 사라졌다 (공통검토 #190) */ if(typeof exKeepMine==='function'&&!exKeepMine()){ sel.value=selPrev; return; } /* 내가 쓴 코드가 있으면 바꾸기 전에 묻는다 */ const item=v[0]==='s'?SONGS[+v.slice(1)]:userSongs[+v.slice(1)]; if(!item)return; showCode(item.t); toast(item.n+' 불러옴 — «처음부터 실행» 을 누르세요'); };
+  sel.onchange=()=>{ const v=sel.value; if(!v)return; if($('#pText').readOnly){ sel.value=selPrev; toast('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요'); return; }      /* 저장되지 않는 «전체 코드» 창에 덮어쓰고 사라졌다 (공통검토 #190) */ if(typeof exKeepMine==='function'&&!exKeepMine()){ sel.value=selPrev; return; } /* 내가 쓴 코드가 있으면 바꾸기 전에 묻는다 */ const item=v[0]==='s'?SONGS[+v.slice(1)]:userSongs[+v.slice(1)]; if(!item)return; showCode(item.t,v[0]==='s'?item:null); toast(item.n+' 불러옴 — «처음부터 실행» 을 누르세요'); };
 })();
 $('#pFile').onchange=async ev=>{
   const files=[...ev.target.files]; ev.target.value=''; if(!files.length)return; const sel=$('#songSel');
@@ -3178,7 +3337,13 @@ $('#pFile').onchange=async ev=>{
   let last=''; files.forEach((f,k)=>{ const idx=userSongs.push({n:f.name.replace(/\.txt$/i,''),t:String(texts[k]).replace(/\r\n/g,'\n')})-1; const o=document.createElement('option'); o.value='u'+idx; o.textContent='📂 '+userSongs[idx].n; g.appendChild(o); last=o.value; });
   if(last){ sel.value=last; sel.dispatchEvent(new Event('change')); }      /* onchange() 만 부르면 음악 상자(musCue)·exMark 가 안 돌아 예전 곡 음악이 계속 나왔다 (공통검토 #191) */
 };
-$('#neoCode').onchange=()=>{       // 3D 막대 달기·빼기만 (코드의 네오픽셀 줄은 늘 그대로 — 2026-12-03)
+$('#neoCode').onchange=event=>{
+  if (event?.isTrusted && ['code','show'].includes(document.body.dataset.mode) && !document.body.classList.contains('gpreview') &&
+      !window.EXPREVIEW && !window.__tourDemo) {
+    if ($('#neoCode').checked) WorkStorage.removeItem('robot_neo_manual_off');
+    else WorkStorage.setItem('robot_neo_manual_off','1');
+  }
+       // 3D 막대 달기·빼기만 (코드의 네오픽셀 줄은 늘 그대로 — 2026-12-03)
   const on=$('#neoCode').checked; if(on){ const n=neoAttachAll(); toast(n?'네오픽셀: 막대 4개를 아랫다리에 달았어요':'네오픽셀 막대는 이미 달려 있어요'); } else { const n=neoRemoveAll(); toast(n?'네오픽셀: 막대를 뺐어요 (코드는 그대로예요)':'네오픽셀을 껐어요'); } };
 
 /* --- 실행 정보 · 코드 점검 --- */
@@ -3194,7 +3359,7 @@ function codeStats(){
   const wait=p.reduce((a,s)=>a+s.ms,0)/1000, total=steps.reduce((a,s)=>a+(s.t==='pause'?s.ms:s.ms),0)/1000;
   $('#runInfo').textContent='움직임 '+w.length+'개 · 쉬는 시간 '+f1(wait)+'초 · 예상 시간 '+f1(total)+'초';
   try{ paintLint(code); }catch(e){}
-  const lerr=lintErrors(code).length, hasColor=steps.some(s=>s.t==='led');
+  const lerr=lintErrors(code).length, hasColor=steps.some(s=>s.t==='led'||s.t==='matrix');
   $('#runMsg').textContent=!code.trim()?'':lerr?'고칠 곳 '+lerr+'곳을 고치면 실행할 수 있어요.':hasColor && !w.length?'불빛 코드를 실행할 수 있어요.':steps.length?'실행할 수 있어요.':'실행할 동작이 없어요.';
   $('#runMsg').style.color=!code.trim()?'':(lerr||!steps.length)?'#ff9a8a':'#7dff9a';
   // 모터별 합계(복귀() 뒤로는 0부터) · 서보 범위를 넘는 줄
@@ -3234,32 +3399,35 @@ const CODEDRAFT={v:null};      // 공연 탭에 있는 동안 맡아 두는 코�
   addEventListener('pagehide',flush); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')flush(); }); })();
 
 /* --- 단추들 --- */
-$('#pClear').onclick=()=>{ const ta=$('#pText'), prev=ta.value, had=prev!=='';
-  if(prev.trim()&&!confirm('입력창의 코드를 모두 지울까요?\n(지운 뒤 «↶ 되돌리기» 로 되돌릴 수 있어요)'))return;      // 실수로 누르면 코드가 통째로 사라졌다 (공통검토 #41)
-  ta.value=''; $('#songSel').value=''; curSong=null; codeStats(); if(had)ta.dispatchEvent(new Event('input',{bubbles:true}));
+$('#pClear').onclick=()=>{
+  const ta=$('#pText'), prev=ta.value;
+  if(ta.readOnly){
+    toast('«📜 전체 코드»는 보기만 해요. 시간표에서 고칠 구간을 먼저 골라 주세요.');
+    return;
+  }
+  if(prev.trim()&&!confirm('입력창의 코드를 모두 지울까요?'))return;
+  $('#songSel').value=''; curSong=null;
+  if(!window.applyCodeEditorText?.('')&&prev){
+    ta.value='';
+    ta.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  codeStats();
   if(prev.trim()&&typeof exUndoShow==='function')exUndoShow(prev);
-  if(typeof musCue==='function')musCue(); };      // 예제 음악을 비웠으니 유튜브 상자도 닫고 멈춘다 (공통검토 #35)      // 입력 이벤트로 자동 저장·«저장 안 한 변경» 표시에 알린다 (공통검토 #3)
+  musCue();
+};
 $('#pAddHome').onclick=()=>{ const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'복귀()'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; };
 $('#pAddFix').onclick=()=>{ codeStats(); const D=window.__resid||[]; if(!D.some(v=>Math.abs(v)>0.5)){ toast('보정할 값이 없어요 — 모든 합계가 0이에요'); return; }
   const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'Work('+D.map(v=>Math.abs(v)<0.05?0:f1(-v)).join(', ')+', 10)'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; toast('합계를 되돌리는 Work 를 끝에 붙였어요'); };
 $('#pReset').onclick=()=>{ $('#pBasic').click(); };
 $('#pPause').onclick=()=>{ if(typeof PH!=='undefined'&&PH.run){ PH.paused=!PH.paused; if(typeof ldHeadTick==='function')ldHeadTick(); } else if((typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||(window.RobotUI&&RobotUI.active&&RobotUI.active())||(window.MUSKIN&&window.MUSKIN.tok===motionTok))toast('일시정지는 «물리 모드» 로 실행할 때만 돼요 — 지금 멈추려면 ■ 중지를 눌러요. 일시정지를 쓰려면 3D 위 «물리 모드» 를 켜고 다시 실행해요'); else toast('▶ 실행 중일 때 누르면 멈춰요 (물리 모드)'); };      // 물리 없이 실행 중인데 «실행 중일 때 누르라» 고 했다 (공통검토 #47)
 function codeFocusView(on){
-  const app=$('#app'), button=$('#bBig'), show=document.body.dataset.mode==='show';
+  const app=$('#app'), button=$('#bBig');
   app.classList.toggle('bigSide',on);
   button.textContent=on?'⛶ 작게 보기':'⛶ 크게 보기';
   button.setAttribute('aria-pressed',String(on));
-  $('#codeFocusRun').hidden=!on;
-  $('#codeFocusRun').textContent=show?'▶ 공연 재생 / 일시정지':'▶ 실행';
-  $('#codeFocusStop').hidden=!on||show;
-  $('#codeFocusPouch').hidden=!on;
-  if(on){ $('#pcode').open=true; $('#side').scrollTop=0; }
-  dockCompactTools();
+  if(on)$('#pcode').open=true;
 }
 $('#bBig').onclick=()=>codeFocusView(!$('#app').classList.contains('bigSide'));
-$('#codeFocusRun').onclick=()=>$(document.body.dataset.mode==='show'?'#edPlay':'#pRun')?.click();
-$('#codeFocusStop').onclick=()=>$('#pStop').click();
-$('#codeFocusPouch').onclick=()=>{ const pocket=$('#compactPouch'); pocket.open=true; pocket.querySelector('summary').focus(); };
 setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=(typeof PH!=='undefined'&&PH.run)||(typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||!!(window.RobotUI&&RobotUI.active&&RobotUI.active())||!!(window.MUSKIN&&window.MUSKIN.tok===motionTok);      /* 물리 · 보통 실행 · 진짜 로봇 실행 · 음악 맞춰 단순 재생(#162) 모두 */ const t=run?(PH.run&&PH.paused?'일시정지':'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기'); statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(PH.run&&PH.paused?' pz':' go'):''); const pb=$('#pPause'); if(pb)pb.textContent=run&&PH.run&&PH.paused?'▶ 계속':'⏸ 일시정지'; },250);
 let statLast='';
 $('#pRun').addEventListener('click',()=>{ statLast='start'; });
@@ -3292,15 +3460,19 @@ $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]')
   window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!m.hidden)close(); }); })();
 
 /* ---------- 왼쪽 창 너비 조절 (경계선을 끌기) ---------- */
-(function(){ const app=$('#app'), sp=$('#split'); if(!sp)return; const clamp=w=>Math.round(Math.max(260,Math.min(w,innerWidth-320)));
-  const setW=(w,save)=>{ app.style.setProperty('--sw',clamp(w)+'px'); resize(); if(save){ try{WorkStorage.setItem('robot_sw',String(clamp(w)));}catch(_){} } };
+(function(){ const app=$('#app'), sp=$('#split'); if(!sp)return; const clamp=w=>Math.round(Math.max(260,Math.min(w,innerWidth-350)));
+  const setW=(w,save)=>{
+    app.style.setProperty('--sw',clamp(w)+'px');
+    resize();
+    if(save){ try{WorkStorage.setItem('robot_sw',String(clamp(w)));}catch(_){} }
+  };
   try{ const v=Number(WorkStorage.getItem('robot_sw')); if(v)setW(v,false); }catch(_){}
   sp.addEventListener('pointerdown',e=>{ e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('drag'); document.body.classList.add('splitting'); });
   sp.addEventListener('pointermove',e=>{ if(!sp.classList.contains('drag'))return; setW(e.clientX-app.getBoundingClientRect().left-3,false); });
   const end=e=>{ if(!sp.classList.contains('drag'))return; sp.classList.remove('drag'); document.body.classList.remove('splitting'); setW($('#side').getBoundingClientRect().width,true); };
   sp.addEventListener('pointerup',end); sp.addEventListener('pointercancel',end);
-  sp.addEventListener('dblclick',()=>{ app.style.removeProperty('--sw'); app.classList.remove('bigSide'); try{WorkStorage.removeItem('robot_sw');}catch(_){} resize(); });
-  addEventListener('resize',()=>{ if(app.classList.contains('bigSide'))return; const w=$('#side').getBoundingClientRect().width; if(w>innerWidth-320)setW(innerWidth-320,false); }); })();
+  sp.addEventListener('dblclick',()=>{ app.style.removeProperty('--sw'); try{WorkStorage.removeItem('robot_sw');}catch(_){} resize(); });
+  addEventListener('resize',()=>{ const w=$('#side').getBoundingClientRect().width; if(innerWidth>900&&w>innerWidth-350)setW(innerWidth-350,false); }); })();
 
 /* ---------- 마우스를 올리면 뜨는 설명 (설명이 없는 단추·칸에만 넣는다. 동작 예시 단추는 빼고) ---------- */
 (function(){ const T={
@@ -3333,9 +3505,17 @@ $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]')
 
 /* ---------- 실행 중인 코드 줄 표시 — «처음부터 실행»(화면·물리 모두)에서 지금 하는 줄을 입력창에 띠로 보여 준다 ---------- */
 (function(){ const ta=$('#pText'), clip=$('#segClip'); if(!ta||!clip)return; const bar=document.createElement('div'); bar.className='runLineBar'; bar.hidden=true; clip.appendChild(bar); let lastLn=null;
-  const curLn=()=>{ if(window.EXPREVIEW)return null; if(typeof PH!=='undefined'&&PH.on){ return PH.run&&PH.at&&!PH.at.done&&Number.isFinite(PH.at.ln)?PH.at.ln:null; } return (typeof RUNPOS!=='undefined'&&RUNPOS.active&&Number.isFinite(RUNLN))?RUNLN:null; };
-  const tick=()=>{ const ln=curLn(); if(ln===null){ bar.hidden=true; lastLn=null; } else { const cs=getComputedStyle(ta), lh=parseFloat(cs.lineHeight)||16.8, pt=parseFloat(cs.paddingTop)||0;
-      if(ln!==lastLn){ lastLn=ln; const y=pt+ln*lh; if(y<ta.scrollTop+lh||y>ta.scrollTop+ta.clientHeight-3*lh)ta.scrollTop=Math.max(0,y-ta.clientHeight*0.35); }      // 화면 밖으로 나가면 따라 내려간다
+  function currentPlaybackLine() {
+    if (window.EXPREVIEW) return null;
+    if (PH.on) return PH.run?.code === ta.value && !PH.at?.done ? PH.at?.ln ?? null : null;
+    if (window.MUSKIN?.tok === motionTok && window.MUSKIN.code === ta.value) return window.MUSKIN.line;
+    return RUNINFO?.tok === motionTok && RUNPOS.active && RUNINFO.code === ta.value ? RUNLN : null;
+  }
+  const tick=()=>{ const runningLine=currentPlaybackLine();
+    window.syncPlayingCodeClip?.(runningLine);
+    const ln = runningLine ?? (RUNINFO === null && !PH.on && RUNPOS.active && !window.EXPREVIEW ? RUNLN : null);
+    if(ln===null || !ta.getClientRects().length){ bar.hidden=true; lastLn=null; } else { const cs=getComputedStyle(ta), lh=parseFloat(cs.lineHeight)||16.8, pt=parseFloat(cs.paddingTop)||0;
+      if(ln!==lastLn){ lastLn=ln; const y=pt+ln*lh; if(y<ta.scrollTop+lh||y>ta.scrollTop+ta.clientHeight-3*lh)ta.scrollTop=Math.max(0,y-ta.clientHeight*0.35); }
       bar.style.top=(pt+ln*lh-ta.scrollTop)+'px'; bar.style.height=lh+'px'; bar.hidden=false; } requestAnimationFrame(tick); };
   ta.addEventListener('input',()=>{ if(typeof RUNPOS!=='undefined'&&!(typeof PH!=='undefined'&&PH.run))RUNLN=null; });
   requestAnimationFrame(tick); })();
@@ -3406,7 +3586,7 @@ const gifGridOn=()=>{ const c=$('#gridChk'); return !c||c.checked; };
 function gifButton(txt,dis){ const b=$('#bGif'); if(!b)return; b.textContent=txt; b.disabled=!!dis; const s=$('#bGifSeg'); if(s)s.disabled=!!dis; }
 function gifSegCuts(steps){      // 모든 모터 합이 0으로 돌아오는(= 코드 입력창의 하늘색 점선) 지점의 시각(초). 사이드바.js 의 구간 나누기와 같은 규칙
   let D=new Array(12).fill(0), t=0, moved=false; const cuts=[];
-  steps.forEach(s=>{ if(s.t==='led'||s.t==='bright')return; if(s.t==='pause'){ t+=s.ms/1000; return; } const dur=Math.max(s.ms,30)/1000;
+  steps.forEach(s=>{ if(displayEvent(s))return; if(s.t==='pause'){ t+=s.ms/1000; return; } const dur=Math.max(s.ms,30)/1000;
     if(s.t==='home'){ D=new Array(12).fill(0); t+=dur; if(moved){ cuts.push(t); moved=false; } return; }
     D=D.map((v,i)=>v+s.d[i]); t+=dur; if(s.d.some(v=>v!==0))moved=true; if(moved&&D.every(v=>Math.abs(v)<0.05)){ cuts.push(t); moved=false; } });
   return cuts;
@@ -3424,7 +3604,7 @@ async function gifExport(opts){
     let sc=null, kin=null, T=0;
     if(usePhys){ if(!await phLoad())throw new Error('물리엔진을 켜지 못했어요'); if(!PH.on)await phOn(true); if(!PH.on||!PH.world)throw new Error('물리 모드를 켜지 못했어요'); PH.run=null;      /* (공통검토 #119) */ PH.seeking=true; PH.paused=true; phBuild(); sc=phSchedule(code,delay); T=sc.end;
       const z=phTargets(new Array(12).fill(0)); for(let i=0;i<300;i++){ PH.joints.forEach((J,k)=>{ J.target=z[k]; }); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; } PH.log=[]; PH.nextLog=PH.sim; phSync(); }
-    else { let D=new Array(12).fill(0), t=0; kin=[]; steps.forEach(s=>{ if(s.t==='led'||s.t==='bright')return; if(s.t==='pause'){ kin.push({t0:t,t1:t+s.ms/1000,a:D,b:D}); t+=s.ms/1000; return; } const to=s.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+s.d[i]), dur=Math.max(s.ms,30)/1000; kin.push({t0:t,t1:t+dur,a:D,b:to}); D=to; t+=dur; }); T=t; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); }
+    else { let D=new Array(12).fill(0), t=0; kin=[]; steps.forEach(s=>{ if(displayEvent(s))return; if(s.t==='pause'){ kin.push({t0:t,t1:t+s.ms/1000,a:D,b:D}); t+=s.ms/1000; return; } const to=s.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+s.d[i]), dur=Math.max(s.ms,30)/1000; kin.push({t0:t,t1:t+dur,a:D,b:to}); D=to; t+=dur; }); T=t; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); }
     // 길이가 길면 최대 3개로 나눈다: 한 파일에 담으면 화질을 너무 낮춰야 할 때(예상 용량이 7.2MB 를 넘을 때) 파일 수를 늘린다. 나누는 곳은 쉬는 구간(가만히 있는 곳) 근처로 잡는다.
     const hOf=w=>Math.max(160,Math.min(560,Math.round(w*cv.clientHeight/Math.max(1,cv.clientWidth)))), LIMIT=7.2e6;
     let nParts=1, cuts=[], pauses=[];
@@ -3469,7 +3649,7 @@ async function gifExport(opts){
     renderer.setPixelRatio(wasPR||1); renderer.setSize(wasSize.x,wasSize.y,false); camera.aspect=wasAspect; camera.updateProjectionMatrix(); try{ resize(); }catch(e){}
     if(PH.ov&&ovWas!=null)PH.ov.visible=ovWas&&!!PH.on;      // 물리가 꺼져 있으면 옛 디버그 선을 되살리지 않는다 (공통검토 #143)
     if(usePhys&&PH.on){ PH.seeking=false; PH.paused=false; phReset(); } else if(!usePhys){ ensureFlat(); applyD(new Array(12).fill(0)); }
-    neoReset(); gifBusy=false; gifButton('GIF 저장',false); if(msg){ codeStats(); }
+    neoReset(); StudioMatrix.cancel(); gifBusy=false; gifButton('GIF 저장',false); if(msg){ codeStats(); }
   }
 }
 (function(){ const b=$('#bGif'); if(!b)return; b.disabled=false; b.title='입력창의 코드를 처음부터 끝까지 돌려 움직이는 GIF 로 저장합니다'; b.onclick=()=>gifExport(); const sg=$('#bGifSeg'); if(sg){ sg.disabled=false; sg.onclick=()=>gifExport({bySeg:true}); } })();
@@ -3501,13 +3681,21 @@ function neoPaint(){       // 지금 색·밝기를 LED 에 칠한다 (밝기가
 }
 function neoCmd(s){ if(s.t==='led')NEO.c=s.c; else if(s.t==='bright')NEO.b=Math.max(0,Math.min(255,s.v)); NEO.key=NEO.c.join()+'/'+NEO.b; neoPaint(); }
 function neoReset(){ NEO.c=[0,0,0]; NEO.b=255; NEO.key=''; neoPaint(); }
-function neoAt(list,t){      // 시각 t 에서의 색 (list: 시각 순서로 쌓인 {t, s:{t:'led'|'bright',…}})
-  if(!list)return; if(list._lt===undefined||t<list._lt){ list._i=0; list._c=[0,0,0]; list._b=255; } list._lt=t;
-  while(list._i<list.length&&list[list._i].t<=t+1e-9){ const s=list[list._i++].s; if(s.t==='led')list._c=s.c; else list._b=s.v; }
+function displayEvent(step){ return step.t==='led'||step.t==='bright'||step.t==='matrix'; }
+function neoAt(list,t){      // Display events are sorted by playback time.
+  if(!list)return; if(list._lt===undefined||t<list._lt){ list._i=0; list._c=[0,0,0]; list._b=255; list._matrix=null; } list._lt=t;
+  while(list._i<list.length&&list[list._i].t<=t+1e-9){
+    const event=list[list._i++], s=event.s;
+    if(s.t==='led')list._c=s.c;
+    else if(s.t==='bright')list._b=s.v;
+    else if(s.t==='matrix')list._matrix=event;
+  }
   const key=list._c.join()+'/'+list._b; if(key!==NEO.key){ NEO.key=key; NEO.c=list._c; NEO.b=list._b; neoPaint(); }
+  const matrix=list._matrix;
+  StudioMatrix.paint(matrix?StudioMatrix.frame(matrix.s,(t-matrix.t)*1000):null);
 }
 function ledEvents(steps){   // 물리 없이(각도만) 재생·GIF 할 때: 코드의 시각별 색 목록
-  const ev=[]; let t=0; steps.forEach(s=>{ if(s.t==='led'||s.t==='bright'){ ev.push({t,s}); return; } t+=(s.t==='pause'?s.ms:Math.max(s.ms,30))/1000; }); return ev;
+  const ev=[]; let t=0; steps.forEach(s=>{ if(displayEvent(s)){ ev.push({t,s}); return; } t+=(s.t==='pause'?s.ms:Math.max(s.ms,30))/1000; }); return ev;
 }
 
 /* --- 달기 · 빼기 --- */
@@ -3572,16 +3760,45 @@ function neoStepLabels(S){   // 조립 설명서: 핀 3개에 S · V · G 글자
   const it=items.find(i=>i.key==='HW_NEO'); if(!it)return; S._labs=S._labs||[]; it.obj.updateMatrixWorld(true);
   [['S','#ff9a3c',-2.54],['V','#ff6b6b',0],['G','#cfd6e6',2.54]].forEach(([t,c,x])=>{ const sp=textSprite(t,c,7); sp.position.copy(it.obj.localToWorld(new THREE.Vector3(x,52/2+6.5,6))); scene.add(sp); S._labs.push(sp); });
 }
-(function(){      // 막대가 달려 있으면(저장된 상태 포함) 체크도 켜 둔다 — 체크 켜기·끄기는 사이드바.js 의 #neoCode 가 처리
-  const cb=$('#neoCode'); if(!cb)return; setInterval(()=>{ if(document.activeElement!==cb)cb.checked=items.some(i=>i.key==='HW_NEO'); },600);
-  /* 💡 네오픽셀 버튼 (3D 화면 위) — 숨은 체크(#neoCode)를 대신 눌러 준다. 켜져 있으면 노랑,
-     꺼져 있는데 입력창 코드에 네오픽셀 색(strip.showColor)이 있으면 깜빡여 «이 코드에 색이 있어요» 를 알린다 (2026-12-03) */
-  const b=$('#bNeo'); if(!b)return;
-  b.onclick=()=>{ cb.checked=!items.some(i=>i.key==='HW_NEO'); cb.onchange&&cb.onchange(); paint(); };
-  function paint(){ const on=items.some(i=>i.key==='HW_NEO'), has=/strip\s*\.\s*showColor/.test(($('#pText')||{}).value||'');
-    b.classList.toggle('on',on); b.classList.toggle('hint',!on&&has); b.textContent=on?'💡 네오픽셀 켜짐':'💡 네오픽셀';
-    b.title=(on?'네오픽셀 막대를 떼요 (코드는 그대로예요)':has?'이 코드에 네오픽셀 색이 있어요 — 눌러서 막대를 달면 화면에서 색이 켜져요':'3D 로봇의 아랫다리에 네오픽셀(LED) 막대 4개를 달아요. 코드의 strip.showColor(...) 색이 화면에서 켜져요')+' · 막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요'; }
-  setInterval(paint,600); paint();
+function attachNeoForCode(code) {
+  if (!['code','show'].includes(document.body.dataset.mode) || window.EXPREVIEW || window.__tourDemo ||
+      document.body.classList.contains('gpreview') || window.WorkBackup?.replacing() ||
+      WorkStorage.getItem('robot_neo_manual_off') === '1' || items.some(part=>part.key==='HW_NEO')) return false;
+  const program = noBlockCmt(code).replace(/\/\/[^\n]*/g,'');
+  if (!/\bstrip\s*\.\s*(?:showColor\s*\(\s*neopixel\s*\.\s*rgb\s*\(|setBrightness\s*\(\s*\d)/.test(program)) return false;
+  return neoAttachAll() > 0;
+}
+async function prepareNeoForCode(code) {
+  const restorePhysics = PH.on;
+  if (attachNeoForCode(code) && restorePhysics && !PH.userOff) await phOn(true);
+}
+(function(){
+  const cb=$('#neoCode'), button=$('#bNeo'), input=$('#pText');
+  button.onclick=event=>{
+    cb.checked=!items.some(part=>part.key==='HW_NEO');
+    cb.onchange(event);
+    paint();
+  };
+  function paint() {
+    const on=items.some(part=>part.key==='HW_NEO');
+    if (document.activeElement!==cb) cb.checked=on;
+    button.classList.toggle('on',on);
+    button.setAttribute('aria-pressed',String(on));
+    button.textContent=on?'💡 네오픽셀 켜짐':'💡 네오픽셀';
+    button.title=on?'3D 로봇의 네오픽셀 막대를 떼요':'3D 로봇의 네오픽셀 막대를 달아요. 불빛 코드를 넣으면 자동으로 달려요.';
+  }
+  let pending=false;
+  function update() {
+    if (!pending || (PH.on && PH.run) || window.EDPLAYING || (RUNINFO?.tok===motionTok && RUNPOS.active)) return;
+    pending=false;
+    prepareNeoForCode(input.value).then(paint).catch(()=>{});
+  }
+  const request=()=>{pending=true; queueMicrotask(update);};
+  input.addEventListener('input',request);
+  new MutationObserver(request).observe(document.body,{attributes:true,attributeFilter:['data-mode']});
+  window.addEventListener('DOMContentLoaded',request,{once:true});
+  setInterval(()=>{ update(); paint(); },300);
+  paint();
 })();
 
 /* ---------- 🔬 과학 실험실 — 값을 바꿔 보고 결과를 표로 비교한다 ----------
@@ -3620,7 +3837,7 @@ function labRestore(state){
 }
 const LAB_RUNEXP=['grav','mu','tip','mass','motor','speed','energy','slope'];          // «동작을 돌려서 표에 쌓는» 실험들
 const labCode=n=>n==='cur'?$('#pText').value:/^song:/.test(n)?SONGS[+n.slice(5)].t:n==='앞으로 걷기 2번'?[MACROS['앞으로 걷기'],MACROS['앞으로 걷기']].join('\n'):n==='뒤로 걷기 2번'?[MACROS['뒤로 걷기'],MACROS['뒤로 걷기']].join('\n'):MACROS[n];
-function labNameOf(text){ const t=(text||'').trim(); const so=SONGS.findIndex(x=>x.t.trim()===t); if(so>=0)return '🎵 '+SONGS[so].n.replace(/^\d+\.\s*/,''); for(const k of Object.keys(MACROS))if(MACROS[k].trim()===t)return k; const W=MACROS['앞으로 걷기']; if(t===[W,W].join('\n').trim())return '앞으로 걷기 2번'; const n=t.split('\n').filter(l=>/^\s*Work\(/.test(l)).length; return '입력창 코드 (Work '+n+'줄)'; }
+function labNameOf(text){ const t=(text||'').trim(); const bare=t.replace(/^[ \t]*\/\/ (?:▼ [^\r\n]+|▲)[ \t]*\r?\n?/gm,'').trim(); const so=SONGS.findIndex(x=>x.t.trim()===bare); if(so>=0)return '🎵 '+SONGS[so].n.replace(/^\d+\.\s*/,''); for(const k of Object.keys(MACROS))if(MACROS[k].trim()===t)return k; const W=MACROS['앞으로 걷기']; if(t===[W,W].join('\n').trim())return '앞으로 걷기 2번'; const n=t.split('\n').filter(l=>/^\s*Work\(/.test(l)).length; return '입력창 코드 (Work '+n+'줄)'; }
 const labCodeName=c=>c==='cur'?labNameOf($('#pText').value):/^song:/.test(c)?'🎵 '+SONGS[+c.slice(5)].n.replace(/^\d+\.\s*/,''):c;
 const LAB_EASY_UNITS={
   com:'무게중심 높이와 지지 여유는 밀리미터(mm)로 재요.',
@@ -4038,7 +4255,7 @@ const DESC2={
 💡 끝나면 «🎯 보정» 탭에서 마지막으로 다듬어요`,
 '완성 — 기본 자세로 작동시키기':`조립이 끝났어요! 🎉
 ① 아래 단추로 «🎯 보정» 탭에 가요 — 기본 자세를 화면과 똑같이 맞춰요
-② 보정이 끝나면 «⌨ 코딩» 탭에서 걷기·인사 동작을 실행해 보세요
+② 보정이 끝나면 «⌨ 코드» 탭에서 걷기·인사 동작을 실행해 보세요
 💡 나사 기준으로 맞춘 것을 보정 탭에서 마지막으로 다듬는 거예요
 💡 더 꾸미고 싶으면 «확장하기» 에서 네오픽셀 LED 막대를 달 수 있어요`,
 '확장하기 ① 납땜 확인 — 5694 Link 핀 · 막대 핀':`① 3번 «(선택) 미리 하는 납땜» 을 했다면 다음으로 넘어가요
@@ -4061,7 +4278,7 @@ const DESC2={
 ② 막대를 아랫다리 날 바깥쪽 레일 옆면에 대요 — 핀이 무릎 쪽으로
 ③ 막대의 나사 구멍 2개를 레일 구멍 2개에 맞추고 Ø2×10 나사 2개를 바깥쪽에서 조여요
 ④ 4개 모두 같은 방법이에요
-💡 선 연결은 다음 ⑥ 단계에서 해요. 코딩 탭 3D 화면 위 «💡 네오픽셀» 버튼으로 달고 뺄 수 있어요`,
+💡 선 연결은 다음 ⑥ 단계에서 해요. 코드 탭 3D 화면 위 «💡 네오픽셀» 버튼으로 달고 뺄 수 있어요`,
 '확장하기 ⑥ 네오픽셀 선 연결하기':`연결판 W 는 S 줄 · V 줄 · G 줄 3줄이고, 같은 줄에 꽂은 선끼리 이어져요
 ① 막대마다 점퍼선 3개를 연결판 가로 한 칸에 꽂아요 — S→S 줄, V→V 줄, G→G 줄 (막대 4개 = 4칸)
 ② 남은 첫 칸: 보드 Link 핀 P0(초록) → S 줄
@@ -4164,7 +4381,7 @@ function musArm(){             // «처음부터 실행» 을 누른 순간: 영
   if(MUS.badId&&MUS.badId===v.id){ musMsg('이 영상은 여기서 재생할 수 없어요 — 음악 없이 로봇만 움직여요. 다른 예제 곡을 고르거나 새로고침(F5) 뒤 다시 해 봐요',true,true); return false; }      /* (공통검토 #182) */
   if((window.PLAYSPEED||1)!==1){ musSlow(); musMsg('느리게 볼 때는 음악 없이 로봇만 움직여요 — 위의 «1배로 바꾸기» 를 누르면 음악과 함께',true); if(typeof toast==='function')toast('🐢 느리게 보는 중이라 유튜브 음악은 나오지 않아요 — 1배로 바꾸면 음악과 함께'); return false; } if(typeof LAB!=='undefined'&&LAB.open)return false;
   const example=SONGS[Number($('#songSel').value.slice(1))];
-  MUS.alignment=v.n===8&&$('#pDelay').value==='20'&&example&&$('#pText').value===neoFilter(example.t)?MEDLEY_TIMING:null;
+  MUS.alignment=v.n===8&&$('#pDelay').value==='20'&&example&&[example.t,window.groupSongExample?.(example)].includes($('#pText').value)?MEDLEY_TIMING:null;
   MUS.n=v.n; MUS.off=musUserOff(v.n)/1000; MUS.base=null; MUS.codeEnd=musCodeEnd(); MUS.endAdj=musEnd(v.n); MUS.rate=MUS.codeEnd>1?MUS.codeEnd/Math.max(1,MUS.codeEnd+MUS.endAdj):1; MUS.active=true; MUS.vidOn=false; MUS.run=null; MUS.kPaused=false; MUS.wall0=performance.now(); MUS.lastT=0; MUS.lastWall=MUS.wall0;
   try{ MUS.yt.seekTo(0,true); }catch(e){}
   (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[];      // 앞 실행의 타이머가 새 실행 음악을 끊었다 (공통검토 #118)
@@ -4203,23 +4420,24 @@ async function musKinematic(code,delay){      // 물리를 끈 «단순 재생»
   if(lintBlock(code))return;
   const tok=++motionTok, steps=parseMotion(code,delay||25); if(!steps.length){ toast('Work(...) 코드를 찾지 못했어요'); return; }
   ensureFlat(); applyD(new Array(12).fill(0)); let D=new Array(12).fill(0), t=0; const seg=[], leds=[];      // 기본 자세에서 시작 (runMotion 과 같음)
-  steps.forEach(s=>{ if(s.t==='led'||s.t==='bright'){ leds.push({t,s}); return; } if(s.t==='pause'){ seg.push({t0:t,t1:t+s.ms/1000,from:D,to:D}); t+=s.ms/1000; return; }
-    const to=s.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+s.d[i]), dur=Math.max(s.ms,30)/1000; seg.push({t0:t,t1:t+dur,from:D,to}); t+=dur; D=to; });
-  const end=t; let li=0, k=0, cur=null, cPrev=null, lastFrame=performance.now(), elapsed=0;
+  StudioMatrix.cancel();
+  steps.forEach(s=>{ if(displayEvent(s)){ leds.push({t,s}); return; } if(s.t==='pause'){ seg.push({t0:t,t1:t+s.ms/1000,from:D,to:D,ln:s.ln}); t+=s.ms/1000; return; }
+    const to=s.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+s.d[i]), dur=Math.max(s.ms,30)/1000; seg.push({t0:t,t1:t+dur,from:D,to,ln:s.ln}); t+=dur; D=to; });
+  const end=t; let k=0, cur=null, cPrev=null, lastFrame=performance.now(), elapsed=0;
   const wEnd=[]; { let tt=0; steps.forEach(s=>{ if(s.t==='pause')tt+=s.ms/1000; else if(s.t==='work'||s.t==='home'){ tt+=Math.max(s.ms,30)/1000; if(s.t==='work')wEnd.push(tt); } }); }
-  const MK=window.MUSKIN={tok,end,nW:wEnd.length,c:0,w:0};      /* 아래 실행 표시·진행 막대가 «실행 대기» 로 남던 것 (공통검토 #162) */
+  const MK=window.MUSKIN={tok,code,end,nW:wEnd.length,c:0,w:0,line:null};      /* 아래 실행 표시·진행 막대가 «실행 대기» 로 남던 것 (공통검토 #162) */
   try{
   await new Promise(res=>{ const f=now=>{ if(tok!==motionTok)return res(); const dt=Math.min(0.1,Math.max(0,now-lastFrame)/1000); lastFrame=now;
       const musicTime=musClock(), c=musicTime??(elapsed+dt*(window.PLAYSPEED||1)); elapsed=c;
-      if(cPrev!=null&&c<cPrev-0.03){ k=0; MK.w=0; li=0; cur=null; neoReset(); }
+      if(cPrev!=null&&c<cPrev-0.03){ k=0; MK.w=0; cur=null; }
       MK.c=Math.max(0,c); while(MK.w<wEnd.length&&wEnd[MK.w]<=c)MK.w++;
-      while(li<leds.length&&leds[li].t<=c){ neoCmd(leds[li].s); li++; }
-      while(k<seg.length-1&&seg[k].t1<=c)k++; const sg=seg[k]; if(sg){ const q=Math.max(0,Math.min(1,(c-sg.t0)/Math.max(1e-6,sg.t1-sg.t0))), tg=sg.from.map((v,i)=>v+(sg.to[i]-v)*q), dt=Math.max(0,Math.min(0.1,c-(cPrev==null?c:cPrev))), lim=(typeof SERVO_DPS!=='undefined'?SERVO_DPS:600)*dt; cur=cur?cur.map((v,i)=>v+Math.max(-lim,Math.min(lim,tg[i]-v))):tg; cPrev=c; applyD(cur); }       /* 서보 속도 한계(600°/s)만큼만 따라간다 */
-      if(c>=end+0.2)return res(); requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      neoAt(leds,c);
+      while(k<seg.length-1&&seg[k].t1<=c)k++; const sg=seg[k]; MK.line=c<end ? sg?.ln ?? null : null; if(sg){ const q=Math.max(0,Math.min(1,(c-sg.t0)/Math.max(1e-6,sg.t1-sg.t0))), tg=sg.from.map((v,i)=>v+(sg.to[i]-v)*q), dt=Math.max(0,Math.min(0.1,c-(cPrev==null?c:cPrev))), lim=(typeof SERVO_DPS!=='undefined'?SERVO_DPS:600)*dt; cur=cur?cur.map((v,i)=>v+Math.max(-lim,Math.min(lim,tg[i]-v))):tg; cPrev=c; applyD(cur); }       /* 서보 속도 한계(600°/s)만큼만 따라간다 */
+      if(c>=end+0.2){StudioMatrix.cancel();return res();} requestAnimationFrame(f); }; requestAnimationFrame(f); });
   } finally { if(window.MUSKIN===MK)window.MUSKIN=null; }
   if(tok===motionTok)toast('동작 끝');
 }
-{ const _rmMus=runMotion; runMotion=async function(code,delay){ if(MUS.active&&typeof PH!=='undefined'&&PH.userOff)return musKinematic(code,delay); return _rmMus(code,delay); }; }
+{ const _rmMus=runMotion; runMotion=async function(code,delay){ if(MUS.active&&typeof PH!=='undefined'&&PH.userOff){ attachNeoForCode(code); return musKinematic(code,delay); } return _rmMus(code,delay); }; }
 /* 단추 연결: «처음부터 실행» 보다 먼저 음악을 준비, 일시정지·중지·곡 바꾸기 */
 $('#pRun').addEventListener('click',()=>{ musStop(); const c=$('#pText').value; let ok=false; try{ ok=!lintErrors(c).length&&parseMotion(c,25).length>0; }catch(e){}
   if(!ok)return;      /* 코드 오류·빈 코드로 로봇이 안 움직이는데 음악만 나왔다 (공통검토 #177) */
@@ -4243,7 +4461,7 @@ $('#musOn').addEventListener('change',()=>{ if(!$('#musOn').checked)musStop(); m
   ($('#main')||document.body).appendChild(b);
   setInterval(()=>{ let on=false; try{ on=MUS.active&&MUS.vidOn&&MUS.yt&&MUS.yt.getPlayerState()===1; }catch(e){} const s=musSongNo(); b.style.display=on?'block':'none'; if(on)b.textContent='🎵 음악에 맞춰 춤추는 중 · '+((SONGS.find(x=>(x.n||'').startsWith(s+'.'))||{}).n||''); },300); })();
 /* ---------- 화면 정리 (2026-11-26) — 중고등학생이 한 번에 보는 정보를 줄인다 ----------
-   · 모드 탭: 🔧 조립 · 🎯 보정 · ⌨ 코딩 · 🔬 실험 · 📁 자료 — 고른 탭의 사이드바 구역만 보인다 (이 컴퓨터에 기억)
+   · 모드 탭: 🔧 조립 · 🎯 보정 · ⌨ 코드 · 🔬 실험 · 📁 자료 — 고른 탭의 사이드바 구역만 보인다 (이 컴퓨터에 기억)
    · 재생 막대: ▶ ⏸ ■ 를 3D 화면 아래 가운데로 — 로봇을 보면서 누른다. 진행 막대·시간
    · 코드 입력창: 줄 번호 · Work / pause / 복귀 / 반복문 / 주석 색칠 (글자는 textarea 그대로, 뒤에 색칠한 판을 깐다)
    · 처음 열었을 때 말풍선 3개 안내 (한 번만, 사이드바 맨 아래 «처음 안내 다시 보기») */
@@ -4342,12 +4560,16 @@ function dockCompactTools(){
   if(!shortLandscape.matches){
     $('#app').classList.remove('sideClosed'); rocker.textContent='옆 패널 접기'; rocker.setAttribute('aria-expanded','true');
   }
-  if(compactScreen.matches||$('#app').classList.contains('bigSide')){
-    if(pouch&&pouch.parentElement!==compactPouch)compactPouch.appendChild(pouch);
-    if(phys.parentElement!==compactPhysics)compactPhysics.appendChild(phys);
-  }else{
-    for(const panel of [phys,pouch])if(panel&&panel.parentElement!==$('#main'))$('#main').appendChild(panel);
-  }
+  const compact = compactScreen.matches;
+  const paired=$('#main').classList.contains('dictPaired');
+  const pocketButton = $('#pouchDock');
+  if (compact && document.body.dataset.mode === 'code' && pocketButton) {
+    if (pocketButton.nextElementSibling !== compactPouch) pocketButton.after(compactPouch);
+  } else if (compactPouch.parentElement !== compactTools) compactTools.prepend(compactPouch);
+  const pouchParent = compact && !paired ? compactPouch : $('#main');
+  const physParent = compact ? compactPhysics : $('#main');
+  if(pouch && pouch.parentElement !== pouchParent) pouchParent.appendChild(pouch);
+  if(phys.parentElement !== physParent) physParent.appendChild(phys);
   side.inert=$('#app').classList.contains('sideClosed');
   resize(); phFitBox();
 }
@@ -4360,84 +4582,9 @@ $('#layoutSideToggle').onclick=()=>{
 compactScreen.addEventListener('change',dockCompactTools);
 shortLandscape.addEventListener('change',dockCompactTools);
 addEventListener('studio:pouch-ready',dockCompactTools);
+addEventListener('studio:block-view',resize);
 dockCompactTools();
 const MODE={cur:null};
-const COURSE_STEPS={
-  asm:['조립을 다 마쳤나요?','보정에서 기본 자세 맞추기','robot'],
-  robot:['화면과 실물의 기본 자세를 맞췄나요?','코딩에서 움직여 보기','code'],
-  ctrl:['조종기와 로봇의 번호를 맞추고 움직여 봤나요?','코딩에서 동작 만들기','code'],
-  code:['내 코드로 로봇을 한 번 움직여 봤나요?','공연으로 가기','show'],
-  show:['음악과 동작이 함께 재생되나요?','작업 파일 저장하기','save'],
-  lab:['조건을 바꾸고 결과를 두 번 비교했나요?','코딩으로 돌아가기','code'],
-};
-const courseSeen = new Set();
-let courseMode;
-const courseCard = $('#courseCard'), courseToggle = $('#courseToggle'), courseBar = $('#bar');
-function alignCourseCard() {
-  const left = courseToggle.getBoundingClientRect().left - courseBar.getBoundingClientRect().left;
-  courseBar.style.setProperty('--courseX', Math.max(0,left) + 'px');
-}
-function setCourseOpen(open, returnFocus = false) {
-  courseCard.hidden = !open;
-  courseToggle.setAttribute('aria-expanded', String(open));
-  if (open) alignCourseCard();
-  if (returnFocus) courseToggle.focus();
-}
-function collapseCourse() {
-  if (!courseCard.hidden) setCourseOpen(false, courseCard.contains(document.activeElement));
-}
-courseToggle.onclick = () => setCourseOpen(courseCard.hidden);
-$('#courseStep').addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || courseCard.hidden) return;
-  event.stopPropagation();
-  setCourseOpen(false, true);
-});
-document.addEventListener('studio:performance-play', collapseCourse);
-function checkCourseOverlap() {
-  if (courseCard.hidden) return;
-  alignCourseCard();
-  if (!compactScreen.matches) return;
-  const guide = courseCard.getBoundingClientRect();
-  const overlap = ['#pouchBox', '#galWin', '#shTl'].some(selector => {
-    const panel = $(selector);
-    if (!panel?.getClientRects().length) return false;
-    const box = panel.getBoundingClientRect();
-    return guide.left < box.right && guide.right > box.left && guide.top < box.bottom && guide.bottom > box.top;
-  });
-  if (overlap) collapseCourse();
-}
-document.addEventListener('DOMContentLoaded', () => {
-  const changes = new MutationObserver(checkCourseOverlap);
-  const resize = new ResizeObserver(checkCourseOverlap);
-  for (const selector of ['#pouchBox', '#galWin', '#shTl', '#main', '#bar']) {
-    const panel = $(selector);
-    if (!panel) continue;
-    if (panel !== courseBar) changes.observe(panel, {attributes:true, attributeFilter:['class','hidden','style']});
-    resize.observe(panel);
-  }
-});
-function refreshCourseStep(mode){
-  const step=COURSE_STEPS[mode], row=$('#courseStep'), next=$('#courseNext');
-  row.hidden=!step;
-  if (mode !== courseMode) {
-    courseMode = mode;
-    setCourseOpen(Boolean(step && !courseSeen.has(mode) && !(mode === 'show' && window.EDPLAYING)));
-    if (step) courseSeen.add(mode);
-  }
-  if(!step)return;
-  $('#courseCriterion').textContent=step[0];
-  next.textContent=step[1];
-  requestAnimationFrame(checkCourseOverlap);
-  next.onclick=()=>{
-    if(step[2]==='save'){
-      const save=$('#wkSave'); if(save)save.click();
-      return;
-    }
-    setMode(step[2],true);
-    const tab=document.querySelector('#modeTabs button[data-m="'+step[2]+'"]');
-    if(tab)tab.focus();
-  };
-}
 function setMode(m,save){
   if(!['asm','code','robot','ctrl','show','lab','lib','gallery'].includes(m))m='code'; const prevM=MODE.cur; MODE.cur=m;
   if(m!=='asm'&&typeof endManual==='function'&&$('#pman')&&$('#pman').style.display==='block')endManual();
@@ -4447,8 +4594,9 @@ function setMode(m,save){
   const ta=$('#pText'), toShow=m==='show'&&prevM!=='show', fromShow=prevM==='show'&&m!=='show';
   if(toShow&&ta){ try{ if(window.__flushDraft)window.__flushDraft(); }catch(e){} CODEDRAFT.v=ta.value; }      // 공연 탭으로 갈 때 코딩 초안을 맡겨 두고
   document.body.dataset.mode=m;
+  dockCompactTools();
   if($('#app').classList.contains('bigSide'))codeFocusView(m==='code'||m==='show');
-  refreshCourseStep(m); refreshTouchTools();
+  refreshTouchTools();
   if(fromShow&&ta&&CODEDRAFT.v!=null){ const v=CODEDRAFT.v; CODEDRAFT.v=null; ta.readOnly=false; if(ta.parentElement)ta.parentElement.classList.remove('allView'); if(ta.value!==v){ ta.value=v; ta.dispatchEvent(new Event('input')); } }      // 돌아오면 그대로 꺼내 놓는다 (클립 내용은 공연 쪽에만 남는다)
   if(prevM!=='code'&&m==='code')musCue();
   const pb=$('#playBar'); if(pb)pb.style.display=(m==='asm'||m==='lib'||m==='robot'||m==='ctrl')?'none':'';
@@ -4459,7 +4607,7 @@ function setMode(m,save){
 (function(){ const t=$('#modeTabs'); if(!t)return; t.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(b)setMode(b.dataset.m,true); });
   t.addEventListener('keydown',e=>{ const bs=[...t.querySelectorAll('button[data-m]')].filter(b=>b.offsetParent!==null), i=bs.indexOf(document.activeElement); if(i<0)return; const j=e.key==='ArrowRight'?(i+1)%bs.length:e.key==='ArrowLeft'?(i-1+bs.length)%bs.length:e.key==='Home'?0:e.key==='End'?bs.length-1:-1; if(j<0)return; e.preventDefault(); e.stopPropagation(); bs[j].focus(); setMode(bs[j].dataset.m,true); });      /* 화살표로 탭 이동 — 공연 탭에서는 시간표가 움직였다 (공통검토 #67) */
   $('#calJumpBtn')&&($('#calJumpBtn').onclick=()=>{ const s=$('#calSec'); if(!s)return; s.open=true; s.scrollIntoView({block:'start',behavior:'smooth'}); setTimeout(()=>{ try{ $('#calWizBtn').focus({preventScroll:true}); }catch(_){} },400); });      /* 보정 탭 맨 위 바로가기 (공통검토 #63) */
-  let m=null; try{ m=WorkStorage.getItem('robot_mode'); }catch(_){} setMode(m||'asm',false); })();      /* 처음 들어온 사람은 조립 탭부터 — 전에는 코딩 탭이었다 (2026-12-05 선생님). 전에 쓰던 탭이 있으면 그 탭 */
+  let m=null; try{ m=WorkStorage.getItem('robot_mode'); }catch(_){} setMode(m||'asm',false); })();      /* 처음 들어온 사람은 조립 탭부터 — 전에는 코드 탭이었다 (2026-12-05 선생님). 전에 쓰던 탭이 있으면 그 탭 */
 // 다른 곳에서 코드 줄을 보여 줘야 할 때(부하 분석 표에서 줄 누르기 등)는 «코딩» 탭으로 넘어간다
 if(typeof ldSelectLine==='function'){ const _ldSel=ldSelectLine; ldSelectLine=function(){ if(MODE.cur!=='code')setMode('code',true); return _ldSel.apply(this,arguments); }; }
 $('#bPhys2')&&($('#bPhys2').onclick=()=>$('#pPhys').click());
@@ -4470,7 +4618,6 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
 (function(){ const bar=$('#playBar'), fill=$('#pbFill'), tm=$('#pbTime'); if(!bar)return;
   const f1=v=>(Math.round(v*10)/10).toFixed(1);
   const tick=()=>{ const man=$('#pman')&&$('#pman').style.display==='block'; bar.style.display=(MODE.cur==='asm'||MODE.cur==='lib'||MODE.cur==='robot'||MODE.cur==='ctrl'||man)?'none':'';
-    const hint=$('#hint'); if(hint){ const dk=parseFloat(getComputedStyle($('#main')).getPropertyValue('--dock'))||0; hint.style.visibility=dk>0?'hidden':''; }      // 부하 창이 열리면 3D 화면이 좁아진다 — 조작 안내는 숨긴다 (? 조작 도움말에 같은 내용)
     let t=null, T=null, w=null, W=null;
     if(typeof PH!=='undefined'&&PH.on&&PH.run){ t=Math.max(0,PH.sim-PH.run.t0); T=PH.run.end; const seq=PH.run.seq; W=PH.run.workCount??(seq.length?Math.max(...seq.map(x=>x.w))+1:0); w=PH.at&&!PH.at.done?Math.min(W,PH.at.w+1):W; }
     else if(RUNINFO&&RUNINFO.tok===motionTok&&typeof RUNPOS!=='undefined'&&RUNPOS.active){ t=(Math.min(performance.now(),(RUNINFO.live||RUNINFO.t0)+60)-RUNINFO.t0)/1000*(RUNINFO.sp||1);      /* ■ 중지하면 시간도 멈춘다 */ T=RUNINFO.total; W=RUNINFO.nW; w=Math.min(W,RUNPOS.w+1); }
@@ -4524,29 +4671,6 @@ window.firstExampleHint=code=>{
   }
   return '// 첫 Work()의 마지막 숫자를 조금 크게 바꾸고, 실행해 움직임이 느려지는지 비교해 보세요.\n'+code;
 };
-const exampleBundle = k => '// ▼ ' + k + '\n' + window.firstExampleHint(MACROS[k]) + '\n// ▲';
-function exReplace(k){ if($('#pText').readOnly){ toast('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요'); return false; }      /* (공통검토 #190) */ const ta=$('#pText'), dm=(MACROS[k].match(/delay\s*(\d+)\s*ms/)||[])[1]||'20'; if(dm&&[...$('#pDelay').options].some(o=>o.value===dm)&&$('#pDelay').value!==dm){ $('#pDelay').value=dm; $('#pDelay').dispatchEvent(new Event('change')); }
-  ta.value=exampleBundle(k); ta.dispatchEvent(new Event('input')); exMark(); $('#pRun').click(); return true; }
-function exAppend(k){ if($('#pText').readOnly){ toast('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요'); return false; }      /* (공통검토 #190) */ const ta=$('#pText'), cur=ta.value.replace(/\s+$/,''), start=cur.split('\n').length+1;
-  ta.value=cur+'\n'+exampleBundle(k); ta.dispatchEvent(new Event('input')); const lh=parseFloat(getComputedStyle(ta).lineHeight)||16.8; ta.scrollTop=Math.max(0,(start-3)*lh);
-  toast('«'+k+'» 를 '+start+'번째 줄부터 이어 붙였어요 — ▶ 실행으로 확인해 보세요'); }
-function exPreview(k){ if(!ensureRobot())return; ensureFlat(); window.EXPREVIEW=true; runMotion(MACROS[k],Number($('#pDelay').value)||25); toast('«'+k+'» 미리 보기 — 내 코드는 그대로예요'); }
-function exampleClick(k,btn){      /* 예시를 누르면 바로 바꿔 실행하지 않고 고르게 한다 — 맨 앞은 «👝 주머니에 담기» (2026-12-05 선생님: 예시를 모아 곡을 만들려면 메모장을 거쳐야 했다) */
-  const mine=exMine();
-  const old=$('#exPick'); if(old)old.remove(); const pop=document.createElement('div'); pop.id='exPick';
-  const bagB=typeof window.pouchAdd==='function'?'<button type="button" class="pri" data-b="bag" style="grid-column:1/-1" title="카드로 모아 두었다가, 순서·반복을 정해 한 번에 입력창에 넣어요 (아래 «👝 코드 주머니»)">👝 주머니에 담기</button>':'';
-  pop.innerHTML='<div class="exT"><b>«'+k+'»</b> 예시를 어떻게 쓸까요?<br><span>'+(mine?'입력창에 내가 쓴 코드가 있어요':'주머니에 모으거나, 바로 넣어 실행해요')+'</span></div>'+bagB
-    +(mine?'<button type="button" data-a="add" title="내 코드는 그대로 두고, 맨 뒤에 예시를 붙입니다">이어 붙이기</button><button type="button" data-b="pre" title="내 코드는 그대로 두고, 로봇만 예시 동작을 해 봅니다">미리 보기만</button><button type="button" data-a="rep" title="입력창을 예시로 바꿉니다 (되돌리기 가능)">바꾸기</button>'
-      :'<button type="button" data-a="rep" title="입력창에 예시를 넣고 바로 실행해요">넣고 실행</button><button type="button" data-b="pre" title="입력창은 그대로 두고, 로봇만 예시 동작을 해 봅니다">미리 보기만</button>')
-    +'<button type="button" data-c="no"'+(mine?'':' style="grid-column:1/-1"')+'>취소</button>';      /* data-a 면 예시 목록까지 접혔다 (공통검토 #148) */
-  document.body.appendChild(pop); const r=btn.getBoundingClientRect(); pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left))+'px'; pop.style.top=Math.min(innerHeight-pop.offsetHeight-8,r.bottom+6)+'px';
-  const close=()=>{ pop.remove(); removeEventListener('pointerdown',outside,true); }, outside=e=>{ if(!pop.contains(e.target))close(); };
-  setTimeout(()=>addEventListener('pointerdown',outside,true),0);
-  const escK=e=>{ if(!pop.isConnected){ removeEventListener('keydown',escK,true); return; } if(e.key==='Escape'){ close(); removeEventListener('keydown',escK,true); try{ btn.focus(); }catch(_){} } }; setTimeout(()=>addEventListener('keydown',escK,true),0); const _close=close;
-  pop.onclick=e=>{ const d=e.target.dataset||{}, a=d.a||d.b; if(d.c){ _close(); removeEventListener('keydown',escK,true); try{ btn.focus(); }catch(_){} return; } if(!a)return; _close(); removeEventListener('keydown',escK,true); const prev=$('#pText').value;      /* data-b(담기·미리 보기)는 예시 목록을 접지 않는다 — 여러 개를 이어서 담게 */
-    if(d.b&&btn.isConnected)try{ btn.focus({preventScroll:true}); }catch(_){}      // 담기·미리 보기 뒤 방금 쓴 예시 단추로 초점을 돌려준다 — Tab 으로 다음 예시를 이어 고르게 (공통검토 #147)
-    if(a==='bag')window.pouchAdd(k,window.firstExampleHint(MACROS[k])); else if(a==='add')exAppend(k); else if(a==='pre')exPreview(k); else if(a==='rep'){ if(exReplace(k)!==false&&prev.trim()){ const u=$('#exUndo'); if(u)u.title='예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다'; exUndoShow(prev); } } };
-  const f=pop.querySelector('button.pri')||pop.querySelector('button'); if(f)try{ f.focus({preventScroll:true}); }catch(_){} }
 (function(){ const ta=$('#pText'), u=$('#exUndo'); if(!ta)return;
   ta.addEventListener('input',e=>{ if(e.isTrusted&&u)u.hidden=true; });      // 내가 직접 고치기 시작하면 되돌리기 단추는 사라진다
   if(u)new MutationObserver(()=>{ if(EX_UNDO!=null)u.hidden=(document.body.dataset.mode||'')!==EX_UNDO_MODE; }).observe(document.body,{attributes:true,attributeFilter:['data-mode']});      // 다른 탭에서는 숨기고, 돌아오면 다시 (공통검토 #146)
@@ -4644,11 +4768,45 @@ function tagsAll(){return ['앞왼쪽','앞오른쪽','뒤왼쪽','뒤오른쪽'
 $('#bBody').onclick=()=>{pushUndo();restore(BODY_DRAFT);save();toast('몸통 초안을 불러왔어요');};
 $('#bSpread').onclick=()=>{pushUndo();restore([]);defaultLayout();refresh();applyLook();save();};
 $('#bClear').onclick=()=>{if(items.length&&confirm('화면의 부품을 모두 치울까요? (되돌리기로 복구 가능)')){pushUndo();restore([]);save();}};
-$('#viewSel').onchange=e=>{
-  const t=orbit.target.clone(), v=e.target.value, D=420;
-  const p={iso:[-.85,-.45,.45],top:[-.001,0,1],front:[-1,0,.08],side:[0,-1,.08]}[v];   // 로봇의 앞 = -x 방향(2026-11-16 선생님 기준)
-  camera.position.copy(t).add(new THREE.Vector3(...p).normalize().multiplyScalar(D)); orbit.update();
+const studioViewDirections={
+  iso:[-.85,-.45,.45], top:[-.001,0,1], front:[-1,0,.08], side:[0,-1,.08]
 };
+function aimStudioCamera(view, distance) {
+  // The micro:bit LEDs face the negative x axis.
+  camera.position.copy(orbit.target).add(new THREE.Vector3(...studioViewDirections[view]).normalize().multiplyScalar(distance));
+  camera.lookAt(orbit.target);
+}
+$('#viewSel').onchange=e=>{ aimStudioCamera(e.target.value,420); orbit.update(); };
+{
+  const options=$('#viewOptions'), toggle=options.querySelector('summary'), menu=$('#viewOptionsPanel');
+  function fitViewMenu() {
+    if(!options.open)return;
+    const anchor=toggle.getBoundingClientRect(), bounds=$('#main').getBoundingClientRect();
+    menu.style.left=Math.max(bounds.left+4,Math.min(anchor.right-menu.offsetWidth,bounds.right-menu.offsetWidth-4))-anchor.left+'px';
+    menu.style.right='auto';
+  }
+  function closeViewMenu(restoreFocus) {
+    options.open=false;
+    $('#colPop').style.display='none';
+    if(restoreFocus)toggle.focus();
+  }
+  options.addEventListener('toggle',()=>{
+    if(options.open) fitViewMenu();
+    else $('#colPop').style.display='none';
+  });
+  addEventListener('resize',fitViewMenu);
+  options.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    e.preventDefault();
+    e.stopPropagation();
+    if($('#colPop').style.display!=='none'){
+      $('#colPop').style.display='none';
+      $('#bColor').focus();
+    }else closeViewMenu(true);
+  });
+  document.addEventListener('pointerdown',e=>{if(options.open&&!options.contains(e.target))closeViewMenu(false);});
+  new MutationObserver(()=>{if(options.open)closeViewMenu(false);}).observe(document.body,{attributes:true,attributeFilter:['data-mode']});
+}
 $('#bShot').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='조립화면.png';a.href=cv.toDataURL('image/png');a.click();};
 function setDev(v){ DEV=!!v; document.body.classList.toggle('devmode',DEV); $('#bDev').classList.toggle('on',DEV);
   try{ localStorage.setItem('robot_dev',DEV?'1':'0'); }catch(e){}
@@ -4719,7 +4877,7 @@ addBars();
 refresh();
 if(items.some(i=>/^T /.test(i.name))&&items.some(i=>/^C /.test(i.name))){ ensureFlat(); applyD(new Array(12).fill(0)); }   // 저장본으로 열어도 처음엔 기본 자세
 try{ setDev(localStorage.getItem('robot_dev')==='1'); }catch(e){ setDev(false); }
-resize(); orbit.target.set(-60,-40,0); camera.position.copy(orbit.target).add(new THREE.Vector3(-.85,-.45,.45).normalize().multiplyScalar(560)); orbit.update();      // 처음 시점 = «비스듬히»(앞에서 비스듬하게) — 예전엔 뒤에서 보는 자리였다 (2026-11-27 선생님)
+resize(); orbit.target.set(-60,-40,0); aimStudioCamera('iso',560); orbit.update();      // 처음 시점 = «비스듬히»(앞에서 비스듬하게) — 예전엔 뒤에서 보는 자리였다 (2026-11-27 선생님)
 /* 저사양 자동 감지 — 화면이 초당 38번보다 느리면 3D 를 가볍게 한다. 1단계: 해상도 배율 1 · 2단계: 두 프레임에 한 번만 그림(초당 30번). 이 컴퓨터가 빠르면 아무 일도 하지 않는다. */
 window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   set(l,quiet){ if(l===this.lvl)return; this.lvl=l; try{ renderer.setPixelRatio(l>=1?1:Math.min(devicePixelRatio,2)); resize(); }catch(e){} if(!quiet&&l>0)try{ toast(l===1?'화면이 느려서 3D 해상도를 낮췄어요':'화면이 느려서 3D 를 초당 30번으로 줄였어요 (컴퓨터에 부담이 적어져요)'); }catch(e){} },
@@ -4732,6 +4890,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="조종기조립.js?v=32"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=8"></script>
+<script>TeamNo.onChange(()=>{if(!RUNPOS.active&&!PH.run)StudioMatrix.cancel();}); StudioMatrix.cancel();</script>
 <script>
   if (window.TeamNo) {
     const showHexTeam = () => { document.getElementById('libHexTeam').textContent = TeamNo.get(); };
@@ -4740,18 +4899,18 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
 <script src="work_backup.js?v=32"></script>
-<script src="tutorial.js?v=39"></script>
-<script src="pouch.js?v=25"></script>
-<script src="code_blocks.js?v=5"></script>
-<script src="motion_dict.js?v=3"></script>
-<script src="gallery.js?v=24"></script>
-<script src="neo_palette.js?v=8"></script>
+<script src="tutorial.js?v=42"></script>
+<script src="motion_dict.js?v=4"></script>
+<script src="neo_palette.js?v=12"></script>
+<script src="pouch.js?v=50"></script>
+<script src="code_blocks.js?v=26"></script>
+<script src="gallery.js?v=32"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=8"></script>
-<script src="studio_ui.js?v=29"></script>
+<script src="studio_ui.js?v=32"></script>
 <script src="ctrl_tab.js?v=18"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=107"></script>
-<script src="robot_ui.js?v=20261208g"></script>
+<script src="perform_editor.js?v=112"></script>
+<script src="robot_ui.js?v=20261209e"></script>
 </body>
 </html>

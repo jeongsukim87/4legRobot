@@ -17,16 +17,16 @@
   const gallerySetupLink = '<a href="gallery-setup/index.html" target="_blank" rel="noopener">설치 파일과 배포 안내 열기</a>';
 
   TOURS.all = [
-    { sel: '#cv', center: true, w: 400, txt: '<b>🎓 4Leg Spider Robot Studio에 오신 걸 환영해요!</b><br>위쪽 탭 순서대로 해요: 🔧 조립 → 🎯 보정 → 🎮 조종 → ⌨ 코딩 → 🎭 공연<br><small>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 · 막히면 «❓ 안내»</small>' + teacherGalleryButton },
+    { sel: '#cv', center: true, w: 400, txt: '<b>🎓 4Leg Spider Robot Studio에 오신 걸 환영해요!</b><br>위쪽 탭 순서대로 해요: 🔧 조립 → 🎯 보정 → 🎮 조종 → ⌨ 코드 → 🎭 공연<br><small>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 · 막히면 «❓ 안내»</small>' + teacherGalleryButton },
     { sel: '#modeTabs', txt: '<b>왼쪽 위의 탭 8개</b>가 단계예요. <b>윗줄 왼쪽부터 아랫줄까지</b> 차례로 따라가면 돼요. 아무 때나 눌러서 오갈 수 있어요.' },
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB 로 꽂고 «연결» — <b>처음 한 번만</b> 누르면 돼요.<br><small>로봇이 없어도 화면 로봇으로 연습할 수 있어요</small>' },
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 — 꼭 저장해 두세요!</b><br>끝나기 전에 <b>«💾 저장»</b>으로 파일을 만들고, 다음에는 «📂 열기»로 이어 써요.<br>⚠ 브라우저에만 두면 다른 브라우저·기록 지우기·컴퓨터 초기화 때 사라져요.' },
-    { sel: '#cv', center: true, w: 380, txt: '<b>🖱 3D 화면</b><br>오른쪽 버튼 끌기 = 돌려 보기 · 휠 = 확대·축소<br><small>로봇을 연결했다면 진짜 로봇도 같이 움직여요</small>' },
+    { sel: '#cv', center: true, w: 410, txt: '<b>🖱 3D 화면 조작</b><br><b>마우스</b> 오른쪽 버튼으로 끌면 화면이 돌아가요. 휠을 누른 채 끌면 옮겨지고, 휠을 굴리면 확대·축소돼요.<br><b>태블릿</b> 한 손가락으로 끌면 화면이 돌아가요. 두 손가락을 모으거나 벌려 확대·축소하고, 두 손가락을 함께 움직여 화면을 옮겨요.' },
     { sel: '#manBox', mode: 'asm', txt: '<b>① 🔧 조립</b><br>조종기·로봇 조립 설명서(3D)와 영상이 있어요.' },
     { sel: '#hwSec .teamSel', mode: 'asm', w: 350, txt: '<b>📡 우리 번호 = 라디오 그룹 (아주 중요해요!)</b><br>조종기와 로봇에 <b>같은 번호(0~50)</b>를 넣어야 서로 말이 통해요.<br>⚠ 다른 모둠과는 <b>다른 번호</b>로 — 선생님이 정해 준 모둠 번호를 써요.' },
     { sel: '#calSec', mode: 'robot', txt: '<b>② 🎯 보정</b><br>진짜 로봇의 <b>기본 자세</b>를 화면 로봇과 똑같이 맞춰요 — «▶ 따라 하기»가 안내해요.' },
     { sel: '#ctSec1', mode: 'ctrl', txt: '<b>③ 🎮 조종</b><br>조종기와 로봇의 <b>번호(라디오 그룹)</b>를 맞추고(선생님이 정한 모둠 번호), 조종기로 로봇을 걷게 하고 기능 키를 쓰는 법을 3D 조종기로 보여 줘요.' },
-    { sel: '#pcode', mode: 'code', txt: '<b>④ ⌨ 코딩</b><br>코드를 쓰고 «▶ 처음부터 실행» — 화면 로봇(연결했으면 진짜 로봇도)이 움직여요.<br><small>예시를 가져오거나 다리를 끌어서 만들 수도 있어요</small>' },
+    { sel: '#pcode', mode: 'code', txt: '<b>④ ⌨ 코드</b><br>코드를 쓰고 «▶ 처음부터 실행» — 화면 로봇(연결했으면 진짜 로봇도)이 움직여요.<br><small>예시를 가져오거나 다리를 끌어서 만들 수도 있어요</small>' },
     { sel: '#bLib', mode: 'code', txt: '<b>«📚 동작 사전»</b><br>같은 화면의 갤러리 창에서 곡별 동작을 보고 <b>«👝 담기»</b>·<b>«✏️ 가져오기»</b>로 바로 써요.<br><small>내 동작을 만들기 전에 비슷한 동작을 찾아봐요</small>' },
     { sel: '#shSecMusic', mode: 'show', txt: '<b>⑤ 🎭 공연</b><br>음악을 고르고, 음악을 <b>구간</b>으로 나눠 구간마다 <b>동작 코드(클립)</b>를 채워요. ▶ 재생하면 음악·화면 로봇·진짜 로봇이 같이 움직여요.' },
     { sel: '#galPanel', mode: 'gallery', txt: '<b>⑥ 🖼 갤러리</b><br>우리 반·우리 학교·모두의 갤러리에서 다른 친구의 로봇 동작을 구경하고, 마음에 드는 동작은 👝 담거나 ✏️ 가져와 써요.' },
@@ -54,22 +54,22 @@
     { sel: '#calSaveRobot', mode: 'robot', txt: '<b>⑥ 🤖 로봇에 굽기</b><br>맞춘 자세를 <b>로봇 안에 넣어요.</b> 그러면 USB를 뽑고 전원을 껐다 켜도 이 자세로 시작해요. (로봇 연결이 필요해요)' },
     { sel: '#calShare', mode: 'robot', open: ['#calShare'], txt: '<b>🔁 다른 로봇의 값 쓰기</b><br>친구가 보내 준 값 12개를 붙여넣고 이름을 붙여 저장할 수 있어요. 내 값을 보낼 때는 «📋 값 12개 복사»를 눌러요.' },
     { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (선택)</b><br>평평한 바닥에서 «화면에 수평계 보이기»를 켜면 몸통이 <b>±3° 안</b>인지 알려 줘요.<br><small>«방향 알려주기»·«영점»은 🧑‍🏫 선생님 설정이에요</small>' },
-    { sel: tabBtn('ctrl'), also: [tabBtn('code')], mode: 'robot', last: true, w: 330, txt: '<b>보정이 끝났어요 👏</b><br>이제 <b>🎮 조종</b>이나 <b>⌨ 코딩</b>으로 가서 로봇을 움직여 봐요. 보정값은 «💾 저장»으로 파일에도 남겨 두세요.' }
+    { sel: tabBtn('ctrl'), also: [tabBtn('code')], mode: 'robot', last: true, w: 330, txt: '<b>보정이 끝났어요 👏</b><br>이제 <b>🎮 조종</b>이나 <b>⌨ 코드</b>으로 가서 로봇을 움직여 봐요. 보정값은 «💾 저장»으로 파일에도 남겨 두세요.' }
   ];
 
   TOURS.ctrl = [
     { sel: '#ctSec1', mode: 'ctrl', txt: '<b>🔢 ① 우리 번호 확인하고 맞추기</b><br>조종기와 로봇의 번호가 <b>같은지</b> 확인하고, 다르면 여기서 맞춰요.<br><small>«▶ 3D 로 보기»로 단추를 누르는 순서를 볼 수 있어요</small>' },
     { sel: '#ctSec2', mode: 'ctrl', txt: '<b>🚶 ② 조종기로 걷게 하기</b><br><b>A 버튼을 누른 채</b> 조종기를 기울이면 그 방향으로 걸어요. 3D 조종기로 어느 방향으로 기울이는지 볼 수 있어요.' },
-    { sel: '#ctSec3', mode: 'ctrl', txt: '<b>⚡ ③ 기능 키 (특별한 동작)</b><br>조종기의 B 버튼으로 특별한 동작(기능)을 불러요. 코딩 탭에서 내 코드를 넣은 칸도 여기서 불러 쓸 수 있어요.' },
+    { sel: '#ctSec3', mode: 'ctrl', txt: '<b>⚡ ③ 기능 키 (특별한 동작)</b><br>조종기의 B 버튼으로 특별한 동작(기능)을 불러요. 코드 탭에서 내 코드를 넣은 칸도 여기서 불러 쓸 수 있어요.' },
     { sel: '#ctSec4', mode: 'ctrl', open: ['#ctSec4'], txt: '<b>🛠 ④ 안 움직일 때</b><br>번호가 맞는지, 마이크로비트와 배터리가 연결됐는지 차례로 확인하는 곳이에요.' },
-    { sel: tabBtn('code'), mode: 'ctrl', last: true, w: 330, txt: '<b>다음은 ⌨ 코딩</b><br>조종기 말고 <b>내가 만든 코드</b>로 로봇을 움직여 봐요.' }
+    { sel: tabBtn('code'), mode: 'ctrl', last: true, w: 330, txt: '<b>다음은 ⌨ 코드</b><br>조종기 말고 <b>내가 만든 코드</b>로 로봇을 움직여 봐요.' }
   ];
 
   TOURS.code = [
-    { sel: '#pText', mode: 'code', example: '앉았다 서기', blockTxt: '<b>① 블록으로 코드 쓰기</b><br>동작·쉬기 블록을 추가하고 «위로»·«아래로» 순서를 바꿔요. «자바스크립트»를 누르면 같은 코드가 글자로 보여요.', txt: '<b>① 코드 쓰기</b><br><b>Work(…)</b> 한 줄 = 한 동작 · <b>basic.pause(500)</b> = 쉬기<br><small>틀린 줄은 입력창 아래에 이유와 고치는 법이 나와요</small>' },
+    { sel: '#pText', mode: 'code', example: '앉았다 서기', blockTxt: '<b>① 블록으로 코드 쓰기</b><br>클립 사이 «＋»로 동작이나 쉬기를 넣고, 클립을 끌어 순서를 바꿔요. «자바스크립트»를 누르면 같은 코드가 글자로 보여요.', txt: '<b>① 코드 쓰기</b><br><b>Work(…)</b> 한 줄 = 한 동작 · <b>basic.pause(500)</b> = 쉬기<br><small>틀린 줄은 입력창 아래에 이유와 고치는 법이 나와요</small>' },
     { sel: '#pRun', mode: 'code', txt: '<b>② ▶ 실행</b><br>«▶ 처음부터 실행»(Ctrl+Enter) — 화면 로봇이 움직여요. «■ 중지»로 멈춰요.' },
     { sel: '#pDelay', mode: 'code', txt: '<b>③ 실제 로봇 속도</b><br><b>25ms(보통)</b>와 <b>20ms(빠르게)</b> 중에서 골라요. 진짜 로봇 코드와 같은 값을 골라야 화면과 로봇의 동작 시간이 같아요.' },
-    { sel: '#pMacros', mode: 'code', open: ['#exBox'], txt: '<b>④ 📚 예시 가져오기</b><br>동작 예시를 누르면 <b>👝 주머니에 담거나</b>, 입력창에 넣거나, 미리 보기만 할 수 있어요. 주머니에 모아 <b>순서·반복</b>을 정한 뒤 한 번에 넣어요.' },
+    { sel: '#pouchDock', mode: 'code', txt: '<b>④ 👝 코드 주머니</b><br>꾸러미에서 동작을 골라 담고 순서와 반복을 정해요. «입력창에 넣기»를 누르면 블록이 놓여요.<br><small>«예제 음악»에서 곡과 함께 쓰는 코드를 불러올 수 있어요.</small>' },
     { sel: '#bLib', mode: 'code', txt: '<b>⑤ «📚 동작 사전»</b><br>같은 화면의 갤러리 창에서 곡별 동작을 보고 <b>«👝 담기»</b>·<b>«✏️ 가져오기»</b>로 바로 써요.<br><small>내 동작을 만들기 전에 비슷한 동작을 찾아봐요</small>' },
     { sel: '#cv', mode: 'code', center: true, txt: '<b>⑥ 다리를 끌어서 만들기</b><br>3D 로봇의 다리를 마우스로 끌면, 사이드바 «다리를 끌어 만든 Work»에 코드가 생겨요.' },
     { sel: '#bAppendWork', mode: 'code', demo: 'append', txt: '<b>⑦ 여러 줄에 추가</b><br>다리를 끌어 만든 자세가 <b>Work 한 줄</b>이 되었어요. «여러 줄에 추가»를 누르면 입력창에 한 줄이 더해져요. <small>(지금 눌러 볼게요…)</small>' },
@@ -80,7 +80,7 @@
 
   TOURS.show = [
     { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 ① 음악</b><br>음악 파일을 골라요 (약 3분까지). 아래 플레이어로 들어 볼 수 있어요.' },
-    { sel: '#shSecEd', mode: 'show', txt: '<b>✂ ② 구간 · 클립</b><br>🎵 음악 넣기 → ✂ 구간 나누기 → 🧩 구간마다 동작 코드(클립) 채우기' },
+    { sel: '#shSecEd', mode: 'show', txt: '<b>✂ ② 구간 · 클립</b><br>음악을 골랐다면 ✂ 구간을 나누고 🧩 구간마다 동작 코드(클립)를 채워요.' },
     { sel: '#shTl', mode: 'show', txt: '<b>⏱ 시간표</b><br>빨간 선이 지금 위치예요. 눌러서 옮기고, 구간 경계는 끌어서 바꿔요. 아래 <b>▶ 재생</b>을 누르면 음악과 화면 로봇이 같이 움직여요.<br><small>음악을 아직 안 골랐다면 시간표와 ▶ 재생은 ① 에서 음악을 고른 뒤에 나타나요.</small>' },      // 곡이 없으면 안 보이는 것을 가리키던 것 (공통검토 #139)
     { sel: '#pText', mode: 'show', txt: '<b>🧩 클립 코드 쓰기</b><br>시간표에서 구간을 누르면 그 구간 코드가 여기 나와요. 고치면 클립이 바뀌어요.' },      // 클립을 실제로 쓰는 곳 (공통검토 #39)
     { sel: '#shSecSave', mode: 'show', open: ['#shSecSave'], txt: '<b>💾 ③ 공연 작품</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요.<br><small>오래 남기려면 맨 위 «💾 저장»으로 파일도 만들어요</small>' },
@@ -94,7 +94,7 @@
     { sel: '#galBody .galRow', mode: 'gallery', txt: '<b>🖼 ① 우리 반 · 우리 학교 · 모두의 갤러리</b><br>우리 반과 우리 학교, 다른 학교 친구들이 만든 동작을 구경하는 곳이에요.<br><small>선생님이 준 우리 반 링크로 열면 우리 반·우리 학교 작품도 보여요</small>' },
     { sel: '#galCat', mode: 'gallery', txt: '<b>🔎 ② 갈래로 찾아보기</b><br><b>걷기 · 춤 · 인사 · 묘기</b> 갈래를 골라 보고 싶은 동작을 찾아요. 많이 담은 순으로도 볼 수 있어요. 곡별 예제 동작은 <b>📚 동작 사전</b> 탭에 있어요.' },
     { sel: '#galPanel', mode: 'gallery', txt: '<b>👝 ③ 담기 · 크게 보기 · 가져오기</b><br>작품을 누르면 3D 화면에서 <b>▶ 크게 보기</b>가 돼요. 마음에 드는 동작은 <b>👝 담기</b>로 주머니에 모으거나 <b>✏️ 가져오기</b>로 고쳐 써요.' },
-    { sel: tabBtn('code'), mode: 'gallery', last: true, w: 330, txt: '<b>📤 ④ 자랑하기는 ⌨ 코딩 탭에서!</b><br>내가 만든 동작을 올리고 싶으면 <b>⌨ 코딩</b> 탭 입력창에 코드를 두고, 3D 화면 위쪽의 <b>«자랑»</b>을 눌러요.<br><small>이름 대신 별명이 붙고, 선생님이 확인하면 갤러리에 나와요</small>' }
+    { sel: tabBtn('code'), mode: 'gallery', last: true, w: 330, txt: '<b>📤 ④ 자랑하기는 ⌨ 코드 탭에서!</b><br>내가 만든 동작을 올리고 싶으면 <b>⌨ 코드</b> 탭 입력창에 코드를 두고, 3D 화면 위쪽의 <b>«자랑»</b>을 눌러요.<br><small>이름 대신 별명이 붙고, 선생님이 확인하면 갤러리에 나와요</small>' }
   ];
 
   TOURS.lab = [
@@ -111,7 +111,7 @@
 
   TOURS.teacherGallery = [
     { sel: '#cv', center: true, w: 410, txt: '<b>선생님용 갤러리 준비</b><br><b>① 교사용 시트 만들고 웹 앱 배포</b><br>수업 전에 설치 ZIP을 받으세요. 안내에 따라 교사용 스프레드시트에 파일을 넣고 웹 앱으로 배포하세요.<br>' + gallerySetupLink + '<br><a href="gallery-setup/gallery-manual.pdf" target="_blank" rel="noopener">교사용 매뉴얼 PDF</a>' },
-    { sel: '#cv', center: true, w: 410, txt: '<b>② 반별 링크로 학생 화면 확인</b><br>교사용 시트에서 반 목록을 등록한 뒤 «갤러리 → 반별 링크·QR»을 여세요. 링크는 해당 반에만 전달하고, 테스트용 학생 계정으로 «우리 반»과 «우리 학교»가 열리는지 확인하세요.' },
+    { sel: '#cv', center: true, w: 410, txt: '<b>② 반별 링크로 학생 화면 확인</b><br>교사용 시트에서 반 목록을 등록한 뒤 «갤러리 → 반별 링크·QR»을 여세요. 링크는 해당 반에만 전달하세요. 로그인하지 않은 시크릿 창에서 열어 «우리 반»과 «우리 학교»를 확인하세요. 학교 로그인이 필요한 갤러리는 로그인 안내가 나와요.' },
     { sel: '#cv', center: true, w: 410, txt: '<b>③ 작품을 반·학교에 공개</b><br>테스트 작품이 접수되면 교사용 «관리 화면 열기»에서 «반에 보이기» 또는 «학교에 보이기»를 선택하세요. 학생 화면에서 선택한 범위에 작품이 보이는지 확인하세요.<br>' + gallerySetupLink }
   ];
 

@@ -545,3 +545,5 @@ window.MOTION_DICT = [
     ]
   }
 ];
+
+window.motionClipName = (clip, index) => clip.name || '구간 ' + (index + 1);
