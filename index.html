@@ -101,7 +101,12 @@ body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화�
 .pcWork>#codeBlocks .repeatInside>.codeBlockItems:not(:has(>.codeBlock)){min-height:34px;border:1px dashed color-mix(in srgb,var(--category-color,#87e889) 55%,transparent);border-radius:5px;display:flex;align-items:center}
 .pcWork>#codeBlocks .repeatPacket.is-active>.repeatInside{background:color-mix(in srgb,var(--category-color,#87e889) 8%,transparent)}
 /* 블록 창: 빈 화면 안내·«…했어요» 알림 글씨는 보이지 않게 (화면 읽기 프로그램에는 그대로 읽힌다) */
+/* 블록 창: 고르는 창(동작 목록)이 코드를 덮지 않게 — 위에 끼워 넣고 코드는 아래로 밀린다 */
+body.codeCanvasAvailable #pouchBox .pcWork>#pouchOptions{position:static;inset:auto;width:auto;max-height:45%;flex:none;margin:0 0 6px;overflow:auto}
+body.codeCanvasAvailable #pouchBox .pcWork>#codeBlocks{flex:1 1 0;min-height:0}
 .pcWork>#codeBlocks .codeCanvasEmpty{display:none}
+.pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor>.codeBlockActions{display:none}      /* 동작 바꾸기 단추는 오른쪽 클릭 때만 */
+.pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor:not(:has(>:not(.codeBlockActions))){display:none}
 .pcWork>#codeBlocks #codeBlockStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */
 body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */

@@ -453,7 +453,8 @@
     picker = null;
     menu.remove();
     anchor.setAttribute('aria-expanded', 'false');
-    if (returnFocus) anchor.focus();
+    anchor.closest('.codeBlock')?.classList.remove('ctxOpen');
+    if (returnFocus && anchor.checkVisibility?.() !== false) anchor.focus();
   }
   function positionPicker() {
     if (!picker) return;
@@ -770,6 +771,13 @@
         const replace = button('동작 바꾸기', () => openPicker(replace, {list, index, path}, node));
         replace.setAttribute('aria-expanded', 'false');
         actions.append(replace);
+        block.addEventListener('contextmenu', event => {      // 블록 창: «동작 바꾸기»는 마우스 오른쪽 단추로 연다
+          if (!document.body.classList.contains('codeCanvasAvailable') || event.target.closest('.codeBlock') !== block) return;
+          event.preventDefault(); event.stopPropagation();      // 바탕의 «모두 지우기» 메뉴는 이 블록 위에서는 열지 않는다
+          if (activeNode !== position.node) selectBlock(position.node, block);
+          block.classList.add('ctxOpen');
+          if (picker?.anchor !== replace) replace.click();
+        });
       }
       const remove=button('×', () => {
         list.splice(index, 1);
