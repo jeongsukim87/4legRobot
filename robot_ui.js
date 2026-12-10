@@ -663,12 +663,12 @@
       SLOT_KEYS.split('').forEach(k => {
         const has = sv[k] != null && String(sv[k]).trim(), t = has ? slotCompile(sv[k]).text : '', inRobot = sent[k] != null;
         if (!has && !inRobot) return;
-        const st = has ? (inRobot && sent[k] === t ? ['ok', '✓ 로봇에 들어감'] : ['wait', '● 전송 필요']) : ['wait', '↺ 로봇에는 남아 있어요 — 전송하면 기본으로'];
+        const st = has ? (inRobot && sent[k] === t ? ['ok', '✓ 로봇에 들어감'] : ['wait', '● 로봇에 넣어야 해요']) : ['wait', '↺ «로봇에 넣기»를 누르면 기본 동작으로 돌아가요'];
         rows.push('<button type="button" class="scRow ' + st[0] + '" data-k="' + k + '" title="누르면 칸 ' + k + ' 로 가서 코드를 불러와요"><b>' + k + '</b><span>' + SLOT_NAME[k] + '<small>' + st[1] + '</small></span></button>');
       });
       card.hidden = !rows.length; if (!rows.length) return;
       const wait = card.querySelectorAll ? rows.filter(x => /class="scRow wait"/.test(x)).length : 0;
-      card.innerHTML = '<div class="scHead" title="끌어서 옮기고, 눌러서 접고, 두 번 누르면 제자리로">📝 내가 바꾼 코드 <small>' + rows.length + '개' + (wait ? ' · 전송 필요 ' + wait : ' · 모두 로봇에 있어요') + '</small></div>' + rows.join('');
+      card.innerHTML = '<div class="scHead" title="끌어서 옮기고, 눌러서 접고, 두 번 누르면 제자리로">📝 내가 바꾼 코드 <small>' + rows.length + '개' + (wait ? ' · 로봇에 넣을 변경 ' + wait + '개' : ' · 모두 로봇에 있어요') + '</small></div>' + rows.join('');
     };
     card.addEventListener('click', e => { const b = e.target.closest('.scRow'); if (b) go(b.dataset.k); });
     /* 카드를 끌어서 옮기고(시간표를 가릴 때), 제목을 누르면 접는다. 두 번 누르면 제자리로 */
@@ -895,7 +895,7 @@
     if (!lsGet(WK, null)) { cal = robotCal.slice(); persist(); paintCal(); return; }               // 처음이면 로봇 안의 값에서 시작
     if (same(cal, robotCal)) return;
     const nm = (el('calName').value || '내 로봇').replace(/</g, '&lt;');
-    ask.style.display = ''; ask.innerHTML = '<b>로봇 안의 값이 이 화면의 값(«' + nm + '»)과 달라요.</b> 마이크로비트를 다른 로봇에 끼웠거나 처음 연결한 걸 수도 있어요. 어느 값을 쓸까요?<br><button id="calUseWeb" type="button">화면의 값 쓰기</button> <button id="calUseRobot" type="button">로봇 안의 값 쓰기</button>';
+    ask.style.display = ''; ask.innerHTML = '<b>로봇 안의 값이 이 화면의 값(«' + nm + '»)과 달라요.</b> 마이크로비트를 다른 로봇에 끼웠거나 처음 연결한 걸 수도 있어요. 어느 값을 쓸까요?<br><button id="calUseWeb" type="button" title="화면에서 맞춘 자세를 쓸 때 지금 값을 로봇에 보내요.">화면 값을 로봇에 적용</button> <button id="calUseRobot" type="button" title="이 로봇에 맞춰 둔 자세를 쓸 때 로봇의 값을 화면에 불러와요.">로봇 값을 화면에 불러오기</button>';
     el('calUseWeb').onclick = async () => { ask.style.display = 'none'; try { await applyCal(false); log('화면의 보정값을 로봇에 보냈어요'); } catch (e) { ask.style.display = ''; log('보정값 보내기 실패: ' + e.message); } };
     el('calUseRobot').onclick = () => { ask.style.display = 'none'; cal = robotCal.slice(); persist(); paintCal(); };
   }
@@ -1500,7 +1500,7 @@
     if (!b) { box.innerHTML = '아직 저장한 기본 자세가 없어요.'; return; }
     const nm = String(b.name || '내 로봇').replace(/</g, '&lt;');
     if (same(cal, b.cal)) box.innerHTML = '<b style="color:#9be3b8">✔ «' + nm + '» 이름으로 저장돼 있어요</b>';      // 저장 경고는 맨 위 한 줄로 모았다 (공통검토 #68)
-    else box.innerHTML = '<b style="color:#ffcf6a">⚠ 저장해 둔 값(«' + nm + '»)과 달라졌어요.</b> <button id="calBaseUndo" type="button">저장한 값으로 불러오기</button>';
+    else box.innerHTML = '<b style="color:#ffcf6a">⚠ 저장해 둔 값(«' + nm + '»)과 달라졌어요.</b> <button id="calBaseUndo" type="button" title="저장한 자세로 돌아갈 때 값을 불러와 연결된 로봇에도 적용해요.">저장한 자세로 돌아가기</button>';
     const u = el('calBaseUndo'); if (u) u.onclick = () => { cal = b.cal.map(Number); paintCal(); persist(); pushCal(); tst('저장한 기본 자세를 불러왔어요'); };
   }
   function setBase() {

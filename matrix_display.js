@@ -139,6 +139,7 @@ const StudioMatrix = (() => {
       insert(read(code).label,code);
     }
     const add=makeButton(initial?'패턴 적용':'패턴 넣기',()=>select(command()));
+    add.title=initial?'그림을 다 그렸으면 선택한 LED 그림을 새 그림으로 바꿔요.':'그림을 다 그렸으면 5×5 LED에 보여 줄 그림 코드를 넣어요.';
     const sync=()=>{
       controls.replaceChildren();
       if(tab==='playPattern'){
@@ -183,6 +184,7 @@ const StudioMatrix = (() => {
             pixel.setAttribute('aria-pressed',String(custom[i]==='1'));
           });
           pixel.setAttribute('aria-label',(Math.floor(i/5)+1)+'행 '+(i%5+1)+'열');
+          pixel.title='LED 그림을 그릴 때 이 칸의 불을 켜거나 꺼요.';
           pixel.setAttribute('aria-pressed',String(custom[i]==='1'));
           pixels.append(pixel);
         }

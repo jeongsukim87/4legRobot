@@ -424,8 +424,8 @@
     const box = document.createElement('div');
     box.id = 'wkBox';
     box.innerHTML = '<div class="wkTitle"><span>📄</span><span id="wkName"></span><span id="wkState"></span></div>'
-      + '<div class="wkBtns"><button id="wkOpen" type="button" title="작업 파일을 열어요">📂 열기</button><button id="wkSave" type="button" title="작업을 파일로 저장해요 (Ctrl+S)">💾 저장</button></div>'
-      + '<div class="wkSub"><button id="wkSaveAs" class="sbLink" type="button">다른 이름으로 저장</button><button id="wkNew" class="sbLink" type="button">📄 새 작업</button><button id="wkSeat" class="sbLink" type="button" title="이 PC의 반 연결과 제출 기록 등을 비워요">🧹 비우기</button></div>'
+      + '<div class="wkBtns"><button id="wkOpen" type="button" title="이어서 작업할 때 저장한 파일이나 자동 저장 작업을 열어요.">📂 열기</button><button id="wkSave" type="button" title="작업을 파일로 저장해요 (Ctrl+S)">💾 저장</button></div>'
+      + '<div class="wkSub"><button id="wkSaveAs" class="sbLink" type="button">다른 이름으로 저장</button><button id="wkNew" class="sbLink" type="button">📄 새 작업</button><button id="wkSeat" class="sbLink" type="button" title="공용 PC를 다음 사람에게 넘길 때 반 연결과 제출 기록 등을 지워요.">🧹 반 연결·기록 지우기</button></div>'
       + '<div id="wkList" hidden></div><label id="wkAudioOption"><input id="wkAudio" type="checkbox"> 음원도 함께 저장</label>'
       + '<div id="wkConflict" hidden><span role="status">다른 탭에서 이 작업을 저장했어요.</span><button id="wkLatest" type="button">최신 작업 열기</button><button id="wkCopy" type="button">복사본으로 저장</button></div>'
       + '<div id="wkNote" role="status"></div><input id="wkFile" type="file" accept=".json,application/json" hidden>';
