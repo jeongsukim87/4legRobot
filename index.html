@@ -589,6 +589,8 @@ body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼
 </head>
 <body>
 <div id="app">
+<script>/* 저장해 둔 왼쪽 창 너비를 그리기 전에 바로 적용 — 넓게 그려졌다가 좁아지던 깜빡임 없애기 */
+try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)document.getElementById('app').style.setProperty('--sw',Math.round(Math.max(170,Math.min(v,innerWidth-350)))+'px'); }catch(_){}</script>
   <div id="side">
     <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코드 · 🔬 실험</small></div>
     <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코드 탭 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코드 탭 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코드</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리">📁 자료</button></div>
