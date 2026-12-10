@@ -3659,13 +3659,27 @@ cv.addEventListener('pointerdown',e=>{
   if(!prepareEdit())return;
   poseBase();
   const D0=curD[m], lim=motorRange(m), G=legDragStart(m,h,e.clientX,e.clientY,lim[0]-D0,lim[1]-D0); if(!G)return;
-  POSE.drag={m};
+  POSE.drag={m}; poseHist.push(curD.slice()); if(poseHist.length>60)poseHist.shift(); poseRedo.length=0;
   orbit.enabled=false;
   e.preventDefault(); cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);
   const mv=ev=>{ if(!POSE.drag)return; setMotorD(m,Math.round((D0+G.move(ev.clientX,ev.clientY))*10)/10); poseOutput(); angRefresh(false); };
-  const up=()=>{ POSE.drag=null; groundRelease(); orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); };
+  const up=()=>{ POSE.drag=null; groundRelease(); orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); poseUndoOn=true; };
   addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up);      // 터치가 취소되면 끌기가 영영 안 풀렸다 (공통검토 #108)
 });
+
+/* 3D 다리 끌기 되돌리기 — Ctrl+Z / 다시 하기 Ctrl+Shift+Z · Ctrl+Y (2026-12-10 선생님).
+   마지막으로 만진 것이 3D 다리일 때만 가로챈다. 다른 곳을 누르면 블록·글 되돌리기로 돌아간다 */
+const poseHist=[], poseRedo=[]; let poseUndoOn=false;
+addEventListener('pointerdown',e=>{ if(e.target!==cv)poseUndoOn=false; },true);
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase(); if(!(e.ctrlKey||e.metaKey)||e.altKey||(k!=='z'&&k!=='y'))return;
+  if(!poseUndoOn||POSE.drag||!/^(code|show)$/.test(document.body.dataset.mode)||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
+  const redo=e.shiftKey||k==='y', from=redo?poseRedo:poseHist, to=redo?poseHist:poseRedo;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(!from.length){ toast(redo?'다시 할 다리 움직임이 없어요':'되돌릴 다리 움직임이 없어요'); return; }
+  to.push(curD.slice()); applyD(from.pop()); poseOutput(); angRefresh(true);
+  toast(redo?'다리 움직임을 다시 했어요':'다리 움직임을 되돌렸어요');
+},true);
 
 /* --- Work 한 줄 만들기 · 복사 · 여러 줄에 추가 --- */
 $('#bCopyWork').onclick=()=>{ const t=$('#outWork').value; if(!t){ toast('바뀐 각도가 없어요'); return; } (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요'),()=>{ $('#outWork').select(); document.execCommand('copy'); toast('복사했어요'); }); };
