@@ -66,19 +66,33 @@
     chase:{label:'달리기',id:3,interval:80,frames:16},
     breathe:{label:'숨쉬기',id:4,interval:50,frames:32},
     rainbow:{label:'무지개',id:5,interval:80,frames:20},
+    glow:{label:'은은하게',id:6,interval:50,frames:48},      /* 25%→100%→25% 물결 밝기 — 로봇 프로그램 26121007 의 은은표와 같은 값 */
   };
+  const glowLevels=[64,65,67,71,77,84,92,102,112,123,135,147,160,173,185,197,208,218,228,236,243,249,253,255,256,255,253,249,243,236,228,218,208,197,185,173,160,147,135,123,112,102,92,84,77,71,67,65], glowFirmwareVersion=26121007;
   const firmwareVersion=26121004;
   const timingFirmwareVersion=26121005;
+  const duringFirmwareVersion=26121006, duringMaxMs=600000;
+  const readDone=line=>/^(neo|matrix)\s*\.\s*done\s*\(\s*(["'])(끄기|켜두기)\2\s*\)\s*;?$/.exec(line);
+  const doneCode=(track,end="켜두기")=>track+'.done("'+end+'")';
   const speeds=[0.5,1,1.5,2,3];
   const off=[0,0,0], red=[255,0,0];
   const isCommand=line=>/^neo\s*\./.test(line);
   const hasTiming=({ms=0,speed=1})=>ms!==0||speed!==1;
   function playCode(k,c=red,wait=false,ms=0,speed=1){
-    const args=['"'+k+'"',...(k==='rainbow'?off:c),wait];
+    const args=['"'+k+'"',...(k==='rainbow'?off:c),wait==='동안'?'"동안"':wait];
+    if(wait==='동안'){
+      if(speed!==1)args.push(speed);
+      return 'neo.play('+args.join(', ')+')';
+    }
     if(hasTiming({ms,speed}))args.push(ms,speed);
     return 'neo.play('+args.join(', ')+')';
   }
   function read(line){
+    const during=/,\s*(["'])동안\1\s*(?:,\s*(\d+(?:\.\d+)?|\.\d+)\s*)?(\)\s*;?)$/.exec(line);
+    if(during){
+      const animation=read(line.slice(0,during.index)+", false, 0, "+(during[2]||1)+during[3]);
+      return animation&&{...animation,during:true};
+    }
     const match=/^neo\s*\.\s*play\s*\(\s*["']?(\w+)["']?\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(true|false)\s*(?:,\s*(\d+)\s*(?:,\s*(\d+(?:\.\d+)?|\.\d+)\s*)?)?\)\s*;?$/.exec(line);
     if(!match)return null;
     const [,k,r,g,b,wait,time='0',rate='1']=match, c=[+r,+g,+b], ms=+time, speed=+rate;
@@ -87,7 +101,7 @@
   }
   function packet(animation){
     const {k,c,ms=0,speed=1}=animation, args=[animations[k].id,...c];
-    if(hasTiming(animation))args.push(ms,Math.round(speed*10));
+    if(hasTiming(animation))args.push(ms?Math.max(1,ms>60000?Math.min(duringMaxMs,Math.ceil(ms)):Math.round(ms)):0,Math.round(speed*10));
     return args;
   }
   const frameInterval=({k,speed=1})=>Math.max(20,Math.round(animations[k].interval/speed));
@@ -107,6 +121,10 @@
     return Array.from({length:8},(_,i)=>{
       if(k==='rainbow')return rainbowColor((i*45+f*18)%360);
       if(done)return c.slice();
+      if(k==='glow'){
+        const level=glowLevels[f%48];
+        return c.map(value=>(value*level)>>8);
+      }
       if(k==='breathe'){
         const level=(f<16?f+1:32-f)/16;
         return c.map(value=>Math.floor(value*level));
@@ -124,7 +142,7 @@
       if(rgb.every(value=>value<=255))return rgb;
     }
   }
-  function pickAnimations(host,choose,drag=null){
+  function pickAnimations(host,choose,drag=null,duringTile=null){
     const group=document.createElement('div'), label=document.createElement('div'), tiles=document.createElement('div');
     label.textContent='✨ 움직이는 불빛';
     tiles.className='matrixTiles';
@@ -136,9 +154,10 @@
       drag?.(tile,title,code);
       tiles.append(tile);
     }
+    duringTile?.(tiles);
     group.append(label,tiles);
     host.append(group);
   }
-  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,timingFirmwareVersion,speeds,
+  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,timingFirmwareVersion,glowFirmwareVersion,duringFirmwareVersion,duringMaxMs,readDone,doneCode,speeds,
     isCommand,hasTiming,playCode,read,packet,duration,frameIndex,frame,channels,lastColor,pickAnimations};
 })();

@@ -23,6 +23,8 @@
   const emptyRepeat = 'for (let i = 0; i < 1; i++) {\n}';
   function readCall(line) {
     const command=line.replace(/\/\/.*$/m,'').trim();
+    const done=NeoPalette.readDone(command);
+    if(done)return {kind:"duringDone",raw:line,track:done[1],end:done[3]};
     const matrix=StudioMatrix.read(command);
     if(matrix)return {kind:'matrix',raw:line,matrix};
     const neoanim=NeoPalette.read(command);
@@ -120,7 +122,27 @@
       closeLegacy(root);
       return root;
     }
-    return group(stack[0].children);
+    function groupDuring(children){
+      const root={children:[]}, scopes=[root];
+      for(const node of children){
+        if(node.children)node.children=groupDuring(node.children);
+        const parent=scopes.at(-1);
+        if(node.neoanim?.during||node.matrix?.during){
+          scopes.push({...node,kind:'during',track:node.neoanim?'neo':'matrix',children:[]});
+        }else if(node.kind==='duringDone'&&parent.track===node.track&&margin(parent.raw)===margin(node.raw)){
+          parent.end=node.end;
+          parent.close=node.raw;
+          scopes.pop();
+          scopes.at(-1).children.push(parent);
+        }else parent.children.push(node.kind==="duringDone"?{kind:"text",raw:node.raw}:node);
+      }
+      while(scopes.length>1){
+        const unclosed=scopes.pop();
+        scopes.at(-1).children.push({kind:'text',raw:unclosed.raw},...unclosed.children);
+      }
+      return root.children;
+    }
+    return groupDuring(group(stack[0].children));
   }
   function encode(nodes, onSpan, startLine = 0) {
     let out = '', line = startLine;
@@ -327,13 +349,21 @@
   const repeatCount = node => Math.max(0, node.end - node.start + (node.loop[4] === '<=' ? 1 : 0));
   const repeatOf = node => node.kind === 'repeat' ? node :
     node.kind === 'bundle' && node.children.length === 1 && node.children[0].kind === 'repeat' ? node.children[0] : null;
+  const duringOf = node => node.kind === "during" ? node :
+    node.kind === "bundle" && node.children.length === 1 && node.children[0].kind === "during" ? node.children[0] : null;
+  const groupOf = node => repeatOf(node)||duringOf(node);
+  const margin = line => /^[ \t]*/.exec(line)[0];
   const neoAnimName = ({k}) => '✨ '+NeoPalette.animations[k].label;
   const neoAnimDetail = ({ms,speed,wait}) => [
     ms ? ms/1000+'초' : '',
     speed!==1 ? speed+'배' : '',
     wait ? '끝까지 대기' : '동작과 함께',
   ].filter(Boolean).join(' · ');
-  const blockName = node => node.name || (node.kind === 'neoanim' ? neoAnimName(node.neoanim) : node.kind === 'repeat' ? '반복 묶음' : kinds[node.kind]) || '텍스트';
+  const duringName = node => (node.neoanim?neoAnimName(node.neoanim):'🙂 '+node.matrix.label)+' 하는 동안';
+  const blockName = node => {
+    const during=duringOf(node);
+    return during?duringName(during):node.name || (node.kind === 'neoanim' ? neoAnimName(node.neoanim) : node.kind === 'repeat' ? '반복 묶음' : kinds[node.kind]) || '텍스트';
+  };
   function namedBundle(name, children, indent) {
     return {kind:'bundle', name, raw:indent + '// ▼ ' + name + '\n', children, close:indent + '// ▲\n'};
   }
@@ -421,7 +451,7 @@
     if (target) return target;
     const selected = activeBlock && blockPositions.get(activeBlock);
     if (!selected) return {list:nodes, index:nodes.length, path:[]};
-    const loop = repeatOf(selected.node);
+    const loop = groupOf(selected.node);
     if (loop) {
       keepRepeat = selected.node;
       collapsedRepeats.delete(selected.node);
@@ -444,20 +474,20 @@
   }
   function inheritNeoColor(node,path,index){
     if(node.kind==='bundle'&&node.children.length===1)node=node.children[0];
-    if(node.kind!=='neoanim'||node.neoanim.k==='rainbow')return;
+    if(!node.neoanim||node.neoanim.k==='rainbow')return;
     const scopes=[];
     let list=nodes;
     for(const parentIndex of path){
       scopes.push({list,index:parentIndex});
       const parent=list[parentIndex];
-      list=(repeatOf(parent)||parent).children;
+      list=(groupOf(parent)||parent).children;
     }
     scopes.push({list,index});
     for(const scope of scopes.reverse()){
       const color=NeoPalette.lastColor(encode(scope.list.slice(0,scope.index)));
       if(!color)continue;
       const {k,wait,ms,speed}=node.neoanim;
-      const code=NeoPalette.playCode(k,color,wait,ms,speed);
+      const code=NeoPalette.playCode(k,color,node.neoanim.during?'동안':wait,ms,speed);
       node.raw=/^[ \t]*/.exec(node.raw)[0]+code+(node.raw.endsWith('\n')?'\n':'');
       node.neoanim=NeoPalette.read(code);
       break;
@@ -468,6 +498,25 @@
     inheritNeoColor(node,path,index);
     return node;
   };
+  function makeDuring(track,path,index){
+    const code=track==='neo'?NeoPalette.playCode('blink',[255,221,0],'동안'):StudioMatrix.duringCode();
+    const node=simpleClip(code+'\n'+NeoPalette.doneCode(track));
+    if(track==='neo')inheritNeoColor(node,path,index);
+    return namedBundle(duringName(node),[node],'');
+  }
+  function wrapNext(position,action){
+    const {list,index,node}=position;
+    const track=action.kind==='neoanim'?'neo':'matrix';
+    const start=action.neoanim?NeoPalette.playCode(action.neoanim.k,action.neoanim.c,"동안",0,action.neoanim.speed):StudioMatrix.duringCode(action.matrix.key);
+    const indent=margin(node.raw), comment=action.raw.match(/[ \t]*\/\/[^\n]*/)?.[0]||'';
+    const during=simpleClip(indent+start+comment+'\n'+indent+NeoPalette.doneCode(track));
+    const next=list.findIndex((child,i)=>i>index&&hasContent(child));
+    if(next>=0)during.children=list.splice(index+1,next-index);
+    const bundle=namedBundle(duringName(during),[during],indent);
+    list[index]=bundle;
+    openNode=activeNode=bundle;
+    commitClip(duringName(during)+' 블록으로 바꿨어요.',bundle);
+  }
   const makeBright = () => {      /* 불빛 밝기 블록 (0~255) */
     const [setup, line] = NeoPalette.brightCode().split('\n');
     return {...simpleClip(line), setup};
@@ -582,6 +631,12 @@
       control.focus({preventScroll:true});
       control.scrollIntoView({block:'nearest',inline:'nearest'});
     }
+    function duringTile(host,track){
+      const make=(path,index)=>makeDuring(track,path,index);
+      const tile=button(track==='neo'?'⬇ 깜빡이기 하는 동안':'⬇ 두근두근 하는 동안',()=>put(make));
+      draggable(tile,make);
+      host.append(tile);
+    }
     function show(category,focus=false) {
       items.replaceChildren();
       for(const control of menu.querySelectorAll('.clipCategory')) {
@@ -601,10 +656,10 @@
       }else if(category==='불빛'){
         NeoPalette.pick(items,(_,hex)=>put(()=>makeLight(hex)),(tile,hex)=>draggable(tile,()=>makeLight(hex)));
         NeoPalette.pickAnimations(items,(_,code)=>put(makeNeoClip(code)),
-          (tile,_,code)=>draggable(tile,makeNeoClip(code)));
+          (tile,_,code)=>draggable(tile,makeNeoClip(code)),host=>duringTile(host,"neo"));
         { const b=button('☀ 밝기',()=>put(makeBright)); b.classList.add('pcBrightTile'); b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')'; draggable(b,makeBright); items.querySelector('.pcSwatches')?.append(b) || items.append(b); }
       }else if(category==='표정·LED'){
-        StudioMatrix.pick(items,(_,code)=>put(()=>simpleClip(code)),(tile,code)=>draggable(tile,()=>simpleClip(code())));
+        StudioMatrix.pick(items,(_,code)=>put(()=>simpleClip(code)),(tile,code)=>draggable(tile,()=>simpleClip(code())),null,null,host=>duringTile(host,"matrix"));
       }else if(category==='내 블록'){
         const clips=library.customClips();
         for(const {name,code} of clips)items.append(choice(name,()=>{
@@ -649,7 +704,40 @@
     owner.name = name;
     owner.raw = owner.raw.replace(/(\/\/ ▼ )[^\r\n]+/, (_, prefix) => prefix + name);
   }
-  function dimensions(node, target, owner) {
+  function duringFields(node,target,owner){
+    const controls=element('div','','matrixControls');
+    const select=(label,values,current,change)=>{
+      const field=element('label',label+' '), input=element('select');
+      for(const [value,caption] of values)input.add(new Option(caption,value));
+      input.value=String(current);
+      input.onchange=()=>change(input.value);
+      field.append(input); controls.append(field);
+    };
+    const update=code=>{
+      const comment=node.raw.match(/[ \t]*\/\/[^\n]*/)?.[0]||"";
+      node.raw=margin(node.raw)+code+comment+"\n";
+      if(node.neoanim)node.neoanim=NeoPalette.read(code);
+      else node.matrix=StudioMatrix.read(code);
+      if(owner.kind==="bundle"){
+        owner.name=duringName(node);
+        owner.raw=owner.raw.replace(/(\/\/ ▼ )[^\r\n]+/,(_,prefix)=>prefix+owner.name);
+      }
+      changed(); render();
+    };
+    if(node.neoanim){
+      const {k,c,speed}=node.neoanim;
+      select("종류",Object.entries(NeoPalette.animations).map(([key,anim])=>[key,anim.label]),k,
+        key=>update(NeoPalette.playCode(key,k==="rainbow"?undefined:c,"동안",0,speed)));
+      select("속도",NeoPalette.speeds.map(value=>[value,value+"배"]),speed,
+        value=>update(NeoPalette.playCode(k,c,"동안",0,Number(value))));
+      if(k!=="rainbow")NeoPalette.pick(controls,(_,hex)=>update(NeoPalette.playCode(k,NeoPalette.channels(hex),"동안",0,speed)),null,"바꾸기",true);
+    }else{
+      select("패턴",Object.entries(StudioMatrix.patterns).map(([key,pattern])=>[key,pattern[0]]),
+        node.matrix.key==="heart"?"pulse":node.matrix.key,key=>update(StudioMatrix.duringCode(key)));
+    }
+    target.append(controls);
+  }
+  function dimensions(node, target, owner, wrap) {
     if (node.kind === 'work') target.append(field('나눌 단계', Number(node.args[12] ?? 10), { min: 1, step: 'any', title: '클수록 천천히 움직여요' }, val => modifyArg(node, 12, val)));      // 모터 각도 숫자는 보이지 않는다 — 몇 개가 움직이는지는 블록 이름 옆에
     if (node.kind === 'light') {
       const choose = (_, picked) => {      // 정해 둔 몇 가지 색만 동그라미로 — 색을 누르면 바로 바뀐다
@@ -671,7 +759,7 @@
       syncBundleName(owner, node, name);
       changed(name+' 표시로 바꿨어요.');
       render();
-    },null,node.matrix);
+    },null,node.matrix,wrap);
     if(node.kind==='neoanim'){
       const {k,c,wait,ms,speed}=node.neoanim;
       const kind=element('select'), timing=element('select'), rate=element('select');
@@ -693,8 +781,9 @@
       kind.onchange=()=>update(kind.value,k==='rainbow'?undefined:c,wait);
       timing.add(new Option('동작과 함께','false'));
       timing.add(new Option('끝까지 대기','true'));
+      timing.add(new Option('⬇ 감싸기','wrap'));
       timing.value=String(wait);
-      timing.onchange=()=>update(k,c,timing.value==='true');
+      timing.onchange=()=>timing.value==='wrap'?wrap():update(k,c,timing.value==='true');
       const seconds=field('시간 ',ms/1000,{min:0,max:60,step:0.5,title:'0초는 한 번 재생해요'},
         value=>update(k,c,wait,Math.round(Number(value)*1000)));
       seconds.append('초');
@@ -803,16 +892,16 @@
       if (thumb) { const image = element('img', '', 'pcMotionThumb'); image.src = thumb; image.alt = ''; image.draggable = false; heading.append(image); }
       heading.append(nameLabel);
       clipFaces.set(node, heading);
-      const repeat = repeatOf(node);
+      const repeat = repeatOf(node), during=duringOf(node), group=repeat||during;
       const child = node.kind === 'bundle' && node.children.length === 1 ? node.children[0] : node;
       const action = ['pause','light','bright','matrix','neoanim'].includes(child.kind) ? child : node;
       const library=window.robotClipLibrary;
-      const category=repeat?'반복':
+      const category=repeat?'반복':during?(during.neoanim?'불빛':'표정·LED'):
         library.categoryOf(name) || (library.isCustom(name)?'내 블록':{
           work:'이동',home:'자세',pause:'쉬기',light:'불빛',bright:'불빛',neoanim:'불빛',matrix:'표정·LED'
         }[action.kind]);
       library.colorize(block,category);
-      block.dataset.clipType = repeat ? 'repeat' : action.kind === 'bundle' ? 'motion' : action.kind;
+      block.dataset.clipType = group ? 'repeat' : action.kind === 'bundle' ? 'motion' : action.kind;
       const badge = element('span', '', 'codeBlockBadge');
       if (action.kind === 'work') badge.textContent = action.args.slice(0, 12).filter(arg => Number(arg)).length + '개 움직임';
       if (action.kind === 'light') {
@@ -833,20 +922,43 @@
         }
         badge.textContent=neoAnimDetail(action.neoanim);
       }
+      if(during){
+        if(during.neoanim){
+          const {k,c,speed}=during.neoanim;
+          if(k==='rainbow')heading.append(element('span','🌈'));
+          else{
+            badge.classList.add('neoAnimColor');
+            badge.style.setProperty('--block-light','#'+c.map(value=>value.toString(16).padStart(2,'0')).join(''));
+          }
+          if(speed!==1)badge.textContent=speed+'배';
+        }else heading.append(StudioMatrix.thumbnail(during.matrix.frames[0]));
+      }
+      if(group)block.classList.add('repeatPacket');
       if (repeat) {
-        block.classList.add('repeatPacket');
         block.dataset.repeat = String(repeatCount(repeat));
         badge.textContent = repeatCount(repeat) ? '' : '0회 · 건너뜀';
       }
-      if (badge.textContent || action.kind === 'light') {
+      if (badge.textContent || action.kind === 'light' || badge.classList.contains('neoAnimColor')) {
         heading.append(badge);
         heading.setAttribute('aria-label', name + (badge.textContent ? ' · ' + badge.textContent : ''));
       }
       row.append(heading);
       const editor = element('div', '', 'codeBlockEditor');
-      dimensions(action, editor, node);
+      if(during){
+        duringFields(during,editor,node);
+        const ending=element('label','','codeBlockField duringEnd'), select=element('select');      /* 좁은 창에서 «끝나면» 글자가 세로로 쪼개져 선택지 안에 넣었다 */
+        select.setAttribute('aria-label','끝나면');
+        select.add(new Option('끝나면 켜 두기','켜두기')); select.add(new Option('끝나면 끄기','끄기'));
+        select.value=during.end;
+        select.onchange=()=>{
+          during.end=select.value;
+          during.close=during.close.replace(/^(\s*)(?:neo|matrix)\s*\.\s*done\s*\([^)]*\)/,(_,indent)=>indent+NeoPalette.doneCode(during.track,during.end));
+          changed();
+        };
+        ending.append(select); row.append(ending);
+      }else dimensions(action, editor, node,()=>wrapNext(position,action));
       if (repeat) { if (name === '반복 묶음') nameLabel.textContent = '반복'; row.append(openRepeatFields(repeat, position, editor, nameLabel)); }
-      if (!repeat && node.kind==='bundle' && (node.speed || /\bWork\s*\(/.test(encode(node.children)))) {
+      if (!group && node.kind==='bundle' && (node.speed || /\bWork\s*\(/.test(encode(node.children)))) {
         const speed=field('속도',node.speed?.value ?? 1,{
           min:.25,max:3,step:'any',inputMode:'decimal',placeholder:'1배',title:'속도 (비우면 1배)'
         },value=>{
@@ -913,7 +1025,7 @@
       };
       heading.addEventListener('dblclick', event => { event.preventDefault(); toggleOpen(); });
       heading.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.altKey) { event.preventDefault(); toggleOpen(); } });
-      if (repeat) {
+      if (group) {
         const inside = element('div', '', 'repeatInside');
         inside.hidden = collapsedRepeats.has(node);
         const toggle = button(inside.hidden ? '펼치기' : '접기', () => {
@@ -927,7 +1039,7 @@
         toggle.className = 'clipRepeatToggle';
         row.append(toggle);
         block.append(inside);
-        drawList(repeat.children, inside, nextPath, indent + '  ');
+        drawList(group.children, inside, nextPath, indent + '  ');
       } else if (node.kind === 'bundle' && !window.robotClipLibrary.has(name) && action === node) {
         const details = element('details', '', 'codeBundleDetails');
         details.open = expandedBundles.has(node);
@@ -1076,6 +1188,8 @@
     };
     function pocketCard(node){
       const repeat=repeatOf(node), name={repeat:'반복',home:'기본 자세로 돌아가기'}[node.kind]||blockName(node);
+      const during=duringOf(node);
+      if(during)return {...window.makePouchCard(name,during.raw.trim()),group:'during',end:during.end,children:during.children.filter(hasContent).map(pocketCard)};
       if(repeat) return {
         ...window.makePouchCard(name,'',repeatCount(repeat)),
         group:'repeat',
@@ -1094,8 +1208,8 @@
     window.pouchInsertCard(pocketCards([position.node],text.value)[0],target);
   }
   /* 블록 여러 개로 이루어진 블록(꺼내 놓은 내 블록) — 안쪽 블록을 살려 둔다 */
-  const isComposite=node=>node.kind==='bundle' && !node.speed && !window.robotClipLibrary.has(node.name) && !repeatOf(node) &&
-    node.children.some(child=>child.kind==='bundle'||child.kind==='repeat') &&
+  const isComposite=node=>node.kind==='bundle' && !node.speed && !window.robotClipLibrary.has(node.name) && !groupOf(node) &&
+    node.children.some(child=>child.kind==='bundle'||child.kind==='repeat'||child.kind==='during') &&
     node.children.every(child=>child.kind!=='work'&&child.kind!=='home'&&(child.kind!=='text'||!child.raw.trim()));
   function saveBlock(position){
     const name=blockName(position.node);
@@ -1133,10 +1247,10 @@
       out.push(...tail);
     };
     for(const node of list){
-      const repeat=repeatOf(node);
-      if(!repeat&&node.kind!=='bundle'&&!isLightSetup(node)){run.push(node);continue;}
+      const group=groupOf(node);
+      if(!group&&node.kind!=='bundle'&&!isLightSetup(node)){run.push(node);continue;}
       flush();
-      if(repeat)repeat.children=groupLoose(repeat.children,count);
+      if(group)group.children=groupLoose(group.children,count);
       out.push(node);
     }
     flush();

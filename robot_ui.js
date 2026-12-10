@@ -381,7 +381,14 @@
   function slotCompile(code) {
     const out = [], un = [], notes = [], displayWaits = new Set(); let depth = 0, skip = 0, round = false, inactive = false; let D = new Array(12).fill(0), pend = false; const lst = [];      /* D: 지금까지 쌓인 각도 변화(미리보기와 같은 계산) · pend: «WorkLst = […]» 뒤 첫 Work */
     const R = v => { if (Math.abs(v - Math.round(v)) > 0.001) round = true; return Math.round(v); };
-    String(code || '').replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, x => x[1] === '/' ? x : x.replace(/[^\n]/g, ' ')).split('\n').forEach((raw, ln) => {      // 블록 주석 /* */ 안의 Work 가 로봇으로 나갔다 — 줄 번호는 그대로 두고 지운다 (공통검토 #91)
+    const delay=Number($('#pDelay')?.value)||25;
+    lowerDuring(noBlockCmt(code),delay).forEach(({line:raw,ln,display:resolved}) => {      // 블록 주석 /* */ 안의 Work 가 로봇으로 나갔다 — 줄 번호는 그대로 두고 지운다 (공통검토 #91)
+      if(resolved&&!skip){
+        if(resolved.t==='led')out.push('C'+resolved.c.join(','));
+        else if(resolved.t==='neoanim')out.push('N'+NeoPalette.packet(resolved.animation).join(','));
+        else out.push((resolved.loopMs?'R':'M')+StudioMatrix.packet(resolved).join(','));
+        return;
+      }
       const l = raw.replace(/\/\/.*$/, '').trim(); if (!l) return;
       let m = l.match(/^for\s*\(\s*(?:let|var|const)?\s*\w+\s*=\s*(\d+)\s*;\s*\w+\s*(<=|<)\s*(\d+)\s*;\s*\w+\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/);
       if (m) { const n = Number(m[3]) - Number(m[1]) + (m[2] === '<=' ? 1 : 0); if (skip || n < 1) { if (!skip) inactive = true; skip++; return; } out.push('L' + n); depth++; lst.push({ n, D0: D.slice(), homes: false }); return; }
@@ -425,7 +432,7 @@
       }
       sums.forEach((s, idx) => { if(displayWaits.has(idx))return; const ms = Number(out[idx].slice(1)); out[idx] = 'P' + Math.max(0, Math.round(ms - s.a / s.n)); }); }
     const iD = out.findIndex(x => x.charAt(0) === 'D'), iW = out.findIndex(x => x.charAt(0) === 'W' || x === 'H'); if (iW >= 0 && (iD < 0 || iD > iW)) {      /* 중간에만 delay 가 있어도 맨 앞 속도를 붙인다 (공통검토 #97) */ const dl = Number($('#pDelay') && $('#pDelay').value) || 25; out.unshift('D' + dl); }      // 코드에 delay 줄이 없으면 시뮬과 같은 delay 로 (로봇 기본값 20ms 와 어긋나지 않게)
-    return { text: out.join(';'), un, round, inactive, notes, errors: (typeof lintErrors === 'function' ? lintErrors(code) : []) };
+    return { text: out.join(';'), un, round, inactive, notes, errors: (typeof lintErrors === 'function' ? lintErrors(code,delay) : []) };
   }
   const SLSENT = 'robot_slot_sent'; let lastSent = null, slotCardRefresh = () => { };      // SLSENT: 마지막으로 로봇에 구워 넣은 칸 글자
   let slotRefreshExt = () => { };      // 🎭 공연 탭이 칸을 바꾼 뒤 목록·카드를 다시 그리게
@@ -452,8 +459,16 @@
     }
     return -1;
   }
-  function codeToTs(code) {      // 로봇 스튜디오 코드 → MakeCode 가 컴파일하는 모양 (pause( → basic.pause( , await 빼기)
-    const L = String(code).replace(/\r/g, '').split('\n').flatMap(line=>{
+  function codeToTs(code,loopMatrix=false) {      // 로봇 스튜디오 코드 → MakeCode 가 컴파일하는 모양 (pause( → basic.pause( , await 빼기)
+    const delay=Number($('#pDelay')?.value)||25;
+    const L = lowerDuring(code,delay).flatMap(({line,display,indent:resolvedIndent})=>{
+      if(display){
+        if(display.t==='led')return resolvedIndent+'strip.showColor(neopixel.rgb('+display.c.join(', ')+'))';
+        if(display.t==='neoanim')return resolvedIndent+'neoStart('+NeoPalette.packet(display.animation).join(', ')+')';
+        const [interval,...frames]=StudioMatrix.packet({...display,loopMs:0});
+        const loop=display.loopMs?', '+StudioMatrix.packet(display)[0]:loopMatrix?', 0':'';
+        return resolvedIndent+'matrixStart('+interval+', ['+frames.join(', ')+']'+loop+')';
+      }
       const command=line.replace(/\/\/.*$/,'').trim(), neo=NeoPalette.read(command);
       if(neo){
         const indent=/^\s*/.exec(line)[0];
@@ -464,7 +479,7 @@
       const s=StudioMatrix.read(command);
       if(!s)return line.replace(/\s+$/, '').replace(/^(\s*)await\s+/, '$1').replace(/^(\s*)pause\s*\(/, '$1basic.pause(');
       const indent=/^\s*/.exec(line)[0], [interval,...frames]=StudioMatrix.packet(s);
-      const output=[indent+'matrixStart('+interval+', ['+frames.join(', ')+'])'];
+      const output=[indent+'matrixStart('+interval+', ['+frames.join(', ')+']'+(loopMatrix?', 0':'')+')'];
       if(s.wait)output.push(indent+'basic.pause('+StudioMatrix.duration(s)+')');
       return output;
     });
@@ -479,7 +494,7 @@
       const open = m.index + m[0].length - 1, end = tsBlockEnd(ts, open); if (end < 0) return;
       const nl = ts.indexOf('\r\n') >= 0 ? '\r\n' : '\n';
       const endDisplay = code.split('\n').some(line=>StudioMatrix.isCommand(line.trim())) ? '\n    matrixFinish(정지요청)' : '';
-      const body = '\n    if (슬롯실행(' + SLOT_KEYS.indexOf(k) + ')) { return } /* 코드 칸 ' + k + ' 에 전송한 코드가 있으면 그것을 실행 */\n    // ▼ 로봇 스튜디오에서 만든 내 코드 (칸 ' + k + ')\n' + codeToTs(code) + endDisplay + '\n';
+      const body = '\n    if (슬롯실행(' + SLOT_KEYS.indexOf(k) + ')) { return } /* 코드 칸 ' + k + ' 에 전송한 코드가 있으면 그것을 실행 */\n    // ▼ 로봇 스튜디오에서 만든 내 코드 (칸 ' + k + ')\n' + codeToTs(code,/function\s+matrixStart\s*\([^)]*\bloopMs\b/.test(ts)) + endDisplay + '\n';
       ts = ts.slice(0, open + 1) + body.replace(/\n/g, nl) + ts.slice(end);
     });
     ts = srcCal(ts, calUsed);
@@ -512,6 +527,11 @@
   }
   const BRIGHT_FW = 26121002;      /* 불빛 밝기 명령(B)을 아는 로봇 코드 날짜 */
   const supportsMatrix = () => Number(info?.ver)>=StudioMatrix.firmwareVersion;
+  const duringWarning='이 동안 블록을 쓰려면 26121006 이상 로봇 프로그램이 필요해요.';
+  const slotNeedsDuringFirmware=text=>text.split(';').some(token=>/^R\d/.test(token)||
+    /^N\d+(?:,\d+){5}$/.test(token)&&Number(token.split(',')[4])>60000);
+  const duringSlotWarning=code=>!hasDuringCommands(code)||Number(info?.ver)>=NeoPalette.duringFirmwareVersion?'':
+    slotNeedsDuringFirmware(slotCompile(code).text)?duringWarning:'';
   const fmtVer = v => { if (MOCK && +v >= 99999999) return '연습 모드 가짜 로봇 — 진짜 마이크로비트가 아니에요'; /* 2099-99-99 로 보여 진짜 로봇처럼 헷갈렸다 */ const s = String(v); return s.length === 8 ? '20' + s.slice(0, 2) + '-' + s.slice(2, 4) + '-' + s.slice(4, 6) + ' · ' + (+s.slice(6)) + '번째' : 'v' + s; };
   function fwProbeRun() {
     if (!info || fwLatest == null) return; fwProbe = info.ver >= fwLatest ? 'new' : 'old';
@@ -526,8 +546,12 @@
     let hex = await r.text(); lastFwHash = fwHash(hex); const LK = link ? link.constructor : (await import(RL_URL)).RobotLink;
     if (calUsed) hex = LK.patchCal(hex, calUsed.map(v => Math.max(0, Math.min(180, Math.round(+v)))));
     const sl = slotAllCompiled(saved);
+    if(Object.values(sl).some(slotNeedsDuringFirmware)&&hexCodeDate(hex)<NeoPalette.duringFirmwareVersion)throw new Error(duringWarning);
     if(Object.values(sl).some(slot=>/(?:^|;)M\d/.test(slot))&&hexCodeDate(hex)<StudioMatrix.firmwareVersion){
       throw new Error('5×5 표정·LED용 로봇 프로그램을 불러오지 못했어요. 페이지를 새로고침해 주세요.');
+    }
+    if(Object.values(sl).some(slot=>/(?:^|;)N6,/.test(slot))&&hexCodeDate(hex)<NeoPalette.glowFirmwareVersion){
+      throw new Error('«은은하게» 불빛을 쓰려면 26121007 이상 로봇 프로그램이 필요해요.');
     }
     if(Object.values(sl).some(slot=>/(?:^|;)N\d+(?:,\d+){5}(?:;|$)/.test(slot))&&hexCodeDate(hex)<NeoPalette.timingFirmwareVersion){
       throw new Error('움직이는 불빛의 시간·속도를 쓰려면 26121005 이상 로봇 프로그램이 필요해요.');
@@ -907,7 +931,7 @@
 
   /* ---------- 진짜 로봇도 같이 실행 ---------- */
   const fmt = v => String(Math.round(v * 100) / 100);
-  const OKLINE = [/^matrix\s*\./, /^neo\s*\.\s*play\b/, /^delay\s*=\s*\d+\s*;?$/, /^for\s*\(/, /^}$/, /^(await\s+)?Work\s*\(/, /pause\s*\(/, /strip\./, /^let\s+strip/, /복귀\s*\(/, /^WorkLst\s*=/, /^[\d\s,\-.\]\[]+$/, /^\]$/, /neopixel/, /^\/\*/, /^\*/, /\*\/$/];
+  const OKLINE = [/^matrix\s*\./, /^neo\s*\.\s*(?:play|done)\b/, /^delay\s*=\s*\d+\s*;?$/, /^for\s*\(/, /^}$/, /^(await\s+)?Work\s*\(/, /pause\s*\(/, /strip\./, /^let\s+strip/, /복귀\s*\(/, /^WorkLst\s*=/, /^[\d\s,\-.\]\[]+$/, /^\]$/, /neopixel/, /^\/\*/, /^\*/, /\*\/$/];
   function unsupported(code) {
     const out = []; code.split('\n').forEach((raw, i) => { const l = raw.replace(/\/\/.*$/, '').trim(); if (l && !OKLINE.some(r => r.test(l))) out.push(i + 1); }); return out;
   }
@@ -1111,12 +1135,16 @@
     const my = ++runTok;
     opt = opt || {}; startScreen = opt.screen || null;
     const code = opt.code != null ? opt.code : $('#pText').value, delay = opt.delay || Number($('#pDelay').value) || 25, steps = parseMotion(code, delay);
+    if (typeof lintBlock === 'function' && lintBlock(code,false,delay)) return false;
     if (!steps.length) { tst('Work(...) 코드를 찾지 못했어요'); return false; }
+    if(steps.some(s=>s.loopMs||s.t==='neoanim'&&s.animation.ms>60000)&&!(Number(info?.ver)>=NeoPalette.duringFirmwareVersion)) {
+      warn(duringWarning+' 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false;
+    }
     if (steps.some(s=>s.t==='matrix')&&!supportsMatrix()) { warn('5×5 표정·LED를 쓰려면 «보정»에서 로봇 프로그램을 새로 넣어요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
     const neoSteps=steps.filter(s=>s.t==='neoanim');
+    if (neoSteps.some(s=>s.animation.k==='glow')&&!(Number(info?.ver)>=NeoPalette.glowFirmwareVersion)) { warn('«은은하게» 불빛을 쓰려면 26121007 이상 로봇 프로그램이 필요해요. «보정»에서 로봇 프로그램을 새로 넣어 주세요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
     if (neoSteps.some(s=>NeoPalette.hasTiming(s.animation))&&!(Number(info?.ver)>=NeoPalette.timingFirmwareVersion)) { warn('움직이는 불빛의 시간·속도를 쓰려면 26121005 이상 로봇 프로그램이 필요해요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
     if (neoSteps.length&&!(Number(info?.ver)>=NeoPalette.firmwareVersion)) { warn('움직이는 불빛을 쓰려면 26121004 이상 로봇 프로그램이 필요해요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
-    if (typeof lintBlock === 'function' && lintBlock(code)) return false;      // 고칠 곳이 있으면 로봇을 움직이지 않는다
     if (parked) { try { await wake(); } catch (_) { } if (my !== runTok) return false; }      // 대기 중이면 먼저 깨운다 — «나 여기 있어요» 신호도 다시 켠다 (공통검토 #197)
     try { await link.stop(); await sleep(700); } catch (_) { }      // 지난번 실행이 남긴 줄(대기열)을 비운다 — 안 그러면 «ERR,FULL» 로 멈춘다
     if (my !== runTok || !link || !link.ready) return false;
@@ -1138,7 +1166,7 @@
       else if (s.t === 'home') { l = 'H,' + n; t += s.ms / 1000; }
       else if (s.t === 'led') l = 'C,' + n + ',' + s.c.join(',');
       else if (s.t === 'bright' && Number(info?.ver) >= BRIGHT_FW) l = 'B,' + n + ',' + Math.min(255, Math.round(s.v));      /* 예전 로봇 코드는 B 를 모르니 보내지 않는다 (화면에서만 밝기가 바뀜) */
-      else if (s.t === 'matrix') l = 'M,' + n + ',' + StudioMatrix.packet(s).join(',');
+      else if (s.t === 'matrix') l = (s.loopMs?'R,':'M,') + n + ',' + StudioMatrix.packet(s).join(',');
       else if (s.t === 'neoanim') l = 'N,' + n + ',' + NeoPalette.packet(s.animation).join(',');
       if (l) {
         if (l.length > 88) longLines.push(s.ln + 1);
@@ -1583,7 +1611,7 @@
     if (typeof window.runMotion === 'function' && typeof window.musKinematic === 'function') {      // 물리 모드가 꺼진 «단순 재생» 도 로봇 시계를 따라가게
       const rm = window.runMotion; window.runMotion = function (code, delay) { if (active && anchor && (typeof PH === 'undefined' || !PH.on)) return window.musKinematic(code, delay); return rm.apply(this, arguments); };
     }
-    window.RobotUI = { supportsMatrix, willTake: () => !passthrough && !!(link && link.ready && info && el('rbOn').checked), kind: () => { const ok = !!(link && link.ready); return ok && info ? { k: 'robot', fw: fwProbe || '', ver: fmtVer(info.ver) } : seenCtrl && !ok ? { k: 'ctrl' } : checking || (ok && busy) ? { k: 'checking' } : noResponse ? { k: 'noresponse' } : { k: '' }; }, slotQuery, wake: () => wake(), slotSum, deviceId: () => (link && link.deviceId) || '', slotDev: () => lsGet('robot_slot_dev', ''), startLatency: () => startLatencyFor(), setStartLatency: startLatency, prepE, fwState: () => fwSt, fwCheck, markFwCurrent: async () => { const r0 = await fetch('robot_firmware.hex?' + Date.now()); lsSet(fwKey(), fwHash(await r0.text())); await fwCheck(); }, stopRobot: async () => { try { if (link && link.ready) await link.send('STOP', false); } catch (_) { } finishE(); }, runE, stopRunE: finishE, autoTest, measureSlot: o => { opt_skipConfirm = !!(o && o.noConfirm); return measureSlot().finally(() => { opt_skipConfirm = false; }); }, slotPut, slotInfo, connected: () => !!(link && link.ready && info), connect: () => connectClick(), resetTip: RESET_TIP, lastKind: () => lastKind,
+    window.RobotUI = { supportsMatrix, duringSlotWarning, willTake: () => !passthrough && !!(link && link.ready && info && el('rbOn').checked), kind: () => { const ok = !!(link && link.ready); return ok && info ? { k: 'robot', fw: fwProbe || '', ver: fmtVer(info.ver) } : seenCtrl && !ok ? { k: 'ctrl' } : checking || (ok && busy) ? { k: 'checking' } : noResponse ? { k: 'noresponse' } : { k: '' }; }, slotQuery, wake: () => wake(), slotSum, deviceId: () => (link && link.deviceId) || '', slotDev: () => lsGet('robot_slot_dev', ''), startLatency: () => startLatencyFor(), setStartLatency: startLatency, prepE, fwState: () => fwSt, fwCheck, markFwCurrent: async () => { const r0 = await fetch('robot_firmware.hex?' + Date.now()); lsSet(fwKey(), fwHash(await r0.text())); await fwCheck(); }, stopRobot: async () => { try { if (link && link.ready) await link.send('STOP', false); } catch (_) { } finishE(); }, runE, stopRunE: finishE, autoTest, measureSlot: o => { opt_skipConfirm = !!(o && o.noConfirm); return measureSlot().finally(() => { opt_skipConfirm = false; }); }, slotPut, slotInfo, connected: () => !!(link && link.ready && info), connect: () => connectClick(), resetTip: RESET_TIP, lastKind: () => lastKind,
       __sim: MOCK ? async (kind, dev) => { if (link && link.ready) await link.disconnect(); onGone(); seenCtrl = false; devEvent('gone'); await sleep(300); globalThis.__mockKind = kind; globalThis.__mockDev = dev || 'MOCK-0001'; devEvent('new'); await connectClick(true); } : undefined, /* 시험용(가짜 로봇): 마이크로비트를 바꿔 꽂은 흉내 */ flashPlain, calName: () => (el('calName') ? el('calName').value : ''), slotCompile, slotAllCompiled, srcEdit, buildHex, flashController, angHook, clock, pace: () => SY, active: () => active, get link() { return link; }, get cal() { return cal; }, beginRun };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
