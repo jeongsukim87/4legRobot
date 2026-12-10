@@ -113,6 +113,7 @@ body.codeCanvasAvailable #pouchBox .pcWork>#codeBlocks{flex:1 1 0;min-height:0}
 .pcWork>#codeBlocks .codeBlock>.codeBlockRow>.clipDelete{margin:0;padding:1px 5px}
 .pcWork>#codeBlocks .codeBlock>.codeBlockRow>.clipRepeatToggle{padding:1px 5px}
 .pcWork>#codeBlocks .repeatCountField{margin:0!important;color:#c3edcc}
+.pcWork>#codeBlocks .clipWaitField{margin:0!important;color:#e8ecf3;white-space:nowrap}.pcWork>#codeBlocks .clipWaitField input{appearance:textfield;-moz-appearance:textfield;width:56px!important;text-align:center;font-size:12px!important;padding:2px 3px!important}
 .pcWork>#codeBlocks .repeatCountField input{font-size:12.5px!important;padding:2px 3px!important}
 .pcWork>#codeBlocks .codeBlock input:not([type="color"]){height:23px!important}
 .pcWork>#codeBlocks .clipSpeed input,.pcWork>#codeBlocks .repeatCountField input{appearance:textfield;-moz-appearance:textfield;font-size:12px!important}      /* 자바스크립트 화면 카드처럼: «1배»를 흰 글씨로 오른쪽에 */
@@ -121,12 +122,21 @@ body.codeCanvasAvailable #pouchBox .pcWork>#codeBlocks{flex:1 1 0;min-height:0}
 .pcWork>#codeBlocks .codeBlock input::-webkit-inner-spin-button{appearance:none}
 .pcWork>#codeBlocks .repeatCountField input{width:60px!important;text-align:center}
 
-body.codeCanvasAvailable #sbOutBox{display:none}      /* 블록 화면: 다리를 끌어 만드는 동작은 «내 블록 → 📸 지금 자세 담기» 로 */
+body.codeCanvasAvailable #sbOutBox{display:none}      /* 블록 화면: 다리를 끌어 만드는 동작은 코드 주머니의 «📸 자세 담기» 로 */
 #pouchBox .pcMotionThumb{width:48px;height:36px;flex:none;border-radius:4px;object-fit:cover;background:#0d1420}
 #pouchBox .pcPoseRow{display:flex;gap:6px;margin:4px 0}#pouchBox .pcPoseRow>button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pouchBox .pcDraftRow{display:flex!important;flex-wrap:nowrap!important;gap:6px}#pouchBox .pcDraftRow>button{flex:1 1 0;min-width:0;white-space:nowrap}
 .pcMyMenu{position:fixed;z-index:9999;display:flex;flex-direction:column;gap:2px;padding:4px;background:#1b2338;border:1px solid #4b5f93;border-radius:7px;box-shadow:0 6px 18px #0008}.pcMyMenu button{text-align:left;padding:4px 10px;white-space:nowrap}
-#pocketPoseHint{margin:0 0 4px;font-size:11px;color:#9fb3cf}
+#pouchBox .pcPoseRow{flex:none;margin:0}
+#pouchBox.editingMine .pcWork>#codeBlocks,#pouchBox.editingMine .pcWork>#pouchTray,#pouchBox.editingMine .pcUndo{display:none!important}      /* 내 블록을 고치는 동안에는 큰 칸에 그 블록만 */
+#pocketCustomDraft:not([hidden]){display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+#pocketDraftItems{flex:1;min-height:60px;overflow:auto;overscroll-behavior:contain;outline:none}
+.pcMineHead{display:flex;align-items:center;gap:5px;flex:none;color:#83d6ff;font-size:12px;white-space:nowrap}.pcMineHead input{flex:1;min-width:0}
+.pcMineTile{display:inline-flex;align-items:stretch;gap:1px;max-width:100%}.pcMineTile>button:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}#pouchBox .pcMineTile>button:last-child{flex:none;padding:0 6px}
+#pouchMyEmpty{margin:4px 2px 8px;font-size:12px;line-height:1.5;color:#b7c6db;word-break:keep-all}#pouchSaveAll{width:100%;margin-top:6px;word-break:keep-all}
+#pcNameBox{position:fixed;z-index:1003;display:flex;flex-direction:column;gap:8px;width:250px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:12px;background:#1c293c;border:1px solid #83d6ff;border-radius:9px;box-shadow:0 10px 28px #000b}
+#pcNameBox label{display:grid;gap:5px;font-size:13px}#pcNameBox input{width:100%;box-sizing:border-box}#pcNameBox>div{display:flex;gap:6px}#pcNameBox>div button{flex:1}
+.pcWork>#codeBlocks .pcMotionThumb{width:36px!important;height:27px!important}
 .pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor>.codeBlockActions{display:none}      /* 동작 바꾸기 단추는 오른쪽 클릭 때만 */
 .pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor:not(:has(>:not(.codeBlockActions))){display:none}
 .pcWork>#codeBlocks #codeBlockStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -176,7 +186,8 @@ body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}
 .clipChoices details{width:100%;max-height:130px;overflow:auto}.clipChoices details button{margin:3px 4px 0 0}
 .clipChoices summary{cursor:pointer}
 .pcTray{border:1px dashed #8196b6;border-radius:8px;padding:4px 8px;min-height:114px;background:#101927}
-#pouchTrayEmpty{margin:20px 0;color:#b7c6db;text-align:center}
+#pouchTrayEmpty{margin:20px 0;color:#b7c6db;text-align:center}#pouchTrayEmpty small{display:block;margin-top:6px;color:#93a3bd;word-break:keep-all}
+#pouchBox #pouchLoadRow{flex:none}#pouchBox #pouchLoadRow button{flex:1;word-break:keep-all}
 #pouchDock.pcReceiving{outline:2px solid #91e5ff;background:#223951}
 #pouchBox .pcBody{display:flex;flex-direction:column;gap:5px}
 .pcWorkspace{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:clamp(68px,30%,150px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
@@ -199,7 +210,6 @@ body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}
 #pouchBox .pcToolbox .blockPaletteCategories>button[data-block-category] .blockCategoryIcon{font-size:1.15em;width:1.3em;color:transparent;text-shadow:0 0 0 var(--category-color)}
 
 .pcWork{position:relative;gap:6px}
-#pouchMyDrawer{flex:none;max-height:46%;min-width:0;overflow:auto;overscroll-behavior:contain}
 #pouchMyLibrary:empty{display:none}
 #pouchOptions{position:absolute;z-index:3;inset:0 auto auto -4px;width:min(245px,100%);max-height:calc(100% - 12px);
   box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:7px;
@@ -243,13 +253,14 @@ body #pouchBox .pcVisualCard .pcClipFace{display:flex;cursor:grab;min-width:0;ju
 body #pouchBox .pcVisualCard .pcRow>*{min-width:0}.pcVisualCard .pcClipFace>strong{overflow-wrap:anywhere;font-weight:400}
 #main.dictPaired .pcClipFace>.pcCardName{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #main.dictPaired .pcClipFace>span:empty{display:none}
-#pocketCustomDraft{padding:6px;border:1px solid #7895c3;border-radius:7px;margin:6px 0}
+#pocketCustomDraft{box-sizing:border-box;padding:6px;border:1px solid #83d6ff;border-radius:8px;background:#101927}
 #pocketCustomDraft input{max-width:100%}
 #pouchBox .pcTray{position:relative}
 .codeClearMenu{position:fixed;z-index:1002;display:grid;min-width:132px;gap:3px;padding:5px;border:1px solid #6985ad;
   border-radius:7px;background:#1c293c;box-shadow:0 6px 18px #0008}
 .codeClearMenu button{display:block;text-align:left;padding:4px 8px}
 .codeClearMenu button:last-child{color:#ffb0b0}
+#lintBox.lintNote{padding:0;border:0;background:none;color:#a9b6cc;font-size:12px}#lintBox.lintNote summary{cursor:pointer;width:fit-content;padding:2px 0}#lintBox.lintNote details>div{margin-top:3px;padding:6px 8px;border:1px solid #4a4632;border-radius:7px;line-height:1.55}.codeClearMenu button:disabled,.codeClearMenu button:disabled:hover{color:#6f7a91!important;background:transparent!important;border-color:transparent!important;opacity:1!important;cursor:default}
 #pouchBox .pcVisualCard>.pcRow{flex-wrap:nowrap}
 #pouchBox .pcClipSpeed input{width:50px;appearance:textfield;text-align:right;font-size:12px;padding:2px 4px}
 #pouchBox .pcClipSpeed input::placeholder{color:#bac9df}
@@ -642,8 +653,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <div class="sbRow2"><button id="bCopyWork">복사</button><button id="bAppendWork" class="sbBlue" disabled>여러 줄에 추가</button></div>
       </div>
       <div class="sbRow sbOpt"><label>실제 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label><button type="button" id="bToShow" title="지금 코드를 공연 탭 시간표 맨 끝에 새 구간으로 넣어요 (기존 공연은 그대로, 이 코드도 그대로 남아요)">🎭 공연에 쓰기</button></div>
-      <details id="exBox" class="sbSub sbEx"><summary title="예제 음악과 함께 쓰는 코드 불러오기">🎵 예제 음악</summary><div class="sbExIn">
-        <select id="songSel" class="sbFull"><option value="">예제 음악 불러오기...</option></select>
+      <details id="exBox" class="sbSub sbEx"><summary title="노래에 맞춘 춤 코드를 불러와요 — 음악도 같이 켤 수 있어요">🎵 춤 예제 코드</summary><div class="sbExIn">
+        <select id="songSel" class="sbFull"><option value="">춤 예제 코드 불러오기...</option></select>
       </div></details>
       <details id="slotDet" class="sbSub sbEx"><summary title="입력창에 만든 코드를 로봇의 동작 칸(1~8·A~F)에 넣어요 — 코드를 만들고 실행해 본 뒤에 쓰는 기능이에요">🤖 내 코드를 로봇 동작 칸에 넣기</summary>
       <div class="slotBox" id="slotBox">
@@ -793,8 +804,6 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </details>
       <div id="mMsg" class="edInfo"></div>
     </details>
-    <p data-mode="robot">로봇의 기본 자세를 맞춰요</p>
-    <div id="calJump" class="sbRow" data-mode="robot" style="margin:2px 4px 6px"><button id="calJumpBtn" type="button" style="flex:1" title="연결을 이미 했다면 바로 기본 자세 맞추기로 내려가요">⬇ 바로 가기: 🎚 기본 자세 맞추기</button></div>
     <details id="whySec" class="sbSec" data-mode="robot">
       <summary>📖 안내 · 왜 기본 자세를 맞출까요?</summary>
       <div class="rbNote" style="line-height:1.5">기본 자세가 <b>화면의 로봇과 똑같아야</b> 동작이 정확해요.</div>
@@ -1564,6 +1573,7 @@ const MACROS={"앉았다 서기": "Work(20, 40, 0, -20, -40, 0, -20, -40, 0, 20,
 Object.assign(MACROS,{"A 옆으로 비켜가기": "Work(0, 0, -45, 10, 0, 90, 10, 0, 0, 0, 0, -45, 3)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n}\nWork(0, 0, 45, -10, 0, -90, -10, 0, 0, 0, 0, 45, 1)", "B 장애물 넘어가기": "Work(-70, -60, 0, 70, 60, 0, 70, 60, 0, -70, -60, 0, 10)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\n    Work(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\n}\nWork(70, 60, 0, -70, -60, 0, -70, -60, 0, 70, 60, 0, 10)", "C 낮은 터널 통과하기": "Work(-50, -20, 50, 50, 20, 0, 50, 20, 50, -50, -20, -100, 5)\nfor (let index = 0; index < 6; index++) {\n    Work(0, 70, 0, 0, -70, 0, 0, -70, 0, 0, 70, 0, 5)\n    Work(0, 0, -100, 0, 0, 100, 0, 0, -100, 0, 0, 100, 10)\n    Work(0, -70, 0, 0, 70, 0, 0, 70, 0, 0, -70, 0, 5)\n    Work(0, 0, 100, 0, 0, -100, 0, 0, 100, 0, 0, -100, 10)\n}\nWork(50, 20, -50, -50, -20, 0, -50, -20, -50, 50, 20, 100, 10)", "D 높은 곳 잔해물 치우기": "Work(-80, -70, -45, 80, 70, 0, 80, 70, 0, -80, -70, 0, 10)\nWork(0, 0, 0, 60, -130, 90, 0, 0, 0, 0, 0, 0, 9)\nfor (let index = 0; index < 4; index++) {\n    Work(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n    Work(0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n}\nWork(0, 0, 0, -60, 130, -90, 0, 0, 0, 0, 0, 0, 9)\nWork(80, 70, 45, -80, -70, 0, -80, -70, 0, 80, 70, 0, 10)", "E 창작 예시": "복귀()\nWork(-40, -70, 0, 40, 70, 0, 40, 70, 0, -40, -70, 0, 8)\nbasic.pause(1200)\nWork(60, 110, 0, -60, -110, 0, -60, -110, 0, 60, 110, 0, 6)\nbasic.pause(1000)\nWork(-110, 20, 0, 110, -20, 0, 110, -20, 0, -110, 20, 0, 1)\nbasic.pause(2500)\nfor (let index = 0; index < 2; index++) {\n    Work(-70, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(70, 40, 0, 70, 40, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, -70, -40, 0, 70, 40, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, -70, -40, 0, -70, -40, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 40, 0, 7)\n    basic.pause(50)\n}\nbasic.pause(100)\nWork(110, -20, 0, -110, 20, 0, -110, 20, 0, 110, -20, 0, 1)\nbasic.pause(700)\nWork(-110, -80, 0, 110, 80, 0, 110, 80, 0, -110, -80, 0, 1)\nbasic.pause(700)\nWork(90, 40, 0, -90, -40, 0, -90, -40, 0, 90, 40, 0, 1)\nbasic.pause(400)\n복귀()", "F 일어서 만세": "Work(1, 1, 40, 1, 1, 1, 1, 1, -40, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, -50, 1, 1, 50, 1, 2)\nWork(-60, -60, 1, 60, 60, 1, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 30, 1, 1, -30, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 35, 90, 1, -35, -90, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, 1, 50, 1, 1, -50, 1)\nWork(-60, 20, 1, 60, -20, 1, -10, 1, 1, 10, 1, -10, 1)\nbasic.pause(500)\nWork(0, 0, -120, 0, 0, 120, 0, 0, 0, 0, 0, 0, 25)\nbasic.pause(2500)\nWork(0, 0, 120, 0, 0, -120, 0, 0, 0, 0, 0, 0, 25)\nWork(1, 1, 1, 1, 1, 1, -40, 1, 1, 40, 1, 1, 1)\nWork(113, 33, -77, -127, -47, 22, 9, -47, -16, -21, 33, 54, 10)"});
 const SLOTEX={"1": "Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)", "2": "Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, -45, 0, 0, 0, 9)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)", "3": "Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 90, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, -45, 0, 0, -45, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)", "4": "Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, -45, 0, 0, 0, 9)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, -45, 0, 0, 45, 0, 0, 45, 4)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)", "A": "Work(0, 0, -45, 10, 0, 90, 10, 0, 0, 0, 0, -45, 3)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n}\nWork(0, 0, 45, -10, 0, -90, -10, 0, 0, 0, 0, 45, 1)", "B": "Work(-70, -60, 0, 70, 60, 0, 70, 60, 0, -70, -60, 0, 10)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\n    Work(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\n}\nWork(70, 60, 0, -70, -60, 0, -70, -60, 0, 70, 60, 0, 10)", "C": "Work(-50, -20, 50, 50, 20, 0, 50, 20, 50, -50, -20, -100, 5)\nfor (let index = 0; index < 6; index++) {\n    Work(0, 70, 0, 0, -70, 0, 0, -70, 0, 0, 70, 0, 5)\n    Work(0, 0, -100, 0, 0, 100, 0, 0, -100, 0, 0, 100, 10)\n    Work(0, -70, 0, 0, 70, 0, 0, 70, 0, 0, -70, 0, 5)\n    Work(0, 0, 100, 0, 0, -100, 0, 0, 100, 0, 0, -100, 10)\n}\nWork(50, 20, -50, -50, -20, 0, -50, -20, -50, 50, 20, 100, 10)", "D": "Work(-80, -70, -45, 80, 70, 0, 80, 70, 0, -80, -70, 0, 10)\nWork(0, 0, 0, 60, -130, 90, 0, 0, 0, 0, 0, 0, 9)\nfor (let index = 0; index < 4; index++) {\n    Work(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n    Work(0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n}\nWork(0, 0, 0, -60, 130, -90, 0, 0, 0, 0, 0, 0, 9)\nWork(80, 70, 45, -80, -70, 0, -80, -70, 0, 80, 70, 0, 10)", "E": "복귀()\nWork(-40, -70, 0, 40, 70, 0, 40, 70, 0, -40, -70, 0, 8)\nbasic.pause(1200)\nWork(60, 110, 0, -60, -110, 0, -60, -110, 0, 60, 110, 0, 6)\nbasic.pause(1000)\nWork(-110, 20, 0, 110, -20, 0, 110, -20, 0, -110, 20, 0, 1)\nbasic.pause(2500)\nfor (let index = 0; index < 2; index++) {\n    Work(-70, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(70, 40, 0, 70, 40, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, -70, -40, 0, 70, 40, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, -70, -40, 0, -70, -40, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 40, 0, 7)\n    basic.pause(50)\n}\nbasic.pause(100)\nWork(110, -20, 0, -110, 20, 0, -110, 20, 0, 110, -20, 0, 1)\nbasic.pause(700)\nWork(-110, -80, 0, 110, 80, 0, 110, 80, 0, -110, -80, 0, 1)\nbasic.pause(700)\nWork(90, 40, 0, -90, -40, 0, -90, -40, 0, 90, 40, 0, 1)\nbasic.pause(400)\n복귀()", "F": "Work(1, 1, 40, 1, 1, 1, 1, 1, -40, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, -50, 1, 1, 50, 1, 2)\nWork(-60, -60, 1, 60, 60, 1, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 30, 1, 1, -30, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 35, 90, 1, -35, -90, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, 1, 50, 1, 1, -50, 1)\nWork(-60, 20, 1, 60, -20, 1, -10, 1, 1, 10, 1, -10, 1)\nbasic.pause(500)\nWork(0, 0, -120, 0, 0, 120, 0, 0, 0, 0, 0, 0, 25)\nbasic.pause(2500)\nWork(0, 0, 120, 0, 0, -120, 0, 0, 0, 0, 0, 0, 25)\nWork(1, 1, 1, 1, 1, 1, -40, 1, 1, 40, 1, 1, 1)\nWork(113, 33, -77, -127, -47, 22, 9, -47, -16, -21, 33, 54, 10)", "G": "// G 칸이 비어 있으면 «속도 조절» 이에요. 여기에 코드를 넣어 보내면 속도 조절 대신 이 동작을 해요.\nWork(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 10)\nWork(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 10)", "5": "", "6": "", "7": "", "8": ""};
 let curD=D_REF.slice(), groundOn=true;
+let groundOff=0, groundHold=null;      /* 바닥에 맞추려고 내린 높이 · 다리를 끄는 동안에는 이 높이에 붙잡아 둔다 */
 const simVisible=(i,w)=>{const off=SIM.ui[i]-SIM.core[i];return Math.max(0,Math.min(180,w+off))-off;};
 const simAngle=(i,D)=>(simVisible(i,SIM.core[i]+D[i])-SIM.core[i])*SIM.dir[i];       // 도
 const LEGTAGS=Object.keys(JAXES);
@@ -1600,8 +1610,10 @@ function applyD(D){
   });
   items.forEach(it=>{ if(!LEGTAGS.some(t=>legTagOf(it.name)===t)){it.obj.position.copy(it._flat.p);it.obj.quaternion.copy(it._flat.q);} });   // 몸통은 그대로
   const isRef=D.every((v,i)=>Math.abs(v-D_REF[i])<1e-6);
-  if(groundOn&&!isRef){let minZ=Infinity;items.forEach(it=>{it.obj.updateMatrixWorld(true);const b=meshBox(it.obj);if(isFinite(b.min.z))minZ=Math.min(minZ,b.min.z);});
-    if(isFinite(minZ))items.forEach(it=>{it.obj.position.z-=minZ;});}
+  groundOff=0;
+  if(groundHold!==null){ groundOff=groundHold; items.forEach(it=>{it.obj.position.z-=groundOff;}); }
+  else if(groundOn&&!isRef){let minZ=Infinity;items.forEach(it=>{it.obj.updateMatrixWorld(true);const b=meshBox(it.obj);if(isFinite(b.min.z))minZ=Math.min(minZ,b.min.z);});
+    if(isFinite(minZ)){groundOff=minZ;items.forEach(it=>{it.obj.position.z-=minZ;});}}
   items.forEach(it=>it.obj.updateMatrixWorld(true));
   if(typeof updateWires==='function'&&typeof wState!=='undefined'&&(wState.servo||wState.bat))updateWires();
 }
@@ -3353,7 +3365,9 @@ function insertWorkLine(line){
     if(new Set(idx).size===idx.length&&POSE.insertW<idx.length-1){ at=idx[POSE.insertW]; lines.splice(at+1,0,line); ta.value=lines.join('\n'); POSE.insertW++; return at+2; } }
   ta.value=(txt.trim()?txt.replace(/\s+$/,'')+'\n':'')+line; POSE.insertW=null; return null;
 }
-window.captureMotion=()=>{      /* 내 블록 «📸 지금 자세 담기»: 끌어 만든 자세를 Work 한 줄 + 작은 사진으로 돌려주고, 이 자세를 다음 모션의 기준으로 삼는다 */
+window.captureMotion=from=>{      /* 내 블록 «📸 지금 자세 담기»: 끌어 만든 자세를 Work 한 줄 + 작은 사진으로 돌려주고, 이 자세를 다음 모션의 기준으로 삼는다 */
+  if(typeof PH!=='undefined'&&PH.on)return null;      /* 다리를 끌면 물리가 꺼진다 — 켜져 있으면 아직 만든 자세가 없다 */
+  if(from){ if(!POSE.base||!poseDelta().some(v=>v!==0))return null; POSE.base=from.slice(); }      /* 끌어 만든 자세가 있을 때만, 앞 코드가 끝나는 자세에서 얼마나 움직였는지로 */
   const d=poseDelta(); if(!d.some(v=>v!==0))return null;
   const code=workLine(); let thumb='';
   try{ const size=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), asp=camera.aspect;      // 화면과 같은 시점으로 4:3 작은 그림을 따로 그려 찍는다
@@ -3363,7 +3377,10 @@ window.captureMotion=()=>{      /* 내 블록 «📸 지금 자세 담기»: 끌
   POSE.base=curD.slice(); angRefresh(true); poseOutput();
   return {code,thumb};
 };
-window.captureHome=()=>{ applyD(new Array(12).fill(0)); const m=window.captureMotion(); return m&&{code:'복귀()',thumb:m.thumb}; };      // 앞 모션을 지워도 늘 기본 자세로 (상대 Work 대신 복귀(), Codex 전체 검토 #5)      /* 내 블록 «↺ 기본 자세로»: 화면 로봇을 기본 자세로 돌려 놓고 그 움직임을 모션 한 칸으로 담는다 (이미 기본 자세면 null) */
+window.screenPose=D=>{      /* 화면 로봇을 이 자세로 세운다 — 물리 모드나 실행 중이면 끄고. 전에는 물리 모드에서 «기본 자세로» 를 눌러도 로봇이 그대로였다 (2026-12-10 선생님) */
+  if(!ensureRobot())return false; if(typeof PH!=='undefined'){ if(PH.on)phOff(true); PH.at=null; }
+  RUNPOS.active=false; stopMotion(); ensureFlat(); applyD(D?D.slice():new Array(12).fill(0)); POSE.base=null; POSE.insertW=null; angRefresh(true); poseOutput(); return true; };
+window.captureHome=from=>{ if(!window.screenPose())return null; POSE.base=from.slice(); const m=window.captureMotion(); return m&&{code:'복귀()',thumb:m.thumb}; };      // 앞 모션을 지워도 늘 기본 자세로 (상대 Work 대신 복귀(), Codex 전체 검토 #5)      /* 내 블록 «↺ 기본 자세로»: 화면 로봇을 기본 자세로 돌려 놓고 그 움직임을 모션 한 칸으로 담는다 (이미 기본 자세면 null) */
 $('#bToShow').onclick=()=>{      /* 코드 탭 → 공연 탭: 지금 코드를 공연 시간표 맨 끝에 이어 붙인다 */
   try{ if(window.__flushDraft)window.__flushDraft(); }catch(e){}
   const code=$('#pText').value; if(!code.trim()){ toast('보낼 코드가 없어요 — 먼저 코드를 만들어요'); return; }
@@ -3379,6 +3396,50 @@ function angHit(e, frontOnly = false){
   const objs=items.filter(i=>i.obj.visible&&(frontOnly||legTagOf(i.name))).map(i=>i.obj);
   const hit=angRay.intersectObjects(objs,true).find(x=>x.object.userData.item);
   return hit&&legTagOf(hit.object.userData.item.name)?hit:null;
+}
+/* --- 다리 끌기 계산 (코드·공연 탭과 보정 탭이 같이 쓴다, 2026-12-10) ---
+   «잡은 곳이 화면에서 마우스를 따라온다» 하나만 지킨다. 어느 시점에서도 마우스와 반대로 가지 않는다.
+   전에는 관절 중심을 지나는 면에서 각도를 쟀다 → 비스듬히 보면 잡은 점이 그 면의 반대편으로 옮겨져 거꾸로 돌았고,
+   «바닥에 놓기» 가 끄는 도중 몸통을 들어 올려 «내렸는데 올라가는» 것처럼 보였다. */
+let groundTok=0;
+function groundGrab(){ groundTok++; groundHold=groundOff; }
+function groundRelease(){      /* 손을 떼면 로봇을 부드럽게 바닥에 놓는다 */
+  if(groundHold===null)return; const my=++groundTok, from=groundHold, t0=performance.now();
+  groundHold=null; if(typeof PH!=='undefined'&&PH.on)return; applyD(curD.slice()); const to=groundOff; if(Math.abs(to-from)<.5)return;
+  const step=()=>{ if(my!==groundTok)return; if(typeof PH!=='undefined'&&PH.on){ groundHold=null; return; }
+    const k=Math.min(1,(performance.now()-t0)/180); groundHold=k<1?from+(to-from)*k*(2-k):null; applyD(curD.slice()); if(k<1)requestAnimationFrame(step); };
+  step();
+}
+function legTip(tag,knee){      /* 발끝: 아랫다리 부품에서 무릎과 가장 먼 점 */
+  let best=null,bd=-1; const v=new THREE.Vector3();
+  items.forEach(it=>{ if(it.key==='HW_NEO'||!/^P_/.test(it.key)||legTagOf(it.name)!==tag||legGroup(it.name)!==2)return;
+    it.obj.traverse(c=>{ const g=c.isMesh&&c.geometry&&c.geometry.attributes.position; if(!g)return; const st=Math.max(1,Math.floor(g.count/400));
+      for(let i=0;i<g.count;i+=st){ v.fromBufferAttribute(g,i).applyMatrix4(c.matrixWorld); const d=v.distanceToSquared(knee); if(d>bd){ bd=d; best=v.clone(); } } }); });
+  return best;
+}
+function legDragStart(m,hit,x,y,lo,hi){      /* lo·hi: 지금부터 더 돌 수 있는 각도(도). 돌려주는 move(x,y,k) = 바뀐 각도(도) */
+  const J=MOTOR_J[m], f=jointFrame(m); if(!f)return null; groundGrab();
+  const obj=hit.object, local=obj.worldToLocal(hit.point.clone()), D0=curD.slice(), p0=hit.point.clone();
+  const turn=d=>{ setMotorD(m,D0[m]+d); obj.updateWorldMatrix(true,false); const q=obj.localToWorld(local.clone()); applyD(D0); obj.updateWorldMatrix(true,false); return f.n.dot(new THREE.Vector3().crossVectors(p0.clone().sub(f.p),q.sub(f.p))); };
+  let c=turn(1); if(Math.abs(c)<1e-6)c=-turn(-1); const sg=Math.sign(c)||1;
+  const kf=jointFrame(JAXES[J.tag].m[2]), tip=legTip(J.tag,(kf||f).p), side=q=>{ const r=q.clone().sub(f.p); return r.addScaledVector(f.n,-r.dot(f.n)); };
+  const rp=side(p0), rt=tip?side(tip):rp;
+  const ref=(tip&&rp.length()<rt.length()*.3)?tip:p0;      /* 관절 바로 옆을 잡으면 발끝이 마우스를 따라온다 — 그 점은 거의 안 움직여서 방향을 알기 어렵다 */
+  const r0=ref.clone().sub(f.p), q=new THREE.Quaternion(), at=a=>r0.clone().applyQuaternion(q.setFromAxisAngle(f.n,a)).add(f.p);
+  const px=w=>{ const r=cv.getBoundingClientRect(), v=w.clone().project(camera); return new THREE.Vector2((v.x+1)/2*r.width,(1-v.y)/2*r.height); };
+  const tan=a=>px(at(a+.01)).sub(px(at(a-.01))).multiplyScalar(50);      /* 1라디안 돌 때 화면에서 움직이는 픽셀 */
+  const side3=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0), R=side(ref).length(), L=Math.max(20,px(ref.clone().addScaledVector(side3,R)).distanceTo(px(ref)));
+  let depth=0; if(tan(0).length()<L*.3){      /* 움직임이 화면 안쪽·바깥쪽이라 눈에 거의 안 보이는 시점: 위로 끌면 위로(또는 멀리), 아래로 끌면 아래로(또는 가까이) */
+    const t3=at(.01).sub(at(-.01)).multiplyScalar(50/Math.max(R,1)), away=t3.dot(camera.getWorldDirection(new THREE.Vector3())); depth=Math.sign(Math.abs(t3.z)>.35?t3.z:away)||1; }
+  const a1=sg*lo*Math.PI/180, a2=sg*hi*Math.PI/180, amin=Math.min(a1,a2), amax=Math.max(a1,a2), fit=a=>Math.max(amin,Math.min(amax,a));
+  const M=px(ref); let phi=0, lx=x, ly=y;
+  return { move(nx,ny,k=1){
+    const d=new THREE.Vector2((nx-lx)*k,(ny-ly)*k); lx=nx; ly=ny; const len=d.length(); if(!len)return sg*phi*180/Math.PI;
+    if(depth)phi=fit(phi-depth*d.y/L);
+    else { M.add(d); const cap=len*2.5/L, dir=d.dot(tan(phi)); let a=phi;
+      for(let i=0;i<8;i++){ const t=tan(a), e=M.clone().sub(px(at(a))), da=e.dot(t)/(t.lengthSq()+L*L*.02); a+=Math.max(-.2,Math.min(.2,da)); if(Math.abs(da)<1e-4)break; }
+      const go=Math.max(-cap,Math.min(cap,a-phi)); if(go*dir>0)phi=fit(phi+go); }      /* 마우스와 반대쪽으로는 절대 움직이지 않는다 */
+    return sg*phi*180/Math.PI; } };
 }
 let touchLegEdit=false;
 const touchLegs=$('#touchLegs'), touchAvailable=matchMedia('(pointer:coarse)');
@@ -3403,24 +3464,14 @@ cv.addEventListener('pointerdown',e=>{
   if(!/^(code|show)$/.test(document.body.dataset.mode)||(typeof LAB!=='undefined'&&LAB.busy))return;      // 다른 탭·실험실 측정 중에는 끌지 않는다 (공통검토 #108)
   if(document.body.dataset.mode==='show'&&($('#pText').readOnly||window.EDPLAYING)){ if(angHit(e))toast(window.EDPLAYING?'재생 중에는 다리를 끌 수 없어요 — ■ 정지한 뒤에 끌어요':'«📜 전체 코드» 는 보기만 해요 — 시간표에서 고칠 구간을 먼저 눌러요'); return; }      // 저장되지 않는 곳에 줄이 들어가던 것 (공통검토 #142)
   const h=angHit(e); if(!h)return; const it=h.object.userData.item, tag=legTagOf(it.name), j=legGroup(it.name), m=JAXES[tag].m[j];
-  if(!prepareEdit())return; const f=jointFrame(m); if(!f)return;
+  if(!prepareEdit())return;
   poseBase();
-  // 부호 보정: 이 모터 값을 +1 했을 때 끌린 점이 축 둘레로 어느 쪽으로 도는지
-  const local=h.object.worldToLocal(h.point.clone()), D0=curD.slice(); h.object.updateWorldMatrix(true,false);
-  const p0=h.point.clone(), turn=dd=>{ setMotorD(m,D0[m]+dd); h.object.updateWorldMatrix(true,false); const p1=h.object.localToWorld(local.clone()); applyD(D0); h.object.updateWorldMatrix(true,false); return f.n.dot(new THREE.Vector3().crossVectors(p0.clone().sub(f.p),p1.clone().sub(f.p))); };
-  let cr=turn(1); if(Math.abs(cr)<1e-6)cr=-turn(-1);      // 끝(0°·180°)에 닿아 +1 이 안 움직이면 -1 로 본다 — 안 그러면 방향이 뒤집혀 끝에 붙었다 (공통검토 #142)
-  const sign=Math.sign(cr)||1;
-  const ray=angRay.ray, dotv=Math.abs(ray.direction.dot(f.n));
-  const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(f.n,f.p), v0=new THREE.Vector3(); const hit0=ray.intersectPlane(plane,v0);
-  POSE.drag={m,f,sign,D0:D0[m],phi:0,v:hit0&&dotv>0.2?v0.sub(f.p):null,x0:e.clientX,use:!!(hit0&&dotv>0.2)};
+  const D0=curD[m], lim=motorRange(m), G=legDragStart(m,h,e.clientX,e.clientY,lim[0]-D0,lim[1]-D0); if(!G)return;
+  POSE.drag={m};
   orbit.enabled=false;
   e.preventDefault(); cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);
-  const mv=ev=>{ const d=POSE.drag; if(!d)return; let phi=d.phi;
-    if(d.use){ const r=cv.getBoundingClientRect(); angMouse.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1); angRay.setFromCamera(angMouse,camera); const v1=new THREE.Vector3();
-      if(angRay.ray.intersectPlane(plane,v1)){ v1.sub(d.f.p); const a=Math.atan2(d.f.n.dot(new THREE.Vector3().crossVectors(d.v,v1)),d.v.dot(v1)); phi+=a; d.v=v1; d.phi=phi; } }
-    else { phi=(ev.clientX-d.x0)*0.01; d.phi=phi; }
-    setMotorD(d.m,Math.round((d.D0+d.sign*phi*180/Math.PI)*10)/10); poseOutput(); angRefresh(false); };
-  const up=()=>{ POSE.drag=null; orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); };
+  const mv=ev=>{ if(!POSE.drag)return; setMotorD(m,Math.round((D0+G.move(ev.clientX,ev.clientY))*10)/10); poseOutput(); angRefresh(false); };
+  const up=()=>{ POSE.drag=null; groundRelease(); orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); };
   addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up);      // 터치가 취소되면 끌기가 영영 안 풀렸다 (공통검토 #108)
 });
 
@@ -3448,7 +3499,7 @@ function showCode(t,example=null){
   $('#pText').value=neoFilter(example&&window.groupSongExample?window.groupSongExample(example):t); $('#pText').dispatchEvent(new Event('input')); $('#pText').scrollTop=0; if(typeof POSE!=='undefined'){ POSE.base=null; }
 }
 (function buildSongs(){
-  const sel=$('#songSel'); const g=document.createElement('optgroup'); g.label='예제 음악 ('+SONGS.length+'곡)';
+  const sel=$('#songSel'); const g=document.createElement('optgroup'); g.label='춤 예제 코드 ('+SONGS.length+'곡)';
   SONGS.forEach((s,i)=>{ const o=document.createElement('option'); o.value='s'+i; o.textContent=s.n; g.appendChild(o); }); sel.appendChild(g);
   let selPrev=''; sel.addEventListener('focus',()=>{ selPrev=sel.value; });
   sel.onchange=()=>{ const v=sel.value; if(!v)return; if($('#pText').readOnly){ sel.value=selPrev; toast('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요'); return; }      /* 저장되지 않는 «전체 코드» 창에 덮어쓰고 사라졌다 (공통검토 #190) */ if(typeof exKeepMine==='function'&&!exKeepMine()){ sel.value=selPrev; return; } /* 내가 쓴 코드가 있으면 바꾸기 전에 묻는다 */ const item=v[0]==='s'?SONGS[+v.slice(1)]:userSongs[+v.slice(1)]; if(!item)return; showCode(item.t,v[0]==='s'?item:null); toast(item.n+' 불러옴 — «처음부터 실행» 을 누르세요'); };
@@ -3475,7 +3526,9 @@ function escHtml(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/
 function paintLint(code){
   const b=$('#lintBox'); if(!b)return; const L=lintMotion(code); if(!L.length){ b.style.display='none'; b.innerHTML=''; return; }
   const errs=L.filter(x=>x.level==='error').length, sorted=L.slice().sort((a,b)=>(a.level==='error'?0:1)-(b.level==='error'?0:1)||a.ln-b.ln), show=sorted.slice(0,3);
-  b.style.display=''; b.innerHTML='<b>'+(errs?'⚠ 고칠 곳이 있어요':'ℹ 알아 두세요')+' ('+L.length+'곳)</b><br>'+show.map(x=>'· <b>'+x.ln+'번째 줄</b>: '+escHtml(x.msg)+(x.fix?' <small>→ '+escHtml(x.fix)+'</small>':'')).join('<br>')+(L.length>show.length?'<br><small>외 '+(L.length-show.length)+'곳</small>':'');
+  const wasOpen=Boolean(b.querySelector('details[open]'));      /* 막지 않는 안내는 한 줄로 접어 둔다 — 시선을 너무 끌던 것 (2026-12-10 선생님) */
+  b.style.display=''; b.classList.toggle('lintNote',!errs); const list=show.map(x=>'· <b>'+x.ln+'번째 줄</b>: '+escHtml(x.msg)+(x.fix?' <small>→ '+escHtml(x.fix)+'</small>':'')).join('<br>')+(L.length>show.length?'<br><small>외 '+(L.length-show.length)+'곳</small>':'');
+  b.innerHTML=errs?'<b>⚠ 고칠 곳이 있어요 ('+L.length+'곳)</b><br>'+list:'<details'+(wasOpen?' open':'')+'><summary>ℹ 알아 두세요 '+L.length+'곳</summary><div>'+list+'</div></details>';
 }
 function codeStats(){
   const code=$('#pText').value, delay=Number($('#pDelay').value)||25, steps=parseMotion(code,delay), w=steps.filter(s=>s.t==='work'), p=steps.filter(s=>s.t==='pause');
@@ -3635,7 +3688,7 @@ window.syncSideInert=()=>{ const app=$('#app'), side=$('#side'); if(!app||!side)
   pGround:'로봇의 가장 낮은 곳이 바닥에 닿도록 높이를 맞춥니다' };
   for(const id in T){ const e=document.getElementById(id); if(!e)continue; const l=e.closest('label')||(e.parentElement&&e.parentElement.tagName==='SPAN'?e.parentElement:null);
     if(!e.title)e.title=T[id]; if(l&&!l.title)l.title=T[id]; }
-  const f=$('#pFile'), fl=f&&f.closest('label'); if(fl&&!fl.title)fl.title='내 컴퓨터의 코드 파일(.txt)을 «예제 음악 불러오기» 목록에 추가하고 입력창에 불러옵니다. 여러 개를 한 번에 고를 수 있어요'; })();
+  const f=$('#pFile'), fl=f&&f.closest('label'); if(fl&&!fl.title)fl.title='내 컴퓨터의 코드 파일(.txt)을 «춤 예제 코드 불러오기» 목록에 추가하고 입력창에 불러옵니다. 여러 개를 한 번에 고를 수 있어요'; })();
 
 /* ---------- 실행 중인 코드 줄 표시 — «처음부터 실행»(화면·물리 모두)에서 지금 하는 줄을 입력창에 띠로 보여 준다 ---------- */
 (function(){ const ta=$('#pText'), clip=$('#segClip'); if(!ta||!clip)return; const bar=document.createElement('div'); bar.className='runLineBar'; bar.hidden=true; clip.appendChild(bar); let lastLn=null;
@@ -4175,7 +4228,7 @@ function labLive(){ const el=$('#labLive'); if(!el)return; const M=labMass(), g=
     if(e==='slope'){ h+='<br>경사 <b>'+LAB.slope+'°</b> · 이론 임계각 arctan(μ) = <b>'+(Math.atan(mu)*180/Math.PI).toFixed(1)+'°</b> '+(LAB.slope>Math.atan(mu)*180/Math.PI?'<b style="color:#ff7a6a">→ 미끄러지는 각도</b>':'→ 버티는 각도')+' <span class="lbDim">(내리막 = 로봇 뒤쪽)</span>'; } }
   el.innerHTML=h; }
 /* ---------- 화면 ---------- */
-function labRunBlock(e,busy){ return '<div class="labSec" style="margin-top:6px">경사에서 걷기</div><div class="labRow">실험 동작 <select id="labCode">'+'<option value="cur"'+(LAB.codeBy[e]==='cur'?' selected':'')+'>✏️ 입력창 코드 그대로 (직접 만든 코드·음악)</option>'+LAB_CODES.map(c=>'<option value="'+c[0]+'"'+(LAB.codeBy[e]===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'<optgroup label="🎵 예제 음악 (끝까지 돌려 기록)">'+SONGS.map((x,k)=>'<option value="song:'+k+'"'+(LAB.codeBy[e]==='song:'+k?' selected':'')+'>'+x.n+'</option>').join('')+'</optgroup></select></div><label class="labFastLb"><input type="checkbox" id="labFast"'+(LAB.fast?' checked':'')+busy+'> ⚡ 빠르게 측정 <span class="lbDim">(화면에 그리지 않고 계산)</span></label><button id="labRunBtn" class="pri" onclick="labRun()"'+busy+' title="실험을 실행하고 결과표에 기록해요">📊 이 경사에서 걷기'+(LAB.pending&&!LAB.busy?' (실행 중…)':'')+'</button>'; }
+function labRunBlock(e,busy){ return '<div class="labSec" style="margin-top:6px">경사에서 걷기</div><div class="labRow">실험 동작 <select id="labCode">'+'<option value="cur"'+(LAB.codeBy[e]==='cur'?' selected':'')+'>✏️ 입력창 코드 그대로 (직접 만든 코드·음악)</option>'+LAB_CODES.map(c=>'<option value="'+c[0]+'"'+(LAB.codeBy[e]===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'<optgroup label="🎵 춤 예제 코드 (끝까지 돌려 기록)">'+SONGS.map((x,k)=>'<option value="song:'+k+'"'+(LAB.codeBy[e]==='song:'+k?' selected':'')+'>'+x.n+'</option>').join('')+'</optgroup></select></div><label class="labFastLb"><input type="checkbox" id="labFast"'+(LAB.fast?' checked':'')+busy+'> ⚡ 빠르게 측정 <span class="lbDim">(화면에 그리지 않고 계산)</span></label><button id="labRunBtn" class="pri" onclick="labRun()"'+busy+' title="실험을 실행하고 결과표에 기록해요">📊 이 경사에서 걷기'+(LAB.pending&&!LAB.busy?' (실행 중…)':'')+'</button>'; }
 function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TXT[e], busy=LAB.busy?' disabled':'';
   const active=document.activeElement;
   const focusKey=b.contains(active)?active.dataset.labFocus:undefined;
@@ -4203,7 +4256,7 @@ function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TX
   if(e==='speed') ctl='<div class="labRow">'+LAB_DELAYS.map(x=>chip(LAB.delay===x[0],x[1]+' '+x[0]+'ms','labSetDelay('+x[0]+')')).join('')+'</div><div class="labNote">delay 가 작을수록 동작이 빨라요 (한 단계 시간 = (속도+1) × delay)</div>';
   if(e==='energy') ctl='<div class="labNote">값을 바꿀 건 없어요 — 동작을 골라 실행하면 전류·전기·열을 추정해요. 다른 탭에서 바꾼 값(중력·무게·서보 등)이 그대로 반영돼요.</div>';
   let run=''; if(mode==='snap')run='<button class="pri" onclick="labSnap()"'+busy+'>📌 지금 값 기록</button>';
-  else { if(mode==='run'||e==='torque'||e==='slope'){ } if(mode==='run')run='<div class="labRow">실험 동작 <select id="labCode">'+'<option value="cur"'+(LAB.codeBy[e]==='cur'?' selected':'')+'>✏️ 입력창 코드 그대로 (직접 만든 코드·음악)</option>'+LAB_CODES.map(c=>'<option value="'+c[0]+'"'+(LAB.codeBy[e]===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'<optgroup label="🎵 예제 음악 (끝까지 돌려 기록)">'+SONGS.map((x,k)=>'<option value="song:'+k+'"'+(LAB.codeBy[e]==='song:'+k?' selected':'')+'>'+x.n+'</option>').join('')+'</optgroup></select></div><label class="labFastLb"><input type="checkbox" id="labFast"'+(LAB.fast?' checked':'')+busy+'> ⚡ 빠르게 측정 <span class="lbDim">(화면에 그리지 않고 계산 — 긴 곡에 좋아요)</span></label><button id="labRunBtn" class="pri" onclick="labRun()"'+busy+'>📊 이 설정으로 실험 실행 (결과표에 기록)'+(LAB.pending&&!LAB.busy?' (실행 중…)':'')+'</button><div class="labNote">사이드바의 «처음부터 실행»으로 돌려도 이 탭이 열려 있으면 기록돼요</div>';
+  else { if(mode==='run'||e==='torque'||e==='slope'){ } if(mode==='run')run='<div class="labRow">실험 동작 <select id="labCode">'+'<option value="cur"'+(LAB.codeBy[e]==='cur'?' selected':'')+'>✏️ 입력창 코드 그대로 (직접 만든 코드·음악)</option>'+LAB_CODES.map(c=>'<option value="'+c[0]+'"'+(LAB.codeBy[e]===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'<optgroup label="🎵 춤 예제 코드 (끝까지 돌려 기록)">'+SONGS.map((x,k)=>'<option value="song:'+k+'"'+(LAB.codeBy[e]==='song:'+k?' selected':'')+'>'+x.n+'</option>').join('')+'</optgroup></select></div><label class="labFastLb"><input type="checkbox" id="labFast"'+(LAB.fast?' checked':'')+busy+'> ⚡ 빠르게 측정 <span class="lbDim">(화면에 그리지 않고 계산 — 긴 곡에 좋아요)</span></label><button id="labRunBtn" class="pri" onclick="labRun()"'+busy+'>📊 이 설정으로 실험 실행 (결과표에 기록)'+(LAB.pending&&!LAB.busy?' (실행 중…)':'')+'</button><div class="labNote">사이드바의 «처음부터 실행»으로 돌려도 이 탭이 열려 있으면 기록돼요</div>';
     else run='<button class="pri" onclick="labScan(\''+(e==='cargo'?'legs':e)+'\')"'+busy+'>'+(LAB.busy?'측정 중… (잠시만요)':e==='slope'?'▶ 0~40° 자동 측정':e==='cargo'?'▶ 다리 4개 하나씩 들어 보기':'▶ 0~100% 자동 측정')+'</button>'+(LAB.busy?' <button type="button" onclick="LAB.stopReq=true">■ 멈추기</button>':''); }
   if(e==='slope')run+=labRunBlock(e,busy);
   if(LAB.busy&&!/LAB\.stopReq=true/.test(run))run+=' <button type="button" onclick="LAB.stopReq=true">■ 멈추기</button>';      // 빠른 측정·경사 걷기에도 멈추기 (Codex 전체 검토 #8)
@@ -4747,7 +4800,6 @@ function setMode(m,save){
 }
 (function(){ const t=$('#modeTabs'); if(!t)return; t.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(b)setMode(b.dataset.m,true); });
   t.addEventListener('keydown',e=>{ const bs=[...t.querySelectorAll('button[data-m]')].filter(b=>b.offsetParent!==null), i=bs.indexOf(document.activeElement); if(i<0)return; const j=e.key==='ArrowRight'?(i+1)%bs.length:e.key==='ArrowLeft'?(i-1+bs.length)%bs.length:e.key==='Home'?0:e.key==='End'?bs.length-1:-1; if(j<0)return; e.preventDefault(); e.stopPropagation(); bs[j].focus(); setMode(bs[j].dataset.m,true); });      /* 화살표로 탭 이동 — 공연 탭에서는 시간표가 움직였다 (공통검토 #67) */
-  $('#calJumpBtn')&&($('#calJumpBtn').onclick=()=>{ const s=$('#calSec'); if(!s)return; s.open=true; s.scrollIntoView({block:'start',behavior:'smooth'}); setTimeout(()=>{ try{ $('#calWizBtn').focus({preventScroll:true}); }catch(_){} },400); });      /* 보정 탭 맨 위 바로가기 (공통검토 #63) */
   let m=null; try{ m=WorkStorage.getItem('robot_mode'); }catch(_){} setMode(m||'asm',false); })();      /* 처음 들어온 사람은 조립 탭부터 — 전에는 코드 탭이었다 (2026-12-05 선생님). 전에 쓰던 탭이 있으면 그 탭 */
 // 다른 곳에서 코드 줄을 보여 줘야 할 때(부하 분석 표에서 줄 누르기 등)는 «코딩» 탭으로 넘어간다
 if(typeof ldSelectLine==='function'){ const _ldSel=ldSelectLine; ldSelectLine=function(){ if(MODE.cur!=='code')setMode('code',true); return _ldSel.apply(this,arguments); }; }
@@ -4799,7 +4851,7 @@ window.EXPREVIEW=false; let EX_LAST='', EX_UNDO=null, EX_UNDO_MODE='';
 const exMine=()=>{ const v=$('#pText').value.trim(); return !!v&&v!==EX_LAST.trim(); };
 function exMark(){ EX_LAST=$('#pText').value; }
 function exUndoShow(prev){ EX_UNDO=prev; EX_UNDO_MODE=document.body.dataset.mode||''; const u=$('#exUndo'); if(u)u.hidden=false; }      // 어느 탭의 코드인지 기억한다 — 다른 탭(공연 클립)에 덮어쓰던 것 (공통검토 #146)
-function exKeepMine(){ if(!exMine())return true; const prev=$('#pText').value; const ok=confirm('입력창의 내 코드를 예제 음악 코드로 바꿀까요?\n(«↶ 되돌리기» 로 되돌릴 수 있어요)'); if(ok)setTimeout(()=>{ exUndoShow(prev); exMark(); },0); return ok; }
+function exKeepMine(){ if(!exMine())return true; const prev=$('#pText').value; const ok=confirm('입력창의 내 코드를 춤 예제 코드로 바꿀까요?\n(«↶ 되돌리기» 로 되돌릴 수 있어요)'); if(ok)setTimeout(()=>{ exUndoShow(prev); exMark(); },0); return ok; }
 const FIRST_EXAMPLE_HINT='robot_first_motion_hint';
 window.firstExampleHint=code=>{
   if(!/^\s*Work\s*\((?:[^,\n]+,\s*){12}\d+(?:\.\d+)?\s*\)/m.test(code))return code;
@@ -4818,7 +4870,7 @@ window.firstExampleHint=code=>{
   if(u)u.onclick=()=>{ if(EX_UNDO==null)return; if((document.body.dataset.mode||'')!==EX_UNDO_MODE||ta.readOnly){ u.hidden=true; return; } stopMotion(); ta.value=EX_UNDO; EX_UNDO=null; ta.dispatchEvent(new Event('input')); u.hidden=true; EX_LAST=''; toast('내가 쓰던 코드로 되돌렸어요'); };
   $('#pRun').addEventListener('click',()=>{ window.EXPREVIEW=false; },true);
   setInterval(()=>{ if(!window.EXPREVIEW)return; const on=(typeof PH!=='undefined'&&PH.on)?!!PH.run:(typeof RUNPOS!=='undefined'&&RUNPOS.active); if(!on)window.EXPREVIEW=false; },500);
-  const sel=$('#songSel'); if(sel)sel.addEventListener('change',()=>setTimeout(exMark,0));      // 예제 음악을 불러온 직후도 «방금 불러온 그대로»
+  const sel=$('#songSel'); if(sel)sel.addEventListener('change',()=>setTimeout(exMark,0));      // 춤 예제 코드를 불러온 직후도 «방금 불러온 그대로»
   setTimeout(exMark,0); })();
 
 /* --- 미리 계산 (2026-11-26 선생님: 줄을 누르면 반응이 너무 느림) ---
@@ -5040,11 +5092,11 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
 <script src="work_backup.js?v=32"></script>
-<script src="tutorial.js?v=43"></script>
+<script src="tutorial.js?v=44"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="neo_palette.js?v=13"></script>
-<script src="pouch.js?v=65"></script>
-<script src="code_blocks.js?v=29"></script>
+<script src="pouch.js?v=66"></script>
+<script src="code_blocks.js?v=31"></script>
 <script src="gallery.js?v=34"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=9"></script>
@@ -5052,6 +5104,6 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="ctrl_tab.js?v=20"></script>
 <script type="module" src="show_tab.js?v=13"></script>
 <script src="perform_editor.js?v=116"></script>
-<script src="robot_ui.js?v=20261213h"></script>
+<script src="robot_ui.js?v=20261213j"></script>
 </body>
 </html>

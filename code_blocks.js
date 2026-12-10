@@ -448,7 +448,24 @@
     const heading = clipFaces.get(node);
     heading?.focus();
   }
-  const clipFaces = new WeakMap();
+  const clipFaces = new WeakMap(), replaceActions = new WeakMap();
+  /* 📸 로 담은 모션의 작은 사진 — 코드에는 못 적으니 각도 12개를 이름으로 이 브라우저에 둔다 */
+  const THUMBS='robot_pose_thumbs';
+  let thumbs={};
+  try{thumbs=JSON.parse(localStorage.getItem(THUMBS)||'{}')||{};}catch(_){}
+  const thumbKey=code=>/Work\s*\(([^)]*)\)/.exec(code)?.[1].split(',').slice(0,12).map(Number).join(',');
+  window.rememberPoseThumb=(code,image)=>{
+    const key=thumbKey(code);
+    if(!key||!image)return;
+    delete thumbs[key];
+    thumbs[key]=image;
+    for(const old of Object.keys(thumbs).slice(0,-40))delete thumbs[old];
+    try{localStorage.setItem(THUMBS,JSON.stringify(thumbs));}catch(_){}
+  };
+  const poseThumb=node=>{
+    const image=node.kind==='bundle'&&/^모션 \d+$/.test(node.name)&&node.children.length===1&&node.children[0].kind==='work'&&thumbs[thumbKey(node.children[0].raw)];
+    return /^data:image\/(?:jpeg|png);base64,/.test(image||'')?image:null;
+  };
   function closePicker(returnFocus = false) {
     if (!picker) return;
     const {anchor, menu} = picker;
@@ -550,7 +567,7 @@
           if(setup)clip.setup=setup.raw.trim();
           return clip;
         },category));
-        if(!clips.length)items.append(button('주머니에서 내 블록 만들기',()=>{
+        if(!clips.length)items.append(button('내 블록 저장하는 곳 열기',()=>{
           closePicker();
           window.openPouchCustomBlocks();
         }));
@@ -589,7 +606,6 @@
   }
   function dimensions(node, target, owner) {
     if (node.kind === 'work') target.append(field('나눌 단계', Number(node.args[12] ?? 10), { min: 1, step: 'any', title: '클수록 천천히 움직여요' }, val => modifyArg(node, 12, val)));      // 모터 각도 숫자는 보이지 않는다 — 몇 개가 움직이는지는 블록 이름 옆에
-    if (node.kind === 'pause') target.append(field('쉬는 시간 (초)', Number(node.args[0]) / 1000, { min: 0, step: 0.001 }, val => modifyArg(node, 0, String(Math.round(Number(val) * 1000)))));
     if (node.kind === 'light') {
       const choose = (_, picked) => {      // 정해 둔 몇 가지 색만 동그라미로 — 색을 누르면 바로 바뀐다
         const hex = picked.toUpperCase(), rgb = hex.slice(1).match(/../g).map(v => String(parseInt(v, 16)));
@@ -699,7 +715,8 @@
       heading.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
       heading.dataset.blockFocus = id;
       heading.setAttribute('aria-expanded', 'false');
-      const nameLabel = element('strong', name);
+      const nameLabel = element('strong', name), thumb = poseThumb(node);
+      if (thumb) { const image = element('img', '', 'pcMotionThumb'); image.src = thumb; image.alt = ''; image.draggable = false; heading.append(image); }
       heading.append(nameLabel);
       clipFaces.set(node, heading);
       const repeat = repeatOf(node);
@@ -713,7 +730,6 @@
       library.colorize(block,category);
       block.dataset.clipType = repeat ? 'repeat' : action.kind === 'bundle' ? 'motion' : action.kind;
       const badge = element('span', '', 'codeBlockBadge');
-      if (action.kind === 'pause') badge.textContent = Number(action.args[0]) / 1000 + '초';
       if (action.kind === 'work') badge.textContent = action.args.slice(0, 12).filter(arg => Number(arg)).length + '개 움직임';
       if (action.kind === 'light') {
         const hex = hexColor(action);
@@ -749,9 +765,17 @@
         speed.querySelector('input').setAttribute('aria-label', '속도');
         row.append(speed);
       }
+      if (!repeat && action.kind === 'pause') {      /* 쉬는 시간은 펼치지 않고 바로 옆 칸에서 고친다 (2026-12-10 선생님) */
+        const wait = field('쉬는 시간', Number(action.args[0]) / 1000, {min:0, step:'any', inputMode:'decimal', title:'쉬는 시간(초) — 숫자를 바로 고쳐요'},
+          value => modifyArg(action, 0, String(Math.round(Number(value) * 1000))));
+        wait.classList.add('clipWaitField');
+        wait.firstChild.textContent = '';
+        wait.querySelector('input').setAttribute('aria-label', '쉬는 시간(초)');
+        wait.append(element('span', '초'));
+        row.append(wait);
+      }
       editor.addEventListener('change', () => {
         if (repeat) return;
-        if (action.kind === 'pause') badge.textContent = Number(action.args[0]) / 1000 + '초';
         if (action.kind === 'light') badge.style.setProperty('--block-light', hexColor(action));
         if (badge.textContent) heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
       });
@@ -760,9 +784,7 @@
         const replace = button('동작 바꾸기', () => openPicker(replace, {list, index, path}, node));
         replace.setAttribute('aria-expanded', 'false');
         actions.append(replace);
-        block.addEventListener('contextmenu', event => {      // 블록 창: «동작 바꾸기»는 마우스 오른쪽 단추로 연다
-          if (!document.body.classList.contains('codeCanvasAvailable') || event.target.closest('.codeBlock') !== block) return;
-          event.preventDefault(); event.stopPropagation();      // 바탕의 «모두 지우기» 메뉴는 이 블록 위에서는 열지 않는다
+        replaceActions.set(block, () => {      // «동작 바꾸기»는 오른쪽 단추 메뉴에서 연다
           if (activeNode !== position.node) selectBlock(position.node, block);
           block.classList.add('ctxOpen');
           if (picker?.anchor !== replace) replace.click();
@@ -778,7 +800,7 @@
       }, name + ' 블록 삭제');
       remove.className='clipDelete';
       remove.title=name+' 삭제 · Ctrl+Z로 되돌리기';
-      editor.append(actions); block.append(row, editor); ordered.append(block);
+      editor.append(actions); block.append(row); if (repeat || action.kind !== 'pause') block.append(editor); ordered.append(block);
       if (activeNode === node) selectBlock(node, block);
       if (openNode === node) block.classList.add('is-open');
       const toggleOpen = () => {      // 두 번 누르면(키보드는 Enter) 세부 내용을 펼치고 접는다
@@ -932,7 +954,7 @@
     if(!(event.ctrlKey||event.metaKey)||event.altKey||(key!=='z'&&key!=='y'))return;
     const redo=event.shiftKey||key==='y';
     const target=event.target;
-    if(target.closest('#pocketCustomDraft,#pouchMyDrawer'))return;      // 내 블록 만들기 칸에서 누른 Ctrl+Z 가 본 코드를 되돌리던 것 (Codex 전체 검토 #6)
+    if(target.closest('#pocketCustomDraft')||document.querySelector('#pouchBox.editingMine'))return;      // 내 블록 만들기 칸에서 누른 Ctrl+Z 가 본 코드를 되돌리던 것 (Codex 전체 검토 #6)
     const fromPocket=Boolean(target.closest('#pouchBox'));
     if(!fromPocket&&!supportsBlocks())return;
     const inText=target===text&&textHistory&&text.value===draft;
@@ -944,21 +966,99 @@
   const canvasDragType = 'application/x-robot-canvas-block';
   const pouchDragType = 'application/x-robot-pouch-card';
   let draggedBlock = null, dropSlot = null;
-  function saveToPouch(position, target){
-    const setup=text.value.split('\n').find(line=>stripInitializer.test(line));
+  function pocketCards(list, source){      /* 블록 → 주머니 카드 */
+    const setup=source.split('\n').find(line=>stripInitializer.test(line));
+    const flush=code=>{      /* 반복 안쪽에서 꺼낸 코드의 앞 빈칸을 없앤다 */
+      const rows=code.split('\n'), margin=Math.min(...rows.filter(row=>row.trim()).map(row=>/^[ \t]*/.exec(row)[0].length));
+      return Number.isFinite(margin)?rows.map(row=>row.slice(margin)).join('\n').trimEnd():code;
+    };
     function pocketCard(node){
-      const repeat=repeatOf(node), name=blockName(node);
+      const repeat=repeatOf(node), name={repeat:'반복',home:'기본 자세로 돌아가기'}[node.kind]||blockName(node);
       if(repeat) return {
         ...window.makePouchCard(name,'',repeatCount(repeat)),
         group:'repeat',
-        children:repeat.children.map(pocketCard)
+        children:repeat.children.filter(hasContent).map(pocketCard)
       };
-      const code=node.speed?originalClipCode(node):encode(node.kind==='bundle'?node.children:[node]);
+      if(isComposite(node)) return {...window.makePouchCard(name,''),group:'custom',children:node.children.filter(hasContent).map(pocketCard)};
+      if(node.kind==='pause' && !node.suffix.includes('//')) return window.makePouchCard(name,'basic.pause('+Math.round(Number(node.args[0]))+')');
+      const code=node.speed?originalClipCode(node):flush(encode(node.kind==='bundle'?node.children:[node]));
       const needsSetup=setup && /\bstrip\s*\.\s*showColor\s*\(/.test(noBlockCmt(code));
-      return window.makePouchCard(name,(needsSetup?setup.trim()+'\n':'')+code,1,node.speed?.value);
+      const made=window.makePouchCard(name,(needsSetup?setup.trim()+'\n':'')+code,1,node.speed?.value), thumb=!node.speed&&poseThumb(node);
+      return thumb?{...made,thumb}:made;
     }
-    window.pouchInsertCard(pocketCard(position.node),target);
+    return list.map(pocketCard);
   }
+  function saveToPouch(position, target){
+    window.pouchInsertCard(pocketCards([position.node],text.value)[0],target);
+  }
+  /* 블록 여러 개로 이루어진 블록(꺼내 놓은 내 블록) — 안쪽 블록을 살려 둔다 */
+  const isComposite=node=>node.kind==='bundle' && !node.speed && !window.robotClipLibrary.has(node.name) && !repeatOf(node) &&
+    node.children.some(child=>child.kind==='bundle'||child.kind==='repeat') &&
+    node.children.every(child=>child.kind!=='work'&&child.kind!=='home'&&(child.kind!=='text'||!child.raw.trim()));
+  function saveBlock(position){
+    const name=blockName(position.node);
+    window.saveCodeAsMine(pocketCards([position.node],text.value),
+      position.node.kind!=='bundle'||window.robotClipLibrary.has(name)||/^(동작( \d+)?|반복|쉬기|복귀|표정·LED|불빛.*)$/.test(name)?'':name);
+  }
+  const hasContent=node=>node.kind!=='text'||Boolean(node.raw.trim());
+  const isRobotCode=list=>list.some(node=>node.kind==='bundle'?isRobotCode(node.children):node.kind!=='text');
+  /* 이름표(// ▼) 없이 적힌 코드도 동작 블록으로 묶는다. 이미 묶인 블록·반복·혼자 있는 줄은 그대로 둔다 */
+  function groupLoose(list, count={n:0}){
+    const out=[];
+    let run=[];      /* 맨 앞·맨 뒤의 쉬기·불빛은 따로 둔다 */
+    const aside=node=>['pause','light','matrix'].includes(node.kind);
+    const flush=()=>{
+      const rest=run, tail=[];
+      run=[];
+      if(rest.filter(node=>node.kind==='work'||node.kind==='home').length<2){out.push(...rest);return;}
+      while(aside(rest[0]))out.push(rest.shift());
+      while(aside(rest.at(-1)))tail.unshift(rest.pop());
+      const grouped=decode(window.groupSongExample({n:'',t:encode(rest)})), short=grouped.length<=12;      /* 긴 곡은 쉬기까지 떼면 블록이 너무 많아진다 */
+      for(const node of grouped){
+        const after=[];
+        if(node.kind==='bundle'){
+          if(short){
+            while(node.children.length>1&&aside(node.children[0]))out.push(node.children.shift());
+            while(node.children.length>1&&aside(node.children.at(-1)))after.unshift(node.children.pop());
+          }
+          const indent=/^[ \t]*/.exec(node.children[0]?.raw||'')[0];
+          if(/^동작 \d+$/.test(node.name))node.name='동작 '+(++count.n);
+          node.raw=indent+'// ▼ '+node.name+'\n';
+          node.close=indent+'// ▲\n';
+        }
+        out.push(node,...after);
+      }
+      out.push(...tail);
+    };
+    for(const node of list){
+      const repeat=repeatOf(node);
+      if(!repeat&&node.kind!=='bundle'&&!isLightSetup(node)){run.push(node);continue;}
+      flush();
+      if(repeat)repeat.children=groupLoose(repeat.children,count);
+      out.push(node);
+    }
+    flush();
+    return out;
+  }
+  const readPasted=source=>{
+    const list=groupLoose(decode(String(source||'').replace(/\r\n?/g,'\n')));
+    return isRobotCode(list)?list:[];
+  };
+  window.codeToPouchCards=source=>pocketCards(readPasted(source).filter(node=>!isLightSetup(node)&&hasContent(node)),String(source||''));
+  const notCode=()=>toast('로봇 코드를 찾지 못했어요. Work(…) 나 basic.pause(…) 가 있는 코드를 복사해 주세요.');
+  function pasteOnCanvas(source,target){
+    const list=readPasted(source);
+    if(!list.length){notCode();return false;}
+    const count=list.filter(node=>!isLightSetup(node)&&hasContent(node)).length;
+    if(!window.placeOnCodeCanvas(encode(list),'붙여넣은',target))return false;
+    toast('코드를 블록 '+count+'개로 바꿔 넣었어요.');
+    return true;
+  }
+  area.addEventListener('paste',event=>{
+    if(!visible()||event.target.closest('input,textarea,select,[contenteditable]')||!event.clipboardData)return;
+    event.preventDefault();
+    pasteOnCanvas(event.clipboardData.getData('text/plain'));
+  });
   window.copyDraggedClipToPouch = index => {
     if (!draggedBlock?.isConnected) return false;
     saveToPouch(blockPositions.get(draggedBlock), index);
@@ -995,12 +1095,13 @@
     const incoming = decode(source), setup = incoming.find(isLightSetup);
     const clips = incoming.filter(node => node !== setup);
     if (!clips.length) return false;
-    const {list, index} = canvasTarget(target);
+    const {list, index} = target==='end' ? {list:nodes, index:nodes.length} : canvasTarget(target);
     list.splice(index, 0, ...clips);
     closeLegacyBundles(list);
     if (setup) ensureSetup(setup.raw.trim());
     activeNode = keepRepeat; keepRepeat = null;
     commitClip(name + ' 클립을 놓았어요.', clips[0]);
+    if(target==='end') area.scrollTop=area.scrollHeight;
     return true;
   };
   function clearDrop() {
@@ -1126,18 +1227,32 @@
     return [
       ['잘라내기',async()=>{if(await copy())replace('');},Boolean(selected)&&!text.readOnly],
       ['복사',copy,Boolean(selected)],
-      ['붙여넣기',async()=>{
+      ['📋 붙여넣기',async()=>{
         try{replace(await navigator.clipboard.readText());}
         catch(_){toast('Ctrl+V로 붙여넣어 주세요.');}
       },!text.readOnly],
       ['모두 선택',()=>text.select(),Boolean(value)]
     ];
   }
+  /* 클립보드에 넣을 코드가 없으면 «붙여넣기» 를 회색으로 끈다.
+     브라우저가 클립보드 읽기를 아직 허락받지 않았으면 메뉴를 열 때마다 묻게 되므로 그때는 켜 둔다 */
+  const codeLike=/\/\/|\b(?:for|while|if|let|const|var|function|await)\b|\w\s*\(|^[\s\d.,+\-*\/(){};=<>]+$/;
+  async function checkPaste(item,scope){
+    try{
+      if((await navigator.permissions.query({name:'clipboard-read'})).state!=='granted')return;
+      const copied=await navigator.clipboard.readText();
+      const usable=Boolean(copied.trim())&&(isRobotCode(decode(copied.replace(/\r\n?/g,'\n')))||(scope==='text'&&codeLike.test(copied)));
+      item.disabled=!usable;
+      item.title=usable?'':'복사해 둔 코드가 없어요';
+    }catch(_){}
+  }
   function openClearMenu(event,scope){
     const pouch=scope==='pouch', textMode=scope==='text';
     const clear=pouch ? window.pouchCardActions.clear : ()=>document.getElementById('pClear').click();
-    const canClear=pouch ? window.pouchCardActions.canClear() : !text.readOnly&&Boolean(text.value);
-    if(!textMode&&!canClear)return;
+    const card=pouch?window.pouchCardActions.target(event):null;
+    const canClear=pouch ? window.pouchCardActions.canClear(card) : !text.readOnly&&Boolean(text.value);
+    const slot=scope==='canvas'&&event.type!=='keydown'?placement(event):undefined;
+    const block=scope==='canvas'?event.target.closest('.codeBlock'):null;
     event.preventDefault();
     closeClearMenu();
     closePicker();
@@ -1145,14 +1260,30 @@
       (event.target.closest('button')||document.getElementById(pouch?'pouchTray':'codeBlockList'));
     const node=element('div','','codeClearMenu');
     node.setAttribute('role','menu');
-    node.setAttribute('aria-label',pouch?'코드 주머니 메뉴':'여러 줄 입력 메뉴');
-    const commands=textMode?textEditCommands():[];
+    node.tabIndex=-1;
+    node.setAttribute('aria-label',textMode?'여러 줄 입력 메뉴':'코드 주머니 메뉴');
+    const commands=textMode?textEditCommands():[['📋 붙여넣기',async()=>{
+      let copied;
+      try{copied=await navigator.clipboard.readText();}
+      catch(_){toast('Ctrl+V로 붙여넣어 주세요.');return;}
+      if(pouch)window.pouchCardActions.paste(copied,card);
+      else pasteOnCanvas(copied,slot);
+    },pouch||!text.readOnly]];
+    if(card?.card){
+      commands.unshift(['복사',()=>window.pouchCardActions.copy(card),true]);
+      if(!window.pouchCardActions.editing())commands.unshift(['🧩 내 블록으로 저장',()=>window.pouchCardActions.saveMine(card),true]);
+    }
+    if(block){
+      commands.unshift(['🧩 내 블록으로 저장',()=>saveBlock(blockPositions.get(block)),true]);
+      if(replaceActions.has(block))commands.unshift(['🔁 동작 바꾸기',replaceActions.get(block),!text.readOnly]);
+    }
     commands.push(['모두 지우기',clear,canClear]);
     for(const [label,action,enabled] of commands){
       const item=button(label,()=>{closeClearMenu(true);action();});
       item.setAttribute('role','menuitem');
       item.disabled=!enabled;
       node.append(item);
+      if(enabled&&label.includes('붙여넣기'))checkPaste(item,scope);
     }
     document.body.append(node);
     clearMenu={node,anchor};
@@ -1161,12 +1292,12 @@
     const x=keyboard?bounds.left:event.clientX, y=keyboard?bounds.bottom:event.clientY;
     node.style.left=Math.min(Math.max(4,x),innerWidth-node.offsetWidth-4)+'px';
     node.style.top=Math.min(Math.max(4,y),innerHeight-node.offsetHeight-4)+'px';
-    const items=[...node.querySelectorAll('button:not(:disabled)')];
-    items[0]?.focus({preventScroll:true});
+    const usable=()=>[...node.querySelectorAll('button:not(:disabled)')];
+    (usable()[0]||node).focus({preventScroll:true});
     node.onkeydown=key=>{
       if(key.key==='Escape'){key.preventDefault();closeClearMenu(true);return;}
       if(key.key==='Tab'){closeClearMenu(true);return;}
-      const index=items.indexOf(document.activeElement);
+      const items=usable(), index=items.indexOf(document.activeElement);
       const next={ArrowDown:index+1,ArrowUp:index-1,Home:0,End:items.length-1}[key.key];
       if(next!=null&&items.length){
         key.preventDefault();
@@ -1175,7 +1306,7 @@
     };
   }
   area.tabIndex=-1;
-  for(const [region,scope] of [[text,'text'],[area,'canvas'],[document.getElementById('pouchTray'),'pouch']]){
+  for(const [region,scope] of [[text,'text'],[area,'canvas'],[document.getElementById('pouchTray'),'pouch'],[document.getElementById('pocketDraftItems'),'pouch']]){
     region.addEventListener('contextmenu',event=>{
       if(event.shiftKey)return;
       if(scope!=='text'&&event.target.closest('input,textarea,select,[contenteditable]'))return;
