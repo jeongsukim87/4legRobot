@@ -446,7 +446,7 @@
     const m = s.match(/CODEDATE=(\d{8})/); return m ? +m[1] : 2;
   }
   const supportsMatrix = () => Number(info?.ver)>=StudioMatrix.firmwareVersion;
-  const fmtVer = v => { const s = String(v); return s.length === 8 ? '20' + s.slice(0, 2) + '-' + s.slice(2, 4) + '-' + s.slice(4, 6) + ' · ' + (+s.slice(6)) + '번째' : 'v' + s; };
+  const fmtVer = v => { if (MOCK && +v >= 99999999) return '연습 모드 가짜 로봇 — 진짜 마이크로비트가 아니에요'; /* 2099-99-99 로 보여 진짜 로봇처럼 헷갈렸다 */ const s = String(v); return s.length === 8 ? '20' + s.slice(0, 2) + '-' + s.slice(2, 4) + '-' + s.slice(4, 6) + ' · ' + (+s.slice(6)) + '번째' : 'v' + s; };
   function fwProbeRun() {
     if (!info || fwLatest == null) return; fwProbe = info.ver >= fwLatest ? 'new' : 'old';
     log('로봇 코드 ' + fmtVer(info.ver) + (fwProbe === 'new' ? ' (최신)' : ' (예전 — 최신은 ' + fmtVer(fwLatest) + ')'));
