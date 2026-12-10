@@ -61,7 +61,7 @@ class MockRobot {
       this.q.push({ c, n: num(1), v: p.slice(2).map(Number) }); this.emit('OK,' + num(1) + ',' + this.free());
       if (this.running && !this.busy) this.next();
     }
-    else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.late = false; this.t0 = performance.now(); this.next(); } this.emit('OK,0,' + this.free()); }
+    else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.late = false; this.t0 = performance.now(); this.due = 0; this.next(); } this.emit('OK,0,' + this.free()); }
     else if (c === 'FIN') { this.fin = true; this.emit('OK,0,' + this.free()); if (this.running && !this.busy && !this.q.length) this.next(); }
     else if (c === 'STOP') {
       if (this.slotRun) {
@@ -85,7 +85,9 @@ class MockRobot {
     let ms = 0;
     if (e.c === 'W') { const sp = Math.max(1, e.v[12]); ms = (Math.floor(sp) + 1) * (this.delay + 2.1 + e.v.slice(0, 12).filter(x => x).length * 0.6); }
     else if (e.c === 'P') ms = e.v[0]; else if (e.c === 'H') ms = 5 * (this.delay + 9.3);
-    this.timer = setTimeout(() => { this.busy = false; this.next(); }, ms);
+    ms += globalThis.__mockLag || 0;      /* 시험용: 단계마다 이만큼(ms) 늦는 로봇 흉내 */
+    const now = performance.now(); this.due = Math.max(this.due || 0, now - 60) + ms;      /* 브라우저 타이머가 늦는 만큼은 다음 단계에서 되찾는다 (진짜 로봇 시계처럼) */
+    this.timer = setTimeout(() => { this.busy = false; this.next(); }, Math.max(0, this.due - now));
   }
 }
 
@@ -116,12 +118,16 @@ export class RobotLink {
       this.active = null;
     } this.emit('status', s); }
   get ready() { return this.status === 'Connected'; }
+  get usbDevice() { return this.conn?.getDevice(); }
 
-  async connect() {
+  async connect(device) {
     if (this.ready) return;
+    if (this.conn) void this.disconnect();
     const attempt = ++this.attempt;
     this.setStatus('Connecting');
     try {
+      await this._waitForClose();
+      if (attempt !== this.attempt) throw new Error('연결을 취소했어요');
       if (this.mock) {
         const robot = new MockRobot(l => { if (this.mockRobot === robot && this.ready) this._onLine(l); });
         if (this.mockRobot) {
@@ -132,8 +138,9 @@ export class RobotLink {
       }
       if (!navigator.usb) throw new Error('이 브라우저는 USB 연결을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.');
       {
-        this.conn?.dispose();
         const conn = this.conn = createUSBConnection({ pauseOnHidden: false });
+        // 같은 USB 장치로 다시 엽니다.
+        if (device) conn.usbDevice = device;
         await conn.initialize();
         if (attempt !== this.attempt || this.conn !== conn) { conn.dispose(); throw new Error('연결을 취소했어요'); }
         conn.addEventListener('status', e => {
@@ -143,7 +150,11 @@ export class RobotLink {
           if (this.status !== 'Connecting' || s === 'Disconnected' || s === 'Paused') this.setStatus(s === 'Paused' ? 'Paused' : 'Disconnected');
         });
         conn.addEventListener('serialdata', e => { if (this.conn === conn) this._onData(e.data); });
-        conn.addEventListener('serialreset', () => { if (this.conn === conn) this.emit('log', '직렬 통신이 다시 시작되었습니다'); });      // 끊은 연결의 늦은 소식은 버린다 (공통검토 #253)
+        conn.addEventListener('serialreset', () => {
+          if (this.conn !== conn) return;
+          this.buf = '';
+          this.emit('log', '직렬 통신 읽기가 끝났어요');
+        });
         conn.addEventListener('backgrounderror', e => this.conn === conn && this.emit('log', '백그라운드 오류: ' + (e.error && (e.error.message || e.error.code) || e.error)));
       }
       this.conn.deviceSelectionMode = this.autoMode ? 'UseAnyAllowed' : 'AlwaysAsk';      // 자동 재연결일 때는 «이미 허용한 기기» 로 선택창 없이 잇는다
@@ -171,10 +182,30 @@ export class RobotLink {
   async disconnect() {
     this.attempt++;
     const conn = this.conn; this.conn = null;
+    if (conn) {
+      conn.dispose();
+      this.closing = conn.disconnect().catch(() => {});
+    }
     this.setStatus('Disconnected');
-    if (!conn) return;
-    conn.dispose();
-    try { await conn.disconnect(); } catch (_) {}
+    await this.closing;
+  }
+
+  async reopen(device = this.usbDevice) {
+    void this.disconnect();
+    await this._waitForClose();
+    if (!this.mock && !device) throw new Error('USB 장치를 다시 찾아 주세요');
+    await sleep(350);
+    await this.connect(device);
+  }
+
+  async _waitForClose() {
+    if (!this.closing) return;
+    let timer;
+    try {
+      await Promise.race([this.closing, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('직렬 연결을 닫지 못했어요')), 3000);
+      })]);
+    } finally { clearTimeout(timer); }
   }
 
   /* ---------- 받기 ---------- */
@@ -278,15 +309,19 @@ export class RobotLink {
     return this._enqueue(() => this._hello(timeout));
   }
   async _hello(timeout) {
-      if (!this.ready) return null;      /* 끊긴 뒤 심장박동이 부르면 예외가 났다 (공통검토 #169) */
-      const p = new Promise(res => { this.waitHello = res; setTimeout(() => { if (this.waitHello === res) { this.waitHello = null; res(null); } }, timeout); });
-      await this._write('HELLO'); this.emit('tx', 'HELLO'); return p;
-
+    if (!this.ready) return null;
+    let mine, timer;
+    const p = new Promise(resolve => {
+      mine = this.waitHello = resolve;
+      timer = setTimeout(() => resolve(null), timeout);
+    });
+    try { await this._write('HELLO'); this.emit('tx', 'HELLO'); return await p; }
+    finally { clearTimeout(timer); if (this.waitHello === mine) this.waitHello = null; }
   }
   /* 연결 직후: 제어 코드가 있는지 보고, V2 인지 알려 준다. 반환: {ok, info} 또는 {ok:false, why} */
   async handshake() {
     if (this.board === 'V1') return { ok: false, why: 'v1' };
-    const info = await this.hello(); if (!info) return { ok: false, why: 'nofirmware' };
+    const info = await this.hello(); if (!info) return { ok: false, why: 'noresponse' };
     if (info.limit < 200) await this.send('BOARD,2', true, 15000);     // 200칸을 만드는 데 몇 초 걸려서 넉넉히 기다린다 (이미 200칸이면 다시 보내지 않는다)
     this.limit = 200; info.limit = 200; return { ok: true, info };   // V2 는 200칸
   }
@@ -394,12 +429,13 @@ export class RobotLink {
 
   /* ---------- 프로그램 실행: 앞서 채우고 로봇 시계로 돈다 ---------- */
   _nextRun(ms) { return new Promise(res => { const f = () => { const i = this.waitRun.indexOf(f); if (i >= 0) this.waitRun.splice(i, 1); res(); }; this.waitRun.push(f); setTimeout(f, ms); }); }      /* 시간이 다 된 것은 목록에서 뺀다 (공통검토 #169) */
-  async runProgram(lines, { goAfter = 40, tok = ++this.tok } = {}) {
+  async runProgram(lines, { goAfter = 40, tok = ++this.tok, pace = null } = {}) {
     if (tok !== this.tok) return false; this.free = this.limit; let started = false;
     for (let i = 0; i < lines.length; i++) {
       if (tok !== this.tok) return false;
       while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
-      await this.send(lines[i], true, 1500, tok);
+      while (pace && started && !pace.room(lines[i])) { await this._nextRun(2000); if (tok !== this.tok) return false; }      /* 음악에 맞출 때는 조금만 앞서 보낸다 — 너무 앞서 보내면 밀린 것을 고칠 수 없다 */
+      await this.send(pace ? pace.line(lines[i]) : lines[i], true, 1500, tok);
       if (tok !== this.tok) return false;
       if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; started = true; }
     }
@@ -407,18 +443,18 @@ export class RobotLink {
     if (!started) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; }
     await this.send('FIN', true, 1500, tok); return tok === this.tok;
   }
-  async runTimedProgram(program) {
+  async runTimedProgram(program, pace = null) {
     const tok = ++this.tok;
     for (let i = 0; i < program.length; i++) {
       const group = program[i];
       if (tok !== this.tok) return false;
       await this.send('DELAY,' + group.delay, true, 1500, tok);
-      if (i === program.length - 1) return this.runProgram(group.lines, { tok });
+      if (i === program.length - 1) return this.runProgram(group.lines, { tok, pace, goAfter: pace ? 16 : 40 });
       // Firmware applies DELAY immediately. Wait for the previous queue to drain.
       let timer, wait;
       const drained = new Promise(resolve => { wait = this.finishTimedGroup = { tok, resolve }; });
       try {
-        if (!(await this.runProgram(group.lines, { tok }))) return false;
+        if (!(await this.runProgram(group.lines, { tok, pace, goAfter: pace ? 16 : 40 }))) return false;
         const timeout = new Promise(resolve => {
           timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
         });

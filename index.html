@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261210-led"}}</script>
+<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261210-usb"}}</script>
 <meta charset="utf-8">
 <script src="work_storage.js?v=8"></script>
 <script src="matrix_display.js?v=5"></script>
@@ -498,6 +498,7 @@ body.devmode .nodev{display:none}
 #side .calJ{flex:0 0 62px;font-size:12.5px}#side .calJ small{color:var(--dim,#9aa6c4)}
 #side .calRow button{padding:3px 4px;font-size:12px;min-width:28px}
 #side .calRow input{width:56px;text-align:center;padding:3px 2px}
+#side .calSaved{margin:4px 0 8px;padding:6px 4px;border:1px solid #2c3a5c;border-radius:10px;background:#141b2e}#side .calSaved .sbRow{flex-wrap:nowrap}#side .calSaved .sbRow button{white-space:nowrap;flex:0 0 auto;margin-left:0!important}#side .calSaved #calList{flex:1 1 60px!important}#side .calSaved #calName{flex:1 1 60px!important}#side .calSaved #calSetBtn{flex:0 0 auto}#side .calSaved #calSaveRobot{flex:1 1 60px;min-width:0}#side .calSaved #calStd{align-self:stretch}#side .calSaved .sbRow{margin:4px 0;padding:0 2px!important}
 #side .calDiff{font-size:11.5px;color:#ffd27a;min-width:22px}
 #side #calGrid.calOff .calJ::after{content:''}
 #side .calBar{position:relative;height:7px;margin:0 0 5px 62px;border-radius:4px;background:linear-gradient(90deg,#5a2a2a 0,#2a3346 9%,#2a3346 91%,#5a2a2a 100%)}
@@ -824,6 +825,14 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <details id="calSec" class="sbSec" open data-mode="robot">
       <summary>🎚 기본 자세 맞추기 (보정)</summary>
+      <!-- 저장해 둔 값은 설명·경고보다 먼저 보이게 맨 위로 (2026-12-10 선생님) -->
+      <div id="calSaved" class="calSaved">
+      <div id="calBase" class="rbNote"></div>
+      <div class="sbRow" title="전에 저장해 둔 로봇의 기본 자세를 불러와요"><span style="font-size:14px" title="저장된 로봇">📂</span><select id="calList" style="flex:1;min-width:0"></select><button id="calLoad" type="button">불러오기</button><button id="calDel" type="button" style="margin-left:10px;color:#ffb4b4;border-color:#6a3a44" title="고른 로봇을 목록에서 지워요">삭제</button></div>
+      <div class="sbRow" style="padding:0 6px"><input id="calName" type="text" placeholder="로봇 이름 (예: 1모둠)" style="flex:1;min-width:0" title="이 로봇의 이름 — 같은 이름으로 저장하면 덮어써요"><button id="calSetBtn" type="button" title="지금 값 12개에 위의 로봇 이름을 붙여 이 브라우저의 로봇 목록에 저장해요. 다음에 목록에서 불러올 수 있고, «내 작업» 파일에도 들어가요">✔ 이 로봇 값 저장</button></div>
+      <div class="sbRow"><button id="calSaveRobot" class="pri" type="button" disabled title="지금 맞춘 기본 자세를 로봇 프로그램에 넣어 굽습니다 — USB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요">🤖 로봇에 굽기 (전원을 꺼도 유지)</button><button id="calStd" type="button" title="12개 값을 모두 기본 표준값(144, 65, 60 …)으로 되돌려요 — 이름으로 저장해 둔 값은 그대로예요">↺ 표준값으로</button></div>
+      <div id="calSaveMsg" class="rbNote"></div>
+      </div>
       <div class="sbRow"><button id="calWizBtn" class="pri" type="button" title="허리 → 허벅지 → 무릎 → 점검 순서로 하나씩 안내해요">▶ 따라 하기 (처음이라면 여기부터)</button></div>
       <div id="calWiz" class="calWiz" style="display:none"><div id="calWizT" class="calWizT"></div><div id="calWizB" class="calWizB"></div><div class="sbRow"><button id="calWizPrev" type="button">◀ 이전</button><button id="calWizNext" class="pri" type="button">다음 ▶</button><button id="calWizEnd" type="button">그만하기</button></div></div>
       <div id="calAsk" class="rbWarn" style="display:none"></div>
@@ -836,13 +845,6 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="calLegend"><b>막대 보는 법</b> — 막대 하나가 서보가 움직이는 길(0°~180°)이에요<br><i class="lgMark"></i>흰 표시 = <b>지금 각도</b> · <i class="lgOk"></i>초록 = <b>이 코드가 쓰는 범위</b><br><i class="lgBad"></i>빨강 = 코드가 <b>0°~180° 밖</b>까지 가려 해서 끝에서 멈춰요 · <i class="lgEnd"></i>양 끝 붉은 띠 = 끝에 가까운 곳<br><span style="color:#ffd27a">+7</span> = 표준값과 차이 · 숫자 칸이 노랑/빨강이면 끝에 가까워요 <small>(코드가 있을 때만 초록·빨강이 보여요)</small></div>
       <div id="calGrid"></div>
       </details>
-      <div id="calBase" class="rbNote"></div>
-      <div class="sbRow" title="전에 저장해 둔 로봇의 기본 자세를 불러와요"><span style="font-size:14px" title="저장된 로봇">📂</span><select id="calList" style="flex:1;min-width:0"></select><button id="calLoad" type="button">불러오기</button><button id="calDel" type="button" style="margin-left:10px;color:#ffb4b4;border-color:#6a3a44" title="고른 로봇을 목록에서 지워요">삭제</button></div>
-      <div class="sbRow" style="padding:0 6px"><input id="calName" type="text" placeholder="로봇 이름 (예: 1모둠)" style="flex:1;min-width:0" title="이 로봇의 이름 — 같은 이름으로 저장하면 덮어써요"></div>
-      <div class="sbRow"><button id="calSetBtn" type="button" title="지금 값 12개에 위의 로봇 이름을 붙여 이 브라우저의 로봇 목록에 저장해요. 다음에 목록에서 불러올 수 있고, «내 작업» 파일에도 들어가요">✔ 이 로봇 값 저장</button></div>
-      <div class="sbRow"><button id="calSaveRobot" class="pri" type="button" disabled title="지금 맞춘 기본 자세를 로봇 프로그램에 넣어 굽습니다 — USB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요">🤖 로봇에 굽기 (전원을 꺼도 유지)</button></div>
-      <div class="sbRow" style="margin-top:8px"><!-- 실수로 누르지 않게 아랫줄로 따로 (공통검토 #74) · 작고 오른쪽에 있어 못 찾았다 → 한 줄 전체로 (2026-12-05) --><button id="calStd" type="button" style="flex:1" title="12개 값을 모두 기본 표준값(144, 65, 60 …)으로 되돌려요 — 이름으로 저장해 둔 값은 그대로예요">↺ 처음 값(표준값)으로 되돌리기</button></div>
-      <div id="calSaveMsg" class="rbNote"></div>
       <details id="calShare" class="sbSub"><summary>🔁 다른 로봇 값 가져오기 · 보내기</summary>
       <div class="rbNote" style="padding:0 6px"><b>📥 다른 로봇의 값을 가져오기</b> — 친구가 보내 준 값 12개를 붙여넣고, 로봇 이름을 정해 저장해요</div>
       <div class="sbRow" style="padding:0 6px"><input id="calPaste" type="text" placeholder="값 12개 붙여넣기 (예: 149, 73, 67, 48, …)" style="flex:1;min-width:0"><button id="calPasteGo" type="button" title="서보 1번~12번 순서의 숫자 12개를 아래 칸에 채워요">채우기</button></div>
@@ -1345,7 +1347,7 @@ function addItem(key,o){
   obj.userData.item=it; obj.traverse(c=>{if(c!==obj)c.userData.item=it;});
   if(o.p) obj.position.fromArray(o.p);
   if(o.r) obj.rotation.set(o.r[0]*Math.PI/180,o.r[1]*Math.PI/180,o.r[2]*Math.PI/180,'XYZ');
-  obj.visible=!it.hidden; scene.add(obj); items.push(it);
+  obj.visible=!it.hidden&&!neoHidden(it); scene.add(obj); items.push(it);
   return it;
 }
 function knownKey(key){ return stlKeys.some(k=>k.key===key)||HW.some(h=>h.key===key); }      /* 붙여 넣은 글의 모르는 부품 이름 (공통검토 #176) */
@@ -2736,7 +2738,7 @@ function ldHeadTick(){      // 물리 모드에서 코드를 실행하는 동안
   if(!run||!run.wr||run.code!==V.code){ hd.style.display='none'; const pb0=$('#pLdPause'); if(pb0)pb0.textContent='▶ 실행'; const nw=$('#pLdNow'); if(nw)nw.textContent=''; V.lastK=-1; return; }
   const t=PH.sim-run.t0, seq=run.seq, sg=seq.find(x=>t>=x.t0&&t<x.t1)||(t>=run.end?seq[seq.length-1]:seq[0]), k=sg.w, r=run.wr[k], f=Math.max(0,Math.min(1,(t-r.t0)/Math.max(1e-6,r.t1-r.t0)));
   const x=116+(k+f)*(V.cw+1); hd.style.display='block'; hd.style.left=x+'px'; const pb=$('#pLdPause'); if(pb)pb.textContent=PH.paused?'▶ 계속':'⏸ 일시정지';
-  const sc=$('#pLdScroll'); if(sc&&(x<sc.scrollLeft+110||x>sc.scrollLeft+sc.clientWidth-60))sc.scrollLeft=Math.max(0,x-sc.clientWidth*0.35);   // 화면 밖으로 나가면 따라간다
+  const sc=$('#pLdScroll'); if(sc&&(k!==V.lastK||!PH.paused)&&!(performance.now()-(V.userScroll||-1e9)<4000)&&(x<sc.scrollLeft+110||x>sc.scrollLeft+sc.clientWidth-60)){ sc.scrollLeft=Math.max(0,x-sc.clientWidth*0.35); V.auto=sc.scrollLeft; }   // 화면 밖으로 나가면 따라간다
   if(k!==V.lastK||V.pz!==!!PH.paused){ V.lastK=k; V.pz=!!PH.paused; const nw=$('#pLdNow'); if(nw)nw.textContent=(PH.paused?'⏸ ':'▶ ')+(k+1)+'/'+run.wr.length+'단계 · 코드 '+((V.R.stepLn[k]||0)+1)+'번 줄';
     const rg=ldWorkRanges(V.code).find(q=>q.ln===V.R.stepLn[k]), ta=$('#pText'); if(rg&&ta){ ta.setSelectionRange(rg.s,rg.e); const lines=ta.value.split('\n').length; ta.scrollTop=Math.max(0,(rg.ln-2)*(ta.scrollHeight/lines)); } }
 }
@@ -2765,7 +2767,7 @@ function ldDock(h){ const m=$('#main'); m.style.setProperty('--dock',h+'px'); tr
       else { if(LAB.pending||LAB.armed)$('#pStop').click(); labClose(); }
     }
     if(was!=='lab'&&now==='lab'&&typeof LAB!=='undefined'&&LAB.open&&LAB.busy)$('#labWrap').style.display='block';
-    if(now==='asm'&&typeof PH!=='undefined'&&PH.on){ try{ phOff(true); }catch(e){} }
+    if((now==='asm'||now==='robot')&&typeof PH!=='undefined'&&PH.on){ try{ stopMotion(); phOff(true); PH.run=null; }catch(e){} }      /* 보정 탭: 물리가 켜진 채면 각도만 바뀌고 화면 로봇이 안 따라왔다 */
     was=now; }).observe(document.body,{attributes:true,attributeFilter:['data-mode']}); }   // 3D 화면을 분석 창 위쪽으로 줄여서 로봇이 가려지지 않게
 function ldShow(R){
   const box=$('#pLoadBox'), PHY=!!(R.phys&&R.phys.ok), st=PHY?R.phys.stabs:R.stabs, LV=PHY?R.phys.lineV.map((v,i)=>R.phys.stabs[i].ran?v:R.lineV[i]):R.lineV, REF=i=>PHY&&!st[i].ran, N=LV.length, TAGS=R.tags, code=R.code, rows=[];
@@ -2785,10 +2787,10 @@ function ldShow(R){
   h+='<div id="pLdScroll" style="overflow-x:auto;padding-bottom:4px"><div id="pLdHeat" style="display:inline-block;min-width:100%;position:relative"><div id="pLdHead" style="display:none;position:absolute;top:0;bottom:0;left:116px;width:2px;background:#ff4d4d;box-shadow:0 0 6px #ff4d4d;pointer-events:none;z-index:3"><i style="position:absolute;top:-1px;left:-5px;border:6px solid transparent;border-top-color:#ff4d4d"></i></div>';
   h+='<div style="display:flex;margin-left:116px;font-size:9px;color:#9aa6c0;height:11px">'+Array.from({length:N},(_,i)=>'<span style="display:inline-block;width:'+cw+'px;margin-right:1px;overflow:visible;white-space:nowrap">'+((i+1)%5===0?(i+1):'')+'</span>').join('')+'</div>';
   const cell=(i,bg,tip)=>'<span data-ln="'+i+'" title="'+tip+'" style="display:inline-block;width:'+cw+'px;height:13px;margin-right:1px;background:'+bg+';cursor:pointer"></span>';
-  if(PHY)h+='<div style="display:flex;align-items:center;margin-bottom:3px"><span style="width:116px;font-size:12px;color:#ffd27a">넘어짐 여부</span><span style="white-space:nowrap">'+st.map((x,i)=>cell(i,ldPhCell(x),(i+1)+'번째 · '+ldPhTip(x))).join('')+'</span></div>';
+  if(PHY)h+='<div style="display:flex;align-items:center;margin-bottom:3px"><span class="ldName" style="width:116px;flex:none;position:sticky;left:0;z-index:4;background:#171c28;font-size:12px;color:#ffd27a">넘어짐 여부</span><span style="white-space:nowrap">'+st.map((x,i)=>cell(i,ldPhCell(x),(i+1)+'번째 · '+ldPhTip(x))).join('')+'</span></div>';
   const rowsView=rows.slice().sort((a,b)=>a.mn-b.mn);   // 화면에는 모터 번호(= Work 인자 순서 1~12) 순서로
   rowsView.forEach((r,ri)=>{ const mx=Math.max(...LV.map(v=>v[r.k])), p=mx/LD.stall*100, at=LV.findIndex(v=>v[r.k]===mx)+1;
-    h+='<div style="display:flex;align-items:center;'+(ri%3===0&&ri>0?'margin-top:5px;':'')+'"><span style="width:116px;font-size:12px;color:#c7d0e6">'+r.short+'</span><span style="white-space:nowrap">'
+    h+='<div style="display:flex;align-items:center;'+(ri%3===0&&ri>0?'margin-top:5px;':'')+'"><span class="ldName" style="width:116px;flex:none;position:sticky;left:0;z-index:4;background:#171c28;font-size:12px;color:#c7d0e6">'+r.short+'</span><span style="white-space:nowrap">'
       +LV.map((v,i)=>cell(i,ldPctColor(v[r.k]/LD.stall*100)+(REF(i)?'55':''),(i+1)+'번째 줄 · '+r.name+' '+v[r.k].toFixed(2)+'kgf·cm ('+Math.round(v[r.k]/LD.stall*100)+'%)')).join('')
       +'</span><span style="margin-left:8px;font-size:12px;white-space:nowrap;color:'+ldPctColor(p)+'"><b>'+Math.round(p)+'%</b> <span style="color:#9aa6c0">'+at+'번째</span></span></div>'; });
   h+='</div></div>';
@@ -2811,8 +2813,8 @@ function ldShow(R){
   $('#pLoadClose').onclick=()=>{ box.style.display='none'; ldDock(0); LD.req=(LD.req||0)+1; if(R&&R.physState==='run'){ LD.phTok++; phAnTok++; R.physState='cancel'; toast('부하 분석을 멈췄어요'); } };      // 닫으면 물리 계산도 멈춘다 (공통검토 #52)
   { box.classList.remove('ldHide'); const tab=document.createElement('button'); tab.className='ldTab'; tab.textContent='▼'; tab.title='부하 분석 내리기'; box.appendChild(tab);       // 오른쪽 위 삼각형: 누르면 분석 창이 아래로 내려가고 3D 화면이 다시 넓어진다
     tab.onclick=()=>{ const h=!box.classList.contains('ldHide'); box.classList.toggle('ldHide',h); tab.textContent=h?'▲':'▼'; tab.title=h?'부하 분석 올리기':'부하 분석 내리기'; ldDock(h?0:dockH); }; }
-  LD.view={cw,code,R,lastK:-1}; ldHeadTick();
-  box.onclick=e=>{ const t=e.target.closest('[data-ln]'); if(t){ const k=Number(t.dataset.ln); ldSelectLine(code,R.stepLn[k]);
+  LD.view={cw,code,R,lastK:-1}; { const sc=$('#pLdScroll'); sc.addEventListener('scroll',()=>{ const V=LD.view; if(V&&Math.abs(sc.scrollLeft-(V.auto??-99))>2)V.userScroll=performance.now(); }); }      /* 직접 스크롤하는 동안과 그 뒤 4초는 빨간 선을 따라가지 않는다 */ ldHeadTick();
+  box.onclick=e=>{ const t=e.target.closest('[data-ln]'); if(t){ const k=Number(t.dataset.ln); if(LD.view)LD.view.userScroll=0; ldSelectLine(code,R.stepLn[k]);
       if(typeof PH!=='undefined'&&PH.on&&PH.ready){ const nw=$('#pLdNow'); if(nw)nw.textContent='⏳ '+(k+1)+'번째 단계로 이동 중…'; phSeek(R.code,k,R.phys&&R.phys.snaps,p=>{ const n=$('#pLdNow'); if(n)n.textContent='⏳ 이동 중 '+Math.round(p*100)+'%'; }).then(()=>{ if(LD.view)LD.view.lastK=-1; ldHeadTick(); }); }   // 물리 모드: 그 지점으로 가서 멈춘다
       else ldPlayStep(R,k); } };
   const pb=$('#pLdPause'); if(pb)pb.onclick=()=>{ if(PH.run&&PH.run.code===R.code){ PH.paused=!PH.paused; ldHeadTick(); } else runMotion(R.code,Number($('#pDelay').value)||25); };   // 실행 중이면 일시정지/계속, 아니면 이 코드를 처음부터 실행
@@ -3025,7 +3027,7 @@ async function phAnalyze(code,tags,prog){
   if(!await phLoad()){ if(wasOn&&!PH.userOff&&!PH.on)await phOn(true); return {ok:false,why:'물리엔진 파일(rapier.js)을 못 찾았어요'}; }
   const tok=++phAnTok, T0=performance.now(), dtOld=PH.dt; PH.dt=1/1000;
   try{
-    LD.mu=PH.mu; phBuild(); const sc=phSchedule(code,(Number($('#pDelay')&&$('#pDelay').value)||25)), nW=sc.seq.reduce((a,x)=>Math.max(a,x.w+1),0); if(!nW)return {ok:false,why:'Work 줄이 없어요'};
+    LD.mu=PH.mu; phBuild(); ensureFlat(); applyD(new Array(12).fill(0));      /* 계산하는 동안 다리를 편 조립 자세로 보였다 → 기본 자세로 */ const sc=phSchedule(code,(Number($('#pDelay')&&$('#pDelay').value)||25)), nW=sc.seq.reduce((a,x)=>Math.max(a,x.w+1),0); if(!nW)return {ok:false,why:'Work 줄이 없어요'};
     const acc=Array.from({length:nW},()=>({tq:new Array(12).fill(0),err:new Array(12).fill(0),tilt:0,mg:1e9,body:0,n:0,feet:9,fell:false,ran:false,partT:0,twoT:0,flatT:0}));
     const idx=PH.joints.map(J=>tags.indexOf(J.tag)*3+J.j), dt=PH.dt;
     const tick=(targets)=>{ PH.joints.forEach((J,i)=>{ J.target=targets[i]; }); phControl(dt); PH.world.step(); PH.sim+=dt; };
@@ -3155,6 +3157,7 @@ function phOn(silent){
 }
 async function phOn_(silent, requestedMotion){
   if (!ensureRobot() || !await phLoad() || requestedMotion !== motionTok) return requestedMotion;
+  if (MODE.cur === 'robot') { stopMotion(); return requestedMotion; }      /* 불러오는 사이 보정 탭으로 옮겼으면 켜지 않는다 (화면 로봇이 보정값을 따라가야 해서) */
   stopMotion();
   const activatedMotion = motionTok;
   if(typeof ldOverlayOff==='function'){ const c=$('#pStab'); if(c&&c.checked){c.checked=false; ldOverlayOff();} }
@@ -3188,7 +3191,7 @@ setInterval(phFitBox,700);
 addEventListener('resize',phFitBox);
 function phOff(silent){
   StudioMatrix.cancel();
-  PH.on=false; cancelAnimationFrame(PH.raf); try{ if(typeof labVisClear==='function')labVisClear(); }catch(e){}      /* 물리를 꺼도 짐·발판이 남았다 (공통검토 #107) */ if(PH.sg)PH.sg.visible=false; if(grid.material)grid.material.opacity=1; if(PH.ov){ PH.ov.matrix.identity(); } grid.visible=$('#gridChk')?$('#gridChk').checked:true; $('#pPhBox').style.display='none'; $('#pPhys').classList.remove('on'); if(PH.ov)PH.ov.visible=false; grid.position.set(0,0,0);
+  PH.on=false; PH.run=null; PH.paused=false;      /* 실행 표시가 남아 갤러리 그림이 «준비 중» 에서 멈췄다 */ cancelAnimationFrame(PH.raf); try{ if(typeof labVisClear==='function')labVisClear(); }catch(e){}      /* 물리를 꺼도 짐·발판이 남았다 (공통검토 #107) */ if(PH.sg)PH.sg.visible=false; if(grid.material)grid.material.opacity=1; if(PH.ov){ PH.ov.matrix.identity(); } grid.visible=$('#gridChk')?$('#gridChk').checked:true; $('#pPhBox').style.display='none'; $('#pPhys').classList.remove('on'); if(PH.ov)PH.ov.visible=false; grid.position.set(0,0,0);
   try{ if(typeof pcStop==='function'){ pcStop(); PC.run=null; PC.snaps=[]; } }catch(e){}      /* 미리 계산 저장(많으면 40MB)도 물리를 끌 때 비운다 (공통검토 #194) */
   try{ PH.world.free(); }catch(e){} PH.world=null; flatten(); resetFlatCache(); ensureFlat(); applyD(new Array(12).fill(0)); if(!silent)toast('물리 모드 끔');
 }
@@ -3879,13 +3882,17 @@ function neoAttachAll(){
   if(n){ ensureFlat(); refresh(); applyLook(); save(); applyD(curD.slice()); neoPaint(); }
   return n;
 }
-function linkPinsShow(on){ const b=items.find(i=>i.key==='HW_BOARD'); if(b)b.obj.traverse(c=>{ if(c.userData.link){ if(c.userData.z0==null)c.userData.z0=c.position.z; c.position.z=c.userData.z0; c.visible=!!on; } }); }       /* 납땜 애니메이션을 중간에 넘겨도 핀이 떠 있지 않게 높이를 늘 원래대로 */       // 5694 Link 핀은 네오픽셀용으로 납땜하는 것 → 네오픽셀이 있을 때만 보인다
+function linkPinsShow(on){ const b=items.find(i=>i.key==='HW_BOARD'); if(b)b.obj.traverse(c=>{ if(c.userData.link){ if(c.userData.z0==null)c.userData.z0=c.position.z; c.position.z=c.userData.z0; c.visible=!!on&&document.body.dataset.mode!=='robot'; } }); }       /* 납땜 애니메이션을 중간에 넘겨도 핀이 떠 있지 않게 높이를 늘 원래대로 */       // 5694 Link 핀은 네오픽셀용으로 납땜하는 것 → 네오픽셀이 있을 때만 보인다
 function neoRepose(){        // 예전에 저장된 막대·나사도 지금 위치 규칙에 맞게 다시 맞춘다 (여러 번 불러도 같은 결과). 나사가 없으면 채워 넣는다. 연결판 W 는 한 번 달아 두면 위치를 건드리지 않는다(개발자 모드에서 옮긴 자리 유지).
   let c=0; if(items.some(i=>i.key==='HW_NEO')&&neoAttachW()){ ensureFlat(); c++; } linkPinsShow(items.some(i=>i.key==='HW_NEO')); const put=(it,pl)=>{ it.obj.position.fromArray(pl.p); it.obj.rotation.set(pl.r[0]*Math.PI/180,pl.r[1]*Math.PI/180,pl.r[2]*Math.PI/180,'XYZ'); it.obj.updateMatrixWorld(true); if(it._flat){ it._flat.p.copy(it.obj.position); it._flat.q.copy(it.obj.quaternion); } };
   items.filter(i=>i.key==='HW_NEO').forEach(it=>{ const tag=LEGTAGS.find(t=>it.name.includes(t)), pl=tag&&neoPlace(tag); if(!pl)return; put(it,pl);
     pl.screws.forEach((sc,k)=>{ let sw=items.find(i=>i.name===neoScrewName(tag,k+1)); if(!sw){ sw=addItem('HW_SCREW',{name:neoScrewName(tag,k+1),p:sc.p,r:sc.r}); ensureFlat(); } put(sw,sc); }); c++; });
   return c;
 }
+/* 보정 탭에서는 네오픽셀이 다리를 가려서 거슬린다 → 숨기기만 한다. 떼지 않으므로 다른 탭으로 가면 그대로 보인다 (2026-12-10 선생님) */
+function isNeoPart(it){ return it.key==='HW_NEO'||it.key==='P_W'||/^U N /.test(it.name||''); }
+function neoHidden(it){ return document.body.dataset.mode==='robot'&&isNeoPart(it); }
+function neoModeShow(){ const l=items.filter(isNeoPart); l.forEach(it=>{ it.obj.visible=!it.hidden&&!neoHidden(it); }); linkPinsShow(items.some(i=>i.key==='HW_NEO')); }
 function neoRemoveAll(){ const l=items.filter(i=>i.key==='HW_NEO'||i.key==='P_W'||/^U N /.test(i.name)); if(l.length&&typeof PH!=='undefined'&&PH.on)phOff(true);      /* 켜기(neoAttachAll)처럼 물리를 먼저 끈다 — 물리 속에 뗀 막대의 무게가 남았다 (공통검토 #196) */ l.forEach(i=>removeItem(i)); linkPinsShow(false); if(l.length){ refresh(); save(); applyD(curD.slice()); } return l.length; }
 function neoStepLabels(S){   // 조립 설명서: 핀 3개에 S · V · G 글자를 띄운다
   const it=items.find(i=>i.key==='HW_NEO'); if(!it)return; S._labs=S._labs||[]; it.obj.updateMatrixWorld(true);
@@ -4735,6 +4742,7 @@ function setMode(m,save){
   const pb=$('#playBar'); if(pb)pb.style.display=(m==='asm'||m==='lib'||m==='robot'||m==='ctrl')?'none':'';
   if(save){ try{ WorkStorage.setItem('robot_mode',m); }catch(_){} }
   try{ if(window.CtrlAsm&&CtrlAsm.control&&prevM!==m){ if(m==='ctrl')CtrlAsm.control.show(); else if(prevM==='ctrl')CtrlAsm.control.hide(); } }catch(e){}      // 조종 탭에서만 3D 조종기를 보여 준다
+  if(m==='robot'||prevM==='robot')neoModeShow();
   if((m==="code"||m==="robot"||m==="lab")&&typeof positionSegMarks==='function')setTimeout(positionSegMarks,0);
 }
 (function(){ const t=$('#modeTabs'); if(!t)return; t.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(b)setMode(b.dataset.m,true); });
@@ -4752,7 +4760,7 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
   const f1=v=>(Math.round(v*10)/10).toFixed(1);
   const tick=()=>{ const man=$('#pman')&&$('#pman').style.display==='block'; bar.style.display=(MODE.cur==='asm'||MODE.cur==='lib'||MODE.cur==='robot'||MODE.cur==='ctrl'||man)?'none':'';
     let t=null, T=null, w=null, W=null;
-    if(typeof PH!=='undefined'&&PH.on&&PH.run){ t=Math.max(0,PH.sim-PH.run.t0); T=PH.run.end; const seq=PH.run.seq; W=PH.run.workCount??(seq.length?Math.max(...seq.map(x=>x.w))+1:0); w=PH.at&&!PH.at.done?Math.min(W,PH.at.w+1):W; }
+    if(typeof PH!=='undefined'&&PH.on&&PH.run){ t=Math.max(0,PH.sim-PH.run.t0); T=PH.run.end; const seq=PH.run.seq; W=PH.run.workCount??(seq.length?Math.max(...seq.map(x=>x.w))+1:0); { const sg=seq.find(x=>t<x.t1-1e-9); w=sg?Math.min(W,sg.w+1):W; } }      /* 멈춘 채 옮겨도 지금 시각의 번호 */
     else if(RUNINFO&&RUNINFO.tok===motionTok&&typeof RUNPOS!=='undefined'&&RUNPOS.active){ t=(Math.min(performance.now(),(RUNINFO.live||RUNINFO.t0)+60)-RUNINFO.t0)/1000*(RUNINFO.sp||1);      /* ■ 중지하면 시간도 멈춘다 */ T=RUNINFO.total; W=RUNINFO.nW; w=Math.min(W,RUNPOS.w+1); }
     else if(window.MUSKIN&&window.MUSKIN.tok===motionTok){ const M=window.MUSKIN; t=M.c; T=M.end; W=M.nW; w=Math.min(W,M.w+1); }      /* 물리 끄고 음악에 맞춘 재생 (공통검토 #162) */
     if(t===null){ fill.style.width='0%'; tm.textContent=''; }
@@ -5035,15 +5043,15 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="tutorial.js?v=43"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="neo_palette.js?v=13"></script>
-<script src="pouch.js?v=64"></script>
+<script src="pouch.js?v=65"></script>
 <script src="code_blocks.js?v=29"></script>
-<script src="gallery.js?v=33"></script>
+<script src="gallery.js?v=34"></script>
 <script src="feedback.js?v=9"></script>
-<script src="errors.js?v=8"></script>
-<script src="studio_ui.js?v=33"></script>
+<script src="errors.js?v=9"></script>
+<script src="studio_ui.js?v=34"></script>
 <script src="ctrl_tab.js?v=20"></script>
 <script type="module" src="show_tab.js?v=13"></script>
 <script src="perform_editor.js?v=116"></script>
-<script src="robot_ui.js?v=20261212e"></script>
+<script src="robot_ui.js?v=20261213h"></script>
 </body>
 </html>

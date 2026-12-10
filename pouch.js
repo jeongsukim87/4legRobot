@@ -387,6 +387,7 @@
     + '#pouchBox .pcMotionLinks{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}'
     + '#pouchBox .pcMotionLinks button{padding:4px 6px;font-size:12px}'
     + '#pouchBox .pcScreenReader{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}'
+    + 'body.codeCanvasAvailable #pouchBox #pouchX{display:none}'
     + '#pouchBox .pcPlace{display:none}body.codeCanvasAvailable #pouchBox .pcPlace{display:inline-block}'
     + 'body.codeCanvasAvailable #pouchBox .pcNo{cursor:grab}body.codeCanvasAvailable #pouchBox .pcNo:before{content:"⠿ ";color:#b5d9ff}#pouchBox .pcNo{user-select:none}'
     + '#pouchBox .pcWait{align-items:center;flex-wrap:wrap}#pouchBox .pcWait label{display:flex;align-items:center;gap:4px;font-size:12px}#pouchBox .pcWait input{width:5.5em}'
@@ -469,11 +470,14 @@
     showPouch();
     if (box.parentElement.matches('details')) box.scrollIntoView({block:'nearest'});
   }
+  const blockMode = () => document.body.classList.contains('codeCanvasAvailable');
+  const minWin = on => { box.classList.toggle('min', on); lsw({ min: on }); paintDock(); };
   dock.onclick = () => {
     if (box.parentElement.matches('details')) {
       if (box.parentElement.open) box.parentElement.open = false;
       else revealPouch();
     } else if (box.classList.contains('off') || box.classList.contains('min')) revealPouch();
+    else if (blockMode()) minWin(true);      /* 블록 화면에서는 닫지 않고 접기만 — 주머니가 없으면 코딩을 할 수 없다 */
     else showWin(false);
     paintDock();
   };
@@ -484,7 +488,7 @@
     if (box.classList.contains('min')) { box.classList.remove('min'); lsw({ min: false }); }
   }
   $('compactPouch').addEventListener('toggle', () => paintDock());
-  $('pouchMin').onclick = () => { box.classList.toggle('min'); lsw({ min: box.classList.contains('min') }); };
+  $('pouchMin').onclick = () => minWin(!box.classList.contains('min'));
   let drag = null; const bar = box.querySelector('.pcBar');
   bar.addEventListener('pointerdown', e => { if (box.parentElement.matches('details,.dictPaired') || e.target.closest('button')) return; const r = box.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; try { bar.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); });
   bar.addEventListener('pointermove', e => { if (!drag) return; const m = box.parentElement.getBoundingClientRect(); place(e.clientX - drag.dx - m.left, e.clientY - drag.dy - m.top); });
@@ -991,17 +995,16 @@
   /* 블록 화면은 떠 있는 주머니 창 안에서 한다 — 사이드바의 블록 편집기를 이 창으로 옮겨 오고, 자바스크립트 화면에서는 제자리로 돌려 보낸다 */
   {
     const panel=document.getElementById('codeBlocks'), home=panel&&panel.parentNode, homeNext=panel&&panel.nextSibling;
-    const work=box.querySelector('.pcWork'), trayBox=$('pouchTray'); let closedByUser=false;
+    const work=box.querySelector('.pcWork'), trayBox=$('pouchTray');
     const sync=()=>{
       if(!panel||!work||!trayBox)return;
       const on=document.body.classList.contains('codeCanvasAvailable');
       if(on&&panel.parentNode!==work) work.insertBefore(panel,trayBox);
       else if(!on&&panel.parentNode===work) home.insertBefore(panel,homeNext&&homeNext.parentNode===home?homeNext:null);
-      if(on&&!closedByUser) showPouch();
+      if(on) showPouch();      /* 블록 화면에 들어오면 늘 펼쳐 보인다 */
     };
-    $('pouchX').addEventListener('click',()=>{ closedByUser=true; });
+    document.querySelector('[data-editor="blocks"]')?.addEventListener('click',()=>{ if(blockMode()) revealPouch(); });      /* 접어 둔 채 «블록» 을 다시 눌러도 펼친다 */
     $('pouchUndo').onclick=()=>window.canvasHistory?.(false); $('pouchRedo').onclick=()=>window.canvasHistory?.(true);
-    dock.addEventListener('click',()=>{ closedByUser=false; });
     box.addEventListener('pointerdown',e=>{      /* 블록 화면: 고르는 창 밖(편집 칸 등)을 누르면 창을 닫는다 */
       if(!document.body.classList.contains('codeCanvasAvailable')||options.hidden)return;
       if(e.target.closest('#pouchOptions,.pcToolbox'))return;

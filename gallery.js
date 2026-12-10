@@ -597,7 +597,7 @@
     if (document.hidden || win.hidden || win.classList.contains('fold')) return;
     const busy = (RUNINFO?.tok === motionTok && !RUNINFO.done) || PH.run ||
       window.MUSKIN?.tok === motionTok || window.RobotUI?.active?.();
-    if (!busy && !bakeTimer) {
+    if (!bakeTimer) {      // 로봇이 움직이는 중에도 조금씩 만든다 — 기다리기만 하면 «준비 중» 이 끝나지 않는다
       if (bakeJob && (!onscreen.has(bakeJob.card) || baked.has(bakeJob.key))) bakeJob = null;
       if (!bakeJob) {
         const picked = pickVisibleBake();
@@ -609,14 +609,14 @@
       }
       if (bakeJob) {
         try {
-          stepBake(bakeJob, BAKE_BATCH);
+          stepBake(bakeJob, busy ? 1 : BAKE_BATCH);
           if (bakeJob.done) { setBaked(bakeJob.key, bakeJob.pictures); bakeJob = null; }
         } catch (error) {
           console.error(error);
           setBaked(bakeJob.key, []);
           bakeJob = null;
         }
-        bakeTimer = setTimeout(() => { bakeTimer = 0; schedule(); }, 0);
+        bakeTimer = setTimeout(() => { bakeTimer = 0; schedule(); }, busy ? 60 : 0);
       }
     }
     const animated = reducedMotion.matches ? null : list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
