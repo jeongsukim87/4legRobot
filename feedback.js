@@ -28,7 +28,7 @@
     + '<label for="fbGood">👍 좋았던 점</label><textarea id="fbGood" maxlength="2000" placeholder="예: 보정 따라 하기가 쉬웠어요"></textarea>'
     + '<label for="fbFix">🛠 고쳤으면 하는 점 / 막혔던 곳</label><textarea id="fbFix" maxlength="2000" placeholder="예: 공연 탭에서 ▶ 를 눌러도 로봇이 안 움직였어요"></textarea>'
     + '<label>⭐ 별점 <small style="font-weight:400;color:#9aa6c0">(안 골라도 돼요)</small></label><div id="fbStars"></div>'
-    + '<div class="fbRow"><span id="fbMsg" aria-live="polite"></span><button type="button" id="fbClose">닫기</button><button type="button" id="fbSend" title="좋았던 점이나 고칠 점을 적었으면 후기를 개발팀에 보내요.">후기 보내기</button></div>'
+    + '<div class="fbRow"><span id="fbMsg" aria-live="polite"></span><button type="button" id="fbClose">닫기</button><button type="button" id="fbSend" title="좋았던 점이나 고칠 점을 적었으면 후기를 만든 선생님께 보내요.">후기 보내기</button></div>'
     + '</div>';
   document.body.appendChild(back);
   const $ = id => document.getElementById(id);

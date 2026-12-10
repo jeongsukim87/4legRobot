@@ -451,7 +451,7 @@
     + '<div class="pcWorkspace">'
     + '<section id="pouchToolbox" class="pcToolbox" aria-label="블록 갈래 목록">'
     + '<div id="pouchMotionCategories" class="blockPaletteCategories" role="group" aria-label="블록 갈래">'
-    + '<button type="button" id="pouchShowColor" title="다리에 불빛을 켜고 싶을 때 색이나 불빛 효과를 골라요" aria-expanded="false" aria-controls="pouchColorSlot">불빛</button>'
+    + '<button type="button" id="pouchShowColor" title="로봇에 불빛을 켜고 싶을 때 색이나 불빛 효과를 골라요" aria-expanded="false" aria-controls="pouchColorSlot">불빛</button>'
     + '<button type="button" id="pouchShowWait" title="동작 사이에 쉬고 싶을 때 0.5초 쉬는 블록을 넣어요">쉬기</button>'
     + '<button type="button" id="repeatTool" title="같은 동작을 여러 번 할 때 동작을 담을 반복 블록을 넣어요">반복</button>'
     + '<button type="button" id="pouchMatrixTool" title="마이크로비트에 보여 줄 표정이나 그림이 필요할 때 골라요" aria-expanded="false" aria-controls="pouchMatrixBox">표정·LED</button>'
@@ -471,7 +471,7 @@
     + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리 보기</button><button type="button" id="pouchPut" class="sbBlue" title="주머니 블록을 코드로 쓸 때 입력창에 붙이거나 기존 코드를 바꿔요">📥 입력창에 넣기</button></div></section>'
     + '<section id="pocketCustomDraft" aria-label="내 블록 고치기" hidden><div class="pcMineHead"><span aria-hidden="true">✏️</span><input id="pocketName" maxlength="40" required aria-label="내 블록 이름"><b>고치는 중</b></div>'
     + '<div id="pocketDraftItems" class="pcList" tabindex="-1"></div><div class="pcDraftRow"><button type="button" id="pocketTryBlock" title="내 블록을 저장하기 전에 화면 로봇으로 움직임을 확인해요">▶ 미리 보기</button><button type="button" id="pocketSaveBlock" class="sbBlue" title="고친 내용을 내 블록에 저장해요">💾 저장</button><button type="button" id="pocketCancelBlock">취소</button></div></section>'
-    + '<div class="pcPoseRow"><button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 블록이 되어 맨 뒤에 붙어요">📸 자세 담기</button><button type="button" id="pocketAddHome" title="마지막 자세가 기본 자세와 다를 때 돌아가는 동작을 담아요">↺ 복귀 동작 담기</button></div>'
+    + '<div class="pcPoseRow"><button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 블록이 되어 맨 뒤에 붙어요">📸 자세 담기</button><button type="button" id="pocketAddHome" title="화면 로봇을 기본 자세로 돌리고, 돌아가는 동작을 맨 뒤에 붙여요">↺ 기본 자세로</button></div>'
     + '</div></div></div>'
     + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
     + '<div class="pcResize" title="오른쪽이나 아래로 끌어서 창을 넓혀요"></div>';
