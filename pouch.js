@@ -380,7 +380,7 @@
     + '#pouchBox .pcBody{box-sizing:border-box;padding:7px 8px 13px;overflow:auto;min-height:0;height:460px}'
     + '#pouchBox.min{border-radius:10px}#pouchBox.min .pcBody{display:none}#pouchBox.min .pcBar{border-bottom:0;border-radius:10px}'
     + '#pouchBox .sbRow{display:flex;gap:4px;margin-top:5px}#pouchBox .sbRow button{flex:1}'
-    + '#pouchDock{width:100%;margin:4px 0}#pouchDock.on{border-color:#ffd166}'
+    + '#pouchDock{flex:2!important;min-width:0;white-space:nowrap}.codeEditorTools{flex-wrap:nowrap!important}.codeEditorTools>button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pouchDock.on{border-color:#ffd166}'
     + '#pouchBox .pcSep{display:flex;align-items:center;gap:6px;margin:9px 0 2px;color:#8ea0c8;font-size:11.5px}#pouchBox .pcSep:before,#pouchBox .pcSep:after{content:"";flex:1;border-top:1px dashed #44557f}'
     + '#pouchBox .pcPalette{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}#pouchBox [hidden]{display:none!important}'
     + '#pouchBox .pcSectionTitle{display:block;margin:3px 0 6px;color:#e1ebff;font-size:13px}'
@@ -434,7 +434,7 @@
   (document.getElementById('main') || document.body).appendChild(box);
   /* 왼쪽 칸에는 창을 열고 닫는 단추만 둔다 */
   const dock = document.createElement('button'); dock.type = 'button'; dock.id = 'pouchDock'; dock.title = '코드 주머니 열기 또는 닫기'; dock.setAttribute('aria-controls','pouchBox');
-  editorTools.after(dock);
+  editorTools.prepend(dock);      /* «크게 보기»·«빈 줄 없애기» 와 한 줄로 (2026-12-10 선생님) */
   window.dispatchEvent(new Event('studio:pouch-ready'));
   const list = $('pouchList');
   /* 창 다루기: 끌어 옮기기 · 접기 · 닫기 · 크기 — 자리는 이 브라우저에 기억 */
