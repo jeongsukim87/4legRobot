@@ -4,6 +4,14 @@
   const panel = document.getElementById('codeBlocks'), modes = document.getElementById('codeEditorModes');
   if (!sourceBox || !panel || !modes) return;
 
+  const waitStyles = document.createElement('style');
+  waitStyles.textContent = '#codeBlocks .clipWaitPresets{display:none;gap:3px}'
+    + '#codeBlocks .codeBlock.is-open>.codeBlockRow:has(>.clipWaitPresets){flex-wrap:wrap}'
+    + '#codeBlocks .codeBlock.is-open>.codeBlockRow>.clipWaitPresets{display:inline-flex}'
+    + '#codeBlocks .clipWaitPresets button{padding:1px 5px;font-size:12px;white-space:nowrap}'
+    + '#codeBlocks .clipWaitPresets button[aria-pressed="true"]{background:#24518a;color:#fff;border-color:var(--acc)}';
+  document.head.append(waitStyles);
+
   const number = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
   const lines = source => source.match(/[^\n]*\n|[^\n]+$/g) || [];
   const trail = '[ \\t]*;?[ \\t]*(?://[^\\n]*)?(?:\\n|$)';
@@ -1035,9 +1043,19 @@
           value => modifyArg(action, 0, String(Math.round(Number(value) * 1000))));
         wait.classList.add('clipWaitField');
         wait.firstChild.textContent = '';
-        wait.querySelector('input').setAttribute('aria-label', '쉬는 시간(초)');
+        const seconds = wait.querySelector('input'), presets = element('span', '', 'clipWaitPresets');
+        seconds.setAttribute('aria-label', '쉬는 시간(초)');
         wait.append(element('span', '초'));
-        row.append(wait);
+        for (const time of [0.5, 1, 2]) {
+          const preset = button(time + '초', () => {
+            seconds.value = time;
+            seconds.dispatchEvent(new Event('change', {bubbles:true}));      // 숫자칸과 같은 방식으로 고치고 되돌린다
+          });
+          const mark = () => preset.setAttribute('aria-pressed', String(Number(action.args[0]) === time * 1000));
+          seconds.addEventListener('change', mark); mark();
+          presets.append(preset);
+        }
+        row.append(wait, presets);
       }
       if (!repeat && action.kind === 'bright') {      /* 밝기도 바로 옆 칸에서 고친다 */
         nameLabel.textContent = '☀ 밝기';
