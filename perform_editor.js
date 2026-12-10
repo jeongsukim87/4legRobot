@@ -353,7 +353,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const a = S.secs[drag.i], b = S.secs[drag.i + 1]; if (!a || !b) return;
     const minA = Math.min(a.end - a.start, Math.max(.2, a.clipDur + a.off / 1000)), minB = Math.min(b.end - b.start, Math.max(.2, b.clipDur + b.off / 1000));       // 클립보다 작게는 못 줄인다
     const nb = Math.max(a.start + minA, Math.min(b.end - minB, t)); a.end = nb; b.start = nb;
-    if (nb !== t && !drag.told && typeof toast === 'function') { drag.told = true; toast('구간 안 코드가 다 들어가야 해서 더 줄일 수 없어요'); }      // 한계에서 말없이 멈추던 것 (공통검토 #57) S.dirty = true; syncUI(); autosaveSoon();
+    if (nb !== t && !drag.told && typeof toast === 'function') { drag.told = true; toast('구간 안 코드가 다 들어가야 해서 더 줄일 수 없어요'); }      // 한계에서 말없이 멈추던 것 (공통검토 #57)
+    S.dirty = true; syncUI(); autosaveSoon();
   });
   const endDrag = e => { if (drag && (!e || e.pointerId == null || drag.id === e.pointerId)) { clearLp(); drag = null; } };
   cv.addEventListener('pointerup', endDrag);
@@ -751,7 +752,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (b) { b.textContent = '■ 맞추기 멈추기'; b.onclick = () => { if (abortFit) abortFit(-1); try { R.stopRobot && R.stopRobot(); } catch (_) {} }; }      // 곡 끝까지 기다리는 동안 멈출 길 (공통검토 #52)
     try {
       msg('🤖 로봇이 처음부터 끝까지 한 번 움직여요… (' + Math.round(sim / 1000) + '초쯤 걸려요)');
-      await R.prepE(); const done = new Promise(res => { abortFit = res; R.runE(r => { if (r.end) res(r.stopped ? -1 : r.ms); }, { skipCal: true }).catch(() => res(null)); });
+      let cancelled = false; const prevAbort = abortFit; abortFit = () => { cancelled = true; }; await R.prepE(); abortFit = prevAbort; if (cancelled) { msg('맞추기를 멈췄어요 — 속도는 그대로예요'); return; } const done = new Promise(res => { abortFit = res; R.runE(r => { if (r.end) res(r.stopped ? -1 : r.ms); }, { skipCal: true }).catch(() => res(null)); });
       const ms = await done; if (ms === -1) { msg('로봇이 중간에 멈춰서 맞추기를 취소했어요 — 속도는 그대로예요'); return; }      // A+B 로 멈춘 시간을 끝난 시간으로 알던 것 (공통검토 #129)
       if (!(ms > 0)) { msg('⚠ 로봇이 끝났다고 알리지 않았어요. 연결과 배터리를 확인해 주세요'); return; }
       const sc = Math.max(0.5, Math.min(2, 1 + (ms - sim) / wk)), old = S.scale;
@@ -866,7 +867,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const last = S.secs[S.secs.length - 1];
     if (!String(last.code || '').trim()) { last.code = code; compute(); select(last.id); S.dirty = true; autosaveSoon(); return { ok: true, msg: '«' + last.name + '» 에 넣었어요 (' + f1(last.start) + '초부터)' }; }
     const t = Math.ceil(clipEnd(last) * 10 - 1e-6) / 10;      // 시작 미세 조정(off)까지 넣고, 반올림으로 앞 클립 끝보다 앞서지 않게 (공통검토 #266)
-    if (t < last.end - .2) {
+    if (t < last.end - .2 && t >= last.start + .2) {      // 앞 구간이 0초가 되지 않게 (주석만 있는 구간 등)
       const nb = newSec('구간 ' + S.nextId, t, last.end, code); last.end = t; S.secs.push(nb); renumber(); compute(); select(nb.id); S.dirty = true; autosaveSoon();
       return { ok: true, msg: '맨 끝 «' + nb.name + '» 에 넣었어요 (' + f1(t) + '초부터)' };
     }

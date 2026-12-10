@@ -132,9 +132,12 @@
   /* 닫은 탭의 공연 DB(음원 포함)가 계속 쌓이던 것 (공통검토 #250): 처음 본 뒤 14일 동안 아무 탭도 쓰지 않은 DB 만 지운다.
      열린 탭은 자기 DB 이름으로 잠금을 쥐고 있어 지워지지 않고, 닫은 탭을 다시 열어도(14일 안) 그대로 남는다. */
   const seenKey = 'robot_show_workspace_seen', KEEP_MS = 14 * 864e5;
+  const readSeen = () => { try { return JSON.parse(localStorage.getItem(seenKey) || '{}') || {}; } catch (_) { return {}; } };
+  const touchSeen = () => { if (memoryOnly || !state.view) return; const seen = readSeen(); seen[state.view] = Date.now(); try { localStorage.setItem(seenKey, JSON.stringify(seen)); } catch (_) {} };
+  addEventListener('pagehide', touchSeen); addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') touchSeen(); });      // 오래 열어 둔 탭도 닫을 때의 시각으로 (Codex 전체 검토 #2)
   ready.then(name => new Promise(r => setTimeout(r, 8000)).then(async () => {
     if (!name || memoryOnly || !indexedDB.databases || !navigator.locks) return;
-    let seen = {}; try { seen = JSON.parse(localStorage.getItem(seenKey) || '{}') || {}; } catch (_) {}
+    let seen = readSeen();
     const now = Date.now(), prefix = showName(''); seen[state.view] = now;
     const live = new Set((await indexedDB.databases()).map(d => d.name).filter(n => n && n.startsWith(prefix)).map(n => n.slice(prefix.length)));
     for (const id of Object.keys(seen)) if (!live.has(id)) delete seen[id];
@@ -144,6 +147,7 @@
       if (now - seen[id] < KEEP_MS) continue;
       await navigator.locks.request(showName(id), { ifAvailable: true }, async lock => {
         if (!lock) { seen[id] = now; return; }
+        const latest = readSeen()[id]; if (latest && Date.now() - latest < KEEP_MS) { seen[id] = latest; return; }      // 그사이 다른 탭이 고쳐 쓴 시각
         await new Promise(done => { const q = indexedDB.deleteDatabase(showName(id)); q.onsuccess = q.onerror = q.onblocked = () => done(); });
         delete seen[id];
       });

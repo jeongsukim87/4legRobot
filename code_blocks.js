@@ -931,7 +931,9 @@
     const key=event.key.toLowerCase();      /* Ctrl+Z 되돌리기 · Ctrl+Shift+Z / Ctrl+Y 다시 하기 */
     if(!(event.ctrlKey||event.metaKey)||event.altKey||(key!=='z'&&key!=='y'))return;
     const redo=event.shiftKey||key==='y';
-    const target=event.target, fromPocket=Boolean(target.closest('#pouchBox'));
+    const target=event.target;
+    if(target.closest('#pocketCustomDraft,#pouchMyDrawer'))return;      // 내 블록 만들기 칸에서 누른 Ctrl+Z 가 본 코드를 되돌리던 것 (Codex 전체 검토 #6)
+    const fromPocket=Boolean(target.closest('#pouchBox'));
     if(!fromPocket&&!supportsBlocks())return;
     const inText=target===text&&textHistory&&text.value===draft;
     if(!inText&&target.closest('input,textarea,select,[contenteditable]'))return;
