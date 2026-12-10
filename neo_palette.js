@@ -38,7 +38,9 @@
       button.className='pcSwatch';
       button.setAttribute('aria-label',label+' 색상 '+verb);
       dot.style.backgroundColor=hex;
-      button.title=label;
+      button.title=verb==='바꾸기'
+        ? '불빛을 바꿔 보고 싶을 때 선택한 불빛을 «'+label+'»로 바꿔요.'
+        : '불빛을 바꿀 차례에 «'+label+'» 코드를 넣어요.';
       button.append(dot);
       if(!dotsOnly)button.append(label);
       button.onclick=()=>choose(label,hex);

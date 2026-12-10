@@ -327,7 +327,7 @@
     const bc = $('#bCoach'); if (bc) bc.onclick = () => start('all');
     const tabs = $('#modeTabs');
     if (tabs && !$('#tutBanner')) {
-      const nb = document.createElement('div'); nb.id = 'tutBanner'; nb.innerHTML = '<b>💡 처음이세요?</b><div>이 탭에서 할 일을 순서대로 알려 드릴게요.</div><div class="tbRow"><button type="button" id="tutGo">❓ 안내 보기</button><button type="button" id="tutNo">괜찮아요</button></div>';
+      const nb = document.createElement('div'); nb.id = 'tutBanner'; nb.innerHTML = '<b>💡 처음이세요?</b><div>이 탭에서 할 일을 순서대로 알려 드릴게요.</div><div class="tbRow"><button type="button" id="tutGo">❓ 안내 보기</button><button type="button" id="tutNo" title="바로 시작하고 싶을 때 이 탭의 안내 알림을 닫아요.">안내 닫기</button></div>';
       tabs.after(nb);
       $('#tutGo').onclick = () => start(curTab()); $('#tutNo').onclick = () => { setSeen(curTab()); paintBanner(); };
     }

@@ -239,7 +239,7 @@
   win.hidden = true;
   win.setAttribute('aria-label','갤러리');
   win.innerHTML = `<header id="galBar"><strong>🖼 갤러리</strong><button id="galBack">🖼 갤러리로 돌아가기</button>
-    <button id="galFold" aria-label="접기">▁</button><button id="galExit" aria-label="닫기">✕</button></header>
+    <button id="galFold" aria-label="접기" title="3D 화면을 넓게 보고 싶을 때 갤러리 창을 접어요.">▁</button><button id="galExit" aria-label="닫기" title="갤러리 보기를 마쳤을 때 창을 닫아요.">✕</button></header>
     <div id="galBody"><div class="galRow" id="galTabs"><button id="galClass">🧑‍🤝‍🧑 우리 반</button><button id="galSchool">🏫 우리 학교</button><button id="galWorld">🌏 모두의 갤러리</button><button id="galDict">📚 동작 사전</button></div>
     <p id="galHint">선생님이 준 우리 반 링크로 한 번 열면 우리 반과 우리 학교 작품도 보여요</p>
     <div class="galRow"><label hidden>곡 고르기 <select id="galSong"><option value="">전체 곡</option></select></label><label>갈래 <select id="galCat"><option>전체</option><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
@@ -993,7 +993,7 @@
     <small id="galWorldUse">선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.</small>
     <small>이름은 받지 않아요. 별명이 자동으로 붙어요. 같은 컴퓨터에서는 모둠을 바꿔도 1분 뒤에 다시 보낼 수 있어요.</small>
     <div id="galError" role="alert"></div>
-    <div><button type="submit">보내기</button> <button type="button" id="galClose">닫기</button></div>
+    <div><button type="submit" title="동작 이름과 갈래를 정했으면 반 갤러리에 작품을 보내요.">작품 보내기</button> <button type="button" id="galClose">닫기</button></div>
   </form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('form');
