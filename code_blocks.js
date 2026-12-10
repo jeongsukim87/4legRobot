@@ -689,10 +689,10 @@
       if(library.categories.includes(category)){
         library.fill(category,items,clip=>choice(clip.label||clip.name,()=>motionClip(clip),category,clip.code));
       }else if(category==='쉬기'){
-        const duration=element('label','쉬는 시간(ms) ','clipWait'), input=element('input');
-        Object.assign(input,{type:'number',min:1,step:1,required:true,value:'500'});
-        duration.append(input);
-        const make=()=>simpleClip('basic.pause('+input.valueAsNumber+')');
+        const duration=element('label','쉬는 시간 ','clipWait'), input=element('input');
+        Object.assign(input,{type:'number',min:0.001,step:0.001,inputMode:'decimal',required:true,value:'0.5'});
+        duration.append(input,element('span','초'));
+        const make=()=>simpleClip('basic.pause('+Math.round(input.valueAsNumber*1000)+')');      // 화면에는 초, 코드에는 밀리초로 넣어요
         const add=button('쉬기 넣기',()=>{if(input.reportValidity())put(make);});
         draggable(add,make);
         add.addEventListener('dragstart',event=>{if(!input.reportValidity())event.preventDefault();});
