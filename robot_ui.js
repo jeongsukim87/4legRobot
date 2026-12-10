@@ -37,7 +37,7 @@
     else if (noResponse) {
       status = '로봇 응답 없음';
       help = '«다시 연결»을 눌러요. 처음 쓰는 마이크로비트라면 보정 탭에서 «로봇 프로그램 넣기»를 눌러요.';
-    } else if (robot) status = '로봇 연결됨';
+    } else if (robot) status = MOCK ? '🧪 가짜 로봇 연결됨' : '로봇 연결됨';
     else if (ctlOk) status = '조종기 연결됨';
     else if (connecting) status = '연결 중…';
     else if (needReload) {
@@ -52,12 +52,14 @@
     } else if (s?.classList.contains('bad') || stage.includes('데이터용 USB')) {
       help = stage.replace(/^●\s*/, '');
     }
+    /* 연습 주소(?mockrobot=1)에서 진짜 로봇이 연결된 줄 알았다 (2026-12-10 선생님) */
+    if (MOCK && !help) help = '연습 화면이에요. 진짜 로봇은 움직이지 않아요 — 진짜로 쓰려면 주소 끝의 «?mockrobot=1»을 지우고 Enter.';
     const hint = el('cnHelp');
     if (txt.textContent !== status) txt.textContent = status;
     txt.title = robot && nm ? '보정 «' + nm + '»' : stage.replace(/^●\s*/, '');
     if (hint.textContent !== help) hint.textContent = help;
     hint.hidden = !help;
-    txt.className = robot || ctlOk ? 'cnOk' : help ? 'cnWarn' : '';
+    txt.className = (robot && !MOCK) || ctlOk ? 'cnOk' : help ? 'cnWarn' : '';
     b.style.display = checking || ctlOk || (ok && !noResponse) ? 'none' : '';
     el('cnOff').style.display = ok && !checking ? '' : 'none'; box.dataset.on = robot ? '1' : '0';
     el('cnReload').style.display = needReload && !ok ? '' : 'none';
