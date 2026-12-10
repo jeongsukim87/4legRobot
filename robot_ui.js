@@ -1236,7 +1236,7 @@
     { t: '허벅지 맞추기', joint: 1, view: 'side', html: '노랗게 빛나는 <b>허벅지</b>(4개)를 맞춰요 — <b>옆에서 보기</b><br>허벅지 서보 <b>위쪽 나사</b>와 무릎 서보 <b>아래쪽 나사</b>가 <b>같은 높이</b>가 되게', enter: () => showBase() },
     { t: '무릎 맞추기', joint: 2, view: 'side', html: '노랗게 빛나는 <b>무릎</b>(4개)을 맞춰요 — <b>옆에서 보기</b><br>아랫다리가 바닥과 <b>수직</b>, 발 4개가 모두 바닥에 닿게<br><small>오른쪽 위 수평계가 «수평이에요 ✔»(±3°)면 합격</small>', enter: () => showBase() },
     { t: '점검 자세 보기', joint: null, view: 'iso', html: '로봇이 <b>앉기 → 앞다리 들기 → 벌려 서기</b>를 3초씩 해요. 화면 로봇과 <b>같은 모양인지</b> 봐요.<br><small>다르면 «◀ 이전»으로 돌아가 그 관절을 다시 맞춰요</small><br><button id="calWizCheck" type="button">▶ 점검 자세 보기</button> <span id="calWizCheckMsg"></span>', enter: () => showBase() },
-    { t: '저장하기', joint: 'all', view: 'iso', html: '잘 맞았으면 <b>로봇 이름</b>을 적고 «✔ 이 로봇 값 저장» → <b>«🤖 로봇에 굽기»</b><br><small>굽으면 USB 를 뽑아도 이 자세로 시작해요 · 다음은 «⌨ 코드» 탭</small>', enter: () => { const n = el('calName'); if (n) n.focus(); } },
+    { t: '저장하기', joint: 'all', view: 'iso', html: '잘 맞았으면 바로 위 칸에 <b>로봇 이름</b>을 적고 «✔ 이 로봇 값 저장» → <b>«🤖 로봇에 굽기»</b><br><small>굽으면 USB 를 뽑아도 이 자세로 시작해요 · 다음은 «⌨ 코드» 탭</small>', enter: () => { const n = el('calName'); if (n) n.focus(); } },
   ];
   function wizShow() {
     const S = WIZ[wiz]; el('calWiz').style.display = '';
