@@ -17,6 +17,33 @@
   const makeCard = (name, code, n = 1, sp = 1) => ({name:clean(name),code,n,sp,orig:code});
   const cardCommand=card=>card.code.replace(/\/\/.*$/m,'').trim();
   const duringTrack=card=>NeoPalette.read(cardCommand(card))?.during?'neo':StudioMatrix.read(cardCommand(card))?.during?'matrix':null;
+  function cardInput(card){
+    const headers=card.code.trim().split('\n',3).map(line=>readMotionInput(inputLine(line)));
+    const [first,second]=headers;
+    if(card.group==='input'){
+      if(headers.length===1 && first?.type==='handler')return first;
+      if(headers.length===2 && first?.type==='threshold' && Number.isFinite(first.thr) &&
+        second?.type==='handler' && second.input==='sound')return {...second,thr:first.thr};
+    }
+    if(headers.length===1 && first?.type==='wait' && !Number.isNaN(first.thr))return first;
+  }
+  window.updateInputThreshold=(source,value)=>{
+    const rows=source.split('\n');
+    const first=rows.findIndex(line=>line.trim());
+    if(first<0)return source;
+    const line=rows[first];
+    const command=readMotionInput(inputLine(line));
+    if(command?.type==='handler'){
+      const threshold=command.code(value).split('\n')[0];
+      rows.splice(first,0,/^[ \t]*/.exec(line)[0]+threshold);
+    }else if(command?.type==='threshold'||command?.input==='sound'){
+      const comment=line.indexOf('//'), before=comment<0?line:line.slice(0,comment);
+      rows[first]=before.replace(/\d+(?=\s*\)\s*;?\s*$)/,String(value))+line.slice(before.length);
+    }
+    return rows.join('\n');
+  };
+  const inputHandler=card=>card.group==='input' ||
+    card.group==='custom' && card.children.length===1 && inputHandler(card.children[0]);
   function readCards(raw) {
     function normalize(list, depth = 0) {
       if (!Array.isArray(list) || depth > 24) return [];
@@ -24,9 +51,11 @@
         const card=makeCard(c.name,c.code,clampN(c.n),parseSp(c.sp));
         if(typeof c.orig==='string') card.orig=c.orig;
         if(typeof c.thumb==='string' && /^data:image\/(?:jpeg|png);base64,/.test(c.thumb) && c.thumb.length<60000) card.thumb=c.thumb;      // «📸 자세 담기» 사진 — 새로고침해도 남게 (공통검토 #268)
-        if((['repeat','custom'].includes(c.group)||c.group==='during'&&duringTrack(c)) && Array.isArray(c.children)){
+        const input=c.group==='input' && cardInput(c)?.type==='handler';
+        if((['repeat','custom'].includes(c.group)||c.group==='during'&&duringTrack(c)||input) && Array.isArray(c.children)){
           card.group=c.group;
           if(c.group==='during'){card.n=1;card.end=c.end==='끄기'?'끄기':'켜두기';}
+          if(input){card.n=1;card.close=typeof c.close==='string'&&inputClose.test(inputLine(c.close))?c.close:'})';}
           if(c.group==='repeat' && Number.isInteger(c.n))card.n=Math.max(0,Math.min(MAX_REPEAT,c.n));
           card.children=normalize(c.children,depth+1);
         }
@@ -226,6 +255,10 @@
         add(card.code);
         if(body)add(body);
         add(NeoPalette.doneCode(duringTrack(card),card.end));
+      }else if(card.group==='input'){
+        add(card.code);
+        if(body)add(body.split('\n').map(line=>line.trim()?'    '+line:line).join('\n'));
+        add(card.close);
       }else if (keepSpeed && card.n===1 && speed!==1) {
         add('// @clip-speed '+JSON.stringify([speed,body]));
         add(window.scaleClipText(body,speed));
@@ -251,7 +284,8 @@
     if (!code.trim()) return;
     previewOwned = false;
     if (quiet && hoverBusy()) return;
-    if (!parseMotion(code, Number($('pDelay')?.value) || 25).length) { tst('실행할 동작이 없어요. 0회 반복은 건너뛰어요.'); return; }
+    const steps=parseMotion(code, Number($('pDelay')?.value) || 25);
+    if (!steps.length && !steps.handlers?.length) { tst('실행할 동작이 없어요. 0회 반복은 건너뛰어요.'); return; }
     if (typeof ensureRobot === 'function' && !ensureRobot()) return;
     try { if (typeof ensureFlat === 'function') ensureFlat(); } catch (e) { }
     if (typeof lintBlock === 'function' && lintBlock(code)) return;
@@ -280,12 +314,12 @@
   };
   const extraMotions = {'옆으로 비켜가기':SLOTEX.A, '장애물 연속 넘기':SLOTEX.B, '창작 예시':SLOTEX.E};
   const categories=Object.keys(motionCategories);
-  const paletteCategories=[...categories,'불빛','쉬기','반복','표정·LED','내 블록','동작 사전'];
+  const paletteCategories=[...categories,'불빛','쉬기','반복','표정·LED','입력','내 블록','동작 사전'];
   const categoryColors={이동:'#79b7ff', 자세:'#69e2d0', 표현:'#ffa8d9', 묘기:'#ffd174', 안무:'#b9a8ff', 미션:'#e2e984',
-    불빛:'#ff967e', 쉬기:'#c1cadb', 반복:'#87e889', '표정·LED':'#f5a3ff', '내 블록':'#83d6ff', '동작 사전':'#ddbd9a'};
+    불빛:'#ff967e', 쉬기:'#c1cadb', 반복:'#87e889', '표정·LED':'#f5a3ff', 입력:'#7fdac7', '내 블록':'#83d6ff', '동작 사전':'#ddbd9a'};
   const categoryIcons={
     이동:'👣', 자세:'🧍', 표현:'👋', 묘기:'🤸', 안무:'🎵', 미션:'🎯',
-    불빛:'💡', 쉬기:'⏸️', 반복:'🔁', '표정·LED':'🙂', '내 블록':'🧩', '동작 사전':'📚'
+    불빛:'💡', 쉬기:'⏸️', 반복:'🔁', '표정·LED':'🙂', 입력:'👂', '내 블록':'🧩', '동작 사전':'📚'
   };
   function decorateCategoryButton(button,category){
     colorize(button,category);
@@ -421,12 +455,14 @@
     + '<button type="button" id="pouchShowWait">쉬기</button>'
     + '<button type="button" id="repeatTool">반복</button>'
     + '<button type="button" id="pouchMatrixTool" aria-expanded="false" aria-controls="pouchMatrixBox">표정·LED</button>'
+    + '<button type="button" id="pouchInputTool" aria-expanded="false" aria-controls="pouchInputBox">입력</button>'
     + '<button type="button" id="pouchMyBlocks" aria-expanded="false" aria-controls="pouchMyDrawer">내 블록</button>'
     + '<button type="button" id="pouchDictionary">동작 사전</button></div></section>'
     + '<div class="pcWork">'
     + '<div id="pouchOptions" hidden>'
     + '<div id="pouchMotionBox" hidden><div id="pouchBasicMotions" class="pcPalette"></div></div>'
     + '<div id="pouchColorSlot" hidden></div><div id="pouchMatrixBox" class="matrixPicker" hidden></div>'
+    + '<div id="pouchInputBox" class="pcPalette" hidden></div>'
     + '<div id="pouchMyDrawer" hidden><div id="pouchMyLibrary" class="pcPalette"></div><p id="pouchMyEmpty">아직 저장한 블록이 없어요.<br>블록을 마우스 오른쪽 단추로 눌러 «내 블록으로 저장» 을 골라요.</p><button type="button" id="pouchSaveAll"></button></div>'
     + '</div>'
     + '<section id="pouchTray" class="pcTray" aria-label="담은 카드" tabindex="0">'
@@ -598,6 +634,7 @@
   const tools = [
     [$('pouchShowColor'), $('pouchColorSlot')],
     [$('pouchMatrixTool'), $('pouchMatrixBox')],
+    [$('pouchInputTool'), $('pouchInputBox')],
     [myControl, myDrawer],
   ];
   let optionAnchor=null;
@@ -702,8 +739,21 @@
   function editPocket(cards, change, redraw=true){
     if(!customDraft || canHold(customDraft,cards)) rememberPouch();
     change();
+    orderPocketCards(pocketRoot(cards));
     save();
     if(redraw){paint();renderDraft();}
+  }
+  function pocketRoot(cards){
+    return customDraft&&!canHold(customDraft,cards)?customDraft.children:bag;
+  }
+  function orderPocketCards(cards){
+    if(!cards.some(inputHandler))return;
+    const handlers=cards.filter(inputHandler);
+    cards.splice(0,cards.length,...cards.filter(card=>!inputHandler(card)),...handlers);
+  }
+  function insertPocketCards(cards,index,incoming){
+    cards.splice(index,0,...incoming.filter(card=>!inputHandler(card)));
+    pocketRoot(cards).push(...incoming.filter(inputHandler));
   }
   /* 📸 로 담은 모션은 «그 코드가 끝나는 자세» 에서 얼마나 움직였는지로 적는다 */
   const HOME=Array(12).fill(0), samePose=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<.06);
@@ -752,7 +802,8 @@
     for(const card of cards){
       const block=document.createElement('div'), row=document.createElement('div');
       block.className='pcCard pcVisualCard'+(card.children?' pocketGroup':'');
-      const category=card.group==='during'?(duringTrack(card)==='neo'?'불빛':'표정·LED'):card.group==='repeat'?'반복':card.group==='custom'?'내 블록':
+      const input=cardInput(card);
+      const category=input?'입력':card.group==='during'?(duringTrack(card)==='neo'?'불빛':'표정·LED'):card.group==='repeat'?'반복':card.group==='custom'?'내 블록':
         window.robotClipLibrary.categoryOf(card.name.replace(/ \(\d+\)$/,'')) ||
       ({light:'불빛',bright:'불빛',neoanim:'불빛',pause:'쉬기',matrix:'표정·LED'})[window.codePouchClipInfo?.(card.code)?.kind];
       colorize(block,category);
@@ -787,6 +838,20 @@
         field.className='pcClipSpeed pcMotionSteps'; row.append(face,field);
       }
       if(!card.thumb)row.append(face);
+      if(input?.input==='sound'){
+        const level=pocketNumber('소리 기준',input.thr,{min:0,max:255,step:1,inputMode:'numeric'},
+          value=>editPocket(cards,()=>{
+            card.code=window.updateInputThreshold(card.code,value);
+            const editor=block.querySelector(':scope > .pcAdv textarea');
+            if(editor)editor.value=card.code;
+          },false));
+        level.className='pcWaitDuration';
+        level.firstChild.textContent='';
+        const field=level.querySelector('input');
+        field.setAttribute('aria-label','소리 기준 (0~255)');
+        field.title='소리 기준 (0~255)';
+        row.append(level);
+      }
       row.append(pocketButton('×',()=>{
         editPocket(cards,()=>cards.splice(cards.indexOf(card),1));
         (host.querySelector('.pcClipFace') || dock).focus();
@@ -837,7 +902,7 @@
         children.className='pcList';
         renderPocket(card.children,children);
         body.append(children);
-        if(card.group==='repeat'||card.group==='during') {
+        if(card.group==='repeat'||card.group==='during'||card.group==='input') {
           face.setAttribute('aria-keyshortcuts','Alt+Enter');
           face.title+=' · Alt+Enter로 묶음 안에 추가';
           face.addEventListener('keydown',event=>{
@@ -922,7 +987,7 @@
       }
     }
     if(cards===bag && !copy.group) copy.name=uniq(copy.name);
-    editPocket(cards,()=>cards.splice(index,0,copy));
+    editPocket(cards,()=>insertPocketCards(cards,index,[copy]));
     showPouch();
     $('pouchAdded').textContent=copy.name+' 카드를 담았어요.';
     return copy;
@@ -968,7 +1033,7 @@
       const stop=()=>{clearTimeout(timer);if(playing){playing=false;stopPreview();}};
       button.addEventListener('pointerenter',e=>{ if(e.pointerType==='touch')return; clearTimeout(timer); timer=setTimeout(()=>{
         let card=null; try{card=make();}catch(_){}
-        if(!card||card.group||!String(card.code||'').trim())return;
+        if(!card||card.group||!String(card.code||'').trim()||cardInput(card))return;
         playing=true; preview(String(card.code),card.name,true); },250); });
       for(const type of ['pointerleave','blur','pointerdown','dragstart'])button.addEventListener(type,stop); }
     button.ondragstart=event=>{
@@ -1007,6 +1072,7 @@
     });
     const index=next<0 ? cards.length : next;
     if(draggedPocket && (!canHold(draggedPocket.card,cards) ||
+      (draggedPocket.cards && inputHandler(draggedPocket.card) && cards!==pocketRoot(cards)) ||
       (draggedPocket.cards===cards && [index,index-1].includes(cards.indexOf(draggedPocket.card)))))return null;
     if(event.currentTarget===dock)return {cards,index,element:dock,marker:'pcReceiving'};
     if(next>=0)return {cards,index,element:blocks[next],marker:'pcDropBefore'};
@@ -1110,7 +1176,7 @@
     applyEdit();
     const into=target?.cards || bag, at=target?.card ? into.indexOf(target.card)+1 : into.length;
     const copies=structuredClone(cards);
-    editPocket(into,()=>into.splice(at,0,...copies));
+    editPocket(into,()=>insertPocketCards(into,at,copies));
     showPouch();
     if(!own.length)tst('코드를 블록 '+cards.length+'개로 바꿔 넣었어요.');
     else $('pouchAdded').textContent=copies[0].name+' 카드를 담았어요.';
@@ -1213,7 +1279,7 @@
     };
     motionCategoriesBar.insertBefore(control,$('pouchShowColor'));
   }
-  const paletteIds={'불빛':'pouchShowColor','쉬기':'pouchShowWait','반복':'repeatTool','표정·LED':'pouchMatrixTool',
+  const paletteIds={'불빛':'pouchShowColor','쉬기':'pouchShowWait','반복':'repeatTool','표정·LED':'pouchMatrixTool','입력':'pouchInputTool',
     '내 블록':'pouchMyBlocks','동작 사전':'pouchDictionary'};
   for(const category of paletteCategories){
     const control=$(paletteIds[category]);
@@ -1226,6 +1292,16 @@
     showTool(open?drawer:null,control);
     if(open) drawer.querySelector('input,button')?.focus();
   };
+  for(const input of motionInputs){
+    const make=()=>{
+      const card=makeCard(input.label,input.code());
+      return input.type==='handler'?{...card,group:'input',close:'})',children:[]}:card;
+    };
+    const tile=paletteTile(pocketButton(input.label,()=>addFromPalette(make())),make);
+    tile.classList.add('blockPaletteChoice');
+    colorize(tile,'입력');
+    $('pouchInputBox').append(tile);
+  }
   const waitCard=()=>makeCard('쉬기','basic.pause(500)');
   paletteTile($('pouchShowWait'),waitCard).onclick=()=>addFromPalette(waitCard());
   const repeatCard=()=>({...makeCard('반복','',1),group:'repeat',children:[]});
@@ -1469,6 +1545,7 @@
       rememberPouch();
       cancelEdit(); openI=-1;
       bag=mode==='add'?[...bag,...cards]:cards;
+      orderPocketCards(bag);
       save(); paint();
       tst('코드를 블록 '+cards.length+'개로 불러왔어요 — 입력창은 그대로예요.');
     };
@@ -1480,7 +1557,7 @@
   function put(mode,cards=bag) {
     applyEdit(); const ta = $('pText'); if (!ta || !cards.length) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value;
     const codeTab=['code','show'].includes(document.body.dataset.mode);
-    const next=compile(cards,mode==='add'?prev.trimEnd():'','',codeTab);
+    const next=window.orderInputHandlers(compile(cards,mode==='add'?prev.trimEnd():'','',codeTab));
     if(!window.applyCodeEditorText?.(next)){
       ta.value=next;
       ta.dispatchEvent(new Event('input'));

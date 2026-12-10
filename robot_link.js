@@ -14,6 +14,21 @@ class MockRobot {
     this.ver = /[?&]mockold=1/.test(location.search) ? 1 : 99999999;      // 시험용: ?mockold=1 이면 예전 로봇 코드(1) — 굽고 나면 최신(가장 큰 날짜로 흉내)
     this.slotE = ''; this.limit = 30; this.q = []; this.running = false; this.fin = false; this.delay = 20; this.t0 = 0; this.busy = false; this.stopFlag = false;
   }
+  trigger(input) {
+    if(input==='S'&&performance.now()<(this.soundReady||0))return false;
+    if(this.waitInput===input){
+      this.waitInput=null; this.busy=false;
+      this.due=performance.now();
+      this.next();
+      return true;
+    }
+    if(!this.running&&!this.q.length&&this.armed?.includes(input)){
+      this.armed=null;
+      this.emit('EV,'+input);
+      return true;
+    }
+    return false;
+  }
   free() { return this.limit - this.q.length; }
   receive(line) {
     const p = line.trim().split(','), c = p[0], num = i => parseFloat(p[i]);
@@ -54,7 +69,17 @@ class MockRobot {
       if (c === 'CALH') setTimeout(() => this.emit('OK,0,' + this.free()), 5 * (this.delay + 9.3)); else this.emit('OK,0,' + this.free());
     }
     else if (c === 'DELAY') { const v = num(1); if (v >= 1 && v <= 100) this.delay = v; this.emit('OK,0,' + this.free()); }
-    else if (['W', 'P', 'C', 'B', 'H', 'M', 'N', 'R'].includes(c)) {
+    else if(c==='ARM'){
+      if(this.ver<26121009)return this.emit('ERR,CMD');
+      if(!/^(?:ARM,(?:L|0)|ARM,(?:S|LS),\d+)$/.test(line)||num(2)>255)return this.emit('ERR,ARM');
+      this.armed=p[1]==='0'?null:p[1];
+      this.emit('ARMED,'+p[1]);
+    }
+    else if (['W', 'P', 'C', 'B', 'H', 'M', 'N', 'R', 'U'].includes(c)) {
+      if(c==='U'){
+        if(this.ver<26121009)return this.emit('ERR,CMD');
+        if(!/^U,\d+,(?:L|S,\d+)$/.test(line)||num(3)>255)return this.emit('ERR,U,'+num(1));
+      }
       if(c==='M'&&this.ver<26120901)return this.emit('ERR,CMD');
       if(c==='R'){
         if(this.ver<26121006)return this.emit('ERR,CMD');
@@ -68,7 +93,7 @@ class MockRobot {
       }
       if (this.q.length >= this.limit) return this.emit('ERR,FULL,' + num(1));
       if (c === 'W' && p.length < 15) return this.emit('ERR,W,' + num(1));
-      this.q.push({ c, n: num(1), v: p.slice(2).map(Number) }); this.emit('OK,' + num(1) + ',' + this.free());
+      this.q.push({ c, n: num(1), v: p.slice(2).map(Number), input:p[2] }); this.emit('OK,' + num(1) + ',' + this.free());
       if (this.running && !this.busy) this.next();
     }
     else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.late = false; this.t0 = performance.now(); this.due = 0; this.next(); } this.emit('OK,0,' + this.free()); }
@@ -79,6 +104,7 @@ class MockRobot {
         this.emit('SX,12,' + this.slotRun.n + ',' + Math.round(performance.now() - this.slotRun.start));
         this.slotRun = null;
       }
+      this.armed=null; this.waitInput=null;
       this.stopFlag = true; this.q = []; this.running = false; this.busy = false; clearTimeout(this.timer); setTimeout(() => this.emit('STOPPED'), 5 * (this.delay + 9.3)); }
     else if (c === 'ACC') {                    // 가짜 센서: 앞 = -y, 위 = -z (마이크로비트가 얼굴을 위로 놓였을 때), 왼쪽 = -x
       const P = this.tilt[0] * Math.PI / 180, Rr = this.tilt[1] * Math.PI / 180, n = () => Math.round((Math.random() - .5) * 8);
@@ -92,12 +118,13 @@ class MockRobot {
     if (!this.q.length) { if (this.fin) { this.running = false; this.emit('END'); } else { this.busy = false; if (!this.late) { this.late = true; this.emit('LATE'); } } return; }
     this.late = false; const e = this.q.shift(); this.busy = true;
     this.emit('RUN,' + e.n + ',' + Math.round(performance.now() - this.t0) + ',' + this.free());
+    if(e.c==='U'){this.waitInput=e.input;return;}
     let ms = 0;
     if (e.c === 'W') { const sp = Math.max(1, e.v[12]); ms = (Math.floor(sp) + 1) * (this.delay + 2.1 + e.v.slice(0, 12).filter(x => x).length * 0.6); }
     else if (e.c === 'P') ms = e.v[0]; else if (e.c === 'H') ms = 5 * (this.delay + 9.3);
     ms += globalThis.__mockLag || 0;      /* 시험용: 단계마다 이만큼(ms) 늦는 로봇 흉내 */
     const now = performance.now(); this.due = Math.max(this.due || 0, now - 60) + ms;      /* 브라우저 타이머가 늦는 만큼은 다음 단계에서 되찾는다 (진짜 로봇 시계처럼) */
-    this.timer = setTimeout(() => { this.busy = false; this.next(); }, Math.max(0, this.due - now));
+    this.timer = setTimeout(() => { if(e.c==='W'||e.c==='H')this.soundReady=performance.now()+300; this.busy = false; this.next(); }, Math.max(0, this.due - now));
   }
 }
 
@@ -231,7 +258,14 @@ export class RobotLink {
       const info = { ver: +p[1], limit: +p[2], cal: p.slice(3, 15).map(Number) };
       this.firmware = info; this.limit = info.limit; if (this.waitHello) { this.waitHello(info); this.waitHello = null; }
     } else if (c === 'OK') {
-      if (/^\d+$/.test(p[1]) && this.waitAck && this.waitAck.n === Number(p[1])) { this.free = +p[2]; const w = this.waitAck; this.waitAck = null; w.res({ n: +p[1], free: this.free }); }
+      if (/^\d+$/.test(p[1]) && this.waitAck && !this.waitAck.armed && this.waitAck.n === Number(p[1])) { this.free = +p[2]; const w = this.waitAck; this.waitAck = null; w.res({ n: +p[1], free: this.free }); }
+    } else if (/^ARMED,(?:L|S|LS|0)$/.test(line)) {
+      if(this.waitAck?.armed===p[1]){
+        const w=this.waitAck; this.waitAck=null; w.res(p[1]);
+        this.emit('armed',p[1]);
+      }
+    } else if (/^EV,[LS]$/.test(line)) {
+      this.emit('input',p[1]);
     } else if (c === 'RUN') {
       this.free = +p[3]; this.emit('run', { n: +p[1], ms: +p[2], free: this.free });
       const w = this.waitRun; this.waitRun = []; w.forEach(f => f());
@@ -287,7 +321,7 @@ export class RobotLink {
     return this._enqueue(async () => {
       if (!this.ready) throw new Error('로봇이 연결되어 있지 않아요');
       if (tok !== undefined && tok !== this.tok) return null;
-      const n = /^[WPCBHMNR],/.test(text) ? Number(text.split(',')[1]) : 0;
+      const n = /^[WPCBHMNRU],/.test(text) ? Number(text.split(',')[1]) : 0;
       if (ack && n === 0 && this.needsHello) {
         if (!await this._hello(1500)) throw new Error('로봇이 대답하지 않아요. 다시 연결해 주세요');
         this.needsHello = false;
@@ -295,7 +329,7 @@ export class RobotLink {
       }
       let p = null, timer = null;
       let mine = null;      /* 자기 것만 지운다 — 앞 명령의 타이머가 다음 명령의 대기를 지웠다 (공통검토 #169) */
-      if (ack) p = new Promise((res, rej) => { mine = { res, rej, n }; this.waitAck = mine; timer = setTimeout(() => { if (this.waitAck === mine) { this.waitAck = null; if (n === 0) this.needsHello = true; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
+      if (ack) p = new Promise((res, rej) => { mine = { res, rej, n, armed:text.startsWith('ARM,')?text.split(',')[1]:null }; this.waitAck = mine; timer = setTimeout(() => { if (this.waitAck === mine) { this.waitAck = null; if (n === 0) this.needsHello = true; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
       if (p) p.catch(() => {});
       this.emit('tx', text);
       try { await this._write(text); } catch (e) { clearTimeout(timer); if (mine && this.waitAck === mine) this.waitAck = null; if (p) p.catch(() => {}); throw e; }
@@ -466,7 +500,7 @@ export class RobotLink {
       try {
         if (!(await this.runProgram(group.lines, { tok, pace, goAfter: pace ? 16 : 40 }))) return false;
         const timeout = new Promise(resolve => {
-          timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
+          if(!group.waits)timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
         });
         const finished = await Promise.race([drained, timeout]);
         if (finished == null) throw new Error('로봇의 앞 동작이 끝났는지 확인하지 못했어요');

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261214-during"}}</script>
+<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261215-inputs"}}</script>
 <meta charset="utf-8">
 <script src="work_storage.js?v=8"></script>
 <script src="matrix_display.js?v=8"></script>
@@ -53,7 +53,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .codeBlock{position:relative}
 .codeBlockRow .codeBlockFace{border:0;background:transparent;display:inline-flex;align-items:center;gap:7px;padding:3px 7px;text-align:left;overflow-wrap:anywhere}
 .codeBlockFace strong{white-space:normal}
-#codeBlocks .codeBlockRow:has(>.duringEnd){flex-wrap:wrap!important}#codeBlocks .codeBlockRow:has(>.duringEnd)>.codeBlockFace{flex:1 1 100%!important;max-width:100%}.codeBlockRow>.duringEnd{margin-left:auto}      /* «~하는 동안» 머리줄: 이름은 한 줄 통째로, «끝나면»·접기·× 는 다음 줄 */
+.inputPlay[hidden]{display:none!important}.inputPlay.waiting{animation:inputBlink 1s ease-in-out infinite alternate;outline:2px solid #ffd166}@keyframes inputBlink{to{background:#765516}}
+#codeBlocks .codeBlockRow:has(>.duringEnd){flex-wrap:wrap!important}#codeBlocks .codeBlockRow:has(>.duringEnd)>.codeBlockFace{flex:1 1 100%!important;max-width:100%}.codeBlockRow>.duringEnd{margin-left:auto}#codeBlocks .codeBlockRow:has(>.codeBlockFace[aria-label^="👏"]){flex-wrap:wrap!important}#codeBlocks .codeBlockRow:has(>.codeBlockFace[aria-label^="👏"])>.codeBlockFace{flex:1 1 100%!important;max-width:100%}#codeBlocks .codeBlockRow>.codeBlockFace[aria-label^="👏"]~.clipWaitField{margin-left:auto}#codeBlocks .codeBlockRow>.codeBlockFace[aria-label^="👏"]~.clipWaitField::before{content:'소리 기준 ';font-size:12px;opacity:.8}      /* 소리 블록: 이름이 «큰 소…» 로 잘리지 않게 한 줄 내린다 */      /* «~하는 동안» 머리줄: 이름은 한 줄 통째로, «끝나면»·접기·× 는 다음 줄 */
 .codeBlockBadge{font-size:11px;color:#c6d8f5;white-space:nowrap}
 .codeBlockBadge.neoAnimColor::before{content:'';display:inline-block;width:10px;height:10px;margin-right:5px;border:1px solid #9cb6d4;border-radius:50%;background:var(--block-light)}
 .codeBlock[data-kind="light"]>.codeBlockRow .codeBlockBadge::before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;border:1px solid #9cb6d4;border-radius:50%;background:var(--block-light)}
@@ -1150,7 +1151,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <div id="pLoadBox" style="display:none;position:absolute;right:12px;top:150px;z-index:23;width:380px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:10px 12px;font-size:12px"></div>
     <div id="pStabBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;font-size:13px;background:#171c28dd;border:1px solid #3a4560;border-radius:10px;padding:6px 12px;pointer-events:none"></div>
     <div id="pPhBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;width:330px;max-width:60%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
-    <div id="playBar" class="playBar"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행합니다">▶ 처음부터 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 갑니다">⏸ 일시정지</button><button id="pStop" title="실행을 끝냅니다">■ 중지</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div></div>
+    <div id="playBar" class="playBar"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행합니다">▶ 처음부터 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 갑니다">⏸ 일시정지</button><button id="pStop" title="실행을 끝냅니다">■ 중지</button><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 소리</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div></div>
     <div id="info"><h4 id="iname">부품을 클릭하세요</h4><div id="ibody"></div></div>
   </div>
 </div>
@@ -1636,7 +1637,89 @@ window.noBlockCmt=noBlockCmt;
 const motionFor=/^for\s*\(\s*(?:(?:let|var|const)\s+)?(\w+)\s*=\s*(\d+)\s*;\s*(\w+)\s*(<=|<)\s*(\d+)\s*;\s*(\w+)\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/;
 const motionReset=/^WorkLst\s*=\s*\[\s*(?:[+-]?\d+(?:\.\d+)?(?:\s*,\s*[+-]?\d+(?:\.\d+)?)*\s*,?\s*)?\]\s*;?$/;
 const hasDuringCommands=code=>/\b(?:neo|matrix)\s*\.\s*(?:play(?:Pattern)?\b[^\n]*["']동안["']|done\b)/.test(code);
+const motionInputs=[
+  {input:'logo',type:'wait',label:'👆 로고를 누르면 이어서',code:()=> 'pauseUntil(() => input.logoIsPressed())'},
+  {input:'sound',type:'wait',label:'👏 큰 소리가 나면 이어서',code:(thr=128)=> 'pauseUntil(() => input.soundLevel() > '+thr+')'},
+  {input:'logo',type:'handler',label:'👆 로고를 누를 때마다',code:()=> 'input.onLogoEvent(TouchButtonEvent.Pressed, function () {'},
+  {input:'sound',type:'handler',label:'👏 큰 소리가 날 때마다',code:(thr=128)=> 'input.setSoundThreshold(SoundThreshold.Loud, '+thr+')\ninput.onSound(DetectedSound.Loud, function () {'}
+];
+const inputSyntax=/^(?:pauseUntil\b|input\s*\.\s*(?:onLogoEvent|onSound|setSoundThreshold)\b)/;
+const inputClose=/^}\s*\)\s*;?$/;
+const inputLine=raw=>raw.replace(/\/\/.*$/,'').trim();
+const hasInputCommands=code=>noBlockCmt(code).split('\n').some(raw=>inputSyntax.test(inputLine(raw)));
+function readMotionInput(l){
+  if(/^pauseUntil\s*\(\s*\(\s*\)\s*=>\s*input\s*\.\s*logoIsPressed\s*\(\s*\)\s*\)\s*;?$/.test(l))return {...motionInputs[0]};
+  if(/^input\s*\.\s*onLogoEvent\s*\(\s*TouchButtonEvent\.Pressed\s*,\s*function\s*\(\s*\)\s*\{$/.test(l))return {...motionInputs[2]};
+  if(/^input\s*\.\s*onSound\s*\(\s*DetectedSound\.Loud\s*,\s*function\s*\(\s*\)\s*\{$/.test(l))return {...motionInputs[3],thr:128};
+  const wait=/^pauseUntil\s*\(\s*\(\s*\)\s*=>\s*input\s*\.\s*soundLevel\s*\(\s*\)\s*>\s*(.*?)\s*\)\s*;?$/.exec(l);
+  const threshold=/^input\s*\.\s*setSoundThreshold\s*\(\s*SoundThreshold\.Loud\s*,\s*(.*?)\s*\)\s*;?$/.exec(l);
+  if(wait||threshold){
+    const value=(wait||threshold)[1], thr=/^\d+$/.test(value)&&+value<=255?+value:NaN;
+    return {...motionInputs[wait?1:3],type:wait?'wait':'threshold',thr};
+  }
+  return null;
+}
+function splitMotionInputs(code){
+  const raw=code.split('\n'), lines=noBlockCmt(code).split('\n').map(inputLine);
+  const handlers=[], issues=[], seen=new Set(), syntax=new Set(), scopes=[[]], open=[];
+  let startEnd=lines.length;
+  const error=(i,msg)=>issues.push({ln:i+1,level:'error',msg});
+  for(let i=0;i<lines.length;i++){
+    const l=lines[i];
+    if(!l)continue;
+    const cmd=readMotionInput(l), scope=scopes.at(-1);
+    if(inputSyntax.test(l))syntax.add(i);
+    if(inputClose.test(l)&&open.length){
+      syntax.add(i);
+      const h=open.pop();
+      if(scopes.length!==h.depth||scope.length!==h.during)error(i,'때마다 블록을 닫기 전에 안쪽 블록을 먼저 닫아요');
+      h.end=i;
+      continue;
+    }
+    if(cmd?.type==='threshold'){
+      const next=readMotionInput(lines[i+1]||'');
+      if(!Number.isFinite(cmd.thr))error(i,'소리 기준은 0~255 사이의 정수로 써요');
+      if(next?.type!=='handler'||next.input!=='sound')error(i,'소리 기준 바로 아래에 큰 소리가 날 때마다 블록을 놓아요');
+      continue;
+    }
+    if(cmd?.type==='handler'){
+      const name=cmd.label.slice(3), prev=readMotionInput(lines[i-1]||'');
+      const header=i-Number(cmd.input==='sound'&&prev?.type==='threshold');
+      if(open.length||scopes.length!==1||scope.length)error(i,name+' 블록은 맨 끝에 놓아요');
+      if(seen.has(cmd.input))error(i,name+'는 하나만 놓아요');
+      seen.add(cmd.input);
+      const h={input:cmd.input,thr:header===i?cmd.thr:prev.thr,ln:i,end:lines.length,depth:scopes.length,during:scope.length};
+      if(!open.length&&scopes.length===1){startEnd=Math.min(startEnd,header);handlers.push(h);}
+      open.push(h);
+      continue;
+    }
+    if(startEnd<lines.length&&!open.length)error(i,'때마다 블록은 맨 끝에 놓아요. 이 줄을 그 위로 옮겨요');
+    if(cmd?.type==='wait'){
+      if(Number.isNaN(cmd.thr))error(i,'소리 기준은 0~255 사이의 정수로 써요');
+      if(scopes.some(active=>active.length))error(i,'하는 동안 블록 안에서는 입력을 기다릴 수 없어요');
+    }else if(inputSyntax.test(l))error(i,'입력 블록을 읽지 못했어요. «입력»에서 다시 골라 넣어요');
+    if(motionFor.test(l))scopes.push([]);
+    else if(l==='}'&&scopes.length>1)scopes.pop();
+    else {
+      const done=NeoPalette.readDone(l);
+      if(done){ const index=scope.lastIndexOf(done[1]); if(index>=0)scope.splice(index,1); }
+      else if(NeoPalette.read(l)?.during)scope.push('neo');
+      else if(StudioMatrix.read(l)?.during)scope.push('matrix');
+    }
+  }
+  for(const h of open)error(h.ln,'때마다 블록 끝에 }) 를 붙여요');
+  const section=(from,to)=>raw.map((line,i)=>i>=from&&i<to?line:'').join('\n');
+  return {syntax,issues,start:section(0,startEnd),handlers:handlers.map(({input,thr,ln,end})=>({input,thr,ln,code:section(ln+1,end)}))};
+}
 function parseMotion(code,delay,moveScale=1){
+  if(!hasInputCommands(code))return parseMotionBody(code,delay,moveScale);
+  const input=splitMotionInputs(code);
+  const steps=parseMotionBody(input.start,delay,moveScale);
+  steps.handlers=input.handlers.map(({input,thr,ln,code})=>({input,thr,ln,steps:parseMotionBody(code,steps.endDelay,moveScale)}));
+  steps.inputIssues=input.issues;
+  return steps;
+}
+function parseMotionBody(code,delay,moveScale=1){
   // for (let i = 0; i < 3; i++) { ... } 는 안의 줄을 반복 횟수만큼 펼친다(중첩 가능). 각 단계에 원래 줄 번호 ln 을 붙인다.
   const root={n:1,items:[]}, stack=[root], MAXS=4000, MAX_TIMING_STEPS=200000; let cur=root;
   const add=o=>cur.items.push(o);
@@ -1649,6 +1732,8 @@ function parseMotion(code,delay,moveScale=1){
   }
   noBlockCmt(code).split(/\n/).forEach((raw,ln)=>{
     const l=raw.replace(/\/\/.*$/,'').trim(); if(!l)return;
+    const input=readMotionInput(l);
+    if(input?.type==='wait'&&!Number.isNaN(input.thr)){add({t:'wait',input:input.input,thr:input.thr,ms:0,ln});return;}
     let m=l.match(motionFor);
     if(m){
       const n=Math.max(0,Number(m[5])-Number(m[2])+(m[4]==='<='?1:0));
@@ -1828,12 +1913,14 @@ function lowerDuring(code,delay){
 /* 코드 점검 — 학생에게 «몇 번째 줄이 왜 안 되는지, 어떻게 고치는지» 를 알려 준다. parseMotion · slotCompile 이 조용히 건너뛰는 줄을 모두 찾는다.
    알려진 줄(반복문 · Work · 쉬기 · 복귀 · WorkLst · strip.* · 변수 선언 · delay)은 오류로 세지 않는다. 돌려주는 값: [{ln, level:'error'|'warn', msg, fix}] */
 function lintMotion(code,delay=Number(document.getElementById('pDelay')?.value)||25){
-  const out=[], L=noBlockCmt(code).split('\n'); let depth=0; const forAt=[];      // forAt: 아직 닫지 않은 for 의 줄 번호 (공통검토 #93)
+  const input=hasInputCommands(code)?splitMotionInputs(code):null;
+  const out=[...(input?.issues||[])], L=noBlockCmt(code).split('\n'); let depth=0; const forAt=[];      // forAt: 아직 닫지 않은 for 의 줄 번호 (공통검토 #93)
   { const o=String(code||''); let k=-1; o.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g,(m,i)=>{ if(k<0&&m[1]==='*'&&!/\*\/$/.test(m))k=i; return m; }); if(k>=0) out.push({ln:o.slice(0,k).split('\n').length,level:'error',msg:'주석 /* 을 닫는 */ 가 없어요','fix':'주석이 끝나는 곳에 */ 를 붙여요'}); }
   const lev=(a,b)=>{ const d=Array.from({length:a.length+1},(_, i)=>[i]); for(let j=1;j<=b.length;j++)d[0][j]=j; for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[a.length][b.length]; };
   const WORDS=['Work','basic.pause','pause','복귀'];
   L.forEach((raw,i)=>{
     const l=raw.replace(/\/\/.*$/,'').trim(); if(!l)return; const ln=i+1, add=(level,msg,fix)=>out.push({ln,level,msg,fix:fix||''});
+    if(input?.syntax.has(i))return;
     if((l.match(/\bWork\s*\(|(?:basic\.)?\bpause\s*\(|복귀\s*\(|\bstrip\s*\.|\bneo\s*\.\s*play\s*\(/g)||[]).length>=2){ add('error','한 줄에 명령이 2개 이상 있어요','명령마다 줄을 나눠요 (뒤쪽 명령은 실행되지 않아요)'); return; }      // 줄바꿈이 지워져 붙은 명령은 뒤쪽이 조용히 빠졌다 (공통검토 #93)
     const loop=l.match(motionFor);
     if(loop){ depth++; forAt.push(ln);
@@ -1904,6 +1991,7 @@ function lintMotion(code,delay=Number(document.getElementById('pDelay')?.value)|
   { let D=new Array(12).fill(0); const overByLn=new Map();
     const steps=parseMotion(code,delay);
     out.push(...(steps.duringIssues||[]));
+    for(const handler of steps.handlers||[])out.push(...(handler.steps.duringIssues||[]));
     steps.forEach(s=>{
       if(s.t==='home'){ D=new Array(12).fill(0); }
       else if(s.t==='work'){
@@ -1938,9 +2026,141 @@ function displayTailPause(steps,moveScale=1){      /* 마지막 «동작과 함�
 function neoPlaybackHint(hasColor){
   return hasColor&&!$('#bNeo').classList.contains('on')?'3D 불빛을 보려면 위쪽 «네오픽셀»을 켜 주세요':'';
 }
+const inputIcons={logo:'0010000100011100111001110',sound:'0110010010000100010000100'};
+const inputButtons={logo:$('#inputLogo'),sound:$('#inputSound')};
+let inputRun=null, shownInput=null;
+function paintInputIcon(input){
+  if(shownInput===input)return;
+  shownInput=input;
+  StudioMatrix.cancel();
+  StudioMatrix.paint(inputIcons[input]||StudioMatrix.blank);
+}
+function updateInputButtons(code=$('#pText').value){
+  const source=noBlockCmt(code).split('\n').map(raw=>readMotionInput(inputLine(raw)));
+  for(const [input,button] of Object.entries(inputButtons)){
+    button.hidden=!(inputRun?.inputs.has(input)||source.some(cmd=>cmd?.input===input));
+  }
+}
+for(const [input,button] of Object.entries(inputButtons))button.onclick=()=>{
+  const run=inputRun;
+  if(!run||run.paused)return;
+  if(run.remote){
+    if(run.remote.trigger(input)===false)toast('움직이는 중이라 넘어갔어요');
+    return;
+  }
+  if(run.listening.includes(input)&&!run.chosen){
+    if(input==='sound'&&performance.now()-run.servoEnd<300)return;
+    run.chosen=input;
+  }else if(run.inHandler&&!run.listening.length)toast('움직이는 중이라 넘어갔어요');
+};
+function clearInputRun(){
+  if(!inputRun)return;
+  inputRun=null;
+  if(shownInput)paintInputIcon(null);
+  for(const button of Object.values(inputButtons))button.classList.remove('waiting');
+  updateInputButtons();
+}
+function nextInputFrame(){return new Promise(resolve=>requestAnimationFrame(resolve));}
+async function runInputMotion(code,steps,remote){
+  const tok=++motionTok, handlers=steps.handlers||[], inputs=new Set(handlers.map(h=>h.input));
+  clearInputRun();
+  StudioMatrix.cancel(); neoCancel();
+  for(const st of [...steps,...handlers.flatMap(h=>h.steps)])if(st.t==='wait')inputs.add(st.input);
+  const run=inputRun=RUNINFO={tok,code,inputs,remote,sp:remote?1:window.PLAYSPEED||1,
+    elapsed:0,total:steps.reduce((ms,st)=>ms+motionStepMs(st),0)/1000,nW:steps.filter(st=>st.t==='work').length,
+    listening:[],servoEnd:-Infinity};
+  updateInputButtons(code);
+  ensureFlat();
+  let D=new Array(12).fill(0), work=-1;
+  applyD(D);
+  RUNPOS={active:true,D:D.slice(),w:work};
+  const alive=()=>tok===motionTok&&(!remote||!remote.cancelled);
+  async function listen(kinds,ready){
+    const start=performance.now();
+    run.listening=kinds;
+    run.chosen=null;
+    for(const [key,button] of Object.entries(inputButtons))button.classList.toggle('waiting',kinds.includes(key));
+    while(alive()){
+      const now=performance.now();
+      if(!run.paused){
+        const event=ready();
+        if(event)break;
+        paintInputIcon(kinds[Math.floor((now-start)/500)%kinds.length]);
+      }
+      await nextInputFrame();
+    }
+    run.listening=[];
+    for(const button of Object.values(inputButtons))button.classList.remove('waiting');
+    if(inputRun===run&&shownInput)paintInputIcon(null);
+    return run.chosen;
+  }
+  async function play(list,phase){
+    let elapsed=0;
+    const leds=list.duringRows?.size&&!list.some(st=>st.t==='wait')?ledEvents(list):null;
+    for(const [i,st] of list.entries()){
+      const n=i+1;
+      while(alive()&&(run.paused||phase&&!phase.ended&&phase.n<n))await nextInputFrame();
+      if(!alive())return;
+      RUNLN=st.ln;
+      if(st.t==='wait'){
+        if(!phase||!phase.ended&&phase.n===n)await listen([st.input],()=>phase?phase.ended||phase.n>n:run.chosen);
+        continue;
+      }
+      if(displayEvent(st)){
+        if(!leds){
+          if(st.t==='matrix')StudioMatrix.play(st,alive,run.sp);
+          else neoCmd(st,run.sp);
+        }else neoAt(leds,elapsed/1000);
+        continue;
+      }
+      const moves=st.t==='work'||st.t==='home', duration=motionStepMs(st);
+      const from=D, to=st.t==='home'?new Array(12).fill(0):moves?D.map((v,j)=>v+st.d[j]):D;
+      if(moves){ if(st.t==='work'&&!run.inHandler)work++; RUNPOS={active:true,D:to.slice(),w:work}; }
+      let last=performance.now(), offset=0;
+      while(alive()){
+        const now=await nextInputFrame();
+        if(!alive())return;
+        if(!run.paused)offset=Math.min(duration,offset+(now-last)*run.sp);
+        const finished=phase&&(phase.ended||phase.n>n);
+        if(finished)offset=duration;
+        last=now;
+        if(!run.inHandler)run.elapsed=(elapsed+offset)/1000;
+        if(leds)neoAt(leds,(elapsed+offset)/1000);
+        if(moves)applyD(from.map((v,j)=>v+(to[j]-v)*(duration?offset/duration:1)));
+        if(phase?finished:offset>=duration)break;
+      }
+      elapsed+=duration;
+      if(moves){D=to;run.servoEnd=performance.now();}
+    }
+    while(alive()&&phase&&!phase.ended)await nextInputFrame();
+  }
+  try{
+    await play(steps,remote?.start);
+    while(alive()&&handlers.length){
+      run.inHandler=false; RUNLN=null;
+      if(remote)while(alive()&&!remote.armed&&!remote.events.length)await nextInputFrame();
+      if(!alive())break;
+      run.betweenHandlers=true;
+      await listen(handlers.map(h=>h.input),()=>remote?remote.events.length:run.chosen);
+      if(!alive())break;
+      const event=remote?.events.shift();
+      const h=handlers.find(h=>h.input===(event?.input||run.chosen));
+      if(!h)continue;
+      run.betweenHandlers=false;
+      run.inHandler=true;
+      await play(h.steps,event);
+    }
+    if(alive())toast('동작 끝 ('+steps.length+'단계)');
+  }finally{
+    if(inputRun===run){clearInputRun();RUNPOS.active=false;RUNLN=null;}
+  }
+}
 async function runMotion(code,delay){
   if(lintBlock(code,false,delay||25))return;
-  const tok=++motionTok, steps=parseMotion(code,delay||25); if(!steps.length){toast('Work(...) 코드를 찾지 못했어요');return;}
+  const steps=parseMotion(code,delay||25);
+  if(hasInputCommands(code))return runInputMotion(code,steps);
+  clearInputRun();
+  const tok=++motionTok; if(!steps.length){toast('Work(...) 코드를 찾지 못했어요');return;}
   { const tail=displayTailPause(steps); if(tail)steps.push({t:'pause',ms:tail,neoTail:true}); }
   StudioMatrix.cancel();
   neoCancel();
@@ -2016,7 +2236,7 @@ async function runMotion(code,delay){
 }
 let RUNPOS={active:false}, RUNLN=null;       /* RUNLN: 화면 실행이 지금 몇 번째 코드 줄을 하고 있는지 (입력창에 표시) */
        /* 화면 실행(물리 아님)이 어느 Work 까지 갔는지 — 끝까지 가면 active=false */
-const stopMotion=()=>{motionTok++;StudioMatrix.cancel();neoCancel();};
+const stopMotion=()=>{motionTok++;clearInputRun();StudioMatrix.cancel();neoCancel();};
 function ensureRobot(){
   if(!items.some(i=>/^T /.test(i.name))){ restore(BODY_DRAFT.concat(LEG_DRAFT)); resetFlatCache(); }
   return items.some(i=>/^T /.test(i.name));
@@ -3171,13 +3391,14 @@ function phControl(dt){
 function phSchedule(code,delay,moveScale=1){
   const steps=parseMotion(code,delay||25,moveScale), seq=[], leds=[]; let D=new Array(12).fill(0), t=0, from=phTargets(D), wc=0;
   { const tail=displayTailPause(steps,moveScale); if(tail)steps.push({t:'pause',ms:tail,neoTail:true}); }      /* 불빛만 있어도 PH.run 으로 돌아 실행 표시·⏸ 가 된다 (공통검토 #270) */   // w: 이 구간이 속한 Work 번호(쉼·복귀는 바로 앞 Work 에 붙인다)
-  steps.forEach(s=>{ if(displayEvent(s)){ leds.push({t,s}); return; }
+  steps.forEach(s=>{ if(s.t==='wait')return;      /* 입력 기다리기는 건너뛴다 — s.d 가 없어 멈췄다 (GPT 검토) */ if(displayEvent(s)){ leds.push({t,s}); return; }
     if(s.t==='pause'){ if(!(s.ms>0))return;      /* pause(0) 은 길이 0 구간이 돼 0/0=NaN 으로 물리가 망가졌다 (공통검토 #172) */ seq.push({t0:t,t1:t+s.ms/1000,from,to:from,w:Math.max(0,wc-1),D:D.slice(),ln:s.ln}); t+=s.ms/1000; return; }
     const w=s.t==='home'?Math.max(0,wc-1):wc++;
     if(s.t==='home'){ D=new Array(12).fill(0); } else D=D.map((v,i)=>v+s.d[i]); const to=phTargets(D), dur=motionStepMs(s,moveScale)/1000; seq.push({t0:t,t1:t+dur,from,to,w,D:D.slice(),ln:s.ln}); t+=dur; from=to; });       /* D: 이 구간이 끝났을 때의 모터 값(Work 누적) — 멈춘 자세에서 다리를 끌 때 쓴다 */
   return {seq,end:t,leds,cutLine:steps.cutLine,workCount:wc};
 }
-function phRun(code,delay,moveScale=1){ if(!PH.on)return; const s=phSchedule(code,delay,moveScale); PH.at=null;
+const inputPhysicsMessage='입력 블록은 물리 모드를 끄고 실행해요';
+function phRun(code,delay,moveScale=1){ if(hasInputCommands(code)){toast(inputPhysicsMessage);return;} if(!PH.on)return; const s=phSchedule(code,delay,moveScale); PH.at=null;
   const cut=motionCutMessage(code,s.cutLine), lightHint=neoPlaybackHint(s.leds.some(({s})=>s.t==='led'||s.t==='neoanim'));
   StudioMatrix.cancel();
   neoCancel();
@@ -3408,6 +3629,7 @@ $('#pStab').addEventListener('change',e=>{ if(PH.on&&e.target.checked){ e.target
 { const _rm=runMotion; let busy=false;
   runMotion=async function(code,delay){
     if(lintBlock(code,false,delay||25))return;      // 물리 모드(기본)로 실행하는 길도 같은 코드 점검을 따른다
+    if(!PH.userOff&&hasInputCommands(code)){ if(PH.on)phOff(true); attachNeoForCode(code); toast('입력 블록이 있어서 물리 없이 실행해요'); return _rm(code,delay); }      /* 물리 모드가 기본이라 막으면 입력 블록을 아예 못 돌렸다 */
     if(PH.userOff){ attachNeoForCode(code); return _rm(code,delay); }
     if(busy)return; busy=true;
     try {
@@ -3555,6 +3777,8 @@ function insertWorkLine(line){
   if(Number.isInteger(POSE.insertW)&&POSE.insertW>=0){ const lines=txt.split('\n'); let idx=[];      /* 실제로 도는 Work 의 줄 번호로 — 주석 속 Work·await Work 를 잘못 세었다 (공통검토 #179) */
     try{ idx=parseMotion(txt,25).filter(s=>s.t==='work').map(s=>s.ln); }catch(e){}
     if(new Set(idx).size===idx.length&&POSE.insertW<idx.length-1){ at=idx[POSE.insertW]; lines.splice(at+1,0,line); ta.value=lines.join('\n'); POSE.insertW++; return at+2; } }
+  { const lines=txt.split('\n'); let h=lines.findIndex(l=>/^\s*input\s*\.\s*(onLogoEvent|onSound|setSoundThreshold)\b/.test(l));      /* «때마다» 블록이 있으면 그 앞에 넣는다 — 뒤에 붙으면 «맨 끝에 놓아요» 오류 (GPT 검토) */
+    if(h>=0){ if(h>0&&/^\s*\/\/ ▼/.test(lines[h-1]))h--; lines.splice(h,0,line); ta.value=lines.join('\n'); POSE.insertW=null; return h+1; } }
   ta.value=(txt.trim()?txt.replace(/\s+$/,'')+'\n':'')+line; POSE.insertW=null; return null;
 }
 window.captureMotion=from=>{      /* 내 블록 «📸 지금 자세 담기»: 끌어 만든 자세를 Work 한 줄 + 작은 사진으로 돌려주고, 이 자세를 다음 모션의 기준으로 삼는다 */
@@ -3659,11 +3883,11 @@ cv.addEventListener('pointerdown',e=>{
   if(!prepareEdit())return;
   poseBase();
   const D0=curD[m], lim=motorRange(m), G=legDragStart(m,h,e.clientX,e.clientY,lim[0]-D0,lim[1]-D0); if(!G)return;
-  POSE.drag={m}; poseHist.push(curD.slice()); if(poseHist.length>60)poseHist.shift(); poseRedo.length=0;
+  POSE.drag={m}; const before=curD.slice();
   orbit.enabled=false;
   e.preventDefault(); cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);
   const mv=ev=>{ if(!POSE.drag)return; setMotorD(m,Math.round((D0+G.move(ev.clientX,ev.clientY))*10)/10); poseOutput(); angRefresh(false); };
-  const up=()=>{ POSE.drag=null; groundRelease(); orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); poseUndoOn=true; };
+  const up=()=>{ POSE.drag=null; groundRelease(); orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); poseUndoOn=true; if(curD.some((v,i)=>v!==before[i])){ poseHist.push(before); if(poseHist.length>60)poseHist.shift(); poseRedo.length=0; } };      /* 움직이지 않은 클릭은 기록하지 않는다 (GPT 검토) */
   addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up);      // 터치가 취소되면 끌기가 영영 안 풀렸다 (공통검토 #108)
 });
 
@@ -3742,8 +3966,10 @@ function codeStats(){
   $('#runInfo').textContent='움직임 '+w.length+'개 · 쉬는 시간 '+f1(wait)+'초 · 예상 시간 '+f1(total)+'초';
   try{ paintLint(code); }catch(e){}
   const lerr=lintErrors(code).length, hasColor=steps.some(s=>s.t==='led'||s.t==='matrix'||s.t==='neoanim');
-  $('#runMsg').textContent=!code.trim()?'':lerr?'고칠 곳 '+lerr+'곳을 고치면 실행할 수 있어요.':hasColor && !w.length?'불빛 코드를 실행할 수 있어요.':steps.length?'실행할 수 있어요.':'실행할 동작이 없어요.';
-  $('#runMsg').style.color=!code.trim()?'':(lerr||!steps.length)?'#ff9a8a':'#7dff9a';
+  const hasSteps=steps.length||steps.handlers?.length;
+  updateInputButtons(code);
+  $('#runMsg').textContent=!code.trim()?'':lerr?'고칠 곳 '+lerr+'곳을 고치면 실행할 수 있어요.':hasColor && !w.length?'불빛 코드를 실행할 수 있어요.':hasSteps?'실행할 수 있어요.':'실행할 동작이 없어요.';
+  $('#runMsg').style.color=!code.trim()?'':(lerr||!hasSteps)?'#ff9a8a':'#7dff9a';
   // 모터별 합계(복귀() 뒤로는 0부터) · 서보 범위를 넘는 줄
   let D=new Array(12).fill(0); const over=[], segs=[]; let sg={first:null,last:null,works:0,ms:0}, moved=false;
   const closeSeg=(ln,closed)=>{ segs.push({no:segs.length+1,first:sg.first,last:sg.last,end:ln,works:sg.works,ms:sg.ms,closed}); sg={first:null,last:null,works:0,ms:0}; moved=false; };
@@ -3810,7 +4036,7 @@ function codeFocusView(on){
   if(on)$('#pcode').open=true;
 }
 $('#bBig').onclick=()=>codeFocusView(!$('#app').classList.contains('bigSide'));
-setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=(typeof PH!=='undefined'&&PH.run)||(typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||!!(window.RobotUI&&RobotUI.active&&RobotUI.active())||!!(window.MUSKIN&&window.MUSKIN.tok===motionTok);      /* 물리 · 보통 실행 · 진짜 로봇 실행 · 음악 맞춰 단순 재생(#162) 모두 */ const paused=PH.run?PH.paused:RUNINFO?.tok===motionTok&&RUNPOS.active&&RUNINFO.paused; const t=run?(paused?'일시정지':'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기'); statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(paused?' pz':' go'):''); const pb=$('#pPause'); if(pb)pb.textContent=run&&paused?'▶ 계속':'⏸ 일시정지'; },250);
+setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=(typeof PH!=='undefined'&&PH.run)||(typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||!!(window.RobotUI&&RobotUI.active&&RobotUI.active())||!!(window.MUSKIN&&window.MUSKIN.tok===motionTok);      /* 물리 · 보통 실행 · 진짜 로봇 실행 · 음악 맞춰 단순 재생(#162) 모두 */ const paused=PH.run?PH.paused:RUNINFO?.tok===motionTok&&RUNPOS.active&&RUNINFO.paused; const t=run?(paused?'일시정지':inputRun?.listening.length?(inputRun.listening.length>1?'듣는 중':'기다리는 중'):'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기'); statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(paused?' pz':' go'):''); const pb=$('#pPause'); if(pb)pb.textContent=run&&paused?'▶ 계속':'⏸ 일시정지'; },250);
 let statLast='';
 $('#pRun').addEventListener('click',()=>{ statLast='start'; });
 
@@ -3988,6 +4214,7 @@ async function gifExport(opts){
   const bySeg=!!(opts&&opts.bySeg);      // true: 0 지점마다 나눠 구간별 GIF 여러 개
   if(gifBusy)return; const code=$('#pText').value, delay=Number($('#pDelay').value)||25, steps=parseMotion(code,delay);
   if(!steps.some(s=>s.t==='work')){ toast('Work(...) 코드를 먼저 넣어 주세요'); return; }
+  if(hasInputCommands(code)){ toast('입력 블록(로고·소리)이 있는 코드는 GIF 로 저장할 수 없어요'); return; }      /* 기다림 길이를 몰라 GIF 가 멈췄다 (GPT 검토) */
   if(bySeg&&!gifSegCuts(steps).length){ toast('합이 0으로 돌아오는 지점이 없어서 구간으로 나눌 수 없어요 (복귀()나 보정 Work 를 넣어 보세요)'); return; }
   if(!ensureRobot())return; gifBusy=true; stopMotion();
   const usePhys=!PH.userOff, msg=$('#runMsg'); let W=0, H=0;
@@ -4900,7 +5127,7 @@ async function musKinematic(code,delay){      // 물리를 끈 «단순 재생»
   ensureFlat(); applyD(new Array(12).fill(0)); let D=new Array(12).fill(0), t=0; const seg=[], leds=[];      // 기본 자세에서 시작 (runMotion 과 같음)
   StudioMatrix.cancel();
   neoCancel();
-  steps.forEach(s=>{ if(displayEvent(s)){ leds.push({t,s}); return; } if(s.t==='pause'){ seg.push({t0:t,t1:t+s.ms/1000,from:D,to:D,ln:s.ln}); t+=s.ms/1000; return; }
+  steps.forEach(s=>{ if(s.t==='wait')return;      /* 입력 기다리기는 건너뛴다 — s.d 가 없어 멈췄다 (GPT 검토) */ if(displayEvent(s)){ leds.push({t,s}); return; } if(s.t==='pause'){ seg.push({t0:t,t1:t+s.ms/1000,from:D,to:D,ln:s.ln}); t+=s.ms/1000; return; }
     const to=s.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+s.d[i]), dur=Math.max(s.ms,30)/1000; seg.push({t0:t,t1:t+dur,from:D,to,ln:s.ln}); t+=dur; D=to; });
   const end=t; let k=0, cur=null, cPrev=null, lastFrame=performance.now(), elapsed=0;
   const wEnd=[]; { let tt=0; steps.forEach(s=>{ if(s.t==='pause')tt+=s.ms/1000; else if(s.t==='work'||s.t==='home'){ tt+=Math.max(s.ms,30)/1000; if(s.t==='work')wEnd.push(tt); } }); }
@@ -4916,7 +5143,7 @@ async function musKinematic(code,delay){      // 물리를 끈 «단순 재생»
   } finally { if(window.MUSKIN===MK)window.MUSKIN=null; }
   if(tok===motionTok)toast('동작 끝');
 }
-{ const _rmMus=runMotion; runMotion=async function(code,delay){ if(MUS.active&&typeof PH!=='undefined'&&PH.userOff){ attachNeoForCode(code); return musKinematic(code,delay); } return _rmMus(code,delay); }; }
+{ const _rmMus=runMotion; runMotion=async function(code,delay){ if(MUS.active&&typeof PH!=='undefined'&&PH.userOff&&!hasInputCommands(code)){ attachNeoForCode(code); return musKinematic(code,delay); } return _rmMus(code,delay); }; }
 /* 단추 연결: «처음부터 실행» 보다 먼저 음악을 준비, 일시정지·중지·곡 바꾸기 */
 $('#pRun').addEventListener('click',()=>{ musStop(); const c=$('#pText').value; let ok=false; try{ ok=!lintErrors(c).length&&parseMotion(c,25).length>0; }catch(e){}
   if(!ok)return;      /* 코드 오류·빈 코드로 로봇이 안 움직이는데 음악만 나왔다 (공통검토 #177) */
@@ -5102,6 +5329,7 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
     if(typeof PH!=='undefined'&&PH.on&&PH.run){ t=Math.max(0,PH.sim-PH.run.t0); T=PH.run.end; const seq=PH.run.seq; W=PH.run.workCount??(seq.length?Math.max(...seq.map(x=>x.w))+1:0); { const sg=seq.find(x=>t<x.t1-1e-9); w=sg?Math.min(W,sg.w+1):W; } }      /* 멈춘 채 옮겨도 지금 시각의 번호 */
     else if(RUNINFO&&RUNINFO.tok===motionTok&&typeof RUNPOS!=='undefined'&&RUNPOS.active){ t=RUNINFO.elapsed??(Math.min(performance.now(),(RUNINFO.live||RUNINFO.t0)+60)-RUNINFO.t0)/1000*(RUNINFO.sp||1);      /* ■ 중지하면 시간도 멈춘다 */ T=RUNINFO.total; W=RUNINFO.nW; w=Math.min(W,RUNPOS.w+1); }
     else if(window.MUSKIN&&window.MUSKIN.tok===motionTok){ const M=window.MUSKIN; t=M.c; T=M.end; W=M.nW; w=Math.min(W,M.w+1); }      /* 물리 끄고 음악에 맞춘 재생 (공통검토 #162) */
+    if(inputRun?.listening.length&&!inputRun.paused){ $('#runStat').textContent=inputRun.listening.length>1||inputRun.betweenHandlers?'듣는 중':'기다리는 중'; }
     if(t===null){ fill.style.width='0%'; tm.textContent=''; }
     else { const k=T>0?Math.min(1,t/T):1; fill.style.width=(k*100).toFixed(1)+'%'; tm.textContent=(W?'움직임 '+w+'/'+W+' · ':'')+f1(Math.min(t,T))+' / '+f1(T)+'초'; if((window.PLAYSPEED||1)!==1)tm.textContent+=' · ½배'; const pp=typeof pcProgress==='function'?pcProgress():null; if(pp!==null&&pp<1)tm.textContent+=' · 미리 계산 '+Math.round(pp*100)+'%'; }
     requestAnimationFrame(tick); };
@@ -5381,15 +5609,15 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=32"></script>
 <script src="tutorial.js?v=45"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="pouch.js?v=73"></script>
-<script src="code_blocks.js?v=38"></script>
+<script src="pouch.js?v=74"></script>
+<script src="code_blocks.js?v=41"></script>
 <script src="gallery.js?v=35"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=34"></script>
 <script src="ctrl_tab.js?v=21"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=119"></script>
-<script src="robot_ui.js?v=20261214-anim3"></script>
+<script src="perform_editor.js?v=120"></script>
+<script src="robot_ui.js?v=20261215-inputs"></script>
 </body>
 </html>
