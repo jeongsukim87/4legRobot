@@ -1245,7 +1245,7 @@
     const neo=track==='neo', name=neo?'✨ 깜빡이기 하는 동안':'🙂 두근두근 하는 동안';
     const card=()=>({...makeCard(name,neo?NeoPalette.playCode('blink',[255,221,0],'동안'):StudioMatrix.duringCode()),
       group:'during',end:'켜두기',children:[]});
-    const tile=pocketButton('⬇ '+name,()=>addFromPalette(card(),neo));
+    const tile=pocketButton(neo?'✨ ○○ 하는 동안':'🙂 ○○ 하는 동안',()=>addFromPalette(card(),neo));      /* 종류는 놓은 뒤 고른다 (2026-12-10 선생님) */
     paletteTile(tile,card,neo); host.append(tile);
   }
   NeoPalette.pickAnimations($('pouchColorSlot'),(name,code)=>addFromPalette(makeCard(name,code),true),
