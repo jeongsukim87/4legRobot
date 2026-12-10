@@ -70,14 +70,17 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
 
   /* ---------- 클립 시간 계산 (코드 → 동작별 시각) ---------- */
   function compute() {
-    if (typeof parseMotion !== 'function') return; const delay = Number($('pDelay') && $('pDelay').value) || 25; let D = ZERO();
+    if (typeof parseMotion !== 'function') return;
+    let delay = Number($('pDelay') && $('pDelay').value) || 25, D = ZERO();
     S.secs.forEach(sec => {
-      let steps = []; try { steps = parseMotion(sec.code || '', delay); } catch (e) { steps = []; }
+      sec.startDelay=delay;
+      let steps = []; try { steps = parseMotion(sec.code || '', delay, S.scale); } catch (e) { steps = []; }
+      delay=steps.endDelay??delay;
       let t = 0; sec.startD = D.slice(); sec.steps = steps.map(st => {
         const o = { t: st.t, start: t, dur: 0, from: D.slice(), to: D.slice() };
-        if (st.t === 'work') { o.dur = Math.max(st.ms, 30) / 1000 * S.scale; o.to = D.map((v, i) => v + st.d[i]); }
-        else if (st.t === 'home') { o.dur = Math.max(st.ms, 30) / 1000 * S.scale; o.to = ZERO(); }
-        else if (st.t === 'pause') o.dur = st.ms / 1000;                 // 쉬기는 시간 그대로
+        o.dur = motionStepMs(st,S.scale) / 1000;
+        if (st.t === 'work') o.to = D.map((v, i) => v + st.d[i]);
+        else if (st.t === 'home') o.to = ZERO();
         D = o.to.slice(); t += o.dur; return o;
       });
       sec.clipDur = t; sec.endD = D.slice(); sec.zero = sec.endD.every((v, i) => Math.abs(v - sec.startD[i]) < .6);       // 클립 처음과 끝의 자세가 같으면 «합이 0»
@@ -118,7 +121,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     try {
       const dl = Number($('pDelay') && $('pDelay').value) || 25, code = physCode(), key = code + '|' + dl; PH.seeking = true; PH.paused = true;
       const reuse = PH.run && PHS.code === key && PH.run.code === code && (PH.sim - PH.run.t0) <= T + 1e-6 && T - (PH.sim - PH.run.t0) < 3;      // 같은 코드로 가는 중이고 앞에 있으면 이어서 간다
-      if (!reuse) { phRun(code, dl); PHS.code = key; if (!PH.run) return false; }      // 코드의 delay(곡 4번은 25ms)로 계산한다 — 예전에는 20ms 고정이라 시뮬이 18%쯤 빨랐다
+      if (!reuse) { phRun(code, dl, S.scale); PHS.code = key; if (!PH.run) return false; }      // 코드의 delay(곡 4번은 25ms)로 계산한다 — 예전에는 20ms 고정이라 시뮬이 18%쯤 빨랐다
       PH.seeking = true; PH.paused = true;
       let done = false; if (T > 0.05 && typeof pcSeek === 'function' && PC && PC.run === PH.run) { try { done = await pcSeek(T); } catch (e) { } }
       if (!done) { let n = Math.max(0, Math.round((T - (PH.sim - PH.run.t0)) / PH.dt)), tot = n, k = 0; while (n > 0 && PH.run) { if (tok !== PHS.tok) return false; const m = Math.min(n, 1500); phStepN(m); n -= m; if (++k % 4 === 0) { await new Promise(r => setTimeout(r, 0)); const t = $('tlSel'); if (t) t.innerHTML = '물리 계산 중… ' + Math.round((1 - n / tot) * 100) + '%'; } } }
@@ -152,14 +155,16 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   let lastD = null;
   function render() {
     if (physOn()) {
-      if(!PH.run)neoAt(ledList(),simT());
-      if(au.ended)StudioMatrix.cancel();
+      const leds=PH.run?.leds||ledList();
+      if(!PH.run)neoAt(leds,simT());
+      if(au.ended&&!StudioMatrix.holds(leds._matrix?.s))StudioMatrix.cancel();
       lastD = null; return;
     }
     try {
       if (typeof ensureRobot === 'function' && !ensureRobot()) return; if (typeof ensureFlat === 'function') ensureFlat();
-      if (typeof neoAt === 'function') neoAt(ledList(), simT());
-      if(au.ended)StudioMatrix.cancel();      // 네오픽셀 색 (자세가 그대로여도 색은 바뀔 수 있어서 먼저)
+      const leds=ledList();
+      if (typeof neoAt === 'function') neoAt(leds, simT());
+      if(au.ended&&!StudioMatrix.holds(leds._matrix?.s))StudioMatrix.cancel();      // 네오픽셀 색 (자세가 그대로여도 색은 바뀔 수 있어서 먼저)
       const D = poseAt(simT()); if (lastD && D.length === lastD.length && D.every((v, i) => Math.abs(v - lastD[i]) < 1e-6) && typeof curD !== 'undefined' && curD.length === D.length && curD.every((v, i) => Math.abs(v - D[i]) < 1e-6)) return;      // 자세가 그대로(쉬는 구간 등)면 3D 부품을 다시 놓지 않는다
       lastD = D.slice(); if (typeof applyD === 'function') applyD(D);
     } catch (e) { }
@@ -445,6 +450,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (physOn() && PH.run) PH.paused = true;
     const use = $('edRobotOn') && $('edRobotOn').checked && window.RobotUI && RobotUI.connected && RobotUI.connected();
     if (!use) { rLag(''); return go(); }
+    const duringWarning=RobotUI.duringSlotWarning?.(program().text);
+    if(duringWarning){rLag(duringWarning); return go();}
     if (hasMatrix() && !RobotUI.supportsMatrix()) {
       rLag('5×5 표정·LED를 실물에서 쓰려면 로봇 프로그램을 새로 넣어요. 이번에는 화면에서 재생해요.');
       return go();
@@ -474,7 +481,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   if (/mockrobot/.test(location.search)) window.__perf = () => ({ eState, startAll, setPlay, program, S, au, MC, mTok: () => mTok, st: () => ({ startTok, starting, robotTried, robotRun }) });      // 모의 테스트용 (주소에 ?mockrobot=1 이 있을 때만)
   /* 재생 전 코드 검사 (2026-12-03): 클립에 «오류»(오타·괄호 등)가 있으면 그 줄을 건너뛰고 재생해 버리지 않게, 재생을 멈추고 어디를 고칠지 알려 준다.
      빈 클립(음악만 흐르는 구간)과 «주의»(warn)는 막지 않는다 */
-  function lintErrors() { if (typeof lintMotion !== 'function') return []; const out = []; S.secs.forEach(sec => { try { lintMotion(sec.code || '').forEach(x => { if (x.level === 'error') out.push({ sec, x }); }); } catch (e) { } }); return out; }
+  function lintErrors() { if (typeof lintMotion !== 'function') return []; const out = []; S.secs.forEach(sec => { try { lintMotion(sec.code || '',sec.startDelay).forEach(x => { if (x.level === 'error') out.push({ sec, x }); }); } catch (e) { } }); return out; }
   function setPlay(on) {
     if (on && !starting) {
       const bad = lintErrors();
@@ -696,6 +703,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     } catch (e) { }
   }
   function eMatch() {
+    const duringWarning=RobotUI.duringSlotWarning?.(program().text);
+    if(duringWarning)return '<span class="edWarn">'+duringWarning+'</span>';
     if(hasMatrix() && !RobotUI.supportsMatrix())return '<span class="edWarn">5×5 표정·LED를 쓰려면 로봇 프로그램을 새로 넣어요.</span>';
     const btn = ' <small>— 아래 <b>«🤖 로봇에 넣기»</b> 를 누르면 지금 코드로 바뀌어요</small>';      // 예전 «🔄 지금 코드로 맞추기» 단추는 아래 단추와 같은 일을 해서 헷갈렸다 (2026-12-03) — 안내 글로 바꾸고 아래 단추를 빛나게 한다
     try {
@@ -716,7 +725,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   function lintHtml() {      // 구간마다 코드를 점검해서, 줄 번호와 고치는 법을 최대 3곳 보여 준다
     if (typeof lintMotion !== 'function') return '';
-    const all = []; S.secs.forEach(sec => lintMotion(sec.code || '').forEach(x => all.push({ sec: sec.name || '구간', x })));
+    const all = []; S.secs.forEach(sec => lintMotion(sec.code || '',sec.startDelay).forEach(x => all.push({ sec: sec.name || '구간', x })));
     if (!all.length) return '';
     return '<br><span class="edWarn">⚠ 고칠 곳이 있어요 (' + all.length + '곳)</span>' + all.slice(0, 3).map(a => '<br><small>· ' + escH(a.sec) + ' <b>' + a.x.ln + '번째 줄</b>: ' + escH(a.x.msg) + (a.x.fix ? ' → ' + escH(a.x.fix) : '') + '</small>').join('') + (all.length > 3 ? '<br><small>외 ' + (all.length - 3) + '곳</small>' : '');
   }
@@ -738,6 +747,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const msg = t => { const e = $('edSaveMsg') || $('edRobotLag'); if (e) e.textContent = t; rLag(t); }, R = window.RobotUI;
     if (fitting) return; if (!R || !R.connected || !R.connected()) { msg('먼저 로봇을 연결해 주세요'); return; }
     if (S.playing) { msg('재생을 멈춘 뒤에 눌러 주세요'); return; }
+    const duringWarning=R.duringSlotWarning?.(program().text);
+    if(duringWarning){msg(duringWarning);return;}
     if(hasMatrix() && !R.supportsMatrix()){msg('5×5 표정·LED를 쓰려면 로봇 프로그램을 새로 넣어요.');return;}
     const p = program(), now = R.slotSum(R.slotCompile(p.text).text), rv = eRemote.val;
     if (rv && typeof rv === 'object' ? !(rv.len === now.len && rv.sum === now.sum) : !!robotDiff()) { msg('⚠ 로봇 E 칸의 코드가 지금 코드와 달라요 — «🤖 로봇에 넣기» 를 먼저 눌러 주세요'); return; }

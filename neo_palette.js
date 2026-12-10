@@ -69,16 +69,28 @@
   };
   const firmwareVersion=26121004;
   const timingFirmwareVersion=26121005;
+  const duringFirmwareVersion=26121006, duringMaxMs=600000;
+  const readDone=line=>/^(neo|matrix)\s*\.\s*done\s*\(\s*(["'])(끄기|켜두기)\2\s*\)\s*;?$/.exec(line);
+  const doneCode=(track,end="켜두기")=>track+'.done("'+end+'")';
   const speeds=[0.5,1,1.5,2,3];
   const off=[0,0,0], red=[255,0,0];
   const isCommand=line=>/^neo\s*\./.test(line);
   const hasTiming=({ms=0,speed=1})=>ms!==0||speed!==1;
   function playCode(k,c=red,wait=false,ms=0,speed=1){
-    const args=['"'+k+'"',...(k==='rainbow'?off:c),wait];
+    const args=['"'+k+'"',...(k==='rainbow'?off:c),wait==='동안'?'"동안"':wait];
+    if(wait==='동안'){
+      if(speed!==1)args.push(speed);
+      return 'neo.play('+args.join(', ')+')';
+    }
     if(hasTiming({ms,speed}))args.push(ms,speed);
     return 'neo.play('+args.join(', ')+')';
   }
   function read(line){
+    const during=/,\s*(["'])동안\1\s*(?:,\s*(\d+(?:\.\d+)?|\.\d+)\s*)?(\)\s*;?)$/.exec(line);
+    if(during){
+      const animation=read(line.slice(0,during.index)+", false, 0, "+(during[2]||1)+during[3]);
+      return animation&&{...animation,during:true};
+    }
     const match=/^neo\s*\.\s*play\s*\(\s*["']?(\w+)["']?\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(true|false)\s*(?:,\s*(\d+)\s*(?:,\s*(\d+(?:\.\d+)?|\.\d+)\s*)?)?\)\s*;?$/.exec(line);
     if(!match)return null;
     const [,k,r,g,b,wait,time='0',rate='1']=match, c=[+r,+g,+b], ms=+time, speed=+rate;
@@ -87,7 +99,7 @@
   }
   function packet(animation){
     const {k,c,ms=0,speed=1}=animation, args=[animations[k].id,...c];
-    if(hasTiming(animation))args.push(ms,Math.round(speed*10));
+    if(hasTiming(animation))args.push(ms?Math.max(1,ms>60000?Math.min(duringMaxMs,Math.ceil(ms)):Math.round(ms)):0,Math.round(speed*10));
     return args;
   }
   const frameInterval=({k,speed=1})=>Math.max(20,Math.round(animations[k].interval/speed));
@@ -124,7 +136,7 @@
       if(rgb.every(value=>value<=255))return rgb;
     }
   }
-  function pickAnimations(host,choose,drag=null){
+  function pickAnimations(host,choose,drag=null,duringTile=null){
     const group=document.createElement('div'), label=document.createElement('div'), tiles=document.createElement('div');
     label.textContent='✨ 움직이는 불빛';
     tiles.className='matrixTiles';
@@ -136,9 +148,10 @@
       drag?.(tile,title,code);
       tiles.append(tile);
     }
+    duringTile?.(tiles);
     group.append(label,tiles);
     host.append(group);
   }
-  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,timingFirmwareVersion,speeds,
+  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,timingFirmwareVersion,duringFirmwareVersion,duringMaxMs,readDone,doneCode,speeds,
     isCommand,hasTiming,playCode,read,packet,duration,frameIndex,frame,channels,lastColor,pickAnimations};
 })();

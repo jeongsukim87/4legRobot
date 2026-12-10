@@ -15,15 +15,17 @@ const StudioMatrix = (() => {
     pulse: ['두근두근', 200, [bitmap('00000','01010','01110','00100','00000'), icons.heart[1], bitmap('00000','01010','01110','00100','00000'), icons.heart[1]]],
     stripe: ['흐르는 줄', 150, [0,1,2,3,4].map(column=>Array.from({length:25},(_,i)=>Number(i%5===column)).join(''))],
   };
+  const duringCode=(key='pulse')=>'matrix.playPattern("'+key+'", "동안")';
   const isCommand = line => /^matrix\s*\./.test(line);
   function read(line) {
-    const m=/^matrix\.(showIcon|showLeds|playPattern)\(\s*"([A-Za-z0-9]+)"\s*(?:,\s*(true|false)\s*)?\)\s*;?$/.exec(line);
+    const m=/^matrix\.(showIcon|showLeds|playPattern)\(\s*"([A-Za-z0-9]+)"\s*(?:,\s*(true|false|"동안")\s*)?\)\s*;?$/.exec(line);
     if(!m)return null;
     const [,action,key,wait]=m;
     if(action==='playPattern'){
-      if(!Object.hasOwn(patterns,key)||!wait)return null;
-      const [label,frameMs,frames]=patterns[key];
-      return {label,frames,frameMs,wait:wait==='true',key,action};
+      const pattern=key==='heart'?'pulse':key;
+      if(!Object.hasOwn(patterns,pattern)||!wait)return null;
+      const [label,frameMs,frames]=patterns[pattern];
+      return {label,frames,frameMs,wait:wait==='true',key,action,...(wait==='"동안"'?{during:true}:{})};
     }
     if(wait)return null;
     if(action==='showLeds'&&/^[01]{25}$/.test(key))return {label:'LED 패턴',frames:[key],key,action};
@@ -32,11 +34,16 @@ const StudioMatrix = (() => {
   }
   const firmwareVersion = 26120901;
   function packet(s){
-    return [s.frameMs||0,...s.frames.map(bits=>parseInt(bits,2))];
+    const frames=[s.frameMs||0,...s.frames.map(bits=>parseInt(bits,2))];
+    return s.loopMs?[Math.max(1,Math.round(s.loopMs)),...frames]:frames;
   }
-  function duration(s){return s.frameMs?s.frames.length*s.frameMs:0;}
+  function duration(s){return s.loopMs||(s.frameMs?s.frames.length*s.frameMs:0);}
   function frame(s,elapsed){
     if(!s)return null;
+    if(s.loopMs){
+      const index=elapsed>=s.loopMs?Math.ceil(s.loopMs/s.frameMs)-1:Math.floor(Math.max(0,elapsed)/s.frameMs);
+      return s.frames[index%s.frames.length];
+    }
     const index=s.frameMs?Math.floor(Math.max(0,elapsed)/s.frameMs):0;
     return s.frames[Math.min(index,s.frames.length-1)];
   }
@@ -55,7 +62,7 @@ const StudioMatrix = (() => {
     return n.length===1?digits[+n].map(row=>'0'+row+'0').join(''):
       ['00000',...smallDigits[+n[0]].map((row,y)=>row+'0'+smallDigits[+n[1]][y]),'00000'].join('');
   }
-  let lastBoard, lastBits, idleBits, live=0, deadline=0;
+  let lastBoard, lastBits, idleBits, live=0, deadline=0, hold=false;
   function paint(bits){
     bits=bits??(idleBits??=idleBitmap());
     if(lastBoard?.parent&&lastBits===bits)return;
@@ -72,14 +79,17 @@ const StudioMatrix = (() => {
     }
     board.userData.matrix=bits;
   }
-  function cancel(){live++;deadline=0;idleBits=idleBitmap();paint(null);}
+  function cancel(){live++;deadline=0;hold=false;idleBits=idleBitmap();paint(null);}
+  const holds=s=>Boolean(s?.loopMs||s?.duringEnd);
   function conclude(){
+    if(hold)return;
     const token=live, left=deadline-performance.now();
     if(left<=0){cancel();return;}
     setTimeout(()=>{if(token===live)cancel();},left);
   }
   function play(s,active,rate,standalone=false,offset=0){
     const token=++live;
+    hold=holds(s);
     const start=performance.now()-offset/rate;
     deadline=start+Math.max(standalone||s.frames.length===1?1100:0,duration(s))/rate;
     const animate=now=>{
@@ -90,7 +100,7 @@ const StudioMatrix = (() => {
       paint(frame(s,elapsed));
       if(standalone||elapsed<duration(s))requestAnimationFrame(animate);
     };
-    animate(start);
+    animate(start+offset/rate);
   }
   function thumbnail(bits){
     const preview=document.createElement('span');
@@ -103,7 +113,7 @@ const StudioMatrix = (() => {
     }
     return preview;
   }
-  function pick(host,insert,drag=null,initial=null){
+  function pick(host,insert,drag=null,initial=null,wrap=null,duringTile=null){
     const makeButton=(text,click)=>{
       const b=document.createElement('button');
       b.type='button'; b.textContent=text; b.onclick=click; return b;
@@ -126,8 +136,10 @@ const StudioMatrix = (() => {
         caption.append('애니메이션 ',timing);
         timing.add(new Option('동작과 함께','false'));
         timing.add(new Option('끝까지 기다리기','true'));
+        if(wrap&&initial?.action==='playPattern')timing.add(new Option('⬇ 감싸기','wrap'));
         timing.value=String(wait);
         timing.onchange=()=>{
+          if(timing.value==='wrap'){wrap();return;}
           wait=timing.value==='true';
           if(initial?.action===tab)select(command(initial.key));
         };
@@ -181,6 +193,7 @@ const StudioMatrix = (() => {
           if(drag)drag(b,()=>command(id));
           options.append(b);
         }
+        if(tab==='playPattern'&&duringTile)duringTile(options);
       }
       sync();
     }
@@ -188,5 +201,5 @@ const StudioMatrix = (() => {
     host.append(tabs,controls,options);
     draw();
   }
-  return {isCommand,read,firmwareVersion,packet,duration,frame,paint,cancel,conclude,play,thumbnail,pick};
+  return {isCommand,read,firmwareVersion,packet,duration,frame,paint,cancel,conclude,play,thumbnail,pick,patterns,blank,holds,duringCode};
 })();

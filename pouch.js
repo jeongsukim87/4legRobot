@@ -15,6 +15,8 @@
   const cardTag = c => { const sp = parseSp(c.sp); return c.name + (c.n !== 1 ? ' ×' + c.n : '') + (sp !== 1 ? ' · ' + sp + '배' : ''); };
   const waitPattern=/^\s*basic\.pause\(\s*(\d+)\s*\)\s*;?\s*$/;
   const makeCard = (name, code, n = 1, sp = 1) => ({name:clean(name),code,n,sp,orig:code});
+  const cardCommand=card=>card.code.replace(/\/\/.*$/m,'').trim();
+  const duringTrack=card=>NeoPalette.read(cardCommand(card))?.during?'neo':StudioMatrix.read(cardCommand(card))?.during?'matrix':null;
   function readCards(raw) {
     function normalize(list, depth = 0) {
       if (!Array.isArray(list) || depth > 24) return [];
@@ -22,8 +24,9 @@
         const card=makeCard(c.name,c.code,clampN(c.n),parseSp(c.sp));
         if(typeof c.orig==='string') card.orig=c.orig;
         if(typeof c.thumb==='string' && /^data:image\/(?:jpeg|png);base64,/.test(c.thumb) && c.thumb.length<60000) card.thumb=c.thumb;      // «📸 자세 담기» 사진 — 새로고침해도 남게 (공통검토 #268)
-        if(['repeat','custom'].includes(c.group) && Array.isArray(c.children)){
+        if((['repeat','custom'].includes(c.group)||c.group==='during'&&duringTrack(c)) && Array.isArray(c.children)){
           card.group=c.group;
+          if(c.group==='during'){card.n=1;card.end=c.end==='끄기'?'끄기':'켜두기';}
           if(c.group==='repeat' && Number.isInteger(c.n))card.n=Math.max(0,Math.min(MAX_REPEAT,c.n));
           card.children=normalize(c.children,depth+1);
         }
@@ -219,7 +222,11 @@
       }).join('\n').replace(/\s+$/, '').replace(/^\s*\n/, '');
       add('// ▼ ' + card.name);
       const speed=card.children || card.n===0 ? 1 : parseSp(card.sp);
-      if (keepSpeed && card.n===1 && speed!==1) {
+      if(card.group==='during'){
+        add(card.code);
+        if(body)add(body);
+        add(NeoPalette.doneCode(duringTrack(card),card.end));
+      }else if (keepSpeed && card.n===1 && speed!==1) {
         add('// @clip-speed '+JSON.stringify([speed,body]));
         add(window.scaleClipText(body,speed));
       } else add(repeatBody(body,card.n,card.group==='repeat'),speed);
@@ -745,7 +752,7 @@
     for(const card of cards){
       const block=document.createElement('div'), row=document.createElement('div');
       block.className='pcCard pcVisualCard'+(card.children?' pocketGroup':'');
-      const category=card.group==='repeat'?'반복':card.group==='custom'?'내 블록':
+      const category=card.group==='during'?(duringTrack(card)==='neo'?'불빛':'표정·LED'):card.group==='repeat'?'반복':card.group==='custom'?'내 블록':
         window.robotClipLibrary.categoryOf(card.name.replace(/ \(\d+\)$/,'')) ||
       ({light:'불빛',bright:'불빛',neoanim:'불빛',pause:'쉬기',matrix:'표정·LED'})[window.codePouchClipInfo?.(card.code)?.kind];
       colorize(block,category);
@@ -808,6 +815,14 @@
         },card.name+' '+destination);
         place.title=destination;
         row.insertBefore(place,row.lastElementChild);
+        if(card.group==='during'){
+          const field=document.createElement('label'), end=document.createElement('select');
+          end.add(new Option('켜 두기','켜두기')); end.add(new Option('끄기','끄기'));
+          end.value=card.end||'켜두기';
+          end.onchange=()=>editPocket(cards,()=>{card.end=end.value;},false);
+          field.append('끝나면 ',end);
+          row.insertBefore(field,toggle);
+        }
         if(card.group==='repeat'){
           const count=pocketNumber('반복 횟수',card.n,{min:0,max:MAX_REPEAT,step:1},
             value=>editPocket(cards,()=>{card.n=value;},false));
@@ -822,9 +837,9 @@
         children.className='pcList';
         renderPocket(card.children,children);
         body.append(children);
-        if(card.group==='repeat') {
+        if(card.group==='repeat'||card.group==='during') {
           face.setAttribute('aria-keyshortcuts','Alt+Enter');
-          face.title+=' · Alt+Enter로 반복 안에 추가';
+          face.title+=' · Alt+Enter로 묶음 안에 추가';
           face.addEventListener('keydown',event=>{
             if(!event.altKey || event.key!=='Enter')return;
             event.preventDefault();
@@ -834,7 +849,7 @@
             renderDraft();
             showTool();
             motionCategoriesBar.querySelector('button').click();
-            $('pouchAdded').textContent='반복 안에 넣을 블록을 골라요.';
+            $('pouchAdded').textContent='묶음 안에 넣을 블록을 골라요.';
           });
           block.classList.toggle('pocketTarget',repeatTarget===card);
         }
@@ -899,11 +914,11 @@
     const index=target?.index ?? cards.length;
     if(inheritColor){
       applyEdit();
-      const {k,wait,ms,speed}=NeoPalette.read(copy.code);
+      const {k,wait,ms,speed,during}=NeoPalette.read(cardCommand(copy));
       if(k!=='rainbow'){
         const root=customDraft&&!canHold(customDraft,cards)?customDraft.children:bag;
         const color=precedingPocketColor(root,cards,index)?.color;
-        if(color)copy.orig=copy.code=NeoPalette.playCode(k,color,wait,ms,speed);
+        if(color)copy.orig=copy.code=NeoPalette.playCode(k,color,during?"동안":wait,ms,speed);
       }
     }
     if(cards===bag && !copy.group) copy.name=uniq(copy.name);
@@ -1226,8 +1241,15 @@
   const colorCard=(name,hex)=>makeCard('불빛 '+name,NeoPalette.apply('',0,hex).code);
   NeoPalette.pick($('pouchColorSlot'),(name,hex)=>addFromPalette(colorCard(name,hex)),
     (tile,hex)=>paletteTile(tile,()=>colorCard(tile.title,hex)),'담기',true);
+  function duringTile(host,track){
+    const neo=track==='neo', name=neo?'✨ 깜빡이기 하는 동안':'🙂 두근두근 하는 동안';
+    const card=()=>({...makeCard(name,neo?NeoPalette.playCode('blink',[255,221,0],'동안'):StudioMatrix.duringCode()),
+      group:'during',end:'켜두기',children:[]});
+    const tile=pocketButton('⬇ '+name,()=>addFromPalette(card(),neo));
+    paletteTile(tile,card,neo); host.append(tile);
+  }
   NeoPalette.pickAnimations($('pouchColorSlot'),(name,code)=>addFromPalette(makeCard(name,code),true),
-    (tile,name,code)=>paletteTile(tile,()=>makeCard(name,code),true));
+    (tile,name,code)=>paletteTile(tile,()=>makeCard(name,code),true),host=>duringTile(host,"neo"));
   { const brightCard=()=>makeCard('밝기',NeoPalette.brightCode()), b=document.createElement('button');      /* ☀ 밝기 블록 */
     b.type='button'; b.className='pcBrightTile'; b.textContent='☀ 밝기'; b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')';
     paletteTile(b,brightCard).onclick=()=>addFromPalette(brightCard());
@@ -1236,7 +1258,7 @@
     (tile,code)=>paletteTile(tile,()=>{
       const text=code();
       return makeCard(StudioMatrix.read(text).label,text);
-    }));
+    }),null,null,host=>duringTile(host,"matrix"));
   function drawMyCards(){
     const host=$('pouchMyLibrary');
     host.replaceChildren();
