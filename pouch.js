@@ -658,6 +658,7 @@
     }
     for (const [button, panel] of tools) {
       panel.hidden = panel !== target;
+      if(panel.hidden&&panel.id==='pouchColorSlot'){ const group=panel.querySelector('.pcAnimations'); if(group)group.open=false; }      // 창을 닫으면 움직이는 불빛도 접는다
       button.setAttribute('aria-expanded', String(!panel.hidden));
     }
     positionOptions();
@@ -1324,12 +1325,12 @@
     const tile=pocketButton(neo?'✨ ○○ 하는 동안':'🙂 ○○ 하는 동안',()=>addFromPalette(card(),neo));      /* 종류는 놓은 뒤 고른다 (2026-12-10 선생님) */
     paletteTile(tile,card,neo); host.append(tile);
   }
-  NeoPalette.pickAnimations($('pouchColorSlot'),(name,code)=>addFromPalette(makeCard(name,code),true),
+  const animationPanel=NeoPalette.pickAnimations($('pouchColorSlot'),(name,code)=>addFromPalette(makeCard(name,code),true),
     (tile,name,code)=>paletteTile(tile,()=>makeCard(name,code),true),host=>duringTile(host,"neo"));
   { const brightCard=()=>makeCard('밝기',NeoPalette.brightCode()), b=document.createElement('button');      /* ☀ 밝기 블록 */
     b.type='button'; b.className='pcBrightTile'; b.textContent='☀ 밝기'; b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')';
     paletteTile(b,brightCard).onclick=()=>addFromPalette(brightCard());
-    ($('pouchColorSlot').querySelector('.pcSwatches')||$('pouchColorSlot')).append(b); }
+    animationPanel.append(b); }      // 처음에는 색만 보여 준다
   StudioMatrix.pick($('pouchMatrixBox'),(name,code)=>addFromPalette(makeCard(name,code)),
     (tile,code)=>paletteTile(tile,()=>{
       const text=code();
