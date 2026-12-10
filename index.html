@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261210-pace"}}</script>
+<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261210-usb"}}</script>
 <meta charset="utf-8">
 <script src="work_storage.js?v=8"></script>
 <script src="matrix_display.js?v=5"></script>
@@ -1345,7 +1345,7 @@ function addItem(key,o){
   obj.userData.item=it; obj.traverse(c=>{if(c!==obj)c.userData.item=it;});
   if(o.p) obj.position.fromArray(o.p);
   if(o.r) obj.rotation.set(o.r[0]*Math.PI/180,o.r[1]*Math.PI/180,o.r[2]*Math.PI/180,'XYZ');
-  obj.visible=!it.hidden; scene.add(obj); items.push(it);
+  obj.visible=!it.hidden&&!neoHidden(it); scene.add(obj); items.push(it);
   return it;
 }
 function knownKey(key){ return stlKeys.some(k=>k.key===key)||HW.some(h=>h.key===key); }      /* 붙여 넣은 글의 모르는 부품 이름 (공통검토 #176) */
@@ -3880,13 +3880,17 @@ function neoAttachAll(){
   if(n){ ensureFlat(); refresh(); applyLook(); save(); applyD(curD.slice()); neoPaint(); }
   return n;
 }
-function linkPinsShow(on){ const b=items.find(i=>i.key==='HW_BOARD'); if(b)b.obj.traverse(c=>{ if(c.userData.link){ if(c.userData.z0==null)c.userData.z0=c.position.z; c.position.z=c.userData.z0; c.visible=!!on; } }); }       /* 납땜 애니메이션을 중간에 넘겨도 핀이 떠 있지 않게 높이를 늘 원래대로 */       // 5694 Link 핀은 네오픽셀용으로 납땜하는 것 → 네오픽셀이 있을 때만 보인다
+function linkPinsShow(on){ const b=items.find(i=>i.key==='HW_BOARD'); if(b)b.obj.traverse(c=>{ if(c.userData.link){ if(c.userData.z0==null)c.userData.z0=c.position.z; c.position.z=c.userData.z0; c.visible=!!on&&document.body.dataset.mode!=='robot'; } }); }       /* 납땜 애니메이션을 중간에 넘겨도 핀이 떠 있지 않게 높이를 늘 원래대로 */       // 5694 Link 핀은 네오픽셀용으로 납땜하는 것 → 네오픽셀이 있을 때만 보인다
 function neoRepose(){        // 예전에 저장된 막대·나사도 지금 위치 규칙에 맞게 다시 맞춘다 (여러 번 불러도 같은 결과). 나사가 없으면 채워 넣는다. 연결판 W 는 한 번 달아 두면 위치를 건드리지 않는다(개발자 모드에서 옮긴 자리 유지).
   let c=0; if(items.some(i=>i.key==='HW_NEO')&&neoAttachW()){ ensureFlat(); c++; } linkPinsShow(items.some(i=>i.key==='HW_NEO')); const put=(it,pl)=>{ it.obj.position.fromArray(pl.p); it.obj.rotation.set(pl.r[0]*Math.PI/180,pl.r[1]*Math.PI/180,pl.r[2]*Math.PI/180,'XYZ'); it.obj.updateMatrixWorld(true); if(it._flat){ it._flat.p.copy(it.obj.position); it._flat.q.copy(it.obj.quaternion); } };
   items.filter(i=>i.key==='HW_NEO').forEach(it=>{ const tag=LEGTAGS.find(t=>it.name.includes(t)), pl=tag&&neoPlace(tag); if(!pl)return; put(it,pl);
     pl.screws.forEach((sc,k)=>{ let sw=items.find(i=>i.name===neoScrewName(tag,k+1)); if(!sw){ sw=addItem('HW_SCREW',{name:neoScrewName(tag,k+1),p:sc.p,r:sc.r}); ensureFlat(); } put(sw,sc); }); c++; });
   return c;
 }
+/* 보정 탭에서는 네오픽셀이 다리를 가려서 거슬린다 → 숨기기만 한다. 떼지 않으므로 다른 탭으로 가면 그대로 보인다 (2026-12-10 선생님) */
+function isNeoPart(it){ return it.key==='HW_NEO'||it.key==='P_W'||/^U N /.test(it.name||''); }
+function neoHidden(it){ return document.body.dataset.mode==='robot'&&isNeoPart(it); }
+function neoModeShow(){ const l=items.filter(isNeoPart); l.forEach(it=>{ it.obj.visible=!it.hidden&&!neoHidden(it); }); linkPinsShow(items.some(i=>i.key==='HW_NEO')); }
 function neoRemoveAll(){ const l=items.filter(i=>i.key==='HW_NEO'||i.key==='P_W'||/^U N /.test(i.name)); if(l.length&&typeof PH!=='undefined'&&PH.on)phOff(true);      /* 켜기(neoAttachAll)처럼 물리를 먼저 끈다 — 물리 속에 뗀 막대의 무게가 남았다 (공통검토 #196) */ l.forEach(i=>removeItem(i)); linkPinsShow(false); if(l.length){ refresh(); save(); applyD(curD.slice()); } return l.length; }
 function neoStepLabels(S){   // 조립 설명서: 핀 3개에 S · V · G 글자를 띄운다
   const it=items.find(i=>i.key==='HW_NEO'); if(!it)return; S._labs=S._labs||[]; it.obj.updateMatrixWorld(true);
@@ -4736,6 +4740,7 @@ function setMode(m,save){
   const pb=$('#playBar'); if(pb)pb.style.display=(m==='asm'||m==='lib'||m==='robot'||m==='ctrl')?'none':'';
   if(save){ try{ WorkStorage.setItem('robot_mode',m); }catch(_){} }
   try{ if(window.CtrlAsm&&CtrlAsm.control&&prevM!==m){ if(m==='ctrl')CtrlAsm.control.show(); else if(prevM==='ctrl')CtrlAsm.control.hide(); } }catch(e){}      // 조종 탭에서만 3D 조종기를 보여 준다
+  if(m==='robot'||prevM==='robot')neoModeShow();
   if((m==="code"||m==="robot"||m==="lab")&&typeof positionSegMarks==='function')setTimeout(positionSegMarks,0);
 }
 (function(){ const t=$('#modeTabs'); if(!t)return; t.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(b)setMode(b.dataset.m,true); });
@@ -5045,6 +5050,6 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="ctrl_tab.js?v=20"></script>
 <script type="module" src="show_tab.js?v=13"></script>
 <script src="perform_editor.js?v=116"></script>
-<script src="robot_ui.js?v=20261213f"></script>
+<script src="robot_ui.js?v=20261213g"></script>
 </body>
 </html>

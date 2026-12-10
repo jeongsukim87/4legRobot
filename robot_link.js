@@ -118,12 +118,16 @@ export class RobotLink {
       this.active = null;
     } this.emit('status', s); }
   get ready() { return this.status === 'Connected'; }
+  get usbDevice() { return this.conn?.getDevice(); }
 
-  async connect() {
+  async connect(device) {
     if (this.ready) return;
+    if (this.conn) void this.disconnect();
     const attempt = ++this.attempt;
     this.setStatus('Connecting');
     try {
+      await this._waitForClose();
+      if (attempt !== this.attempt) throw new Error('연결을 취소했어요');
       if (this.mock) {
         const robot = new MockRobot(l => { if (this.mockRobot === robot && this.ready) this._onLine(l); });
         if (this.mockRobot) {
@@ -134,8 +138,9 @@ export class RobotLink {
       }
       if (!navigator.usb) throw new Error('이 브라우저는 USB 연결을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.');
       {
-        this.conn?.dispose();
         const conn = this.conn = createUSBConnection({ pauseOnHidden: false });
+        // 같은 USB 장치로 다시 엽니다.
+        if (device) conn.usbDevice = device;
         await conn.initialize();
         if (attempt !== this.attempt || this.conn !== conn) { conn.dispose(); throw new Error('연결을 취소했어요'); }
         conn.addEventListener('status', e => {
@@ -145,7 +150,11 @@ export class RobotLink {
           if (this.status !== 'Connecting' || s === 'Disconnected' || s === 'Paused') this.setStatus(s === 'Paused' ? 'Paused' : 'Disconnected');
         });
         conn.addEventListener('serialdata', e => { if (this.conn === conn) this._onData(e.data); });
-        conn.addEventListener('serialreset', () => { if (this.conn === conn) this.emit('log', '직렬 통신이 다시 시작되었습니다'); });      // 끊은 연결의 늦은 소식은 버린다 (공통검토 #253)
+        conn.addEventListener('serialreset', () => {
+          if (this.conn !== conn) return;
+          this.buf = '';
+          this.emit('log', '직렬 통신 읽기가 끝났어요');
+        });
         conn.addEventListener('backgrounderror', e => this.conn === conn && this.emit('log', '백그라운드 오류: ' + (e.error && (e.error.message || e.error.code) || e.error)));
       }
       this.conn.deviceSelectionMode = this.autoMode ? 'UseAnyAllowed' : 'AlwaysAsk';      // 자동 재연결일 때는 «이미 허용한 기기» 로 선택창 없이 잇는다
@@ -173,10 +182,30 @@ export class RobotLink {
   async disconnect() {
     this.attempt++;
     const conn = this.conn; this.conn = null;
+    if (conn) {
+      conn.dispose();
+      this.closing = conn.disconnect().catch(() => {});
+    }
     this.setStatus('Disconnected');
-    if (!conn) return;
-    conn.dispose();
-    try { await conn.disconnect(); } catch (_) {}
+    await this.closing;
+  }
+
+  async reopen(device = this.usbDevice) {
+    void this.disconnect();
+    await this._waitForClose();
+    if (!this.mock && !device) throw new Error('USB 장치를 다시 찾아 주세요');
+    await sleep(350);
+    await this.connect(device);
+  }
+
+  async _waitForClose() {
+    if (!this.closing) return;
+    let timer;
+    try {
+      await Promise.race([this.closing, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('직렬 연결을 닫지 못했어요')), 3000);
+      })]);
+    } finally { clearTimeout(timer); }
   }
 
   /* ---------- 받기 ---------- */
@@ -280,15 +309,19 @@ export class RobotLink {
     return this._enqueue(() => this._hello(timeout));
   }
   async _hello(timeout) {
-      if (!this.ready) return null;      /* 끊긴 뒤 심장박동이 부르면 예외가 났다 (공통검토 #169) */
-      const p = new Promise(res => { this.waitHello = res; setTimeout(() => { if (this.waitHello === res) { this.waitHello = null; res(null); } }, timeout); });
-      await this._write('HELLO'); this.emit('tx', 'HELLO'); return p;
-
+    if (!this.ready) return null;
+    let mine, timer;
+    const p = new Promise(resolve => {
+      mine = this.waitHello = resolve;
+      timer = setTimeout(() => resolve(null), timeout);
+    });
+    try { await this._write('HELLO'); this.emit('tx', 'HELLO'); return await p; }
+    finally { clearTimeout(timer); if (this.waitHello === mine) this.waitHello = null; }
   }
   /* 연결 직후: 제어 코드가 있는지 보고, V2 인지 알려 준다. 반환: {ok, info} 또는 {ok:false, why} */
   async handshake() {
     if (this.board === 'V1') return { ok: false, why: 'v1' };
-    const info = await this.hello(); if (!info) return { ok: false, why: 'nofirmware' };
+    const info = await this.hello(); if (!info) return { ok: false, why: 'noresponse' };
     if (info.limit < 200) await this.send('BOARD,2', true, 15000);     // 200칸을 만드는 데 몇 초 걸려서 넉넉히 기다린다 (이미 200칸이면 다시 보내지 않는다)
     this.limit = 200; info.limit = 200; return { ok: true, info };   // V2 는 200칸
   }
