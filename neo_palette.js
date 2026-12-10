@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const setup = 'let strip = neopixel.create(DigitalPin.P0, 8, NeoPixelMode.RGB)';
+  const setup = 'let strip = neopixel.create(DigitalPin.P0, 8, NeoPixelMode.RGB)  // 앞다리 불빛 두 줄(P0·P1)이 같이 켜져요';
   const colorLine = /^(\s*strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*)(\d+)(\s*,\s*)(\d+)(\s*,\s*)(\d+)(\s*\)\s*\)\s*;?[ \t]*)(.*)$/;
   const channels = hex => hex.match(/[\da-f]{2}/gi).map(pair => parseInt(pair, 16));
   const colorCode = hex => 'strip.showColor(neopixel.rgb(' + channels(hex).join(', ') + '))  // ' + hex.toUpperCase();
