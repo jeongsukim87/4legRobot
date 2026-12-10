@@ -379,7 +379,7 @@
   const SLOT_KEYS = '12345678ABCDEFG', SLK = 'robot_slot_code', SLOT_LEN = { E: 20000 }, slotMax = k => (SLOT_LEN[k] || 600) - 5;      // 칸 글자 자리: 기본 600자, E(1곡 모드 · 약 3분 반)는 4000자
   const SLOT_NAME = { 1: '앞으로 걷기', 2: '뒤로 걷기', 3: '왼쪽으로 걷기', 4: '오른쪽으로 걷기', 5: '빈 칸 · A + ↖ 기울이기', 6: '빈 칸 · A + ↗ 기울이기', 7: '빈 칸 · A + ↙ 기울이기', 8: '빈 칸 · A + ↘ 기울이기', A: '옆으로 비켜가기', B: '장애물 넘어가기', C: '낮은 터널 통과하기', D: '높은 곳 잔해물 치우기', E: '창작 · 1곡 모드', F: '일어서 만세', G: '속도 조절 (비우면)' };
   function slotCompile(code) {
-    const out = [], un = [], notes = [], matrixWaits = new Set(); let depth = 0, skip = 0, round = false, inactive = false; let D = new Array(12).fill(0), pend = false; const lst = [];      /* D: 지금까지 쌓인 각도 변화(미리보기와 같은 계산) · pend: «WorkLst = […]» 뒤 첫 Work */
+    const out = [], un = [], notes = [], displayWaits = new Set(); let depth = 0, skip = 0, round = false, inactive = false; let D = new Array(12).fill(0), pend = false; const lst = [];      /* D: 지금까지 쌓인 각도 변화(미리보기와 같은 계산) · pend: «WorkLst = […]» 뒤 첫 Work */
     const R = v => { if (Math.abs(v - Math.round(v)) > 0.001) round = true; return Math.round(v); };
     String(code || '').replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, x => x[1] === '/' ? x : x.replace(/[^\n]/g, ' ')).split('\n').forEach((raw, ln) => {      // 블록 주석 /* */ 안의 Work 가 로봇으로 나갔다 — 줄 번호는 그대로 두고 지운다 (공통검토 #91)
       const l = raw.replace(/\/\/.*$/, '').trim(); if (!l) return;
@@ -387,12 +387,13 @@
       if (m) { const n = Number(m[3]) - Number(m[1]) + (m[2] === '<=' ? 1 : 0); if (skip || n < 1) { if (!skip) inactive = true; skip++; return; } out.push('L' + n); depth++; lst.push({ n, D0: D.slice(), homes: false }); return; }
       if (l === '}') { if (skip) { skip--; return; } if (depth > 0) { out.push('E'); depth--; const f = lst.pop(); if (f.homes) { if (lst.length) lst.at(-1).homes = true; } else for (let k = 0; k < 12; k++) D[k] = f.D0[k] + f.n * (D[k] - f.D0[k]); } return; }
       if (skip) return;
-      const display=StudioMatrix.read(l);
+      const neo=NeoPalette.read(l), display=neo||StudioMatrix.read(l);
       if(display){
-        out.push('M'+StudioMatrix.packet(display).join(','));
+        const api=neo?NeoPalette:StudioMatrix;
+        out.push((neo?'N':'M')+api.packet(display).join(','));
         if(display.wait){
-          matrixWaits.add(out.length);
-          out.push('P'+StudioMatrix.duration(display));
+          displayWaits.add(out.length);
+          out.push('P'+api.duration(display));
         }
         return;
       }
@@ -422,7 +423,7 @@
         else if (k === 'E') { acc += TC.E; const top = stk[stk.length - 1]; if (top) { top.left--; if (top.left > 0) { i = top.at; continue; } stk.pop(); } i++; }
         else { acc += cost(k); i++; }
       }
-      sums.forEach((s, idx) => { if(matrixWaits.has(idx))return; const ms = Number(out[idx].slice(1)); out[idx] = 'P' + Math.max(0, Math.round(ms - s.a / s.n)); }); }
+      sums.forEach((s, idx) => { if(displayWaits.has(idx))return; const ms = Number(out[idx].slice(1)); out[idx] = 'P' + Math.max(0, Math.round(ms - s.a / s.n)); }); }
     const iD = out.findIndex(x => x.charAt(0) === 'D'), iW = out.findIndex(x => x.charAt(0) === 'W' || x === 'H'); if (iW >= 0 && (iD < 0 || iD > iW)) {      /* 중간에만 delay 가 있어도 맨 앞 속도를 붙인다 (공통검토 #97) */ const dl = Number($('#pDelay') && $('#pDelay').value) || 25; out.unshift('D' + dl); }      // 코드에 delay 줄이 없으면 시뮬과 같은 delay 로 (로봇 기본값 20ms 와 어긋나지 않게)
     return { text: out.join(';'), un, round, inactive, notes, errors: (typeof lintErrors === 'function' ? lintErrors(code) : []) };
   }
@@ -453,7 +454,14 @@
   }
   function codeToTs(code) {      // 로봇 스튜디오 코드 → MakeCode 가 컴파일하는 모양 (pause( → basic.pause( , await 빼기)
     const L = String(code).replace(/\r/g, '').split('\n').flatMap(line=>{
-      const s=StudioMatrix.read(line.replace(/\/\/.*$/,'').trim());
+      const command=line.replace(/\/\/.*$/,'').trim(), neo=NeoPalette.read(command);
+      if(neo){
+        const indent=/^\s*/.exec(line)[0];
+        const output=[indent+'neoStart('+NeoPalette.packet(neo).join(', ')+')'];
+        if(neo.wait)output.push(indent+'basic.pause('+NeoPalette.duration(neo)+')');
+        return output;
+      }
+      const s=StudioMatrix.read(command);
       if(!s)return line.replace(/\s+$/, '').replace(/^(\s*)await\s+/, '$1').replace(/^(\s*)pause\s*\(/, '$1basic.pause(');
       const indent=/^\s*/.exec(line)[0], [interval,...frames]=StudioMatrix.packet(s);
       const output=[indent+'matrixStart('+interval+', ['+frames.join(', ')+'])'];
@@ -520,6 +528,9 @@
     const sl = slotAllCompiled(saved);
     if(Object.values(sl).some(slot=>/(?:^|;)M\d/.test(slot))&&hexCodeDate(hex)<StudioMatrix.firmwareVersion){
       throw new Error('5×5 표정·LED용 로봇 프로그램을 불러오지 못했어요. 페이지를 새로고침해 주세요.');
+    }
+    if(Object.values(sl).some(slot=>/(?:^|;)N\d/.test(slot))&&hexCodeDate(hex)<NeoPalette.firmwareVersion){
+      throw new Error('움직이는 불빛을 넣으려면 26121004 이상 로봇 프로그램이 필요해요.');
     }
     hex = LK.patchSlots(hex, sl, SLOT_LEN);
     try { const p = await LK.patchSource(hex, f => srcEdit(f, calUsed, saved)); if (p) hex = p; } catch (e) { log('원본 코드 반영 건너뜀: ' + (e && e.message || e)); }
@@ -893,7 +904,7 @@
 
   /* ---------- 진짜 로봇도 같이 실행 ---------- */
   const fmt = v => String(Math.round(v * 100) / 100);
-  const OKLINE = [/^matrix\s*\./, /^delay\s*=\s*\d+\s*;?$/, /^for\s*\(/, /^}$/, /^(await\s+)?Work\s*\(/, /pause\s*\(/, /strip\./, /^let\s+strip/, /복귀\s*\(/, /^WorkLst\s*=/, /^[\d\s,\-.\]\[]+$/, /^\]$/, /neopixel/, /^\/\*/, /^\*/, /\*\/$/];
+  const OKLINE = [/^matrix\s*\./, /^neo\s*\.\s*play\b/, /^delay\s*=\s*\d+\s*;?$/, /^for\s*\(/, /^}$/, /^(await\s+)?Work\s*\(/, /pause\s*\(/, /strip\./, /^let\s+strip/, /복귀\s*\(/, /^WorkLst\s*=/, /^[\d\s,\-.\]\[]+$/, /^\]$/, /neopixel/, /^\/\*/, /^\*/, /\*\/$/];
   function unsupported(code) {
     const out = []; code.split('\n').forEach((raw, i) => { const l = raw.replace(/\/\/.*$/, '').trim(); if (l && !OKLINE.some(r => r.test(l))) out.push(i + 1); }); return out;
   }
@@ -1099,6 +1110,7 @@
     const code = opt.code != null ? opt.code : $('#pText').value, delay = opt.delay || Number($('#pDelay').value) || 25, steps = parseMotion(code, delay);
     if (!steps.length) { tst('Work(...) 코드를 찾지 못했어요'); return false; }
     if (steps.some(s=>s.t==='matrix')&&!supportsMatrix()) { warn('5×5 표정·LED를 쓰려면 «보정»에서 로봇 프로그램을 새로 넣어요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
+    if (steps.some(s=>s.t==='neoanim')&&!(Number(info?.ver)>=NeoPalette.firmwareVersion)) { warn('움직이는 불빛을 쓰려면 26121004 이상 로봇 프로그램이 필요해요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
     if (typeof lintBlock === 'function' && lintBlock(code)) return false;      // 고칠 곳이 있으면 로봇을 움직이지 않는다
     if (parked) { try { await wake(); } catch (_) { } if (my !== runTok) return false; }      // 대기 중이면 먼저 깨운다 — «나 여기 있어요» 신호도 다시 켠다 (공통검토 #197)
     try { await link.stop(); await sleep(700); } catch (_) { }      // 지난번 실행이 남긴 줄(대기열)을 비운다 — 안 그러면 «ERR,FULL» 로 멈춘다
@@ -1115,12 +1127,14 @@
     steps.forEach((s, k) => {
       const n = k + 1; Tn[n] = t; let l = null;
       Fe[n] = { t: s.t, sp: s.sp, act: s.d ? s.d.filter(v => v !== 0).length : 0, mag: s.d ? Math.max(0, ...s.d.map(Math.abs)) : 0, ln: s.ln, ms: s.ms, delay: s.delay };
+      if(s.neoWait)Fe[n].neoWait=true;
       if (s.t === 'work') { l = 'W,' + n + ',' + s.d.map(fmt).join(',') + ',' + fmt(s.sp != null ? s.sp : 10); t += Math.max(s.ms, 30) / 1000; }
       else if (s.t === 'pause') { l = 'P,' + n + ',' + Math.round(s.ms); t += s.ms / 1000; }
       else if (s.t === 'home') { l = 'H,' + n; t += s.ms / 1000; }
       else if (s.t === 'led') l = 'C,' + n + ',' + s.c.join(',');
       else if (s.t === 'bright' && Number(info?.ver) >= BRIGHT_FW) l = 'B,' + n + ',' + Math.min(255, Math.round(s.v));      /* 예전 로봇 코드는 B 를 모르니 보내지 않는다 (화면에서만 밝기가 바뀜) */
       else if (s.t === 'matrix') l = 'M,' + n + ',' + StudioMatrix.packet(s).join(',');
+      else if (s.t === 'neoanim') l = 'N,' + n + ',' + NeoPalette.packet(s).join(',');
       if (l) {
         if (l.length > 88) longLines.push(s.ln + 1);
         if (s.delay != null && s.delay !== group.delay) {
@@ -1171,6 +1185,7 @@
     me.room = l => { const n = +l.split(',')[1]; return !Number.isFinite(n) || n - me.n < 12 || Tn[n] - Tn[me.n || 1] < PACE_AHEAD; };
     me.line = l => {
       const p = l.split(','), n = +p[1]; if (p[0] !== 'P' && p[0] !== 'W') return l;
+      if (Fe[n]?.neoWait) return l;
       if (me.n && me.lag == null) return l;      /* 음악이 아직 안 나오거나 끊겼으면 그대로 */
       const behind = (me.lag || 0) - sumCut(me.n || 1, n) + me.over * (n - (me.n || 1) + 1);
       if (Math.abs(behind) > PACE_GIVEUP) return l;

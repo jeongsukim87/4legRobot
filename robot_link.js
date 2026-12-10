@@ -54,8 +54,9 @@ class MockRobot {
       if (c === 'CALH') setTimeout(() => this.emit('OK,0,' + this.free()), 5 * (this.delay + 9.3)); else this.emit('OK,0,' + this.free());
     }
     else if (c === 'DELAY') { const v = num(1); if (v >= 1 && v <= 100) this.delay = v; this.emit('OK,0,' + this.free()); }
-    else if (['W', 'P', 'C', 'B', 'H', 'M'].includes(c)) {
+    else if (['W', 'P', 'C', 'B', 'H', 'M', 'N'].includes(c)) {
       if(c==='M'&&this.ver<26120901)return this.emit('ERR,CMD');
+      if(c==='N'&&this.ver<26121004)return this.emit('ERR,CMD');
       if (this.q.length >= this.limit) return this.emit('ERR,FULL,' + num(1));
       if (c === 'W' && p.length < 15) return this.emit('ERR,W,' + num(1));
       this.q.push({ c, n: num(1), v: p.slice(2).map(Number) }); this.emit('OK,' + num(1) + ',' + this.free());
@@ -277,7 +278,7 @@ export class RobotLink {
     return this._enqueue(async () => {
       if (!this.ready) throw new Error('로봇이 연결되어 있지 않아요');
       if (tok !== undefined && tok !== this.tok) return null;
-      const n = /^[WPCBHM],/.test(text) ? Number(text.split(',')[1]) : 0;
+      const n = /^[WPCBHMN],/.test(text) ? Number(text.split(',')[1]) : 0;
       if (ack && n === 0 && this.needsHello) {
         if (!await this._hello(1500)) throw new Error('로봇이 대답하지 않아요. 다시 연결해 주세요');
         this.needsHello = false;

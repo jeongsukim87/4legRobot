@@ -58,7 +58,65 @@
     swatches.append(custom);
     host.append(swatches);
   }
-  const BRIGHT=30;      /* 밝기 블록 처음 값 — 로봇의 처음 밝기(70)보다 조금 어둡게 (2026-12-10 선생님 «다소 밝아») */
+  const BRIGHT=20;
   const brightCode=(v=BRIGHT)=>setup+'\nstrip.setBrightness('+v+')';
-  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT};
+  const animations={
+    blink:{label:'깜빡이기',id:1,interval:200,frames:6},
+    wipe:{label:'차례로 켜기',id:2,interval:100,frames:8},
+    chase:{label:'달리기',id:3,interval:80,frames:16},
+    breathe:{label:'숨쉬기',id:4,interval:50,frames:32},
+    rainbow:{label:'무지개',id:5,interval:80,frames:20},
+  };
+  const firmwareVersion=26121004;
+  const off=[0,0,0], red=[255,0,0];
+  const isCommand=line=>/^neo\s*\./.test(line);
+  const playCode=(k,c=red,wait=false)=>'neo.play('+['"'+k+'"',...(k==='rainbow'?off:c),wait].join(', ')+')';      /* 설계대로 종류는 따옴표 안에 — matrix.playPattern("…") 과 같은 모양 */
+  function read(line){
+    const match=/^neo\s*\.\s*play\s*\(\s*[\"']?(\w+)[\"']?\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(true|false)\s*\)\s*;?$/.exec(line);
+    if(!match)return null;
+    const [,k,r,g,b,wait]=match, c=[+r,+g,+b];
+    if(!Object.hasOwn(animations,k)||c.some(value=>value>255))return null;
+    return {k,c:k==='rainbow'?off.slice():c,wait:wait==='true'};
+  }
+  const packet=({k,c})=>[animations[k].id,...c];
+  const duration=({k})=>animations[k].interval*animations[k].frames;
+  function frameIndex({k},elapsed){
+    const {interval,frames}=animations[k];
+    return Math.min(frames,Math.floor(Math.max(0,elapsed)/interval));
+  }
+  function rainbowColor(hue){
+    const x=Math.round(255*(1-Math.abs(hue/60%2-1)));
+    return [[255,x,0],[x,255,0],[0,255,x],[0,x,255],[x,0,255],[255,0,x]][Math.floor(hue/60)];
+  }
+  function frame(animation,elapsed){
+    const {k,c}=animation, f=frameIndex(animation,elapsed);
+    const {frames}=animations[k], done=f===frames;
+    return Array.from({length:8},(_,i)=>{
+      if(k==='rainbow')return rainbowColor((i*45+Math.min(f,frames-1)*18)%360);
+      if(done)return c.slice();
+      if(k==='breathe'){
+        const level=(f<16?f+1:32-f)/16;
+        return c.map(value=>Math.floor(value*level));
+      }
+      const on=k==='blink'?f%2===0:k==='wipe'?i<=f:i===f%8;
+      return (on?c:off).slice();
+    });
+  }
+  function pickAnimations(host,choose,drag=null){
+    const group=document.createElement('div'), label=document.createElement('div'), tiles=document.createElement('div');
+    label.textContent='✨ 움직이는 불빛';
+    tiles.className='matrixTiles';
+    for(const [k,{label:name}] of Object.entries(animations)){
+      const tile=document.createElement('button'), code=playCode(k), title='✨ '+name;
+      tile.type='button';
+      tile.textContent=title;
+      tile.onclick=()=>choose(title,code);
+      drag?.(tile,title,code);
+      tiles.append(tile);
+    }
+    group.append(label,tiles);
+    host.append(group);
+  }
+  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,
+    isCommand,playCode,read,packet,duration,frameIndex,frame,channels,pickAnimations};
 })();

@@ -746,7 +746,7 @@
       block.className='pcCard pcVisualCard'+(card.children?' pocketGroup':'');
       const category=card.group==='repeat'?'반복':card.group==='custom'?'내 블록':
         window.robotClipLibrary.categoryOf(card.name.replace(/ \(\d+\)$/,'')) ||
-        ({light:'불빛',bright:'불빛',pause:'쉬기',matrix:'표정·LED'})[window.codePouchClipInfo?.(card.code)?.kind];
+      ({light:'불빛',bright:'불빛',neoanim:'불빛',pause:'쉬기',matrix:'표정·LED'})[window.codePouchClipInfo?.(card.code)?.kind];
       colorize(block,category);
       pocketCards.set(block,{card,cards});
       row.className='pcRow';
@@ -1199,6 +1199,8 @@
   const colorCard=(name,hex)=>makeCard('불빛 '+name,NeoPalette.apply('',0,hex).code);
   NeoPalette.pick($('pouchColorSlot'),(name,hex)=>addFromPalette(colorCard(name,hex)),
     (tile,hex)=>paletteTile(tile,()=>colorCard(tile.title,hex)),'담기',true);
+  NeoPalette.pickAnimations($('pouchColorSlot'),(name,code)=>addFromPalette(makeCard(name,code)),
+    (tile,name,code)=>paletteTile(tile,()=>makeCard(name,code)));
   { const brightCard=()=>makeCard('밝기',NeoPalette.brightCode()), b=document.createElement('button');      /* ☀ 밝기 블록 */
     b.type='button'; b.className='pcBrightTile'; b.textContent='☀ 밝기'; b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')';
     paletteTile(b,brightCard).onclick=()=>addFromPalette(brightCard());
