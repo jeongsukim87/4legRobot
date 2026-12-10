@@ -149,9 +149,16 @@
       if(rgb.every(value=>value<=255))return rgb;
     }
   }
-  function pickAnimations(host,choose,drag=null,duringTile=null){
-    const group=document.createElement('div'), label=document.createElement('div'), tiles=document.createElement('div');
+  function animationDetails(open=false){
+    const group=document.createElement('details'), label=document.createElement('summary');      // 고르기 창마다 움직이는 불빛을 따로 접어 둔다
+    group.className='pcAnimations';
+    group.open=open;
     label.textContent='✨ 움직이는 불빛';
+    group.append(label);
+    return group;
+  }
+  function pickAnimations(host,choose,drag=null,duringTile=null,open=false){
+    const group=animationDetails(open), tiles=document.createElement('div');
     tiles.className='matrixTiles';
     for(const [k,{label:name}] of Object.entries(animations)){
       const tile=document.createElement('button'), code=playCode(k), title='✨ '+name;
@@ -162,9 +169,10 @@
       tiles.append(tile);
     }
     duringTile?.(tiles);
-    group.append(label,tiles);
+    group.append(tiles);
     host.append(group);
+    return group;
   }
   globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,timingFirmwareVersion,glowFirmwareVersion,duringFirmwareVersion,duringMaxMs,readDone,doneCode,speeds,
-    isCommand,hasTiming,playCode,read,packet,duration,frameIndex,frame,channels,lastColor,pickAnimations};
+    isCommand,hasTiming,playCode,read,packet,duration,frameIndex,frame,channels,lastColor,animationDetails,pickAnimations};
 })();

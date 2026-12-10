@@ -681,6 +681,7 @@
       draggable(tile,make);
       host.append(tile);
     }
+    let animationPanel;      // 같은 창에서 다른 갈래를 보고 돌아와도 펼침을 기억한다
     function show(category,focus=false) {
       items.replaceChildren();
       for(const control of menu.querySelectorAll('.clipCategory')) {
@@ -689,10 +690,10 @@
       if(library.categories.includes(category)){
         library.fill(category,items,clip=>choice(clip.label||clip.name,()=>motionClip(clip),category,clip.code));
       }else if(category==='쉬기'){
-        const duration=element('label','쉬는 시간(ms) ','clipWait'), input=element('input');
-        Object.assign(input,{type:'number',min:1,step:1,required:true,value:'500'});
-        duration.append(input);
-        const make=()=>simpleClip('basic.pause('+input.valueAsNumber+')');
+        const duration=element('label','쉬는 시간 ','clipWait'), input=element('input');
+        Object.assign(input,{type:'number',min:0.001,step:0.001,inputMode:'decimal',required:true,value:'0.5'});
+        duration.append(input,element('span','초'));
+        const make=()=>simpleClip('basic.pause('+Math.round(input.valueAsNumber*1000)+')');      // 화면에는 초, 코드에는 밀리초로 넣어요
         const add=button('쉬기 넣기',()=>{if(input.reportValidity())put(make);});
         draggable(add,make);
         add.addEventListener('dragstart',event=>{if(!input.reportValidity())event.preventDefault();});
@@ -704,9 +705,10 @@
         }
       }else if(category==='불빛'){
         NeoPalette.pick(items,(_,hex)=>put(()=>makeLight(hex)),(tile,hex)=>draggable(tile,()=>makeLight(hex)));
-        NeoPalette.pickAnimations(items,(_,code)=>put(makeNeoClip(code)),
-          (tile,_,code)=>draggable(tile,makeNeoClip(code)),host=>duringTile(host,"neo"));
-        { const b=button('☀ 밝기',()=>put(makeBright)); b.classList.add('pcBrightTile'); b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')'; draggable(b,makeBright); items.querySelector('.pcSwatches')?.append(b) || items.append(b); }
+        animationPanel=NeoPalette.pickAnimations(items,(_,code)=>put(makeNeoClip(code)),
+          (tile,_,code)=>draggable(tile,makeNeoClip(code)),host=>duringTile(host,"neo"),animationPanel?.open);
+        animationPanel.ontoggle=positionPicker;
+        { const b=button('☀ 밝기',()=>put(makeBright)); b.classList.add('pcBrightTile'); b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')'; draggable(b,makeBright); animationPanel.append(b); }
       }else if(category==='표정·LED'){
         StudioMatrix.pick(items,(_,code)=>put(()=>simpleClip(code)),(tile,code)=>draggable(tile,()=>simpleClip(code())),null,null,host=>duringTile(host,"matrix"));
       }else if(category==='내 블록'){
@@ -784,7 +786,8 @@
       select("패턴",Object.entries(StudioMatrix.patterns).map(([key,pattern])=>[key,pattern[0]]),
         node.matrix.key==="heart"?"pulse":node.matrix.key,key=>update(StudioMatrix.duringCode(key)));
     }
-    target.append(controls);
+    if(node.neoanim){ const group=NeoPalette.animationDetails(true); group.append(controls); target.append(group); }      // 이미 쓰는 움직이는 불빛은 펼쳐 둔다
+    else target.append(controls);
   }
   function dimensions(node, target, owner, wrap) {
     if (node.kind === 'work') target.append(field('나눌 단계', Number(node.args[12] ?? 10), { min: 1, step: 'any', title: '클수록 천천히 움직여요' }, val => modifyArg(node, 12, val)));      // 모터 각도 숫자는 보이지 않는다 — 몇 개가 움직이는지는 블록 이름 옆에
@@ -811,6 +814,7 @@
     },null,node.matrix,wrap);
     if(node.kind==='neoanim'){
       const {k,c,wait,ms,speed}=node.neoanim;
+      const group=NeoPalette.animationDetails(true);      // 이미 고른 움직이는 불빛 설정을 바로 보여 준다
       const kind=element('select'), timing=element('select'), rate=element('select');
       const controls=element('div','','matrixControls');
       const kindLabel=element('label','종류 '), timingLabel=element('label','재생 '), rateLabel=element('label','속도 ');
@@ -843,10 +847,10 @@
       timingLabel.append(timing);
       rateLabel.append(rate);
       controls.append(kindLabel,timingLabel,seconds,rateLabel);
-      target.append(controls);
+      target.append(group); group.append(controls);
       if(k!=='rainbow'){
-        NeoPalette.pick(target,(_,hex)=>update(k,NeoPalette.channels(hex),wait),null,'바꾸기',true);
-        target.querySelector('.pcOtherColor')?.remove();
+        NeoPalette.pick(group,(_,hex)=>update(k,NeoPalette.channels(hex),wait),null,'바꾸기',true);
+        group.querySelector('.pcOtherColor')?.remove();
       }
     }
     if (node.kind === 'text') {

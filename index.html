@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <script src="work_storage.js?v=8"></script>
 <script src="matrix_display.js?v=8"></script>
-<script src="neo_palette.js?v=21"></script>
+<script src="neo_palette.js?v=22"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>🕷️ 4Leg Spider Robot Studio</title>
@@ -766,7 +766,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="edRow dev"><button id="edExport" type="button" title="음악까지 담은 파일(.공연.json)로 저장해요">📤 파일로 내보내기</button><label class="sbOpt" style="cursor:pointer">📥 파일 가져오기 <input id="edImport" type="file" accept=".json,application/json" style="display:none"></label></div>
       <div id="edSaveMsg" class="edInfo"></div>
     </details>
-    <details id="shSecSend" class="sbSec" open data-mode="show">
+    <!-- 음악을 고르기 전에는 전송 칸을 숨겨요. -->
+    <details id="shSecSend" class="sbSec" open hidden data-mode="show">
       <summary>🤖 ④ 로봇에 넣기</summary>
       <div class="edInfo">공연 코드를 로봇에 넣어요. 조종기 <b>B 짧게 2번</b>으로 시작해요.</div>
       <div id="eGauge" class="edGauge" title="코드 칸 E 에 들어가는 글자 수"><i></i></div>
@@ -835,16 +836,19 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <details id="calSec" class="sbSec" open data-mode="robot">
       <summary>🎚 기본 자세 맞추기 (보정)</summary>
-      <!-- 저장해 둔 값은 설명·경고보다 먼저 보이게 맨 위로 (2026-12-10 선생님) -->
+      <!-- 따라 하기를 맨 위에 크게 두고 저장한 자세 관리는 접어 둬요. -->
+      <div class="sbRow"><button id="calWizBtn" class="pri" type="button" style="flex:1;font-size:16px;padding:10px 8px" title="허리 → 허벅지 → 무릎 → 점검 순서로 하나씩 안내해요">▶ 따라 하기</button></div>
+      <div id="calWiz" class="calWiz" style="display:none"><div id="calWizT" class="calWizT"></div><div id="calWizB" class="calWizB"></div><div class="sbRow"><button id="calWizPrev" type="button">◀ 이전</button><button id="calWizNext" class="pri" type="button">다음 ▶</button><button id="calWizEnd" type="button">그만하기</button></div></div>
       <div id="calSaved" class="calSaved">
       <div id="calBase" class="rbNote"></div>
-      <div class="sbRow" title="전에 저장해 둔 로봇의 기본 자세를 불러와요"><span style="font-size:14px" title="저장된 로봇">📂</span><select id="calList" style="flex:1;min-width:0"></select><button id="calLoad" type="button">불러오기</button><button id="calDel" type="button" style="margin-left:10px;color:#ffb4b4;border-color:#6a3a44" title="고른 로봇을 목록에서 지워요">삭제</button></div>
-      <div class="sbRow" style="padding:0 6px"><input id="calName" type="text" placeholder="로봇 이름 (예: 1모둠)" style="flex:1;min-width:0" title="이 로봇의 이름 — 같은 이름으로 저장하면 덮어써요"><button id="calSetBtn" type="button" title="지금 값 12개에 위의 로봇 이름을 붙여 이 브라우저의 로봇 목록에 저장해요. 다음에 목록에서 불러올 수 있고, «내 작업» 파일에도 들어가요">✔ 이 로봇 값 저장</button></div>
-      <div class="sbRow"><button id="calSaveRobot" class="pri" type="button" disabled title="지금 맞춘 기본 자세를 로봇 프로그램에 넣어 굽습니다 — USB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요">🤖 로봇에 굽기 (전원을 꺼도 유지)</button><button id="calStd" type="button" title="12개 값을 모두 기본 표준값(144, 65, 60 …)으로 되돌려요 — 이름으로 저장해 둔 값은 그대로예요">↺ 표준값으로</button></div>
+      <div class="sbRow" style="padding:0 6px"><input id="calName" type="text" placeholder="로봇 이름 (예: 1모둠)" style="flex:1;min-width:0" title="이 로봇의 이름 — 같은 이름으로 저장하면 덮어써요"><button id="calSetBtn" type="button" title="지금 값 12개에 위의 로봇 이름을 붙여 이 브라우저의 로봇 목록에 저장해요. 다음에 목록에서 불러올 수 있고, «내 작업» 파일에도 들어가요">이 컴퓨터에 저장</button></div>
+      <div class="sbRow"><button id="calSaveRobot" class="pri" type="button" disabled title="지금 맞춘 기본 자세를 로봇 프로그램에 넣어요. 전원을 껐다 켜도 이 자세로 시작해요">로봇에 저장(프로그램 넣기)</button></div>
       <div id="calSaveMsg" class="rbNote"></div>
+      <details class="sbSub"><summary>저장한 자세 관리</summary>
+      <div class="sbRow" title="전에 저장해 둔 로봇의 기본 자세를 불러와요"><span style="font-size:14px" title="저장된 로봇">📂</span><select id="calList" style="flex:1;min-width:0"></select><button id="calLoad" type="button">불러오기</button><button id="calDel" type="button" style="margin-left:10px;color:#ffb4b4;border-color:#6a3a44" title="고른 로봇을 목록에서 지워요">삭제</button></div>
+      <div class="sbRow"><button id="calStd" type="button" title="12개 값을 모두 기본 표준값(144, 65, 60 …)으로 되돌려요 — 이름으로 저장해 둔 값은 그대로예요">↺ 표준값으로</button></div>
+      </details>
       </div>
-      <div class="sbRow"><button id="calWizBtn" class="pri" type="button" title="허리 → 허벅지 → 무릎 → 점검 순서로 하나씩 안내해요">▶ 따라 하기 (처음이라면 여기부터)</button></div>
-      <div id="calWiz" class="calWiz" style="display:none"><div id="calWizT" class="calWizT"></div><div id="calWizB" class="calWizB"></div><div class="sbRow"><button id="calWizPrev" type="button">◀ 이전</button><button id="calWizNext" class="pri" type="button">다음 ▶</button><button id="calWizEnd" type="button">그만하기</button></div></div>
       <div id="calAsk" class="rbWarn" style="display:none"></div>
       <div id="calNew" class="rbWarn" style="display:none"></div>
       <div id="calRange" class="rbWarn" style="display:none"></div>
@@ -864,8 +868,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <input id="calLine" class="dev" type="text" readonly>
       </details>
       <details class="sbSub dev"><summary>💾 이름 저장 · 파일 (개발자용)</summary>
-        <div class="rbNote" style="padding:0 6px">로봇 스튜디오 없이 손으로 맞춰 볼 때는 로봇 코드 맨 위의 «미세보정문자» 숫자를 고쳐도 돼요 (예: 서보 3번이 2도 모자라면 세 번째를 +02). «🤖 로봇에 굽기»를 누르면 그 값이 합쳐져 +00 으로 돌아와요.</div>
-        <div class="sbRow" style="padding:0 6px"><button id="calSave" type="button" title="이 이름으로 목록에 저장해요 (✔ 이 로봇 값 저장 과 같은 목록)">💾 저장</button></div>
+        <div class="rbNote" style="padding:0 6px">로봇 스튜디오 없이 손으로 맞춰 볼 때는 로봇 코드 맨 위의 «미세보정문자» 숫자를 고쳐도 돼요 (예: 서보 3번이 2도 모자라면 세 번째를 +02). «로봇에 저장(프로그램 넣기)»를 누르면 그 값이 합쳐져 +00 으로 돌아와요.</div>
+        <div class="sbRow" style="padding:0 6px"><button id="calSave" type="button" title="이 이름으로 목록에 저장해요 (이 컴퓨터에 저장과 같은 목록)">💾 저장</button></div>
         <div class="sbRow dev" style="padding:0 6px"><button id="calExport" type="button" title="저장한 보정값을 파일로 만들어 둬요 (다른 컴퓨터로 옮기거나 백업)">📤 파일로 내보내기</button><button id="calImport" type="button">📥 파일에서 가져오기</button><input id="calFile" type="file" accept=".json,application/json" style="display:none"></div>
       </details>
     </details>
@@ -1151,7 +1155,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <div id="pLoadBox" style="display:none;position:absolute;right:12px;top:150px;z-index:23;width:380px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:10px 12px;font-size:12px"></div>
     <div id="pStabBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;font-size:13px;background:#171c28dd;border:1px solid #3a4560;border-radius:10px;padding:6px 12px;pointer-events:none"></div>
     <div id="pPhBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;width:330px;max-width:60%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
-    <div id="playBar" class="playBar"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행합니다">▶ 처음부터 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 갑니다">⏸ 일시정지</button><button id="pStop" title="실행을 끝냅니다">■ 중지</button><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 소리</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div></div>
+    <div id="playBar" class="playBar"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행합니다">▶ 처음부터 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 갑니다">⏸ 일시정지</button><button id="pStop" title="실행을 끝냅니다">■ 중지</button><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div></div>
     <div id="info"><h4 id="iname">부품을 클릭하세요</h4><div id="ibody"></div></div>
   </div>
 </div>
@@ -1678,7 +1682,7 @@ function splitMotionInputs(code){
     }
     if(cmd?.type==='threshold'){
       const next=readMotionInput(lines[i+1]||'');
-      if(!Number.isFinite(cmd.thr))error(i,'소리 기준은 0~255 사이의 정수로 써요');
+      if(!Number.isFinite(cmd.thr))error(i,'소리 기준을 고쳐요 — 0~255 사이의 정수로 써요');
       if(next?.type!=='handler'||next.input!=='sound')error(i,'소리 기준 바로 아래에 큰 소리가 날 때마다 블록을 놓아요');
       continue;
     }
@@ -1693,11 +1697,11 @@ function splitMotionInputs(code){
       open.push(h);
       continue;
     }
-    if(startEnd<lines.length&&!open.length)error(i,'때마다 블록은 맨 끝에 놓아요. 이 줄을 그 위로 옮겨요');
+    if(startEnd<lines.length&&!open.length)error(i,'이 줄을 때마다 블록 위로 옮겨요');
     if(cmd?.type==='wait'){
-      if(Number.isNaN(cmd.thr))error(i,'소리 기준은 0~255 사이의 정수로 써요');
+      if(Number.isNaN(cmd.thr))error(i,'소리 기준을 고쳐요 — 0~255 사이의 정수로 써요');
       if(scopes.some(active=>active.length))error(i,'하는 동안 블록 안에서는 입력을 기다릴 수 없어요');
-    }else if(inputSyntax.test(l))error(i,'입력 블록을 읽지 못했어요. «입력»에서 다시 골라 넣어요');
+    }else if(inputSyntax.test(l))error(i,'입력 블록을 다시 넣어요 — «입력»에서 골라 넣어요');
     if(motionFor.test(l))scopes.push([]);
     else if(l==='}'&&scopes.length>1)scopes.pop();
     else {
@@ -1838,7 +1842,7 @@ function parseMotionBody(code,delay,moveScale=1){
   const resolved=resolveDuring(out,moveScale,duringRows,issue), steps=resolved.slice(0,MAXS);
   steps.endDelay=delay;
   if(resolved.length>MAXS)steps.cutLine=previewCut??resolved[MAXS].ln+1;
-  if(out.cutLine)issue(out.cutLine-1,'error','동안 블록의 시간을 계산할 수 없어요. 동작 단계 수를 줄여 주세요');
+  if(out.cutLine)issue(out.cutLine-1,'error','동작 단계 수를 줄여요 — 동안 블록의 시간을 계산할 수 없어요');
   steps.duringIssues=[...duringIssues.values()];
   steps.duringRows=duringRows;
   steps.sourceTrace=trace;
@@ -1866,7 +1870,7 @@ function resolveDuring(steps,moveScale,duringRows,issue){
       const rounded=Math.round(open.ms), ms=rounded>0&&Math.abs(open.ms-rounded)<1e-7?rounded:open.ms;
       let start=null, end=null;
       if(ms===0)issue(open.step.ln,'warn','안에 동작을 넣어 주세요');
-      else if(baseMs-NeoPalette.duringMaxMs>1e-7)issue(open.step.ln,'error','동안 블록은 10분을 넘을 수 없어요');
+      else if(baseMs-NeoPalette.duringMaxMs>1e-7)issue(open.step.ln,'error','동안 블록의 시간을 줄여요 — 10분을 넘을 수 없어요');
       else {
         if(track==='neo'){
           const {k,c,speed}=display;
@@ -1924,7 +1928,7 @@ function lintMotion(code,delay=Number(document.getElementById('pDelay')?.value)|
     if((l.match(/\bWork\s*\(|(?:basic\.)?\bpause\s*\(|복귀\s*\(|\bstrip\s*\.|\bneo\s*\.\s*play\s*\(/g)||[]).length>=2){ add('error','한 줄에 명령이 2개 이상 있어요','명령마다 줄을 나눠요 (뒤쪽 명령은 실행되지 않아요)'); return; }      // 줄바꿈이 지워져 붙은 명령은 뒤쪽이 조용히 빠졌다 (공통검토 #93)
     const loop=l.match(motionFor);
     if(loop){ depth++; forAt.push(ln);
-      if(loop[1]!==loop[3]||loop[1]!==loop[6])add('error','반복문 변수 이름이 서로 달라요 ('+loop[1]+' 로 맞춰요)');
+      if(loop[1]!==loop[3]||loop[1]!==loop[6])add('error','반복문 변수 이름을 맞춰요 — ('+loop[1]+' 로 맞춰요)');
       return;
     }
     if(/^for\b/.test(l)){ add('error','반복문(for)을 읽지 못했어요','for (let i = 0; i < 3; i++) {  처럼 써 주세요'); return; }
@@ -1949,13 +1953,13 @@ function lintMotion(code,delay=Number(document.getElementById('pDelay')?.value)|
     if(/^strip\s*\.\s*showColor\b/.test(l)){
       const sm=l.match(/^strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)\s*;?$/);
       if(sm&&+sm[1]<=255&&+sm[2]<=255&&+sm[3]<=255) return;
-      add('error','불빛 색은 neopixel.rgb(빨강, 초록, 파랑) 숫자 세 개로 써요','각 숫자는 0~255 사이예요. 예: strip.showColor(neopixel.rgb(255, 0, 0))');
+      add('error','불빛 색 숫자 세 개를 고쳐요 — neopixel.rgb(빨강, 초록, 파랑)으로 써요','각 숫자는 0~255 사이예요. 예: strip.showColor(neopixel.rgb(255, 0, 0))');
       return;
     }
-    { const dm=l.match(/^delay\s*=\s*(\d+)\s*;?$/); if(dm&&(+dm[1]<1||+dm[1]>100)){ add('error','delay 는 1~100 사이로 써요 (지금 '+dm[1]+')','로봇은 1~100 만 알아들어요. 보통 20~30'); return; } }      /* 0 이나 9999 가 그대로 로봇 칸에 구워졌다 (공통검토 #171) */
+    { const dm=l.match(/^delay\s*=\s*(\d+)\s*;?$/); if(dm&&(+dm[1]<1||+dm[1]>100)){ add('error','delay 값을 고쳐요 — 1~100 사이로 써요 (지금 '+dm[1]+')','로봇은 1~100 만 알아들어요. 보통 20~30'); return; } }      /* 0 이나 9999 가 그대로 로봇 칸에 구워졌다 (공통검토 #171) */
     const done=l.match(/^(neo|matrix)\s*\.\s*done\b/);
     if(done){
-      if(!NeoPalette.readDone(l))add('error','동안 블록의 끝은 «끄기» 또는 «켜두기»로 써요','예: '+NeoPalette.doneCode(done[1],'끄기'));
+      if(!NeoPalette.readDone(l))add('error','동안 블록의 끝을 고쳐요 — «끄기» 또는 «켜두기»로 써요','예: '+NeoPalette.doneCode(done[1],'끄기'));
       return;
     }
     if(StudioMatrix.isCommand(l)){
@@ -2006,7 +2010,17 @@ function lintMotion(code,delay=Number(document.getElementById('pDelay')?.value)|
 }
 /* 실행을 막아야 하는 오류(level 'error') — 화면 실행 · 실물 실행 · 칸 전송이 같은 규칙을 쓴다. 고치기 전에는 실행하지 않는다 */
 function lintErrors(code,delay){ try{ return lintMotion(code,delay).filter(x=>x.level==='error'); }catch(e){ return []; } }
-function lintBlock(code,quiet,delay){ const e=lintErrors(code,delay); if(!e.length)return false; const x=e[0]; if(!quiet){ try{ toast('⚠ 고친 뒤에 실행할 수 있어요 — '+x.ln+'번째 줄: '+x.msg+(x.fix?' → '+x.fix:'')+(e.length>1?' (외 '+(e.length-1)+'곳)':'')); }catch(_){} } return true; }
+function lintBlock(code,quiet,delay){ const e=lintErrors(code,delay); if(!e.length)return false;
+  if(!quiet){
+    toast('점검 상자를 봐 주세요');      // 고칠 내용은 점검 상자에만 보여 줘요
+    const ta=$('#pText'); if(ta.value===code&&$('#pcode').getClientRects().length){
+      paintLint(code,delay);
+      if(ta.closest('.blockSourceHidden'))$('#codeEditorModes [data-editor="text"]').click();
+      selectCodeLine(code,e.sort((a,b)=>a.ln-b.ln)[0].ln-1);
+    }
+  }
+  return true;
+}
 function runBlocked(code,delay,quiet){ if(lintBlock(code,quiet,delay||25))return true; if(!parseMotion(code,delay||25).some(s=>s.t==='work')){ if(!quiet)toast('Work(...) 코드를 찾지 못했어요 — 코딩창에 코드를 넣고 다시 눌러 주세요'); return true; } return false; }      // 하단 실행·실험실 측정이 같이 쓰는 «실행할 수 있는 코드인가» 점검 (빈 코드 · 틀린 줄 · Work 없음)
 let motionTok=0;
 function motionCutMessage(code,line){
@@ -2035,10 +2049,10 @@ function paintInputIcon(input){
   StudioMatrix.cancel();
   StudioMatrix.paint(inputIcons[input]||StudioMatrix.blank);
 }
-function updateInputButtons(code=$('#pText').value){
-  const source=noBlockCmt(code).split('\n').map(raw=>readMotionInput(inputLine(raw)));
+function updateInputButtons(){      // 화면 실행이 입력을 받는 동안만 단추를 보여 줘요
   for(const [input,button] of Object.entries(inputButtons)){
-    button.hidden=!(inputRun?.inputs.has(input)||source.some(cmd=>cmd?.input===input));
+    button.hidden=!(inputRun?.tok===motionTok&&!inputRun.paused&&inputRun.listening.includes(input));
+    button.classList.toggle('waiting',!button.hidden);
   }
 }
 for(const [input,button] of Object.entries(inputButtons))button.onclick=()=>{
@@ -2057,19 +2071,16 @@ function clearInputRun(){
   if(!inputRun)return;
   inputRun=null;
   if(shownInput)paintInputIcon(null);
-  for(const button of Object.values(inputButtons))button.classList.remove('waiting');
   updateInputButtons();
 }
 function nextInputFrame(){return new Promise(resolve=>requestAnimationFrame(resolve));}
 async function runInputMotion(code,steps,remote){
-  const tok=++motionTok, handlers=steps.handlers||[], inputs=new Set(handlers.map(h=>h.input));
+  const tok=++motionTok, handlers=steps.handlers||[];
   clearInputRun();
   StudioMatrix.cancel(); neoCancel();
-  for(const st of [...steps,...handlers.flatMap(h=>h.steps)])if(st.t==='wait')inputs.add(st.input);
-  const run=inputRun=RUNINFO={tok,code,inputs,remote,sp:remote?1:window.PLAYSPEED||1,
+  const run=inputRun=RUNINFO={tok,code,remote,sp:remote?1:window.PLAYSPEED||1,
     elapsed:0,total:steps.reduce((ms,st)=>ms+motionStepMs(st),0)/1000,nW:steps.filter(st=>st.t==='work').length,
     listening:[],servoEnd:-Infinity};
-  updateInputButtons(code);
   ensureFlat();
   let D=new Array(12).fill(0), work=-1;
   applyD(D);
@@ -2079,7 +2090,7 @@ async function runInputMotion(code,steps,remote){
     const start=performance.now();
     run.listening=kinds;
     run.chosen=null;
-    for(const [key,button] of Object.entries(inputButtons))button.classList.toggle('waiting',kinds.includes(key));
+    updateInputButtons();
     while(alive()){
       const now=performance.now();
       if(!run.paused){
@@ -2090,7 +2101,7 @@ async function runInputMotion(code,steps,remote){
       await nextInputFrame();
     }
     run.listening=[];
-    for(const button of Object.values(inputButtons))button.classList.remove('waiting');
+    if(inputRun===run)updateInputButtons();
     if(inputRun===run&&shownInput)paintInputIcon(null);
     return run.chosen;
   }
@@ -3130,11 +3141,12 @@ function ldWorkRanges(code){          // Work 줄마다 (글자 시작, 끝, 줄
   const out=[], C=noBlockCmt(code).split('\n'); let pos=0; code.split('\n').forEach((raw,ln)=>{ const t=C[ln].replace(/\/\/.*$/,'').trim(),      /* 블록 주석 속 Work 는 세지 않는다 (공통검토 #105) */ m=t.match(/^(?:await\s+)?Work\s*\(([^)]*)\)/);
     if(m){ const a=m[1].split(',').map(x=>Number(x.trim())); if(a.length>=12&&a.slice(0,12).every(isFinite))out.push({s:pos,e:pos+raw.length,ln}); } pos+=raw.length+1; }); return out;
 }
-function ldSelectLine(code,ln){       // ln: 코드의 줄 번호(0부터)
+function selectCodeLine(code,ln){       // 점검과 부하 분석에서 코드 줄을 골라요 (0부터)
   let r=ldWorkRanges(code).find(x=>x.ln===ln); if(!r){ const L=code.split('\n'); if(!(ln>=0&&ln<L.length))return; const s=L.slice(0,ln).reduce((a,x)=>a+x.length+1,0); r={s,e:s+L[ln].length,ln}; }      // 복귀()·쉬기 줄에서 시작하는 구간은 눌러도 무반응이었다 (공통검토 #94)
   const ta=$('#pText'); $('#pcode').open=true; ta.focus(); ta.setSelectionRange(r.s,r.e);
   const lines=ta.value.split('\n').length; ta.scrollTop=Math.max(0,(r.ln-2)*(ta.scrollHeight/lines));
 }
+function ldSelectLine(code,ln){ selectCodeLine(code,ln); }
 function ldPlayStep(R,k){            // 누른 단계의 동작을 로봇 스튜디오에서 보여 준다 (앞 단계 자세 → 이 단계 자세)
   if(typeof PH!=='undefined'&&PH.on){ toast('물리 모드를 끄면 이 동작을 보여 드려요'); return; }
   stopMotion(); const tok=motionTok, from=k>0?R.poseD[k-1]:new Array(12).fill(0), to=R.poseD[k]; if(!to)return; ensureFlat(); applyD(from);
@@ -3953,12 +3965,13 @@ $('#neoCode').onchange=event=>{
 /* --- 실행 정보 · 코드 점검 --- */
 const f1=v=>(Math.round(v*10)/10).toString();
 function escHtml(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }      // 사용자가 쓴 글을 innerHTML 에 넣을 때 (공통검토 #134 #135)
-function paintLint(code){
-  const b=$('#lintBox'); if(!b)return; const L=lintMotion(code); if(!L.length){ b.style.display='none'; b.innerHTML=''; return; }
-  const errs=L.filter(x=>x.level==='error').length, sorted=L.slice().sort((a,b)=>(a.level==='error'?0:1)-(b.level==='error'?0:1)||a.ln-b.ln), show=sorted.slice(0,3);
-  const wasOpen=Boolean(b.querySelector('details[open]'));      /* 막지 않는 안내는 한 줄로 접어 둔다 — 시선을 너무 끌던 것 (2026-12-10 선생님) */
+function paintLint(code,delay){
+  const b=$('#lintBox'); if(!b)return; const L=lintMotion(code,delay); if(!L.length){ b.style.display='none'; b.innerHTML=''; return; }
+  const sorted=L.sort((a,b)=>(a.level==='error'?0:1)-(b.level==='error'?0:1)||a.ln-b.ln), errs=sorted.filter(x=>x.level==='error').length, show=errs?sorted:sorted.slice(0,3);
+  const wasOpen=b.classList.contains('lintNote')===!errs&&Boolean(b.querySelector('details[open]'));
   b.style.display=''; b.classList.toggle('lintNote',!errs); const list=show.map(x=>'· <b>'+x.ln+'번째 줄</b>: '+escHtml(x.msg)+(x.fix?' <small>→ '+escHtml(x.fix)+'</small>':'')).join('<br>')+(L.length>show.length?'<br><small>외 '+(L.length-show.length)+'곳</small>':'');
-  b.innerHTML=errs?'<b>⚠ 고칠 곳이 있어요 ('+L.length+'곳)</b><br>'+list:'<details'+(wasOpen?' open':'')+'><summary>ℹ 알아 두세요 '+L.length+'곳</summary><div>'+list+'</div></details>';
+  const first=sorted[0], summary=errs?'<b>'+first.ln+'번째 줄</b>: '+escHtml(first.msg.split(' — ')[0])+(errs>1?' · 나머지 '+(errs-1)+'개':''):'';      // 첫 오류는 짧게, 나머지 설명은 접어 둬요
+  b.innerHTML=summary+'<details'+(wasOpen?' open':'')+'><summary>'+(errs?'자세히':'ℹ 알아 두세요 '+L.length+'곳')+'</summary><div>'+list+'</div></details>';
 }
 function codeStats(){
   const code=$('#pText').value, delay=Number($('#pDelay').value)||25, steps=parseMotion(code,delay), w=steps.filter(s=>s.t==='work'), p=steps.filter(s=>s.t==='pause');
@@ -3967,8 +3980,7 @@ function codeStats(){
   try{ paintLint(code); }catch(e){}
   const lerr=lintErrors(code).length, hasColor=steps.some(s=>s.t==='led'||s.t==='matrix'||s.t==='neoanim');
   const hasSteps=steps.length||steps.handlers?.length;
-  updateInputButtons(code);
-  $('#runMsg').textContent=!code.trim()?'':lerr?'고칠 곳 '+lerr+'곳을 고치면 실행할 수 있어요.':hasColor && !w.length?'불빛 코드를 실행할 수 있어요.':hasSteps?'실행할 수 있어요.':'실행할 동작이 없어요.';
+  $('#runMsg').textContent=!code.trim()?'':lerr?'고칠 곳이 있어요':hasColor && !w.length?'불빛 코드를 실행할 수 있어요.':hasSteps?'실행할 수 있어요.':'실행할 동작이 없어요.';      // 단추 옆에는 오류가 있다는 것만 알려요
   $('#runMsg').style.color=!code.trim()?'':(lerr||!hasSteps)?'#ff9a8a':'#7dff9a';
   // 모터별 합계(복귀() 뒤로는 0부터) · 서보 범위를 넘는 줄
   let D=new Array(12).fill(0); const over=[], segs=[]; let sg={first:null,last:null,works:0,ms:0}, moved=false;
@@ -4027,7 +4039,7 @@ $('#pClear').onclick=()=>{
 $('#pAddHome').onclick=()=>{ const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'복귀()'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; };
 $('#pAddFix').onclick=()=>{ codeStats(); const D=window.__resid||[]; if(!D.some(v=>Math.abs(v)>0.5)){ toast('보정할 값이 없어요 — 모든 합계가 0이에요'); return; }
   const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'Work('+D.map(v=>Math.abs(v)<0.05?0:f1(-v)).join(', ')+', 10)'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; toast('합계를 되돌리는 Work 를 끝에 붙였어요'); };
-$('#pPause').onclick=()=>{ if(typeof PH!=='undefined'&&PH.run){ PH.paused=!PH.paused; if(typeof ldHeadTick==='function')ldHeadTick(); } else if(RUNPOS.active&&RUNINFO?.tok===motionTok&&RUNINFO.elapsed!=null){ RUNINFO.paused=!RUNINFO.paused; } else if((typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||(window.RobotUI&&RobotUI.active&&RobotUI.active())||(window.MUSKIN&&window.MUSKIN.tok===motionTok))toast('일시정지는 «물리 모드» 로 실행할 때만 돼요 — 지금 멈추려면 ■ 중지를 눌러요. 일시정지를 쓰려면 3D 위 «물리 모드» 를 켜고 다시 실행해요'); else toast('▶ 실행 중일 때 누르면 멈춰요 (물리 모드)'); };      // 물리 없이 실행 중인데 «실행 중일 때 누르라» 고 했다 (공통검토 #47)
+$('#pPause').onclick=()=>{ if(typeof PH!=='undefined'&&PH.run){ PH.paused=!PH.paused; if(typeof ldHeadTick==='function')ldHeadTick(); } else if(RUNPOS.active&&RUNINFO?.tok===motionTok&&RUNINFO.elapsed!=null){ RUNINFO.paused=!RUNINFO.paused; updateInputButtons(); } else if((typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||(window.RobotUI&&RobotUI.active&&RobotUI.active())||(window.MUSKIN&&window.MUSKIN.tok===motionTok))toast('일시정지는 «물리 모드» 로 실행할 때만 돼요 — 지금 멈추려면 ■ 중지를 눌러요. 일시정지를 쓰려면 3D 위 «물리 모드» 를 켜고 다시 실행해요'); else toast('▶ 실행 중일 때 누르면 멈춰요 (물리 모드)'); };      // 물리 없이 실행 중인데 «실행 중일 때 누르라» 고 했다 (공통검토 #47)
 function codeFocusView(on){
   const app=$('#app'), button=$('#bBig');
   app.classList.toggle('bigSide',on);
@@ -5195,7 +5207,8 @@ function codeView(title,url){
     const noPrg=/로봇 프로그램이 아직 없어요/.test(t);      // 이 상자는 조종기·로봇 둘 다 넣는 곳이라, «로봇 프로그램이 없다» 는 경고 대신 «어느 코드를 넣을지» 안내로 바꿔 보인다
     const K=window.RobotUI&&RobotUI.kind?RobotUI.kind():{k:''};      // 꽂힌 마이크로비트에 무슨 코드가 있는지 직접 물어본 결과 (2026-12-02 선생님: «꼭 넣어야 하는 것처럼 보인다» → 이미 있으면 있다고 알려 준다)
     const say2=(x,c)=>{ box.textContent=x; box.className='hwStat '+c; };
-    if(K.k==='robot') K.fw==='old'?say2('⚠ 🤖 예전 로봇 코드('+K.ver+')가 들어 있어요 — 아래 «🤖 로봇 프로그램 넣기» 로 새 코드를 넣어 주세요','bad'):K.fw==='new'?say2('✅ 🤖 최신 로봇 코드('+K.ver+')가 들어 있어요 — 다시 넣지 않아도 돼요 (💡 로봇에 옮겨 꽂았는데 모터가 안 움직이면 뒷면 리셋 버튼)','ok'):say2('🤖 로봇 코드가 들어 있어요 · 최신인지 확인하는 중…','wait');
+    box.title=K.k==='robot'&&K.fw==='new'?'모터가 안 움직이면 마이크로비트 뒷면의 리셋 버튼을 눌러요.':'';      // 연결 카드에는 짧은 안내만 보여 준다
+    if(K.k==='robot') K.fw==='old'?say2('⚠ 🎯 보정 탭에서 «🤖 로봇 프로그램 넣기»를 다시 눌러요.','bad'):K.fw==='new'?say2('✅ 로봇 프로그램이 최신이에요.','ok'):say2('🤖 로봇 프로그램을 확인하는 중이에요.','wait');
     else if(K.k==='ctrl') say2('✅ 🎮 조종기 코드가 들어 있어요 — 다시 넣지 않아도 돼요 (우리 번호를 바꿀 때만 다시 넣어요)','ok');
     else if(K.k==='checking') say2('🔎 마이크로비트에 어떤 코드가 있는지 확인하는 중…','wait');
     else if(K.k==='none') say2('micro:bit 연결됨 · 로봇·조종기 코드가 없어요 (예전 조종기 코드일 수도 있어요) — 넣을 코드를 골라 주세요','wait');
@@ -5609,15 +5622,15 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=32"></script>
 <script src="tutorial.js?v=45"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="pouch.js?v=74"></script>
-<script src="code_blocks.js?v=41"></script>
+<script src="pouch.js?v=75"></script>
+<script src="code_blocks.js?v=42"></script>
 <script src="gallery.js?v=35"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=34"></script>
 <script src="ctrl_tab.js?v=21"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=120"></script>
-<script src="robot_ui.js?v=20261215-inputs"></script>
+<script src="perform_editor.js?v=121"></script>
+<script src="robot_ui.js?v=20261216-less"></script>
 </body>
 </html>
