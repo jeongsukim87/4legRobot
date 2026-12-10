@@ -229,7 +229,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       g.fillStyle = 'rgba(80,100,150,.18)'; g.fillRect(x, CYv(), w - 1, CH_());
       if (cw > 0) { g.fillStyle = over ? '#d94a4a' : sec.zero ? '#2fa36a' : '#3b9a9a'; g.fillRect(cs, CYv(), Math.min(cw, W - cs), CH_()); }
       g.setLineDash([3, 3]); g.strokeStyle = '#5a6a98'; g.strokeRect(x + .5, CYv() + .5, w - 2, CH_() - 1); g.setLineDash([]);
-      g.fillStyle = '#fff'; inBox(CYv(), CH_(), sec.clipDur > 0 ? f1(sec.clipDur) + '초' + (over ? ' ⚠ 넘침' : '') : '(빈 클립)', Math.max(x, cs) + 4);
+      g.fillStyle = '#fff'; inBox(CYv(), CH_(), sec.clipDur > 0 ? f1(sec.clipDur) + '초' + (over ? ' ⚠ 넘침' : '') : sec.leds?.length ? '💡 불빛만' : '(빈 클립)', Math.max(x, cs) + 4);
       if (w < 26 && over) { g.fillStyle = '#ff5c5c'; g.fillRect(x, LYv(), w - 1, 4); }      // 좁아서 «⚠ 넘침» 글씨를 못 쓰면 칸 위에 빨간 줄 — 마우스를 올리면 이름·시간이 나온다 (공통검토 #155)
     });
     { const AY = L.AY, AH = L.AH, on = S.cur === ALL, tot = S.secs.reduce((m, q) => Math.max(m, q.clipDur > 0 ? clipStart(q) + q.clipDur : m), 0);      // 전체 클립 줄: 모든 구간의 클립이 한 줄로 깔린다
@@ -271,7 +271,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (!sec) { info('edSecInfo', ''); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } return; }
     const len = sec.end - sec.start, use = sec.clipDur + sec.off / 1000, pct = len > 0 ? Math.min(100, use / len * 100) : 0, over = use > len + .01;
     $('edName').value = sec.name; const gg = $('edGauge'); gg.className = 'edGauge' + (over ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
-    info('edSecInfo', (S.trimNote ? '<span class="edWarn">' + escH(S.trimNote) + '</span><br>' : '') + '<b>' + escH(sec.name) + '</b> · ' + f1(sec.start) + ' ~ ' + f1(sec.end) + '초 (길이 ' + f1(len) + '초)<br>클립 ' + f1(sec.clipDur) + '초 · ' + (over ? '<span class="edWarn">⚠ 구간보다 ' + f1(use - len) + '초 길어요 — 코드를 줄이거나 구간을 늘려요</span>' : sec.clipDur <= 0 ? '<span class="edWarn">아직 빈 클립이에요 — 아래 입력창에 코드를 써요</span>' : '<span class="edOk">' + pct.toFixed(0) + '% 찼어요 · 남은 ' + f1(len - use) + '초</span>') + '<br>' + (sec.clipDur <= 0 ? '' : sec.zero ? '<span class="edOk">✔ 끝 자세가 시작 자세와 같아요 (합 0)</span>' : '<span class="edWarn">끝 자세가 시작과 달라요 — 다음 클립이 이 자세에서 이어져요</span>') + (sec.off ? '<br>시작 미세 조정 ' + (sec.off > 0 ? '+' : '') + sec.off + 'ms' : ''));
+    info('edSecInfo', (S.trimNote ? '<span class="edWarn">' + escH(S.trimNote) + '</span><br>' : '') + '<b>' + escH(sec.name) + '</b> · ' + f1(sec.start) + ' ~ ' + f1(sec.end) + '초 (길이 ' + f1(len) + '초)<br>클립 ' + f1(sec.clipDur) + '초 · ' + (over ? '<span class="edWarn">⚠ 구간보다 ' + f1(use - len) + '초 길어요 — 코드를 줄이거나 구간을 늘려요</span>' : sec.clipDur <= 0 ? (sec.leds?.length ? '<span class="edOk">💡 불빛만 있는 클립이에요</span>' : '<span class="edWarn">아직 빈 클립이에요 — 아래 입력창에 코드를 써요</span>')      /* 불빛·표정만 있는 클립을 빈 클립이라 하던 것 (공통검토 #271) */ : '<span class="edOk">' + pct.toFixed(0) + '% 찼어요 · 남은 ' + f1(len - use) + '초</span>') + '<br>' + (sec.clipDur <= 0 ? '' : sec.zero ? '<span class="edOk">✔ 끝 자세가 시작 자세와 같아요 (합 0)</span>' : '<span class="edWarn">끝 자세가 시작과 달라요 — 다음 클립이 이 자세에서 이어져요</span>') + (sec.off ? '<br>시작 미세 조정 ' + (sec.off > 0 ? '+' : '') + sec.off + 'ms' : ''));
     $('tlSel') && ($('tlSel').innerHTML = '선택: <b>' + escH(sec.name) + '</b>');
   }
   const editorTargets=new WeakMap();

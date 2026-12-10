@@ -1795,12 +1795,18 @@ let motionTok=0;
 function motionCutMessage(code,line){
   return line?'동작이 너무 많아 앞의 4000단계만 보여 줘요 ('+line+'번째 줄'+(code.split('\n')[line-1].includes('for')?' 반복':'')+')':'';
 }
+function neoTailPause(steps){      /* 마지막 «동작과 함께» 움직이는 불빛이 동작보다 늦게 끝나면 그만큼 «쉬기» 를 화면 실행 끝에 붙인다 — 실행 표시·일시정지가 불빛을 따라가게 (공통검토 #270). 로봇으로 보내는 코드에는 안 붙는다 */
+  let t=0, end=null;
+  for(const s of steps){ if(s.t==='neoanim')end=t+NeoPalette.duration(s.animation); else if(s.t==='led')end=null; else if(s.t==='pause')t+=s.ms; else if(s.t==='work'||s.t==='home')t+=Math.max(s.ms,30); }
+  return end!==null&&end>t+1?Math.round(end-t):0;
+}
 function neoPlaybackHint(hasColor){
   return hasColor&&!$('#bNeo').classList.contains('on')?'3D 불빛을 보려면 위쪽 «네오픽셀»을 켜 주세요':'';
 }
 async function runMotion(code,delay){
   if(lintBlock(code))return;
   const tok=++motionTok, steps=parseMotion(code,delay||25); if(!steps.length){toast('Work(...) 코드를 찾지 못했어요');return;}
+  { const tail=neoTailPause(steps); if(tail)steps.push({t:'pause',ms:tail,neoTail:true}); }
   StudioMatrix.cancel();
   neoCancel();
   const cut=motionCutMessage(code,steps.cutLine), lightHint=neoPlaybackHint(steps.some(s=>s.t==='led'||s.t==='neoanim'));
@@ -2988,7 +2994,8 @@ function phControl(dt){
   if(PH.en&&PH.run){ PH.en.mAs+=Itot*dt*1000; PH.en.peak=Math.max(PH.en.peak,Itot); }
 }
 function phSchedule(code,delay){
-  const steps=parseMotion(code,delay||25), seq=[], leds=[]; let D=new Array(12).fill(0), t=0, from=phTargets(D), wc=0;   // w: 이 구간이 속한 Work 번호(쉼·복귀는 바로 앞 Work 에 붙인다)
+  const steps=parseMotion(code,delay||25), seq=[], leds=[]; let D=new Array(12).fill(0), t=0, from=phTargets(D), wc=0;
+  { const tail=neoTailPause(steps); if(tail)steps.push({t:'pause',ms:tail,neoTail:true}); }      /* 불빛만 있어도 PH.run 으로 돌아 실행 표시·⏸ 가 된다 (공통검토 #270) */   // w: 이 구간이 속한 Work 번호(쉼·복귀는 바로 앞 Work 에 붙인다)
   steps.forEach(s=>{ if(displayEvent(s)){ leds.push({t,s}); return; }
     if(s.t==='pause'){ if(!(s.ms>0))return;      /* pause(0) 은 길이 0 구간이 돼 0/0=NaN 으로 물리가 망가졌다 (공통검토 #172) */ seq.push({t0:t,t1:t+s.ms/1000,from,to:from,w:Math.max(0,wc-1),D:D.slice(),ln:s.ln}); t+=s.ms/1000; return; }
     const w=s.t==='home'?Math.max(0,wc-1):wc++;
@@ -5184,7 +5191,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=32"></script>
 <script src="tutorial.js?v=45"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="pouch.js?v=70"></script>
+<script src="pouch.js?v=71"></script>
 <script src="code_blocks.js?v=34"></script>
 <script src="gallery.js?v=35"></script>
 <script src="feedback.js?v=9"></script>
@@ -5192,7 +5199,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="studio_ui.js?v=34"></script>
 <script src="ctrl_tab.js?v=21"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=117"></script>
+<script src="perform_editor.js?v=118"></script>
 <script src="robot_ui.js?v=20261213n"></script>
 </body>
 </html>
