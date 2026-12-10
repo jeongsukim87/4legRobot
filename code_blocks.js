@@ -1199,12 +1199,24 @@
     return [
       ['잘라내기',async()=>{if(await copy())replace('');},Boolean(selected)&&!text.readOnly],
       ['복사',copy,Boolean(selected)],
-      ['붙여넣기',async()=>{
+      ['📋 붙여넣기',async()=>{
         try{replace(await navigator.clipboard.readText());}
         catch(_){toast('Ctrl+V로 붙여넣어 주세요.');}
       },!text.readOnly],
       ['모두 선택',()=>text.select(),Boolean(value)]
     ];
+  }
+  /* 클립보드에 넣을 코드가 없으면 «붙여넣기» 를 회색으로 끈다.
+     브라우저가 클립보드 읽기를 아직 허락받지 않았으면 메뉴를 열 때마다 묻게 되므로 그때는 켜 둔다 */
+  const codeLike=/\/\/|\b(?:for|while|if|let|const|var|function|await)\b|\w\s*\(|^[\s\d.,+\-*\/(){};=<>]+$/;
+  async function checkPaste(item,scope){
+    try{
+      if((await navigator.permissions.query({name:'clipboard-read'})).state!=='granted')return;
+      const copied=await navigator.clipboard.readText();
+      const usable=Boolean(copied.trim())&&(isRobotCode(decode(copied.replace(/\r\n?/g,'\n')))||(scope==='text'&&codeLike.test(copied)));
+      item.disabled=!usable;
+      item.title=usable?'':'복사해 둔 코드가 없어요';
+    }catch(_){}
   }
   function openClearMenu(event,scope){
     const pouch=scope==='pouch', textMode=scope==='text';
@@ -1219,6 +1231,7 @@
       (event.target.closest('button')||document.getElementById(pouch?'pouchTray':'codeBlockList'));
     const node=element('div','','codeClearMenu');
     node.setAttribute('role','menu');
+    node.tabIndex=-1;
     node.setAttribute('aria-label',textMode?'여러 줄 입력 메뉴':'코드 주머니 메뉴');
     const commands=textMode?textEditCommands():[['📋 붙여넣기',async()=>{
       let copied;
@@ -1234,6 +1247,7 @@
       item.setAttribute('role','menuitem');
       item.disabled=!enabled;
       node.append(item);
+      if(enabled&&label.includes('붙여넣기'))checkPaste(item,scope);
     }
     document.body.append(node);
     clearMenu={node,anchor};
@@ -1242,12 +1256,12 @@
     const x=keyboard?bounds.left:event.clientX, y=keyboard?bounds.bottom:event.clientY;
     node.style.left=Math.min(Math.max(4,x),innerWidth-node.offsetWidth-4)+'px';
     node.style.top=Math.min(Math.max(4,y),innerHeight-node.offsetHeight-4)+'px';
-    const items=[...node.querySelectorAll('button:not(:disabled)')];
-    items[0]?.focus({preventScroll:true});
+    const usable=()=>[...node.querySelectorAll('button:not(:disabled)')];
+    (usable()[0]||node).focus({preventScroll:true});
     node.onkeydown=key=>{
       if(key.key==='Escape'){key.preventDefault();closeClearMenu(true);return;}
       if(key.key==='Tab'){closeClearMenu(true);return;}
-      const index=items.indexOf(document.activeElement);
+      const items=usable(), index=items.indexOf(document.activeElement);
       const next={ArrowDown:index+1,ArrowUp:index-1,Home:0,End:items.length-1}[key.key];
       if(next!=null&&items.length){
         key.preventDefault();
