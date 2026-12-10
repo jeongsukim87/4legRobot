@@ -66,8 +66,12 @@
     chase:{label:'달리기',id:3,interval:80,frames:16},
     breathe:{label:'숨쉬기',id:4,interval:50,frames:32},
     rainbow:{label:'무지개',id:5,interval:80,frames:20},
-    glow:{label:'은은하게',id:6,interval:50,frames:48},      /* 25%→100%→25% 물결 밝기 — 로봇 프로그램 26121007 의 은은표와 같은 값 */
+    glow:{label:'은은하게',id:6,interval:50,frames:48},
+    sparkle:{label:'반짝반짝',id:7,interval:100,frames:16,fw:26121008},      /* 한 칸씩 밝게, 나머지는 20% — 로봇 프로그램 반짝순서와 같음 */
+    bounce:{label:'왔다갔다',id:8,interval:70,frames:14,fw:26121008},
+    alternate:{label:'번갈아',id:9,interval:250,frames:8,fw:26121008},      /* 25%→100%→25% 물결 밝기 — 로봇 프로그램 26121007 의 은은표와 같은 값 */
   };
+  const sparkleOrder=[3,6,1,7,4,0,5,2];
   const glowLevels=[64,65,67,71,77,84,92,102,112,123,135,147,160,173,185,197,208,218,228,236,243,249,253,255,256,255,253,249,243,236,228,218,208,197,185,173,160,147,135,123,112,102,92,84,77,71,67,65], glowFirmwareVersion=26121007;
   const firmwareVersion=26121004;
   const timingFirmwareVersion=26121005;
@@ -121,6 +125,9 @@
     return Array.from({length:8},(_,i)=>{
       if(k==='rainbow')return rainbowColor((i*45+f*18)%360);
       if(done)return c.slice();
+      if(k==='sparkle')return i===sparkleOrder[f%8]?c.slice():c.map(value=>(value*51)>>8);
+      if(k==='bounce')return (i===(f<8?f:14-f)?c:off).slice();
+      if(k==='alternate')return ((i<4)===(f%2===0)?c:off).slice();
       if(k==='glow'){
         const level=glowLevels[f%48];
         return c.map(value=>(value*level)>>8);
