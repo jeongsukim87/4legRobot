@@ -3391,7 +3391,7 @@ function phControl(dt){
 function phSchedule(code,delay,moveScale=1){
   const steps=parseMotion(code,delay||25,moveScale), seq=[], leds=[]; let D=new Array(12).fill(0), t=0, from=phTargets(D), wc=0;
   { const tail=displayTailPause(steps,moveScale); if(tail)steps.push({t:'pause',ms:tail,neoTail:true}); }      /* 불빛만 있어도 PH.run 으로 돌아 실행 표시·⏸ 가 된다 (공통검토 #270) */   // w: 이 구간이 속한 Work 번호(쉼·복귀는 바로 앞 Work 에 붙인다)
-  steps.forEach(s=>{ if(displayEvent(s)){ leds.push({t,s}); return; }
+  steps.forEach(s=>{ if(s.t==='wait')return;      /* 입력 기다리기는 건너뛴다 — s.d 가 없어 멈췄다 (GPT 검토) */ if(displayEvent(s)){ leds.push({t,s}); return; }
     if(s.t==='pause'){ if(!(s.ms>0))return;      /* pause(0) 은 길이 0 구간이 돼 0/0=NaN 으로 물리가 망가졌다 (공통검토 #172) */ seq.push({t0:t,t1:t+s.ms/1000,from,to:from,w:Math.max(0,wc-1),D:D.slice(),ln:s.ln}); t+=s.ms/1000; return; }
     const w=s.t==='home'?Math.max(0,wc-1):wc++;
     if(s.t==='home'){ D=new Array(12).fill(0); } else D=D.map((v,i)=>v+s.d[i]); const to=phTargets(D), dur=motionStepMs(s,moveScale)/1000; seq.push({t0:t,t1:t+dur,from,to,w,D:D.slice(),ln:s.ln}); t+=dur; from=to; });       /* D: 이 구간이 끝났을 때의 모터 값(Work 누적) — 멈춘 자세에서 다리를 끌 때 쓴다 */
@@ -3777,6 +3777,8 @@ function insertWorkLine(line){
   if(Number.isInteger(POSE.insertW)&&POSE.insertW>=0){ const lines=txt.split('\n'); let idx=[];      /* 실제로 도는 Work 의 줄 번호로 — 주석 속 Work·await Work 를 잘못 세었다 (공통검토 #179) */
     try{ idx=parseMotion(txt,25).filter(s=>s.t==='work').map(s=>s.ln); }catch(e){}
     if(new Set(idx).size===idx.length&&POSE.insertW<idx.length-1){ at=idx[POSE.insertW]; lines.splice(at+1,0,line); ta.value=lines.join('\n'); POSE.insertW++; return at+2; } }
+  { const lines=txt.split('\n'); let h=lines.findIndex(l=>/^\s*input\s*\.\s*(onLogoEvent|onSound|setSoundThreshold)\b/.test(l));      /* «때마다» 블록이 있으면 그 앞에 넣는다 — 뒤에 붙으면 «맨 끝에 놓아요» 오류 (GPT 검토) */
+    if(h>=0){ if(h>0&&/^\s*\/\/ ▼/.test(lines[h-1]))h--; lines.splice(h,0,line); ta.value=lines.join('\n'); POSE.insertW=null; return h+1; } }
   ta.value=(txt.trim()?txt.replace(/\s+$/,'')+'\n':'')+line; POSE.insertW=null; return null;
 }
 window.captureMotion=from=>{      /* 내 블록 «📸 지금 자세 담기»: 끌어 만든 자세를 Work 한 줄 + 작은 사진으로 돌려주고, 이 자세를 다음 모션의 기준으로 삼는다 */
@@ -3881,11 +3883,11 @@ cv.addEventListener('pointerdown',e=>{
   if(!prepareEdit())return;
   poseBase();
   const D0=curD[m], lim=motorRange(m), G=legDragStart(m,h,e.clientX,e.clientY,lim[0]-D0,lim[1]-D0); if(!G)return;
-  POSE.drag={m}; poseHist.push(curD.slice()); if(poseHist.length>60)poseHist.shift(); poseRedo.length=0;
+  POSE.drag={m}; const before=curD.slice();
   orbit.enabled=false;
   e.preventDefault(); cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);
   const mv=ev=>{ if(!POSE.drag)return; setMotorD(m,Math.round((D0+G.move(ev.clientX,ev.clientY))*10)/10); poseOutput(); angRefresh(false); };
-  const up=()=>{ POSE.drag=null; groundRelease(); orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); poseUndoOn=true; };
+  const up=()=>{ POSE.drag=null; groundRelease(); orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); poseUndoOn=true; if(curD.some((v,i)=>v!==before[i])){ poseHist.push(before); if(poseHist.length>60)poseHist.shift(); poseRedo.length=0; } };      /* 움직이지 않은 클릭은 기록하지 않는다 (GPT 검토) */
   addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up);      // 터치가 취소되면 끌기가 영영 안 풀렸다 (공통검토 #108)
 });
 
@@ -4212,6 +4214,7 @@ async function gifExport(opts){
   const bySeg=!!(opts&&opts.bySeg);      // true: 0 지점마다 나눠 구간별 GIF 여러 개
   if(gifBusy)return; const code=$('#pText').value, delay=Number($('#pDelay').value)||25, steps=parseMotion(code,delay);
   if(!steps.some(s=>s.t==='work')){ toast('Work(...) 코드를 먼저 넣어 주세요'); return; }
+  if(hasInputCommands(code)){ toast('입력 블록(로고·소리)이 있는 코드는 GIF 로 저장할 수 없어요'); return; }      /* 기다림 길이를 몰라 GIF 가 멈췄다 (GPT 검토) */
   if(bySeg&&!gifSegCuts(steps).length){ toast('합이 0으로 돌아오는 지점이 없어서 구간으로 나눌 수 없어요 (복귀()나 보정 Work 를 넣어 보세요)'); return; }
   if(!ensureRobot())return; gifBusy=true; stopMotion();
   const usePhys=!PH.userOff, msg=$('#runMsg'); let W=0, H=0;
@@ -5124,7 +5127,7 @@ async function musKinematic(code,delay){      // 물리를 끈 «단순 재생»
   ensureFlat(); applyD(new Array(12).fill(0)); let D=new Array(12).fill(0), t=0; const seg=[], leds=[];      // 기본 자세에서 시작 (runMotion 과 같음)
   StudioMatrix.cancel();
   neoCancel();
-  steps.forEach(s=>{ if(displayEvent(s)){ leds.push({t,s}); return; } if(s.t==='pause'){ seg.push({t0:t,t1:t+s.ms/1000,from:D,to:D,ln:s.ln}); t+=s.ms/1000; return; }
+  steps.forEach(s=>{ if(s.t==='wait')return;      /* 입력 기다리기는 건너뛴다 — s.d 가 없어 멈췄다 (GPT 검토) */ if(displayEvent(s)){ leds.push({t,s}); return; } if(s.t==='pause'){ seg.push({t0:t,t1:t+s.ms/1000,from:D,to:D,ln:s.ln}); t+=s.ms/1000; return; }
     const to=s.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+s.d[i]), dur=Math.max(s.ms,30)/1000; seg.push({t0:t,t1:t+dur,from:D,to,ln:s.ln}); t+=dur; D=to; });
   const end=t; let k=0, cur=null, cPrev=null, lastFrame=performance.now(), elapsed=0;
   const wEnd=[]; { let tt=0; steps.forEach(s=>{ if(s.t==='pause')tt+=s.ms/1000; else if(s.t==='work'||s.t==='home'){ tt+=Math.max(s.ms,30)/1000; if(s.t==='work')wEnd.push(tt); } }); }
@@ -5607,7 +5610,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="tutorial.js?v=45"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="pouch.js?v=74"></script>
-<script src="code_blocks.js?v=39"></script>
+<script src="code_blocks.js?v=41"></script>
 <script src="gallery.js?v=35"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=9"></script>

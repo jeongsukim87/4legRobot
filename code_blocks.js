@@ -552,7 +552,8 @@
     const start=action.neoanim?NeoPalette.playCode(action.neoanim.k,action.neoanim.c,"동안",0,action.neoanim.speed):StudioMatrix.duringCode(action.matrix.key);
     const indent=margin(node.raw), comment=action.raw.match(/[ \t]*\/\/[^\n]*/)?.[0]||'';
     const during=simpleClip(indent+start+comment+'\n'+indent+NeoPalette.doneCode(track));
-    const next=list.findIndex((child,i)=>i>index&&hasContent(child));
+    let next=list.findIndex((child,i)=>i>index&&hasContent(child));
+    if(next>=0&&/pauseUntil|input\s*\.\s*(?:onLogoEvent|onSound|setSoundThreshold)/.test(encode([list[next]])))next=-1;      /* 입력 블록은 감싸지 않는다 — 동안 안에 들어가면 오류 (GPT 검토) */
     if(next>=0)during.children=list.splice(index+1,next-index);
     const bundle=namedBundle(duringName(during),[during],indent);
     list[index]=bundle;
@@ -1088,7 +1089,7 @@
         block.classList.toggle('is-open', open);
         openNode = open ? position.node : null;
       };
-      if (during) heading.addEventListener('click', event => { if (event.detail === 1) toggleOpen(); });      /* «~하는 동안» 은 한 번 눌러 종류·색·속도를 연다 (2026-12-10 선생님) */
+      if (during) heading.addEventListener('click', event => { event.stopImmediatePropagation(); if (event.detail <= 1) toggleOpen(); }, true);      /* 선택 클릭이 먼저 닫고 다시 열어 두 번째 클릭에 안 접혔다 (GPT 검토) — 동안 블록은 한 번 누름 = 펴기/접기만 */      /* «~하는 동안» 은 한 번 눌러 종류·색·속도를 연다 (2026-12-10 선생님) */
       else heading.addEventListener('dblclick', event => { event.preventDefault(); toggleOpen(); });
       heading.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.altKey) { event.preventDefault(); toggleOpen(); } });
       if (group) {
