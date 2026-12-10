@@ -405,6 +405,7 @@
       if (/^WorkLst\s*=\s*\[/.test(l)) { if (depth === 0) pend = true; else { un.push(ln + 1); notes.push({ ln: ln + 1, msg: '반복문 안의 «WorkLst» 는 로봇에서 처리하지 못해요' }); } return; }
       m = l.match(/(?:basic\.)?pause\s*\(\s*(\d+(?:\.\d+)?|\.\d+)\s*\)/); if (m) { out.push('P' + R(+m[1])); return; }      // 1.2.3 은 숫자가 아니다 — 로봇에 PNaN 이 갔다 (공통검토 #92)
       m = l.match(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)/); if (m) { out.push('C' + m[1] + ',' + m[2] + ',' + m[3]); return; }
+      m = l.match(/strip\.setBrightness\s*\(\s*(\d+)\s*\)/); if (m) { out.push('B' + Math.min(255, +m[1])); return; }      /* 불빛 밝기 — 로봇 코드 26121002 부터 (예전 로봇은 이 글자를 건너뛴다) */
       m = l.match(/^delay\s*=\s*(\d+)\s*;?$/); if (m) { out.push('D' + m[1]); return; }
       if (/복귀\s*\(/.test(l)) { out.push('H'); D.fill(0); if (lst.length) lst.at(-1).homes = true; pend = false; return; }
       un.push(ln + 1);
@@ -501,6 +502,7 @@
     let s = ''; text.split(/\r?\n/).forEach(x => { const t = x.substr(7, 2); if (t !== '00' && t !== '0D') return; const n = parseInt(x.substr(1, 2), 16); for (let k = 0; k < n; k++) s += String.fromCharCode(parseInt(x.substr(9 + 2 * k, 2), 16)); });
     const m = s.match(/CODEDATE=(\d{8})/); return m ? +m[1] : 2;
   }
+  const BRIGHT_FW = 26121002;      /* 불빛 밝기 명령(B)을 아는 로봇 코드 날짜 */
   const supportsMatrix = () => Number(info?.ver)>=StudioMatrix.firmwareVersion;
   const fmtVer = v => { if (MOCK && +v >= 99999999) return '연습 모드 가짜 로봇 — 진짜 마이크로비트가 아니에요'; /* 2099-99-99 로 보여 진짜 로봇처럼 헷갈렸다 */ const s = String(v); return s.length === 8 ? '20' + s.slice(0, 2) + '-' + s.slice(2, 4) + '-' + s.slice(4, 6) + ' · ' + (+s.slice(6)) + '번째' : 'v' + s; };
   function fwProbeRun() {
@@ -1117,6 +1119,7 @@
       else if (s.t === 'pause') { l = 'P,' + n + ',' + Math.round(s.ms); t += s.ms / 1000; }
       else if (s.t === 'home') { l = 'H,' + n; t += s.ms / 1000; }
       else if (s.t === 'led') l = 'C,' + n + ',' + s.c.join(',');
+      else if (s.t === 'bright' && Number(info?.ver) >= BRIGHT_FW) l = 'B,' + n + ',' + Math.min(255, Math.round(s.v));      /* 예전 로봇 코드는 B 를 모르니 보내지 않는다 (화면에서만 밝기가 바뀜) */
       else if (s.t === 'matrix') l = 'M,' + n + ',' + StudioMatrix.packet(s).join(',');
       if (l) {
         if (l.length > 88) longLines.push(s.ln + 1);
