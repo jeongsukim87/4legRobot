@@ -40,7 +40,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
 `;
   document.head.appendChild(css);
   const tl = document.createElement('div'); tl.id = 'shTl';
-  tl.innerHTML = '<div class="tlGrip" id="tlGrip" title="위로 끌면 시간표가 커져요"></div><div class="tlHead"><span class="tlEmpty">🎵 먼저 왼쪽 <b>① 음악</b>에서 음악 파일을 골라요 — 그러면 여기에 시간표가 생겨요</span><span id="tlTime"><b>0.00</b> / 0.00 초</span><span id="tlSel"></span><span style="margin-left:auto"><button id="tlZoomOut" type="button" title="시간표 줄이기 (마우스 휠)">－</button> <button id="tlZoomIn" type="button" title="시간표 늘리기 (마우스 휠)">＋</button> <button id="tlAll" type="button" title="곡 전체가 한눈에 보이게 돌아가요">전체</button> <label><input type="checkbox" id="tlFollow" checked> 따라가기</label></span></div><div class="tlScroll" id="tlScroll"><canvas id="tlCv" height="150"></canvas></div><div class="tlBar"><button id="edStart" type="button" title="처음으로 (Home)">⏮</button><button id="edPlay" class="pri" type="button" title="음악과 화면 로봇이 함께 돌아가요 (스페이스)">▶ 재생</button><button id="edOne" class="on" type="button">1배</button><button id="edHalf" type="button" title="음악을 반 속도로 — 미세 조정할 때">½배</button><button id="edPhys" type="button" title="물리 모드 — 켜면 로봇이 바닥·무게·마찰대로 움직여요 (넘어지는지 볼 수 있어요)">🧱 물리 모드</button><label style="margin-left:8px;font-size:12px;cursor:pointer" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 시작해요 (로봇에 넣은 E 칸 코드를 써요)"><input type="checkbox" id="edRobotOn"> 🔌 연결된 로봇도 함께</label><span id="edRobotLag" style="margin-left:6px;font-size:12px"></span><span id="edLag" style="margin-left:6px;font-size:12px;color:#9aa6c4"></span><small class="tlKeys" style="cursor:help;color:#9aa6c4;white-space:nowrap" title="단축키&#10;· 스페이스: 재생 / 정지&#10;· ← →: 0.5초 이동 (Shift 를 같이 누르면 0.05초)&#10;· Home: 처음으로&#10;· 마우스 휠: 시간표 확대 / 축소&#10;· 오른쪽 클릭: 구간 나누기 · 합치기">⌨ 단축키</small></div>';      // 긴 안내는 마우스를 올리면 (공통검토 #76)
+  tl.innerHTML = '<div class="tlGrip" id="tlGrip" title="위로 끌면 시간표가 커져요"></div><div class="tlHead"><span class="tlEmpty">🎵 먼저 왼쪽 <b>① 음악</b>에서 음악 파일을 골라요 — 그러면 여기에 시간표가 생겨요</span><span id="tlTime"><b>0.00</b> / 0.00 초</span><span id="tlSel"></span><span style="margin-left:auto"><button id="tlZoomOut" type="button" title="시간표 줄이기 (마우스 휠)">－</button> <button id="tlZoomIn" type="button" title="시간표 늘리기 (마우스 휠)">＋</button> <button id="tlAll" type="button" title="곡 전체가 한눈에 보이게 돌아가요">전체</button> <label><input type="checkbox" id="tlFollow" checked> 따라가기</label></span></div><div class="tlScroll" id="tlScroll"><canvas id="tlCv" height="150"></canvas></div><div class="tlBar"><button id="edStart" type="button" title="처음으로 (Home)">⏮</button><button id="edPlay" class="pri" type="button" title="음악과 화면 로봇이 함께 돌아가요 (스페이스)">▶ 재생</button><button id="edOne" class="on" type="button">1배</button><button id="edHalf" type="button" title="음악을 반 속도로 — 미세 조정할 때">½배</button><button id="edPhys" type="button" title="물리 모드 — 켜면 로봇이 바닥·무게·마찰대로 움직여요 (넘어지는지 볼 수 있어요)">🧱 물리 모드</button><label style="margin-left:8px;font-size:12px;cursor:pointer" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 시작해요 (로봇에 넣은 E 칸 코드를 써요)"><input type="checkbox" id="edRobotOn"> 🔌 연결된 로봇도 함께</label><span id="edRobotLag" style="margin-left:6px;font-size:12px"></span><span id="edLag" class="dev" style="margin-left:6px;font-size:12px;color:#9aa6c4"></span><small class="tlKeys" style="cursor:help;color:#9aa6c4;white-space:nowrap" title="단축키&#10;· 스페이스: 재생 / 정지&#10;· ← →: 0.5초 이동 (Shift 를 같이 누르면 0.05초)&#10;· Home: 처음으로&#10;· 마우스 휠: 시간표 확대 / 축소&#10;· 오른쪽 클릭: 구간 나누기 · 합치기">⌨ 단축키</small></div>';      // 긴 안내는 마우스를 올리면 (공통검토 #76)
   main.appendChild(tl);
   const cv = $('tlCv'), sc = $('tlScroll'), g = cv.getContext('2d');
   /* 시간표 높이: 위쪽 손잡이를 끌어서 키운다 (기억해 둔다) */
@@ -60,10 +60,6 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (firstShow || document.body.dataset.mode !== 'show') return;
     firstShow = true;
     try { if (localStorage.getItem('show_terms_seen') === '1') return; } catch (_) {}
-    const termsHint = document.createElement('p');
-    termsHint.className = 'edInfo';
-    termsHint.textContent = '구간은 음악을 나눈 부분, 클립은 시간표에 놓는 로봇 동작이에요.';
-    $('edSteps')?.after(termsHint);
     try { localStorage.setItem('show_terms_seen', '1'); } catch (_) {}
   }
   const song = () => S.song;
@@ -272,7 +268,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     $('edClipNext').setAttribute('aria-disabled', String(!count || index === count - 1));
     eUpdate();
     if (S.cur === ALL) { showAll(); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } info('edSecInfo', '📜 <b>전체 코드</b> (읽기 전용) — 클립을 시간 순서대로 이어 붙였어요. 고치려면 구간을 눌러요.'); $('tlSel') && ($('tlSel').innerHTML = '선택: <b>📜 전체 코드</b>'); return; }
-    if (!sec) { info('edSecInfo', '음악을 고르면 구간이 만들어져요.'); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } return; }
+    if (!sec) { info('edSecInfo', ''); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } return; }
     const len = sec.end - sec.start, use = sec.clipDur + sec.off / 1000, pct = len > 0 ? Math.min(100, use / len * 100) : 0, over = use > len + .01;
     $('edName').value = sec.name; const gg = $('edGauge'); gg.className = 'edGauge' + (over ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
     info('edSecInfo', (S.trimNote ? '<span class="edWarn">' + escH(S.trimNote) + '</span><br>' : '') + '<b>' + escH(sec.name) + '</b> · ' + f1(sec.start) + ' ~ ' + f1(sec.end) + '초 (길이 ' + f1(len) + '초)<br>클립 ' + f1(sec.clipDur) + '초 · ' + (over ? '<span class="edWarn">⚠ 구간보다 ' + f1(use - len) + '초 길어요 — 코드를 줄이거나 구간을 늘려요</span>' : sec.clipDur <= 0 ? '<span class="edWarn">아직 빈 클립이에요 — 아래 입력창에 코드를 써요</span>' : '<span class="edOk">' + pct.toFixed(0) + '% 찼어요 · 남은 ' + f1(len - use) + '초</span>') + '<br>' + (sec.clipDur <= 0 ? '' : sec.zero ? '<span class="edOk">✔ 끝 자세가 시작 자세와 같아요 (합 0)</span>' : '<span class="edWarn">끝 자세가 시작과 달라요 — 다음 클립이 이 자세에서 이어져요</span>') + (sec.off ? '<br>시작 미세 조정 ' + (sec.off > 0 ? '+' : '') + sec.off + 'ms' : ''));
@@ -729,7 +725,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const p = program(), conn = R.connected && R.connected() ? 1 : 0; if (eUpdate.last === p.text && eUpdate.conn === conn && eUpdate.key === sentKey()) return; eUpdate.last = p.text; eUpdate.conn = conn; eUpdate.key = sentKey();      // 코드와 로봇 연결이 그대로면 다시 계산하지 않는다
     const i = R.slotInfo('E', p.text), pct = Math.min(100, i.len / Math.max(1, i.max) * 100);
     gg.className = 'edGauge' + (i.len > i.max ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
-    inf.innerHTML = '코드 길이: <b>' + i.len + ' / ' + i.max + '</b> 글자' + (i.len > i.max ? ' <span class="edWarn">⚠ 너무 길어요 — 클립을 줄이거나 반복문(for)을 써요</span>' : i.len === 0 ? ' <span class="edWarn">· 아직 코드가 없어요</span>' : ' <span class="edOk">· 들어가요</span>') + lintHtml();
+    inf.innerHTML = (i.len > i.max ? '코드 길이: <b>' + i.len + ' / ' + i.max + '</b> 글자 <span class="edWarn">⚠ 너무 길어요 — 클립을 줄이거나 반복문(for)을 써요</span>' : '') + lintHtml();      /* 들어가면 글로 말하지 않는다 — 막대가 보여 준다 */
+    gg.title = '코드 길이 ' + i.len + ' / ' + i.max + ' 글자';
     const rb = $('eRobot'), conn2 = R.connected && R.connected(), mh = conn2 ? eMatch() : ''; if (rb) rb.innerHTML = conn2 ? '🤖 로봇 연결됨 ✔ · ' + mh : '🤖 로봇이 연결되지 않았어요 — 맨 위 «연결» 을 눌러요';
     { const sb = $('edSendE'); if (sb) sb.classList.toggle('rbHot', !!conn2 && /edWarn/.test(mh)); }      // 넣어야 할 때만 «로봇에 넣기» 를 빛나게
   }

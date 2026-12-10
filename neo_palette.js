@@ -58,5 +58,7 @@
     swatches.append(custom);
     host.append(swatches);
   }
-  globalThis.NeoPalette={apply,colors,pick};
+  const BRIGHT=30;      /* 밝기 블록 처음 값 — 로봇의 처음 밝기(70)보다 조금 어둡게 (2026-12-10 선생님 «다소 밝아») */
+  const brightCode=(v=BRIGHT)=>setup+'\nstrip.setBrightness('+v+')';
+  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT};
 })();
