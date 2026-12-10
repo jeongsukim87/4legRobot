@@ -793,8 +793,6 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </details>
       <div id="mMsg" class="edInfo"></div>
     </details>
-    <p data-mode="robot">로봇의 기본 자세를 맞춰요</p>
-    <div id="calJump" class="sbRow" data-mode="robot" style="margin:2px 4px 6px"><button id="calJumpBtn" type="button" style="flex:1" title="연결을 이미 했다면 바로 기본 자세 맞추기로 내려가요">⬇ 바로 가기: 🎚 기본 자세 맞추기</button></div>
     <details id="whySec" class="sbSec" data-mode="robot">
       <summary>📖 안내 · 왜 기본 자세를 맞출까요?</summary>
       <div class="rbNote" style="line-height:1.5">기본 자세가 <b>화면의 로봇과 똑같아야</b> 동작이 정확해요.</div>
@@ -1564,6 +1562,7 @@ const MACROS={"앉았다 서기": "Work(20, 40, 0, -20, -40, 0, -20, -40, 0, 20,
 Object.assign(MACROS,{"A 옆으로 비켜가기": "Work(0, 0, -45, 10, 0, 90, 10, 0, 0, 0, 0, -45, 3)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n}\nWork(0, 0, 45, -10, 0, -90, -10, 0, 0, 0, 0, 45, 1)", "B 장애물 넘어가기": "Work(-70, -60, 0, 70, 60, 0, 70, 60, 0, -70, -60, 0, 10)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\n    Work(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\n}\nWork(70, 60, 0, -70, -60, 0, -70, -60, 0, 70, 60, 0, 10)", "C 낮은 터널 통과하기": "Work(-50, -20, 50, 50, 20, 0, 50, 20, 50, -50, -20, -100, 5)\nfor (let index = 0; index < 6; index++) {\n    Work(0, 70, 0, 0, -70, 0, 0, -70, 0, 0, 70, 0, 5)\n    Work(0, 0, -100, 0, 0, 100, 0, 0, -100, 0, 0, 100, 10)\n    Work(0, -70, 0, 0, 70, 0, 0, 70, 0, 0, -70, 0, 5)\n    Work(0, 0, 100, 0, 0, -100, 0, 0, 100, 0, 0, -100, 10)\n}\nWork(50, 20, -50, -50, -20, 0, -50, -20, -50, 50, 20, 100, 10)", "D 높은 곳 잔해물 치우기": "Work(-80, -70, -45, 80, 70, 0, 80, 70, 0, -80, -70, 0, 10)\nWork(0, 0, 0, 60, -130, 90, 0, 0, 0, 0, 0, 0, 9)\nfor (let index = 0; index < 4; index++) {\n    Work(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n    Work(0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n}\nWork(0, 0, 0, -60, 130, -90, 0, 0, 0, 0, 0, 0, 9)\nWork(80, 70, 45, -80, -70, 0, -80, -70, 0, 80, 70, 0, 10)", "E 창작 예시": "복귀()\nWork(-40, -70, 0, 40, 70, 0, 40, 70, 0, -40, -70, 0, 8)\nbasic.pause(1200)\nWork(60, 110, 0, -60, -110, 0, -60, -110, 0, 60, 110, 0, 6)\nbasic.pause(1000)\nWork(-110, 20, 0, 110, -20, 0, 110, -20, 0, -110, 20, 0, 1)\nbasic.pause(2500)\nfor (let index = 0; index < 2; index++) {\n    Work(-70, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(70, 40, 0, 70, 40, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, -70, -40, 0, 70, 40, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, -70, -40, 0, -70, -40, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 40, 0, 7)\n    basic.pause(50)\n}\nbasic.pause(100)\nWork(110, -20, 0, -110, 20, 0, -110, 20, 0, 110, -20, 0, 1)\nbasic.pause(700)\nWork(-110, -80, 0, 110, 80, 0, 110, 80, 0, -110, -80, 0, 1)\nbasic.pause(700)\nWork(90, 40, 0, -90, -40, 0, -90, -40, 0, 90, 40, 0, 1)\nbasic.pause(400)\n복귀()", "F 일어서 만세": "Work(1, 1, 40, 1, 1, 1, 1, 1, -40, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, -50, 1, 1, 50, 1, 2)\nWork(-60, -60, 1, 60, 60, 1, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 30, 1, 1, -30, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 35, 90, 1, -35, -90, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, 1, 50, 1, 1, -50, 1)\nWork(-60, 20, 1, 60, -20, 1, -10, 1, 1, 10, 1, -10, 1)\nbasic.pause(500)\nWork(0, 0, -120, 0, 0, 120, 0, 0, 0, 0, 0, 0, 25)\nbasic.pause(2500)\nWork(0, 0, 120, 0, 0, -120, 0, 0, 0, 0, 0, 0, 25)\nWork(1, 1, 1, 1, 1, 1, -40, 1, 1, 40, 1, 1, 1)\nWork(113, 33, -77, -127, -47, 22, 9, -47, -16, -21, 33, 54, 10)"});
 const SLOTEX={"1": "Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)", "2": "Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, -45, 0, 0, 0, 9)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)", "3": "Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, 90, 0, 0, 0, 0, 0, 0, 9)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, -45, 0, 0, -45, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)", "4": "Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\nWork(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\nWork(0, 0, 0, 0, 0, 45, 0, 0, -45, 0, 0, 0, 9)\nWork(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\nWork(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\nWork(0, 0, 45, 0, 0, -45, 0, 0, 45, 0, 0, 45, 4)\nWork(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)", "A": "Work(0, 0, -45, 10, 0, 90, 10, 0, 0, 0, 0, -45, 3)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n}\nWork(0, 0, 45, -10, 0, -90, -10, 0, 0, 0, 0, 45, 1)", "B": "Work(-70, -60, 0, 70, 60, 0, 70, 60, 0, -70, -60, 0, 10)\nfor (let index = 0; index < 5; index++) {\n    Work(0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 9)\n    Work(0, 0, 0, 20, 80, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, -45, 9)\n    Work(0, 0, 0, 0, 0, 0, -20, -80, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, -45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 20, 80, 0, 0, 0, 0, 4)\n    Work(20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, -45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)\n    Work(-20, -80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)\n    Work(0, 0, 0, 0, 0, -45, 0, 0, 45, 0, 0, 0, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 0, 4)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 9)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -80, 0, 4)\n}\nWork(70, 60, 0, -70, -60, 0, -70, -60, 0, 70, 60, 0, 10)", "C": "Work(-50, -20, 50, 50, 20, 0, 50, 20, 50, -50, -20, -100, 5)\nfor (let index = 0; index < 6; index++) {\n    Work(0, 70, 0, 0, -70, 0, 0, -70, 0, 0, 70, 0, 5)\n    Work(0, 0, -100, 0, 0, 100, 0, 0, -100, 0, 0, 100, 10)\n    Work(0, -70, 0, 0, 70, 0, 0, 70, 0, 0, -70, 0, 5)\n    Work(0, 0, 100, 0, 0, -100, 0, 0, 100, 0, 0, -100, 10)\n}\nWork(50, 20, -50, -50, -20, 0, -50, -20, -50, 50, 20, 100, 10)", "D": "Work(-80, -70, -45, 80, 70, 0, 80, 70, 0, -80, -70, 0, 10)\nWork(0, 0, 0, 60, -130, 90, 0, 0, 0, 0, 0, 0, 9)\nfor (let index = 0; index < 4; index++) {\n    Work(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n    Work(0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 5)\n}\nWork(0, 0, 0, -60, 130, -90, 0, 0, 0, 0, 0, 0, 9)\nWork(80, 70, 45, -80, -70, 0, -80, -70, 0, 80, 70, 0, 10)", "E": "복귀()\nWork(-40, -70, 0, 40, 70, 0, 40, 70, 0, -40, -70, 0, 8)\nbasic.pause(1200)\nWork(60, 110, 0, -60, -110, 0, -60, -110, 0, 60, 110, 0, 6)\nbasic.pause(1000)\nWork(-110, 20, 0, 110, -20, 0, 110, -20, 0, -110, 20, 0, 1)\nbasic.pause(2500)\nfor (let index = 0; index < 2; index++) {\n    Work(-70, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(70, 40, 0, 70, 40, 0, 0, 0, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, -70, -40, 0, 70, 40, 0, 0, 0, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, -70, -40, 0, -70, -40, 0, 7)\n    basic.pause(110)\n    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 40, 0, 7)\n    basic.pause(50)\n}\nbasic.pause(100)\nWork(110, -20, 0, -110, 20, 0, -110, 20, 0, 110, -20, 0, 1)\nbasic.pause(700)\nWork(-110, -80, 0, 110, 80, 0, 110, 80, 0, -110, -80, 0, 1)\nbasic.pause(700)\nWork(90, 40, 0, -90, -40, 0, -90, -40, 0, 90, 40, 0, 1)\nbasic.pause(400)\n복귀()", "F": "Work(1, 1, 40, 1, 1, 1, 1, 1, -40, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, -50, 1, 1, 50, 1, 2)\nWork(-60, -60, 1, 60, 60, 1, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 30, 1, 1, -30, 1, 1, 1, 1, 1, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 35, 90, 1, -35, -90, 1, 2)\nWork(1, 1, 1, 1, 1, 1, 1, 1, 50, 1, 1, -50, 1)\nWork(-60, 20, 1, 60, -20, 1, -10, 1, 1, 10, 1, -10, 1)\nbasic.pause(500)\nWork(0, 0, -120, 0, 0, 120, 0, 0, 0, 0, 0, 0, 25)\nbasic.pause(2500)\nWork(0, 0, 120, 0, 0, -120, 0, 0, 0, 0, 0, 0, 25)\nWork(1, 1, 1, 1, 1, 1, -40, 1, 1, 40, 1, 1, 1)\nWork(113, 33, -77, -127, -47, 22, 9, -47, -16, -21, 33, 54, 10)", "G": "// G 칸이 비어 있으면 «속도 조절» 이에요. 여기에 코드를 넣어 보내면 속도 조절 대신 이 동작을 해요.\nWork(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 10)\nWork(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 10)", "5": "", "6": "", "7": "", "8": ""};
 let curD=D_REF.slice(), groundOn=true;
+let groundOff=0, groundHold=null;      /* 바닥에 맞추려고 내린 높이 · 다리를 끄는 동안에는 이 높이에 붙잡아 둔다 */
 const simVisible=(i,w)=>{const off=SIM.ui[i]-SIM.core[i];return Math.max(0,Math.min(180,w+off))-off;};
 const simAngle=(i,D)=>(simVisible(i,SIM.core[i]+D[i])-SIM.core[i])*SIM.dir[i];       // 도
 const LEGTAGS=Object.keys(JAXES);
@@ -1600,8 +1599,10 @@ function applyD(D){
   });
   items.forEach(it=>{ if(!LEGTAGS.some(t=>legTagOf(it.name)===t)){it.obj.position.copy(it._flat.p);it.obj.quaternion.copy(it._flat.q);} });   // 몸통은 그대로
   const isRef=D.every((v,i)=>Math.abs(v-D_REF[i])<1e-6);
-  if(groundOn&&!isRef){let minZ=Infinity;items.forEach(it=>{it.obj.updateMatrixWorld(true);const b=meshBox(it.obj);if(isFinite(b.min.z))minZ=Math.min(minZ,b.min.z);});
-    if(isFinite(minZ))items.forEach(it=>{it.obj.position.z-=minZ;});}
+  groundOff=0;
+  if(groundHold!==null){ groundOff=groundHold; items.forEach(it=>{it.obj.position.z-=groundOff;}); }
+  else if(groundOn&&!isRef){let minZ=Infinity;items.forEach(it=>{it.obj.updateMatrixWorld(true);const b=meshBox(it.obj);if(isFinite(b.min.z))minZ=Math.min(minZ,b.min.z);});
+    if(isFinite(minZ)){groundOff=minZ;items.forEach(it=>{it.obj.position.z-=minZ;});}}
   items.forEach(it=>it.obj.updateMatrixWorld(true));
   if(typeof updateWires==='function'&&typeof wState!=='undefined'&&(wState.servo||wState.bat))updateWires();
 }
@@ -3380,6 +3381,50 @@ function angHit(e, frontOnly = false){
   const hit=angRay.intersectObjects(objs,true).find(x=>x.object.userData.item);
   return hit&&legTagOf(hit.object.userData.item.name)?hit:null;
 }
+/* --- 다리 끌기 계산 (코드·공연 탭과 보정 탭이 같이 쓴다, 2026-12-10) ---
+   «잡은 곳이 화면에서 마우스를 따라온다» 하나만 지킨다. 어느 시점에서도 마우스와 반대로 가지 않는다.
+   전에는 관절 중심을 지나는 면에서 각도를 쟀다 → 비스듬히 보면 잡은 점이 그 면의 반대편으로 옮겨져 거꾸로 돌았고,
+   «바닥에 놓기» 가 끄는 도중 몸통을 들어 올려 «내렸는데 올라가는» 것처럼 보였다. */
+let groundTok=0;
+function groundGrab(){ groundTok++; groundHold=groundOff; }
+function groundRelease(){      /* 손을 떼면 로봇을 부드럽게 바닥에 놓는다 */
+  if(groundHold===null)return; const my=++groundTok, from=groundHold, t0=performance.now();
+  groundHold=null; if(typeof PH!=='undefined'&&PH.on)return; applyD(curD.slice()); const to=groundOff; if(Math.abs(to-from)<.5)return;
+  const step=()=>{ if(my!==groundTok)return; if(typeof PH!=='undefined'&&PH.on){ groundHold=null; return; }
+    const k=Math.min(1,(performance.now()-t0)/180); groundHold=k<1?from+(to-from)*k*(2-k):null; applyD(curD.slice()); if(k<1)requestAnimationFrame(step); };
+  step();
+}
+function legTip(tag,knee){      /* 발끝: 아랫다리 부품에서 무릎과 가장 먼 점 */
+  let best=null,bd=-1; const v=new THREE.Vector3();
+  items.forEach(it=>{ if(it.key==='HW_NEO'||!/^P_/.test(it.key)||legTagOf(it.name)!==tag||legGroup(it.name)!==2)return;
+    it.obj.traverse(c=>{ const g=c.isMesh&&c.geometry&&c.geometry.attributes.position; if(!g)return; const st=Math.max(1,Math.floor(g.count/400));
+      for(let i=0;i<g.count;i+=st){ v.fromBufferAttribute(g,i).applyMatrix4(c.matrixWorld); const d=v.distanceToSquared(knee); if(d>bd){ bd=d; best=v.clone(); } } }); });
+  return best;
+}
+function legDragStart(m,hit,x,y,lo,hi){      /* lo·hi: 지금부터 더 돌 수 있는 각도(도). 돌려주는 move(x,y,k) = 바뀐 각도(도) */
+  const J=MOTOR_J[m], f=jointFrame(m); if(!f)return null; groundGrab();
+  const obj=hit.object, local=obj.worldToLocal(hit.point.clone()), D0=curD.slice(), p0=hit.point.clone();
+  const turn=d=>{ setMotorD(m,D0[m]+d); obj.updateWorldMatrix(true,false); const q=obj.localToWorld(local.clone()); applyD(D0); obj.updateWorldMatrix(true,false); return f.n.dot(new THREE.Vector3().crossVectors(p0.clone().sub(f.p),q.sub(f.p))); };
+  let c=turn(1); if(Math.abs(c)<1e-6)c=-turn(-1); const sg=Math.sign(c)||1;
+  const kf=jointFrame(JAXES[J.tag].m[2]), tip=legTip(J.tag,(kf||f).p), side=q=>{ const r=q.clone().sub(f.p); return r.addScaledVector(f.n,-r.dot(f.n)); };
+  const rp=side(p0), rt=tip?side(tip):rp;
+  const ref=(tip&&rp.length()<rt.length()*.3)?tip:p0;      /* 관절 바로 옆을 잡으면 발끝이 마우스를 따라온다 — 그 점은 거의 안 움직여서 방향을 알기 어렵다 */
+  const r0=ref.clone().sub(f.p), q=new THREE.Quaternion(), at=a=>r0.clone().applyQuaternion(q.setFromAxisAngle(f.n,a)).add(f.p);
+  const px=w=>{ const r=cv.getBoundingClientRect(), v=w.clone().project(camera); return new THREE.Vector2((v.x+1)/2*r.width,(1-v.y)/2*r.height); };
+  const tan=a=>px(at(a+.01)).sub(px(at(a-.01))).multiplyScalar(50);      /* 1라디안 돌 때 화면에서 움직이는 픽셀 */
+  const side3=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0), R=side(ref).length(), L=Math.max(20,px(ref.clone().addScaledVector(side3,R)).distanceTo(px(ref)));
+  let depth=0; if(tan(0).length()<L*.3){      /* 움직임이 화면 안쪽·바깥쪽이라 눈에 거의 안 보이는 시점: 위로 끌면 위로(또는 멀리), 아래로 끌면 아래로(또는 가까이) */
+    const t3=at(.01).sub(at(-.01)).multiplyScalar(50/Math.max(R,1)), away=t3.dot(camera.getWorldDirection(new THREE.Vector3())); depth=Math.sign(Math.abs(t3.z)>.35?t3.z:away)||1; }
+  const a1=sg*lo*Math.PI/180, a2=sg*hi*Math.PI/180, amin=Math.min(a1,a2), amax=Math.max(a1,a2), fit=a=>Math.max(amin,Math.min(amax,a));
+  const M=px(ref); let phi=0, lx=x, ly=y;
+  return { move(nx,ny,k=1){
+    const d=new THREE.Vector2((nx-lx)*k,(ny-ly)*k); lx=nx; ly=ny; const len=d.length(); if(!len)return sg*phi*180/Math.PI;
+    if(depth)phi=fit(phi-depth*d.y/L);
+    else { M.add(d); const cap=len*2.5/L, dir=d.dot(tan(phi)); let a=phi;
+      for(let i=0;i<8;i++){ const t=tan(a), e=M.clone().sub(px(at(a))), da=e.dot(t)/(t.lengthSq()+L*L*.02); a+=Math.max(-.2,Math.min(.2,da)); if(Math.abs(da)<1e-4)break; }
+      const go=Math.max(-cap,Math.min(cap,a-phi)); if(go*dir>0)phi=fit(phi+go); }      /* 마우스와 반대쪽으로는 절대 움직이지 않는다 */
+    return sg*phi*180/Math.PI; } };
+}
 let touchLegEdit=false;
 const touchLegs=$('#touchLegs'), touchAvailable=matchMedia('(pointer:coarse)');
 function refreshTouchTools(){
@@ -3403,24 +3448,14 @@ cv.addEventListener('pointerdown',e=>{
   if(!/^(code|show)$/.test(document.body.dataset.mode)||(typeof LAB!=='undefined'&&LAB.busy))return;      // 다른 탭·실험실 측정 중에는 끌지 않는다 (공통검토 #108)
   if(document.body.dataset.mode==='show'&&($('#pText').readOnly||window.EDPLAYING)){ if(angHit(e))toast(window.EDPLAYING?'재생 중에는 다리를 끌 수 없어요 — ■ 정지한 뒤에 끌어요':'«📜 전체 코드» 는 보기만 해요 — 시간표에서 고칠 구간을 먼저 눌러요'); return; }      // 저장되지 않는 곳에 줄이 들어가던 것 (공통검토 #142)
   const h=angHit(e); if(!h)return; const it=h.object.userData.item, tag=legTagOf(it.name), j=legGroup(it.name), m=JAXES[tag].m[j];
-  if(!prepareEdit())return; const f=jointFrame(m); if(!f)return;
+  if(!prepareEdit())return;
   poseBase();
-  // 부호 보정: 이 모터 값을 +1 했을 때 끌린 점이 축 둘레로 어느 쪽으로 도는지
-  const local=h.object.worldToLocal(h.point.clone()), D0=curD.slice(); h.object.updateWorldMatrix(true,false);
-  const p0=h.point.clone(), turn=dd=>{ setMotorD(m,D0[m]+dd); h.object.updateWorldMatrix(true,false); const p1=h.object.localToWorld(local.clone()); applyD(D0); h.object.updateWorldMatrix(true,false); return f.n.dot(new THREE.Vector3().crossVectors(p0.clone().sub(f.p),p1.clone().sub(f.p))); };
-  let cr=turn(1); if(Math.abs(cr)<1e-6)cr=-turn(-1);      // 끝(0°·180°)에 닿아 +1 이 안 움직이면 -1 로 본다 — 안 그러면 방향이 뒤집혀 끝에 붙었다 (공통검토 #142)
-  const sign=Math.sign(cr)||1;
-  const ray=angRay.ray, dotv=Math.abs(ray.direction.dot(f.n));
-  const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(f.n,f.p), v0=new THREE.Vector3(); const hit0=ray.intersectPlane(plane,v0);
-  POSE.drag={m,f,sign,D0:D0[m],phi:0,v:hit0&&dotv>0.2?v0.sub(f.p):null,x0:e.clientX,use:!!(hit0&&dotv>0.2)};
+  const D0=curD[m], lim=motorRange(m), G=legDragStart(m,h,e.clientX,e.clientY,lim[0]-D0,lim[1]-D0); if(!G)return;
+  POSE.drag={m};
   orbit.enabled=false;
   e.preventDefault(); cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);
-  const mv=ev=>{ const d=POSE.drag; if(!d)return; let phi=d.phi;
-    if(d.use){ const r=cv.getBoundingClientRect(); angMouse.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1); angRay.setFromCamera(angMouse,camera); const v1=new THREE.Vector3();
-      if(angRay.ray.intersectPlane(plane,v1)){ v1.sub(d.f.p); const a=Math.atan2(d.f.n.dot(new THREE.Vector3().crossVectors(d.v,v1)),d.v.dot(v1)); phi+=a; d.v=v1; d.phi=phi; } }
-    else { phi=(ev.clientX-d.x0)*0.01; d.phi=phi; }
-    setMotorD(d.m,Math.round((d.D0+d.sign*phi*180/Math.PI)*10)/10); poseOutput(); angRefresh(false); };
-  const up=()=>{ POSE.drag=null; orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); };
+  const mv=ev=>{ if(!POSE.drag)return; setMotorD(m,Math.round((D0+G.move(ev.clientX,ev.clientY))*10)/10); poseOutput(); angRefresh(false); };
+  const up=()=>{ POSE.drag=null; groundRelease(); orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); };
   addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up);      // 터치가 취소되면 끌기가 영영 안 풀렸다 (공통검토 #108)
 });
 
@@ -4747,7 +4782,6 @@ function setMode(m,save){
 }
 (function(){ const t=$('#modeTabs'); if(!t)return; t.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(b)setMode(b.dataset.m,true); });
   t.addEventListener('keydown',e=>{ const bs=[...t.querySelectorAll('button[data-m]')].filter(b=>b.offsetParent!==null), i=bs.indexOf(document.activeElement); if(i<0)return; const j=e.key==='ArrowRight'?(i+1)%bs.length:e.key==='ArrowLeft'?(i-1+bs.length)%bs.length:e.key==='Home'?0:e.key==='End'?bs.length-1:-1; if(j<0)return; e.preventDefault(); e.stopPropagation(); bs[j].focus(); setMode(bs[j].dataset.m,true); });      /* 화살표로 탭 이동 — 공연 탭에서는 시간표가 움직였다 (공통검토 #67) */
-  $('#calJumpBtn')&&($('#calJumpBtn').onclick=()=>{ const s=$('#calSec'); if(!s)return; s.open=true; s.scrollIntoView({block:'start',behavior:'smooth'}); setTimeout(()=>{ try{ $('#calWizBtn').focus({preventScroll:true}); }catch(_){} },400); });      /* 보정 탭 맨 위 바로가기 (공통검토 #63) */
   let m=null; try{ m=WorkStorage.getItem('robot_mode'); }catch(_){} setMode(m||'asm',false); })();      /* 처음 들어온 사람은 조립 탭부터 — 전에는 코드 탭이었다 (2026-12-05 선생님). 전에 쓰던 탭이 있으면 그 탭 */
 // 다른 곳에서 코드 줄을 보여 줘야 할 때(부하 분석 표에서 줄 누르기 등)는 «코딩» 탭으로 넘어간다
 if(typeof ldSelectLine==='function'){ const _ldSel=ldSelectLine; ldSelectLine=function(){ if(MODE.cur!=='code')setMode('code',true); return _ldSel.apply(this,arguments); }; }
@@ -5052,6 +5086,6 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="ctrl_tab.js?v=20"></script>
 <script type="module" src="show_tab.js?v=13"></script>
 <script src="perform_editor.js?v=116"></script>
-<script src="robot_ui.js?v=20261213i"></script>
+<script src="robot_ui.js?v=20261213j"></script>
 </body>
 </html>

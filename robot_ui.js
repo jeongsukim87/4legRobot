@@ -1298,34 +1298,7 @@
     lab.innerHTML = '<b>' + p.tag + ' ' + JOINT[p.j] + '</b> (서보 ' + (p.i + 1) + ') · ' + Math.round(cal[p.i]) + '°' + (extra ? ' ' + extra : '');
   }
   function labelHide() { if (lab) lab.style.display = 'none'; }
-  /* 마우스 끌기 → 서보 각도: 관절 축에 수직인 면 위에서 «잡은 점» 이 마우스를 따라 도는 만큼 서보가 돈다.
-     (보는 방향이 위·옆·앞으로 바뀌어도 «마우스를 움직인 쪽으로 다리가 따라오게» 하려고 — 이전 방식은 화면 가로로만 재서 어떤 화면에선 반대로 보였다) */
-  function rayOf(e) {
-    const cv = renderer.domElement, r = cv.getBoundingClientRect(), rc = new THREE.Raycaster();
-    rc.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera); return rc.ray;
-  }
-  function rotStart(p, e) {
-    try {
-      if (typeof jointFrame !== 'function' || typeof setMotorD !== 'function' || typeof applyD !== 'function' || typeof curD === 'undefined') return null;
-      const f = jointFrame(p.i); if (!f) return null;
-      const obj = p.hit.object, local = obj.worldToLocal(p.hit.point.clone()), D0 = curD.slice(), p0 = p.hit.point.clone();
-      const probe = d => { setMotorD(p.i, D0[p.i] + d); obj.updateWorldMatrix(true, false); const q = obj.localToWorld(local.clone()); applyD(D0); obj.updateWorldMatrix(true, false); return q; };
-      let sg = 0, q = probe(1), c = f.n.dot(new THREE.Vector3().crossVectors(p0.clone().sub(f.p), q.sub(f.p)));
-      if (Math.abs(c) < 1e-6) { q = probe(-1); c = -f.n.dot(new THREE.Vector3().crossVectors(p0.clone().sub(f.p), q.sub(f.p))); }   // 한쪽 끝이면 반대쪽으로 재 본다
-      sg = Math.sign(c) || 1;
-      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(f.n, f.p), ray = rayOf(e), v = new THREE.Vector3();
-      if (!ray.intersectPlane(plane, v) || Math.abs(ray.direction.dot(f.n)) <= 0.2) return null;      // 축 쪽에서 보면(면이 거의 옆) 돌릴 수 없어서 가로 끌기로
-      const cv = renderer.domElement, rr = cv.getBoundingClientRect(), pj = f.p.clone().project(camera);
-      const dist = Math.hypot(e.clientX - (rr.left + (pj.x + 1) / 2 * rr.width), e.clientY - (rr.top + (1 - pj.y) / 2 * rr.height));
-      return { f, sg, plane, v: v.sub(f.p), gain: Math.max(0.5, Math.min(1, dist / 50)) };      // 관절 중심 가까이를 잡으면 조금만 움직여도 확 돌아서, 가까울수록 둔하게
-    } catch (_) { return null; }
-  }
-  function rotDeg(d, e, k) {
-    if (!d.rot) return (e.clientX - d.x0) * 0.4 * k;
-    const R = d.rot, v1 = new THREE.Vector3();
-    if (rayOf(e).intersectPlane(R.plane, v1)) { v1.sub(R.f.p); const a = Math.atan2(R.f.n.dot(new THREE.Vector3().crossVectors(R.v, v1)), R.v.dot(v1)); d.phi += a * k * R.gain; R.v = v1; }
-    return R.sg * d.phi * 180 / Math.PI;
-  }
+  /* 마우스 끌기 → 서보 각도: index.html 의 legDragStart 를 코드 탭과 같이 쓴다 (잡은 곳이 화면에서 마우스를 따라온다) */
   function dragInit() {
     const cvs = renderer && renderer.domElement; if (!cvs) return;
     cvs.addEventListener('pointerdown', e => {
@@ -1334,13 +1307,13 @@
       if (!followOn() && typeof curD !== 'undefined' && curD.some(v => Math.abs(v) > 1e-6) && (typeof PH === 'undefined' || !PH.on)) showBase();   // 끌기 전에 화면 로봇을 기준 자세로
       const p = pickJoint(e); if (!p) return;
       e.stopImmediatePropagation(); e.preventDefault(); try { cvs.setPointerCapture(e.pointerId); } catch (_) { }
-      hintFollow(); dr = { p, x0: e.clientX, v0: cal[p.i], phi: 0, rot: rotStart(p, e) }; highlightLeg(p.tag, p.j); labelShow(e, p, dr.rot ? '잡은 곳을 마우스로 돌려요' : '← 좌우로 끌어요');
+      hintFollow(); const rot = legDragStart(p.i, p.hit, e.clientX, e.clientY, -cal[p.i], 180 - cal[p.i]); if (!rot) return; dr = { p, v0: cal[p.i], rot }; highlightLeg(p.tag, p.j); labelShow(e, p, '잡은 곳이 마우스를 따라와요');
       if (!(link && link.ready && info)) tst('로봇이 연결돼 있지 않아서 값만 바뀌어요');
     }, true);
     cvs.addEventListener('pointermove', e => {
       if (dr) {
         if (typeof angFocus !== 'undefined') angFocus = { tag: dr.p.tag, t: performance.now() };
-        const k = e.shiftKey ? 0.25 : 1; let v = Math.round(dr.v0 + rotDeg(dr, e, k)); v = Math.max(0, Math.min(180, v));
+        const k = e.shiftKey ? 0.25 : 1; let v = Math.round(dr.v0 + dr.rot.move(e.clientX, e.clientY, k)); v = Math.max(0, Math.min(180, v));
         if (v !== cal[dr.p.i]) { cal[dr.p.i] = v; paintCal(); persist(); pushCal(); }
         labelShow(e, dr.p, (v - STD[dr.p.i] ? '(기본 ' + STD[dr.p.i] + '° 에서 ' + (v > STD[dr.p.i] ? '+' : '') + (v - STD[dr.p.i]) + ')' : '')); return;
       }
@@ -1349,7 +1322,7 @@
       const p = pickJoint(e); cvs.style.cursor = p ? 'grab' : '';
       if (p) { labelShow(e, p, '— 끌어서 바꾸기'); if (wiz < 0) highlightLeg(p.tag, p.j); } else { labelHide(); if (wiz < 0) unhighlight(); }
     });
-    const end = () => { if (!dr) return; dr = null; labelHide(); if (wiz < 0) unhighlight(); persist(); pushCal(); };
+    const end = () => { if (!dr) return; dr = null; groundRelease(); labelHide(); if (wiz < 0) unhighlight(); persist(); pushCal(); };
     cvs.addEventListener('pointerup', end); cvs.addEventListener('pointercancel', end); cvs.addEventListener('pointerleave', () => { if (!dr) { labelHide(); if (wiz < 0) unhighlight(); } });
     el('calFollow').onchange = () => { if (typeof stopMotion === 'function') stopMotion(); showBase(); tst(followOn() ? '화면 로봇도 같이 움직여요 (방향 확인용)' : '화면 로봇은 목표 모양으로 고정돼요'); };
   }
