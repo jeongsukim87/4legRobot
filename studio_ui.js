@@ -92,6 +92,7 @@
       return menu;
     };
     const audioMenu = disclosure('wkAudioMenu', '▾', '저장 옵션', audio);
+    audioMenu.querySelector('summary').title = '공연 파일에 음악도 담을지 정할 때 저장 옵션을 열어요.';
     seat.classList.remove('sbLink');
     const saveControl = document.createElement('div'); saveControl.className = 'wkSaveControl';
     saveControl.append(save, audioMenu);

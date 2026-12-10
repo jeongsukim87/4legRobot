@@ -28,7 +28,7 @@
     + '<label for="fbGood">👍 좋았던 점</label><textarea id="fbGood" maxlength="2000" placeholder="예: 보정 따라 하기가 쉬웠어요"></textarea>'
     + '<label for="fbFix">🛠 고쳤으면 하는 점 / 막혔던 곳</label><textarea id="fbFix" maxlength="2000" placeholder="예: 공연 탭에서 ▶ 를 눌러도 로봇이 안 움직였어요"></textarea>'
     + '<label>⭐ 별점 <small style="font-weight:400;color:#9aa6c0">(안 골라도 돼요)</small></label><div id="fbStars"></div>'
-    + '<div class="fbRow"><span id="fbMsg" aria-live="polite"></span><button type="button" id="fbClose">닫기</button><button type="button" id="fbSend">보내기</button></div>'
+    + '<div class="fbRow"><span id="fbMsg" aria-live="polite"></span><button type="button" id="fbClose">닫기</button><button type="button" id="fbSend" title="좋았던 점이나 고칠 점을 적었으면 후기를 만든 선생님께 보내요.">후기 보내기</button></div>'
     + '</div>';
   document.body.appendChild(back);
   const $ = id => document.getElementById(id);
@@ -117,7 +117,7 @@
 
   // 단추: 맨 위 «안내» 옆 + 자료 탭
   const tt = document.getElementById('bTabTour');
-  if (tt) { const b = document.createElement('button'); b.id = 'bFeedback'; b.type = 'button'; b.textContent = '💬 후기'; b.title = '좋았던 점·고칠 점을 적어 보내요 — 개발에 큰 도움이 돼요'; b.onclick = open; tt.after(b); }
+  if (tt) { const b = document.createElement('button'); b.id = 'bFeedback'; b.type = 'button'; b.textContent = '💬 후기 보내기'; b.title = '좋았던 점이나 막힌 곳을 알려 주고 싶을 때 후기 창을 열어요.'; b.onclick = open; tt.after(b); }
   const lib = document.getElementById('libSec');
   if (lib) { const d = document.createElement('div'); d.className = 'rbNote'; d.innerHTML = '💬 써 보니 어땠나요? <button type="button" id="fbLibBtn">후기 보내기</button>'; d.querySelector('button').onclick = open; const sum = lib.querySelector('summary'); sum.after(d); }
   window.Feedback = { open };
