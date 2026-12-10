@@ -766,7 +766,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="edRow dev"><button id="edExport" type="button" title="음악까지 담은 파일(.공연.json)로 저장해요">📤 파일로 내보내기</button><label class="sbOpt" style="cursor:pointer">📥 파일 가져오기 <input id="edImport" type="file" accept=".json,application/json" style="display:none"></label></div>
       <div id="edSaveMsg" class="edInfo"></div>
     </details>
-    <details id="shSecSend" class="sbSec" open data-mode="show">
+    <!-- 음악을 고르기 전에는 전송 칸을 숨겨요. -->
+    <details id="shSecSend" class="sbSec" open hidden data-mode="show">
       <summary>🤖 ④ 로봇에 넣기</summary>
       <div class="edInfo">공연 코드를 로봇에 넣어요. 조종기 <b>B 짧게 2번</b>으로 시작해요.</div>
       <div id="eGauge" class="edGauge" title="코드 칸 E 에 들어가는 글자 수"><i></i></div>
@@ -835,16 +836,19 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <details id="calSec" class="sbSec" open data-mode="robot">
       <summary>🎚 기본 자세 맞추기 (보정)</summary>
-      <!-- 저장해 둔 값은 설명·경고보다 먼저 보이게 맨 위로 (2026-12-10 선생님) -->
+      <!-- 따라 하기를 맨 위에 크게 두고 저장한 자세 관리는 접어 둬요. -->
+      <div class="sbRow"><button id="calWizBtn" class="pri" type="button" style="flex:1;font-size:16px;padding:10px 8px" title="허리 → 허벅지 → 무릎 → 점검 순서로 하나씩 안내해요">▶ 따라 하기</button></div>
+      <div id="calWiz" class="calWiz" style="display:none"><div id="calWizT" class="calWizT"></div><div id="calWizB" class="calWizB"></div><div class="sbRow"><button id="calWizPrev" type="button">◀ 이전</button><button id="calWizNext" class="pri" type="button">다음 ▶</button><button id="calWizEnd" type="button">그만하기</button></div></div>
       <div id="calSaved" class="calSaved">
       <div id="calBase" class="rbNote"></div>
-      <div class="sbRow" title="전에 저장해 둔 로봇의 기본 자세를 불러와요"><span style="font-size:14px" title="저장된 로봇">📂</span><select id="calList" style="flex:1;min-width:0"></select><button id="calLoad" type="button">불러오기</button><button id="calDel" type="button" style="margin-left:10px;color:#ffb4b4;border-color:#6a3a44" title="고른 로봇을 목록에서 지워요">삭제</button></div>
-      <div class="sbRow" style="padding:0 6px"><input id="calName" type="text" placeholder="로봇 이름 (예: 1모둠)" style="flex:1;min-width:0" title="이 로봇의 이름 — 같은 이름으로 저장하면 덮어써요"><button id="calSetBtn" type="button" title="지금 값 12개에 위의 로봇 이름을 붙여 이 브라우저의 로봇 목록에 저장해요. 다음에 목록에서 불러올 수 있고, «내 작업» 파일에도 들어가요">✔ 이 로봇 값 저장</button></div>
-      <div class="sbRow"><button id="calSaveRobot" class="pri" type="button" disabled title="지금 맞춘 기본 자세를 로봇 프로그램에 넣어 굽습니다 — USB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요">🤖 로봇에 굽기 (전원을 꺼도 유지)</button><button id="calStd" type="button" title="12개 값을 모두 기본 표준값(144, 65, 60 …)으로 되돌려요 — 이름으로 저장해 둔 값은 그대로예요">↺ 표준값으로</button></div>
+      <div class="sbRow" style="padding:0 6px"><input id="calName" type="text" placeholder="로봇 이름 (예: 1모둠)" style="flex:1;min-width:0" title="이 로봇의 이름 — 같은 이름으로 저장하면 덮어써요"><button id="calSetBtn" type="button" title="지금 값 12개에 위의 로봇 이름을 붙여 이 브라우저의 로봇 목록에 저장해요. 다음에 목록에서 불러올 수 있고, «내 작업» 파일에도 들어가요">이 컴퓨터에 저장</button></div>
+      <div class="sbRow"><button id="calSaveRobot" class="pri" type="button" disabled title="지금 맞춘 기본 자세를 로봇 프로그램에 넣어요. 전원을 껐다 켜도 이 자세로 시작해요">로봇에 저장(프로그램 넣기)</button></div>
       <div id="calSaveMsg" class="rbNote"></div>
+      <details class="sbSub"><summary>저장한 자세 관리</summary>
+      <div class="sbRow" title="전에 저장해 둔 로봇의 기본 자세를 불러와요"><span style="font-size:14px" title="저장된 로봇">📂</span><select id="calList" style="flex:1;min-width:0"></select><button id="calLoad" type="button">불러오기</button><button id="calDel" type="button" style="margin-left:10px;color:#ffb4b4;border-color:#6a3a44" title="고른 로봇을 목록에서 지워요">삭제</button></div>
+      <div class="sbRow"><button id="calStd" type="button" title="12개 값을 모두 기본 표준값(144, 65, 60 …)으로 되돌려요 — 이름으로 저장해 둔 값은 그대로예요">↺ 표준값으로</button></div>
+      </details>
       </div>
-      <div class="sbRow"><button id="calWizBtn" class="pri" type="button" title="허리 → 허벅지 → 무릎 → 점검 순서로 하나씩 안내해요">▶ 따라 하기 (처음이라면 여기부터)</button></div>
-      <div id="calWiz" class="calWiz" style="display:none"><div id="calWizT" class="calWizT"></div><div id="calWizB" class="calWizB"></div><div class="sbRow"><button id="calWizPrev" type="button">◀ 이전</button><button id="calWizNext" class="pri" type="button">다음 ▶</button><button id="calWizEnd" type="button">그만하기</button></div></div>
       <div id="calAsk" class="rbWarn" style="display:none"></div>
       <div id="calNew" class="rbWarn" style="display:none"></div>
       <div id="calRange" class="rbWarn" style="display:none"></div>
@@ -864,8 +868,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <input id="calLine" class="dev" type="text" readonly>
       </details>
       <details class="sbSub dev"><summary>💾 이름 저장 · 파일 (개발자용)</summary>
-        <div class="rbNote" style="padding:0 6px">로봇 스튜디오 없이 손으로 맞춰 볼 때는 로봇 코드 맨 위의 «미세보정문자» 숫자를 고쳐도 돼요 (예: 서보 3번이 2도 모자라면 세 번째를 +02). «🤖 로봇에 굽기»를 누르면 그 값이 합쳐져 +00 으로 돌아와요.</div>
-        <div class="sbRow" style="padding:0 6px"><button id="calSave" type="button" title="이 이름으로 목록에 저장해요 (✔ 이 로봇 값 저장 과 같은 목록)">💾 저장</button></div>
+        <div class="rbNote" style="padding:0 6px">로봇 스튜디오 없이 손으로 맞춰 볼 때는 로봇 코드 맨 위의 «미세보정문자» 숫자를 고쳐도 돼요 (예: 서보 3번이 2도 모자라면 세 번째를 +02). «로봇에 저장(프로그램 넣기)»를 누르면 그 값이 합쳐져 +00 으로 돌아와요.</div>
+        <div class="sbRow" style="padding:0 6px"><button id="calSave" type="button" title="이 이름으로 목록에 저장해요 (이 컴퓨터에 저장과 같은 목록)">💾 저장</button></div>
         <div class="sbRow dev" style="padding:0 6px"><button id="calExport" type="button" title="저장한 보정값을 파일로 만들어 둬요 (다른 컴퓨터로 옮기거나 백업)">📤 파일로 내보내기</button><button id="calImport" type="button">📥 파일에서 가져오기</button><input id="calFile" type="file" accept=".json,application/json" style="display:none"></div>
       </details>
     </details>
