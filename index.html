@@ -177,7 +177,8 @@ body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}
 .clipChoices details{width:100%;max-height:130px;overflow:auto}.clipChoices details button{margin:3px 4px 0 0}
 .clipChoices summary{cursor:pointer}
 .pcTray{border:1px dashed #8196b6;border-radius:8px;padding:4px 8px;min-height:114px;background:#101927}
-#pouchTrayEmpty{margin:20px 0;color:#b7c6db;text-align:center}
+#pouchTrayEmpty{margin:20px 0;color:#b7c6db;text-align:center}#pouchTrayEmpty small{display:block;margin-top:6px;color:#93a3bd;word-break:keep-all}
+#pouchBox #pouchLoadRow{flex:none}#pouchBox #pouchLoadRow button{flex:1;word-break:keep-all}
 #pouchDock.pcReceiving{outline:2px solid #91e5ff;background:#223951}
 #pouchBox .pcBody{display:flex;flex-direction:column;gap:5px}
 .pcWorkspace{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:clamp(68px,30%,150px) minmax(0,1fr);gap:8px;flex:1;min-height:96px}
@@ -3355,7 +3356,9 @@ function insertWorkLine(line){
     if(new Set(idx).size===idx.length&&POSE.insertW<idx.length-1){ at=idx[POSE.insertW]; lines.splice(at+1,0,line); ta.value=lines.join('\n'); POSE.insertW++; return at+2; } }
   ta.value=(txt.trim()?txt.replace(/\s+$/,'')+'\n':'')+line; POSE.insertW=null; return null;
 }
-window.captureMotion=()=>{      /* 내 블록 «📸 지금 자세 담기»: 끌어 만든 자세를 Work 한 줄 + 작은 사진으로 돌려주고, 이 자세를 다음 모션의 기준으로 삼는다 */
+window.captureMotion=from=>{      /* 내 블록 «📸 지금 자세 담기»: 끌어 만든 자세를 Work 한 줄 + 작은 사진으로 돌려주고, 이 자세를 다음 모션의 기준으로 삼는다 */
+  if(typeof PH!=='undefined'&&PH.on)return null;      /* 다리를 끌면 물리가 꺼진다 — 켜져 있으면 아직 만든 자세가 없다 */
+  if(from)POSE.base=from.slice();      /* 내 블록의 앞 모션들이 끝나는 자세에서 얼마나 움직였는지 */
   const d=poseDelta(); if(!d.some(v=>v!==0))return null;
   const code=workLine(); let thumb='';
   try{ const size=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), asp=camera.aspect;      // 화면과 같은 시점으로 4:3 작은 그림을 따로 그려 찍는다
@@ -3365,7 +3368,10 @@ window.captureMotion=()=>{      /* 내 블록 «📸 지금 자세 담기»: 끌
   POSE.base=curD.slice(); angRefresh(true); poseOutput();
   return {code,thumb};
 };
-window.captureHome=()=>{ applyD(new Array(12).fill(0)); const m=window.captureMotion(); return m&&{code:'복귀()',thumb:m.thumb}; };      // 앞 모션을 지워도 늘 기본 자세로 (상대 Work 대신 복귀(), Codex 전체 검토 #5)      /* 내 블록 «↺ 기본 자세로»: 화면 로봇을 기본 자세로 돌려 놓고 그 움직임을 모션 한 칸으로 담는다 (이미 기본 자세면 null) */
+window.screenPose=D=>{      /* 화면 로봇을 이 자세로 세운다 — 물리 모드나 실행 중이면 끄고. 전에는 물리 모드에서 «기본 자세로» 를 눌러도 로봇이 그대로였다 (2026-12-10 선생님) */
+  if(!ensureRobot())return false; if(typeof PH!=='undefined'){ if(PH.on)phOff(true); PH.at=null; }
+  RUNPOS.active=false; stopMotion(); ensureFlat(); applyD(D?D.slice():new Array(12).fill(0)); POSE.base=null; POSE.insertW=null; angRefresh(true); poseOutput(); return true; };
+window.captureHome=from=>{ if(!window.screenPose())return null; POSE.base=from.slice(); const m=window.captureMotion(); return m&&{code:'복귀()',thumb:m.thumb}; };      // 앞 모션을 지워도 늘 기본 자세로 (상대 Work 대신 복귀(), Codex 전체 검토 #5)      /* 내 블록 «↺ 기본 자세로»: 화면 로봇을 기본 자세로 돌려 놓고 그 움직임을 모션 한 칸으로 담는다 (이미 기본 자세면 null) */
 $('#bToShow').onclick=()=>{      /* 코드 탭 → 공연 탭: 지금 코드를 공연 시간표 맨 끝에 이어 붙인다 */
   try{ if(window.__flushDraft)window.__flushDraft(); }catch(e){}
   const code=$('#pText').value; if(!code.trim()){ toast('보낼 코드가 없어요 — 먼저 코드를 만들어요'); return; }
@@ -5078,8 +5084,8 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="tutorial.js?v=43"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="neo_palette.js?v=13"></script>
-<script src="pouch.js?v=65"></script>
-<script src="code_blocks.js?v=30"></script>
+<script src="pouch.js?v=66"></script>
+<script src="code_blocks.js?v=31"></script>
 <script src="gallery.js?v=34"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=9"></script>

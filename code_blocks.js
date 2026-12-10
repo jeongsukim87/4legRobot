@@ -950,21 +950,88 @@
   const canvasDragType = 'application/x-robot-canvas-block';
   const pouchDragType = 'application/x-robot-pouch-card';
   let draggedBlock = null, dropSlot = null;
-  function saveToPouch(position, target){
-    const setup=text.value.split('\n').find(line=>stripInitializer.test(line));
+  function pocketCards(list, source){      /* 블록 → 주머니 카드 */
+    const setup=source.split('\n').find(line=>stripInitializer.test(line));
+    const flush=code=>{      /* 반복 안쪽에서 꺼낸 코드의 앞 빈칸을 없앤다 */
+      const rows=code.split('\n'), margin=Math.min(...rows.filter(row=>row.trim()).map(row=>/^[ \t]*/.exec(row)[0].length));
+      return Number.isFinite(margin)?rows.map(row=>row.slice(margin)).join('\n').trimEnd():code;
+    };
     function pocketCard(node){
-      const repeat=repeatOf(node), name=blockName(node);
+      const repeat=repeatOf(node), name={repeat:'반복',home:'기본 자세로 돌아가기'}[node.kind]||blockName(node);
       if(repeat) return {
         ...window.makePouchCard(name,'',repeatCount(repeat)),
         group:'repeat',
-        children:repeat.children.map(pocketCard)
+        children:repeat.children.filter(hasContent).map(pocketCard)
       };
-      const code=node.speed?originalClipCode(node):encode(node.kind==='bundle'?node.children:[node]);
+      if(node.kind==='pause' && !node.suffix.includes('//')) return window.makePouchCard(name,'basic.pause('+Math.round(Number(node.args[0]))+')');
+      const code=node.speed?originalClipCode(node):flush(encode(node.kind==='bundle'?node.children:[node]));
       const needsSetup=setup && /\bstrip\s*\.\s*showColor\s*\(/.test(noBlockCmt(code));
       return window.makePouchCard(name,(needsSetup?setup.trim()+'\n':'')+code,1,node.speed?.value);
     }
-    window.pouchInsertCard(pocketCard(position.node),target);
+    return list.map(pocketCard);
   }
+  function saveToPouch(position, target){
+    window.pouchInsertCard(pocketCards([position.node],text.value)[0],target);
+  }
+  const hasContent=node=>node.kind!=='text'||Boolean(node.raw.trim());
+  const isRobotCode=list=>list.some(node=>node.kind==='bundle'?isRobotCode(node.children):node.kind!=='text');
+  /* 이름표(// ▼) 없이 적힌 코드도 동작 블록으로 묶는다. 이미 묶인 블록·반복·혼자 있는 줄은 그대로 둔다 */
+  function groupLoose(list, count={n:0}){
+    const out=[];
+    let run=[];      /* 맨 앞·맨 뒤의 쉬기·불빛은 따로 둔다 */
+    const aside=node=>['pause','light','matrix'].includes(node.kind);
+    const flush=()=>{
+      const rest=run, tail=[];
+      run=[];
+      if(rest.filter(node=>node.kind==='work'||node.kind==='home').length<2){out.push(...rest);return;}
+      while(aside(rest[0]))out.push(rest.shift());
+      while(aside(rest.at(-1)))tail.unshift(rest.pop());
+      const grouped=decode(window.groupSongExample({n:'',t:encode(rest)})), short=grouped.length<=12;      /* 긴 곡은 쉬기까지 떼면 블록이 너무 많아진다 */
+      for(const node of grouped){
+        const after=[];
+        if(node.kind==='bundle'){
+          if(short){
+            while(node.children.length>1&&aside(node.children[0]))out.push(node.children.shift());
+            while(node.children.length>1&&aside(node.children.at(-1)))after.unshift(node.children.pop());
+          }
+          const indent=/^[ \t]*/.exec(node.children[0]?.raw||'')[0];
+          if(/^동작 \d+$/.test(node.name))node.name='동작 '+(++count.n);
+          node.raw=indent+'// ▼ '+node.name+'\n';
+          node.close=indent+'// ▲\n';
+        }
+        out.push(node,...after);
+      }
+      out.push(...tail);
+    };
+    for(const node of list){
+      const repeat=repeatOf(node);
+      if(!repeat&&node.kind!=='bundle'&&!isLightSetup(node)){run.push(node);continue;}
+      flush();
+      if(repeat)repeat.children=groupLoose(repeat.children,count);
+      out.push(node);
+    }
+    flush();
+    return out;
+  }
+  const readPasted=source=>{
+    const list=groupLoose(decode(String(source||'').replace(/\r\n?/g,'\n')));
+    return isRobotCode(list)?list:[];
+  };
+  window.codeToPouchCards=source=>pocketCards(readPasted(source).filter(node=>!isLightSetup(node)&&hasContent(node)),String(source||''));
+  const notCode=()=>toast('로봇 코드를 찾지 못했어요. Work(…) 나 basic.pause(…) 가 있는 코드를 복사해 주세요.');
+  function pasteOnCanvas(source,target){
+    const list=readPasted(source);
+    if(!list.length){notCode();return false;}
+    const count=list.filter(node=>!isLightSetup(node)&&hasContent(node)).length;
+    if(!window.placeOnCodeCanvas(encode(list),'붙여넣은',target))return false;
+    toast('코드를 블록 '+count+'개로 바꿔 넣었어요.');
+    return true;
+  }
+  area.addEventListener('paste',event=>{
+    if(!visible()||event.target.closest('input,textarea,select,[contenteditable]')||!event.clipboardData)return;
+    event.preventDefault();
+    pasteOnCanvas(event.clipboardData.getData('text/plain'));
+  });
   window.copyDraggedClipToPouch = index => {
     if (!draggedBlock?.isConnected) return false;
     saveToPouch(blockPositions.get(draggedBlock), index);
@@ -1143,7 +1210,8 @@
     const pouch=scope==='pouch', textMode=scope==='text';
     const clear=pouch ? window.pouchCardActions.clear : ()=>document.getElementById('pClear').click();
     const canClear=pouch ? window.pouchCardActions.canClear() : !text.readOnly&&Boolean(text.value);
-    if(!textMode&&!canClear)return;
+    const slot=scope==='canvas'&&event.type!=='keydown'?placement(event):undefined;
+    const card=pouch?window.pouchCardActions.target(event):null;
     event.preventDefault();
     closeClearMenu();
     closePicker();
@@ -1151,8 +1219,15 @@
       (event.target.closest('button')||document.getElementById(pouch?'pouchTray':'codeBlockList'));
     const node=element('div','','codeClearMenu');
     node.setAttribute('role','menu');
-    node.setAttribute('aria-label',pouch?'코드 주머니 메뉴':'여러 줄 입력 메뉴');
-    const commands=textMode?textEditCommands():[];
+    node.setAttribute('aria-label',textMode?'여러 줄 입력 메뉴':'코드 주머니 메뉴');
+    const commands=textMode?textEditCommands():[['📋 붙여넣기',async()=>{
+      let copied;
+      try{copied=await navigator.clipboard.readText();}
+      catch(_){toast('Ctrl+V로 붙여넣어 주세요.');return;}
+      if(pouch)window.pouchCardActions.paste(copied,card);
+      else pasteOnCanvas(copied,slot);
+    },pouch||!text.readOnly]];
+    if(card?.card)commands.unshift(['복사',()=>window.pouchCardActions.copy(card),true]);
     commands.push(['모두 지우기',clear,canClear]);
     for(const [label,action,enabled] of commands){
       const item=button(label,()=>{closeClearMenu(true);action();});

@@ -421,7 +421,8 @@
     + '<div id="pouchColorSlot" hidden></div><div id="pouchMatrixBox" class="matrixPicker" hidden></div>'
     + '</div>'
     + '<section id="pouchTray" class="pcTray" aria-label="담은 카드" tabindex="0">'
-    + '<div class="pcTrayCards"><div class="pcList" id="pouchList"></div><p id="pouchTrayEmpty">여기에 블록을 담아요</p></div>'
+    + '<div class="pcTrayCards"><div class="pcList" id="pouchList"></div><p id="pouchTrayEmpty">여기에 블록을 담아요<small>복사한 코드는 마우스 오른쪽 단추 → «붙여넣기» 로 넣어요</small></p></div>'
+    + '<div class="sbRow" id="pouchLoadRow"><button type="button" id="pouchLoad" title="왼쪽 여러 줄 입력의 코드를 블록으로 바꿔 주머니에 담아요 (입력창은 그대로예요)">📤 입력창 코드 불러오기</button></div>'
     + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리 보기</button><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 여러 줄 입력에 넣어요">📥 입력창에 넣기</button></div></section>'
     + '<section id="pouchMyDrawer" aria-label="내 블록" hidden><button id="pouchNewBlock" type="button">＋ 내 블록 만들기</button><div id="pouchMyLibrary" class="pcPalette"></div>'
     + '<section id="pocketCustomDraft" aria-label="내 블록 만들기" hidden><label>블록 이름 <input id="pocketName" maxlength="40" required></label>'
@@ -693,9 +694,23 @@
   }
   function editPocket(cards, change, redraw=true){
     if(!customDraft || canHold(customDraft,cards)) rememberPouch();
+    const inDraft=customDraft && !canHold(customDraft,cards), before=inDraft && draftEnd();
     change();
     save();
     if(redraw){paint();renderDraft();}
+    if(inDraft){      /* 모션을 빼거나 순서를 바꾸면 화면 로봇도 남은 모션이 끝나는 자세로 — 지운 자세로 남아 다음 모션이 어긋나던 것 */
+      const after=draftEnd();
+      if(!samePose(before,after) && !samePose(after,curD))window.screenPose?.(after);
+    }
+  }
+  /* 만들고 있는 내 블록이 끝나는 자세. 모션이 없으면 시작 자세 */
+  let draftFrom=null;
+  const HOME=Array(12).fill(0), samePose=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<.06);
+  const draftSteps=()=>parseMotion(compile(customDraft.children),Number($('pDelay')?.value)||25).filter(step=>step.t==='home'||step.t==='work');
+  function draftEnd(){
+    let pose=(draftFrom||HOME).slice();
+    for(const step of draftSteps())pose=step.t==='home'?HOME.slice():pose.map((v,i)=>v+step.d[i]);
+    return pose;
   }
   function pocketNumber(labelText, value, limits, update, placeholder=''){
     const label=document.createElement('label'), field=document.createElement('input');
@@ -822,6 +837,8 @@
         const duration=pocketNumber('쉬는 시간(초) ',Number(wait[1])/1000,{min:.001,step:.001,inputMode:'decimal'},
           value=>editPocket(cards,()=>{card.code='basic.pause('+Math.round(value*1000)+')';},false));
         duration.className='pcWaitDuration';
+        duration.firstChild.textContent=''; duration.append('초');      /* 블록 화면처럼 «쉬기 [0.5] 초» */
+        duration.querySelector('input').setAttribute('aria-label','쉬는 시간(초)');
         row.insertBefore(duration,row.lastElementChild);
       }else if(!card.thumb && /\bWork\s*\(/.test(card.code)){
         const speed=pocketNumber('속도 ',card.sp,{min:MIN_SPEED,max:MAX_SPEED,step:'any',inputMode:'decimal'},
@@ -1035,15 +1052,23 @@
   tray.addEventListener('paste',event=>{
     const target=clipboardTarget(event);
     if(!target || !event.clipboardData)return;
-    const plain=event.clipboardData.getData('text/plain');
-    const data=event.clipboardData.getData(cardClipboardType) || (copiedCard?.code===plain ? copiedCard.data : '');
-    const [card]=readCards(data);
-    if(!card)return;
     event.preventDefault();
-    const index=target.card ? target.cards.indexOf(target.card)+1 : target.cards.length;
-    const copy=insertPocket(card,{cards:target.cards,index});
-    (pocketFaces.get(copy)||list.querySelector('.pcCard[data-i="'+index+'"]')||tray).focus();
+    pasteCode(event.clipboardData.getData('text/plain'),event.clipboardData.getData(cardClipboardType),target);
   });
+  function pasteCode(plain,data,target){      /* 복사한 카드는 그대로, 글로 된 코드는 블록으로 바꿔 넣는다 */
+    const lines=text=>text.replace(/\r\n?/g,'\n');
+    const own=readCards(data || (copiedCard && copiedCard.code===lines(plain) ? copiedCard.data : ''));
+    const cards=own.length ? own : window.codeToPouchCards(plain);
+    if(!cards.length){tst('로봇 코드를 찾지 못했어요. Work(…) 나 basic.pause(…) 가 있는 코드를 복사해 주세요.');return;}
+    applyEdit();
+    const into=target?.cards || bag, at=target?.card ? into.indexOf(target.card)+1 : into.length;
+    const copies=structuredClone(cards);
+    editPocket(into,()=>into.splice(at,0,...copies));
+    showPouch();
+    if(!own.length)tst('코드를 블록 '+cards.length+'개로 바꿔 넣었어요.');
+    else $('pouchAdded').textContent=copies[0].name+' 카드를 담았어요.';
+    (pocketFaces.get(copies[0])||tray).focus();
+  }
   function keyboardReorder(event){
     if(!event.altKey||!event.target.matches('.pcClipFace')||!['ArrowUp','ArrowDown'].includes(event.key))return;
     const {card,cards}=pocketCards.get(event.target.closest('.pcCard'));
@@ -1224,7 +1249,8 @@
     if(customDraft && draftKey()!==draftSnap &&
       !confirm('만들던 내 블록이 저장되지 않았어요.'+String.fromCharCode(10)+'지우고 «'+myBlocks[index].name+'» 을(를) 고칠까요?'))return;      // 저장 전 초안이 말없이 사라지던 것 (공통검토 #269)
     customDraft=structuredClone(myBlocks[index]);
-    editingIndex=index;
+    editingIndex=index; draftFrom=null;
+    if(customDraft.children.some(card=>card.thumb))window.screenPose?.(draftEnd());      /* 이어서 만들 수 있게 마지막 모션의 자세로 */
     $('pocketName').value=customDraft.name;
     draftSnap=draftKey();
     $('pocketSaveBlock').textContent='💾 고쳐 저장';
@@ -1248,7 +1274,8 @@
   }
   function closeBuilder(){
     hideBuilder();
-    customDraft=null;
+    if(customDraft?.children.some(card=>card.thumb))window.screenPose?.();      /* 다 만들었으면 화면 로봇은 기본 자세로 */
+    customDraft=null; draftFrom=null;
     editingIndex=-1;
     $('pocketSaveBlock').textContent='💾 저장';
     $('pouchNewBlock').textContent='＋ 내 블록 만들기';
@@ -1270,7 +1297,7 @@
   addEventListener('pageshow',event=>{if(event.persisted)resetPouchPanels();});
   $('pouchNewBlock').onclick=()=>{
     if(!customDraft){
-      customDraft={...makeCard('내 블록',''),group:'custom',children:[]};
+      customDraft={...makeCard('내 블록',''),group:'custom',children:[]}; draftFrom=null;
       $('pocketName').value='';
       draftSnap=draftKey();
     }
@@ -1280,16 +1307,24 @@
     renderDraft();
   };
   $('pocketAddPose').onclick=()=>{
-    const motion=window.captureMotion?.();
+    const first=!draftSteps().length;
+    if(first)draftFrom=typeof POSE!=='undefined'&&POSE.base?POSE.base.slice():null;
+    const motion=window.captureMotion?.(first?null:draftEnd());
     if(!motion){tst('3D 로봇의 다리를 끌어 자세를 먼저 바꿔 주세요.');return;}
-    const n=customDraft.children.filter(card=>card.thumb).length+1;
+    const n=1+Math.max(0,...customDraft.children.map(card=>Number(card.name.match(/^모션 (\d+)$/)?.[1])||0));      /* 앞 모션을 지워도 이름이 겹치지 않게 */
     const card={...makeCard('모션 '+n,motion.code),thumb:motion.thumb};
     editPocket(customDraft.children,()=>customDraft.children.push(card));
     tst('모션 '+n+' 을 담았어요 — 이 자세가 다음 모션의 기준이에요.');
   };
   $('pocketAddHome').onclick=()=>{
-    const motion=window.captureHome?.();
-    if(!motion){tst('지금이 이미 기본 자세예요.');return;}
+    const end=draftEnd(), moved=draftSteps().length>0 && !samePose(end,HOME);
+    const motion=moved?window.captureHome?.(end):null;
+    if(!motion){      /* 담을 움직임이 없으면 화면 로봇만 기본 자세로 돌린다 */
+      if(!draftSteps().length)draftFrom=null;
+      window.screenPose?.();
+      tst('화면 로봇을 기본 자세로 돌려놨어요.');
+      return;
+    }
     const card={...makeCard('기본 자세로',motion.code),thumb:motion.thumb};
     editPocket(customDraft.children,()=>customDraft.children.push(card));
     tst('«기본 자세로» 모션을 담았어요.');
@@ -1315,7 +1350,27 @@
   window.hasPocketPreview = () => document.body.dataset.mode === 'code' && bag.length > 0 && !$('pText').value.trim();
   $('pouchPlay').onclick = previewPocket;
   function clearPouch() { if (!bag.length) return; if (!confirm('주머니의 카드 ' + bag.length + '개를 모두 뺄까요?\n(입력창의 코드는 그대로예요)')) return; rememberPouch(); cancelEdit(); openI = -1; bag = []; save(); paint(); tray.focus({preventScroll:true}); tst('주머니를 비웠어요'); }
-  window.pouchCardActions={canClear:()=>bag.length>0,clear:clearPouch};
+  function copyCard({card}){
+    applyEdit();
+    const code=compile([card],'','',true);
+    copiedCard={code,data:JSON.stringify([card])};
+    (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>tst('«'+card.name+'» 코드를 복사했어요.'),()=>tst('Ctrl+C로 복사해 주세요.'));
+  }
+  window.pouchCardActions={canClear:()=>bag.length>0,clear:clearPouch,target:clipboardTarget,copy:copyCard,paste:(plain,target)=>pasteCode(plain,'',target)};
+  $('pouchLoad').onclick=()=>{      /* 자바스크립트 화면: 여러 줄 입력의 코드를 블록 카드로 */
+    applyEdit();
+    const cards=window.codeToPouchCards($('pText').value);
+    if(!cards.length){tst('입력창에 블록으로 바꿀 코드가 없어요.');return;}
+    const load=mode=>{
+      rememberPouch();
+      cancelEdit(); openI=-1;
+      bag=mode==='add'?[...bag,...cards]:cards;
+      save(); paint();
+      tst('코드를 블록 '+cards.length+'개로 불러왔어요 — 입력창은 그대로예요.');
+    };
+    if(!bag.length)load('rep');
+    else askPlace($('pouchLoad'),'<b>블록 '+cards.length+'개</b>를 어떻게 불러올까요?<br><span>주머니에 담아 둔 블록이 있어요</span>','담아 둔 블록 뒤에 붙여요','주머니를 입력창 코드로 바꿔요 (Ctrl+Z 로 되돌려요)',load);
+  };
 
   const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 섹션을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
   function put(mode,cards=bag) {
@@ -1329,19 +1384,22 @@
     if (prev.trim()) { const u = $('exUndo'); if (u) u.title = '넣기 전, 내가 쓰던 코드로 되돌립니다'; try { exUndoShow(prev); } catch (e) { } }
     tst('📥 주머니 ' + cards.length + '개를 입력창' + (mode === 'add' ? ' 뒤에 붙였어요' : '에 넣었어요') + ' — ▶ 실행으로 확인해요');
   }
+  function askPlace(anchor, question, addTip, replaceTip, run) {      /* 뒤에 붙일까요 · 바꿀까요 */
+    const old = $('exPick'); if (old) old.remove();
+    const pop = document.createElement('div'); pop.id = 'exPick'; pop.setAttribute('role', 'dialog');
+    pop.innerHTML = '<div class="exT">' + question + '</div>'
+      + '<button type="button" class="pri" data-a="add" title="' + addTip + '">뒤에 붙이기</button><button type="button" data-a="rep" title="' + replaceTip + '">바꾸기</button><button type="button" data-c="no" style="grid-column:1/-1">취소</button>';
+    document.body.appendChild(pop); const r = anchor.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left)) + 'px'; pop.style.top = Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, r.bottom + 6)) + 'px';
+    const close = () => { pop.remove(); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', esc1, true); }, outside = e => { if (!pop.contains(e.target)) close(); }, esc1 = e => { if (e.key === 'Escape') { close(); anchor.focus(); } };
+    setTimeout(() => { addEventListener('pointerdown', outside, true); addEventListener('keydown', esc1, true); }, 0);
+    pop.onclick = e => { const d = e.target.dataset || {}; if (d.c) { close(); anchor.focus(); return; } const a = d.a; if (!a) return; close(); if (a === 'add' || a === 'rep') run(a); };
+    const f = pop.querySelector('button.pri'); if (f) f.focus();
+  }
   $('pouchPut').onclick = () => {
     const ta = $('pText'); if (!ta || !bag.length) return; if (ta.readOnly) { roMsg(); return; }
     if (!ta.value.trim()) return put('rep');
-    const old = $('exPick'); if (old) old.remove();
-    const pop = document.createElement('div'); pop.id = 'exPick'; pop.setAttribute('role', 'dialog');
-    pop.innerHTML = '<div class="exT"><b>주머니 ' + bag.length + '개</b>를 어떻게 넣을까요?<br><span>입력창에 내가 쓴 코드가 있어요</span></div>'
-      + '<button type="button" class="pri" data-a="add" title="내 코드 맨 뒤에 붙여요">뒤에 붙이기</button><button type="button" data-a="rep" title="입력창을 주머니 코드로 바꿔요 (↶ 되돌리기 가능)">바꾸기</button><button type="button" data-c="no" style="grid-column:1/-1">취소</button>';
-    document.body.appendChild(pop); const r = $('pouchPut').getBoundingClientRect();
-    pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left)) + 'px'; pop.style.top = Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, r.bottom + 6)) + 'px';
-    const close = () => { pop.remove(); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', esc1, true); }, outside = e => { if (!pop.contains(e.target)) close(); }, esc1 = e => { if (e.key === 'Escape') { close(); $('pouchPut').focus(); } };
-    setTimeout(() => { addEventListener('pointerdown', outside, true); addEventListener('keydown', esc1, true); }, 0);
-    pop.onclick = e => { const d = e.target.dataset || {}; if (d.c) { close(); $('pouchPut').focus(); return; } const a = d.a; if (!a) return; close(); if (a === 'add' || a === 'rep') put(a); };
-    const f = pop.querySelector('button.pri'); if (f) f.focus();
+    askPlace($('pouchPut'), '<b>주머니 ' + bag.length + '개</b>를 어떻게 넣을까요?<br><span>입력창에 내가 쓴 코드가 있어요</span>', '내 코드 맨 뒤에 붙여요', '입력창을 주머니 코드로 바꿔요 (↶ 되돌리기 가능)', put);
   };
 
   /* ---------- 빈 줄 없애기 ---------- */
