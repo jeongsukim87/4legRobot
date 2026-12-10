@@ -146,7 +146,7 @@ const StudioMatrix = (() => {
         caption.append('애니메이션 ',timing);
         timing.add(new Option('동작과 함께','false'));
         timing.add(new Option('끝까지 기다리기','true'));
-        if(wrap&&initial?.action==='playPattern')timing.add(new Option('⬇ 감싸기','wrap'));
+        if(wrap&&initial?.action==='playPattern')timing.add(new Option('⬇ 다음 동작 하는 동안','wrap'));
         timing.value=String(wait);
         timing.onchange=()=>{
           if(timing.value==='wrap'){wrap();return;}

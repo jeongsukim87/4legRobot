@@ -633,7 +633,8 @@
     }
     function duringTile(host,track){
       const make=(path,index)=>makeDuring(track,path,index);
-      const tile=button(track==='neo'?'⬇ 깜빡이기 하는 동안':'⬇ 두근두근 하는 동안',()=>put(make));
+      const tile=button(track==='neo'?'✨ ○○ 하는 동안':'🙂 ○○ 하는 동안',()=>put(make));      /* 종류는 놓은 뒤 블록을 눌러 고른다 (2026-12-10 선생님) */
+      tile.title='놓은 뒤 블록을 누르면 '+(track==='neo'?'불빛':'애니메이션')+' 종류를 바꿀 수 있어요';
       draggable(tile,make);
       host.append(tile);
     }
@@ -781,7 +782,7 @@
       kind.onchange=()=>update(kind.value,k==='rainbow'?undefined:c,wait);
       timing.add(new Option('동작과 함께','false'));
       timing.add(new Option('끝까지 대기','true'));
-      timing.add(new Option('⬇ 감싸기','wrap'));
+      timing.add(new Option('⬇ 다음 동작 하는 동안','wrap'));
       timing.value=String(wait);
       timing.onchange=()=>timing.value==='wrap'?wrap():update(k,c,timing.value==='true');
       const seconds=field('시간 ',ms/1000,{min:0,max:60,step:0.5,title:'0초는 한 번 재생해요'},
@@ -1023,7 +1024,8 @@
         block.classList.toggle('is-open', open);
         openNode = open ? position.node : null;
       };
-      heading.addEventListener('dblclick', event => { event.preventDefault(); toggleOpen(); });
+      if (during) heading.addEventListener('click', event => { if (event.detail === 1) toggleOpen(); });      /* «~하는 동안» 은 한 번 눌러 종류·색·속도를 연다 (2026-12-10 선생님) */
+      else heading.addEventListener('dblclick', event => { event.preventDefault(); toggleOpen(); });
       heading.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.altKey) { event.preventDefault(); toggleOpen(); } });
       if (group) {
         const inside = element('div', '', 'repeatInside');
