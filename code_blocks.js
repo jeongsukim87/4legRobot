@@ -328,6 +328,11 @@
   const repeatOf = node => node.kind === 'repeat' ? node :
     node.kind === 'bundle' && node.children.length === 1 && node.children[0].kind === 'repeat' ? node.children[0] : null;
   const neoAnimName = ({k}) => '✨ '+NeoPalette.animations[k].label;
+  const neoAnimDetail = ({ms,speed,wait}) => [
+    ms ? ms/1000+'초' : '',
+    speed!==1 ? speed+'배' : '',
+    wait ? '끝까지 대기' : '동작과 함께',
+  ].filter(Boolean).join(' · ');
   const blockName = node => node.name || (node.kind === 'neoanim' ? neoAnimName(node.neoanim) : node.kind === 'repeat' ? '반복 묶음' : kinds[node.kind]) || '텍스트';
   function namedBundle(name, children, indent) {
     return {kind:'bundle', name, raw:indent + '// ▼ ' + name + '\n', children, close:indent + '// ▲\n'};
@@ -427,9 +432,9 @@
   function addClip(target, make) {
     if (!visible() || text.readOnly) return false;
     const {list, index, path} = target;
-    const node = make();
     const position = target.replace ? list.indexOf(target.replace) : index;
     if (position < 0) return false;
+    const node = make(path,position);
     list.splice(position, target.replace ? 1 : 0, node);
     closeLegacyBundles(list);
     if (node.setup) ensureSetup(node.setup);
@@ -437,6 +442,32 @@
     commitClip(blockName(node) + ' 클립을 놓았어요.', node, [...path, position].join('-'));
     return true;
   }
+  function inheritNeoColor(node,path,index){
+    if(node.kind==='bundle'&&node.children.length===1)node=node.children[0];
+    if(node.kind!=='neoanim'||node.neoanim.k==='rainbow')return;
+    const scopes=[];
+    let list=nodes;
+    for(const parentIndex of path){
+      scopes.push({list,index:parentIndex});
+      const parent=list[parentIndex];
+      list=(repeatOf(parent)||parent).children;
+    }
+    scopes.push({list,index});
+    for(const scope of scopes.reverse()){
+      const color=NeoPalette.lastColor(encode(scope.list.slice(0,scope.index)));
+      if(!color)continue;
+      const {k,wait,ms,speed}=node.neoanim;
+      const code=NeoPalette.playCode(k,color,wait,ms,speed);
+      node.raw=/^[ \t]*/.exec(node.raw)[0]+code+(node.raw.endsWith('\n')?'\n':'');
+      node.neoanim=NeoPalette.read(code);
+      break;
+    }
+  }
+  const makeNeoClip = code => (path,index) => {
+    const node=simpleClip(code);
+    inheritNeoColor(node,path,index);
+    return node;
+  };
   const makeBright = () => {      /* 불빛 밝기 블록 (0~255) */
     const [setup, line] = NeoPalette.brightCode().split('\n');
     return {...simpleClip(line), setup};
@@ -569,8 +600,8 @@
         items.append(duration,add);
       }else if(category==='불빛'){
         NeoPalette.pick(items,(_,hex)=>put(()=>makeLight(hex)),(tile,hex)=>draggable(tile,()=>makeLight(hex)));
-        NeoPalette.pickAnimations(items,(_,code)=>put(()=>simpleClip(code)),
-          (tile,_,code)=>draggable(tile,()=>simpleClip(code)));
+        NeoPalette.pickAnimations(items,(_,code)=>put(makeNeoClip(code)),
+          (tile,_,code)=>draggable(tile,makeNeoClip(code)));
         { const b=button('☀ 밝기',()=>put(makeBright)); b.classList.add('pcBrightTile'); b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')'; draggable(b,makeBright); items.querySelector('.pcSwatches')?.append(b) || items.append(b); }
       }else if(category==='표정·LED'){
         StudioMatrix.pick(items,(_,code)=>put(()=>simpleClip(code)),(tile,code)=>draggable(tile,()=>simpleClip(code())));
@@ -642,12 +673,12 @@
       render();
     },null,node.matrix);
     if(node.kind==='neoanim'){
-      const {k,c,wait}=node.neoanim;
-      const kind=element('select'), timing=element('select');
+      const {k,c,wait,ms,speed}=node.neoanim;
+      const kind=element('select'), timing=element('select'), rate=element('select');
       const controls=element('div','','matrixControls');
-      const kindLabel=element('label','종류 '), timingLabel=element('label','재생 ');
-      const update=(nextKind,nextColor,nextWait)=>{
-        const code=NeoPalette.playCode(nextKind,nextColor,nextWait);
+      const kindLabel=element('label','종류 '), timingLabel=element('label','재생 '), rateLabel=element('label','속도 ');
+      const update=(nextKind,nextColor,nextWait,nextMs=ms,nextSpeed=speed)=>{
+        const code=NeoPalette.playCode(nextKind,nextColor,nextWait,nextMs,nextSpeed);
         const comment=node.raw.match(/[ \t]*\/\/[^\n]*/)?.[0] || '';
         const ending=node.raw.endsWith('\n')?'\n':'';
         node.raw=/^[ \t]*/.exec(node.raw)[0]+code+comment+ending;
@@ -664,9 +695,16 @@
       timing.add(new Option('끝까지 대기','true'));
       timing.value=String(wait);
       timing.onchange=()=>update(k,c,timing.value==='true');
+      const seconds=field('시간 ',ms/1000,{min:0,max:60,step:0.5,title:'0초는 한 번 재생해요'},
+        value=>update(k,c,wait,Math.round(Number(value)*1000)));
+      seconds.append('초');
+      for(const value of NeoPalette.speeds)rate.add(new Option(value+'배',value));
+      rate.value=String(speed);
+      rate.onchange=()=>update(k,c,wait,ms,Number(rate.value));
       kindLabel.append(kind);
       timingLabel.append(timing);
-      controls.append(kindLabel,timingLabel);
+      rateLabel.append(rate);
+      controls.append(kindLabel,timingLabel,seconds,rateLabel);
       target.append(controls);
       if(k!=='rainbow'){
         NeoPalette.pick(target,(_,hex)=>update(k,NeoPalette.channels(hex),wait),null,'바꾸기',true);
@@ -787,7 +825,13 @@
         heading.append(StudioMatrix.thumbnail(action.matrix.frames[0]));
       }
       if(action.kind==='neoanim'){
-        badge.textContent=action.neoanim.wait?'끝까지 대기':'동작과 함께';
+        const {k,c}=action.neoanim;
+        if(k==='rainbow')heading.append(element('span','🌈'));
+        else {
+          badge.classList.add('neoAnimColor');
+          badge.style.setProperty('--block-light','#'+c.map(value=>value.toString(16).padStart(2,'0')).join(''));
+        }
+        badge.textContent=neoAnimDetail(action.neoanim);
       }
       if (repeat) {
         block.classList.add('repeatPacket');
@@ -1129,7 +1173,7 @@
     if (repeat) return {detail:repeatCount(repeat) + '회', kind:'repeat'};
     const clip = parts[0];
     if (clip.kind === 'matrix') return {detail:clip.matrix.label,kind:'matrix'};
-    if (clip.kind === 'neoanim') return {detail:clip.neoanim.wait?'끝까지 대기':'동작과 함께',kind:'neoanim'};
+    if (clip.kind === 'neoanim') return {detail:neoAnimDetail(clip.neoanim),kind:'neoanim'};
     if (clip.kind === 'pause') return {detail:Number(clip.args[0]) / 1000 + '초', kind:'pause'};
     if (clip.kind === 'bright') return {detail:'밝기 ' + Number(clip.args[0]), kind:'bright'};
     if (clip.kind === 'light') {
@@ -1150,12 +1194,13 @@
       return clip;
     });
   };
-  window.placeOnCodeCanvas = (source, name, target) => {
+  window.placeOnCodeCanvas = (source, name, target, inheritColor = false) => {
     if (!visible() || text.readOnly) return false;
     const incoming = decode(source), setup = incoming.find(isLightSetup);
     const clips = incoming.filter(node => node !== setup);
     if (!clips.length) return false;
-    const {list, index} = target==='end' ? {list:nodes, index:nodes.length} : canvasTarget(target);
+    const {list, index, path} = target==='end' ? {list:nodes, index:nodes.length, path:[]} : canvasTarget(target);
+    if(inheritColor&&clips.length===1)inheritNeoColor(clips[0],path,index);
     list.splice(index, 0, ...clips);
     closeLegacyBundles(list);
     if (setup) ensureSetup(setup.raw.trim());
@@ -1353,7 +1398,11 @@
     node.style.left=Math.min(Math.max(4,x),innerWidth-node.offsetWidth-4)+'px';
     node.style.top=Math.min(Math.max(4,y),innerHeight-node.offsetHeight-4)+'px';
     const usable=()=>[...node.querySelectorAll('button:not(:disabled)')];
-    (usable()[0]||node).focus({preventScroll:true});
+    if(textMode&&!keyboard){      /* 마우스로 연 입력창 메뉴: 초점을 입력창에 두어 «모두 선택» 한 파란 표시가 사라지지 않게 (2026-12-10 선생님) */
+      node.addEventListener('mousedown',down=>down.preventDefault());
+      const esc=key=>{ if(!clearMenu||clearMenu.node!==node){text.removeEventListener('keydown',esc,true);return;} if(key.key==='Escape'){key.preventDefault();closeClearMenu(true);} };
+      text.addEventListener('keydown',esc,true);
+    }else (usable()[0]||node).focus({preventScroll:true});
     node.onkeydown=key=>{
       if(key.key==='Escape'){key.preventDefault();closeClearMenu(true);return;}
       if(key.key==='Tab'){closeClearMenu(true);return;}

@@ -529,6 +529,9 @@
     if(Object.values(sl).some(slot=>/(?:^|;)M\d/.test(slot))&&hexCodeDate(hex)<StudioMatrix.firmwareVersion){
       throw new Error('5×5 표정·LED용 로봇 프로그램을 불러오지 못했어요. 페이지를 새로고침해 주세요.');
     }
+    if(Object.values(sl).some(slot=>/(?:^|;)N\d+(?:,\d+){5}(?:;|$)/.test(slot))&&hexCodeDate(hex)<NeoPalette.timingFirmwareVersion){
+      throw new Error('움직이는 불빛의 시간·속도를 쓰려면 26121005 이상 로봇 프로그램이 필요해요.');
+    }
     if(Object.values(sl).some(slot=>/(?:^|;)N\d/.test(slot))&&hexCodeDate(hex)<NeoPalette.firmwareVersion){
       throw new Error('움직이는 불빛을 넣으려면 26121004 이상 로봇 프로그램이 필요해요.');
     }
@@ -1110,7 +1113,9 @@
     const code = opt.code != null ? opt.code : $('#pText').value, delay = opt.delay || Number($('#pDelay').value) || 25, steps = parseMotion(code, delay);
     if (!steps.length) { tst('Work(...) 코드를 찾지 못했어요'); return false; }
     if (steps.some(s=>s.t==='matrix')&&!supportsMatrix()) { warn('5×5 표정·LED를 쓰려면 «보정»에서 로봇 프로그램을 새로 넣어요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
-    if (steps.some(s=>s.t==='neoanim')&&!(Number(info?.ver)>=NeoPalette.firmwareVersion)) { warn('움직이는 불빛을 쓰려면 26121004 이상 로봇 프로그램이 필요해요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
+    const neoSteps=steps.filter(s=>s.t==='neoanim');
+    if (neoSteps.some(s=>NeoPalette.hasTiming(s.animation))&&!(Number(info?.ver)>=NeoPalette.timingFirmwareVersion)) { warn('움직이는 불빛의 시간·속도를 쓰려면 26121005 이상 로봇 프로그램이 필요해요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
+    if (neoSteps.length&&!(Number(info?.ver)>=NeoPalette.firmwareVersion)) { warn('움직이는 불빛을 쓰려면 26121004 이상 로봇 프로그램이 필요해요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
     if (typeof lintBlock === 'function' && lintBlock(code)) return false;      // 고칠 곳이 있으면 로봇을 움직이지 않는다
     if (parked) { try { await wake(); } catch (_) { } if (my !== runTok) return false; }      // 대기 중이면 먼저 깨운다 — «나 여기 있어요» 신호도 다시 켠다 (공통검토 #197)
     try { await link.stop(); await sleep(700); } catch (_) { }      // 지난번 실행이 남긴 줄(대기열)을 비운다 — 안 그러면 «ERR,FULL» 로 멈춘다
@@ -1134,7 +1139,7 @@
       else if (s.t === 'led') l = 'C,' + n + ',' + s.c.join(',');
       else if (s.t === 'bright' && Number(info?.ver) >= BRIGHT_FW) l = 'B,' + n + ',' + Math.min(255, Math.round(s.v));      /* 예전 로봇 코드는 B 를 모르니 보내지 않는다 (화면에서만 밝기가 바뀜) */
       else if (s.t === 'matrix') l = 'M,' + n + ',' + StudioMatrix.packet(s).join(',');
-      else if (s.t === 'neoanim') l = 'N,' + n + ',' + NeoPalette.packet(s).join(',');
+      else if (s.t === 'neoanim') l = 'N,' + n + ',' + NeoPalette.packet(s.animation).join(',');
       if (l) {
         if (l.length > 88) longLines.push(s.ln + 1);
         if (s.delay != null && s.delay !== group.delay) {
