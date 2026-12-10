@@ -481,7 +481,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   if (/mockrobot/.test(location.search)) window.__perf = () => ({ eState, startAll, setPlay, program, S, au, MC, mTok: () => mTok, st: () => ({ startTok, starting, robotTried, robotRun }) });      // 모의 테스트용 (주소에 ?mockrobot=1 이 있을 때만)
   /* 재생 전 코드 검사 (2026-12-03): 클립에 «오류»(오타·괄호 등)가 있으면 그 줄을 건너뛰고 재생해 버리지 않게, 재생을 멈추고 어디를 고칠지 알려 준다.
      빈 클립(음악만 흐르는 구간)과 «주의»(warn)는 막지 않는다 */
-  function lintErrors() { if (typeof lintMotion !== 'function') return []; const out = []; S.secs.forEach(sec => { try { lintMotion(sec.code || '',sec.startDelay).forEach(x => { if (x.level === 'error') out.push({ sec, x }); }); } catch (e) { } }); return out; }
+  function lintErrors() { if (typeof lintMotion !== 'function') return []; const out = []; S.secs.forEach(sec => { try { lintMotion(sec.code || '',sec.startDelay).forEach(x => { if (x.level === 'error') out.push({ sec, x }); }); if (typeof hasInputCommands === 'function' && hasInputCommands(sec.code || '')) out.push({ sec, x: { ln: 1, level: 'error', msg: '공연에서는 입력 블록(로고·소리)을 쓸 수 없어요 — 코드 탭에서 실행해요' } }); } catch (e) { } }); return out; }
   function setPlay(on) {
     if (on && !starting) {
       const bad = lintErrors();
