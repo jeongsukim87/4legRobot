@@ -260,7 +260,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const steps = $('edSteps');
     if (steps) {
       if (!steps.firstElementChild) {
-        steps.innerHTML = '<span>✂ 구간 나누기</span><button type="button" data-go="code" title="구간에 동작을 넣거나 고칠 때 코드 입력칸을 열어요.">🧩 구간 코드 편집</button>';
+        steps.innerHTML = '<span>✂ 구간 나누기</span><button type="button" data-go="code" title="구간에 동작을 넣거나 고칠 때 코드 입력칸을 열어요.">🧩 클립 채우기</button>';
       }
       steps.children[0].classList.toggle('on', hasMusic && S.secs.length < 2);
       steps.children[1].classList.toggle('on', hasMusic && S.secs.length > 1);
