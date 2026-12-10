@@ -695,6 +695,7 @@
         duration.append(input,element('span','초'));
         const make=()=>simpleClip('basic.pause('+Math.round(input.valueAsNumber*1000)+')');      // 화면에는 초, 코드에는 밀리초로 넣어요
         const add=button('쉬기 넣기',()=>{if(input.reportValidity())put(make);});
+        add.title='동작 사이에 잠깐 멈출 때 입력한 시간만큼 쉬는 블록을 넣어요';
         draggable(add,make);
         add.addEventListener('dragstart',event=>{if(!input.reportValidity())event.preventDefault();});
         items.append(duration,add);
@@ -913,6 +914,7 @@
         else announce.textContent = '다른 자리를 골라 주세요.';
       } else openPicker(add, destination);
     }, path.length ? '묶음 안 ' + label : label);
+    add.title = '블록을 넣거나 옮길 때 ＋로 이 자리를 골라요';
     add.className = 'clipSlotButton';
     if (!path.length && !ordered.children.length) slot.classList.add('topSlot');
     add.setAttribute('aria-expanded','false');
@@ -1066,6 +1068,7 @@
       const actions = element('div', '', 'codeBlockActions');
       if (!repeat && node.kind === 'bundle' && window.robotClipLibrary.has(name)) {
         const replace = button('동작 바꾸기', () => openPicker(replace, {list, index, path}, node));
+        replace.title = '이 블록에 다른 동작을 쓰고 싶을 때 목록에서 골라요';
         replace.setAttribute('aria-expanded', 'false');
         actions.append(replace);
         replaceActions.set(block, () => {      // «동작 바꾸기»는 오른쪽 단추 메뉴에서 연다
