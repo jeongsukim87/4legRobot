@@ -233,7 +233,7 @@
   const panel = document.createElement('section');
   panel.id = 'galPanel';
   panel.dataset.mode = 'gallery';
-  panel.innerHTML = '<button>🖼 갤러리 창 열기</button><p>친구의 작품을 눌러 크게 봐요.</p>';
+  panel.innerHTML = '<button title="친구의 작품을 눌러 크게 봐요">🖼 갤러리 창 열기</button>';
   const win = document.createElement('section');
   win.id = 'galWin';
   win.hidden = true;

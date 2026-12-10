@@ -12,13 +12,14 @@
     work: call('(?:await[ \\t]+)?Work[ \\t]*\\(', '\\)'),
     pause: call('(?:await[ \\t]+)?(?:basic\\.)?pause[ \\t]*\\(', '\\)'),
     light: call('strip\\.showColor[ \\t]*\\([ \\t]*neopixel\\.rgb[ \\t]*\\(', '\\)[ \\t]*\\)'),
+    bright: call('strip\\.setBrightness[ \\t]*\\(', '\\)'),
   };
   const loopSyntax = /^([ \t]*for\s*\(\s*(?:(?:let|var|const)\s+)?(\w+)\s*=\s*(\d+)\s*;\s*\2\s*(<=|<)\s*)(\d+)(\s*;\s*\2\s*(?:\+\+|\+=\s*1)\s*\)\s*\{[ \t]*(?:\/\/[^\n]*)?(?:\n|$))$/;
   const endLoop = /^[ \t]*}[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
   const home = /^[ \t]*(?:await[ \t]+)?복귀\s*\(\s*\)[ \t]*;?[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
   const stripInitializer = /^\s*(?:(?:let|const|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^()\n]+\)\s*;?\s*(?:\/\/[^\n]*)?$/;
   const isLightSetup = node => node.kind === 'text' && stripInitializer.test(node.raw.trim());
-  const kinds = { matrix:'표정·LED', work: '동작', pause: '쉬기', light: '불빛', home: '복귀', repeat: '반복' };
+  const kinds = { matrix:'표정·LED', work: '동작', pause: '쉬기', light: '불빛', bright: '밝기', home: '복귀', repeat: '반복' };
   const emptyRepeat = 'for (let i = 0; i < 1; i++) {\n}';
   function readCall(line) {
     const matrix=StudioMatrix.read(line.replace(/\/\/.*$/m,'').trim());
@@ -30,6 +31,7 @@
       if (!args.every(arg => number.test(arg.trim()) && Number.isFinite(Number(arg)))) continue;
       const argsOK = kind === 'work' ? args.length === 12 || args.length === 13
         : kind === 'pause' ? args.length === 1 && /^[0-9.]+$/.test(args[0].trim())
+        : kind === 'bright' ? args.length === 1 && /^\d+$/.test(args[0].trim()) && Number(args[0]) <= 255
         : args.length === 3 && args.every(arg => /^\d+$/.test(arg.trim()) && Number(arg) <= 255);
       if (argsOK) return { kind, raw: line, args, prefix: match[1], suffix: match[3] };
     }
@@ -366,7 +368,7 @@
       block.dataset.repeat = String(count);
       const heading = block.querySelector(':scope > .codeBlockRow > .codeBlockFace');
       const badge = heading.querySelector('.codeBlockBadge');
-      badge.textContent = count ? count + '회' : '0회 · 건너뜀';
+      badge.textContent = count ? '' : '0회 · 건너뜀';      /* 횟수는 옆 칸에 있으니 0 일 때만 */
       heading.setAttribute('aria-label', blockName(node) + ' · ' + badge.textContent);
     };
     countField.classList.add('repeatCountField');
@@ -430,6 +432,10 @@
     commitClip(blockName(node) + ' 클립을 놓았어요.', node, [...path, position].join('-'));
     return true;
   }
+  const makeBright = () => {      /* 불빛 밝기 블록 (0~255) */
+    const [setup, line] = NeoPalette.brightCode().split('\n');
+    return {...simpleClip(line), setup};
+  };
   function makeLight(hex) {
     const {code} = NeoPalette.apply('', 0, hex);
     const [setup, light] = code.split('\n');
@@ -558,6 +564,7 @@
         items.append(duration,add);
       }else if(category==='불빛'){
         NeoPalette.pick(items,(_,hex)=>put(()=>makeLight(hex)),(tile,hex)=>draggable(tile,()=>makeLight(hex)));
+        { const b=button('☀ 밝기',()=>put(makeBright)); b.classList.add('pcBrightTile'); b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')'; draggable(b,makeBright); items.querySelector('.pcSwatches')?.append(b) || items.append(b); }
       }else if(category==='표정·LED'){
         StudioMatrix.pick(items,(_,code)=>put(()=>simpleClip(code)),(tile,code)=>draggable(tile,()=>simpleClip(code())));
       }else if(category==='내 블록'){
@@ -721,11 +728,11 @@
       clipFaces.set(node, heading);
       const repeat = repeatOf(node);
       const child = node.kind === 'bundle' && node.children.length === 1 ? node.children[0] : node;
-      const action = ['pause','light','matrix'].includes(child.kind) ? child : node;
+      const action = ['pause','light','bright','matrix'].includes(child.kind) ? child : node;
       const library=window.robotClipLibrary;
       const category=repeat?'반복':
         library.categoryOf(name) || (library.isCustom(name)?'내 블록':{
-          work:'이동',home:'자세',pause:'쉬기',light:'불빛',matrix:'표정·LED'
+          work:'이동',home:'자세',pause:'쉬기',light:'불빛',bright:'불빛',matrix:'표정·LED'
         }[action.kind]);
       library.colorize(block,category);
       block.dataset.clipType = repeat ? 'repeat' : action.kind === 'bundle' ? 'motion' : action.kind;
@@ -743,7 +750,7 @@
       if (repeat) {
         block.classList.add('repeatPacket');
         block.dataset.repeat = String(repeatCount(repeat));
-        badge.textContent = repeatCount(repeat) ? repeatCount(repeat) + '회' : '0회 · 건너뜀';
+        badge.textContent = repeatCount(repeat) ? '' : '0회 · 건너뜀';
       }
       if (badge.textContent || action.kind === 'light') {
         heading.append(badge);
@@ -773,6 +780,15 @@
         wait.querySelector('input').setAttribute('aria-label', '쉬는 시간(초)');
         wait.append(element('span', '초'));
         row.append(wait);
+      }
+      if (!repeat && action.kind === 'bright') {      /* 밝기도 바로 옆 칸에서 고친다 */
+        nameLabel.textContent = '☀ 밝기';
+        const level = field('밝기', Number(action.args[0]), {min:0, max:255, step:1, inputMode:'numeric', title:'불빛 밝기 0~255 (0 = 꺼짐)'},
+          value => modifyArg(action, 0, String(Math.max(0, Math.min(255, Math.round(Number(value) || 0))))));
+        level.classList.add('clipWaitField');
+        level.firstChild.textContent = '';
+        level.querySelector('input').setAttribute('aria-label', '밝기 (0~255)');
+        row.append(level);
       }
       editor.addEventListener('change', () => {
         if (repeat) return;
@@ -1006,7 +1022,7 @@
   function groupLoose(list, count={n:0}){
     const out=[];
     let run=[];      /* 맨 앞·맨 뒤의 쉬기·불빛은 따로 둔다 */
-    const aside=node=>['pause','light','matrix'].includes(node.kind);
+    const aside=node=>['pause','light','bright','matrix'].includes(node.kind);
     const flush=()=>{
       const rest=run, tail=[];
       run=[];
@@ -1072,6 +1088,7 @@
     const clip = parts[0];
     if (clip.kind === 'matrix') return {detail:clip.matrix.label,kind:'matrix'};
     if (clip.kind === 'pause') return {detail:Number(clip.args[0]) / 1000 + '초', kind:'pause'};
+    if (clip.kind === 'bright') return {detail:'밝기 ' + Number(clip.args[0]), kind:'bright'};
     if (clip.kind === 'light') {
       const color = hexColor(clip);
       return {detail:window.NeoPalette?.colors.find(([, value]) => color === value)?.[0] || color, kind:'light', color};

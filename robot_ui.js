@@ -817,7 +817,7 @@
       try { await applyCal(true); } catch (e) { log('보정값 보내기 실패: ' + e.message); }
     }, 150);
   }
-  function setCalEnabled(on) { const g = el('calGrid'); if (g) g.classList.toggle('calOff', !on); const m = el('calMsg'); if (m) m.textContent = on ? '값을 바꾸면 진짜 로봇이 그 자세로 바로 움직여요. 바꾼 값은 자동으로 저장돼요.' : '로봇을 연결하면 값을 바꿀 때 로봇이 바로 움직여요. 연결하지 않아도 값은 바꿀 수 있어요.'; }
+  function setCalEnabled(on) { const g = el('calGrid'); if (g) g.classList.toggle('calOff', !on); const m = el('calMsg'); if (m) m.textContent = on ? '값을 바꾸면 진짜 로봇이 그 자세로 바로 움직여요. 바꾼 값은 자동으로 저장돼요.' : ''; }
   /* 연결했을 때: 이 브라우저에 있던 값과 로봇 안의 값을 맞춘다 (마이크로비트를 다른 로봇에 끼웠을 수 있어서 마음대로 덮어쓰지 않는다) */
   function reconcile(robotCal) {
     const ask = el('calAsk'); ask.style.display = 'none';
@@ -1344,7 +1344,7 @@
   /* ---------- «기본 자세로 지정» ---------- */
   function baseMsg() {
     const box = el('calBase'); if (!box) return; const b = baseGet();
-    if (!b) { box.innerHTML = '아직 저장한 기본 자세가 없어요. 진짜 로봇이 화면 로봇과 같아졌으면 아래 «✔ 이 로봇 값 저장» 을 눌러 주세요.'; return; }
+    if (!b) { box.innerHTML = '아직 저장한 기본 자세가 없어요.'; return; }
     const nm = String(b.name || '내 로봇').replace(/</g, '&lt;');
     if (same(cal, b.cal)) box.innerHTML = '<b style="color:#9be3b8">✔ «' + nm + '» 이름으로 저장돼 있어요</b>';      // 저장 경고는 맨 위 한 줄로 모았다 (공통검토 #68)
     else box.innerHTML = '<b style="color:#ffcf6a">⚠ 저장해 둔 값(«' + nm + '»)과 달라졌어요.</b> <button id="calBaseUndo" type="button">저장한 값으로 불러오기</button>';

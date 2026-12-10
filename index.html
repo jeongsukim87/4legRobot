@@ -140,7 +140,7 @@ body.codeCanvasAvailable #sbOutBox{display:none}      /* 블록 화면: 다리�
 .pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor>.codeBlockActions{display:none}      /* 동작 바꾸기 단추는 오른쪽 클릭 때만 */
 .pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor:not(:has(>:not(.codeBlockActions))){display:none}
 .pcWork>#codeBlocks #codeBlockStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.codeClipSlot.topSlot:not(:last-child){display:none}                /* 맨 위 ＋ 는 없앤다 — 블록을 끌어 옮기면 되니까 */
+.codeClipSlot.topSlot:not(:last-child){min-height:0!important;height:0;padding-block:0}.codeClipSlot.topSlot:not(:last-child)>.clipSlotButton{display:none!important}      /* 맨 위 ＋ 는 없애되 자리는 남긴다 — 맨 위로 옮길 때 파란 줄이 보이게 (2026-12-10 선생님) */
 body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */
 .codeClipSlot.dropHere::after,#pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty)::after{
   content:"";position:absolute;pointer-events:none;z-index:3;inset-inline:3px;height:4px;border-radius:4px;
@@ -180,6 +180,7 @@ body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}
 .pcSwatch i{width:13px;height:13px;border-radius:50%;border:1px solid #c0cadb}
 .pcSwatches .pcOtherColor{width:auto;padding:3px 6px;border:1px solid #44557f;border-radius:6px}
 .pcOtherColor summary{cursor:pointer}
+.pcBrightTile{padding:3px 8px;border:1px solid #44557f;border-radius:6px;white-space:nowrap}
 .pcOtherColor input[type=color]{width:35px;height:26px;vertical-align:middle;cursor:pointer}
 .clipSongPicker{width:100%;min-width:0;text-overflow:ellipsis}
 .clipDanceChoices{display:flex;flex-wrap:wrap;gap:4px;max-height:90px;overflow:auto;padding:2px;width:100%}
@@ -619,8 +620,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="hwRow dev"><b>마이크로비트 연결하기</b></div>
       <div class="hwRow dev"><button id="hwConnect" class="pri" type="button" title="USB 로 꽂은 마이크로비트를 연결해요 (조립 설명서의 «코드 넣기» 단계에서도 연결할 수 있어요)">🔌 연결하기</button><button id="hwDisconnect" type="button" style="display:none">연결 끊기</button></div>
       <div id="hwStat" class="hwStat dev">● 연결되지 않음</div>
-      <div class="hwRow" style="margin-top:8px"><b>코드 넣기</b> <small style="color:#9aa6c4">(연결한 마이크로비트에 웹 USB 로 바로 보내요)</small></div>
-      <div class="hwRow"><label style="font-weight:700">📡 우리 번호 <small style="font-weight:400">(라디오 그룹)</small></label> <select class="teamSel" title="0~50. 조종기와 로봇이 같은 번호여야 무선(라디오)으로 말이 통해요"></select> <small style="color:#9aa6c4">조종기·로봇이 <b>같은 번호</b>여야 서로 말이 통해요</small></div>
+      <div class="hwRow" style="margin-top:8px"><b title="연결한 마이크로비트에 웹 USB 로 바로 보내요">코드 넣기</b></div>
+      <div class="hwRow"><label style="font-weight:700">📡 우리 번호 <small style="font-weight:400">(라디오 그룹)</small></label> <select class="teamSel" title="0~50. 조종기와 로봇이 같은 번호여야 무선(라디오)으로 말이 통해요"></select></div>
       <div class="hwRow"><button id="hwFlashCtrl" class="hwDl" type="button" disabled title="먼저 맨 위 «🔌 연결» 을 눌러 주세요">🎮 조종기 프로그램 넣기</button></div>
       <div class="hwRow"><button id="hwFlashRobot" class="hwDl" type="button" disabled title="먼저 맨 위 «🔌 연결» 을 눌러 주세요">🤖 로봇 프로그램 넣기</button></div>
       <div id="hwMsg" class="hwStat" style="display:none"></div>
@@ -664,18 +665,18 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
           <optgroup label="기능 키 (조종기 B 로 불러요)"><option value="A"></option><option value="B"></option><option value="C"></option><option value="D"></option><option value="E"></option><option value="F"></option><option value="G" disabled></option></optgroup></select></div>
         <div class="sbRow"><button id="slotSave" type="button" disabled title="입력창의 코드를 이 칸에 담아 둬요 (이 브라우저에 보관 · «내 작업» 파일에도 들어가요)">💾 칸에 담기</button><button id="slotLoad" type="button" disabled title="이 칸에 담아 둔 코드(없으면 기본 동작 코드)를 입력창으로 꺼내요">📄 칸에서 꺼내기</button></div>
         <div class="sbRow"><button id="slotSend" type="button" class="pri" disabled title="저장해 둔 모든 칸을 로봇 프로그램에 넣어 굽습니다 (로봇 연결 필요 · 전원을 껐다 켜도 남아요)">🤖 로봇에 넣기</button><button id="slotDef" type="button" disabled title="이 칸의 저장을 지워요 («🤖 로봇에 넣기» 를 하면 로봇도 기본 동작으로)">↺ 기본으로</button></div>
-        <div class="sbRow"><button id="slotHexCurrent" type="button">📥 지금 코드로 .hex 받기</button></div>
+        <details class="sbSub"><summary>파일로 받기</summary><div class="sbRow"><button id="slotHexCurrent" type="button" title="USB 로 넣을 수 없을 때, 지금 코드를 담은 로봇 프로그램 파일(.hex)을 받아요">📥 지금 코드로 .hex 받기</button></div></details>
         <div id="slotHexStatus" class="rbNote" role="status"></div>
         <div class="sbRow dev"><button id="slotHex" type="button" title="내 코드가 들어 있는 로봇 프로그램(hex)을 파일로 저장해요 — MakeCode 에서 열면 내 코드가 보여요">📥 프로그램 파일(.hex)로 저장 (MakeCode 에서 열기)</button></div>
         <div id="slotMsg" class="rbNote"></div>
       </div></details>
       <div id="musBox" hidden style="margin:4px 0 6px;padding:6px;border:1px solid #3a4560;border-radius:8px;background:#171c28">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;margin-bottom:4px"><b style="color:#ffd166">🎵 음악과 함께 재생</b><button id="musPlay" type="button" title="음악과 로봇을 처음부터 함께 재생합니다 («처음부터 실행» 과 같아요)" style="padding:1px 9px;font-size:13px;line-height:1.3;border-radius:6px;background:#ff3b3b;color:#fff;border:none">▶</button><label title="켜면 유튜브 음악이 나오고, ▶ 를 누를 때 로봇이 음악과 함께 시작해요. 꺼 두면 코드만 실행돼요"><input type="checkbox" id="musOn"> 음악도 같이 켜기</label><label title="로봇이 음악보다 늦으면 +, 빠르면 − 로 맞춥니다 (이 컴퓨터에만 저장)">싱크 <input id="musOff" type="number" step="50" value="0" style="width:58px">ms</label></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;margin-bottom:4px"><b style="color:#ffd166">🎵 음악과 함께 재생</b><button id="musPlay" type="button" title="음악과 로봇을 처음부터 함께 재생합니다 («처음부터 실행» 과 같아요)" style="padding:1px 9px;font-size:13px;line-height:1.3;border-radius:6px;background:#ff3b3b;color:#fff;border:none">▶</button><label title="켜면 유튜브 음악이 나오고, ▶ 를 누를 때 로봇이 음악과 함께 시작해요. 꺼 두면 코드만 실행돼요"><input type="checkbox" id="musOn"> 음악도 같이 켜기</label><label class="dev" title="로봇이 음악보다 늦으면 +, 빠르면 − 로 맞춥니다 (이 컴퓨터에만 저장)">싱크 <input id="musOff" type="number" step="50" value="0" style="width:58px">ms</label></div>
         <div class="musDet" style="height:200px;border-radius:6px;overflow:hidden;background:#000;display:none"><div id="musPlayer"></div></div>
-        <div class="musDet" style="display:none;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin-top:4px"><label title="화면 로봇이 곡 끝에서 이만큼(초) 빨리 끝나면, 곡 전체를 고르게 늘려 맞춥니다 (+ = 로봇을 느리게). 이 컴퓨터에만 저장">끝 맞춤 <input id="musEnd" type="number" step="0.1" value="0" style="width:56px">초</label><button id="musMark" type="button" title="음악과 함께 실행하는 중에, 유튜브 영상 속 로봇이 마지막 동작을 마치는 순간 누르면 «끝 맞춤» 값을 자동으로 잽니다" style="font-size:12px;padding:2px 6px">⏱ 영상 로봇이 끝난 순간</button></div>
+        <div class="musDet dev" style="display:none;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin-top:4px"><label title="화면 로봇이 곡 끝에서 이만큼(초) 빨리 끝나면, 곡 전체를 고르게 늘려 맞춥니다 (+ = 로봇을 느리게). 이 컴퓨터에만 저장">끝 맞춤 <input id="musEnd" type="number" step="0.1" value="0" style="width:56px">초</label><button id="musMark" type="button" title="음악과 함께 실행하는 중에, 유튜브 영상 속 로봇이 마지막 동작을 마치는 순간 누르면 «끝 맞춤» 값을 자동으로 잽니다" style="font-size:12px;padding:2px 6px">⏱ 영상 로봇이 끝난 순간</button></div>
         <div id="musSlow" hidden style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#4a3a10;border:1px solid #ffd166;color:#ffd166;font-size:12.5px;line-height:1.45">🐢 지금 <b>½배</b>로 느리게 보는 중이라 <b>유튜브 음악은 나오지 않아요</b> — 로봇만 움직여요. <button type="button" id="musSlowFix" style="margin-left:4px;padding:2px 8px;border-radius:6px;border:none;background:#ffd166;color:#222;font-weight:700;cursor:pointer">1배로 바꾸기</button></div>
         <button type="button" id="musLocalHelp" hidden>공연에서 음악 파일 고르기</button>
-        <div id="musMsg" style="font-size:12px;margin-top:4px;color:#9fd4ff">코드만 불러왔어요. 음악도 듣고 싶으면 «음악도 같이 켜기» 를 눌러요.</div>
+        <div id="musMsg" style="font-size:12px;margin-top:4px;color:#9fd4ff"></div>
       </div>
       <details id="toolsDet" class="sbSub sbTools"><summary title="GIF 저장 · 네오픽셀 막대 보기 · 복귀() 추가 · 보정 Work 추가">🛠 도구</summary><div class="sbToolsIn">
         <div class="sbRow3 toolRow"><button id="bGif" disabled title="코드를 처음부터 끝까지 돌려 움직이는 GIF 로 저장합니다">GIF 저장</button><button id="pClear">모두 지우기</button></div>
@@ -709,7 +710,6 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <details id="ctSec1" class="sbSec" open data-mode="ctrl">
       <summary>🔢 ① 우리 번호 맞추기</summary>
       <div class="ctTxt">조종기와 로봇은 <b>같은 번호(0~50)</b>여야 말이 통해요. 다른 모둠과 겹치면 안 돼요.</div>
-      <div class="ctTip">💡 <b>선생님이 정해 준 모둠 번호</b>를 넣어요 — 같은 모둠은 같은 번호, 다른 모둠과는 다른 번호.</div>
       <div class="ctRow"><label for="ctAtt">우리 모둠 번호</label><input id="ctAtt" type="number" min="0" max="60" step="1" value="5"><button id="ctPlayNum" class="pri" type="button" title="3D 조종기가 번호를 맞추는 모습을 보여 줘요">▶ 3D 로 보기</button></div>
       <div id="ctNumOut" class="ctOut"></div>
       <details class="sbSub"><summary>LED 에 번호가 이렇게 보여요</summary>
@@ -719,15 +719,13 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <details id="ctSec2" class="sbSec" open data-mode="ctrl">
       <summary>🚶 ② 조종기로 걷게 하기</summary>
-      <div class="ctTxt"><b>A 를 누른 채</b> 기울이면 그 방향으로 걸어요. 눌러서 3D 로 봐요.</div>
-      <div id="ctDirs" class="ctDirs"></div>
-      <div class="ctNote">대각선(↖ ↗ ↙ ↘)은 비어 있어요 — 코드 칸 5~8 에 내 코드를 넣어요.</div>
+      <div id="ctDirs" class="ctDirs" title="A 를 누른 채 기울이면 그 방향으로 걸어요. 눌러서 3D 로 봐요"></div>
+      <details class="sbSub"><summary>대각선은 비어 있어요</summary><div class="ctNote">코드 칸 5~8 에 내 코드를 넣으면 대각선(↖ ↗ ↙ ↘)으로 기울일 때 실행돼요.</div></details>
     </details>
     <details id="ctSec3" class="sbSec" open data-mode="ctrl">
       <summary>⚡ ③ 기능 키 (특별한 동작)</summary>
-      <div class="ctTxt"><b>B 버튼</b>으로 특별한 동작을 불러요. 눌러서 3D 로 봐요.</div>
       <div id="ctFns" class="ctFns"></div>
-      <div class="ctNote">기능 A~F 는 코드 칸에서 내 코드로 바꿀 수 있어요 (G 속도 조절 제외).</div>
+      <details class="sbSub"><summary>내 코드로 바꾸려면</summary><div class="ctNote">기능 A~F 는 코드 탭의 코드 칸에서 내 코드로 바꿀 수 있어요 (G 속도 조절 제외).</div></details>
     </details>
     <details id="ctSec4" class="sbSec" data-mode="ctrl">
       <summary>🛠 ④ 안 움직일 때</summary>
@@ -742,20 +740,19 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <details id="shSecMusic" class="sbSec" open data-mode="show">
       <summary>🎵 ① 음악</summary>
-      <div class="edInfo">음악 한 곡을 골라요 (약 3분까지).</div>
-      <div class="sbRow"><button id="edFileBtn" class="pri" type="button" style="flex:1">🎵 음악 파일 고르기</button><input id="edFile" type="file" accept="audio/*" hidden></div>
+      <div class="sbRow"><button id="edFileBtn" class="pri" type="button" style="flex:1" title="음악 한 곡을 골라요 (약 3분까지)">🎵 음악 파일 고르기</button><input id="edFile" type="file" accept="audio/*" hidden></div>
       <div id="edSongName" class="edInfo"></div>
       <audio id="edAudio" controls preload="auto" style="width:calc(100% - 12px);margin:4px 6px"></audio>
     </details>
     <details id="shSecEd" class="sbSec" open data-mode="show">
-      <summary>✂ ② 구간 · 클립</summary>
+      <summary title="구간은 음악을 나눈 부분, 클립은 시간표에 놓는 로봇 동작이에요">✂ ② 구간 · 클립</summary>
       <div id="edSteps" class="edSteps"></div>
       <div class="edRow"><button id="edSplit" type="button" disabled title="재생 머리(빨간 선) 위치에서 구간을 둘로 나눠요">✂ 여기서 구간 나누기</button><button id="edMerge" type="button" disabled title="선택한 구간을 앞 구간과 합쳐요">↩ 앞과 합치기</button></div>
       <div class="edRow"><label for="edName" style="font-size:12.5px">선택한 구간 이름</label><input id="edName" type="text" disabled></div>
-      <div id="edSecInfo" class="edInfo">음악을 고르면 구간이 만들어져요.</div>
+      <div id="edSecInfo" class="edInfo"></div>
       <div id="edGauge" class="edGauge" title="클립이 구간을 얼마나 채웠는지"><i></i></div>
-      <div class="edInfo" style="margin-bottom:0"><b>클립 시작 미세 조정</b> (음악과 어긋날 때)</div>
-      <div class="edRow"><button id="edOffM1" type="button" disabled>−0.1초</button><button id="edOffM2" type="button" disabled>−0.02초</button><button id="edOffP2" type="button" disabled>+0.02초</button><button id="edOffP1" type="button" disabled>+0.1초</button><button id="edOffHere" type="button" disabled title="재생 머리 위치에서 클립이 시작하도록 맞춰요">여기서 시작</button></div>
+      <details class="sbSub"><summary title="클립이 음악과 조금 어긋날 때 시작 시각을 옮겨요">클립 시작 미세 조정</summary>
+      <div class="edRow"><button id="edOffM1" type="button" disabled>−0.1초</button><button id="edOffM2" type="button" disabled>−0.02초</button><button id="edOffP2" type="button" disabled>+0.02초</button><button id="edOffP1" type="button" disabled>+0.1초</button><button id="edOffHere" type="button" disabled title="재생 머리 위치에서 클립이 시작하도록 맞춰요">여기서 시작</button></div></details>
     </details>
     <details id="shSecSave" class="sbSec" data-mode="show">
       <summary>💾 ③ 공연 작품 (이름으로 저장)</summary>
@@ -788,12 +785,11 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <details id="shSecMulti" class="sbSec" data-mode="show">
       <summary>🤖🤖 ⑤ 여러 대 함께 공연하기</summary>
-      <div class="edInfo">로봇 2~3대 · 보정은 로봇마다, 코드는 똑같이.</div>
-      <ol class="ctList">
+      <details class="sbSub"><summary title="로봇 2~3대 · 보정은 로봇마다, 코드는 똑같이">준비 순서</summary><ol class="ctList">
         <li>로봇 한 대씩 🎯 보정 값을 불러오고 → 맨 위 «연결» → ④ «🤖 로봇에 넣기».</li>
         <li>로봇·조종기를 <b>같은 번호</b>로 (아래). 켜면 그 번호 → <b>A+B</b> 로 확정.</li>
         <li>USB 를 빼고 로봇을 나란히 두고 켠 뒤, 아래 «▶ 공연 시작».</li>
-      </ol>
+      </ol></details>
       <div class="edRow"><label for="mTeam" style="font-weight:700">📡 우리 번호</label><select id="mTeam" class="teamSel" title="0~50. 로봇과 조종기를 모두 이 번호로 맞춰요"></select><button id="mTeamSet" type="button" title="USB 로 연결된 조종기에 이 번호를 넣어요">조종기에 넣기</button></div>
       <div id="mTeamInfo" class="edInfo" style="color:#9aa6c4"></div>
       <div id="mStat" class="shStat off" style="margin:4px 6px">● 조종기 연결되지 않음</div>
@@ -829,7 +825,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </details>
       <div class="sbRow"><button id="rbFlash" type="button" title="마이크로비트에 «로봇 프로그램»(컴퓨터 명령을 받는 프로그램)를 넣어요">⬇ 로봇 프로그램 넣기 (처음 한 번)</button></div>
       <div id="rbFlashMsg" class="rbMsg"></div>
-      <div class="rbNote" style="padding:0 6px;font-size:12px"><span title="켜질 때 보내는 «기본 자세» 신호가 서보 전원이 들어오기 전에 지나가서 그래요">💡 로봇 몸통에 옮겨 꽂았는데 <b>모터가 안 움직이면</b> → 마이크로비트 뒷면 <b>리셋 버튼</b>을 한 번</span></div>
+      <details class="sbSub"><summary>모터가 안 움직이면</summary><div class="rbNote" style="padding:0 6px;font-size:12px" title="켜질 때 보내는 «기본 자세» 신호가 서보 전원이 들어오기 전에 지나가서 그래요">로봇 몸통에 옮겨 꽂았는데 모터가 안 움직이면 → 마이크로비트 뒷면 <b>리셋 버튼</b>을 한 번 눌러요.</div></details>
       <ol id="rbSteps" class="rbSteps"><li data-s="1">USB 로 로봇 연결</li><li data-s="2">로봇 프로그램 넣기 <small>(처음 한 번)</small></li><li data-s="3">기본 자세 맞추기 <small>(아래)</small></li><li data-s="4">«⌨ 코드» 탭에서 ▶ 실행</li><li class="dev" data-s="5" id="calHex" role="button" tabindex="0" title="지금 값이 들어 있는 로봇 프로그램 파일(.hex)을 내려받아요. 마이크로비트 드라이브(MICROBIT)에 끌어다 놓아 쓸 수 있어요">⬇ 이 값이 들어간 로봇 프로그램(.hex) 받기 <small>(선택 · 눌러요)</small></li></ol>
     </details>
     <details id="calSec" class="sbSec" open data-mode="robot">
@@ -858,10 +854,9 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="rbNote" style="padding:0 6px"><b>📥 다른 로봇의 값을 가져오기</b> — 친구가 보내 준 값 12개를 붙여넣고, 로봇 이름을 정해 저장해요</div>
       <div class="sbRow" style="padding:0 6px"><input id="calPaste" type="text" placeholder="값 12개 붙여넣기 (예: 149, 73, 67, 48, …)" style="flex:1;min-width:0"><button id="calPasteGo" type="button" title="서보 1번~12번 순서의 숫자 12개를 아래 칸에 채워요">채우기</button></div>
       <div id="calPasteMsg" class="rbNote" style="padding:0 6px"></div>
-      <div class="rbNote" style="padding:0 6px"><b>📤 내 값을 다른 사람에게 보내기</b></div>
       <div class="sbRow" style="padding:0 6px"><button id="calCopyNums" type="button" title="지금 값 12개를 «149, 73, 67, …» 한 줄로 복사해요. 메신저로 보내면 받는 사람이 위 칸에 붙여넣을 수 있어요">📋 값 12개 복사 (다른 사람에게 보내기)</button></div>
-      <div class="sbRow"><button id="calCopy" type="button" title="MakeCode main.ts 맨 위 «보정문자» 줄에 붙여 넣을 글">📋 코드에 넣을 줄 복사</button></div>
-      <input id="calLine" type="text" readonly>
+      <div class="sbRow dev"><button id="calCopy" type="button" title="MakeCode main.ts 맨 위 «보정문자» 줄에 붙여 넣을 글">📋 코드에 넣을 줄 복사</button></div>
+      <input id="calLine" class="dev" type="text" readonly>
       </details>
       <details class="sbSub dev"><summary>💾 이름 저장 · 파일 (개발자용)</summary>
         <div class="rbNote" style="padding:0 6px">로봇 스튜디오 없이 손으로 맞춰 볼 때는 로봇 코드 맨 위의 «미세보정문자» 숫자를 고쳐도 돼요 (예: 서보 3번이 2도 모자라면 세 번째를 +02). «🤖 로봇에 굽기»를 누르면 그 값이 합쳐져 +00 으로 돌아와요.</div>
@@ -890,7 +885,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div id="camCtl" style="display:none">
         <div class="sbRow"><span style="font-size:12.5px">영상 투명도</span><input id="camOp" type="range" min="10" max="90" value="50" style="flex:1"><label style="font-size:12.5px"><input id="camMirror" type="checkbox"> 좌우 뒤집기</label></div>
         <div id="camViews" class="sbRow"><span style="font-size:12.5px">화면 로봇 보기</span><button data-v="front" type="button">앞</button><button data-v="side" type="button">옆</button><button data-v="top" type="button">위</button><button data-v="iso" type="button">비스듬히</button></div>
-        <div class="rbNote">팁: 카메라를 로봇 <b>정면이나 옆면에 수평</b>으로 두면 맞추기 쉬워요. «앞/옆/위»를 누르면 화면 로봇이 기본 자세로 서요.</div>
+        <details class="sbSub"><summary>카메라 맞추는 요령</summary><div class="rbNote">카메라를 로봇 <b>정면이나 옆면에 수평</b>으로 두면 맞추기 쉬워요. «앞/옆/위»를 누르면 화면 로봇이 기본 자세로 서요.</div></details>
       </div>
     </details>
     <details id="rbLog" class="sbSec dev" data-mode="robot">
@@ -909,7 +904,6 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <details id="libSec" class="sbSec" open data-mode="lib">
       <summary>📁 자료</summary>
-      <div class="rbNote">수업에 쓰는 코드·영상·링크를 한곳에 모아 뒀어요.</div>
       <p>받은 .hex에는 지금 고른 모둠 번호(<span id="libHexTeam"></span>번)가 들어가요.</p>
       <div id="libList"></div>
     </details>
@@ -3175,7 +3169,7 @@ async function phOn_(silent, requestedMotion){
   if(typeof ldOverlayOff==='function'){ const c=$('#pStab'); if(c&&c.checked){c.checked=false; ldOverlayOff();} }
   if($('#pman').style.display==='block')endManual();
   LD.mu=PH.mu; phBuild(); PH.on=true; const box=$('#pPhBox'), o=PH.opt, ck=(id,t,v)=>'<label style="white-space:nowrap"><input type="checkbox" id="'+id+'"'+(v?' checked':'')+'> '+t+'</label>';
-  box.innerHTML='<div id="pPhScroll"><div class="phHead"><b>물리 모드</b> <span id="pPhT"></span><button id="pPhMore" type="button" title="서보 12개 힘 표 · 그래프 · 자세한 측정값을 보이거나 숨깁니다">자세히 ▾</button></div><div id="pPhDyn"></div><div style="margin:5px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap">미끄럼 막는 정도 μ(클수록 덜 미끄러워요) <input id="pPhMu" title="바닥 마찰계수 μ — 클수록 덜 미끄러져요" type="number" step="0.05" min="0.05" max="1.2" value="'+PH.mu+'" style="width:54px"><span style="font-size:12px;color:#9aa6c0">PLA·책상 0.25~0.4</span><button id="pPhReset" title="로봇을 처음 자세로 다시 세우고 기록을 지웁니다">처음 자세로</button><button id="pPhOff" title="끄면 코드가 물리 없이 단순 재생돼요">물리 끄기</button></div>'
+  box.innerHTML='<div id="pPhScroll"><div class="phHead"><b>물리 모드</b> <span id="pPhT"></span><button id="pPhMore" type="button" title="서보 12개 힘 표 · 그래프 · 자세한 측정값을 보이거나 숨깁니다">자세히 ▾</button></div><div id="pPhDyn"></div><div style="margin:5px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap">미끄럼 막는 정도 μ <input id="pPhMu" title="바닥 마찰계수 μ — 클수록 덜 미끄러져요" type="number" step="0.05" min="0.05" max="1.2" value="'+PH.mu+'" style="width:54px"><span style="font-size:12px;color:#9aa6c0">PLA·책상 0.25~0.4</span><button id="pPhReset" title="로봇을 처음 자세로 다시 세우고 기록을 지웁니다">처음 자세로</button><button id="pPhOff" title="끄면 코드가 물리 없이 단순 재생돼요">물리 끄기</button></div>'
     +'<div id="pPhDet"><div style="display:flex;gap:12px;flex-wrap:wrap;margin:2px 0 6px;font-size:12px">'+ck('pPhTrail','이동 자국 보기',o.trail)+ck('pPhSlip','발 미끄러짐 표시',o.slip)+'</div>'
     +'<canvas id="pPhChart" width="306" height="96" style="width:100%;border-radius:6px"></canvas><div style="font-size:12px;line-height:1.75;color:#b8c3de;margin-top:3px"><span style="white-space:nowrap"><b style="color:#e8ecf5">━</b> 무게중심 높이</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff9a3c">━</b> 기울기</span> &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">━</b> 지지 여유</span> &nbsp;<span style="white-space:nowrap"><b style="color:#c0392b">▬</b> 몸통이 바닥에 닿음</span><br>발 색 &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">●</b> 붙어 있음</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ffcf6a">●</b> 조금 미끄러짐</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff6a5a">●</b> 많이 미끄러짐</span></div></div><div id="pPhSum"></div></div>';
   $('#pPhTrail').parentElement.title='몸통이 지나간 길을 바닥에 선으로 남깁니다'; $('#pPhSlip').parentElement.title='발이 미끄러지면 발 색을 노랑·빨강으로 바꿔 보여 줍니다';
@@ -4543,7 +4537,7 @@ function musDropPending(all=false){ musResetConn(); if(MUS.yt&&(all||!MUS.ready)
 async function musCue(){
   const v=musVideo(), box=$('#musBox'); if(!box)return; box.hidden=!v; if(!v){ musStop(); musDropPending(true); return; }
   const on=$('#musOn').checked; musSlow(); document.querySelectorAll('#musBox .musDet').forEach(d=>{ d.style.display=on?(d.classList.contains('musDet')&&d.querySelector('#musPlayer')?'block':'flex'):'none'; });
-  if(!on){ musStop(); musDropPending(true); musMsg('코드만 불러왔어요. 음악도 듣고 싶으면 «음악도 같이 켜기» 를 눌러요.'); return; }       // 음악을 켜기 전에는 유튜브를 불러오지 않는다 — ▶ 는 코드만 실행한다
+  if(!on){ musStop(); musDropPending(true); musMsg(''); return; }       // 음악을 켜기 전에는 유튜브를 불러오지 않는다 — ▶ 는 코드만 실행한다
   $('#musOff').value=String(musSync(v.n)); $('#musEnd').value=String(musEnd(v.n));
   if(!/^https?:$/.test(location.protocol)){ musDropPending(); musFileNote(); return; }       // 파일로 열면 유튜브가 «주소(Referer)가 없다» 며 막는다
   if(document.body.dataset.mode!=='code')return;
@@ -5094,16 +5088,16 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=32"></script>
 <script src="tutorial.js?v=44"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="neo_palette.js?v=13"></script>
-<script src="pouch.js?v=66"></script>
-<script src="code_blocks.js?v=31"></script>
-<script src="gallery.js?v=34"></script>
+<script src="neo_palette.js?v=14"></script>
+<script src="pouch.js?v=67"></script>
+<script src="code_blocks.js?v=32"></script>
+<script src="gallery.js?v=35"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=34"></script>
-<script src="ctrl_tab.js?v=20"></script>
+<script src="ctrl_tab.js?v=21"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=116"></script>
-<script src="robot_ui.js?v=20261213j"></script>
+<script src="perform_editor.js?v=117"></script>
+<script src="robot_ui.js?v=20261213k"></script>
 </body>
 </html>

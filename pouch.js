@@ -422,7 +422,7 @@
     + '<div id="pouchMyDrawer" hidden><div id="pouchMyLibrary" class="pcPalette"></div><p id="pouchMyEmpty">아직 저장한 블록이 없어요.<br>블록을 마우스 오른쪽 단추로 눌러 «내 블록으로 저장» 을 골라요.</p><button type="button" id="pouchSaveAll"></button></div>'
     + '</div>'
     + '<section id="pouchTray" class="pcTray" aria-label="담은 카드" tabindex="0">'
-    + '<div class="pcTrayCards"><div class="pcList" id="pouchList"></div><p id="pouchTrayEmpty">여기에 블록을 담아요<small>복사한 코드는 마우스 오른쪽 단추 → «붙여넣기» 로 넣어요</small></p></div>'
+    + '<div class="pcTrayCards"><div class="pcList" id="pouchList"></div><p id="pouchTrayEmpty" title="복사한 코드는 마우스 오른쪽 단추 → «붙여넣기» 로 넣어요">여기에 블록을 담아요</p></div>'
     + '<div class="sbRow" id="pouchLoadRow"><button type="button" id="pouchLoad" title="왼쪽 여러 줄 입력의 코드를 블록으로 바꿔 주머니에 담아요 (입력창은 그대로예요)">📤 입력창 코드 불러오기</button></div>'
     + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리 보기</button><button type="button" id="pouchPut" class="sbBlue" title="카드를 순서대로 여러 줄 입력에 넣어요">📥 입력창에 넣기</button></div></section>'
     + '<section id="pocketCustomDraft" aria-label="내 블록 고치기" hidden><div class="pcMineHead"><span aria-hidden="true">✏️</span><input id="pocketName" maxlength="40" required aria-label="내 블록 이름"><b>고치는 중</b></div>'
@@ -746,7 +746,7 @@
       block.className='pcCard pcVisualCard'+(card.children?' pocketGroup':'');
       const category=card.group==='repeat'?'반복':card.group==='custom'?'내 블록':
         window.robotClipLibrary.categoryOf(card.name.replace(/ \(\d+\)$/,'')) ||
-        ({light:'불빛',pause:'쉬기',matrix:'표정·LED'})[window.codePouchClipInfo?.(card.code)?.kind];
+        ({light:'불빛',bright:'불빛',pause:'쉬기',matrix:'표정·LED'})[window.codePouchClipInfo?.(card.code)?.kind];
       colorize(block,category);
       pocketCards.set(block,{card,cards});
       row.className='pcRow';
@@ -1199,6 +1199,10 @@
   const colorCard=(name,hex)=>makeCard('불빛 '+name,NeoPalette.apply('',0,hex).code);
   NeoPalette.pick($('pouchColorSlot'),(name,hex)=>addFromPalette(colorCard(name,hex)),
     (tile,hex)=>paletteTile(tile,()=>colorCard(tile.title,hex)),'담기',true);
+  { const brightCard=()=>makeCard('밝기',NeoPalette.brightCode()), b=document.createElement('button');      /* ☀ 밝기 블록 */
+    b.type='button'; b.className='pcBrightTile'; b.textContent='☀ 밝기'; b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')';
+    paletteTile(b,brightCard).onclick=()=>addFromPalette(brightCard());
+    ($('pouchColorSlot').querySelector('.pcSwatches')||$('pouchColorSlot')).append(b); }
   StudioMatrix.pick($('pouchMatrixBox'),(name,code)=>addFromPalette(makeCard(name,code)),
     (tile,code)=>paletteTile(tile,()=>{
       const text=code();
