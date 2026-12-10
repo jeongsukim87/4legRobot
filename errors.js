@@ -43,14 +43,15 @@
   const css = document.createElement('style');
   css.textContent = '#errAsk,#errBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9500;background:#1b2131;color:#e8ecf5;border:1px solid #3a4560;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.5);font-size:13px;line-height:1.45;display:none;box-sizing:border-box}'
     + '#errAsk{padding:12px 14px;width:min(440px,92vw)}'
-    + '#errAsk.on,#errBar.on{display:block}'
+    + '#errAsk.errOpen,#errBar.errOpen{display:block}'
     + '#errAsk .erTxt{margin:0 0 8px;word-break:keep-all}'
-    + '#errAsk .erRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
-    + '#errAsk .erChk{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#b8c3de;margin-right:auto;cursor:pointer}'
+    + '#errAsk .erRow{display:flex;flex-wrap:wrap;gap:8px}#errAsk .erRow button{flex:1 1 auto;min-height:34px;padding:5px 6px;white-space:nowrap}#errAsk button[hidden]{display:none}'
+    + '#errAsk .erChk{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#b8c3de;margin:0 0 10px;cursor:pointer}'
     + '#errAsk .erChk input{margin:0}'
     + '#errAsk button{border-radius:8px;padding:5px 12px;font-size:12.5px;cursor:pointer}'
     + '#errSend{background:#3d6df2;color:#fff;border:1px solid #3d6df2;font-weight:700}'
     + '#errNo{background:#2a3242;color:#e8ecf5;border:1px solid #3a4560}'
+    + '#errPreviewBox{margin-top:10px}#errInclude{width:100%;min-height:34px;background:#3d6df2;color:#fff;border:1px solid #3d6df2;font-weight:700}'
     + '#errCodeText{max-height:24vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#e8ecf5}'
     + '#errBar{padding:7px 14px;font-size:12.5px;max-width:92vw;white-space:nowrap}'
     + '#errBar a{color:#8fd3ff;margin-left:10px;text-decoration:underline;cursor:pointer}';
@@ -61,11 +62,11 @@
   askEl.id = 'errAsk';
   askEl.setAttribute('role', 'alert');
   askEl.innerHTML = '<div class="erTxt">앗, 오류가 났어요. 오류 내용과 줄 번호를 보내 고치는 데 도움을 줄까요?</div>'
-    + '<div class="erRow">'
     + '<label class="erChk"><input type="checkbox" id="errAutoChk"> 다음부터 묻지 않고 보내기</label>'
+    + '<div class="erRow">'
     + '<button type="button" id="errNo">안 보내기</button>'
-    + '<button type="button" id="errSend">오류만 보내기</button>'
-    + '<button type="button" id="errPreview" aria-expanded="false" aria-controls="errPreviewBox" hidden>보낼 코드 보기</button>'
+    + '<button type="button" id="errPreview" aria-expanded="false" aria-controls="errPreviewBox" hidden>코드도 보낼래요</button>'
+    + '<button type="button" id="errSend">오류 보내기</button>'
     + '</div>'
     + '<div id="errPreviewBox" hidden><div>함께 보낼 코드 (주석 제외)</div><pre id="errCodeText"></pre>'
     + '<button type="button" id="errInclude">위 코드도 함께 보내기</button>'
@@ -208,7 +209,7 @@
   function closeAsk() {
     clearTimeout(askTimer);
     askTimer = 0;
-    askEl.classList.remove('on');
+    askEl.classList.remove('errOpen');
     pending = null;
     preview = null;
     previewBox.hidden = true;
@@ -233,8 +234,8 @@
       };
       barEl.appendChild(a);
     }
-    barEl.classList.add('on');
-    toastTimer = setTimeout(() => { barEl.classList.remove('on'); }, TOAST_MS);
+    barEl.classList.add('errOpen');
+    toastTimer = setTimeout(() => { barEl.classList.remove('errOpen'); }, TOAST_MS);
   }
 
   function sendReport(item, moreCount, autoMode, code = '') {
@@ -282,8 +283,8 @@
         extraCount = 0;
         chkEl.checked = false;
         clearTimeout(toastTimer);
-        barEl.classList.remove('on');
-        askEl.classList.add('on');
+        barEl.classList.remove('errOpen');
+        askEl.classList.add('errOpen');
       }
       previewButton.hidden = !codeExcerpt();
       clearTimeout(askTimer);

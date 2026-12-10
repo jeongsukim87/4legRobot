@@ -61,7 +61,7 @@ class MockRobot {
       this.q.push({ c, n: num(1), v: p.slice(2).map(Number) }); this.emit('OK,' + num(1) + ',' + this.free());
       if (this.running && !this.busy) this.next();
     }
-    else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.late = false; this.t0 = performance.now(); this.next(); } this.emit('OK,0,' + this.free()); }
+    else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.late = false; this.t0 = performance.now(); this.due = 0; this.next(); } this.emit('OK,0,' + this.free()); }
     else if (c === 'FIN') { this.fin = true; this.emit('OK,0,' + this.free()); if (this.running && !this.busy && !this.q.length) this.next(); }
     else if (c === 'STOP') {
       if (this.slotRun) {
@@ -85,7 +85,9 @@ class MockRobot {
     let ms = 0;
     if (e.c === 'W') { const sp = Math.max(1, e.v[12]); ms = (Math.floor(sp) + 1) * (this.delay + 2.1 + e.v.slice(0, 12).filter(x => x).length * 0.6); }
     else if (e.c === 'P') ms = e.v[0]; else if (e.c === 'H') ms = 5 * (this.delay + 9.3);
-    this.timer = setTimeout(() => { this.busy = false; this.next(); }, ms);
+    ms += globalThis.__mockLag || 0;      /* 시험용: 단계마다 이만큼(ms) 늦는 로봇 흉내 */
+    const now = performance.now(); this.due = Math.max(this.due || 0, now - 60) + ms;      /* 브라우저 타이머가 늦는 만큼은 다음 단계에서 되찾는다 (진짜 로봇 시계처럼) */
+    this.timer = setTimeout(() => { this.busy = false; this.next(); }, Math.max(0, this.due - now));
   }
 }
 
@@ -394,12 +396,13 @@ export class RobotLink {
 
   /* ---------- 프로그램 실행: 앞서 채우고 로봇 시계로 돈다 ---------- */
   _nextRun(ms) { return new Promise(res => { const f = () => { const i = this.waitRun.indexOf(f); if (i >= 0) this.waitRun.splice(i, 1); res(); }; this.waitRun.push(f); setTimeout(f, ms); }); }      /* 시간이 다 된 것은 목록에서 뺀다 (공통검토 #169) */
-  async runProgram(lines, { goAfter = 40, tok = ++this.tok } = {}) {
+  async runProgram(lines, { goAfter = 40, tok = ++this.tok, pace = null } = {}) {
     if (tok !== this.tok) return false; this.free = this.limit; let started = false;
     for (let i = 0; i < lines.length; i++) {
       if (tok !== this.tok) return false;
       while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
-      await this.send(lines[i], true, 1500, tok);
+      while (pace && started && !pace.room(lines[i])) { await this._nextRun(2000); if (tok !== this.tok) return false; }      /* 음악에 맞출 때는 조금만 앞서 보낸다 — 너무 앞서 보내면 밀린 것을 고칠 수 없다 */
+      await this.send(pace ? pace.line(lines[i]) : lines[i], true, 1500, tok);
       if (tok !== this.tok) return false;
       if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; started = true; }
     }
@@ -407,18 +410,18 @@ export class RobotLink {
     if (!started) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; }
     await this.send('FIN', true, 1500, tok); return tok === this.tok;
   }
-  async runTimedProgram(program) {
+  async runTimedProgram(program, pace = null) {
     const tok = ++this.tok;
     for (let i = 0; i < program.length; i++) {
       const group = program[i];
       if (tok !== this.tok) return false;
       await this.send('DELAY,' + group.delay, true, 1500, tok);
-      if (i === program.length - 1) return this.runProgram(group.lines, { tok });
+      if (i === program.length - 1) return this.runProgram(group.lines, { tok, pace, goAfter: pace ? 16 : 40 });
       // Firmware applies DELAY immediately. Wait for the previous queue to drain.
       let timer, wait;
       const drained = new Promise(resolve => { wait = this.finishTimedGroup = { tok, resolve }; });
       try {
-        if (!(await this.runProgram(group.lines, { tok }))) return false;
+        if (!(await this.runProgram(group.lines, { tok, pace, goAfter: pace ? 16 : 40 }))) return false;
         const timeout = new Promise(resolve => {
           timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
         });

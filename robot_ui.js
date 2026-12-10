@@ -1056,7 +1056,7 @@
     let group = program[0]; let t = 0; Tn = [0]; nSteps = steps.length; const longLines = []; Fe = [null]; AN = { rep: [], delay };
     steps.forEach((s, k) => {
       const n = k + 1; Tn[n] = t; let l = null;
-      Fe[n] = { t: s.t, sp: s.sp, act: s.d ? s.d.filter(v => v !== 0).length : 0, mag: s.d ? Math.max(0, ...s.d.map(Math.abs)) : 0, ln: s.ln, ms: s.ms };
+      Fe[n] = { t: s.t, sp: s.sp, act: s.d ? s.d.filter(v => v !== 0).length : 0, mag: s.d ? Math.max(0, ...s.d.map(Math.abs)) : 0, ln: s.ln, ms: s.ms, delay: s.delay };
       if (s.t === 'work') { l = 'W,' + n + ',' + s.d.map(fmt).join(',') + ',' + fmt(s.sp != null ? s.sp : 10); t += Math.max(s.ms, 30) / 1000; }
       else if (s.t === 'pause') { l = 'P,' + n + ',' + Math.round(s.ms); t += s.ms / 1000; }
       else if (s.t === 'home') { l = 'H,' + n; t += s.ms / 1000; }
@@ -1080,13 +1080,50 @@
     if (my !== runTok) return false;
     active = true; anchor = null; pendingStart = true; lateCount = 0; stat('● 로봇에 보내는 중… (' + steps.length + '단계)', 'wait'); log('실행 시작: ' + steps.length + '단계, 예상 ' + t.toFixed(1) + '초, delay ' + delay);
     const target = link;
-    target.runTimedProgram(program).then(ok => { if (ok) log('모든 단계를 로봇에 보냈어요'); }).catch(e => {
+    SY = null; const pace = opt.code == null && musicOn() ? paceNew() : null;
+    target.runTimedProgram(program, pace).then(ok => { if (ok) log('모든 단계를 로봇에 보냈어요'); }).catch(e => {
       if (my !== runTok || target !== link) return;
       target.stop().catch(() => {});
       log('보내기 실패: ' + e.message); finishLocal();
       warn('로봇에 보내다가 멈췄어요: ' + String(e.message).replace(/</g, '&lt;'));
     });
     return true;
+  }
+  /* ---------- 🎵 유튜브 음악에 맞추기 (코드 탭 «진짜 로봇도 함께») ----------
+     로봇은 단계를 하나 할 때마다 몇 ms 씩 늦어져서 뒤로 갈수록 유튜브보다 밀렸다 (2026-12-10 선생님, Red Red).
+     로봇이 «n번 단계 시작» 이라고 알릴 때 음악 시각과 견주고, 아직 안 보낸 쉬기를 그만큼 줄인다(로봇이 빠르면 늘린다).
+     쉬기가 없는 곳에서 많이 밀렸으면 긴 동작을 한 칸 빠르게 한다. 음악이 없으면 아무것도 바꾸지 않는다. */
+  let SY = null, musRef = null;
+  const PACE_AHEAD = 4, PACE_GIVEUP = 3000;      /* 앞서 보내는 시간(초) · 이보다 크게(ms) 어긋나면(광고 등) 따라가지 않는다 */
+  function musicOn() { try { return document.body.dataset.mode === 'code' && !!musVideo() && $('#musOn').checked && MUS.ready && (window.PLAYSPEED || 1) === 1 && /^https?:$/.test(location.protocol); } catch (_) { return false; } }
+  function paceNew() {
+    const over = Number(lsGet('robot_live_over', '')) || 0;      /* 지난번에 잰 «단계 하나당 늦는 시간»(ms) */
+    SY = { cut: [], over: Math.max(0, Math.min(60, over)), n: 0, lag: null, t0: null, first: null };
+    const prior = SY.over || 8, me = SY, sumCut = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += me.cut[i] || 0; return s; };
+    me.done = n => sumCut(1, n);
+    me.run = n => {
+      const now = performance.now(); if (me.t0 == null) { me.t0 = now; me.first = n; }
+      me.n = n; me.lag = null;
+      const raw = now - me.t0 + sumCut(me.first, n) - (Tn[n] - Tn[me.first]) * 1000, k = n - me.first;      /* 고치지 않았다면 밀렸을 시간 */
+      me.over = Math.max(0, Math.min(60, (raw + prior * 20) / (k + 20)));      /* 처음 몇 단계만 보고 크게 잡지 않게 */
+      let ref = null; try { if (MUS.active && musRef) { ref = musRef(); if (!MUS.vidOn) ref = null; } } catch (_) { ref = null; }
+      if (ref != null) me.lag = (ref - Tn[n]) * 1000;
+    };
+    me.room = l => { const n = +l.split(',')[1]; return !Number.isFinite(n) || n - me.n < 12 || Tn[n] - Tn[me.n || 1] < PACE_AHEAD; };
+    me.line = l => {
+      const p = l.split(','), n = +p[1]; if (p[0] !== 'P' && p[0] !== 'W') return l;
+      if (me.n && me.lag == null) return l;      /* 음악이 아직 안 나오거나 끊겼으면 그대로 */
+      const behind = (me.lag || 0) - sumCut(me.n || 1, n) + me.over * (n - (me.n || 1) + 1);
+      if (Math.abs(behind) > PACE_GIVEUP) return l;
+      if (p[0] === 'P') {
+        const ms = +p[2], c = Math.round(Math.max(-ms * .5, Math.min(ms * (behind > 300 ? .8 : .5), behind))); if (Math.abs(c) < 4) return l;      /* 쉬기는 절반까지만(많이 밀렸으면 80%까지) 줄인다 */
+        me.cut[n] = c; return 'P,' + n + ',' + (ms - c);
+      }
+      const sp = Math.floor(+p[14]), act = p.slice(2, 14).filter(v => +v !== 0).length, it = window.iterMs ? window.iterMs(Fe[n]?.delay || 25, act) : 28;
+      if (sp >= 3 && behind > 3 * it) { me.cut[n] = it; return p.slice(0, 14).join(',') + ',' + (sp - 1); }
+      return l;
+    };
+    return me;
   }
   function onRun(r) {
     if (active && r.n >= 1) {
@@ -1097,18 +1134,20 @@
         AN.offset = start - AN.start;
         AN.group = group;
       }
-      AN.rep.push({ n: r.n, ms: r.ms + (AN.offset || 0) });
+      AN.rep.push({ n: r.n, ms: r.ms + (AN.offset || 0) + (SY ? SY.done(r.n) : 0) });      /* 음악에 맞추려고 줄인 만큼은 되돌려 «원래 늦는 정도» 를 잰다 */
     }
     if (!active || r.n < 1) return;
     anchor = { n: r.n, t: performance.now() };
     stat('● 로봇 실행 중 ' + r.n + '/' + nSteps + (lateCount ? ' ⚠ 밀림 ' + lateCount + '번' : ''), 'ok');
     if (pendingStart && r.n >= 1) { pendingStart = false; if (startScreen) { const f = startScreen; startScreen = null; f(); } else { passthrough = true; try { el('pRun').click(); } finally { passthrough = false; } } }   // 로봇이 첫 단계를 시작하면 화면 로봇도 시작
+    if (SY) SY.run(r.n);
   }
   function finishLocal() { active = false; anchor = null; pendingStart = false; if (info) stat('● 연결됨 · micro:bit ' + link.board + ' · 로봇 코드 ' + fmtVer(info.ver), 'ok'); updateSteps(); }
-  function onFinish(msg) { if (!active && !pendingStart) return; finishLocal(); tst(msg); log(msg + (lateCount ? ' (밀림 ' + lateCount + '번)' : '')); }
+  function onFinish(msg) { if (!active && !pendingStart) return; if (SY && SY.n - SY.first >= 40) lsSet('robot_live_over', SY.over.toFixed(2)); finishLocal(); tst(msg); log(msg + (lateCount ? ' (밀림 ' + lateCount + '번)' : '')); }
   /* 화면 로봇이 따라가는 시계: 로봇이 «n번 단계 시작» 이라고 알려 준 시각 + 그 뒤 흐른 시간 */
   function clock() {
-    if (!active || !anchor) return null; const a = Tn[anchor.n], b = Tn[anchor.n + 1], e = (performance.now() - anchor.t) / 1000;
+    if (!active || !anchor) return null; const a = Tn[anchor.n], b = Tn[anchor.n + 1], cut = (SY?.cut[anchor.n] || 0) / 1000, e = (performance.now() - anchor.t) / 1000 * (cut && b - a > cut ? (b - a) / (b - a - cut) : 1);      /* 줄이거나 늘린 단계는 화면도 그 빠르기로 */
+   
     return b != null ? Math.min(a + e, b) : a + e;
   }
 
@@ -1483,12 +1522,12 @@
     }, true);
     el('pPause').addEventListener('click', e => { if (active) { e.stopImmediatePropagation(); e.preventDefault(); tst('진짜 로봇이 실행 중일 때는 일시정지가 안 돼요. ■ 중지를 누르세요'); } }, true);
     el('pStop').addEventListener('click', () => { runTok++; if (active || pendingStart) { finishLocal(); if (link) link.stop().catch(() => 0); log('중지'); } });
-    if (typeof window.musClock === 'function') { const orig = window.musClock; window.musClock = function () { const t = clock(); return t != null ? t : orig.apply(this, arguments); }; }
+    if (typeof window.musClock === 'function') { const orig = window.musClock; musRef = orig; window.musClock = function () { const t = clock(); if (t == null) return orig.apply(this, arguments); if (SY && MUS.active) orig(); return t; }; }      /* 로봇 시계를 따라가는 동안에도 음악 시각은 계속 잰다 */
     if (typeof window.runMotion === 'function' && typeof window.musKinematic === 'function') {      // 물리 모드가 꺼진 «단순 재생» 도 로봇 시계를 따라가게
       const rm = window.runMotion; window.runMotion = function (code, delay) { if (active && anchor && (typeof PH === 'undefined' || !PH.on)) return window.musKinematic(code, delay); return rm.apply(this, arguments); };
     }
     window.RobotUI = { supportsMatrix, willTake: () => !passthrough && !!(link && link.ready && info && el('rbOn').checked), kind: () => { const ok = !!(link && link.ready); return ok && info ? { k: 'robot', fw: fwProbe || '', ver: fmtVer(info.ver) } : seenCtrl && !ok ? { k: 'ctrl' } : ok ? { k: busy ? 'checking' : 'none' } : { k: '' }; }, slotQuery, wake: () => wake(), slotSum, deviceId: () => (link && link.deviceId) || '', slotDev: () => lsGet('robot_slot_dev', ''), startLatency: () => startLatencyFor(), setStartLatency: startLatency, prepE, fwState: () => fwSt, fwCheck, markFwCurrent: async () => { const r0 = await fetch('robot_firmware.hex?' + Date.now()); lsSet(fwKey(), fwHash(await r0.text())); await fwCheck(); }, stopRobot: async () => { try { if (link && link.ready) await link.send('STOP', false); } catch (_) { } finishE(); }, runE, stopRunE: finishE, autoTest, measureSlot: o => { opt_skipConfirm = !!(o && o.noConfirm); return measureSlot().finally(() => { opt_skipConfirm = false; }); }, slotPut, slotInfo, connected: () => !!(link && link.ready && info), connect: () => connectClick(), resetTip: RESET_TIP, lastKind: () => lastKind,
-      __sim: MOCK ? async (kind, dev) => { if (link && link.ready) await link.disconnect(); onGone(); seenCtrl = false; devEvent('gone'); await sleep(300); globalThis.__mockKind = kind; globalThis.__mockDev = dev || 'MOCK-0001'; devEvent('new'); await connectClick(true); } : undefined, /* 시험용(가짜 로봇): 마이크로비트를 바꿔 꽂은 흉내 */ flashPlain, calName: () => (el('calName') ? el('calName').value : ''), slotCompile, slotAllCompiled, srcEdit, buildHex, flashController, angHook, clock, active: () => active, get link() { return link; }, get cal() { return cal; }, beginRun };
+      __sim: MOCK ? async (kind, dev) => { if (link && link.ready) await link.disconnect(); onGone(); seenCtrl = false; devEvent('gone'); await sleep(300); globalThis.__mockKind = kind; globalThis.__mockDev = dev || 'MOCK-0001'; devEvent('new'); await connectClick(true); } : undefined, /* 시험용(가짜 로봇): 마이크로비트를 바꿔 꽂은 흉내 */ flashPlain, calName: () => (el('calName') ? el('calName').value : ''), slotCompile, slotAllCompiled, srcEdit, buildHex, flashController, angHook, clock, pace: () => SY, active: () => active, get link() { return link; }, get cal() { return cal; }, beginRun };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
