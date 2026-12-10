@@ -1214,12 +1214,16 @@
     myMenu.querySelector('button').focus();
     myMenu.addEventListener('keydown',e=>{if(e.key==='Escape')closeMyMenu();});
   }
+  let draftSnap='';
+  const draftKey=()=>JSON.stringify([$('pocketName').value.trim(),customDraft?.children||[]]);
   function editMyBlock(index){
-    if(customDraft && editingIndex!==index && !draftPanel.hidden && (customDraft.children.length || $('pocketName').value.trim()) &&
+    if(customDraft && editingIndex===index){ showTool($('pouchMyDrawer')); draftPanel.hidden=false; $('pouchNewBlock').hidden=true; renderDraft(); $('pocketName').focus(); return; }      // 같은 블록을 다시 열면 고치던 것 그대로
+    if(customDraft && draftKey()!==draftSnap &&
       !confirm('만들던 내 블록이 저장되지 않았어요.'+String.fromCharCode(10)+'지우고 «'+myBlocks[index].name+'» 을(를) 고칠까요?'))return;      // 저장 전 초안이 말없이 사라지던 것 (공통검토 #269)
     customDraft=structuredClone(myBlocks[index]);
     editingIndex=index;
     $('pocketName').value=customDraft.name;
+    draftSnap=draftKey();
     $('pocketSaveBlock').textContent='💾 고쳐 저장';
     showTool($('pouchMyDrawer'));
     draftPanel.hidden=false;
@@ -1265,6 +1269,7 @@
     if(!customDraft){
       customDraft={...makeCard('내 블록',''),group:'custom',children:[]};
       $('pocketName').value='';
+      draftSnap=draftKey();
     }
     draftPanel.hidden=false;
     $('pouchNewBlock').hidden=true;

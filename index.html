@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script type="importmap">{"imports":{"./robot_link.js?v=20261207a":"./robot_link.js?v=20261210-led"}}</script>
+<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261210-led"}}</script>
 <meta charset="utf-8">
-<script src="work_storage.js?v=7"></script>
+<script src="work_storage.js?v=8"></script>
 <script src="matrix_display.js?v=5"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -580,7 +580,7 @@ body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:44% minmax(0,1fr)}
   #main{grid-column:1;grid-row:1}#side{grid-column:1;grid-row:2}#split{display:none}
 }
-@media (max-width:1200px) and (max-height:680px) and (orientation:landscape){
+@media (max-width:1200px) and (max-height:680px) and (orientation:landscape), (max-width:760px) and (orientation:landscape){      /* 좁은 가로 창도 접기 단추 하나는 남게 (Codex 전체 검토 #10) */
   #layoutSideToggle{display:inline-block}
   #app.sideClosed{grid-template-columns:0 0 minmax(0,1fr)}
   #app.sideClosed #side,#app.sideClosed #split{visibility:hidden;padding:0}
@@ -2747,8 +2747,9 @@ function ldAutoSoon(ms){     // 코드를 열거나 고친 뒤 잠깐 있다가 
   clearTimeout(LD.autoT); LD.autoT=setTimeout(()=>{ const ta=$('#pText'); if(!ta||!$('#pcode').open||PH.userOff||(PH.run&&!PH.paused)||PH.seeking)return; if(!/Work\s*\(/.test(ta.value)||!ensureRobot())return; ldEnsureAnalysis(ta.value).catch(()=>{}); },ms||1500);
 }
 async function ldAnalyzeAndShow(code){   // 정적 결과를 먼저 보여 주고, 물리 계산이 끝날 때까지 기다린다 (물리 모드가 켜져 있으면 잠깐 끄고 돌린 뒤 다시 켠다)
-  const wasOn=typeof PH!=='undefined'&&PH.on; if(wasOn)phOff(true);
-  try{ const R=await ldAnalyze(code); if(!R||!R.lineV||!R.lineV.length){ toast('Work(...) 코드를 찾지 못했어요 — 분석할 동작이 없어요'); return R; }   // 동작이 없으면 표가 -Infinity% 로 열렸다 (공통검토 #18)
+  const wasOn=typeof PH!=='undefined'&&PH.on; if(wasOn)phOff(true); const req=LD.req=(LD.req||0)+1;
+  try{ const R=await ldAnalyze(code); if(req!==LD.req)return R;      // 계산 중에 «닫기» 를 눌렀다 (Codex 전체 검토 #7)
+    if(!R||!R.lineV||!R.lineV.length){ toast('Work(...) 코드를 찾지 못했어요 — 분석할 동작이 없어요'); return R; }   // 동작이 없으면 표가 -Infinity% 로 열렸다 (공통검토 #18)
   ldShow(R); await ldPhysAttach(R); if(R.physState==='done')LD.key=code+'|'+(typeof PH!=='undefined'?PH.mu:0)+'|'+LD.stall; return R; }
   finally{ if(wasOn&&!PH.userOff&&!PH.on)await phOn(true); }      // 분석 중에 사용자가 이미 켰으면 또 켜지 않는다 (공통검토 #106)
 }
@@ -2805,7 +2806,7 @@ function ldShow(R){
   box.innerHTML='<div style="padding:8px 14px 4px;border-bottom:1px solid #3a4560">'+top+'</div><div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;flex:1;min-height:0"><div style="overflow:auto;padding:8px 14px">'+heat+'</div><div style="overflow:auto;padding:8px 12px;border-left:1px solid #3a4560">'+side+'</div></div>';
   box.style.cssText='display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;height:'+dockH+'px;z-index:23;background:#171c28;border-top:2px solid #c08a2a;font-size:12px';
   ldDock(dockH);
-  $('#pLoadClose').onclick=()=>{ box.style.display='none'; ldDock(0); if(R&&R.physState==='run'){ LD.phTok++; phAnTok++; R.physState='cancel'; toast('부하 분석을 멈췄어요'); } };      // 닫으면 물리 계산도 멈춘다 (공통검토 #52)
+  $('#pLoadClose').onclick=()=>{ box.style.display='none'; ldDock(0); LD.req=(LD.req||0)+1; if(R&&R.physState==='run'){ LD.phTok++; phAnTok++; R.physState='cancel'; toast('부하 분석을 멈췄어요'); } };      // 닫으면 물리 계산도 멈춘다 (공통검토 #52)
   { box.classList.remove('ldHide'); const tab=document.createElement('button'); tab.className='ldTab'; tab.textContent='▼'; tab.title='부하 분석 내리기'; box.appendChild(tab);       // 오른쪽 위 삼각형: 누르면 분석 창이 아래로 내려가고 3D 화면이 다시 넓어진다
     tab.onclick=()=>{ const h=!box.classList.contains('ldHide'); box.classList.toggle('ldHide',h); tab.textContent=h?'▲':'▼'; tab.title=h?'부하 분석 올리기':'부하 분석 내리기'; ldDock(h?0:dockH); }; }
   LD.view={cw,code,R,lastK:-1}; ldHeadTick();
@@ -3357,7 +3358,7 @@ window.captureMotion=()=>{      /* 내 블록 «📸 지금 자세 담기»: 끌
   POSE.base=curD.slice(); angRefresh(true); poseOutput();
   return {code,thumb};
 };
-window.captureHome=()=>{ applyD(new Array(12).fill(0)); return window.captureMotion(); };      /* 내 블록 «↺ 기본 자세로»: 화면 로봇을 기본 자세로 돌려 놓고 그 움직임을 모션 한 칸으로 담는다 (이미 기본 자세면 null) */
+window.captureHome=()=>{ applyD(new Array(12).fill(0)); const m=window.captureMotion(); return m&&{code:'복귀()',thumb:m.thumb}; };      // 앞 모션을 지워도 늘 기본 자세로 (상대 Work 대신 복귀(), Codex 전체 검토 #5)      /* 내 블록 «↺ 기본 자세로»: 화면 로봇을 기본 자세로 돌려 놓고 그 움직임을 모션 한 칸으로 담는다 (이미 기본 자세면 null) */
 $('#bToShow').onclick=()=>{      /* 코드 탭 → 공연 탭: 지금 코드를 공연 시간표 맨 끝에 이어 붙인다 */
   try{ if(window.__flushDraft)window.__flushDraft(); }catch(e){}
   const code=$('#pText').value; if(!code.trim()){ toast('보낼 코드가 없어요 — 먼저 코드를 만들어요'); return; }
@@ -4090,9 +4091,9 @@ async function labRun(){ if(LAB.busy||!ensureRobot())return; PH.userOff=false; i
 /* 실험 기록은 «실행이 진짜 시작됐을 때» 만 — 시작 전에 걸러지면(빈 코드·틀린 줄·로봇 없음) 버튼이 «실행 중…» 으로 남지 않는다 */
 function labArm(info){ LAB.armed=info; clearTimeout(LAB.armT); LAB.armT=setTimeout(()=>{ if(LAB.armed===info){ LAB.armed=null; labRender(); } },15000); }
 { const _phRun=phRun; phRun=function(code,delay){ const a=LAB.armed, r0=PH.run; LAB.armed=null; const r=_phRun.apply(this,arguments); if(a&&PH.run&&PH.run!==r0){ LAB.pending=a; labRender(); } return r; }; }
-async function labRunFast(text,delay){ LAB.busy=true; PH.paused=true; labRender(); let n=0;       // 화면에 그리지 않고 곧바로 계산한다 (긴 곡도 빨리 끝난다). 끝나면 labDone 이 표에 쌓는다
+async function labRunFast(text,delay){ LAB.busy=true; LAB.stopReq=false; PH.paused=true; labRender(); let n=0;       // 화면에 그리지 않고 곧바로 계산한다 (긴 곡도 빨리 끝난다). 끝나면 labDone 이 표에 쌓는다
   try{ phRun(text,delay); PH.paused=true; if(!PH.run){ LAB.pending=null; return; }      /* phRun 이 paused 를 풀어 화면 루프가 같이 돌았다 (공통검토 #109) */
-    while(PH.run&&LAB.pending){ phStepN(500); n+=500; if(n%5000===0&&PH.run){ const b=$('#labRunBtn'); if(b)b.textContent='⚡ 계산 중… '+Math.max(0,PH.sim-PH.run.t0).toFixed(0)+'초 / '+PH.run.end.toFixed(0)+'초'; await labSleep(); } } }
+    while(PH.run&&LAB.pending){ phStepN(500); n+=500; if(n%5000===0&&PH.run){ const b=$('#labRunBtn'); if(b)b.textContent='⚡ 계산 중… '+Math.max(0,PH.sim-PH.run.t0).toFixed(0)+'초 / '+PH.run.end.toFixed(0)+'초'; await labSleep(); if(LAB.stopReq){ LAB.pending=null; toast('측정을 멈췄어요'); break; } } } }
   catch(e){ LAB.pending=null; try{ toast('실험을 끝까지 하지 못했어요 — 다시 눌러 주세요'); }catch(_){} }
   finally{ PH.paused=false; LAB.busy=false; LAB.pending=null; PH.run=null; labFinishDisplay(); } }
 function labSnap(){ if(!PH.on||!PH.body){ toast('물리 모드가 아직 켜지지 않았어요 — 잠시 뒤 다시 눌러 주세요'); return; } const m=phMeasure(), {mg,ok,state}=labSupport(m); LAB.rows.push({exp:LAB.exp,set:labSettingText(),h:m.comH,mg,ok,state,tilt:m.tilt}); labRender(); }
@@ -4196,6 +4197,7 @@ function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TX
   else { if(mode==='run'||e==='torque'||e==='slope'){ } if(mode==='run')run='<div class="labRow">실험 동작 <select id="labCode">'+'<option value="cur"'+(LAB.codeBy[e]==='cur'?' selected':'')+'>✏️ 입력창 코드 그대로 (직접 만든 코드·음악)</option>'+LAB_CODES.map(c=>'<option value="'+c[0]+'"'+(LAB.codeBy[e]===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'<optgroup label="🎵 예제 음악 (끝까지 돌려 기록)">'+SONGS.map((x,k)=>'<option value="song:'+k+'"'+(LAB.codeBy[e]==='song:'+k?' selected':'')+'>'+x.n+'</option>').join('')+'</optgroup></select></div><label class="labFastLb"><input type="checkbox" id="labFast"'+(LAB.fast?' checked':'')+busy+'> ⚡ 빠르게 측정 <span class="lbDim">(화면에 그리지 않고 계산 — 긴 곡에 좋아요)</span></label><button id="labRunBtn" class="pri" onclick="labRun()"'+busy+'>📊 이 설정으로 실험 실행 (결과표에 기록)'+(LAB.pending&&!LAB.busy?' (실행 중…)':'')+'</button><div class="labNote">사이드바의 «처음부터 실행»으로 돌려도 이 탭이 열려 있으면 기록돼요</div>';
     else run='<button class="pri" onclick="labScan(\''+(e==='cargo'?'legs':e)+'\')"'+busy+'>'+(LAB.busy?'측정 중… (잠시만요)':e==='slope'?'▶ 0~40° 자동 측정':e==='cargo'?'▶ 다리 4개 하나씩 들어 보기':'▶ 0~100% 자동 측정')+'</button>'+(LAB.busy?' <button type="button" onclick="LAB.stopReq=true">■ 멈추기</button>':''); }
   if(e==='slope')run+=labRunBlock(e,busy);
+  if(LAB.busy&&!/LAB\.stopReq=true/.test(run))run+=' <button type="button" onclick="LAB.stopReq=true">■ 멈추기</button>';      // 빠른 측정·경사 걷기에도 멈추기 (Codex 전체 검토 #8)
   b.innerHTML='<div class="labHead"><b>🔬 과학 실험실</b><span id="labChg" class="labChgBox"></span><button class="labHeadReset" onclick="labReset()"'+busy+' title="이 실험의 값을 처음(기본값)으로 되돌려요">↺ 처음 값으로</button><button onclick="labClose()" aria-label="창 닫기" title="창 닫기 — 바꾼 값과 기록은 그대로 남아요">✕</button></div><div class="labTabs">'+core+'</div><details class="labAdvanced"'+(advancedOpen?' open':'')+'><summary>심화 실험</summary><div class="labTabs">'+advanced+'</div></details>'
    +'<div class="labQ">❓ '+T[0]+'</div><div class="labSec">① 바꿀 값</div>'+ctl+'<div class="labSec">② 지금 상태</div><div id="labLive" class="labLive"></div><div class="labSec">③ 실험하기</div>'+run
    +'<div class="labSec">④ 결과 비교표</div>'+labTable()+'<div class="labSec">⑤ 왜 그럴까? <span class="labWhyLv">설명: <button type="button" class="'+(labWhyLv()==='easy'?'on':'')+'" onclick="labSetWhyLv(\'easy\')">🧒 쉽게</button><button type="button" class="'+(labWhyLv()==='full'?'on':'')+'" onclick="labSetWhyLv(\'full\')" title="공식과 측정값까지 (고등학생용)">🎓 자세히</button></span></div><div class="labNote">지금 조건: <span id="labCurrentSetting">'+labSettingText()+'</span></div><ul class="labWhy">'+(labWhyLv()==='easy'&&LAB_EASY[e]?[...LAB_EASY[e],LAB_EASY_UNITS[e]]:T[1]).map(t=>'<li>'+t+'</li>').join('')+'</ul>'
@@ -4676,7 +4678,7 @@ const LIBRARY=[
 (function(){ const b=document.getElementById('pSafe'); if(!b)return; b.addEventListener('click',e=>{ if(b._go){ b._go=false; return; } e.stopImmediatePropagation(); e.preventDefault(); const t0=b.textContent; b.textContent='⏳ 계산 중… (몇 초 걸려요)'; b.disabled=true; try{ toast('⏳ 안전하게 줄이는 중이에요 — 몇 초 걸려요'); }catch(_){} setTimeout(async()=>{ try{ if(typeof b.onclick==='function')await b.onclick(); } catch(_){} finally { b.disabled=false; b.textContent=t0; } },80); },true); })();      // 계산이 끝날 때까지 잠가 둔다 — 0.08초 만에 풀려 여러 번 눌렸다 (공통검토 #52)
 /* --- 모드 탭 --- */
 const compactScreen=matchMedia('(max-width:760px), (max-width:900px) and (orientation:portrait), (max-width:1200px) and (max-height:680px) and (orientation:landscape)');
-const shortLandscape=matchMedia('(max-width:1200px) and (max-height:680px) and (orientation:landscape)');
+const shortLandscape=matchMedia('(max-width:1200px) and (max-height:680px) and (orientation:landscape), (max-width:760px) and (orientation:landscape)');
 const compactTools=document.createElement('div'), compactPouch=document.createElement('details'), compactPhysics=document.createElement('details');
 compactTools.id='compactTools'; compactTools.dataset.mode='code show lab'; compactPouch.id='compactPouch'; compactPhysics.id='compactPhysics';
 compactPouch.innerHTML='<summary>코드 주머니</summary>';
@@ -5016,7 +5018,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 (function loop(now){requestAnimationFrame(loop);if(document.hidden){PERF.last=0;return;}PERF.tick(now||performance.now());orbit.update();if(typeof clipTick==='function')clipTick(); if(PERF.lvl>=2&&((PERF.skip^=1)))return; renderer.render(scene,camera);})();
 </script>
 <script src="조종기_data.js"></script>
-<script src="조종기조립.js?v=32"></script>
+<script src="조종기조립.js?v=33"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=8"></script>
 <script>TeamNo.onChange(()=>{if(!RUNPOS.active&&!PH.run)StudioMatrix.cancel();}); StudioMatrix.cancel();</script>
@@ -5031,15 +5033,15 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="tutorial.js?v=43"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="neo_palette.js?v=13"></script>
-<script src="pouch.js?v=63"></script>
-<script src="code_blocks.js?v=28"></script>
+<script src="pouch.js?v=64"></script>
+<script src="code_blocks.js?v=29"></script>
 <script src="gallery.js?v=33"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=8"></script>
 <script src="studio_ui.js?v=33"></script>
-<script src="ctrl_tab.js?v=19"></script>
+<script src="ctrl_tab.js?v=20"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=115"></script>
+<script src="perform_editor.js?v=116"></script>
 <script src="robot_ui.js?v=20261211e"></script>
 </body>
 </html>

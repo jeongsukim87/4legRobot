@@ -193,7 +193,7 @@
     const dv = $('ctDirs'); if (dv && !dv.children.length) DIRS.forEach(d => { const b = document.createElement('button'); b.type = 'button'; if (d.k === 'mid') { b.className = 'mid'; b.textContent = '·'; } else { b.innerHTML = d.ar + '<small>' + (d.nm || '칸 ' + d.slot) + '</small>'; b.title = 'A + ' + d.ar + ' 기울이기'; b.onclick = () => playDir(d); } dv.appendChild(b); });
     const fv = $('ctFns'); if (fv && !fv.children.length) FNS.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>기능 ' + f.id + '</b> · ' + f.how + '<small>' + f.nm + '</small>'; b.onclick = () => playFn(f); fv.appendChild(b); });
     const pn = $('ctPlayNum'); let pnBusy = false; if (pn) pn.onclick = async () => { const c = needCtrl(); if (!c) return;
-      if (pnBusy) { try { c.stop(); } catch (_) { } robotStop(); say('번호 누르기 보여 주기를 멈췄어요'); return; }      // 시범 도중 멈출 길 (공통검토 #52)
+      if (pnBusy) { try { c.stop(); c.led('num:' + curNum()); } catch (_) { } robotStop(); say('번호 누르기 보여 주기를 멈췄어요'); return; }      // 시범 도중 멈출 길 (공통검토 #52)
       robotStop(); const n = numOut(), lab = pn.textContent; pnBusy = true; pn.textContent = '■ 멈추기';
       try { if (await c.play(seqNumber(n), say)) sayLater(1800); } finally { pnBusy = false; pn.textContent = lab; } };
     const ai = $('ctAtt');

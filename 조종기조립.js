@@ -446,7 +446,7 @@
     return tok === CT.tok;
   }
   API.control = {
-    show: ctShow, hide: ctHide, play: ctPlay, stop() { CT.tok++; }, led: ctShowLed, look: ctLook, glyph: ctGlyph,
+    show: ctShow, hide: ctHide, play: ctPlay, stop() { CT.tok++; CT.st.a = 0; CT.st.b = 0; CT.st.tx = 0; CT.st.ty = 0; try { ctApply(); } catch (_) { } }, led: ctShowLed, look: ctLook, glyph: ctGlyph,
     set(st) { Object.assign(CT.st, st); ctApply(); }, rest(ms) { return ctPlay([{ a: 0, b: 0, tx: 0, ty: 0, ms: ms || 250 }]); },
   };
 
