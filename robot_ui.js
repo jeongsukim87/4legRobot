@@ -1127,7 +1127,9 @@
   const refCal = () => { const b = typeof baseGet === 'function' ? baseGet() : null; return b ? b.cal.map(Number) : STD; };    // 화면 로봇의 «기본 자세» 기준 = 지정해 둔 값(없으면 표준값)
   const calD = () => { const r = refCal(); return cal.map((v, i) => v - r[i]); };                                    // 지금 서보 값 → 화면 로봇 자세(Work 변화값)
   function showBase() { try { if (typeof stopMotion === 'function') stopMotion(); if ((typeof PH === 'undefined' || !PH.on) && typeof applyD === 'function') applyD(followOn() ? calD() : new Array(12).fill(0)); } catch (_) { } }
-  function followScreen() { if (!followOn() || active || typeof applyD !== 'function' || typeof MODE === 'undefined' || MODE.cur !== 'robot' || (typeof PH !== 'undefined' && PH.on)) return; try { applyD(calD()); } catch (_) { } }
+  /* 물리 모드는 화면 로봇의 자세를 붙잡는다 — 탭을 옮긴 뒤 늦게 켜진 경우까지 보정 탭에서는 끈다 */
+  function physRelease() { try { if (!active && typeof MODE !== 'undefined' && MODE.cur === 'robot' && typeof PH !== 'undefined' && PH.on) { stopMotion(); phOff(true); PH.run = null; } } catch (_) { } }
+  function followScreen() { physRelease(); if (!followOn() || active || typeof applyD !== 'function' || typeof MODE === 'undefined' || MODE.cur !== 'robot' || (typeof PH !== 'undefined' && PH.on)) return; try { applyD(calD()); } catch (_) { } }
   const CHECK_CODE = () => {                                                           // 점검 자세: 앉기 · 앞다리 하나씩 들기 · 벌려 서기 — 3초씩 멈춰 줌
     const up = (a, b) => a + '\nbasic.pause(3000)\n' + b + '\nbasic.pause(800)\n';
     return up('Work(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 10)', 'Work(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 10)')
@@ -1233,6 +1235,7 @@
     const cvs = renderer && renderer.domElement; if (!cvs) return;
     cvs.addEventListener('pointerdown', e => {
       if (e.button !== 0 || !dragOn()) return;
+      if (typeof PH !== 'undefined' && PH.on) followScreen();      // 끌기 전에 물리를 놓고 지금 보정 자세로
       if (!followOn() && typeof curD !== 'undefined' && curD.some(v => Math.abs(v) > 1e-6) && (typeof PH === 'undefined' || !PH.on)) showBase();   // 끌기 전에 화면 로봇을 기준 자세로
       const p = pickJoint(e); if (!p) return;
       e.stopImmediatePropagation(); e.preventDefault(); try { cvs.setPointerCapture(e.pointerId); } catch (_) { }
