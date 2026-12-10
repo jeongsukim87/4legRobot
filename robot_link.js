@@ -143,8 +143,8 @@ export class RobotLink {
           if (this.status !== 'Connecting' || s === 'Disconnected' || s === 'Paused') this.setStatus(s === 'Paused' ? 'Paused' : 'Disconnected');
         });
         conn.addEventListener('serialdata', e => { if (this.conn === conn) this._onData(e.data); });
-        conn.addEventListener('serialreset', () => this.emit('log', '직렬 통신이 다시 시작되었습니다'));
-        conn.addEventListener('backgrounderror', e => this.emit('log', '백그라운드 오류: ' + (e.error && (e.error.message || e.error.code) || e.error)));
+        conn.addEventListener('serialreset', () => { if (this.conn === conn) this.emit('log', '직렬 통신이 다시 시작되었습니다'); });      // 끊은 연결의 늦은 소식은 버린다 (공통검토 #253)
+        conn.addEventListener('backgrounderror', e => this.conn === conn && this.emit('log', '백그라운드 오류: ' + (e.error && (e.error.message || e.error.code) || e.error)));
       }
       this.conn.deviceSelectionMode = this.autoMode ? 'UseAnyAllowed' : 'AlwaysAsk';      // 자동 재연결일 때는 «이미 허용한 기기» 로 선택창 없이 잇는다
       const conn = this.conn;
