@@ -164,7 +164,7 @@
   /* 5) 문구 */
   function labels() {
     const set = $('calSetBtn'); if (set) { set.textContent = '✔ 이 로봇 값 저장'; if (!/목록/.test(set.title)) set.title = '이 브라우저의 로봇 목록에 저장해요 — ' + set.title; }      // 짧게, 괄호 설명은 마우스를 올리면 (공통검토 #73)
-    const burn = $('calSaveRobot'); if (burn && !burn.querySelector('small')) { burn.innerHTML = '🤖 로봇에 굽기<small class="btnSub">전원을 꺼도 이 자세로 시작해요</small>'; }      // 아래 한 줄은 늘 보이게 (공통검토 #73)
+    const burn = $('calSaveRobot'); if (burn && !burn.querySelector('small')) { burn.innerHTML = '🤖 로봇에 굽기<small class="btnSub">전원을 꺼도 유지</small>'; }      // 아래 한 줄은 늘 보이게 (공통검토 #73)
   }
 
   /* 6) 예시를 고르면 목록을 접고 코딩창이 바로 보이게 */
