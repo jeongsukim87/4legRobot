@@ -359,6 +359,7 @@
     + '#pouchBox .pcSp.on{color:#ffd166;border-color:#5b86e0}'
     + '#pouchBox .pcCard button{padding:1px 5px;font-size:12px;min-width:0;line-height:1.4}'
     + '#pouchBox .pcCard.open button[data-k="open"]{color:#ffd166;border-color:#5b86e0}'
+    + '#pouchBox .pcAdv>summary{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
     + '#pouchBox .pcEdit{margin-top:4px;padding-top:4px;border-top:1px dashed #33416a}'
     + '#pouchBox .pcCode{display:block;width:100%;box-sizing:border-box;background:#0e121a;color:#e8ecf5;border:1px solid #3a4560;border-radius:6px;padding:5px 6px;font:12px/1.4 Consolas,ui-monospace,monospace;resize:vertical;white-space:pre;tab-size:4}'
     + '#pouchBox .pcFoot{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-top:4px;min-height:20px}'
@@ -865,6 +866,14 @@
         code.onchange=()=>editPocket(cards,()=>{card.code=code.value;},false);
         advanced.append(title,name,pocketNumber('반복 횟수 ',card.n,{min:0,max:MAXN,step:1},
           value=>editPocket(cards,()=>{card.n=value;},false)),code);
+        advanced.className='pcAdv';      /* «카드 고치기» 줄은 숨기고 카드를 두 번 누르면 연다 (2026-12-10 선생님) — 글자는 화면 읽기·Tab 용으로만 남김 */
+        block.title='두 번 누르면 카드 고치기';
+        block.addEventListener('dblclick',event=>{
+          if(event.target.closest('input,select,textarea,button:not(.pcClipFace),.pcAdv'))return;
+          event.stopPropagation(); event.preventDefault();
+          advanced.open=!advanced.open;
+          if(advanced.open)name.focus({preventScroll:true});
+        });
         block.append(advanced);
       }
       host.append(block);
