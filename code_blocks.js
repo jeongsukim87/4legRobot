@@ -589,7 +589,6 @@
   }
   function dimensions(node, target, owner) {
     if (node.kind === 'work') target.append(field('나눌 단계', Number(node.args[12] ?? 10), { min: 1, step: 'any', title: '클수록 천천히 움직여요' }, val => modifyArg(node, 12, val)));      // 모터 각도 숫자는 보이지 않는다 — 몇 개가 움직이는지는 블록 이름 옆에
-    if (node.kind === 'pause') target.append(field('쉬는 시간 (초)', Number(node.args[0]) / 1000, { min: 0, step: 0.001 }, val => modifyArg(node, 0, String(Math.round(Number(val) * 1000)))));
     if (node.kind === 'light') {
       const choose = (_, picked) => {      // 정해 둔 몇 가지 색만 동그라미로 — 색을 누르면 바로 바뀐다
         const hex = picked.toUpperCase(), rgb = hex.slice(1).match(/../g).map(v => String(parseInt(v, 16)));
@@ -713,7 +712,6 @@
       library.colorize(block,category);
       block.dataset.clipType = repeat ? 'repeat' : action.kind === 'bundle' ? 'motion' : action.kind;
       const badge = element('span', '', 'codeBlockBadge');
-      if (action.kind === 'pause') badge.textContent = Number(action.args[0]) / 1000 + '초';
       if (action.kind === 'work') badge.textContent = action.args.slice(0, 12).filter(arg => Number(arg)).length + '개 움직임';
       if (action.kind === 'light') {
         const hex = hexColor(action);
@@ -749,9 +747,17 @@
         speed.querySelector('input').setAttribute('aria-label', '속도');
         row.append(speed);
       }
+      if (!repeat && action.kind === 'pause') {      /* 쉬는 시간은 펼치지 않고 바로 옆 칸에서 고친다 (2026-12-10 선생님) */
+        const wait = field('쉬는 시간', Number(action.args[0]) / 1000, {min:0, step:'any', inputMode:'decimal', title:'쉬는 시간(초) — 숫자를 바로 고쳐요'},
+          value => modifyArg(action, 0, String(Math.round(Number(value) * 1000))));
+        wait.classList.add('clipWaitField');
+        wait.firstChild.textContent = '';
+        wait.querySelector('input').setAttribute('aria-label', '쉬는 시간(초)');
+        wait.append(element('span', '초'));
+        row.append(wait);
+      }
       editor.addEventListener('change', () => {
         if (repeat) return;
-        if (action.kind === 'pause') badge.textContent = Number(action.args[0]) / 1000 + '초';
         if (action.kind === 'light') badge.style.setProperty('--block-light', hexColor(action));
         if (badge.textContent) heading.setAttribute('aria-label', name + ' · ' + badge.textContent);
       });
@@ -778,7 +784,7 @@
       }, name + ' 블록 삭제');
       remove.className='clipDelete';
       remove.title=name+' 삭제 · Ctrl+Z로 되돌리기';
-      editor.append(actions); block.append(row, editor); ordered.append(block);
+      editor.append(actions); block.append(row); if (repeat || action.kind !== 'pause') block.append(editor); ordered.append(block);
       if (activeNode === node) selectBlock(node, block);
       if (openNode === node) block.classList.add('is-open');
       const toggleOpen = () => {      // 두 번 누르면(키보드는 Enter) 세부 내용을 펼치고 접는다
