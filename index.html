@@ -122,12 +122,21 @@ body.codeCanvasAvailable #pouchBox .pcWork>#codeBlocks{flex:1 1 0;min-height:0}
 .pcWork>#codeBlocks .codeBlock input::-webkit-inner-spin-button{appearance:none}
 .pcWork>#codeBlocks .repeatCountField input{width:60px!important;text-align:center}
 
-body.codeCanvasAvailable #sbOutBox{display:none}      /* 블록 화면: 다리를 끌어 만드는 동작은 «내 블록 → 📸 지금 자세 담기» 로 */
+body.codeCanvasAvailable #sbOutBox{display:none}      /* 블록 화면: 다리를 끌어 만드는 동작은 코드 주머니의 «📸 자세 담기» 로 */
 #pouchBox .pcMotionThumb{width:48px;height:36px;flex:none;border-radius:4px;object-fit:cover;background:#0d1420}
 #pouchBox .pcPoseRow{display:flex;gap:6px;margin:4px 0}#pouchBox .pcPoseRow>button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pouchBox .pcDraftRow{display:flex!important;flex-wrap:nowrap!important;gap:6px}#pouchBox .pcDraftRow>button{flex:1 1 0;min-width:0;white-space:nowrap}
 .pcMyMenu{position:fixed;z-index:9999;display:flex;flex-direction:column;gap:2px;padding:4px;background:#1b2338;border:1px solid #4b5f93;border-radius:7px;box-shadow:0 6px 18px #0008}.pcMyMenu button{text-align:left;padding:4px 10px;white-space:nowrap}
-#pocketPoseHint{margin:0 0 4px;font-size:11px;color:#9fb3cf}
+#pouchBox .pcPoseRow{flex:none;margin:0}
+#pouchBox.editingMine .pcWork>#codeBlocks,#pouchBox.editingMine .pcWork>#pouchTray,#pouchBox.editingMine .pcUndo{display:none!important}      /* 내 블록을 고치는 동안에는 큰 칸에 그 블록만 */
+#pocketCustomDraft:not([hidden]){display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+#pocketDraftItems{flex:1;min-height:60px;overflow:auto;overscroll-behavior:contain;outline:none}
+.pcMineHead{display:flex;align-items:center;gap:5px;flex:none;color:#83d6ff;font-size:12px;white-space:nowrap}.pcMineHead input{flex:1;min-width:0}
+.pcMineTile{display:inline-flex;align-items:stretch;gap:1px;max-width:100%}.pcMineTile>button:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}#pouchBox .pcMineTile>button:last-child{flex:none;padding:0 6px}
+#pouchMyEmpty{margin:4px 2px 8px;font-size:12px;line-height:1.5;color:#b7c6db;word-break:keep-all}#pouchSaveAll{width:100%;margin-top:6px;word-break:keep-all}
+#pcNameBox{position:fixed;z-index:1003;display:flex;flex-direction:column;gap:8px;width:250px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:12px;background:#1c293c;border:1px solid #83d6ff;border-radius:9px;box-shadow:0 10px 28px #000b}
+#pcNameBox label{display:grid;gap:5px;font-size:13px}#pcNameBox input{width:100%;box-sizing:border-box}#pcNameBox>div{display:flex;gap:6px}#pcNameBox>div button{flex:1}
+.pcWork>#codeBlocks .pcMotionThumb{width:36px!important;height:27px!important}
 .pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor>.codeBlockActions{display:none}      /* 동작 바꾸기 단추는 오른쪽 클릭 때만 */
 .pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor:not(:has(>:not(.codeBlockActions))){display:none}
 .pcWork>#codeBlocks #codeBlockStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -201,7 +210,6 @@ body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}
 #pouchBox .pcToolbox .blockPaletteCategories>button[data-block-category] .blockCategoryIcon{font-size:1.15em;width:1.3em;color:transparent;text-shadow:0 0 0 var(--category-color)}
 
 .pcWork{position:relative;gap:6px}
-#pouchMyDrawer{flex:none;max-height:46%;min-width:0;overflow:auto;overscroll-behavior:contain}
 #pouchMyLibrary:empty{display:none}
 #pouchOptions{position:absolute;z-index:3;inset:0 auto auto -4px;width:min(245px,100%);max-height:calc(100% - 12px);
   box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:7px;
@@ -245,13 +253,14 @@ body #pouchBox .pcVisualCard .pcClipFace{display:flex;cursor:grab;min-width:0;ju
 body #pouchBox .pcVisualCard .pcRow>*{min-width:0}.pcVisualCard .pcClipFace>strong{overflow-wrap:anywhere;font-weight:400}
 #main.dictPaired .pcClipFace>.pcCardName{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #main.dictPaired .pcClipFace>span:empty{display:none}
-#pocketCustomDraft{padding:6px;border:1px solid #7895c3;border-radius:7px;margin:6px 0}
+#pocketCustomDraft{box-sizing:border-box;padding:6px;border:1px solid #83d6ff;border-radius:8px;background:#101927}
 #pocketCustomDraft input{max-width:100%}
 #pouchBox .pcTray{position:relative}
 .codeClearMenu{position:fixed;z-index:1002;display:grid;min-width:132px;gap:3px;padding:5px;border:1px solid #6985ad;
   border-radius:7px;background:#1c293c;box-shadow:0 6px 18px #0008}
 .codeClearMenu button{display:block;text-align:left;padding:4px 8px}
-.codeClearMenu button:last-child{color:#ffb0b0}.codeClearMenu button:disabled,.codeClearMenu button:disabled:hover{color:#6f7a91!important;background:transparent!important;border-color:transparent!important;opacity:1!important;cursor:default}
+.codeClearMenu button:last-child{color:#ffb0b0}
+#lintBox.lintNote{padding:0;border:0;background:none;color:#a9b6cc;font-size:12px}#lintBox.lintNote summary{cursor:pointer;width:fit-content;padding:2px 0}#lintBox.lintNote details>div{margin-top:3px;padding:6px 8px;border:1px solid #4a4632;border-radius:7px;line-height:1.55}.codeClearMenu button:disabled,.codeClearMenu button:disabled:hover{color:#6f7a91!important;background:transparent!important;border-color:transparent!important;opacity:1!important;cursor:default}
 #pouchBox .pcVisualCard>.pcRow{flex-wrap:nowrap}
 #pouchBox .pcClipSpeed input{width:50px;appearance:textfield;text-align:right;font-size:12px;padding:2px 4px}
 #pouchBox .pcClipSpeed input::placeholder{color:#bac9df}
@@ -3358,7 +3367,7 @@ function insertWorkLine(line){
 }
 window.captureMotion=from=>{      /* 내 블록 «📸 지금 자세 담기»: 끌어 만든 자세를 Work 한 줄 + 작은 사진으로 돌려주고, 이 자세를 다음 모션의 기준으로 삼는다 */
   if(typeof PH!=='undefined'&&PH.on)return null;      /* 다리를 끌면 물리가 꺼진다 — 켜져 있으면 아직 만든 자세가 없다 */
-  if(from)POSE.base=from.slice();      /* 내 블록의 앞 모션들이 끝나는 자세에서 얼마나 움직였는지 */
+  if(from){ if(!POSE.base||!poseDelta().some(v=>v!==0))return null; POSE.base=from.slice(); }      /* 끌어 만든 자세가 있을 때만, 앞 코드가 끝나는 자세에서 얼마나 움직였는지로 */
   const d=poseDelta(); if(!d.some(v=>v!==0))return null;
   const code=workLine(); let thumb='';
   try{ const size=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), asp=camera.aspect;      // 화면과 같은 시점으로 4:3 작은 그림을 따로 그려 찍는다
@@ -3517,7 +3526,9 @@ function escHtml(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/
 function paintLint(code){
   const b=$('#lintBox'); if(!b)return; const L=lintMotion(code); if(!L.length){ b.style.display='none'; b.innerHTML=''; return; }
   const errs=L.filter(x=>x.level==='error').length, sorted=L.slice().sort((a,b)=>(a.level==='error'?0:1)-(b.level==='error'?0:1)||a.ln-b.ln), show=sorted.slice(0,3);
-  b.style.display=''; b.innerHTML='<b>'+(errs?'⚠ 고칠 곳이 있어요':'ℹ 알아 두세요')+' ('+L.length+'곳)</b><br>'+show.map(x=>'· <b>'+x.ln+'번째 줄</b>: '+escHtml(x.msg)+(x.fix?' <small>→ '+escHtml(x.fix)+'</small>':'')).join('<br>')+(L.length>show.length?'<br><small>외 '+(L.length-show.length)+'곳</small>':'');
+  const wasOpen=Boolean(b.querySelector('details[open]'));      /* 막지 않는 안내는 한 줄로 접어 둔다 — 시선을 너무 끌던 것 (2026-12-10 선생님) */
+  b.style.display=''; b.classList.toggle('lintNote',!errs); const list=show.map(x=>'· <b>'+x.ln+'번째 줄</b>: '+escHtml(x.msg)+(x.fix?' <small>→ '+escHtml(x.fix)+'</small>':'')).join('<br>')+(L.length>show.length?'<br><small>외 '+(L.length-show.length)+'곳</small>':'');
+  b.innerHTML=errs?'<b>⚠ 고칠 곳이 있어요 ('+L.length+'곳)</b><br>'+list:'<details'+(wasOpen?' open':'')+'><summary>ℹ 알아 두세요 '+L.length+'곳</summary><div>'+list+'</div></details>';
 }
 function codeStats(){
   const code=$('#pText').value, delay=Number($('#pDelay').value)||25, steps=parseMotion(code,delay), w=steps.filter(s=>s.t==='work'), p=steps.filter(s=>s.t==='pause');

@@ -448,7 +448,24 @@
     const heading = clipFaces.get(node);
     heading?.focus();
   }
-  const clipFaces = new WeakMap();
+  const clipFaces = new WeakMap(), replaceActions = new WeakMap();
+  /* 📸 로 담은 모션의 작은 사진 — 코드에는 못 적으니 각도 12개를 이름으로 이 브라우저에 둔다 */
+  const THUMBS='robot_pose_thumbs';
+  let thumbs={};
+  try{thumbs=JSON.parse(localStorage.getItem(THUMBS)||'{}')||{};}catch(_){}
+  const thumbKey=code=>/Work\s*\(([^)]*)\)/.exec(code)?.[1].split(',').slice(0,12).map(Number).join(',');
+  window.rememberPoseThumb=(code,image)=>{
+    const key=thumbKey(code);
+    if(!key||!image)return;
+    delete thumbs[key];
+    thumbs[key]=image;
+    for(const old of Object.keys(thumbs).slice(0,-40))delete thumbs[old];
+    try{localStorage.setItem(THUMBS,JSON.stringify(thumbs));}catch(_){}
+  };
+  const poseThumb=node=>{
+    const image=node.kind==='bundle'&&/^모션 \d+$/.test(node.name)&&node.children.length===1&&node.children[0].kind==='work'&&thumbs[thumbKey(node.children[0].raw)];
+    return /^data:image\/(?:jpeg|png);base64,/.test(image||'')?image:null;
+  };
   function closePicker(returnFocus = false) {
     if (!picker) return;
     const {anchor, menu} = picker;
@@ -550,7 +567,7 @@
           if(setup)clip.setup=setup.raw.trim();
           return clip;
         },category));
-        if(!clips.length)items.append(button('주머니에서 내 블록 만들기',()=>{
+        if(!clips.length)items.append(button('내 블록 저장하는 곳 열기',()=>{
           closePicker();
           window.openPouchCustomBlocks();
         }));
@@ -698,7 +715,8 @@
       heading.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
       heading.dataset.blockFocus = id;
       heading.setAttribute('aria-expanded', 'false');
-      const nameLabel = element('strong', name);
+      const nameLabel = element('strong', name), thumb = poseThumb(node);
+      if (thumb) { const image = element('img', '', 'pcMotionThumb'); image.src = thumb; image.alt = ''; image.draggable = false; heading.append(image); }
       heading.append(nameLabel);
       clipFaces.set(node, heading);
       const repeat = repeatOf(node);
@@ -766,9 +784,7 @@
         const replace = button('동작 바꾸기', () => openPicker(replace, {list, index, path}, node));
         replace.setAttribute('aria-expanded', 'false');
         actions.append(replace);
-        block.addEventListener('contextmenu', event => {      // 블록 창: «동작 바꾸기»는 마우스 오른쪽 단추로 연다
-          if (!document.body.classList.contains('codeCanvasAvailable') || event.target.closest('.codeBlock') !== block) return;
-          event.preventDefault(); event.stopPropagation();      // 바탕의 «모두 지우기» 메뉴는 이 블록 위에서는 열지 않는다
+        replaceActions.set(block, () => {      // «동작 바꾸기»는 오른쪽 단추 메뉴에서 연다
           if (activeNode !== position.node) selectBlock(position.node, block);
           block.classList.add('ctxOpen');
           if (picker?.anchor !== replace) replace.click();
@@ -938,7 +954,7 @@
     if(!(event.ctrlKey||event.metaKey)||event.altKey||(key!=='z'&&key!=='y'))return;
     const redo=event.shiftKey||key==='y';
     const target=event.target;
-    if(target.closest('#pocketCustomDraft,#pouchMyDrawer'))return;      // 내 블록 만들기 칸에서 누른 Ctrl+Z 가 본 코드를 되돌리던 것 (Codex 전체 검토 #6)
+    if(target.closest('#pocketCustomDraft')||document.querySelector('#pouchBox.editingMine'))return;      // 내 블록 만들기 칸에서 누른 Ctrl+Z 가 본 코드를 되돌리던 것 (Codex 전체 검토 #6)
     const fromPocket=Boolean(target.closest('#pouchBox'));
     if(!fromPocket&&!supportsBlocks())return;
     const inText=target===text&&textHistory&&text.value===draft;
@@ -963,15 +979,26 @@
         group:'repeat',
         children:repeat.children.filter(hasContent).map(pocketCard)
       };
+      if(isComposite(node)) return {...window.makePouchCard(name,''),group:'custom',children:node.children.filter(hasContent).map(pocketCard)};
       if(node.kind==='pause' && !node.suffix.includes('//')) return window.makePouchCard(name,'basic.pause('+Math.round(Number(node.args[0]))+')');
       const code=node.speed?originalClipCode(node):flush(encode(node.kind==='bundle'?node.children:[node]));
       const needsSetup=setup && /\bstrip\s*\.\s*showColor\s*\(/.test(noBlockCmt(code));
-      return window.makePouchCard(name,(needsSetup?setup.trim()+'\n':'')+code,1,node.speed?.value);
+      const made=window.makePouchCard(name,(needsSetup?setup.trim()+'\n':'')+code,1,node.speed?.value), thumb=!node.speed&&poseThumb(node);
+      return thumb?{...made,thumb}:made;
     }
     return list.map(pocketCard);
   }
   function saveToPouch(position, target){
     window.pouchInsertCard(pocketCards([position.node],text.value)[0],target);
+  }
+  /* 블록 여러 개로 이루어진 블록(꺼내 놓은 내 블록) — 안쪽 블록을 살려 둔다 */
+  const isComposite=node=>node.kind==='bundle' && !node.speed && !window.robotClipLibrary.has(node.name) && !repeatOf(node) &&
+    node.children.some(child=>child.kind==='bundle'||child.kind==='repeat') &&
+    node.children.every(child=>child.kind!=='work'&&child.kind!=='home'&&(child.kind!=='text'||!child.raw.trim()));
+  function saveBlock(position){
+    const name=blockName(position.node);
+    window.saveCodeAsMine(pocketCards([position.node],text.value),
+      position.node.kind!=='bundle'||window.robotClipLibrary.has(name)||/^(동작( \d+)?|반복|쉬기|복귀|표정·LED|불빛.*)$/.test(name)?'':name);
   }
   const hasContent=node=>node.kind!=='text'||Boolean(node.raw.trim());
   const isRobotCode=list=>list.some(node=>node.kind==='bundle'?isRobotCode(node.children):node.kind!=='text');
@@ -1068,12 +1095,13 @@
     const incoming = decode(source), setup = incoming.find(isLightSetup);
     const clips = incoming.filter(node => node !== setup);
     if (!clips.length) return false;
-    const {list, index} = canvasTarget(target);
+    const {list, index} = target==='end' ? {list:nodes, index:nodes.length} : canvasTarget(target);
     list.splice(index, 0, ...clips);
     closeLegacyBundles(list);
     if (setup) ensureSetup(setup.raw.trim());
     activeNode = keepRepeat; keepRepeat = null;
     commitClip(name + ' 클립을 놓았어요.', clips[0]);
+    if(target==='end') area.scrollTop=area.scrollHeight;
     return true;
   };
   function clearDrop() {
@@ -1221,9 +1249,10 @@
   function openClearMenu(event,scope){
     const pouch=scope==='pouch', textMode=scope==='text';
     const clear=pouch ? window.pouchCardActions.clear : ()=>document.getElementById('pClear').click();
-    const canClear=pouch ? window.pouchCardActions.canClear() : !text.readOnly&&Boolean(text.value);
-    const slot=scope==='canvas'&&event.type!=='keydown'?placement(event):undefined;
     const card=pouch?window.pouchCardActions.target(event):null;
+    const canClear=pouch ? window.pouchCardActions.canClear(card) : !text.readOnly&&Boolean(text.value);
+    const slot=scope==='canvas'&&event.type!=='keydown'?placement(event):undefined;
+    const block=scope==='canvas'?event.target.closest('.codeBlock'):null;
     event.preventDefault();
     closeClearMenu();
     closePicker();
@@ -1240,7 +1269,14 @@
       if(pouch)window.pouchCardActions.paste(copied,card);
       else pasteOnCanvas(copied,slot);
     },pouch||!text.readOnly]];
-    if(card?.card)commands.unshift(['복사',()=>window.pouchCardActions.copy(card),true]);
+    if(card?.card){
+      commands.unshift(['복사',()=>window.pouchCardActions.copy(card),true]);
+      if(!window.pouchCardActions.editing())commands.unshift(['🧩 내 블록으로 저장',()=>window.pouchCardActions.saveMine(card),true]);
+    }
+    if(block){
+      commands.unshift(['🧩 내 블록으로 저장',()=>saveBlock(blockPositions.get(block)),true]);
+      if(replaceActions.has(block))commands.unshift(['🔁 동작 바꾸기',replaceActions.get(block),!text.readOnly]);
+    }
     commands.push(['모두 지우기',clear,canClear]);
     for(const [label,action,enabled] of commands){
       const item=button(label,()=>{closeClearMenu(true);action();});
@@ -1270,7 +1306,7 @@
     };
   }
   area.tabIndex=-1;
-  for(const [region,scope] of [[text,'text'],[area,'canvas'],[document.getElementById('pouchTray'),'pouch']]){
+  for(const [region,scope] of [[text,'text'],[area,'canvas'],[document.getElementById('pouchTray'),'pouch'],[document.getElementById('pocketDraftItems'),'pouch']]){
     region.addEventListener('contextmenu',event=>{
       if(event.shiftKey)return;
       if(scope!=='text'&&event.target.closest('input,textarea,select,[contenteditable]'))return;
