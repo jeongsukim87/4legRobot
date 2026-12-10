@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261210-neoanim"}}</script>
+<script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261210-neotime"}}</script>
 <meta charset="utf-8">
 <script src="work_storage.js?v=8"></script>
 <script src="matrix_display.js?v=5"></script>
-<script src="neo_palette.js?v=17"></script>
+<script src="neo_palette.js?v=18"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>🕷️ 4Leg Spider Robot Studio</title>
@@ -54,6 +54,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .codeBlockRow .codeBlockFace{border:0;background:transparent;display:inline-flex;align-items:center;gap:7px;padding:3px 7px;text-align:left;overflow-wrap:anywhere}
 .codeBlockFace strong{white-space:normal}
 .codeBlockBadge{font-size:11px;color:#c6d8f5;white-space:nowrap}
+.codeBlockBadge.neoAnimColor::before{content:'';display:inline-block;width:10px;height:10px;margin-right:5px;border:1px solid #9cb6d4;border-radius:50%;background:var(--block-light)}
 .codeBlock[data-kind="light"]>.codeBlockRow .codeBlockBadge::before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;border:1px solid #9cb6d4;border-radius:50%;background:var(--block-light)}
 .codeBlockEditor{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:4px 2px 1px}
 .codeBlock[data-kind="repeat"]>.codeBlockEditor:empty{display:none}.codeBlock>.codeBlockRow>.repeatCountField{margin-inline-start:2px}.codeBlock:not(.is-active)>.codeBlockEditor,.codeBlock:not(.is-active)>.codeBundleDetails:not([open]){display:none}
@@ -1652,7 +1653,7 @@ function parseMotion(code,delay){
     m=l.match(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)/); if(m){add({t:'led',c:[+m[1],+m[2],+m[3]],ms:0,ln});return;}      // 네오픽셀 색
     const neo=NeoPalette.read(l);
     if(neo){
-      add({t:'neoanim',k:neo.k,c:neo.c,ms:0,ln});
+      add({t:'neoanim',animation:neo,ms:0,ln});
       if(neo.wait)add({t:'pause',ms:NeoPalette.duration(neo),neoWait:true,ln});
       return;
     }
@@ -1748,7 +1749,7 @@ function lintMotion(code){
       return;
     }
     if(NeoPalette.isCommand(l)){
-      if(!NeoPalette.read(l))add('error','움직이는 불빛 명령을 읽지 못했어요.','코드 주머니의 «불빛»에서 다시 골라 넣어요.');
+      if(!NeoPalette.read(l))add('error','움직이는 불빛 명령을 읽지 못했어요.','시간은 0~60000ms 정수, 속도는 0.5·1·1.5·2·3 중에서 써요. 예: neo.play("blink", 255, 0, 0, true, 3000, 2)');
       return;
     }
     const strip=l.match(/^strip\s*\.\s*(\w*)/);
@@ -3803,7 +3804,7 @@ async function gifExport(opts){
     else { let D=new Array(12).fill(0), t=0; kin=[]; steps.forEach(s=>{ if(displayEvent(s))return; if(s.t==='pause'){ kin.push({t0:t,t1:t+s.ms/1000,a:D,b:D}); t+=s.ms/1000; return; } const to=s.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+s.d[i]), dur=Math.max(s.ms,30)/1000; kin.push({t0:t,t1:t+dur,a:D,b:to}); D=to; t+=dur; }); T=t; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); }
     const ledList=usePhys?sc.leds:ledEvents(steps);
     const lastLight=ledList.findLast(({s})=>s.t==='led'||s.t==='neoanim');
-    if(lastLight?.s.t==='neoanim')T=Math.max(T,lastLight.t+NeoPalette.duration(lastLight.s)/1000);
+    if(lastLight?.s.t==='neoanim')T=Math.max(T,lastLight.t+NeoPalette.duration(lastLight.s.animation)/1000);
     // 길이가 길면 최대 3개로 나눈다: 한 파일에 담으면 화질을 너무 낮춰야 할 때(예상 용량이 7.2MB 를 넘을 때) 파일 수를 늘린다. 나누는 곳은 쉬는 구간(가만히 있는 곳) 근처로 잡는다.
     const hOf=w=>Math.max(160,Math.min(560,Math.round(w*cv.clientHeight/Math.max(1,cv.clientWidth)))), LIMIT=7.2e6;
     let nParts=1, cuts=[], pauses=[];
@@ -3893,19 +3894,19 @@ function neoPaint(){       // 지금 색·밝기를 LED 에 칠한다 (밝기가
 function neoAdvance(state,time){
   const anim=state.anim;
   if(!anim)return false;
-  const {step}=anim, elapsed=time-anim.start+1e-6;
-  const done=elapsed>=NeoPalette.duration(step), {frames}=NeoPalette.animations[step.k];
-  const index=Math.min(NeoPalette.frameIndex(step,elapsed),step.k==='rainbow'?frames-1:frames);
+  const {animation}=anim, elapsed=time-anim.start+1e-6;
+  const done=elapsed>=NeoPalette.duration(animation);
+  const index=NeoPalette.frameIndex(animation,elapsed);
   if(done)state.anim=null;
   if(index===anim.index)return false;
   anim.index=index;
-  state.pixels=NeoPalette.frame(step,elapsed);
+  state.pixels=NeoPalette.frame(animation,elapsed);
   state.paintBrightness=state.b;
   return true;
 }
 function neoApply(state,step,time){
   if(step.t==='neoanim'){
-    state.anim={step,start:time,index:-1};
+    state.anim={animation:step.animation,start:time,index:-1};
     neoAdvance(state,time);
   }else if(step.t==='led'){
     state.anim=null;
@@ -5183,8 +5184,8 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=32"></script>
 <script src="tutorial.js?v=45"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="pouch.js?v=69"></script>
-<script src="code_blocks.js?v=33"></script>
+<script src="pouch.js?v=70"></script>
+<script src="code_blocks.js?v=34"></script>
 <script src="gallery.js?v=35"></script>
 <script src="feedback.js?v=9"></script>
 <script src="errors.js?v=9"></script>
@@ -5192,6 +5193,6 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="ctrl_tab.js?v=21"></script>
 <script type="module" src="show_tab.js?v=13"></script>
 <script src="perform_editor.js?v=117"></script>
-<script src="robot_ui.js?v=20261213m"></script>
+<script src="robot_ui.js?v=20261213n"></script>
 </body>
 </html>

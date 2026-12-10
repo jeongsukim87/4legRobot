@@ -876,18 +876,36 @@
       host.append(placeholder);
     }
   }
-  function insertPocket(card,target){
-    const cards=target?.cards ?? (draftPanel.hidden ? bag : customDraft.children), copy=structuredClone(card);
+  function precedingPocketColor(list,cards,index){
+    if(list===cards)return {color:NeoPalette.lastColor(compile(list.slice(0,index)))};
+    for(const [i,card] of list.entries()){
+      if(!card.children)continue;
+      const inside=precedingPocketColor(card.children,cards,index);
+      if(inside)return {color:inside.color||NeoPalette.lastColor(compile(list.slice(0,i)))};
+    }
+  }
+  function insertPocket(card,target,inheritColor=false){
     if(!card)return;
+    const cards=target?.cards ?? (draftPanel.hidden ? bag : customDraft.children), copy=structuredClone(card);
+    const index=target?.index ?? cards.length;
+    if(inheritColor){
+      applyEdit();
+      const {k,wait,ms,speed}=NeoPalette.read(copy.code);
+      if(k!=='rainbow'){
+        const root=customDraft&&!canHold(customDraft,cards)?customDraft.children:bag;
+        const color=precedingPocketColor(root,cards,index)?.color;
+        if(color)copy.orig=copy.code=NeoPalette.playCode(k,color,wait,ms,speed);
+      }
+    }
     if(cards===bag && !copy.group) copy.name=uniq(copy.name);
-    editPocket(cards,()=>cards.splice(target?.index ?? cards.length,0,copy));
+    editPocket(cards,()=>cards.splice(index,0,copy));
     showPouch();
     $('pouchAdded').textContent=copy.name+' 카드를 담았어요.';
     return copy;
   }
-  function addFromPalette(card) {
+  function addFromPalette(card,inheritColor=false) {
     if (document.body.classList.contains('codeCanvasAvailable') && !repeatTarget && draftPanel.hidden) {      /* 블록 화면: 모음에서 고른 블록은 카드 칸이 아니라 바로 코드(블록 편집기)에 들어간다 */
-      placeCard(card);
+      placeCard(card,undefined,inheritColor);
       showTool();      /* 하나 고르면 고르는 창은 닫는다 — 위쪽 블록이 가려지지 않게 */
       requestAnimationFrame(()=>{ const f=document.activeElement; if(f?.closest?.('#codeBlockList')) f.scrollIntoView({block:'nearest'}); else { const l=$('codeBlockList'); if(l) l.scrollTop=l.scrollHeight; } });      /* 맨 뒤에 놓였으니 새 블록이 보이게 */
       return null;
@@ -895,7 +913,7 @@
     const target=repeatTarget;
     repeatTarget=null;
     showTool();
-    const copy=insertPocket(card,target ? {cards:target.children} : undefined);
+    const copy=insertPocket(card,target ? {cards:target.children} : undefined,inheritColor);
     (pocketFaces.get(copy) || (target && pocketFaces.get(target)) || tray).focus();
     return copy;
   }
@@ -909,17 +927,17 @@
   window.pouchAdd=add;
   window.pouchInsertCard=insertPocket;
   window.makePouchCard=makeCard;
-  function placeCard(card,target){
+  function placeCard(card,target,inheritColor=false){
     applyEdit();
     if(card.sp!==1 && card.n===1 && !card.children) return window.placeSpeedClip?.(card.name,card.code,card.sp,target);
-    return window.placeOnCodeCanvas?.(compile([card],'','',true),card.name,target);
+    return window.placeOnCodeCanvas?.(compile([card],'','',true),card.name,target,inheritColor);
   }
   function dragPocket(event,packet){
     draggedPocket=packet;
     event.dataTransfer.effectAllowed=packet.cards?'copyMove':'copy';
     event.dataTransfer.setData(pouchType,'card');
   }
-  function paletteTile(button,make){
+  function paletteTile(button,make,inheritColor=false){
     button.draggable=true;
     button.classList.add('pocketLibraryTile');
     { let timer=0, playing=false;      /* 마우스를 올리면 그 카드를 화면 로봇이 잠깐 보여 준다 */
@@ -932,13 +950,13 @@
     button.ondragstart=event=>{
       const card=make();
       if(!card){event.preventDefault();return;}
-      dragPocket(event,{card});
+      dragPocket(event,{card,inheritColor});
       if(options.contains(button))options.classList.add('draggingChoice');
     };
     return button;
   }
   window.placeDraggedPouchCard=target=>{
-    if(draggedPocket) placeCard(draggedPocket.card,target);
+    if(draggedPocket) placeCard(draggedPocket.card,target,draggedPocket.inheritColor);
     draggedPocket=null;
   };
   for(const host of [list,draftItems])host.addEventListener('dragstart',event=>{
@@ -996,7 +1014,7 @@
       if(!dest)return;
       event.preventDefault();
       if(canvas)window.copyDraggedClipToPouch?.(dest);
-      else if(!source.cards || (customDraft && !canHold(customDraft,dest.cards) && canHold(customDraft,source.cards)))insertPocket(source.card,dest);
+      else if(!source.cards || (customDraft && !canHold(customDraft,dest.cards) && canHold(customDraft,source.cards)))insertPocket(source.card,dest,source.inheritColor);
       else {
         const old=source.cards.indexOf(source.card);
         editPocket(dest.cards===customDraft?.children?source.cards:dest.cards,()=>{
@@ -1199,8 +1217,8 @@
   const colorCard=(name,hex)=>makeCard('불빛 '+name,NeoPalette.apply('',0,hex).code);
   NeoPalette.pick($('pouchColorSlot'),(name,hex)=>addFromPalette(colorCard(name,hex)),
     (tile,hex)=>paletteTile(tile,()=>colorCard(tile.title,hex)),'담기',true);
-  NeoPalette.pickAnimations($('pouchColorSlot'),(name,code)=>addFromPalette(makeCard(name,code)),
-    (tile,name,code)=>paletteTile(tile,()=>makeCard(name,code)));
+  NeoPalette.pickAnimations($('pouchColorSlot'),(name,code)=>addFromPalette(makeCard(name,code),true),
+    (tile,name,code)=>paletteTile(tile,()=>makeCard(name,code),true));
   { const brightCard=()=>makeCard('밝기',NeoPalette.brightCode()), b=document.createElement('button');      /* ☀ 밝기 블록 */
     b.type='button'; b.className='pcBrightTile'; b.textContent='☀ 밝기'; b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')';
     paletteTile(b,brightCard).onclick=()=>addFromPalette(brightCard());

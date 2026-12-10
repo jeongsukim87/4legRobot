@@ -68,21 +68,34 @@
     rainbow:{label:'무지개',id:5,interval:80,frames:20},
   };
   const firmwareVersion=26121004;
+  const timingFirmwareVersion=26121005;
+  const speeds=[0.5,1,1.5,2,3];
   const off=[0,0,0], red=[255,0,0];
   const isCommand=line=>/^neo\s*\./.test(line);
-  const playCode=(k,c=red,wait=false)=>'neo.play('+['"'+k+'"',...(k==='rainbow'?off:c),wait].join(', ')+')';      /* 설계대로 종류는 따옴표 안에 — matrix.playPattern("…") 과 같은 모양 */
-  function read(line){
-    const match=/^neo\s*\.\s*play\s*\(\s*[\"']?(\w+)[\"']?\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(true|false)\s*\)\s*;?$/.exec(line);
-    if(!match)return null;
-    const [,k,r,g,b,wait]=match, c=[+r,+g,+b];
-    if(!Object.hasOwn(animations,k)||c.some(value=>value>255))return null;
-    return {k,c:k==='rainbow'?off.slice():c,wait:wait==='true'};
+  const hasTiming=({ms=0,speed=1})=>ms!==0||speed!==1;
+  function playCode(k,c=red,wait=false,ms=0,speed=1){
+    const args=['"'+k+'"',...(k==='rainbow'?off:c),wait];
+    if(hasTiming({ms,speed}))args.push(ms,speed);
+    return 'neo.play('+args.join(', ')+')';
   }
-  const packet=({k,c})=>[animations[k].id,...c];
-  const duration=({k})=>animations[k].interval*animations[k].frames;
-  function frameIndex({k},elapsed){
-    const {interval,frames}=animations[k];
-    return Math.min(frames,Math.floor(Math.max(0,elapsed)/interval));
+  function read(line){
+    const match=/^neo\s*\.\s*play\s*\(\s*["']?(\w+)["']?\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(true|false)\s*(?:,\s*(\d+)\s*(?:,\s*(\d+(?:\.\d+)?|\.\d+)\s*)?)?\)\s*;?$/.exec(line);
+    if(!match)return null;
+    const [,k,r,g,b,wait,time='0',rate='1']=match, c=[+r,+g,+b], ms=+time, speed=+rate;
+    if(!Object.hasOwn(animations,k)||c.some(value=>value>255)||ms>60000||!speeds.includes(speed))return null;
+    return {k,c:k==='rainbow'?off.slice():c,wait:wait==='true',ms,speed};
+  }
+  function packet(animation){
+    const {k,c,ms=0,speed=1}=animation, args=[animations[k].id,...c];
+    if(hasTiming(animation))args.push(ms,Math.round(speed*10));
+    return args;
+  }
+  const frameInterval=({k,speed=1})=>Math.max(20,Math.round(animations[k].interval/speed));
+  const duration=animation=>animation.ms||frameInterval(animation)*animations[animation.k].frames;
+  function frameIndex(animation,elapsed){
+    const {k}=animation, {frames}=animations[k], interval=frameInterval(animation), end=duration(animation);
+    if(elapsed>=end)return k==='rainbow'?(Math.ceil(end/interval)-1)%frames:frames;
+    return Math.floor(Math.max(0,elapsed)/interval)%frames;
   }
   function rainbowColor(hue){
     const x=Math.round(255*(1-Math.abs(hue/60%2-1)));
@@ -92,7 +105,7 @@
     const {k,c}=animation, f=frameIndex(animation,elapsed);
     const {frames}=animations[k], done=f===frames;
     return Array.from({length:8},(_,i)=>{
-      if(k==='rainbow')return rainbowColor((i*45+Math.min(f,frames-1)*18)%360);
+      if(k==='rainbow')return rainbowColor((i*45+f*18)%360);
       if(done)return c.slice();
       if(k==='breathe'){
         const level=(f<16?f+1:32-f)/16;
@@ -101,6 +114,15 @@
       const on=k==='blink'?f%2===0:k==='wipe'?i<=f:i===f%8;
       return (on?c:off).slice();
     });
+  }
+  function lastColor(source){
+    const rows=source.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*/g,comment=>comment.replace(/[^\n]/g,' ')).split('\n');
+    for(let i=rows.length-1;i>=0;i--){
+      const match=colorLine.exec(rows[i]);
+      if(!match||match[8].trim())continue;
+      const rgb=[+match[2],+match[4],+match[6]];
+      if(rgb.every(value=>value<=255))return rgb;
+    }
   }
   function pickAnimations(host,choose,drag=null){
     const group=document.createElement('div'), label=document.createElement('div'), tiles=document.createElement('div');
@@ -117,6 +139,6 @@
     group.append(label,tiles);
     host.append(group);
   }
-  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,
-    isCommand,playCode,read,packet,duration,frameIndex,frame,channels,pickAnimations};
+  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,timingFirmwareVersion,speeds,
+    isCommand,hasTiming,playCode,read,packet,duration,frameIndex,frame,channels,lastColor,pickAnimations};
 })();

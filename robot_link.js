@@ -56,7 +56,10 @@ class MockRobot {
     else if (c === 'DELAY') { const v = num(1); if (v >= 1 && v <= 100) this.delay = v; this.emit('OK,0,' + this.free()); }
     else if (['W', 'P', 'C', 'B', 'H', 'M', 'N'].includes(c)) {
       if(c==='M'&&this.ver<26120901)return this.emit('ERR,CMD');
-      if(c==='N'&&this.ver<26121004)return this.emit('ERR,CMD');
+      if(c==='N'){
+        if(this.ver<(p.length===8?26121005:26121004))return this.emit('ERR,CMD');
+        if(p.length!==6&&p.length!==8)return this.emit('ERR,N,'+num(1));
+      }
       if (this.q.length >= this.limit) return this.emit('ERR,FULL,' + num(1));
       if (c === 'W' && p.length < 15) return this.emit('ERR,W,' + num(1));
       this.q.push({ c, n: num(1), v: p.slice(2).map(Number) }); this.emit('OK,' + num(1) + ',' + this.free());
