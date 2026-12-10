@@ -66,7 +66,9 @@
     chase:{label:'달리기',id:3,interval:80,frames:16},
     breathe:{label:'숨쉬기',id:4,interval:50,frames:32},
     rainbow:{label:'무지개',id:5,interval:80,frames:20},
+    glow:{label:'은은하게',id:6,interval:50,frames:48},      /* 25%→100%→25% 물결 밝기 — 로봇 프로그램 26121007 의 은은표와 같은 값 */
   };
+  const glowLevels=[64,65,67,71,77,84,92,102,112,123,135,147,160,173,185,197,208,218,228,236,243,249,253,255,256,255,253,249,243,236,228,218,208,197,185,173,160,147,135,123,112,102,92,84,77,71,67,65], glowFirmwareVersion=26121007;
   const firmwareVersion=26121004;
   const timingFirmwareVersion=26121005;
   const duringFirmwareVersion=26121006, duringMaxMs=600000;
@@ -119,6 +121,10 @@
     return Array.from({length:8},(_,i)=>{
       if(k==='rainbow')return rainbowColor((i*45+f*18)%360);
       if(done)return c.slice();
+      if(k==='glow'){
+        const level=glowLevels[f%48];
+        return c.map(value=>(value*level)>>8);
+      }
       if(k==='breathe'){
         const level=(f<16?f+1:32-f)/16;
         return c.map(value=>Math.floor(value*level));
@@ -152,6 +158,6 @@
     group.append(label,tiles);
     host.append(group);
   }
-  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,timingFirmwareVersion,duringFirmwareVersion,duringMaxMs,readDone,doneCode,speeds,
+  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,timingFirmwareVersion,glowFirmwareVersion,duringFirmwareVersion,duringMaxMs,readDone,doneCode,speeds,
     isCommand,hasTiming,playCode,read,packet,duration,frameIndex,frame,channels,lastColor,pickAnimations};
 })();

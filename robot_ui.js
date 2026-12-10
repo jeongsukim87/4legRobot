@@ -550,6 +550,9 @@
     if(Object.values(sl).some(slot=>/(?:^|;)M\d/.test(slot))&&hexCodeDate(hex)<StudioMatrix.firmwareVersion){
       throw new Error('5×5 표정·LED용 로봇 프로그램을 불러오지 못했어요. 페이지를 새로고침해 주세요.');
     }
+    if(Object.values(sl).some(slot=>/(?:^|;)N6,/.test(slot))&&hexCodeDate(hex)<NeoPalette.glowFirmwareVersion){
+      throw new Error('«은은하게» 불빛을 쓰려면 26121007 이상 로봇 프로그램이 필요해요.');
+    }
     if(Object.values(sl).some(slot=>/(?:^|;)N\d+(?:,\d+){5}(?:;|$)/.test(slot))&&hexCodeDate(hex)<NeoPalette.timingFirmwareVersion){
       throw new Error('움직이는 불빛의 시간·속도를 쓰려면 26121005 이상 로봇 프로그램이 필요해요.');
     }
@@ -1139,6 +1142,7 @@
     }
     if (steps.some(s=>s.t==='matrix')&&!supportsMatrix()) { warn('5×5 표정·LED를 쓰려면 «보정»에서 로봇 프로그램을 새로 넣어요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
     const neoSteps=steps.filter(s=>s.t==='neoanim');
+    if (neoSteps.some(s=>s.animation.k==='glow')&&!(Number(info?.ver)>=NeoPalette.glowFirmwareVersion)) { warn('«은은하게» 불빛을 쓰려면 26121007 이상 로봇 프로그램이 필요해요. «보정»에서 로봇 프로그램을 새로 넣어 주세요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
     if (neoSteps.some(s=>NeoPalette.hasTiming(s.animation))&&!(Number(info?.ver)>=NeoPalette.timingFirmwareVersion)) { warn('움직이는 불빛의 시간·속도를 쓰려면 26121005 이상 로봇 프로그램이 필요해요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
     if (neoSteps.length&&!(Number(info?.ver)>=NeoPalette.firmwareVersion)) { warn('움직이는 불빛을 쓰려면 26121004 이상 로봇 프로그램이 필요해요. 화면에서 먼저 보려면 실행 막대의 로봇 연결 실행을 꺼 주세요.'); return false; }
     if (parked) { try { await wake(); } catch (_) { } if (my !== runTok) return false; }      // 대기 중이면 먼저 깨운다 — «나 여기 있어요» 신호도 다시 켠다 (공통검토 #197)
