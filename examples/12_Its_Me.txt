@@ -1,7 +1,7 @@
 // 12 It's Me  ·  영상: https://youtu.be/zh146EgXcnI
 // 로봇 코드를 그대로 옮긴 전체 곡입니다. 음원을 켜는 순간 [처음부터 실행]을 누르세요.
 // 이 곡은 delay 20ms 기준입니다. 곡을 고르면 시뮬레이터의 [실제 로봇 속도]도 자동으로 20ms로 바뀝니다.
-let strip = neopixel.create(DigitalPin.P0, 8, NeoPixelMode.RGB)
+let strip = neopixel.create(DigitalPin.P0, 8, NeoPixelMode.RGB)  // 앞다리 불빛 두 줄(P0·P1)이 같이 켜져요
 strip.setBrightness(60)
 strip.showColor(neopixel.rgb(255, 200, 50))
 Work(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 10)
