@@ -82,7 +82,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .pcWork>#codeBlocks{display:flex;flex-direction:column;flex:1;min-height:80px;min-width:0}.pcWork>#codeBlocks #codeBlockList{flex:1;max-height:none;min-height:0}
 .pcWork>#codeBlocks .codeBlockFace{flex:1 1 auto;min-width:0;max-width:100%}.pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pcWork>#codeBlocks .codeBlock>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .repeatCountField input{width:52px;text-align:center}.pcWork>#codeBlocks .clipSpeed{font-size:0;gap:0}.pcWork>#codeBlocks .clipSpeed input{font-size:12px;width:54px}.pcWork>#codeBlocks .codeBlockItems>.codeBlock[data-kind="repeat"]{width:100%}.pcWork>#codeBlocks .codeBlockRow button,.pcWork>#codeBlocks .repeatCountField{white-space:nowrap;flex:0 0 auto}.pcWork>#codeBlocks .codeBlockRow .clipRepeatToggle{margin-inline-start:auto}.codeBlock[data-kind="repeat"]>.codeBlockRow .codeBlockBadge{display:none}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
 #pouchBox .pcUndo{display:none}body.codeCanvasAvailable #pouchBox .pcUndo{display:inline-flex}      /* 블록 화면에서만 되돌리기·다시 하기 */
-body.codeCanvasAvailable #pouchBox{width:min(500px,45%);height:min(680px,calc(100% - 70px))}      /* 블록 화면 기본 크기(끌어서 바꾼 크기는 그대로 우선) — 2026-12-11 선생님 화면 기준 1920 폭에서 옆 패널 440·주머니 500×680 */
+body.codeCanvasAvailable #pouchBox{width:min(500px,45%);height:min(680px,calc(100% - 70px))}      /* 블록 화면 기본 크기(끌어서 바꾼 크기는 그대로 우선). 실행 막대는 주머니 오른쪽(로봇 화면) 안에 놓인다 — .playBar 의 --pcSpace (2026-12-11 선생님: 주머니가 «처음부터 실행»을 가림) — 2026-12-11 선생님 화면 기준 1920 폭에서 옆 패널 440·주머니 500×680 */
 body.codeCanvasAvailable #pouchBox.min{height:auto}      /* ─ 로 접으면 제목 줄만 (2026-12-10 선생님: 접어도 빈 창이 그대로 남던 것) */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .pcWork>#codeBlocks:not(.movingClip) .clipSlotButton{display:none}.pcWork>#codeBlocks:not(.movingClip) .codeClipSlot{min-height:6px}.pcWork>#codeBlocks .codeClipSlot.topSlot:last-child{display:none}      /* 블록 창에서는 ＋ 없이 왼쪽 목록에서 고른다 (옮기기 중에만 자리 단추가 나온다) */
@@ -488,7 +488,7 @@ body.devmode .nodev{display:none}
 #side #exUndo{background:#3d2a0e;border-color:#a8741f;color:#ffd27a}
 #side .sbLineSee{display:block;font-size:12px;color:#b8c3de;margin:0 0 4px}
 #side .sbLink{background:none;border:none;color:#8fb3ff;font-size:12px;text-decoration:underline;cursor:pointer;margin:2px 0 6px;padding:2px}
-.playBar{position:absolute;left:12px;right:12px;margin:0 auto;width:max-content;bottom:calc(12px + var(--dock,0px));z-index:21;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:7px 10px;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;box-shadow:0 4px 14px #0007;max-width:calc(100% - 24px)}
+.playBar{position:absolute;left:calc(12px + var(--pcSpace,0px));right:12px;margin:0 auto;width:max-content;max-width:calc(100% - 24px - var(--pcSpace,0px));box-sizing:border-box;bottom:calc(12px + var(--dock,0px));z-index:21;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:7px 10px;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;box-shadow:0 4px 14px #0007;max-width:calc(100% - 24px)}
 .playBar button{white-space:nowrap;padding:7px 10px;font-size:13px}
 .playBar .runBtn{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}.playBar .runBtn:hover{background:#3b82f6}
 .playBar .pbSpeed{display:flex;border:1px solid #3a4560;border-radius:8px;overflow:hidden}.playBar .pbSpeed button{border:0;border-radius:0;padding:7px 8px;background:#1b2232;color:#9aa6c4;font-size:12.5px}.playBar .pbSpeed button+button{border-left:1px solid #3a4560}.playBar .pbSpeed button.on{background:#2a3a5c;color:#fff;font-weight:700}
@@ -5642,7 +5642,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=33"></script>
 <script src="tutorial.js?v=46"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="pouch.js?v=77"></script>
+<script src="pouch.js?v=79"></script>
 <script src="code_blocks.js?v=45"></script>
 <script src="gallery.js?v=36"></script>
 <script src="missions.js?v=2"></script>

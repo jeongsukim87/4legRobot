@@ -491,7 +491,7 @@
   const fit = () => {
     const parent = box.parentElement;
     const floating=parent===stage && !stage.classList.contains('dictPaired') && box.offsetWidth>0;
-    const offset=floating && !box.style.left && !box.classList.contains('min') ? box.offsetLeft+box.offsetWidth+8 : 0;
+    const offset=floating && box.offsetLeft<60 && !box.classList.contains('min') ? box.offsetLeft+box.offsetWidth+8 : 0;      /* 왼쪽에 붙어 있으면 크기를 바꿔도 로봇 화면·실행 막대가 옆으로 비켜 준다 (2026-12-11 선생님: 늘린 주머니가 «처음부터 실행»을 가림) */
     const value=offset ? offset+'px' : '';
     if(stage.style.getPropertyValue('--pcSpace')!==value){
       stage.style.setProperty('--pcSpace',value);
@@ -513,7 +513,7 @@
     dock.textContent = '👝 코드 주머니' + (bag.length && !document.body.classList.contains('codeCanvasAvailable') ? ' (' + bag.length + ')' : '');
     dock.setAttribute('aria-expanded', String(isOpen));
   };
-  { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h) body.style.height = s.h + 'px'; if (s.min) box.classList.add('min'); if (s.off !== false) box.classList.add('off'); dock.classList.toggle('on', s.off === false); }
+  { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h) { body.style.height = s.h + 'px'; box.style.height = 'auto'; } if (s.min) box.classList.add('min'); if (s.off !== false) box.classList.add('off'); dock.classList.toggle('on', s.off === false); }
   function revealPouch() {
     showPouch();
     if (box.parentElement.matches('details')) box.scrollIntoView({block:'nearest'});
@@ -559,6 +559,7 @@
     box.style.width = Math.max(0, Math.min(available, width)) + 'px';
     if (rsz.fromLeft) box.style.left = right - box.offsetWidth + 'px';
     body.style.height = Math.max(90, rsz.height + e.clientY - rsz.y) + 'px';
+    box.style.height = 'auto';      /* 기본 높이(680)를 풀어 줘야 창이 작아진다 (2026-12-11 선생님) */
     fit();
   };
   const endRsz = e => {
