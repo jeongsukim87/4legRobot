@@ -457,6 +457,11 @@
   const repeatClip = () => namedBundle('반복 묶음', decode(emptyRepeat.replace(/\bi\b/g, freeLoopVar())), '');
   const motionClip = ({name, code}) => namedBundle(name, decode(window.firstExampleHint?.(code) ?? code), '');
   const simpleClip = source => decode(source)[0];
+  const bareName = label => String(label || '').replace(/[^\p{L}\p{N}]/gu, '');
+  const soloWrap = (node, name) => {      /* 이름표가 안의 블록 하나와 같으면(주머니에서 꺼낸 «👆 로고를 누르면 이어서» 등) «안쪽 클립»을 보이지 않는다 (2026-12-11 선생님) */
+    const inner = node.children.filter(child => child.kind !== 'text' || child.raw.trim());
+    return inner.length === 1 && inner[0].kind !== 'bundle' && bareName(blockName(inner[0])) === bareName(name);
+  };
   function speedHeader(node, value, base) {
     const opener = node.raw.split('\n')[0] + '\n';
     node.speed = value===1 ? null : {value,base};
@@ -1132,7 +1137,7 @@
         row.append(toggle);
         block.append(inside);
         drawList(group.children, inside, nextPath, indent + '  ');
-      } else if (node.kind === 'bundle' && !window.robotClipLibrary.has(name) && action === node) {
+      } else if (node.kind === 'bundle' && !window.robotClipLibrary.has(name) && action === node && !soloWrap(node, name)) {
         const details = element('details', '', 'codeBundleDetails');
         details.open = expandedBundles.has(node);
         details.ontoggle = () => {
