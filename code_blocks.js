@@ -1286,6 +1286,14 @@
     if(restoreClip(fromPocket,redo))event.preventDefault();
   });
   window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply),true);
+  document.addEventListener('keydown',event=>{      // Delete 키 = 고른 블록의 × (2026-12-11 선생님) — 블록을 누른 뒤 포커스가 페이지로 빠져도
+    if(event.key!=='Delete'||event.ctrlKey||event.altKey||event.metaKey||event.defaultPrevented)return;
+    if(!(area.contains(event.target)||event.target===document.body)||document.body.dataset.mode!=='code')return;
+    if(event.target.closest('input,textarea,select,[contenteditable]'))return;
+    const block=event.target.closest('.codeBlock')||(activeBlock?.isConnected?activeBlock:null);
+    const del=block&&[...block.querySelectorAll('.clipDelete')].find(b=>b.closest('.codeBlock')===block);
+    if(del){event.preventDefault();del.click();}
+  });
   const canvasDragType = 'application/x-robot-canvas-block';
   const pouchDragType = 'application/x-robot-pouch-card';
   let draggedBlock = null, dropSlot = null;

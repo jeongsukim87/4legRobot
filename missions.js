@@ -259,14 +259,21 @@
     place();
     if (win) { card.classList.remove('fold'); toast?.('🎉 미션 ' + cur.no + ' 성공! ' + cur.title); }
   }
-  function place() {      // 코드 주머니를 가리지 않게, 보이는 로봇 화면(캔버스) 가운데 위에 둔다
+  function place() {      // 코드 주머니를 가리지 않게, 주머니 오른쪽에 남은 로봇 화면 가운데 위에 둔다 (2026-12-11 선생님: 카드가 코드를 가림)
     if (!card) return;
     const m = $('main').getBoundingClientRect(), cv = $('cv')?.getBoundingClientRect(), bar = $('bar')?.getBoundingClientRect();
     if (!cv || !cv.width) return;
-    const w = Math.max(220, Math.min(380, cv.width - 20));
+    let L = cv.left, R = cv.right;
+    const pb = $('pouchBox'), p = pb && pb.offsetParent && pb.parentElement === $('main') ? pb.getBoundingClientRect() : null;
+    if (p && p.width) {      // 주머니 옆 넓은 쪽을 쓴다
+      const right = R - Math.max(L, p.right + 8), left = Math.min(R, p.left - 8) - L;
+      if (right >= left) L = Math.max(L, p.right + 8); else R = Math.min(R, p.left - 8);
+    }
+    const room = R - L, w = Math.max(220, Math.min(380, room - 16));
     card.style.width = w + 'px';
-    card.style.left = Math.round(cv.left - m.left + cv.width / 2) + 'px';
+    card.style.left = Math.round((room >= w + 16 ? L + room / 2 : R - w / 2 - 8) - m.left) + 'px';
     card.style.top = Math.round((bar && bar.bottom > m.top ? bar.bottom - m.top : 0) + 8) + 'px';
+    if (room < 236 && !card.dataset.autoFold) { card.dataset.autoFold = '1'; card.classList.add('fold'); }      // 자리가 모자라면 제목 줄만
   }
   addEventListener('resize', () => setTimeout(place, 50));
   function evaluate() {
