@@ -999,9 +999,94 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   au.addEventListener('play', () => { if (ourPlay) { ourPlay = false; return; } if (starting || S.bad) { au.pause(); return; } au.pause(); setPlay(true); });      // 준비 중(starting)에는 음악만 먼저 나가지 않게 (공통검토 #103)      // 왼쪽 음악 플레이어의 ▶ 는 코드 검사를 건너뛰었다 — 같은 ▶ 재생 길로 보낸다 (공통검토 #61)
   au.addEventListener('play', syncPlay); au.addEventListener('pause', syncPlay); au.addEventListener('ended', syncPlay); au.addEventListener('playing', syncPlay);
   au.addEventListener('timeupdate', () => checkRepeat()); au.addEventListener('ended', () => checkRepeat(true));
+
+  function pickSong(file, name, delayMs) {
+    songJustPicked = true;
+    setSong(file, name, delayMs);
+    autosaveSoon();
+    runAuto().catch(() => { });
+  }
+
+  function makeBeatWav() {
+    const rate = 22050, seconds = 30, bpm = 120;
+    const samples = new Float32Array(rate * seconds);
+    const beatLength = rate * 60 / bpm;
+    let previousNoise = 0, kickPhase = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const beat = Math.floor(i / beatLength);
+      const beatSample = i % beatLength;
+      const t = beatSample / rate;
+      const hatTime = (i % (beatLength / 2)) / rate;
+      const noise = Math.random() * 2 - 1;
+      const highNoise = (noise - previousNoise) * .5;
+      previousNoise = noise;
+
+      if (beatSample === 0) kickPhase = 0;
+      samples[i] = .65 * Math.sin(kickPhase) * Math.exp(-18 * t);
+      kickPhase += 2 * Math.PI * (45 + 110 * Math.exp(-26 * t)) / rate;
+      samples[i] += .16 * highNoise * Math.exp(-65 * hatTime);
+      if (beat % 2 === 1) {
+        samples[i] += (.25 * noise + .09 * Math.sin(2 * Math.PI * 180 * t)) * Math.exp(-23 * t);
+      }
+    }
+
+    const dataSize = samples.length * 2;
+    const wav = new DataView(new ArrayBuffer(44 + dataSize));
+    // RIFF/WAVE header for 16-bit mono PCM.
+    wav.setUint32(0, 0x52494646); // RIFF
+    wav.setUint32(4, 36 + dataSize, true);
+    wav.setUint32(8, 0x57415645); // WAVE
+    wav.setUint32(12, 0x666d7420); // fmt (including trailing space)
+    wav.setUint32(16, 16, true);
+    wav.setUint16(20, 1, true);
+    wav.setUint16(22, 1, true);
+    wav.setUint32(24, rate, true);
+    wav.setUint32(28, rate * 2, true);
+    wav.setUint16(32, 2, true);
+    wav.setUint16(34, 16, true);
+    wav.setUint32(36, 0x64617461); // data
+    wav.setUint32(40, dataSize, true);
+    for (let i = 0; i < samples.length; i++) {
+      const sample = Math.max(-1, Math.min(1, samples[i]));
+      wav.setInt16(44 + i * 2, Math.round(sample * 32767), true);
+    }
+    return wav.buffer;
+  }
+
   const init = async () => {
     $('edFileBtn') && ($('edFileBtn').onclick = () => $('edFile').click());      // 파일 칸은 고른 뒤 비워 두어서(같은 곡 다시 고르기) «선택된 파일 없음» 이 실패처럼 보였다 — 단추로 바꿈 (공통검토 #65)
-    $('edFile').onchange = ev => { const f = ev.target.files && ev.target.files[0]; if (!f) return; songJustPicked = true; setSong(f, f.name, S.missingAudio?.delayMs || 0); ev.target.value = ''; autosaveSoon(); runAuto().catch(() => { }); };
+    $('edFile').onchange = ev => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      ev.target.value = '';
+      pickSong(file, file.name, S.missingAudio?.delayMs || 0);
+    };
+    const defaultSongs = [
+      { button: $('edDefKankan'), name: '캉캉 신나게', url: 'songs/kankan_remix.wav' },
+      { button: $('edDefTurkish'), name: '터키 행진곡 신나게', url: 'songs/turkish_remix.wav' },
+      { button: $('edDefBeat'), name: '박자만 30초' },
+    ];
+    for (const { button, name, url } of defaultSongs) {
+      button.onclick = async () => {
+        for (const song of defaultSongs) song.button.disabled = true;
+        try {
+          let wav;
+          if (url) {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            wav = await response.blob();
+          } else {
+            wav = makeBeatWav();
+          }
+          const file = new File([wav], name + '.wav', { type: 'audio/wav' });
+          pickSong(file, name, 0);
+        } catch (err) {
+          if (typeof toast === 'function') toast('곡을 불러오지 못했어요 — 인터넷 연결을 확인해요');
+        } finally {
+          for (const song of defaultSongs) song.button.disabled = false;
+        }
+      };
+    }
     const timing=$('shTimeDet'), timingPanel=$('shTimePanel'), timingToggle=timing.querySelector('summary');
     function fitTimingMenu(){
       if(!timing.open)return;
