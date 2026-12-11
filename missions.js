@@ -178,6 +178,9 @@
 #msnBtn{white-space:nowrap}body:not([data-mode="code"]) #msnBtn,body:not([data-mode="code"]) #msnCard,body:not([data-mode="code"]) #msnScore{display:none!important}
 #msnScore{position:absolute;z-index:22;top:10px;right:12px;padding:5px 12px;border-radius:16px;border:1px solid #806a2a;background:#2a2410e6;color:#ffe08a;font-weight:800;font-size:14px;transition:transform .2s,box-shadow .2s}
 #msnScore[hidden]{display:none}
+@keyframes msnLead{0%,100%{box-shadow:0 0 0 0 #ffd16600}50%{box-shadow:0 0 0 3px #ffd166,0 0 16px #ffd166cc}}
+.msnLead{animation:msnLead 1.2s ease-in-out infinite!important;position:relative;z-index:2}
+@media (prefers-reduced-motion:reduce){.msnLead{animation:none!important;box-shadow:0 0 0 3px #ffd166!important}}
 #msnBoard{position:fixed;z-index:65;width:270px;background:#17213a;border:1px solid #806a2a;border-radius:10px;padding:9px 11px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
 #msnBoard h4{margin:0 0 2px;font-size:18px;color:#ffe08a}#msnBoard .sum{color:#a9b8d8;margin-bottom:6px}
 #msnBoard .ch{display:grid;grid-template-columns:92px 1fr 46px;align-items:center;gap:6px;margin:3px 0}#msnBoard .nm{color:#cfe0ff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -442,5 +445,42 @@
   const was = ALL.find(m => m.id === load().cur);
   if (was) { cur = was; draw(); }
   paintScore();
+  // ---------- 멈춰 있으면 살짝 안내 (2026-12-11 선생님: 20초 → 힌트 단추, 40초 → 눌러야 할 곳) ----------
+  // 반짝임만 보고 풀어도 «힌트 없이 +5» 는 그대로 — 힌트 단추를 직접 누를 때만 빠진다
+  const LEAD = {
+    wake: { sel: '.playBar .runBtn' }, loop: { cat: '반복' }, light: { cat: '불빛' }, during: { cat: '불빛', tile: '하는 동안' },
+    face: { cat: '표정·LED' }, logo: { cat: '입력', tile: '로고를 누르면' }, sound: { cat: '입력', tile: '큰 소리가 날 때마다' },
+    clear: { cat: '미션', tile: '장애물 넘어가기' }, pose: { sel: '#pocketAddPose' }, party: { cat: '반복' }, share: { sel: '#galSend' }
+  };
+  const NUDGE1 = 20000, NUDGE2 = 40000;
+  let idleFrom = Date.now(), lastCode = '', lastStatN = '';
+  const wake = () => { idleFrom = Date.now(); };
+  // 누르기·글쇠는 시간을 다시 재되, 40초 안내가 시작된 뒤에는 코드가 바뀌어야 멈춘다 — 깜빡이는 분류를 눌렀을 때 안의 블록까지 이어서 안내하려고
+  const touch = () => { if (Date.now() - idleFrom < NUDGE2) wake(); };
+  for (const type of ['pointerdown', 'keydown', 'wheel']) document.addEventListener(type, touch, { capture: true, passive: true });
+  const clearLead = () => document.querySelectorAll('.msnLead').forEach(el => el.classList.remove('msnLead'));
+  setInterval(() => {
+    const code = ta.value, st = $('runStat')?.textContent || '';
+    if (code !== lastCode || st !== lastStatN) { lastCode = code; lastStatN = st; wake(); }
+    const idle = Date.now() - idleFrom, live = cur && card && !doneSet().has(cur.id) && document.body.dataset.mode === 'code' && !/실행 중|기다려요/.test(st);
+    const want = new Set();
+    if (live && idle >= NUDGE1) {
+      const hint = [...card.querySelectorAll('.acts button')].find(b => b.textContent.includes('힌트'));
+      if (hint) want.add(hint);
+    }
+    const lead = LEAD[cur?.id];
+    if (live && idle >= NUDGE2 && lead) {
+      if (lead.sel) document.querySelectorAll(lead.sel).forEach(el => { if (el.offsetParent) want.add(el); });
+      if (lead.cat) {
+        const tiles = lead.tile && [...document.querySelectorAll('.blockPaletteChoice, .pocketLibraryTile')]
+          .filter(el => el.offsetParent && !el.closest('.blockPaletteCategories, #codeBlocks') && el.textContent.includes(lead.tile));      // 이미 짜 놓은 블록 말고 꺼낼 블록만
+        if (tiles?.length) tiles.forEach(el => want.add(el));      // 분류를 열었으면 그 안의 블록을
+        else document.querySelectorAll('#pouchBox .blockPaletteCategories [data-block-category="' + lead.cat + '"]').forEach(el => want.add(el));
+      }
+    }
+    document.querySelectorAll('.msnLead').forEach(el => { if (!want.has(el)) el.classList.remove('msnLead'); });
+    want.forEach(el => el.classList.add('msnLead'));
+  }, 500);
+
   window.RobotMissions = { list: ALL, start: id => { const m = ALL.find(x => x.id === id); if (m) start(m); }, evaluate };
 })();
