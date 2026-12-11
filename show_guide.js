@@ -1367,7 +1367,7 @@ body.sg-active #msnCard{display:none!important}
       /* 0. 준비물 (전체 넓은 구도) */
       {
         title: '준비물',
-        text: '준비물: 로봇 3대, 마이크로비트 4개(로봇 3 + 조종기 1), USB 선, 건전지예요',
+        text: '준비물: 로봇 3대 이상, 마이크로비트 (로봇 수 + 1 — 1개는 조종기용), 로봇마다 충전한 배터리, 조종기용 AAA 건전지 2개, 데이터용 USB 선, 크롬이 있는 컴퓨터, 공연 음악 파일이에요',
         setup() {
           resetStageBase();
           const mbTargets = [
@@ -1402,12 +1402,25 @@ body.sg-active #msnCard{display:none!important}
 
           showCtrl('blank');
 
+          const moreY = BOT_Y[BOT_Y.length - 1] - 180;
+          const more = addTempBadge('+', '#8fd3ff', v3(0, moreY, 55), 54);
+          more.material.opacity = 0.45;
+          addTempBadge('3대 이상', '#8fd3ff', v3(0, moreY, 113), 26);
+
+          const packX = -120;
+          BOT_Y.forEach(y => {
+            ctx3d.tempGroup.add(mkBox(34, 58, 16, 0x203b68, packX, y, 8));
+          });
+          addTempBadge('배터리 ×로봇 수', '#8fd3ff', v3(packX, BOT_Y[0], 38), 22);
+
           addTempBadge('컴퓨터', '#7CFC9a', v3(LAPTOP_WIDE_POS.x, LAPTOP_WIDE_POS.y, 128), 24);
+          addTempBadge('🎵 음악 파일', '#7CFC9a', v3(LAPTOP_WIDE_POS.x, LAPTOP_WIDE_POS.y, 162), 22);
           addTempBadge('USB 선', '#cfe0ff', v3(-195, 38, 62), 22);
-          addTempBadge('마이크로비트 ×4', '#8fd3ff', v3(-195, -178, 44), 24);
-          addTempBadge('건전지', '#ffd166', v3(-205, -365, 38), 22);
+          addTempBadge('마이크로비트', '#8fd3ff', v3(-195, -178, 44), 24);
+          addTempBadge('AAA ×2', '#ffd166', v3(-205, -365, 38), 22);
           addTempBadge('조종기', '#ffb470', v3(CTRL_POS.x, CTRL_POS.y, CTRL_POS.z + 62), 24);
 
+          // stageAllObjs()에 tempGroup의 배터리팩과 배지도 포함돼요.
           frame([...stageAllObjs(), ctx3d.extraMb, ctx3d.batteries, ctx3d.usb], v3(-0.80, -0.08, 0.59), 700);
         },
         async run(tok) {
@@ -1654,7 +1667,7 @@ body.sg-active #msnCard{display:none!important}
       /* 6. 로봇 2·3 반복 */
       {
         title: '⑥ 로봇 2·3 반복',
-        text: '로봇 2, 3 도 똑같이 — 보정은 로봇마다 달라서 한 대씩 넣어요 (×3)',
+        text: '로봇 2, 3 … 나머지 로봇도 똑같이 — 보정은 로봇마다 달라서 한 대씩 넣어요 (× 로봇 수)',
         setup() {
           resetStageBase();
           ctx3d.botMbs[0].visible = true;
@@ -1835,8 +1848,8 @@ body.sg-active #msnCard{display:none!important}
       {
         title: '⑨ 공연 시작',
         text: plain
-          ? '로봇 스튜디오에서 «▶ 공연 시작»을 누르면 음악과 함께 조종기 신호가 3대에 한꺼번에 가서 함께 춤춰요'
-          : '로봇 스튜디오에서 «▶ 공연 시작»을 누르면 음악과 함께 조종기 신호가 3대에 한꺼번에 가서 함께 춤춰요 🎉',
+          ? '로봇 스튜디오에서 «▶ 공연 시작»을 누르면 음악과 함께 조종기 신호가 모든 로봇에 한꺼번에 가서 함께 춤춰요'
+          : '로봇 스튜디오에서 «▶ 공연 시작»을 누르면 음악과 함께 조종기 신호가 모든 로봇에 한꺼번에 가서 함께 춤춰요 🎉',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
