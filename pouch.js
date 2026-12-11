@@ -1445,8 +1445,12 @@
       if(editingIndex===index)closeBuilder(); else if(editingIndex>index)editingIndex--;
       tst('내 블록을 지웠어요.');
     });
-    myMenu.style.left=event.clientX+'px'; myMenu.style.top=event.clientY+'px';
     document.body.append(myMenu);
+    const r=event.currentTarget?.getBoundingClientRect?.();
+    const x=!event.clientX&&!event.clientY&&r?r.left:event.clientX;
+    const y=!event.clientX&&!event.clientY&&r?r.bottom:event.clientY;
+    myMenu.style.left=Math.max(8,Math.min(x,innerWidth-myMenu.offsetWidth-8))+'px';
+    myMenu.style.top=Math.max(8,Math.min(y,innerHeight-myMenu.offsetHeight-8))+'px';
     myMenu.querySelector('button').focus();
     myMenu.addEventListener('keydown',e=>{if(e.key==='Escape')closeMyMenu();});
   }

@@ -56,7 +56,7 @@
   ].join('\n');
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-  const stickyH = () => { const t = $('sbTop'); return t ? t.offsetHeight : 0; };
+  const stickyH = () => { const t = $(document.body.classList.contains('compactScr') ? 'modeTabs' : 'sbTop'); return t ? t.offsetHeight : 0; };
   window.studioStickyH = stickyH;
   const goTo = el => {      // 고정 메뉴에 가리지 않게 맞춰서 스크롤
     if (!el || !sd.contains(el)) return; if (el.tagName === 'DETAILS') el.open = true;
@@ -120,12 +120,15 @@
     }).observe(document.body, {attributes:true, attributeFilter:['data-mode']});
     setTimeout(() => { save.classList.add('wkFlash'); setTimeout(() => save.classList.remove('wkFlash'), 1600); }, 1200);
     const syncTop = () => {
-      const height = top.offsetHeight;
+      const height = stickyH();
       document.documentElement.style.setProperty('--sbTopH', height + 'px');
       sd.style.scrollPaddingTop = (height + 8) + 'px';
     };
     syncTop();
-    new ResizeObserver(syncTop).observe(top);
+    const topObserver = new ResizeObserver(syncTop);
+    topObserver.observe(top);
+    topObserver.observe(tabs);
+    new MutationObserver(syncTop).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     done = true; return true;
   }
 
@@ -199,8 +202,8 @@
   function tick() { try { build(); codeTab(); calTab(); ctrlTab(); labels(); paintTarget(); exFlow(); calFlow(); labFold(); showCodeBox(); } catch (e) { } }
   let n = 0; const iv = setInterval(() => { tick(); if (++n > 50 && done) clearInterval(iv); }, 200);
   tick(); setInterval(paintTarget, 500); setInterval(() => { try { labFold(); } catch (e) { } }, 300);
-  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { const t = $('sbTop'); if (t) { sd.style.scrollPaddingTop = (t.offsetHeight + 8) + 'px'; document.documentElement.style.setProperty('--sbTopH', t.offsetHeight + 'px'); } }); const wait = setInterval(() => { const t = $('sbTop'); if (t) { ro.observe(t); clearInterval(wait); } }, 300); }      // 사이드바를 끌어 늘리면 고정 영역 높이도 따라간다
-  addEventListener('resize', () => { const t = $('sbTop'); if (t) sd.style.scrollPaddingTop = (t.offsetHeight + 8) + 'px'; });
+  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { const h = stickyH(); if (h) { sd.style.scrollPaddingTop = (h + 8) + 'px'; document.documentElement.style.setProperty('--sbTopH', h + 'px'); } }); const wait = setInterval(() => { const t = $('sbTop'), m = $('modeTabs'); if (t && m) { ro.observe(t); ro.observe(m); clearInterval(wait); } }, 300); }      // 사이드바를 끌어 늘리면 고정 영역 높이도 따라간다
+  addEventListener('resize', () => { const h = stickyH(); if (h) { sd.style.scrollPaddingTop = (h + 8) + 'px'; document.documentElement.style.setProperty('--sbTopH', h + 'px'); } });
   /* 10) 브라우저가 «저장 공간이 모자랄 때 지우는 대상» 에서 빠지도록 한 번 부탁해 둔다 (지원하는 브라우저에서만) */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   const offlineSection = $('libSec');

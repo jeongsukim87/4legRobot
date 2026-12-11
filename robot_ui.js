@@ -1455,8 +1455,10 @@
   }
   function labelShow(e, p, extra) {
     if (!lab) { lab = document.createElement('div'); lab.style.cssText = 'position:fixed;z-index:60;pointer-events:none;background:#101726ee;border:1px solid #ff9500;color:#fff;border-radius:7px;padding:4px 8px;font-size:13px;white-space:nowrap'; document.body.appendChild(lab); }
-    lab.style.display = ''; lab.style.left = (e.clientX + 14) + 'px'; lab.style.top = (e.clientY + 14) + 'px';
     lab.innerHTML = '<b>' + p.tag + ' ' + JOINT[p.j] + '</b> (서보 ' + (p.i + 1) + ') · ' + Math.round(cal[p.i]) + '°' + (extra ? ' ' + extra : '');
+    lab.style.display = '';
+    lab.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - lab.offsetWidth - 8)) + 'px';
+    lab.style.top = Math.max(8, Math.min(e.clientY + 14, innerHeight - lab.offsetHeight - 8)) + 'px';
   }
   function labelHide() { if (lab) lab.style.display = 'none'; }
   /* 마우스 끌기 → 서보 각도: index.html 의 legDragStart 를 코드 탭과 같이 쓴다 (잡은 곳이 화면에서 마우스를 따라온다) */
