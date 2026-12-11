@@ -306,16 +306,240 @@ body.sg-active #msnCard{display:none!important}
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 20px sans-serif';
     ctx.fillText('🎭 공연 스튜디오', 88, 48);
+    const defaultScreenMap = new THREE.CanvasTexture(cv);
     const scr = new THREE.Mesh(
       new THREE.PlaneGeometry(148, 92),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })
+      new THREE.MeshBasicMaterial({ map: defaultScreenMap })
     );
     scr.rotation.y = -Math.PI / 2;
     scr.rotation.z = -Math.PI / 2;
     scr.position.set(-2.8, 0, 51);
     lid.add(scr);
     g.add(lid);
+    g.userData = { screen: scr, defaultScreenMap };
     return g;
+  }
+
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  function setLaptopScreen(tex, ctxObj) {
+    const target = ctxObj || ctx3d;
+    const lp = target && target.laptop;
+    const scr = lp && lp.userData && lp.userData.screen;
+    if (!scr || !scr.material) return;
+    const prev = scr.material.map;
+    if (prev && prev !== lp.userData.defaultScreenMap && prev !== tex) {
+      try { prev.dispose(); } catch (_) { }
+    }
+    scr.material.map = tex || lp.userData.defaultScreenMap;
+    scr.material.needsUpdate = true;
+  }
+
+  function restoreLaptopScreen(ctxObj) {
+    const target = ctxObj || ctx3d;
+    const lp = target && target.laptop;
+    if (!lp || !lp.userData) return;
+    setLaptopScreen(lp.userData.defaultScreenMap, target);
+  }
+
+  function makeCursorSprite() {
+    const cv = document.createElement('canvas');
+    cv.width = 128;
+    cv.height = 128;
+    const ctx = cv.getContext('2d');
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
+    ctx.beginPath();
+    ctx.moveTo(64, 64);
+    ctx.lineTo(64, 114);
+    ctx.lineTo(78, 100);
+    ctx.lineTo(90, 122);
+    ctx.lineTo(100, 117);
+    ctx.lineTo(88, 95);
+    ctx.lineTo(108, 95);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#111827';
+    ctx.stroke();
+    ctx.restore();
+    const tex = new THREE.CanvasTexture(cv);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.scale.set(28, 28, 1);
+    sp.renderOrder = 35;
+    return sp;
+  }
+
+  function makePlayBarScreen() {
+    const W = 512, H = 320;
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const ctx = cv.getContext('2d');
+    const tex = new THREE.CanvasTexture(cv);
+
+    function draw(opts) {
+      const o = opts || {};
+      const btnScale = o.scale == null ? 1 : o.scale;
+      const glow = clamp01(o.glow || 0);
+      const active = !!o.active;
+
+      // 어두운 바탕
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#0f1626');
+      bg.addColorStop(1, '#172238');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // 상단 바
+      ctx.fillStyle = '#1d2942';
+      ctx.fillRect(0, 0, W, 48);
+      ctx.fillStyle = '#33466b';
+      ctx.fillRect(0, 48, W, 2);
+      ctx.fillStyle = '#e8f1ff';
+      ctx.font = 'bold 20px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎭 로봇 스튜디오 · 공연', 18, 25);
+
+      drawRoundRect(ctx, W - 118, 11, 102, 26, 13);
+      ctx.fillStyle = active ? '#1b4d38' : '#243554';
+      ctx.fill();
+      ctx.fillStyle = active ? '#7dffb2' : '#9ec5ff';
+      ctx.font = 'bold 14px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(active ? '● 공연 중' : '3대 준비 ✓', W - 67, 24);
+
+      // 음악 파형 & 타임라인 영역
+      drawRoundRect(ctx, 20, 64, W - 40, 72, 12);
+      ctx.fillStyle = '#0c1220';
+      ctx.fill();
+      ctx.strokeStyle = '#293957';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const bars = [14, 26, 38, 22, 42, 32, 18, 36, 44, 28, 34, 40, 24, 38, 30, 20, 36, 42, 26, 32, 18, 28, 22, 16];
+      for (let i = 0; i < bars.length; i++) {
+        const bx = 36 + i * 18.5;
+        const bh = bars[i];
+        ctx.fillStyle = active ? (i % 2 === 0 ? '#5ec2ff' : '#7cf0bd') : '#385788';
+        drawRoundRect(ctx, bx, 100 - bh * 0.5, 10, bh, 4);
+        ctx.fill();
+      }
+
+      // 재생 막대 카드
+      drawRoundRect(ctx, 20, 154, W - 40, 144, 18);
+      ctx.fillStyle = '#18243b';
+      ctx.fill();
+      ctx.strokeStyle = '#33466a';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // 메인 파란 둥근 단추 «▶ 공연 시작»
+      const bx = 166, by = 226, bw = 252, bh = 78;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.scale(btnScale, btnScale);
+
+      if (glow > 0.01) {
+        // 반짝임 링
+        const ringPad = 4 + (1 - glow) * 14;
+        drawRoundRect(ctx, -bw * 0.5 - ringPad, -bh * 0.5 - ringPad, bw + ringPad * 2, bh + ringPad * 2, 26);
+        ctx.strokeStyle = 'rgba(165, 232, 255, ' + (glow * 0.85).toFixed(3) + ')';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      drawRoundRect(ctx, -bw * 0.5, -bh * 0.5, bw, bh, 22);
+      const grad = ctx.createLinearGradient(0, -bh * 0.5, 0, bh * 0.5);
+      if (glow > 0.05) {
+        grad.addColorStop(0, '#c8f0ff');
+        grad.addColorStop(0.45, '#72c8ff');
+        grad.addColorStop(1, '#3d98ff');
+        ctx.shadowColor = 'rgba(140, 225, 255, ' + (0.95 * glow).toFixed(3) + ')';
+        ctx.shadowBlur = 28 * glow;
+      } else if (active) {
+        grad.addColorStop(0, '#62b6ff');
+        grad.addColorStop(1, '#2b7de9');
+      } else {
+        grad.addColorStop(0, '#4ea0ff');
+        grad.addColorStop(1, '#2368d6');
+      }
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = glow > 0.05 ? '#ffffff' : (active ? '#b0e0ff' : '#80c0ff');
+      ctx.stroke();
+
+      ctx.fillStyle = glow > 0.45 ? '#062040' : '#ffffff';
+      ctx.font = 'bold 31px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('▶ 공연 시작', 0, 2);
+
+      // 반짝 별 모양
+      if (glow > 0.12) {
+        const stars = [[-bw * 0.44, -bh * 0.46, 11], [bw * 0.45, -bh * 0.42, 9], [bw * 0.36, bh * 0.44, 8]];
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + Math.min(1, glow * 1.15).toFixed(3) + ')';
+        stars.forEach(([sx, sy, sr]) => {
+          const r = sr * (0.6 + 0.5 * glow);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - r);
+          ctx.lineTo(sx + r * 0.28, sy - r * 0.28);
+          ctx.lineTo(sx + r, sy);
+          ctx.lineTo(sx + r * 0.28, sy + r * 0.28);
+          ctx.lineTo(sx, sy + r);
+          ctx.lineTo(sx - r * 0.28, sy + r * 0.28);
+          ctx.lineTo(sx - r, sy);
+          ctx.lineTo(sx - r * 0.28, sy - r * 0.28);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+      ctx.restore();
+
+      // 작은 보조 단추 «⏸ 일시정지» «■ 중지»
+      const subBtns = [
+        { x: 306, y: 201, w: 94, h: 50, label: '⏸ 일시정지' },
+        { x: 408, y: 201, w: 72, h: 50, label: '■ 중지' },
+      ];
+      subBtns.forEach(b => {
+        drawRoundRect(ctx, b.x, b.y, b.w, b.h, 14);
+        ctx.fillStyle = '#25334d';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#485d85';
+        ctx.stroke();
+        ctx.fillStyle = '#dce6f7';
+        ctx.font = 'bold 15px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(b.label, b.x + b.w * 0.5, b.y + b.h * 0.5 + 1);
+      });
+
+      tex.needsUpdate = true;
+    }
+
+    draw({ scale: 1, glow: 0, active: false });
+    return { tex, draw, btnX: 166, btnY: 226, W, H };
   }
 
   /* 건전지 묶음 */
@@ -1023,6 +1247,7 @@ body.sg-active #msnCard{display:none!important}
   function resetProps() {
     if (!ctx3d) return;
     clearTemp();
+    restoreLaptopScreen(ctx3d);
     ctx3d.extraMb.visible = false;
     ctx3d.extraMb.scale.setScalar(1);
     setMbLed(ctx3d.extraMb, 'blank');
@@ -1075,6 +1300,7 @@ body.sg-active #msnCard{display:none!important}
     }
     if (c.cloneRoot) scene.remove(c.cloneRoot);
     if (c.ownedRoot) {
+      restoreLaptopScreen(c);
       scene.remove(c.ownedRoot);
       disposeOwned(c.ownedRoot);
     }
@@ -1605,12 +1831,12 @@ body.sg-active #msnCard{display:none!important}
         },
       },
 
-      /* 9. 플레이: 전파 파동 + 3대 동시 춤 (전체 넓은 구도) */
+      /* 9. 플레이: 재생 막대 클릭 + 음표 + 전파 파동 + 3대 동시 5초 춤 (전체 넓은 구도) */
       {
         title: '⑨ 공연 시작',
         text: plain
-          ? '«▶ 공연 시작»을 누르면 조종기 신호가 3대에 한꺼번에 가서 함께 춤춰요'
-          : '«▶ 공연 시작»을 누르면 조종기 신호가 3대에 한꺼번에 가서 함께 춤춰요 🎉',
+          ? '로봇 스튜디오에서 «▶ 공연 시작»을 누르면 음악과 함께 조종기 신호가 3대에 한꺼번에 가서 함께 춤춰요'
+          : '로봇 스튜디오에서 «▶ 공연 시작»을 누르면 음악과 함께 조종기 신호가 3대에 한꺼번에 가서 함께 춤춰요 🎉',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
@@ -1619,51 +1845,256 @@ body.sg-active #msnCard{display:none!important}
             setMbLed(m, 'ok');
             setMbBtn(m, 0, 0);
           });
-          showCtrl('play');
+          showCtrl('num:' + team);
           ctx3d.laptop.visible = true;
           ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
           ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
 
-          frame(stageAllObjs(), v3(-0.82, -0.08, 0.56), 650);
+          // 이 장면에서만 노트북 화면을 로봇 스튜디오 재생 막대로 교체
+          this._playScreen = makePlayBarScreen();
+          setLaptopScreen(this._playScreen.tex);
+
+          frame(stageAllObjs(), v3(-0.82, -0.08, 0.56), 700);
         },
         async run(tok) {
-          // 전파 동그라미가 조종기에서 퍼져 3대에 닿음
+          const ps = this._playScreen;
+          const scr = ctx3d.laptop && ctx3d.laptop.userData && ctx3d.laptop.userData.screen;
+          const screenWorld = (cx, cy, lift) => {
+            if (!scr) return LAPTOP_WIDE_POS.clone().add(v3(0, 0, 70));
+            ctx3d.laptop.updateMatrixWorld(true);
+            const lx = (cx / ps.W - 0.5) * 148;
+            const ly = (0.5 - cy / ps.H) * 92;
+            return scr.localToWorld(v3(lx, ly, lift == null ? 6 : lift));
+          };
+
+          // 1) 처음 0.8초: 노트북 화면과 로봇 3대가 함께 보이는 구도에서 마우스 커서가 «▶ 공연 시작» 단추로 다가감
+          const cursor = makeCursorSprite();
+          const curStart = screenWorld(430, 290, 18);
+          const curTarget = screenWorld(ps.btnX, ps.btnY, 6);
+          cursor.position.copy(curStart);
+          cursor.material.opacity = 0;
+          ctx3d.tempGroup.add(cursor);
+
+          const okApproach = await tween(800, k => {
+            const e = ease(k);
+            cursor.position.lerpVectors(curStart, curTarget, e);
+            cursor.material.opacity = clamp01(k * 4);
+          }, tok);
+          if (!okApproach) return false;
+          cursor.position.copy(curTarget);
+          cursor.material.opacity = 1;
+
+          // 음표 관리 (기존 makeNoteSprite 재사용, tempGroup에 보관해 중단 시 자동 정리)
+          const notePalette = ['#ffd166', '#7ce0ff', '#ff9ad5', '#8ff5a5', '#b69cff'];
+          const noteChars = ['♪', '♫'];
+          const liveNotes = [];
+          let noteSeq = 0;
+          const spawnNote = (nowMs, delayMs) => {
+            const idx = noteSeq++;
+            const sp = makeNoteSprite(noteChars[idx % noteChars.length], notePalette[idx % notePalette.length]);
+            const sc = 26 + (idx % 3) * 4;
+            sp.scale.set(sc, sc, 1);
+            sp.visible = false;
+            ctx3d.tempGroup.add(sp);
+            const sx = 90 + ((idx * 73) % 330);
+            const base = screenWorld(sx, 28, 12);
+            liveNotes.push({
+              sp,
+              base,
+              born: nowMs + (delayMs || 0),
+              dur: 1250 + (idx % 3) * 160,
+              driftX: ((idx % 5) - 2) * 14,
+              driftY: ((idx % 3) - 1) * 18,
+              riseZ: 88 + (idx % 3) * 20,
+              phase: idx * 1.15,
+            });
+          };
+          const updateNotes = nowMs => {
+            for (let i = liveNotes.length - 1; i >= 0; i--) {
+              const it = liveNotes[i];
+              const age = nowMs - it.born;
+              if (age < 0) {
+                it.sp.visible = false;
+                continue;
+              }
+              const p = age / it.dur;
+              if (p >= 1) {
+                ctx3d.tempGroup.remove(it.sp);
+                disposeOwned(it.sp);
+                liveNotes.splice(i, 1);
+                continue;
+              }
+              it.sp.visible = true;
+              const ep = ease(p);
+              it.sp.position.set(
+                it.base.x + it.driftX * p + Math.sin(p * Math.PI * 2 + it.phase) * 9,
+                it.base.y + it.driftY * p + Math.cos(p * Math.PI * 1.6 + it.phase) * 8,
+                it.base.z + it.riseZ * ep
+              );
+              it.sp.material.opacity = Math.sin(p * Math.PI);
+            }
+          };
+
+          // 2) 0.8초 시점 클릭: 단추 눌림·반짝임(0.5초) + 노트북 음표 6개 + 조종기 전파 동그라미(1.2초)
+          showCtrl('play');
+          for (let i = 0; i < 6; i++) {
+            spawnNote(0, i * 80);
+          }
           ctx3d.waves.forEach(w => {
             w.visible = true;
             w.position.set(CTRL_POS.x, CTRL_POS.y, CTRL_POS.z + 18);
             w.scale.setScalar(0.3);
           });
 
-          const ok1 = await tween(1300, k => {
+          let btnDone = false;
+          let cursorRemoved = false;
+          const okSignal = await tween(1200, k => {
+            const tMs = k * 1200;
+            // 0~500ms: 단추가 밝아지며 작아졌다 커지고 반짝임
+            if (tMs <= 500) {
+              const p = tMs / 500;
+              let sc = 1;
+              if (p < 0.28) sc = 1 - 0.10 * ease(p / 0.28);
+              else if (p < 0.68) sc = 0.90 + 0.17 * ease((p - 0.28) / 0.40);
+              else sc = 1.07 - 0.07 * ease((p - 0.68) / 0.32);
+              const gl = Math.sin(p * Math.PI);
+              ps.draw({ scale: sc, glow: gl, active: true });
+              const cScale = 28 * (p < 0.28 ? (1 - 0.16 * (p / 0.28)) : (0.84 + 0.16 * clamp01((p - 0.28) / 0.3)));
+              cursor.scale.set(cScale, cScale, 1);
+              cursor.material.opacity = p > 0.65 ? clamp01(1 - (p - 0.65) / 0.35) : 1;
+            } else if (!btnDone) {
+              btnDone = true;
+              ps.draw({ scale: 1, glow: 0, active: true });
+              if (!cursorRemoved) {
+                cursorRemoved = true;
+                ctx3d.tempGroup.remove(cursor);
+                disposeOwned(cursor);
+              }
+            }
+
+            updateNotes(tMs);
+
             ctx3d.waves.forEach((w, idx) => {
               const p = clamp01((k * 1.4) - idx * 0.2);
               w.visible = p > 0 && p < 1;
-              const sc = 0.4 + p * 21;
-              w.scale.setScalar(sc);
+              w.scale.setScalar(0.4 + p * 21);
               w.material.opacity = (1 - p) * 0.85;
             });
           }, tok);
-          if (!ok1) return false;
+          if (!okSignal) return false;
+          if (!btnDone) ps.draw({ scale: 1, glow: 0, active: true });
+          if (!cursorRemoved) {
+            ctx3d.tempGroup.remove(cursor);
+            disposeOwned(cursor);
+          }
           ctx3d.waves.forEach(w => { w.visible = false; });
-
           ctx3d.botMbs.forEach(m => setMbLed(m, 'play'));
 
-          // 3대 동시 춤 동작 (3.2초: 앉았다 일어서기 + 좌우 스웨이 + 인사 리듬)
-          const ok2 = await tween(3200, k => {
-            const ph = k * Math.PI * 4;
-            const squat = Math.sin(ph) * 24;
-            const sway = Math.cos(ph * 0.5) * 26;
-            const wave = Math.max(0, Math.sin(ph)) * 32;
-            const D = [
-              squat * 0.5, squat, sway,
-              -squat * 0.5, -squat - wave * 0.8, sway + wave * 0.6,
-              -squat * 0.5, -squat, sway,
-              squat * 0.5, squat, sway,
-            ];
-            setAllBotsPose(D);
+          // 3) 로봇 3대 미리 만든 짧은 춤 — 정확히 5초 (120BPM, 0.5초 한 박 × 10박)
+          // 12개 관절 순서: [앞왼무릎, 앞왼허벅지, 앞왼어깨, 앞오른무릎, 앞오른허벅지, 앞오른어깨,
+          //                  뒤왼무릎, 뒤왼허벅지, 뒤왼어깨, 뒤오른무릎, 뒤오른허벅지, 뒤오른어깨]
+          const POSE_BASE       = [0, 0, 0,    0, 0, 0,      0, 0, 0,      0, 0, 0];
+          const POSE_SQUAT      = [24, 48, 0,  -24, -48, 0,  -24, -48, 0,  24, 48, 0];
+          const POSE_STAND      = [-18, -28, 0, 18, 28, 0,   18, 28, 0,    -18, -28, 0];
+          const POSE_SWAY_L     = [16, 32, 34,  12, 22, 34,  -16, -32, 34, -12, -22, 34];
+          const POSE_SWAY_R     = [-12, -22, -34, -16, -32, -34, 12, 22, -34, 16, 32, -34];
+          const POSE_WAVE_A     = [14, 18, 0,  -12, -82, 22, -14, -18, 0,  -10, 0, 0];
+          const POSE_WAVE_B     = [14, 18, 0,  -32, -88, 72, -14, -18, 0,  -10, 0, 0];
+          const POSE_STEP_1     = [24, 72, -22, 0, 0, 14,    0, 0, 14,     24, 72, -22];
+          const POSE_STEP_2     = [0, 0, 14,   -24, -72, 22, -24, -72, 22, 0, 0, -14];
+          const POSE_DEEP_SQUAT = [32, 68, 0,  -32, -68, 0,  -32, -68, 0,  32, 68, 0];
+          const POSE_HURRAY     = [28, 96, -38, -28, -90, 38, 18, 28, 16,  -18, -28, -16];
+
+          const lerp12 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+          const snapEase = u => ease(clamp01(u / 0.72));
+
+          // 10박 구간 정의 (단위: 박 = 0.5초, 총 10박 = 5.0초)
+          const segments = [
+            { b0: 0.0, b1: 1.0, from: POSE_BASE,       to: POSE_SQUAT },      // 1박: 앉기
+            { b0: 1.0, b1: 2.0, from: POSE_SQUAT,      to: POSE_STAND },      // 2박: 일어서기
+            { b0: 2.0, b1: 3.0, from: POSE_STAND,      to: POSE_SWAY_L },     // 3박: 왼쪽 흔들기
+            { b0: 3.0, b1: 4.0, from: POSE_SWAY_L,     to: POSE_SWAY_R },     // 4박: 오른쪽 흔들기
+            { b0: 4.0, b1: 4.5, from: POSE_SWAY_R,     to: POSE_WAVE_A },     // 5박 전반: 앞다리 들기
+            { b0: 4.5, b1: 5.0, from: POSE_WAVE_A,     to: POSE_WAVE_B },     // 5박 후반: 손 흔들기 1
+            { b0: 5.0, b1: 5.5, from: POSE_WAVE_B,     to: POSE_WAVE_A },     // 6박 전반: 손 흔들기 2
+            { b0: 5.5, b1: 6.0, from: POSE_WAVE_A,     to: POSE_WAVE_B },     // 6박 후반: 손 흔들기 3
+            { b0: 6.0, b1: 6.5, from: POSE_WAVE_B,     to: POSE_STEP_1 },     // 7박 전반: 제자리 걷기 1
+            { b0: 6.5, b1: 7.0, from: POSE_STEP_1,     to: POSE_STEP_2 },     // 7박 후반: 제자리 걷기 2
+            { b0: 7.0, b1: 7.5, from: POSE_STEP_2,     to: POSE_STEP_1 },     // 8박 전반: 제자리 걷기 3
+            { b0: 7.5, b1: 8.0, from: POSE_STEP_1,     to: POSE_STEP_2 },     // 8박 후반: 제자리 걷기 4
+            { b0: 8.0, b1: 9.0, from: POSE_STEP_2,     to: POSE_DEEP_SQUAT }, // 9박: 크게 앉기
+            { b0: 9.0, b1: 10.0, from: POSE_DEEP_SQUAT, to: POSE_HURRAY },    // 10박: 앞다리 둘 만세
+          ];
+
+          // 춤추는 동안 1초마다 음표 1~2개 추가 스폰
+          let nextNoteSec = 0;
+          const okDance = await tween(5000, k => {
+            const danceMs = k * 5000;
+            const totalMs = 1200 + danceMs;
+            const beat = k * 10;
+
+            while (nextNoteSec < 5 && danceMs >= nextNoteSec * 1000) {
+              const count = (nextNoteSec % 2 === 0) ? 2 : 1;
+              for (let c = 0; c < count; c++) {
+                spawnNote(totalMs, c * 150);
+              }
+              nextNoteSec++;
+            }
+            updateNotes(totalMs);
+
+            let seg = segments[segments.length - 1];
+            for (let i = 0; i < segments.length; i++) {
+              if (beat <= segments[i].b1) {
+                seg = segments[i];
+                break;
+              }
+            }
+            const u = clamp01((beat - seg.b0) / Math.max(1e-6, seg.b1 - seg.b0));
+            setAllBotsPose(lerp12(seg.from, seg.to, snapEase(u)));
           }, tok);
-          if (!ok2) return false;
+          if (!okDance) return false;
+
+          // 4) 춤 종료: 로봇 위에 «🎉» 배지 잠깐 띄우기 + 기본 자세 복귀 후 정지
+          ps.draw({ scale: 1, glow: 0, active: false });
+          const partyBadges = BOT_Y.map(y =>
+            addTempBadge('🎉', '#ffd166', v3(0, y, ctx3d.mbSlotPos.z + 90), 30)
+          );
+          const badgeBaseZ = partyBadges.map(b => b.position.z);
+          const badgeOrigScale = partyBadges.map(b => b.scale.clone());
+
+          const okFinish = await tween(1200, k => {
+            const totalMs = 6200 + k * 1200;
+            updateNotes(totalMs);
+
+            // 만세 자세에서 0.55초 동안 기본 자세로 복귀
+            const poseK = ease(clamp01(k / 0.46));
+            setAllBotsPose(lerp12(POSE_HURRAY, POSE_BASE, poseK));
+
+            // «🎉» 배지 팝인 → 살짝 흔들 → 페이드아웃
+            const pop = ease(clamp01(k * 5));
+            const fade = k > 0.72 ? clamp01(1 - (k - 0.72) / 0.28) : 1;
+            const bob = Math.sin(k * Math.PI * 3) * 6;
+            partyBadges.forEach((b, i) => {
+              if (!b) return;
+              b.position.z = badgeBaseZ[i] + bob;
+              b.scale.copy(badgeOrigScale[i]).multiplyScalar(0.3 + 0.7 * pop);
+              b.material.opacity = fade;
+            });
+          }, tok);
+          if (!okFinish) return false;
+
+          partyBadges.forEach(b => {
+            if (!b) return;
+            ctx3d.tempGroup.remove(b);
+            disposeOwned(b);
+          });
+          while (liveNotes.length) {
+            const it = liveNotes.pop();
+            ctx3d.tempGroup.remove(it.sp);
+            disposeOwned(it.sp);
+          }
           setAllBotsPose(zero12());
+          ctx3d.botMbs.forEach(m => setMbLed(m, 'ok'));
           return true;
         },
       },
