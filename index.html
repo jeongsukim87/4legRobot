@@ -803,10 +803,12 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <details id="shSecMulti" class="sbSec" data-mode="show">
       <summary>🤖🤖 ⑤ 여러 대 함께 공연하기</summary>
+      <div class="edRow"><button id="mGuideBtn" type="button" class="pri" style="flex:1" title="로봇 3대와 조종기로 함께 공연하는 순서를 3D 애니메이션으로 보여 줘요">🎬 여러 대 공연 방법 보기</button></div>
       <details class="sbSub"><summary title="로봇 2~3대 · 보정은 로봇마다, 코드는 똑같이">준비 순서</summary><ol class="ctList">
-        <li>로봇 한 대씩 🎯 보정 값을 불러오고 → 맨 위 «연결» → ④ «🤖 로봇에 넣기».</li>
-        <li>로봇·조종기를 <b>같은 번호</b>로 (아래). 켜면 그 번호 → <b>A+B</b> 로 확정.</li>
-        <li>USB 를 빼고 로봇을 나란히 두고 켠 뒤, 아래 «▶ 공연 시작».</li>
+        <li><b>📡 번호 정하기</b>(아래).</li>
+        <li><b>로봇 한 대씩</b>: 슬롯에 꽂고 «연결» → 🎯 보정·저장 → ④ «🤖 로봇에 넣기» → USB 빼기.</li>
+        <li><b>조종기 연결</b> → «조종기에 넣기».</li>
+        <li>로봇을 켜고 <b>A+B</b> 로 번호 확정 → «▶ 공연 시작».</li>
       </ol></details>
       <div class="edRow"><label for="mTeam" style="font-weight:700">📡 우리 번호</label><select id="mTeam" class="teamSel" title="0~50. 로봇과 조종기를 모두 이 번호로 맞춰요"></select><button id="mTeamSet" type="button" title="USB 로 연결된 조종기에 이 번호를 넣어요">조종기에 넣기</button></div>
       <div id="mTeamInfo" class="edInfo" style="color:#9aa6c4"></div>
@@ -5674,6 +5676,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="ctrl_tab.js?v=22"></script>
 <script type="module" src="show_tab.js?v=13"></script>
 <script src="perform_editor.js?v=124"></script>
+<script src="show_guide.js?v=4" defer></script>
 <script src="robot_ui.js?v=20261220-tools"></script>
 </body>
 </html>
