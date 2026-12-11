@@ -30,16 +30,18 @@
   const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); };      // 받침 따라 을/를·이/가·은/는
   window.josa = jo;
   const rname = () => esc((getId().name || '').trim() || '거미봇');
-  window.RobotIdentity = { get: getId, name: () => (getId().name || '').trim() || '거미봇', mission: () => getId().mission || '' };
+  window.RobotIdentity = { get: getId, plain: () => !!getId().plain, name: () => (getId().name || '').trim() || '거미봇', mission: () => getId().mission || '' };
   const MISSION2 = ['🌾 농사 도우미', '🔭 탐사 로봇', '🎉 공연 로봇', '🏥 병원 도우미', '🧹 청소 로봇', '📦 배달 로봇'];
-  const say = (who, html) => '<div class="cWho">' + face(who) + '<div><div class="nm">' + (who === 'bot' ? '🕷 «' + rname() + '»' : '🧑‍🔬 연구소장 박사님') + '</div>' + html + '</div></div>';
-  const log = (n, title, line) => say('dr', '<div class="cLog">📓 엔지니어 일지 #' + n + ' · ' + title + '</div><br>' + line);
+  const plain = () => !!getId().plain;      // «이야기 없이» — 캐릭터·일지를 빼고 설명만
+  const say = (who, html) => plain() ? html : '<div class="cWho">' + face(who) + '<div><div class="nm">' + (who === 'bot' ? '🕷 «' + rname() + '»' : '🧑‍🔬 연구소장 박사님') + '</div>' + html + '</div></div>';
+  const log = (n, title, line) => plain() ? '' : say('dr', '<div class="cLog">📓 엔지니어 일지 #' + n + ' · ' + title + '</div><br>' + line);
   const idForm = () => { const id = getId(), m = id.mission || '';
-    return '<div class="cId"><label>🕷 내 로봇 이름 <input id="cIdName" maxlength="12" placeholder="거미봇" value="' + esc(id.name || '') + '"></label>'
+    return '<div class="cId"><label>🕷 내 로봇 이름 <small>(안 써도 돼요)</small> <input id="cIdName" maxlength="12" placeholder="거미봇" value="' + esc(id.name || '') + '"></label>'
       + '<label>🎯 구조 말고 또 하고 싶은 임무 <select id="cIdMis"><option value="">(나중에 정할래요)</option>'
-      + MISSION2.concat(m && !MISSION2.includes(m) ? [m] : []).map(o => '<option' + (o === m ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '<option value="__own">✏️ 직접 쓰기…</option></select></label></div>'; };
+      + MISSION2.concat(m && !MISSION2.includes(m) ? [m] : []).map(o => '<option' + (o === m ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '<option value="__own">✏️ 직접 쓰기…</option></select></label><label class="cPlain"><input type="checkbox" id="cIdPlain"' + (id.plain ? '' : ' checked') + '> 📖 이야기·캐릭터 보이기 <small>(끄면 설명만 나와요)</small></label></div>'; };
   const bindId = box => { const n = box.querySelector('#cIdName'), m = box.querySelector('#cIdMis'); if (!n || !m) return;
     n.oninput = () => setId({ name: n.value.trim().slice(0, 12) });
+    const pl = box.querySelector('#cIdPlain'); if (pl) pl.onchange = () => setId({ plain: !pl.checked });
     m.onchange = () => { if (m.value === '__own') { const t = (prompt('내 로봇의 두 번째 임무를 적어 주세요 (예: 🐟 바닷속 탐사)') || '').trim().slice(0, 20); if (t) { setId({ mission: t }); const o = document.createElement('option'); o.textContent = t; m.insertBefore(o, m.lastElementChild); m.value = t; } else m.value = getId().mission || ''; } else setId({ mission: m.value }); }; };
 
   /* ---------------- 개발 단계표 (조립 → 보정 → 조종 → 코드 → 공연) ---------------- */
@@ -55,7 +57,7 @@
     STAGES.forEach(t => { const d = stageDone(t); if (d) n++; const b = tabs.querySelector('button[data-m="' + t + '"]'); if (b) b.classList.toggle('stageDone', d); });
     let line = $('#stageLine');
     if (!line) { line = document.createElement('button'); line.type = 'button'; line.id = 'stageLine'; line.title = '내 로봇 이름·임무 바꾸기'; line.onclick = () => start('all'); tabs.after(line); }
-    const txt = '📋 연구 단계 ' + n + '/5 · 🕷 «' + window.RobotIdentity.name() + '»'; if (line.textContent !== txt) line.textContent = txt;
+    const txt = '📋 연구 단계 ' + n + '/5' + (plain() ? '' : ' · 🕷 «' + window.RobotIdentity.name() + '»'); if (line.textContent !== txt) line.textContent = txt;
   }
 
   /* ---------------- 안내 내용 ---------------- */
@@ -362,7 +364,7 @@
   }
   function init() {
     const st = document.createElement('style');
-    st.textContent = '#coach .cWho{display:flex;gap:9px;align-items:flex-start}#coach .cWho .nm{font-size:11px;color:#9fb3d9;margin-bottom:2px}.pxFace{flex:none;width:48px;height:48px;background:#1d2638;border:2px solid #4a5a7a;border-radius:6px;image-rendering:pixelated}#coach .cLog{display:inline-block;margin-bottom:3px;padding:1px 6px;border-radius:4px;background:#3a2f12;color:#ffd166;font-size:11.5px;font-weight:700}#coach .cId{display:grid;gap:5px;margin:8px 0 4px}#coach .cId label{display:flex;flex-direction:column;gap:2px;font-size:12px}#coach .cId input,#coach .cId select{padding:3px 6px;border-radius:5px;border:1px solid #4a5a7a;background:#141b29;color:#fff}#coach .cGo{margin-top:8px;padding:5px 10px;border-radius:6px;border:0;background:#2f7cf6;color:#fff;font-weight:700;cursor:pointer}#stageLine{display:block;width:100%;margin:4px 0 6px;padding:3px 8px;border:1px solid #3a4a66;border-radius:6px;background:#161e2c;color:#cfe0ff;font-size:12px;text-align:left;cursor:pointer}#modeTabs button.stageDone::after{content:"✓";margin-left:3px;color:#5be08a;font-weight:700}#tutBanner{display:none;margin:0 0 8px;padding:6px 8px;border:1px solid #6b5a1f;border-radius:8px;background:#2b2610;font-size:12.5px;line-height:1.45}#tutBanner .tbRow{display:flex;gap:6px;margin-top:5px}#tutBanner button{padding:4px 8px;font-size:12px;cursor:pointer}#coach{transition:opacity .18s;max-height:calc(100vh - 16px);overflow:auto}#coach .cBtn button{white-space:nowrap;padding:5px 9px}.coachRing{animation:coachPulse 1.2s ease-out 2}@keyframes coachPulse{0%{box-shadow:0 0 0 0 rgba(79,156,255,.85)}100%{box-shadow:0 0 0 16px rgba(79,156,255,0)}}#coach .cBtn{flex-wrap:wrap;gap:6px}#coach .cTeacher{margin-top:8px}#coach .cTxt a{color:#a9d7ff;text-decoration:underline}#bTour,#bTabTour{white-space:nowrap}';
+    st.textContent = '#coach .cWho{display:flex;gap:9px;align-items:flex-start}#coach .cWho .nm{font-size:11px;color:#9fb3d9;margin-bottom:2px}.pxFace{flex:none;width:48px;height:48px;background:#1d2638;border:2px solid #4a5a7a;border-radius:6px;image-rendering:pixelated}#coach .cLog{display:inline-block;margin-bottom:3px;padding:1px 6px;border-radius:4px;background:#3a2f12;color:#ffd166;font-size:11.5px;font-weight:700}#coach .cId{display:grid;gap:5px;margin:8px 0 4px}#coach .cId label{display:flex;flex-direction:column;gap:2px;font-size:12px}#coach .cId label.cPlain{flex-direction:row;align-items:center;gap:5px}#coach .cId input,#coach .cId select{padding:3px 6px;border-radius:5px;border:1px solid #4a5a7a;background:#141b29;color:#fff}#coach .cGo{margin-top:8px;padding:5px 10px;border-radius:6px;border:0;background:#2f7cf6;color:#fff;font-weight:700;cursor:pointer}#stageLine{display:block;width:100%;margin:4px 0 6px;padding:3px 8px;border:1px solid #3a4a66;border-radius:6px;background:#161e2c;color:#cfe0ff;font-size:12px;text-align:left;cursor:pointer}#modeTabs button.stageDone::after{content:"✓";margin-left:3px;color:#5be08a;font-weight:700}#tutBanner{display:none;margin:0 0 8px;padding:6px 8px;border:1px solid #6b5a1f;border-radius:8px;background:#2b2610;font-size:12.5px;line-height:1.45}#tutBanner .tbRow{display:flex;gap:6px;margin-top:5px}#tutBanner button{padding:4px 8px;font-size:12px;cursor:pointer}#coach{transition:opacity .18s;max-height:calc(100vh - 16px);overflow:auto}#coach .cBtn button{white-space:nowrap;padding:5px 9px}.coachRing{animation:coachPulse 1.2s ease-out 2}@keyframes coachPulse{0%{box-shadow:0 0 0 0 rgba(79,156,255,.85)}100%{box-shadow:0 0 0 16px rgba(79,156,255,0)}}#coach .cBtn{flex-wrap:wrap;gap:6px}#coach .cTeacher{margin-top:8px}#coach .cTxt a{color:#a9d7ff;text-decoration:underline}#bTour,#bTabTour{white-space:nowrap}';
     document.head.appendChild(st);
     const bt = $('#bTour'); if (bt) bt.onclick = () => start('all');
     const tt = $('#bTabTour'); if (tt) tt.onclick = () => start(curTab());

@@ -294,7 +294,7 @@
     top.append(fold, x); card.append(top);
     const body = document.createElement('div'); body.className = 'body';
     const add = (cls, text) => { if (!text) return; const d = document.createElement('div'); d.className = cls; d.textContent = text; body.append(d); };
-    add('story', cur.story);
+    if (!window.RobotIdentity?.plain?.()) add('story', cur.story);      // «이야기 없이» 를 고른 학생은 목표만
     const sd = body.querySelector('.story'); if (sd && window.PixelFace) { sd.insertAdjacentHTML('afterbegin', window.PixelFace('dr')); sd.classList.add('who'); }
     const bdone = bonusSet().has(cur.id);
     if (!done) add('goal', cur.goal + ' (⭐ ' + winPts(cur) + '점)');
