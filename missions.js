@@ -175,7 +175,12 @@
   css.textContent = `
 #msnBtn{white-space:nowrap}body:not([data-mode="code"]) #msnBtn,body:not([data-mode="code"]) #msnCard,body:not([data-mode="code"]) #msnScore{display:none!important}
 #msnScore{position:absolute;z-index:22;top:10px;right:12px;padding:5px 12px;border-radius:16px;border:1px solid #806a2a;background:#2a2410e6;color:#ffe08a;font-weight:800;font-size:14px;transition:transform .2s,box-shadow .2s}
-#msnScore[hidden]{display:none}#msnScore.up{transform:scale(1.18);box-shadow:0 0 14px #ffd16699}
+#msnScore[hidden]{display:none}
+#msnBoard{position:fixed;z-index:65;width:270px;background:#17213a;border:1px solid #806a2a;border-radius:10px;padding:9px 11px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
+#msnBoard h4{margin:0 0 2px;font-size:18px;color:#ffe08a}#msnBoard .sum{color:#a9b8d8;margin-bottom:6px}
+#msnBoard .ch{display:grid;grid-template-columns:92px 1fr 46px;align-items:center;gap:6px;margin:3px 0}#msnBoard .nm{color:#cfe0ff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msnBoard .bar{height:8px;border-radius:5px;background:#26324f;overflow:hidden}#msnBoard .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#ffb347)}
+#msnBoard .pt{text-align:right;font-size:11px;color:#ffe08a}#msnBoard .go{width:100%;margin-top:8px;padding:5px;font-size:12px}#msnBoard .tip{color:#7f8fb3;font-size:11px;margin-top:6px}#msnScore.up{transform:scale(1.18);box-shadow:0 0 14px #ffd16699}
 #msnReset{position:fixed;z-index:70;width:250px;background:#17213a;border:1px solid #a05050;border-radius:10px;padding:9px 10px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
 #msnReset b{display:block;margin-bottom:4px;color:#ffb0b0}#msnReset .row{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}#msnReset .danger{background:#7a2626;border-color:#c05050;color:#fff}
 #msnPick{position:fixed;z-index:60;width:min(320px,92vw);max-height:min(70vh,520px);overflow:auto;background:#17213a;border:1px solid #3b4d7a;border-radius:10px;padding:8px 10px;box-shadow:0 10px 30px #000a;font-size:13px}
@@ -195,7 +200,7 @@
   btn.title = '거미봇 구조 이야기를 따라 미션을 풀며 코딩을 익혀요. 아무 미션이나 골라 시작할 수 있어요.';
   bar.insertBefore(btn, $('bTabTour').nextSibling);
 
-  let undoCode = null, pick = null, card = null, cur = null, hintAt = 0, run = { done: false, logo: false, sound: false }, lastWhy = '';
+  let baseH = 0, undoCode = null, pick = null, card = null, cur = null, hintAt = 0, run = { done: false, logo: false, sound: false }, lastWhy = '';
 
   function closePick() { pick?.remove(); pick = null; document.removeEventListener('pointerdown', outside, true); }
   let anchor = btn;
@@ -281,7 +286,7 @@
     if (!done && hintAt) add('hint', '💡 ' + cur.hints.slice(0, hintAt).join(' → '));
     const acts = document.createElement('div'); acts.className = 'acts';
     const act = (label, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.title = title; b.onclick = fn; acts.append(b); };
-    if (!done && hintAt < cur.hints.length) act('💡 힌트' + (hintAt ? ' 더' : ''), '막히면 눌러요 (힌트 없이 풀면 ' + PT.nohint + '점 더)', () => { hintAt++; draw(); });
+    if (!done && hintAt < cur.hints.length) act('💡 힌트', (hintAt ? (hintAt + 1) + '번째 힌트 · ' : '') + '막히면 눌러요 (힌트 없이 풀면 ' + PT.nohint + '점 더)', () => { hintAt++; draw(); });
     if (cur.start && undoCode === null) act('↺ 처음 코드', '이 미션의 시작 코드로 되돌려요', () => { if (ta.value !== cur.start()) undoCode = ta.value; setCode(cur.start()); keep(cur.id, ta.value); lastWhy = ''; draw(); });
     else if (cur.start) act('↩ 방금 코드로', '처음 코드로 바꾸기 전에 쓰던 코드로 돌아가요', () => { setCode(undoCode); keep(cur.id, ta.value); undoCode = null; draw(); });
     if (prev) act('◀ 이전 ' + prev.no, prev.no + '. ' + prev.title + ' (하던 코드는 미션마다 기억해요)', () => start(prev));
@@ -289,13 +294,18 @@
     const list = document.createElement('button'); list.type = 'button'; list.className = 'list'; list.textContent = '☰ 목록'; list.title = '다른 미션 고르기';
     list.onclick = () => openPick(list); acts.append(list);
     body.append(acts); card.append(body);
-    place();
+    // 로봇 자리는 카드의 «기본 높이»로만 정한다 — 힌트·«아직이에요»가 붙어 길어져도 로봇이 밀리지 않게 (index.html viewDrop)
+    place();      // 너비를 먼저 정해야 높이를 바르게 잰다
+    if (!card.classList.contains('fold')) {
+      const extra = [...card.querySelectorAll('.why,.hint')].reduce((h, e) => h + e.offsetHeight + 5, 0);
+      baseH = Math.max(baseH, card.offsetHeight - extra); card.dataset.baseH = baseH;
+    }
     if (win) { card.classList.remove('fold'); toast?.(win); }
     paintScore();
   }
   // ---------- 오른쪽 위 점수 (오른쪽 단추 → 점수·미션 처음으로) ----------
   const score = document.createElement('button'); score.type = 'button'; score.id = 'msnScore';
-  score.title = '미션 점수 — 누르면 미션 목록 · 마우스 오른쪽 단추: 점수 초기화';
+  score.title = '미션 점수판 보기 · 마우스 오른쪽 단추: 점수 초기화';
   $('main').append(score);
   let shown = null, anim = 0;
   function paintScore() {
@@ -310,11 +320,45 @@
       if (k < 1) anim = requestAnimationFrame(step); else setTimeout(() => score.classList.remove('up'), 400); };
     anim = requestAnimationFrame(step);
   }
-  score.onclick = () => openPick(score);
+  // 점수판: 목록(🎯 미션·☰ 목록)과 겹치지 않게 «얼마나 모았나»만 보여 준다 (2026-12-11 선생님: 같은 창이 세 군데서 뜸)
+  let board = null;
+  const closeBoard = () => { board?.remove(); board = null; };
+  score.onclick = () => {
+    if (board) return closeBoard();
+    closePick(); closeMenu?.();
+    const done = doneSet(), bon = bonusSet(), nh = nohintSet();
+    board = document.createElement('div'); board.id = 'msnBoard'; board.setAttribute('role', 'dialog'); board.setAttribute('aria-label', '미션 점수판');
+    const h = document.createElement('h4'); h.textContent = '⭐ ' + total() + '점'; board.append(h);
+    const sum = document.createElement('div'); sum.className = 'sum';
+    sum.textContent = '완료 ' + done.size + ' / ' + ALL.length + ' · 덤 과제 ' + bon.size + '개 · 힌트 없이 ' + [...nh].filter(id => done.has(id)).length + '개';
+    board.append(sum);
+    CH.forEach((ch, ci) => {
+      const max = ch.missions.reduce((a, m) => a + winPts(m) + PT.nohint + bonusPts(m), 0);
+      const got = ch.missions.reduce((a, m) => a + earned(m) + (bon.has(m.id) ? bonusPts(m) : 0), 0);
+      const row = document.createElement('div'); row.className = 'ch';
+      row.innerHTML = '<span class="nm"></span><span class="bar"><i></i></span><span class="pt"></span>';
+      row.querySelector('.nm').textContent = (ci + 1) + '. ' + ch.name;
+      row.querySelector('i').style.width = Math.round(got / max * 100) + '%';
+      row.querySelector('.pt').textContent = got + '/' + max;
+      board.append(row);
+    });
+    const next = ALL.find(m => !done.has(m.id));
+    if (next) {
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'go';
+      go.textContent = '▶ 다음 도전: ' + next.no + '. ' + next.title + ' (⭐ ' + winPts(next) + ')';
+      go.onclick = () => { closeBoard(); start(next); };
+      board.append(go);
+    } else { const all = document.createElement('div'); all.className = 'sum'; all.textContent = '🎉 모든 미션 완료! 덤 과제도 도전해 봐요.'; board.append(all); }
+    const tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = '점수 단추를 마우스 오른쪽으로 누르면 처음부터 다시 할 수 있어요.'; board.append(tip);
+    document.body.append(board);
+    const r = score.getBoundingClientRect();
+    board.style.left = Math.max(6, r.right - board.offsetWidth) + 'px'; board.style.top = (r.bottom + 6) + 'px';
+    setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!board?.contains(ev.target) && ev.target !== score) { closeBoard(); document.removeEventListener('pointerdown', off, true); } }, true));
+  };
   let menu = null;
   const closeMenu = () => { menu?.remove(); menu = null; };
   score.addEventListener('contextmenu', e => {
-    e.preventDefault(); closeMenu(); closePick();
+    e.preventDefault(); closeMenu(); closePick(); closeBoard();
     menu = document.createElement('div'); menu.id = 'msnReset'; menu.setAttribute('role', 'dialog');
     menu.innerHTML = '<b>점수 초기화</b><div>⭐ 점수와 모든 미션(완료 표시 · 미션마다 하던 코드)이 처음으로 돌아가요. 되돌릴 수 없어요.</div>';
     const go = document.createElement('button'); go.type = 'button'; go.textContent = '🗑 점수 초기화'; go.className = 'danger';
