@@ -82,7 +82,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .pcWork>#codeBlocks{display:flex;flex-direction:column;flex:1;min-height:80px;min-width:0}.pcWork>#codeBlocks #codeBlockList{flex:1;max-height:none;min-height:0}
 .pcWork>#codeBlocks .codeBlockFace{flex:1 1 auto;min-width:0;max-width:100%}.pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pcWork>#codeBlocks .codeBlock>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .repeatCountField input{width:52px;text-align:center}.pcWork>#codeBlocks .clipSpeed{font-size:0;gap:0}.pcWork>#codeBlocks .clipSpeed input{font-size:12px;width:54px}.pcWork>#codeBlocks .codeBlockItems>.codeBlock[data-kind="repeat"]{width:100%}.pcWork>#codeBlocks .codeBlockRow button,.pcWork>#codeBlocks .repeatCountField{white-space:nowrap;flex:0 0 auto}.pcWork>#codeBlocks .codeBlockRow .clipRepeatToggle{margin-inline-start:auto}.codeBlock[data-kind="repeat"]>.codeBlockRow .codeBlockBadge{display:none}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
 #pouchBox .pcUndo{display:none}body.codeCanvasAvailable #pouchBox .pcUndo{display:inline-flex}      /* 블록 화면에서만 되돌리기·다시 하기 */
-body.codeCanvasAvailable #pouchBox{width:min(500px,45%);height:min(680px,calc(100% - 70px))}      /* 블록 화면 기본 크기(끌어서 바꾼 크기는 그대로 우선) — 2026-12-11 선생님 화면 기준 1920 폭에서 옆 패널 440·주머니 500×680 */
+body.codeCanvasAvailable #pouchBox{width:min(500px,45%);height:min(680px,calc(100% - 70px))}      /* 블록 화면 기본 크기(끌어서 바꾼 크기는 그대로 우선). 실행 막대는 주머니 오른쪽(로봇 화면) 안에 놓인다 — .playBar 의 --pcSpace (2026-12-11 선생님: 주머니가 «처음부터 실행»을 가림) — 2026-12-11 선생님 화면 기준 1920 폭에서 옆 패널 440·주머니 500×680 */
 body.codeCanvasAvailable #pouchBox.min{height:auto}      /* ─ 로 접으면 제목 줄만 (2026-12-10 선생님: 접어도 빈 창이 그대로 남던 것) */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .pcWork>#codeBlocks:not(.movingClip) .clipSlotButton{display:none}.pcWork>#codeBlocks:not(.movingClip) .codeClipSlot{min-height:6px}.pcWork>#codeBlocks .codeClipSlot.topSlot:last-child{display:none}      /* 블록 창에서는 ＋ 없이 왼쪽 목록에서 고른다 (옮기기 중에만 자리 단추가 나온다) */
@@ -104,6 +104,7 @@ body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화�
 .pcWork>#codeBlocks .codeBlockBadge:empty::before{margin-right:0;width:12px;height:12px}
 .pcWork>#codeBlocks .codeBlockEditor .pcColorDots{display:flex;flex-wrap:wrap;gap:4px}
 .pcWork>#codeBlocks .repeatInside>.codeBlockItems:not(:has(>.codeBlock)){min-height:34px;border:1px dashed color-mix(in srgb,var(--category-color,#87e889) 55%,transparent);border-radius:5px;display:flex;align-items:center}
+.pcWork>#codeBlocks .repeatInside>.codeBlockItems:not(:has(>.codeBlock))>.codeClipSlot{flex:1 1 auto;align-self:stretch;justify-content:center;position:relative}      /* 빈 묶음에 처음 놓을 때 파란 줄이 7px 로 작던 것 — 칸 너비 그대로 (2026-12-11 선생님) */
 /* 블록 창: 빈 화면 안내·«…했어요» 알림 글씨는 보이지 않게 (화면 읽기 프로그램에는 그대로 읽힌다) */
 /* 블록 창: 고르는 창(동작 목록)이 코드를 덮지 않게 — 위에 끼워 넣고 코드는 아래로 밀린다 */
 body.codeCanvasAvailable #pouchBox .pcWork>#pouchOptions{position:absolute;z-index:6;left:0;right:auto;bottom:auto;width:max-content;max-width:calc(100% - 4px);max-height:60%;margin:0;overflow:auto;box-shadow:0 8px 22px #000a}      /* 누른 갈래 바로 옆(같은 높이)에 뜬다 — 하나 고르거나 바깥을 누르면 닫힌다 */
@@ -243,6 +244,7 @@ body.codeCanvasAvailable #pouchBox .pcEdit,
 body.codeCanvasAvailable #pouchBox .pcBody>.sbRow{display:none}
 body.codeCanvasAvailable #pouchBox .pcClipFace{display:flex;align-items:center;justify-content:space-between;flex:1;min-width:0;min-height:32px;gap:6px;background:#263a58;text-align:left;overflow-wrap:anywhere;cursor:grab}
 #pouchBox .pcClipFace span{padding:1px 4px;color:#d6e6fc;white-space:nowrap}
+#pouchBox .pocketGroup>.pcRow{flex-wrap:wrap;row-gap:4px}#pouchBox .pocketGroup>.pcRow>.pcClipFace{min-width:min(100%,max-content)}      /* 주머니가 좁으면 «끝나면 켜 두기»가 이름 위에 겹치던 것 — 다음 줄로 (2026-12-11 선생님) */
 #pouchBox .pcClipFace [data-kind="repeat"]{color:#ffe1a2}
 #pouchBox .pcClipFace [data-kind="light"]::before{content:'';display:inline-block;width:10px;height:10px;margin-right:4px;border:1px solid #b0c2da;border-radius:50%;background:var(--pocket-color)}
 #pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty){position:relative}
@@ -287,6 +289,7 @@ body #pouchBox .pcVisualCard .pcRow>*{min-width:0}.pcVisualCard .pcClipFace>stro
 #repeatTool[draggable="true"],#pouchShowWait[draggable="true"],.pocketLibraryTile{cursor:grab}
 .clipSpeed{color:#a7d3ff!important}
 .codeBlock.runningClip{outline:2px solid #ffd166;outline-offset:-1px;background:#4d3c23}
+.codeFace .loopRound,.codeBlockFace .loopRound{margin-left:4px;padding:0 6px;border-radius:9px;background:#ffd166;color:#2a1d05;font-size:11px;font-weight:800;white-space:nowrap}
 .codeBlock.runningClip>.codeBlockRow .codeBlockFace::after{content:'▶ 실행 중';color:#ffe2a0;font-size:11px;font-weight:700;white-space:nowrap}
 @media(pointer:coarse){.clipSlotButton{min-width:40px;min-height:38px}}
 .codeBlock.moving{opacity:.55}
@@ -388,7 +391,7 @@ button.sm{padding:1px 7px}
 #shTimePanel{position:absolute;z-index:9;right:0;top:calc(100% + 5px);box-sizing:border-box;width:min(250px,75vw);
   border:1px solid #6985ad;border-radius:7px;padding:8px;background:#1c293c;box-shadow:0 8px 24px #0008}
 #shTimePanel input{width:76px}
-#cv{position:absolute;left:var(--pcSpace,0px);top:0;width:calc(100% - var(--pcSpace,0px));height:calc(100% - var(--dock,0px));display:block;touch-action:none}
+#cv{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--dock,0px));display:block;touch-action:none}
 #bar{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 #bar>*{pointer-events:auto}
 #viewOptions{position:relative;z-index:19}
@@ -487,7 +490,7 @@ body.devmode .nodev{display:none}
 #side #exUndo{background:#3d2a0e;border-color:#a8741f;color:#ffd27a}
 #side .sbLineSee{display:block;font-size:12px;color:#b8c3de;margin:0 0 4px}
 #side .sbLink{background:none;border:none;color:#8fb3ff;font-size:12px;text-decoration:underline;cursor:pointer;margin:2px 0 6px;padding:2px}
-.playBar{position:absolute;left:12px;right:12px;margin:0 auto;width:max-content;bottom:calc(12px + var(--dock,0px));z-index:21;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:7px 10px;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;box-shadow:0 4px 14px #0007;max-width:calc(100% - 24px)}
+.playBar{position:absolute;left:calc(12px + var(--pcSpace,0px));right:12px;margin:0 auto;width:max-content;max-width:calc(100% - 24px - var(--pcSpace,0px));box-sizing:border-box;bottom:calc(12px + var(--dock,0px));z-index:21;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:7px 10px;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;box-shadow:0 4px 14px #0007;max-width:calc(100% - 24px)}
 .playBar button{white-space:nowrap;padding:7px 10px;font-size:13px}
 .playBar .runBtn{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}.playBar .runBtn:hover{background:#3b82f6}
 .playBar .pbSpeed{display:flex;border:1px solid #3a4560;border-radius:8px;overflow:hidden}.playBar .pbSpeed button{border:0;border-radius:0;padding:7px 8px;background:#1b2232;color:#9aa6c4;font-size:12.5px}.playBar .pbSpeed button+button{border-left:1px solid #3a4560}.playBar .pbSpeed button.on{background:#2a3a5c;color:#fff;font-weight:700}
@@ -577,7 +580,8 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
 #compactTools #pPhTab,#compactPouch .pcResize,#compactPouch .pcWinB:not(.pcUndo){display:none!important}
 #compactPouch #pouchBox{display:flex;max-height:none}
 #compactPouch #pouchBox.min .pcBody{display:flex!important}      /* 큰 화면에서 ─ 로 접어 둔 주머니가 좁은 화면에서 안 보이던 것 (#260) */
-#compactPouch #pouchBox .pcBody{height:clamp(340px,58dvh,490px)!important;max-height:none}
+#compactPouch #pouchBox .pcBody{height:clamp(260px,calc(100dvh - 110px),490px)!important;max-height:none}
+body.compactScr[data-mode="code"] #sbTop{position:static}      /* 낮은 화면 코드 탭: 위 머리(235px)가 붙어 있으면 주머니 윗부분을 가린다 — 같이 올라가게 */      /* 낮은 화면(1024×600)에서도 주머니가 한 화면에 다 들어오게 (2026-12-11) */
 #compactPouch #pouchBox .pcBar{touch-action:auto;cursor:default}
 .codeEditorTools+#compactPouch:not([open]),.codeEditorTools+#compactPouch>summary{display:none}
 .codeEditorTools+#compactPouch #pouchBox{box-sizing:border-box;min-width:0}
@@ -1208,24 +1212,34 @@ function resize(){
   const width=Math.max(1,cv.clientWidth),height=Math.max(100,cv.clientHeight);
   renderer.setSize(width,height,false);
   camera.aspect=width/height;
-  const shift=viewShift(width);
-  if(shift)camera.setViewOffset(width,height,-shift,0,width,height); else camera.clearViewOffset();
+  const shift=viewShift(width), up=viewDrop(height);
+  if(shift||up.y)camera.setViewOffset(width,height,-shift,-up.y,width,height); else camera.clearViewOffset();
+  camera.zoom=Math.min(up.zoom,Math.max(.6,Math.min(1,(viewShift.free??1)+.25)));      /* 주머니·카드를 피한 빈 곳 크기에 맞춰 저절로 */
   camera.updateProjectionMatrix();
 }
 function viewShift(width){      /* 3D 위에 떠 있는 창(코드 주머니·갤러리)을 피해, 남은 가장 넓은 빈 곳 가운데에 로봇이 보이게 */
-  const c=cv.getBoundingClientRect(); if(c.width<50)return 0;
+  const c=cv.getBoundingClientRect(); viewShift.free=1; if(c.width<50)return 0;
   const cover=['pouchBox','galWin'].map(id=>document.getElementById(id)).filter(el=>el&&!el.hidden&&el.offsetParent!==null)
-    .map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.right>c.left&&r.left<c.right&&r.bottom>c.top&&r.top<c.bottom&&r.width<c.width*.85)
+    .map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>Math.min(160,c.height*.3)&&r.right>c.left&&r.left<c.right&&r.bottom>c.top&&r.top<c.bottom&&r.width<c.width*.85)
     .map(r=>[Math.max(0,r.left-c.left),Math.min(c.width,r.right-c.left)]).sort((a,b)=>a[0]-b[0]);
   if(!cover.length)return 0;
   let best=[0,0],x=0;
   for(const [a,b] of cover){ if(a-x>best[1]-best[0])best=[x,a]; x=Math.max(x,b); }
   if(c.width-x>best[1]-best[0])best=[x,c.width];
   if(best[1]-best[0]<c.width*.2)return 0;
+  viewShift.free=(best[1]-best[0])/c.width;      // 빈 곳 너비 비율 — 좁으면 로봇을 조금 줄인다
   return Math.round(((best[0]+best[1])/2-c.width/2)*width/c.width);
 }
+function viewDrop(height){      /* 미션 카드처럼 위에 떠 있는 창 아래 빈 곳에 로봇이 보이게 — 화면은 꽉 채운 채 로봇만 내리고 살짝 줄인다 (2026-12-11 선생님) */
+  const c=cv.getBoundingClientRect(), card=document.getElementById('msnCard');
+  if(!card||card.offsetParent===null||c.height<100)return {y:0,zoom:1};
+  const r=card.getBoundingClientRect(); if(r.top-c.top>c.height*.3||r.bottom<=c.top)return {y:0,zoom:1};
+  const base=card.classList.contains('fold')?r.height:Math.min(r.height,Number(card.dataset.baseH)||r.height);      // 힌트·«아직이에요»로 카드가 길어져도 로봇은 그대로 (2026-12-11 선생님)
+  const top=Math.min(c.height*.6,r.top-c.top+base+6);
+  return {y:Math.round(top/2*height/c.height),zoom:Math.max(.6,(c.height-top)/c.height)};
+}
 addEventListener('resize',resize);
-{ let last=0; setInterval(()=>{ if(document.hidden)return; const v=viewShift(Math.max(1,cv.clientWidth)); if(v!==last){ last=v; resize(); } },250); }      // 주머니·갤러리 창을 열고·닫고·옮기면 로봇 자리를 다시 맞춘다
+{ let last=''; setInterval(()=>{ if(document.hidden)return; const d=viewDrop(Math.max(100,cv.clientHeight)), v=viewShift(Math.max(1,cv.clientWidth))+','+d.y+','+d.zoom.toFixed(3); if(v!==last){ last=v; resize(); } },250); }      // 주머니·갤러리 창을 열고·닫고·옮기면 로봇 자리를 다시 맞춘다
 
 /* ---------- 부품 만들기 ---------- */
 const PALETTE=[0xe8a33d,0x5aa9e6,0x7bc86c,0xe36b6b,0xb48ee0,0x4ecdc4,0xf2c14e,0xff8fab,0x9aa5b1,0x6ba292,0xd08c60,0xa3c4f3,0xcfbaf0];
@@ -1830,6 +1844,8 @@ function parseMotionBody(code,delay,moveScale=1){
     if(out.length===limit){out.cutLine=(f.loop.ln??lastLoop??o.ln)+1; break;}
     if(out.length===MAXS)previewCut=(f.loop.ln??lastLoop??o.ln)+1;
     lastLoop=f.loop.ln;
+    const rep=frames.length>1?frames.slice(1).map(x=>[x.loop.ln,x.round+1,x.loop.n]):null;      // 반복 안이면 [반복 줄, 몇 번째, 모두 몇 번] — 실행 중 «2/3» 표시용
+    const before=out.length;
     if(o.t==='work'){
       const ms=(Math.floor(o.sp)+1)*iterMs(delay,o.d.filter(v=>v!==0).length);
       const d=pend?o.d.map((v,k)=>v-D[k]):o.d;
@@ -1837,6 +1853,7 @@ function parseMotionBody(code,delay,moveScale=1){
     }else if(o.t==='home'){
       D.fill(0); pend=false; out.push({...o,ms:5*iterMs(delay,12),delay});
     }else out.push(row?{...o,row}:{...o});
+    if(rep&&out.length>before)out[out.length-1].rep=rep;
   }
   out.endDelay=delay;
   if(!duringRows.size)return out;
@@ -1930,6 +1947,7 @@ function lintMotion(code,delay=Number(document.getElementById('pDelay')?.value)|
     const loop=l.match(motionFor);
     if(loop){ depth++; forAt.push(ln);
       if(loop[1]!==loop[3]||loop[1]!==loop[6])add('error','반복문 변수 이름을 맞춰요 — ('+loop[1]+' 로 맞춰요)');
+      else if(Number(loop[5])-Number(loop[2])+(loop[4]==='<='?1:0)<=0)add('warn','0번 반복이라 안의 블록은 건너뛰어요','반복 횟수를 1 이상으로 바꿔요');      // 2026-12-11: 실행했는데 조용한 이유
       return;
     }
     if(/^for\b/.test(l)){ add('error','반복문(for)을 읽지 못했어요','for (let i = 0; i < 3; i++) {  처럼 써 주세요'); return; }
@@ -2113,7 +2131,7 @@ async function runInputMotion(code,steps,remote){
       const n=i+1;
       while(alive()&&(run.paused||phase&&!phase.ended&&phase.n<n))await nextInputFrame();
       if(!alive())return;
-      RUNLN=st.ln;
+      RUNLN=st.ln; RUNREP=st.rep||null;
       if(st.t==='wait'){
         if(!phase||!phase.ended&&phase.n===n)await listen([st.input],()=>phase?phase.ended||phase.n>n:run.chosen);
         continue;
@@ -2204,7 +2222,7 @@ async function runMotion(code,delay){
     });
   }
   for(const st of steps){
-    if(tok!==motionTok)return; n++; if(Number.isFinite(st.ln))RUNLN=st.ln;
+    if(tok!==motionTok)return; n++; if(Number.isFinite(st.ln)){RUNLN=st.ln; RUNREP=st.rep||null;}
     if(leds&&displayEvent(st))continue;
     if(st.t==='matrix'){
       StudioMatrix.play(st,()=>tok===motionTok,window.PLAYSPEED||1,!RUNINFO.total);
@@ -2246,7 +2264,7 @@ async function runMotion(code,delay){
     toast(cut||lightHint||'동작 끝 ('+n+'단계)');
   }
 }
-let RUNPOS={active:false}, RUNLN=null;       /* RUNLN: 화면 실행이 지금 몇 번째 코드 줄을 하고 있는지 (입력창에 표시) */
+let RUNPOS={active:false}, RUNLN=null, RUNREP=null;       /* RUNLN: 화면 실행이 지금 몇 번째 코드 줄을 하고 있는지 (입력창에 표시) */
        /* 화면 실행(물리 아님)이 어느 Work 까지 갔는지 — 끝까지 가면 active=false */
 const stopMotion=()=>{motionTok++;clearInputRun();StudioMatrix.cancel();neoCancel();};
 function ensureRobot(){
@@ -3405,9 +3423,9 @@ function phSchedule(code,delay,moveScale=1){
   const steps=parseMotion(code,delay||25,moveScale), seq=[], leds=[]; let D=new Array(12).fill(0), t=0, from=phTargets(D), wc=0;
   { const tail=displayTailPause(steps,moveScale); if(tail)steps.push({t:'pause',ms:tail,neoTail:true}); }      /* 불빛만 있어도 PH.run 으로 돌아 실행 표시·⏸ 가 된다 (공통검토 #270) */   // w: 이 구간이 속한 Work 번호(쉼·복귀는 바로 앞 Work 에 붙인다)
   steps.forEach(s=>{ if(s.t==='wait')return;      /* 입력 기다리기는 건너뛴다 — s.d 가 없어 멈췄다 (GPT 검토) */ if(displayEvent(s)){ leds.push({t,s}); return; }
-    if(s.t==='pause'){ if(!(s.ms>0))return;      /* pause(0) 은 길이 0 구간이 돼 0/0=NaN 으로 물리가 망가졌다 (공통검토 #172) */ seq.push({t0:t,t1:t+s.ms/1000,from,to:from,w:Math.max(0,wc-1),D:D.slice(),ln:s.ln}); t+=s.ms/1000; return; }
+    if(s.t==='pause'){ if(!(s.ms>0))return;      /* pause(0) 은 길이 0 구간이 돼 0/0=NaN 으로 물리가 망가졌다 (공통검토 #172) */ seq.push({t0:t,t1:t+s.ms/1000,from,to:from,w:Math.max(0,wc-1),D:D.slice(),ln:s.ln,rep:s.rep}); t+=s.ms/1000; return; }
     const w=s.t==='home'?Math.max(0,wc-1):wc++;
-    if(s.t==='home'){ D=new Array(12).fill(0); } else D=D.map((v,i)=>v+s.d[i]); const to=phTargets(D), dur=motionStepMs(s,moveScale)/1000; seq.push({t0:t,t1:t+dur,from,to,w,D:D.slice(),ln:s.ln}); t+=dur; from=to; });       /* D: 이 구간이 끝났을 때의 모터 값(Work 누적) — 멈춘 자세에서 다리를 끌 때 쓴다 */
+    if(s.t==='home'){ D=new Array(12).fill(0); } else D=D.map((v,i)=>v+s.d[i]); const to=phTargets(D), dur=motionStepMs(s,moveScale)/1000; seq.push({t0:t,t1:t+dur,from,to,w,D:D.slice(),ln:s.ln,rep:s.rep}); t+=dur; from=to; });       /* D: 이 구간이 끝났을 때의 모터 값(Work 누적) — 멈춘 자세에서 다리를 끌 때 쓴다 */
   return {seq,end:t,leds,cutLine:steps.cutLine,workCount:wc};
 }
 const inputPhysicsMessage='입력 블록은 물리 모드를 끄고 실행해요';
@@ -3452,7 +3470,7 @@ const SERVO_DPS=600;       /* 실제 서보(MG90S 호환)가 낼 수 있는 가�
 function phSlew(){ const lim=PH_OMEGA*PH.dt;      /* 고른 서보의 속도를 따른다 — 기본 MG90S 는 600°/s 로 그대로, 실험실에서 MG996R 을 고르면 느려진다 (공통검토 #165) */ PH.joints.forEach(J=>{ const tg=J.target; if(J.cmd==null||!isFinite(J.cmd))J.cmd=tg; J.cmd+=Math.max(-lim,Math.min(lim,tg-J.cmd)); J.target=J.cmd; }); }
 function phApplyRun(){
   if(!PH.run)return; const t=PH.sim-PH.run.t0; neoAt(PH.run.leds,t); const sg=PH.run.seq.find(x=>t>=x.t0&&t<x.t1);
-  if(sg){ const k=(t-sg.t0)/(sg.t1-sg.t0); PH.joints.forEach((J,i)=>{ J.target=sg.from[i]+(sg.to[i]-sg.from[i])*k; }); phSlew(); PH.at={D:sg.D,w:sg.w,done:false,ln:sg.ln}; }       /* PH.at: 지금 어느 Work 를 하고 있는지 (멈추고 다리를 끌 때 그 Work 가 끝난 자세에서 시작) */
+  if(sg){ const k=(t-sg.t0)/(sg.t1-sg.t0); PH.joints.forEach((J,i)=>{ J.target=sg.from[i]+(sg.to[i]-sg.from[i])*k; }); phSlew(); PH.at={D:sg.D,w:sg.w,done:false,ln:sg.ln,rep:sg.rep}; }       /* PH.at: 지금 어느 Work 를 하고 있는지 (멈추고 다리를 끌 때 그 Work 가 끝난 자세에서 시작) */
   else if(t>=PH.run.end){ const last=PH.run.seq[PH.run.seq.length-1]; PH.joints.forEach((J,i)=>{ J.target=last.to[i]; }); phSlew(); PH.at={D:last.D,w:last.w,done:true}; if(t>PH.run.end+0.2){ const leds=PH.run.leds, matrix=leds._matrix; phSummarize(); PH.run=null; neoResume(leds,t,PH.speed); if(matrix&&StudioMatrix.duration(matrix.s)>(t-matrix.t)*1000&&document.body.dataset.mode!=='show'){ StudioMatrix.play(matrix.s,()=>!PH.run,PH.speed,false,(t-matrix.t)*1000); StudioMatrix.conclude(); }else if(!StudioMatrix.holds(matrix?.s))StudioMatrix.cancel(); toast('동작 끝 — 아래 요약을 보세요'); if(window.labDone)labDone(PH.summary); } }
 }
 function phStepN(n){ for(let i=0;i<n;i++){ phApplyRun(); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; phLogTick(); } }
@@ -3800,7 +3818,7 @@ window.captureMotion=from=>{      /* 내 블록 «📸 지금 자세 담기»: �
   const d=poseDelta(); if(!d.some(v=>v!==0))return null;
   const code=workLine(); let thumb='';
   try{ const size=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), asp=camera.aspect;      // 화면과 같은 시점으로 4:3 작은 그림을 따로 그려 찍는다
-    renderer.setPixelRatio(1); renderer.setSize(128,96,false); camera.aspect=4/3; camera.clearViewOffset(); camera.updateProjectionMatrix(); renderer.render(scene,camera);
+    renderer.setPixelRatio(1); renderer.setSize(128,96,false); camera.aspect=4/3; camera.clearViewOffset(); camera.zoom=1; camera.updateProjectionMatrix(); renderer.render(scene,camera);
     thumb=renderer.domElement.toDataURL('image/jpeg',.7);
     renderer.setPixelRatio(pr); renderer.setSize(size.x,size.y,false); camera.aspect=asp; camera.updateProjectionMatrix(); try{ resize(); }catch(e){} renderer.render(scene,camera); }catch(e){}
   POSE.base=curD.slice(); angRefresh(true); poseOutput();
@@ -4049,7 +4067,7 @@ function codeFocusView(on){
   if(on)$('#pcode').open=true;
 }
 $('#bBig').onclick=()=>codeFocusView(!$('#app').classList.contains('bigSide'));
-setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=(typeof PH!=='undefined'&&PH.run)||(typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||!!(window.RobotUI&&RobotUI.active&&RobotUI.active())||!!(window.MUSKIN&&window.MUSKIN.tok===motionTok);      /* 물리 · 보통 실행 · 진짜 로봇 실행 · 음악 맞춰 단순 재생(#162) 모두 */ const paused=PH.run?PH.paused:RUNINFO?.tok===motionTok&&RUNPOS.active&&RUNINFO.paused; const t=run?(paused?'일시정지':inputRun?.listening.length?(inputRun.listening.length>1?'듣는 중':'기다리는 중'):'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기'); statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(paused?' pz':' go'):''); const pb=$('#pPause'); if(pb)pb.textContent=run&&paused?'▶ 계속':'⏸ 일시정지'; },250);
+setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=(typeof PH!=='undefined'&&PH.run)||(typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||!!(window.RobotUI&&RobotUI.active&&RobotUI.active())||!!(window.MUSKIN&&window.MUSKIN.tok===motionTok);      /* 물리 · 보통 실행 · 진짜 로봇 실행 · 음악 맞춰 단순 재생(#162) 모두 */ const paused=PH.run?PH.paused:RUNINFO?.tok===motionTok&&RUNPOS.active&&RUNINFO.paused; const L=inputRun?.tok===motionTok?inputRun.listening:[], wait={logo:'👆 로고 누르기',sound:'👏 큰 소리'}; const t=run?(paused?'일시정지':L.length?L.map(k=>wait[k]||k).join('나 ')+'를 기다려요':inputRun?.tok===motionTok?'실행 중 ▶ · 물리 없이':'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기');      /* 2026-12-11: 실행했는데 조용한 이유를 막대에서 바로 */ statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(paused?' pz':' go'):''); const pb=$('#pPause'); if(pb)pb.textContent=run&&paused?'▶ 계속':'⏸ 일시정지'; },250);
 let statLast='';
 $('#pRun').addEventListener('click',()=>{ statLast='start'; });
 
@@ -4143,8 +4161,14 @@ window.syncSideInert=()=>{ const app=$('#app'), side=$('#side'); if(!app||!side)
     if (window.MUSKIN?.tok === motionTok && window.MUSKIN.code === ta.value) return window.MUSKIN.line;
     return RUNINFO?.tok === motionTok && RUNPOS.active && RUNINFO.code === ta.value ? RUNLN : null;
   }
+  function currentPlaybackRep() {      // 반복 안이면 [[반복 줄, 몇 번째, 모두]] — 블록 «🔁 2/3» 표시
+    if (window.EXPREVIEW) return null;
+    if (PH.on) return PH.run?.code === ta.value && !PH.at?.done ? PH.at?.rep ?? null : null;
+    return RUNINFO?.tok === motionTok && RUNPOS.active && RUNINFO.code === ta.value ? RUNREP : null;
+  }
   const tick=()=>{ const runningLine=currentPlaybackLine();
     window.syncPlayingCodeClip?.(runningLine);
+    window.syncLoopRounds?.(runningLine===null?null:currentPlaybackRep());
     const ln = runningLine ?? (RUNINFO === null && !PH.on && RUNPOS.active && !window.EXPREVIEW ? RUNLN : null);
     if(ln===null || !ta.getClientRects().length){ bar.hidden=true; lastLn=null; } else { const cs=getComputedStyle(ta), lh=parseFloat(cs.lineHeight)||16.8, pt=parseFloat(cs.paddingTop)||0;
       if(ln!==lastLn){ lastLn=ln; const y=pt+ln*lh; if(y<ta.scrollTop+lh||y>ta.scrollTop+ta.clientHeight-3*lh)ta.scrollTop=Math.max(0,y-ta.clientHeight*0.35); }
@@ -4259,7 +4283,7 @@ async function gifExport(opts){
     const frames=Math.ceil((T+1)*fps)+1, cs=Math.round(100/fps); neoReset();
     camSave={pos:camera.position.clone(),tgt:orbit.target.clone(),up:camera.up.clone(),damp:orbit.enableDamping,grid:grid.visible,axes:axes.visible,gp:grid.position.clone()};
     back=camera.position.clone().sub(orbit.target).normalize(); orbit.enableDamping=false; if(!gifGridOn())grid.visible=false; axes.visible=false;
-    wasPR=renderer.getPixelRatio(); renderer.setPixelRatio(2); renderer.setSize(W,H,false); camera.aspect=W/H; camera.clearViewOffset(); camera.updateProjectionMatrix(); if(PH.ov){ ovWas=PH.ov.visible; PH.ov.visible=false; }   // 2배 크기로 그려서 줄이면 선이 매끈해진다
+    wasPR=renderer.getPixelRatio(); renderer.setPixelRatio(2); renderer.setSize(W,H,false); camera.aspect=W/H; camera.clearViewOffset(); camera.zoom=1; camera.updateProjectionMatrix(); if(PH.ov){ ovWas=PH.ov.visible; PH.ov.visible=false; }   // 2배 크기로 그려서 줄이면 선이 매끈해진다
     const c2=document.createElement('canvas'); c2.width=W; c2.height=H; const g2=c2.getContext('2d',{willReadFrequently:true}); g2.imageSmoothingEnabled=true; g2.imageSmoothingQuality='high';
     let gif=null, curPart=-1; const parts=[]; const base=PH.sim, dt=PH.dt;
     const tick=tg=>{ PH.joints.forEach((J,i)=>{ J.target=tg[i]; }); phControl(dt); PH.world.step(); PH.sim+=dt; };
@@ -5267,6 +5291,13 @@ const LIBRARY=[
 /* --- 오래 걸리는 버튼은 먼저 «계산 중» 을 보여 준다 --- */
 (function(){ const b=document.getElementById('pSafe'); if(!b)return; b.addEventListener('click',e=>{ if(b._go){ b._go=false; return; } e.stopImmediatePropagation(); e.preventDefault(); const t0=b.textContent; b.textContent='⏳ 계산 중… (몇 초 걸려요)'; b.disabled=true; try{ toast('⏳ 안전하게 줄이는 중이에요 — 몇 초 걸려요'); }catch(_){} setTimeout(async()=>{ try{ if(typeof b.onclick==='function')await b.onclick(); } catch(_){} finally { b.disabled=false; b.textContent=t0; } },80); },true); })();      // 계산이 끝날 때까지 잠가 둔다 — 0.08초 만에 풀려 여러 번 눌렸다 (공통검토 #52)
 /* --- 모드 탭 --- */
+function fitCompactPouch(){      // 1024×600 같은 낮은 화면: 코드 탭에서 주머니가 옆 패널 아래로 밀려 스크롤해야 보이던 것 (2026-12-11 GPT 평가 3번)
+  if(!document.body.classList.contains('compactScr')||document.body.dataset.mode!=='code')return;
+  requestAnimationFrame(()=>{ const side=$('#side'), box=$('#pouchBox'); if(!side||!box||!box.offsetParent||!side.contains(box))return;
+    const top=box.getBoundingClientRect().top-side.getBoundingClientRect().top+side.scrollTop-6;
+    if(side.scrollTop<top-4)side.scrollTo({top,behavior:'smooth'}); });
+}
+new MutationObserver(()=>{ if(document.body.dataset.mode==='code')setTimeout(fitCompactPouch,150); }).observe(document.body,{attributes:true,attributeFilter:['data-mode']});
 const compactScreen=matchMedia('(max-width:760px), (max-width:900px) and (orientation:portrait), (max-width:1200px) and (max-height:680px) and (orientation:landscape)');
 const shortLandscape=matchMedia('(max-width:1200px) and (max-height:680px) and (orientation:landscape), (max-width:760px) and (orientation:landscape)');
 const compactTools=document.createElement('div'), compactPouch=document.createElement('details'), compactPhysics=document.createElement('details');
@@ -5290,7 +5321,7 @@ function dockCompactTools(){
   const physParent = compact ? compactPhysics : $('#main');
   if(pouch && pouch.parentElement !== pouchParent) pouchParent.appendChild(pouch);
   if(phys.parentElement !== physParent) physParent.appendChild(phys);
-  document.body.classList.toggle('compactScr',compactScreen.matches); window.syncSideInert();
+  document.body.classList.toggle('compactScr',compactScreen.matches); window.syncSideInert(); fitCompactPouch();
   resize(); phFitBox();
 }
 $('#layoutSideToggle').onclick=()=>{
@@ -5343,7 +5374,7 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
     if(typeof PH!=='undefined'&&PH.on&&PH.run){ t=Math.max(0,PH.sim-PH.run.t0); T=PH.run.end; const seq=PH.run.seq; W=PH.run.workCount??(seq.length?Math.max(...seq.map(x=>x.w))+1:0); { const sg=seq.find(x=>t<x.t1-1e-9); w=sg?Math.min(W,sg.w+1):W; } }      /* 멈춘 채 옮겨도 지금 시각의 번호 */
     else if(RUNINFO&&RUNINFO.tok===motionTok&&typeof RUNPOS!=='undefined'&&RUNPOS.active){ t=RUNINFO.elapsed??(Math.min(performance.now(),(RUNINFO.live||RUNINFO.t0)+60)-RUNINFO.t0)/1000*(RUNINFO.sp||1);      /* ■ 중지하면 시간도 멈춘다 */ T=RUNINFO.total; W=RUNINFO.nW; w=Math.min(W,RUNPOS.w+1); }
     else if(window.MUSKIN&&window.MUSKIN.tok===motionTok){ const M=window.MUSKIN; t=M.c; T=M.end; W=M.nW; w=Math.min(W,M.w+1); }      /* 물리 끄고 음악에 맞춘 재생 (공통검토 #162) */
-    if(inputRun?.listening.length&&!inputRun.paused){ $('#runStat').textContent=inputRun.listening.length>1||inputRun.betweenHandlers?'듣는 중':'기다리는 중'; }
+    if(inputRun?.listening.length&&!inputRun.paused){ const w={logo:'👆 로고 누르기',sound:'👏 큰 소리'}; $('#runStat').textContent=inputRun.listening.map(k=>w[k]||k).join('나 ')+'를 기다려요'; }      /* 무엇을 기다리는지 (2026-12-11) */
     if(t===null){ fill.style.width='0%'; tm.textContent=''; }
     else { const k=T>0?Math.min(1,t/T):1; fill.style.width=(k*100).toFixed(1)+'%'; tm.textContent=(W?'움직임 '+w+'/'+W+' · ':'')+f1(Math.min(t,T))+' / '+f1(T)+'초'; if((window.PLAYSPEED||1)!==1)tm.textContent+=' · ½배'; const pp=typeof pcProgress==='function'?pcProgress():null; if(pp!==null&&pp<1)tm.textContent+=' · 미리 계산 '+Math.round(pp*100)+'%'; }
     requestAnimationFrame(tick); };
@@ -5623,9 +5654,10 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=33"></script>
 <script src="tutorial.js?v=46"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="pouch.js?v=77"></script>
-<script src="code_blocks.js?v=44"></script>
+<script src="pouch.js?v=79"></script>
+<script src="code_blocks.js?v=48"></script>
 <script src="gallery.js?v=36"></script>
+<script src="missions.js?v=17"></script>
 <script src="feedback.js?v=10"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=35"></script>

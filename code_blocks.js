@@ -1148,16 +1148,18 @@
     drawSlot(list, list.length, path, ordered);
     parent.append(ordered);
   }
-  let playingClip = null, indexedSource = null, playingSpans = [];
+  let playingClip = null, indexedSource = null, playingSpans = [], loopSpans = [], roundBadges = new Map();
   window.syncPlayingCodeClip = line => {
     let heading = null;
     if (Number.isInteger(line) && visible()) {
       if (indexedSource !== text.value) {
         indexedSource = text.value;
         playingSpans = [];
+        loopSpans = [];
         encode(nodes, (node, first, last) => {
           const face = clipFaces.get(node);
           if (face?.isConnected) playingSpans.push({face, first, last});
+          if (face?.isConnected && repeatOf(node)) loopSpans.push({face, first, last});
         });
       }
       // Children are indexed before their parent. A folded group is the visible fallback.
@@ -1177,7 +1179,22 @@
       area.scrollTop += bounds.top - viewport.top - area.clientHeight * 0.25;
     }
   };
+  // 실행 중 반복 묶음 머리에 «🔁 2/3» — 지금 몇 번째 도는지 (2026-12-11 GPT 평가 2번)
+  window.syncLoopRounds = rep => {
+    const want = new Map();
+    if (Array.isArray(rep) && indexedSource === text.value) for (const [ln, i, n] of rep) {
+      const span = loopSpans.filter(s => s.first <= ln && ln <= s.last).sort((a, b) => (a.last - a.first) - (b.last - b.first))[0];
+      if (span) want.set(span.face, i + '/' + n);
+    }
+    for (const [face, badge] of roundBadges) if (!want.has(face) || !face.isConnected) { badge.remove(); roundBadges.delete(face); }
+    for (const [face, label] of want) {
+      let badge = roundBadges.get(face);
+      if (!badge) { badge = element('span', '', 'loopRound'); badge.setAttribute('aria-live', 'polite'); face.append(badge); roundBadges.set(face, badge); }
+      if (badge.textContent !== label) { badge.textContent = label; badge.title = '반복 ' + label.replace('/', '번째 / 모두 ') + '번'; }
+    }
+  };
   function render() {
+    roundBadges.forEach(b => b.remove()); roundBadges.clear();
     indexedSource = null;
     closePicker();
     cancelMove();
@@ -1269,15 +1286,40 @@
     if(restoreClip(fromPocket,redo))event.preventDefault();
   });
   window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply),true);
+  function selectedBlock(target){
+    if(!visible()||document.body.dataset.mode!=='code'||document.querySelector('#pouchBox.editingMine'))return null;
+    if(!(area.contains(target)||target===document.body))return null;
+    if(target.closest?.('input,textarea,select,[contenteditable]'))return null;
+    return target.closest?.('.codeBlock')||(activeBlock?.isConnected?activeBlock:null);
+  }
+  document.addEventListener('keydown',event=>{      // Delete 키 = 고른 블록의 × (2026-12-11 선생님) — 블록을 누른 뒤 포커스가 페이지로 빠져도
+    if(event.key!=='Delete'||event.ctrlKey||event.altKey||event.metaKey||event.defaultPrevented)return;
+    if(!(area.contains(event.target)||event.target===document.body)||document.body.dataset.mode!=='code')return;
+    if(event.target.closest('input,textarea,select,[contenteditable]'))return;
+    const block=event.target.closest('.codeBlock')||(activeBlock?.isConnected?activeBlock:null);
+    const del=block&&[...block.querySelectorAll('.clipDelete')].find(b=>b.closest('.codeBlock')===block);
+    if(del){event.preventDefault();del.click();}
+  });
+  document.addEventListener('keydown',event=>{      // 고른 블록 복사(Ctrl+C) · 복제(Ctrl+D)
+    const key=event.key.toLowerCase();
+    if(!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||event.defaultPrevented)return;
+    if(key!=='c'&&key!=='d')return;
+    if(window.getSelection()?.toString())return;
+    const block=selectedBlock(event.target);
+    if(!block)return;
+    if(key==='c'){event.preventDefault();copyBlock(blockPositions.get(block));}
+    else if(!text.readOnly){event.preventDefault();duplicateBlock(blockPositions.get(block));}
+  });
   const canvasDragType = 'application/x-robot-canvas-block';
   const pouchDragType = 'application/x-robot-pouch-card';
   let draggedBlock = null, dropSlot = null;
+  const flushIndent=code=>{      /* 반복 안쪽에서 꺼낸 코드의 앞 빈칸을 없앤다 */
+    const rows=code.split('\n'), indent=Math.min(...rows.filter(row=>row.trim()).map(row=>/^[ \t]*/.exec(row)[0].length));
+    return Number.isFinite(indent)?rows.map(row=>row.slice(indent)).join('\n').trimEnd():code;
+  };
   function pocketCards(list, source){      /* 블록 → 주머니 카드 */
     const setup=source.split('\n').find(line=>stripInitializer.test(line));
-    const flush=code=>{      /* 반복 안쪽에서 꺼낸 코드의 앞 빈칸을 없앤다 */
-      const rows=code.split('\n'), margin=Math.min(...rows.filter(row=>row.trim()).map(row=>/^[ \t]*/.exec(row)[0].length));
-      return Number.isFinite(margin)?rows.map(row=>row.slice(margin)).join('\n').trimEnd():code;
-    };
+    const flush=flushIndent;
     function pocketCard(node){
       const repeat=repeatOf(node), name={repeat:'반복',home:'기본 자세로 돌아가기'}[node.kind]||blockName(node);
       const during=duringOf(node);
@@ -1310,6 +1352,57 @@
     const name=blockName(position.node);
     window.saveCodeAsMine(pocketCards([position.node],text.value),
       position.node.kind!=='bundle'||window.robotClipLibrary.has(name)||/^(동작( \d+)?|반복|쉬기|복귀|표정·LED|불빛.*)$/.test(name)?'':name);
+  }
+  function blockCode(node){
+    const setup=text.value.split('\n').find(line=>stripInitializer.test(line));
+    const code=flushIndent(encode([node]));
+    const needsSetup=setup && !code.split('\n').some(line=>stripInitializer.test(line)) &&
+      /\bstrip\s*\.\s*(?:showColor|setBrightness)\s*\(/.test(noBlockCmt(code));
+    return (needsSetup?setup.trim()+'\n':'')+code;
+  }
+  const afterSlot=position=>{
+    if(!position)return null;
+    const at=position.list.indexOf(position.node);
+    return at<0?null:{list:position.list,index:at+1,path:position.path};
+  };
+  function selectPlaced(){
+    const placed=document.activeElement?.closest?.('.codeBlock');
+    if(placed&&area.contains(placed)&&blockPositions.has(placed))selectBlock(blockPositions.get(placed).node,placed);
+  }
+  async function writeClipboard(code){
+    try{
+      if(navigator.clipboard?.writeText){
+        await navigator.clipboard.writeText(code);
+        return true;
+      }
+    }catch(_){}
+    const box=document.createElement('textarea');
+    box.value=code;
+    box.setAttribute('readonly','');
+    box.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.append(box);
+    const prev=document.activeElement;
+    box.select();
+    let ok=false;
+    try{ok=document.execCommand('copy');}catch(_){}
+    box.remove();
+    if(prev?.isConnected)prev.focus({preventScroll:true});
+    return ok;
+  }
+  async function copyBlock(position){
+    if(!position)return false;
+    const ok=await writeClipboard(blockCode(position.node));
+    toast(ok?'블록을 복사했어요 — 붙일 곳에서 오른쪽 단추 → 붙여넣기':'클립보드에 복사하지 못했어요.');
+    return ok;
+  }
+  function duplicateBlock(position){
+    if(!position||!visible()||text.readOnly)return false;
+    const slot=afterSlot(position);
+    if(!slot)return false;
+    if(!window.placeOnCodeCanvas(blockCode(position.node),blockName(position.node),slot))return false;
+    selectPlaced();
+    toast('블록을 복제했어요.');
+    return true;
   }
   const hasContent=node=>node.kind!=='text'||Boolean(node.raw.trim());
   const isRobotCode=list=>list.some(node=>node.kind==='bundle'?isRobotCode(node.children):node.kind!=='text');
@@ -1365,10 +1458,14 @@
     toast('코드를 블록 '+count+'개로 바꿔 넣었어요.');
     return true;
   }
-  area.addEventListener('paste',event=>{
-    if(!visible()||event.target.closest('input,textarea,select,[contenteditable]')||!event.clipboardData)return;
+  document.addEventListener('paste',event=>{
+    if(event.defaultPrevented||!visible()||text.readOnly||!event.clipboardData)return;
+    if(event.target.closest?.('input,textarea,select,[contenteditable]')||window.getSelection()?.toString())return;
+    const block=selectedBlock(event.target);
+    if(!block&&!area.contains(event.target))return;
     event.preventDefault();
-    pasteOnCanvas(event.clipboardData.getData('text/plain'));
+    const slot=block?afterSlot(blockPositions.get(block)):undefined;
+    if(pasteOnCanvas(event.clipboardData.getData('text/plain'),slot)&&block)selectPlaced();
   });
   window.copyDraggedClipToPouch = index => {
     if (!draggedBlock?.isConnected) return false;
@@ -1589,7 +1686,12 @@
       if(!window.pouchCardActions.editing())commands.unshift(['🧩 내 블록으로 저장',()=>window.pouchCardActions.saveMine(card),true]);
     }
     if(block){
-      commands.unshift(['🧩 내 블록으로 저장',()=>saveBlock(blockPositions.get(block)),true]);
+      const position=blockPositions.get(block);
+      commands.unshift(
+        ['🧩 내 블록으로 저장',()=>saveBlock(position),true],
+        ['📄 복사',()=>copyBlock(position),true],
+        ['⧉ 복제하기',()=>duplicateBlock(position),!text.readOnly]
+      );
       if(replaceActions.has(block))commands.unshift(['🔁 동작 바꾸기',replaceActions.get(block),!text.readOnly]);
     }
     commands.push(['모두 지우기',clear,canClear]);
