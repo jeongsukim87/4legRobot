@@ -168,6 +168,66 @@
   let sent0 = sentCount(), shareDone0 = false;
   const GUIDE = { wake: ['code', 1], pose: ['code', 5], share: ['gallery', 3] };      // 미션 → 튜토리얼 단계 (없으면 코드 주머니 단계)
 
+  // 단추가 접혀 있으면 가까운 열기 단추부터 찾는다.
+  const POUCH = ['#pouchMin', '#pouchDock'];
+  const TOOLBOX = ['#pouchCategoryToggle', ...POUCH];
+  const LIGHTS = ['#pouchShowColor', ...TOOLBOX];
+  const ANIM_LIGHTS = ['#pouchColorSlot .pcAnimations > summary', ...LIGHTS];
+  const REPEAT = ['#repeatTool', ...TOOLBOX];
+  const WAIT = ['#pouchShowWait', ...TOOLBOX];
+  const MATRIX = ['#pouchMatrixTool', ...TOOLBOX];
+  const MATRIX_ICONS = '#pouchMatrixBox .matrixTabs > button[data-action="showIcon"]';
+  const MATRIX_ANIM = '#pouchMatrixBox .matrixTabs > button[data-action="playPattern"]';
+  const MATRIX_TILES = '#pouchMatrixBox .matrixTabs:has(> [data-action="showIcon"][aria-pressed="true"]) ~ .matrixTiles';
+  const INPUT = ['#pouchInputTool', ...TOOLBOX];
+  const RUN = ['#pRun2', '#pRun'];
+  const MISSION_BLOCKS = '#pouchMotionCategories > button[data-block-category="미션"]';
+  const MISSION_TILES = '#pouchBasicMotions > button[data-block-category="미션"]';
+  const GLOW_MAP = {
+    '▶ 처음부터 실행': ['#pRun'],
+    '▶ 실행': RUN,
+    '순서를 바꾸고 실행': RUN,
+    '반복 블록의 횟수': RUN,
+    '■ 중지': ['#pStop', '#pStop2'],
+    '↺ 처음 코드': ['#msnCard .acts button[title="이 미션의 시작 코드로 되돌려요"]'],
+    '💡 불빛': LIGHTS,
+    '불빛 색': LIGHTS,
+    '불빛 블록': LIGHTS,
+    '검은 점': LIGHTS,
+    '불빛이 꺼지게': LIGHTS,
+    '움직이는 불빛 아래': ANIM_LIGHTS,
+    '☀ 밝기': ['#pouchColorSlot button.pcBrightTile', ...ANIM_LIGHTS],
+    '🔁 반복': REPEAT,
+    '반복 블록으로': REPEAT,
+    '반복 블록 안': REPEAT,
+    '쉬기 블록': WAIT,
+    '쉬기를 하나 더': WAIT,
+    '쉬기도 넣어': WAIT,
+    '✨ ○○ 하는 동안': ['#pouchColorSlot button[aria-label="✨ ○○ 하는 동안"]', ...ANIM_LIGHTS],
+    '🙂 표정·LED': MATRIX,
+    '표정 블록': MATRIX,
+    'LED 패턴': ['#pouchMatrixBox .matrixTabs > button[data-action="showLeds"]', ...MATRIX],
+    '웃음이나 하트': [MATRIX_TILES + ' > button:is(:first-child, :nth-child(4))', MATRIX_ICONS, ...MATRIX],
+    '🙂 ○○ 하는 동안': ['#pouchMatrixBox button[aria-label="🙂 ○○ 하는 동안"]', MATRIX_ANIM, ...MATRIX],
+    '미션 분류': [MISSION_BLOCKS, ...TOOLBOX],
+    '높은 곳 잔해물 치우기': [MISSION_TILES + ':nth-child(3)', MISSION_BLOCKS, ...TOOLBOX],
+    '장애물 넘어가기': [MISSION_TILES + ':first-child', MISSION_BLOCKS, ...TOOLBOX],
+    '장애물 연속 넘기': [MISSION_TILES + ':nth-child(2)', MISSION_BLOCKS, ...TOOLBOX],
+    '자세 담기': ['#pocketAddPose', ...POUCH],
+    '로고를 누르면 이어서': ['#pouchInputBox button[aria-label="👆 로고를 누르면 이어서"]', ...INPUT],
+    '큰 소리가 날 때마다': ['#pouchInputBox button[aria-label="👏 큰 소리가 날 때마다"]', ...INPUT],
+    '👆 로고 눌러 보기': ['#inputLogo'],
+    '로고 단추': ['#inputLogo'],
+    '👏 큰 소리 내 보기': ['#inputSound'],
+    '소리 단추': ['#inputSound'],
+    '반복·불빛·표정': [REPEAT, LIGHTS, MATRIX],
+    '내가 정한 임무': ['#stageLine', '#layoutSideToggle[aria-expanded="false"]'],
+    '내 블록으로 저장': ['.codeClearMenu[aria-label="코드 주머니 메뉴"] > button:first-child:not(:disabled)'],
+    '📤 자랑': ['#galSend'],
+    '«자랑»': ['#galSend'],
+    '자랑해 봐요': ['#galSend']
+  };
+
   // ---------- 저장 ----------
   const KEY = 'robot_missions';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } };
@@ -192,7 +252,10 @@
 #msnScore[hidden]{display:none}
 @keyframes msnLead{0%,100%{box-shadow:0 0 0 0 #ffd16600}50%{box-shadow:0 0 0 3px #ffd166,0 0 16px #ffd166cc}}
 .msnLead{animation:msnLead 1.2s ease-in-out infinite!important;position:relative;z-index:2}
-@media (prefers-reduced-motion:reduce){.msnLead{animation:none!important;box-shadow:0 0 0 3px #ffd166!important}}
+.msnGlow{outline:2px solid #ffd166!important;outline-offset:2px;box-shadow:0 0 0 3px #ffd16655,0 0 14px 4px #ffd166aa!important;animation:msnGlowPulse 1.2s ease-in-out infinite;position:relative;z-index:2}
+@keyframes msnGlowPulse{50%{box-shadow:0 0 0 5px #ffd16633,0 0 22px 8px #ffd166cc;outline-offset:4px}}
+@media (prefers-reduced-motion:reduce){.msnLead,.msnGlow{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.msnLead{box-shadow:0 0 0 3px #ffd166!important}}
 #msnBoard{position:fixed;z-index:65;width:270px;background:#17213a;border:1px solid #806a2a;border-radius:10px;padding:9px 11px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
 #msnBoard h4{margin:0 0 2px;font-size:18px;color:#ffe08a}#msnBoard .sum{color:#a9b8d8;margin-bottom:6px}
 #msnBoard .ch{display:grid;grid-template-columns:92px 1fr 46px;align-items:center;gap:6px;margin:3px 0}#msnBoard .nm{color:#cfe0ff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -218,6 +281,58 @@
   bar.insertBefore(btn, $('bTabTour').nextSibling);
 
   let baseH = 0, undoCode = null, pick = null, card = null, cur = null, hintAt = 0, run = { done: false, logo: false, sound: false }, lastWhy = '';
+  let glowText = '', glowing = new Map();
+  const dismissedGlow = new Set();
+
+  function refreshGlow() {
+    const want = new Map();
+    if (card && document.body.dataset.mode === 'code' && !card.classList.contains('fold')) {
+      for (const [name, targets] of Object.entries(GLOW_MAP)) {
+        if (!glowText.includes(name)) continue;
+        const paths = Array.isArray(targets[0]) ? targets : [targets];
+        for (const selectors of paths) {
+          if (dismissedGlow.has(selectors[0])) continue;
+          for (const selector of selectors) {
+            const buttons = [...document.querySelectorAll(selector)].filter(button =>
+              button.offsetParent !== null && !button.matches('details:not([open]) *:not(summary)') &&
+              (name !== '내 블록으로 저장' || button.textContent.includes(name)));
+            if (!buttons.length) continue;
+            if (!dismissedGlow.has(selector)) {
+              for (const button of buttons) {
+                if (!want.has(button)) want.set(button, new Set());
+                want.get(button).add(selector);
+              }
+            }
+            break;
+          }
+        }
+      }
+    }
+    for (const button of glowing.keys()) {
+      if (!want.has(button)) button.classList.remove('msnGlow');
+    }
+    for (const button of want.keys()) {
+      if (!glowing.has(button)) {
+        button.classList.remove('msnLead');
+        button.classList.add('msnGlow');
+      }
+    }
+    glowing = want;
+  }
+
+  document.addEventListener('click', e => {
+    if (!cur) return;
+    const button = e.target.closest?.('button, summary');
+    const selectors = glowing.get(button);
+    if (selectors) {
+      for (const selector of selectors) dismissedGlow.add(selector);
+      button.classList.remove('msnGlow', 'msnLead');
+      glowing.delete(button);
+    }
+    // 단추가 먼저 새로 그려지거나 접힌 메뉴가 열린 뒤 다시 찾는다.
+    requestAnimationFrame(refreshGlow);
+  }, true);
+  document.addEventListener('contextmenu', () => { if (cur) requestAnimationFrame(refreshGlow); }, true);
 
   function closePick() { pick?.remove(); pick = null; document.removeEventListener('pointerdown', outside, true); }
   let anchor = btn;
@@ -267,14 +382,14 @@
     if (m === cur) return;
     stash();
     const saved = codes()[m.id], code = m.start ? (typeof saved === 'string' && saved.trim() ? saved : m.start()) : null;
-    cur = m; hintAt = 0; lastWhy = ''; undoCode = null; run = { done: false, logo: false, sound: false }; sent0 = sentCount(); shareDone0 = doneSet().has('share');
+    cur = m; dismissedGlow.clear(); hintAt = 0; lastWhy = ''; undoCode = null; run = { done: false, logo: false, sound: false }; sent0 = sentCount(); shareDone0 = doneSet().has('share');
     if (code !== null) setCode(code);
     if (m.start && saved && saved.trim() && saved !== m.start()) toast?.('지난번에 하던 코드로 이어서 해요 (↺ 처음 코드로 새로 시작)');
     save({ cur: m.id });
     draw();
   }
   function draw(win) {
-    if (!cur) { card?.remove(); card = null; return; }
+    if (!cur) { card?.remove(); card = null; glowText = ''; refreshGlow(); return; }
     if (!card) { card = document.createElement('div'); card.id = 'msnCard'; card.setAttribute('aria-live', 'polite'); $('main').append(card); }
     const done = doneSet().has(cur.id), next = ALL[ALL.indexOf(cur) + 1], prev = ALL[ALL.indexOf(cur) - 1];
     card.className = (done ? 'win' : '') + (bonusSet().has(cur.id) ? ' bonus' : '') + (card.classList.contains('fold') ? ' fold' : '');
@@ -284,7 +399,7 @@
     top.querySelector('b').textContent = cur.no + '. ' + cur.title;
     top.querySelector('.learn').textContent = cur.learn;
     const fold = document.createElement('button'); fold.type = 'button'; fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; fold.title = '접기/펴기';
-    fold.onclick = () => { card.classList.toggle('fold'); fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; place(); };
+    fold.onclick = () => { card.classList.toggle('fold'); fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; place(); refreshGlow(); };
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '미션 닫기 (🎯 미션에서 다시 열 수 있어요)';
     x.onclick = () => {
       stash(); cur = null; save({ cur: null }); draw();
@@ -293,8 +408,10 @@
     };
     top.append(fold, x); card.append(top);
     const body = document.createElement('div'); body.className = 'body';
-    const add = (cls, text) => { if (!text) return; const d = document.createElement('div'); d.className = cls; d.textContent = text; body.append(d); };
-    if (!window.RobotIdentity?.plain?.()) add('story', cur.story);      // «이야기 없이» 를 고른 학생은 목표만
+    glowText = '';
+    const add = (cls, text, glow = true) => { if (!text) return; const d = document.createElement('div'); d.className = cls; d.textContent = text; body.append(d); if (glow) glowText += text + '\n'; };
+    // 학생이 정한 이름과 임무가 단추 이름과 겹쳐도 이야기에서 빛나지 않게 한다.
+    if (!window.RobotIdentity?.plain?.()) add('story', cur.story, cur.id !== 'wake' && cur.id !== 'mine');
     const sd = body.querySelector('.story'); if (sd && window.PixelFace) { sd.insertAdjacentHTML('afterbegin', window.PixelFace('dr')); sd.classList.add('who'); }
     const bdone = bonusSet().has(cur.id);
     if (!done) add('goal', cur.goal + ' (⭐ ' + winPts(cur) + '점)');
@@ -322,6 +439,7 @@
     }
     if (win) { card.classList.remove('fold'); fold.textContent = '▴'; toast?.(win); }
     paintScore();
+    refreshGlow();
   }
   // ---------- 오른쪽 위 점수 (오른쪽 단추 → 점수·미션 처음으로) ----------
   const score = document.createElement('button'); score.type = 'button'; score.id = 'msnScore';
@@ -448,7 +566,7 @@
       lastStat = st;
     }
     if (cur?.id === 'share' && sentCount() > sent0) evaluate();
-    if (++placeTick % 4 === 0) { if (card) place(); else if (!score.hidden) placeScore(); }      // 옆 패널·주머니를 끌어 넓히면 따라간다
+    if (++placeTick % 4 === 0) { if (card) { place(); refreshGlow(); } else if (!score.hidden) placeScore(); }      // 옆 패널·주머니를 끌어 넓히면 따라간다
   }, 250);
   document.addEventListener('click', e => {
     if (e.target.closest?.('#inputLogo')) { run.logo = true; setTimeout(evaluate, 400); }
@@ -477,7 +595,7 @@
   setInterval(() => {
     const code = ta.value, st = $('runStat')?.textContent || '';
     if (code !== lastCode || st !== lastStatN) { lastCode = code; lastStatN = st; wake(); }
-    const idle = Date.now() - idleFrom, live = cur && card && !doneSet().has(cur.id) && document.body.dataset.mode === 'code' && !/실행 중|기다려요/.test(st);
+    const idle = Date.now() - idleFrom, live = cur && card && !card.classList.contains('fold') && !doneSet().has(cur.id) && document.body.dataset.mode === 'code' && !/실행 중|기다려요/.test(st);
     const want = new Set();
     if (live && idle >= NUDGE1) {
       const hint = [...card.querySelectorAll('.acts button')].find(b => b.textContent.includes('힌트'));
@@ -494,7 +612,10 @@
       }
     }
     document.querySelectorAll('.msnLead').forEach(el => { if (!want.has(el)) el.classList.remove('msnLead'); });
-    want.forEach(el => el.classList.add('msnLead'));
+    want.forEach(el => {
+      if (!glowing.has(el) && ![...dismissedGlow].some(selector => el.matches(selector))) el.classList.add('msnLead');
+      else el.classList.remove('msnLead');
+    });
   }, 500);
 
   window.RobotMissions = { list: ALL, start: id => { const m = ALL.find(x => x.id === id); if (m) start(m); }, evaluate, active: () => !!cur,
