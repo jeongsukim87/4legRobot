@@ -391,7 +391,7 @@ button.sm{padding:1px 7px}
 #shTimePanel{position:absolute;z-index:9;right:0;top:calc(100% + 5px);box-sizing:border-box;width:min(250px,75vw);
   border:1px solid #6985ad;border-radius:7px;padding:8px;background:#1c293c;box-shadow:0 8px 24px #0008}
 #shTimePanel input{width:76px}
-#cv{position:absolute;left:var(--pcSpace,0px);top:var(--msnTop,0px);width:calc(100% - var(--pcSpace,0px));height:calc(100% - var(--dock,0px) - var(--msnTop,0px));display:block;touch-action:none}
+#cv{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--dock,0px));display:block;touch-action:none}
 #bar{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 #bar>*{pointer-events:auto}
 #viewOptions{position:relative;z-index:19}
@@ -1212,24 +1212,33 @@ function resize(){
   const width=Math.max(1,cv.clientWidth),height=Math.max(100,cv.clientHeight);
   renderer.setSize(width,height,false);
   camera.aspect=width/height;
-  const shift=viewShift(width);
-  if(shift)camera.setViewOffset(width,height,-shift,0,width,height); else camera.clearViewOffset();
+  const shift=viewShift(width), up=viewDrop(height);
+  if(shift||up.y)camera.setViewOffset(width,height,-shift,-up.y,width,height); else camera.clearViewOffset();
+  camera.zoom=Math.min(up.zoom,Math.max(.6,Math.min(1,(viewShift.free??1)+.25)));      /* 주머니·카드를 피한 빈 곳 크기에 맞춰 저절로 */
   camera.updateProjectionMatrix();
 }
 function viewShift(width){      /* 3D 위에 떠 있는 창(코드 주머니·갤러리)을 피해, 남은 가장 넓은 빈 곳 가운데에 로봇이 보이게 */
-  const c=cv.getBoundingClientRect(); if(c.width<50)return 0;
+  const c=cv.getBoundingClientRect(); viewShift.free=1; if(c.width<50)return 0;
   const cover=['pouchBox','galWin'].map(id=>document.getElementById(id)).filter(el=>el&&!el.hidden&&el.offsetParent!==null)
-    .map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.right>c.left&&r.left<c.right&&r.bottom>c.top&&r.top<c.bottom&&r.width<c.width*.85)
+    .map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>Math.min(160,c.height*.3)&&r.right>c.left&&r.left<c.right&&r.bottom>c.top&&r.top<c.bottom&&r.width<c.width*.85)
     .map(r=>[Math.max(0,r.left-c.left),Math.min(c.width,r.right-c.left)]).sort((a,b)=>a[0]-b[0]);
   if(!cover.length)return 0;
   let best=[0,0],x=0;
   for(const [a,b] of cover){ if(a-x>best[1]-best[0])best=[x,a]; x=Math.max(x,b); }
   if(c.width-x>best[1]-best[0])best=[x,c.width];
   if(best[1]-best[0]<c.width*.2)return 0;
+  viewShift.free=(best[1]-best[0])/c.width;      // 빈 곳 너비 비율 — 좁으면 로봇을 조금 줄인다
   return Math.round(((best[0]+best[1])/2-c.width/2)*width/c.width);
 }
+function viewDrop(height){      /* 미션 카드처럼 위에 떠 있는 창 아래 빈 곳에 로봇이 보이게 — 화면은 꽉 채운 채 로봇만 내리고 살짝 줄인다 (2026-12-11 선생님) */
+  const c=cv.getBoundingClientRect(), card=document.getElementById('msnCard');
+  if(!card||card.offsetParent===null||c.height<100)return {y:0,zoom:1};
+  const r=card.getBoundingClientRect(); if(r.top-c.top>c.height*.3||r.bottom<=c.top)return {y:0,zoom:1};
+  const top=Math.min(c.height*.6,r.bottom-c.top+6);
+  return {y:Math.round(top/2*height/c.height),zoom:Math.max(.6,(c.height-top)/c.height)};
+}
 addEventListener('resize',resize);
-{ let last=0; setInterval(()=>{ if(document.hidden)return; const v=viewShift(Math.max(1,cv.clientWidth)); if(v!==last){ last=v; resize(); } },250); }      // 주머니·갤러리 창을 열고·닫고·옮기면 로봇 자리를 다시 맞춘다
+{ let last=''; setInterval(()=>{ if(document.hidden)return; const d=viewDrop(Math.max(100,cv.clientHeight)), v=viewShift(Math.max(1,cv.clientWidth))+','+d.y+','+d.zoom.toFixed(3); if(v!==last){ last=v; resize(); } },250); }      // 주머니·갤러리 창을 열고·닫고·옮기면 로봇 자리를 다시 맞춘다
 
 /* ---------- 부품 만들기 ---------- */
 const PALETTE=[0xe8a33d,0x5aa9e6,0x7bc86c,0xe36b6b,0xb48ee0,0x4ecdc4,0xf2c14e,0xff8fab,0x9aa5b1,0x6ba292,0xd08c60,0xa3c4f3,0xcfbaf0];
@@ -3808,7 +3817,7 @@ window.captureMotion=from=>{      /* 내 블록 «📸 지금 자세 담기»: �
   const d=poseDelta(); if(!d.some(v=>v!==0))return null;
   const code=workLine(); let thumb='';
   try{ const size=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), asp=camera.aspect;      // 화면과 같은 시점으로 4:3 작은 그림을 따로 그려 찍는다
-    renderer.setPixelRatio(1); renderer.setSize(128,96,false); camera.aspect=4/3; camera.clearViewOffset(); camera.updateProjectionMatrix(); renderer.render(scene,camera);
+    renderer.setPixelRatio(1); renderer.setSize(128,96,false); camera.aspect=4/3; camera.clearViewOffset(); camera.zoom=1; camera.updateProjectionMatrix(); renderer.render(scene,camera);
     thumb=renderer.domElement.toDataURL('image/jpeg',.7);
     renderer.setPixelRatio(pr); renderer.setSize(size.x,size.y,false); camera.aspect=asp; camera.updateProjectionMatrix(); try{ resize(); }catch(e){} renderer.render(scene,camera); }catch(e){}
   POSE.base=curD.slice(); angRefresh(true); poseOutput();
@@ -4273,7 +4282,7 @@ async function gifExport(opts){
     const frames=Math.ceil((T+1)*fps)+1, cs=Math.round(100/fps); neoReset();
     camSave={pos:camera.position.clone(),tgt:orbit.target.clone(),up:camera.up.clone(),damp:orbit.enableDamping,grid:grid.visible,axes:axes.visible,gp:grid.position.clone()};
     back=camera.position.clone().sub(orbit.target).normalize(); orbit.enableDamping=false; if(!gifGridOn())grid.visible=false; axes.visible=false;
-    wasPR=renderer.getPixelRatio(); renderer.setPixelRatio(2); renderer.setSize(W,H,false); camera.aspect=W/H; camera.clearViewOffset(); camera.updateProjectionMatrix(); if(PH.ov){ ovWas=PH.ov.visible; PH.ov.visible=false; }   // 2배 크기로 그려서 줄이면 선이 매끈해진다
+    wasPR=renderer.getPixelRatio(); renderer.setPixelRatio(2); renderer.setSize(W,H,false); camera.aspect=W/H; camera.clearViewOffset(); camera.zoom=1; camera.updateProjectionMatrix(); if(PH.ov){ ovWas=PH.ov.visible; PH.ov.visible=false; }   // 2배 크기로 그려서 줄이면 선이 매끈해진다
     const c2=document.createElement('canvas'); c2.width=W; c2.height=H; const g2=c2.getContext('2d',{willReadFrequently:true}); g2.imageSmoothingEnabled=true; g2.imageSmoothingQuality='high';
     let gif=null, curPart=-1; const parts=[]; const base=PH.sim, dt=PH.dt;
     const tick=tg=>{ PH.joints.forEach((J,i)=>{ J.target=tg[i]; }); phControl(dt); PH.world.step(); PH.sim+=dt; };
@@ -5647,7 +5656,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="pouch.js?v=79"></script>
 <script src="code_blocks.js?v=47"></script>
 <script src="gallery.js?v=36"></script>
-<script src="missions.js?v=11"></script>
+<script src="missions.js?v=13"></script>
 <script src="feedback.js?v=10"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=35"></script>

@@ -187,7 +187,7 @@
 #msnCard.win{border-color:#3fbf7a;background:#173528ee}#msnCard.win.bonus{border-color:#7dffb0;background:#0d5a2cf2;box-shadow:0 0 0 2px #3fbf7a66,0 6px 18px #0008}#msnCard .top{display:flex;align-items:center;gap:6px}#msnCard .top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #msnCard .top button{padding:1px 7px}#msnCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}#msnCard .goal{font-weight:700;color:#fff}
 #msnCard .why,#msnCard .hint{margin-top:5px;font-size:12px}#msnCard .why{color:#ffd27a}#msnCard .hint{color:#bfe3ff}#msnCard .acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
-#msnCard .acts button{padding:3px 8px;font-size:12px}#msnCard .acts .list{margin-left:auto}#msnCard.fold .body{display:none}#msnCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}`;
+#msnCard .acts{gap:4px}#msnCard .acts button{padding:3px 6px;font-size:11.5px;white-space:nowrap;flex:none}#msnCard .acts .list{margin-left:auto}#msnCard.fold .body{display:none}#msnCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}`;
   document.head.append(css);
 
   const btn = document.createElement('button');
@@ -251,9 +251,8 @@
     save({ cur: m.id });
     draw();
   }
-  function clearTop() { if ($('main').style.getPropertyValue('--msnTop')) { $('main').style.removeProperty('--msnTop'); window.resize?.(); } }
   function draw(win) {
-    if (!cur) { card?.remove(); card = null; clearTop(); return; }
+    if (!cur) { card?.remove(); card = null; return; }
     if (!card) { card = document.createElement('div'); card.id = 'msnCard'; card.setAttribute('aria-live', 'polite'); $('main').append(card); }
     const done = doneSet().has(cur.id), next = ALL[ALL.indexOf(cur) + 1], prev = ALL[ALL.indexOf(cur) - 1];
     card.className = (done ? 'win' : '') + (bonusSet().has(cur.id) ? ' bonus' : '') + (card.classList.contains('fold') ? ' fold' : '');
@@ -356,9 +355,7 @@
     const below = score.hidden ? 0 : placeScore();
     card.style.top = Math.round(Math.max(below, bar && bar.bottom > m.top ? bar.bottom - m.top : 0) + 8) + 'px';
     if (room < 236 && !card.dataset.autoFold) { card.dataset.autoFold = '1'; card.classList.add('fold'); }      // 자리가 모자라면 제목 줄만
-    // 로봇 화면(캔버스)을 카드 아래에서 시작하게 — 카드가 로봇을 가리지 않게 (2026-12-11 선생님)
-    const want = Math.round(card.getBoundingClientRect().bottom - m.top + 6) + 'px';
-    if ($('main').style.getPropertyValue('--msnTop') !== want) { $('main').style.setProperty('--msnTop', want); window.resize?.(); }
+    // 로봇은 index.html 의 viewDrop 이 카드 아래 빈 곳에 그린다 (화면은 꽉 채운 채)
   }
   addEventListener('resize', () => setTimeout(place, 50));
   function evaluate() {
