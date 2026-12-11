@@ -1389,9 +1389,14 @@
     if(prev?.isConnected)prev.focus({preventScroll:true});
     return ok;
   }
+  let unsavedCopy=null;      /* 클립보드에 못 쓴 복사 — 다음 붙여넣기는 이걸 쓴다 (2026-12-11: 예전 «쉬기» 가 붙던 일) */
+  const pasteText=copied=>{ const own=unsavedCopy; unsavedCopy=null; return own??copied; };
   async function copyBlock(position){
     if(!position)return false;
-    const ok=await writeClipboard(blockCode(position.node));
+    const code=blockCode(position.node);
+    const ok=await writeClipboard(code);
+    unsavedCopy=ok?null:code;
+    if(!ok){toast('블록을 복사했어요 — 이 화면에서 Ctrl+V 로 붙여요');return true;}
     toast(ok?'블록을 복사했어요 — 붙일 곳에서 오른쪽 단추 → 붙여넣기':'클립보드에 복사하지 못했어요.');
     return ok;
   }
@@ -1465,7 +1470,7 @@
     if(!block&&!area.contains(event.target))return;
     event.preventDefault();
     const slot=block?afterSlot(blockPositions.get(block)):undefined;
-    if(pasteOnCanvas(event.clipboardData.getData('text/plain'),slot)&&block)selectPlaced();
+    if(pasteOnCanvas(pasteText(event.clipboardData.getData('text/plain')),slot)&&block)selectPlaced();
   });
   window.copyDraggedClipToPouch = index => {
     if (!draggedBlock?.isConnected) return false;
@@ -1677,7 +1682,8 @@
     const commands=textMode?textEditCommands():[['📋 붙여넣기',async()=>{
       let copied;
       try{copied=await navigator.clipboard.readText();}
-      catch(_){toast('Ctrl+V로 붙여넣어 주세요.');return;}
+      catch(_){ if(!pouch&&unsavedCopy){pasteOnCanvas(pasteText(''),slot);return;} toast('Ctrl+V로 붙여넣어 주세요.');return;}
+      if(!pouch)copied=pasteText(copied);
       if(pouch)window.pouchCardActions.paste(copied,card);
       else pasteOnCanvas(copied,slot);
     },pouch||!text.readOnly]];
