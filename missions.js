@@ -1,0 +1,301 @@
+/* 🎯 코딩 미션 — «무너진 건물에서 사람을 구하는 거미봇» 이야기를 따라 블록 기능을 하나씩 익힌다 (2026-12-11 선생님)
+   · 어느 미션이든 골라서 시작할 수 있다(건너뛰기). 고르면 시작 코드가 블록으로 들어오고, ▶ 실행이 끝나면 저절로 채점한다.
+   · 고르는 곳은 작은 팝업 하나, 진행 중인 미션은 3D 화면 위의 얇은 카드 하나(접을 수 있음).
+   · 진행 상황은 이 컴퓨터(localStorage 'robot_missions')에만 남는다. */
+(function () {
+  const $ = id => document.getElementById(id);
+  const ta = $('pText'), bar = $('bTabTour')?.parentElement;
+  if (!ta || !bar || typeof MACROS === 'undefined') return;
+
+  // ---------- 시작 코드 재료 ----------
+  const STRIP = 'let strip = neopixel.create(DigitalPin.P0, 8, NeoPixelMode.RGB)  // 앞다리 불빛 두 줄(P0·P1)이 같이 켜져요';
+  const blk = (name, body) => '// ▼ ' + name + '\n' + body + '\n// ▲';
+  const M = name => blk(name, name === '기본 자세로 돌아가기' ? '복귀()' : MACROS[name]);
+  const COLORS = { 빨강: [255, 0, 0], 노랑: [255, 255, 0], 흰색: [255, 255, 255], 초록: [0, 255, 0], 파랑: [0, 0, 255], 끄기: [0, 0, 0] };
+  const C = name => { const [r, g, b] = COLORS[name]; return blk(name, 'strip.showColor(neopixel.rgb(' + r + ', ' + g + ', ' + b + '))  // #' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase()); };
+  const P = ms => blk('쉬기', 'basic.pause(' + ms + ')');
+  const ind = s => s.split('\n').map(l => '    ' + l).join('\n');
+  const R = (n, inner) => blk('🔁 ' + n + '번 반복', 'for (let i = 0; i < ' + n + '; i++) {\n' + ind(inner) + '\n}');
+  const lines = (...a) => a.join('\n');
+
+  // ---------- 코드 읽기 ----------
+  const bare = code => code.replace(/\/\/.*$/gm, '');
+  const heads = code => [...code.matchAll(/^[ \t]*\/\/ ▼ (.+?)\s*$/gm)].map(m => m[1].trim());
+  const motions = code => heads(code).filter(n => MACROS[n] || n === '기본 자세로 돌아가기' || window.robotClipLibrary?.has?.(n));
+  const loops = code => [...code.matchAll(/for\s*\(\s*let\s+(\w+)\s*=\s*(\d+)\s*;\s*\1\s*(<=?)\s*(\d+)\s*;[^)]*\)\s*\{/g)]
+    .map(m => ({ n: Math.max(0, +m[4] - +m[2] + (m[3] === '<=' ? 1 : 0)), at: m.index, body: inside(code, m.index + m[0].length - 1) }));
+  function inside(code, open) { let d = 0; for (let i = open; i < code.length; i++) { if (code[i] === '{') d++; else if (code[i] === '}' && --d === 0) return code.slice(open + 1, i); } return code.slice(open + 1); }
+  const pauses = code => [...bare(code).matchAll(/pause\s*\(\s*(\d+)\s*\)/g)].map(m => +m[1]);
+  const colors = code => [...bare(code).matchAll(/showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)].map(m => ({ on: +m[1] + +m[2] + +m[3] > 0, at: m.index }));
+  const firstWork = code => { const i = bare(code).search(/\bWork\s*\(|복귀\s*\(/); return i < 0 ? Infinity : i; };
+  const has = (code, re) => re.test(bare(code));
+  const ok = (cond, why) => cond ? null : why;      // null = 통과, 글자 = 아직인 이유
+
+  // ---------- 미션 ----------
+  // check(code, run) → null(성공) 또는 아직인 이유. run = {done, logo, sound} — 이번 실행에서 끝까지 갔는지·입력 단추를 눌렀는지
+  const CH = [
+    { name: '출동 준비', missions: [
+      { id: 'wake', title: '거미봇 깨우기', learn: '실행',
+        story: '건물이 무너졌다는 신고가 들어왔어요. 구조대 거미봇을 깨워야 해요.',
+        goal: '▶ 처음부터 실행을 눌러 거미봇이 인사를 끝까지 하는지 보세요.',
+        start: () => M('손인사 1'),
+        check: (c, r) => ok(r.done, '▶ 처음부터 실행을 눌러 끝까지 봐요'),
+        hints: ['화면 아래 파란 ▶ 처음부터 실행 단추를 눌러요.', '실행 막대에 «실행 완료»가 뜨면 성공이에요.'],
+        bonus: '손인사 1을 손인사 2로 바꿔 다시 실행해 봐요.' },
+      { id: 'order', title: '순서 바로잡기', learn: '순서',
+        story: '거미봇이 대원들에게 먼저 인사하고 출발해야 하는데, 순서가 뒤죽박죽이에요.',
+        goal: '손인사가 맨 먼저 오도록 블록 순서를 바꾸고 실행하세요.',
+        start: () => lines(M('앉았다 서기'), M('앞으로 걷기'), M('손인사 1')),
+        check: (c, r) => ok(motions(c)[0]?.startsWith('손인사'), '손인사 블록을 맨 위로 끌어 올려요') || ok(r.done, '바꾼 뒤 ▶ 실행해요'),
+        hints: ['블록의 왼쪽 손잡이를 잡고 위로 끌어요.', '맨 아래 «손인사 1»을 «앉았다 서기» 위로 옮겨요.'],
+        bonus: '걷기를 맨 마지막으로 보내면 어떻게 달라질까요?' },
+      { id: 'rest', title: '숨 고르기', learn: '쉬기',
+        story: '걷고 나서 바로 돌면 거미봇이 비틀거려요. 잠깐 숨을 골라야 해요.',
+        goal: '쉬기 블록을 2초 이상으로 바꾸고 실행하세요.',
+        start: () => lines(M('앞으로 걷기'), P(500), M('왼쪽 돌기')),
+        check: (c, r) => ok(pauses(c).some(ms => ms >= 2000), '쉬기를 2초 이상으로 바꿔요') || ok(r.done, '▶ 실행해요'),
+        hints: ['쉬기 블록의 숫자(초)를 눌러 바꿔요.', '2초 = 2000이에요. 1초가 1000이에요.'],
+        bonus: '0.5초와 2초, 로봇이 어떻게 다른지 비교해 봐요.' }
+    ] },
+    { name: '건물 안으로', missions: [
+      { id: 'loop', title: '긴 복도', learn: '반복',
+        story: '입구에서 구조 현장까지 긴 복도가 있어요. 같은 걸음을 여러 번 해야 해요.',
+        goal: '반복 블록으로 앞으로 걷기를 3번 이상 하게 만드세요.',
+        start: () => M('앞으로 걷기'),
+        check: (c, r) => ok(loops(c).some(l => l.n >= 3 && /▼ 앞으로 걷기/.test(l.body)), '반복 블록 안에 앞으로 걷기를 넣고 3번 이상으로 해요') || ok(r.done, '▶ 실행해요'),
+        hints: ['주머니의 🔁 반복을 눌러 반복 블록을 넣어요.', '앞으로 걷기를 반복 블록 안으로 끌어 넣고, 횟수를 3으로 바꿔요. 실행하면 블록에 «1/3» «2/3»이 보여요.'],
+        bonus: '반복 안에 쉬기 0.5초도 넣어 봐요.' },
+      { id: 'light', title: '어두운 방', learn: '불빛',
+        story: '전기가 끊긴 방이에요. 앞이 안 보여요!',
+        goal: '걷기 전에 불빛을 켜서 앞을 밝히세요. (끄기 말고 아무 색)',
+        start: () => M('앞으로 걷기'),
+        check: (c, r) => ok(colors(c).some(x => x.on && x.at < firstWork(c)), '걷기 블록보다 위에 불빛 색 블록을 넣어요') || ok(r.done, '▶ 실행해요'),
+        hints: ['주머니의 💡 불빛에서 색을 하나 골라요.', '새로 들어온 불빛 블록을 «앞으로 걷기» 위로 끌어 올려요.'],
+        bonus: '☀ 밝기 블록으로 불빛을 은은하게 바꿔 봐요.' },
+      { id: 'during', title: '길 밝히며 걷기', learn: '하는 동안',
+        story: '걷는 동안 반짝이는 불빛이 있으면 사람들이 거미봇을 알아볼 수 있어요.',
+        goal: '«✨ ○○ 하는 동안» 블록 안에 걷기를 넣으세요.',
+        start: () => lines(M('앞으로 걷기'), M('왼쪽 돌기')),
+        check: (c, r) => ok(/neo\.play\([^)]*"동안"\)[\s\S]*?\bWork\s*\([\s\S]*?neo\.done/.test(c) || /matrix\.playPattern\([^)]*"동안"\)[\s\S]*?\bWork\s*\([\s\S]*?matrix\.done/.test(c), '«하는 동안» 블록 안에 걷기를 넣어요') || ok(r.done, '▶ 실행해요'),
+        hints: ['💡 불빛 → 움직이는 불빛 아래 «✨ ○○ 하는 동안»을 눌러요.', '앞으로 걷기를 «하는 동안» 블록 안으로 끌어 넣어요.'],
+        bonus: '🙂 표정·LED의 «하는 동안»으로 5×5 화면도 같이 움직여 봐요.' }
+    ] },
+    { name: '사람을 찾아라', missions: [
+      { id: 'face', title: '괜찮아요?', learn: '표정·LED',
+        story: '사람을 찾았어요! 겁먹지 않게 다정한 얼굴을 보여 줘요.',
+        goal: '5×5 화면에 웃음이나 하트를 띄운 뒤 손인사를 하세요.',
+        start: () => M('손인사 1'),
+        check: (c, r) => ok(/matrix\.(showIcon|showLeds|playPattern)\s*\(/.test(bare(c)) && bare(c).search(/matrix\./) < firstWork(c), '손인사보다 위에 표정 블록을 넣어요') || ok(r.done, '▶ 실행해요'),
+        hints: ['주머니의 🙂 표정·LED를 열어요.', '아이콘에서 웃음이나 하트를 누르고, 손인사 위로 옮겨요.'],
+        bonus: 'LED 패턴으로 나만의 그림을 그려 봐요.' },
+      { id: 'logo', title: '구조 신호', learn: '입력',
+        story: '구조 대원이 신호를 줄 때까지 거미봇은 기다려야 해요.',
+        goal: '«👆 로고를 누르면 이어서» 블록을 걷기 앞에 넣고, 실행 중 로고 단추를 눌러 출발시키세요.',
+        start: () => M('앞으로 걷기'),
+        check: (c, r) => ok(/pauseUntil\s*\(\s*\(\)\s*=>\s*input\.logoIsPressed/.test(c) && c.search(/pauseUntil/) < firstWork(c), '걷기 앞에 «로고를 누르면 이어서»를 넣어요') || ok(r.logo, '실행 중 화면의 «👆 로고 눌러 보기» 단추를 눌러요') || ok(r.done, '끝까지 실행해요'),
+        hints: ['주머니의 👂 입력에서 «👆 로고를 누르면 이어서»를 골라요.', '실행하면 막대에 «👆 로고 누르기를 기다려요»가 떠요. 그때 화면의 로고 단추를 눌러요.'],
+        bonus: '진짜 로봇이면 마이크로비트 로고를 손가락으로 눌러 봐요.' },
+      { id: 'sound', title: '도와주세요!', learn: '입력 반복',
+        story: '무너진 벽 너머에서 소리가 날 때마다 거미봇이 대답해야 해요.',
+        goal: '«👏 큰 소리가 날 때마다» 안에 손인사를 넣고, 실행 중 소리 단추를 눌러 보세요.',
+        start: () => M('손인사 1'),
+        check: (c, r) => ok(/input\.onSound\s*\([^,]+,\s*function\s*\(\)\s*\{[\s\S]*?\bWork\s*\(/.test(c), '«큰 소리가 날 때마다» 안에 손인사를 넣어요') || ok(r.sound, '실행 중 «👏 큰 소리 내 보기» 단추를 눌러요'),
+        hints: ['👂 입력에서 «👏 큰 소리가 날 때마다»를 골라요.', '손인사를 그 블록 안으로 끌어 넣고 실행한 뒤, 소리 단추를 눌러요. ■ 중지로 끝내요.'],
+        bonus: '안에 표정 블록도 넣어 소리마다 얼굴이 바뀌게 해요.' }
+    ] },
+    { name: '잔해 치우기', missions: [
+      { id: 'clear', title: '길 막은 잔해', learn: '미션 블록',
+        story: '높은 곳의 잔해를 치우고, 바닥의 장애물을 넘어가야 사람에게 갈 수 있어요.',
+        goal: '«높은 곳 잔해물 치우기» 다음에 «장애물 넘어가기»가 오게 하세요.',
+        start: () => M('높은 곳 잔해물 치우기'),
+        check: (c, r) => { const m = motions(c), a = m.indexOf('높은 곳 잔해물 치우기'), b = m.indexOf('장애물 넘어가기'); return ok(a >= 0 && b > a, '🎯 미션에서 «장애물 넘어가기»를 넣어 잔해 치우기 아래에 둬요') || ok(r.done, '▶ 실행해요'); },
+        hints: ['주머니의 🎯 미션 갈래를 열어요.', '«장애물 넘어가기»를 눌러 넣고, 잔해물 치우기 아래에 있는지 봐요.'],
+        bonus: '«장애물 연속 넘기»로 바꾸면 어떻게 될까요?' },
+      { id: 'pose', title: '나만의 자세', learn: '자세 담기',
+        story: '좁은 틈을 지나려면 거미봇이 몸을 낮춰야 해요.',
+        goal: '3D 화면의 로봇 다리를 끌어 자세를 만들고 «자세 담기»로 코드에 넣은 뒤 실행하세요.',
+        start: () => M('앞으로 걷기'),
+        check: (c, r) => ok((bare(c).match(/\bWork\s*\(/g) || []).length > (bare(M('앞으로 걷기')).match(/\bWork\s*\(/g) || []).length, '다리를 끌어 자세를 만들고 «자세 담기»를 눌러요') || ok(r.done, '▶ 실행해요'),
+        hints: ['3D 화면에서 로봇 다리(허벅지·무릎)를 마우스로 잡고 끌어요.', '코드 주머니의 «📸 자세 담기»를 누르면 지금 자세가 블록으로 들어와요.'],
+        bonus: '자세를 두 개 담아 천천히 낮아졌다 일어서게 해 봐요.' }
+    ] },
+    { name: '고장 수리', missions: [
+      { id: 'bug0', title: '🐞 멈춘 거미봇', learn: '고치기',
+        story: '거미봇이 움직이지 않아요! 누군가 코드를 잘못 고쳤어요.',
+        goal: '거미봇이 다시 앞으로 걷게 코드를 고치세요.',
+        start: () => R(0, M('앞으로 걷기')),
+        check: (c, r) => ok(loops(c).some(l => l.n >= 1 && /▼ 앞으로 걷기/.test(l.body)) || (motions(c).includes('앞으로 걷기') && !loops(c).some(l => l.n === 0)), '반복 횟수를 살펴봐요') || ok(r.done, '▶ 실행해요'),
+        hints: ['코드 위 노란 «알아 두세요»를 읽어 봐요.', '반복이 0번이면 안의 블록을 하나도 안 해요. 횟수를 1 이상으로 바꿔요.'],
+        bonus: '왜 0번 반복은 아무것도 안 하는지 짝에게 설명해 봐요.' },
+      { id: 'bug1', title: '🐞 꺼지는 불빛', learn: '고치기',
+        story: '걷는 동안 불빛이 켜져 있어야 하는데, 출발하자마자 꺼져요.',
+        goal: '걷는 동안 불빛이 켜져 있게 고치세요.',
+        start: () => lines(STRIP, C('노랑'), C('끄기'), M('앞으로 걷기')),
+        check: (c, r) => { const before = colors(c).filter(x => x.at < firstWork(c)); return ok(before.length && before[before.length - 1].on, '걷기 직전의 마지막 불빛이 «끄기»가 아니게 해요') || ok(r.done, '▶ 실행해요'); },
+        hints: ['위에서부터 한 줄씩 따라가며 불빛이 어떻게 바뀌는지 봐요.', '«끄기» 블록을 걷기 뒤로 옮기거나 지워요.'],
+        bonus: '도착한 뒤에 불빛이 꺼지게 하면 더 멋져요.' }
+    ] },
+    { name: '구조 완료', missions: [
+      { id: 'party', title: '구조 성공!', learn: '모아 쓰기',
+        story: '모두 무사히 구했어요! 거미봇의 축하 세리머니를 만들어요.',
+        goal: '반복·불빛·표정을 모두 써서 세리머니를 만들고 실행하세요.',
+        start: () => M('일어나 만세'),
+        check: (c, r) => ok(loops(c).some(l => l.n >= 1), '반복 블록을 써요') || ok(colors(c).some(x => x.on) || /neo\.play/.test(c), '불빛 블록을 써요') || ok(/matrix\./.test(c), '표정 블록을 써요') || ok(r.done, '▶ 실행해요'),
+        hints: ['지금까지 배운 갈래: 🔁 반복, 💡 불빛, 🙂 표정·LED.', '예: 하트 → 무지개 불빛 → 일어나 만세를 2번 반복.'],
+        bonus: '공연 탭에서 음악에 맞춰 세리머니를 넣어 봐요.' },
+      { id: 'share', title: '대원들에게 자랑', learn: '자랑하기',
+        story: '내가 만든 세리머니를 다른 대원들에게도 보여 줘요.',
+        goal: '맨 위 «📤 자랑»으로 내 작품을 반 갤러리에 보내세요. (선생님이 준 반 링크로 열었을 때)',
+        start: null,
+        check: () => ok(sentCount() > sent0, '«📤 자랑»을 눌러 보내요'),
+        hints: ['맨 위 줄의 «자랑» 단추를 눌러요.', '반 링크로 열지 않았으면 선생님께 반 링크를 받아요.'],
+        bonus: '갤러리에서 친구 작품을 담아 내 코드에 넣어 봐요.' }
+    ] }
+  ];
+  const ALL = CH.flatMap((ch, ci) => ch.missions.map((m, mi) => Object.assign(m, { ch: ci, no: CH.slice(0, ci).reduce((s, c) => s + c.missions.length, 0) + mi + 1 })));
+  const sentCount = () => { try { return Object.values(JSON.parse(localStorage.getItem('robot_gallery_sent') || '{}')).flat().length; } catch (_) { return 0; } };
+  let sent0 = sentCount();
+
+  // ---------- 저장 ----------
+  const KEY = 'robot_missions';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } };
+  const save = o => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(load(), o))); } catch (_) {} };
+  const doneSet = () => new Set(load().done || []);
+
+  // ---------- 화면 ----------
+  const css = document.createElement('style');
+  css.textContent = `
+#msnBtn{white-space:nowrap}body:not([data-mode="code"]) #msnBtn,body:not([data-mode="code"]) #msnCard{display:none!important}
+#msnPick{position:fixed;z-index:60;width:min(320px,92vw);max-height:min(70vh,520px);overflow:auto;background:#17213a;border:1px solid #3b4d7a;border-radius:10px;padding:8px 10px;box-shadow:0 10px 30px #000a;font-size:13px}
+#msnPick h4{margin:0 0 6px;font-size:13px;color:#cfe0ff}#msnPick .row{display:flex;align-items:center;gap:6px;margin:5px 0}
+#msnPick .row b{flex:none;width:92px;color:#9fb3da;font-weight:600;font-size:12px}#msnPick .chips{display:flex;flex-wrap:wrap;gap:4px}
+#msnPick .chips button{min-width:30px;padding:3px 7px;border-radius:14px;font-size:12px}#msnPick .chips button.done{background:#1f5a3a;border-color:#3fbf7a}
+#msnPick .chips button.cur{outline:2px solid #ffd166}#msnPick .tip{color:#8fa0c4;font-size:11.5px;margin-top:6px}
+#msnCard{position:absolute;z-index:30;top:56px;left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 24px));background:#17213aee;border:1px solid #4a63a0;border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px #0008}
+#msnCard.win{border-color:#3fbf7a;background:#173528ee}#msnCard .top{display:flex;align-items:center;gap:6px}#msnCard .top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#msnCard .top button{padding:1px 7px}#msnCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}#msnCard .goal{font-weight:700;color:#fff}
+#msnCard .why,#msnCard .hint{margin-top:5px;font-size:12px}#msnCard .why{color:#ffd27a}#msnCard .hint{color:#bfe3ff}#msnCard .acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+#msnCard .acts button{padding:3px 8px;font-size:12px}#msnCard.fold .body{display:none}#msnCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}`;
+  document.head.append(css);
+
+  const btn = document.createElement('button');
+  btn.id = 'msnBtn'; btn.type = 'button'; btn.textContent = '🎯 미션';
+  btn.title = '거미봇 구조 이야기를 따라 미션을 풀며 코딩을 익혀요. 아무 미션이나 골라 시작할 수 있어요.';
+  bar.insertBefore(btn, $('bTabTour').nextSibling);
+
+  let pick = null, card = null, cur = null, hintAt = 0, run = { done: false, logo: false, sound: false }, lastWhy = '';
+
+  function closePick() { pick?.remove(); pick = null; document.removeEventListener('pointerdown', outside, true); }
+  function outside(e) { if (pick && !pick.contains(e.target) && e.target !== btn) closePick(); }
+  btn.onclick = () => {
+    if (pick) return closePick();
+    const done = doneSet();
+    pick = document.createElement('div'); pick.id = 'msnPick'; pick.setAttribute('role', 'dialog'); pick.setAttribute('aria-label', '미션 고르기');
+    pick.innerHTML = '<h4>🕷 거미봇 구조대 · ' + done.size + ' / ' + ALL.length + ' 완료</h4>';
+    CH.forEach((ch, ci) => {
+      const row = document.createElement('div'); row.className = 'row';
+      row.innerHTML = '<b>' + (ci + 1) + '. ' + ch.name + '</b>';
+      const chips = document.createElement('div'); chips.className = 'chips';
+      ch.missions.forEach(m => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.textContent = (done.has(m.id) ? '✓' : m.no); b.className = (done.has(m.id) ? 'done' : '') + (cur === m ? ' cur' : '');
+        b.title = m.no + '. ' + m.title + ' — ' + m.learn + (done.has(m.id) ? ' (완료)' : '');
+        b.onclick = () => { closePick(); start(m); };
+        chips.append(b);
+      });
+      row.append(chips); pick.append(row);
+    });
+    const tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = '번호에 마우스를 올리면 무엇을 배우는지 보여요. 순서대로 안 해도 돼요.';
+    pick.append(tip);
+    document.body.append(pick);
+    const r = btn.getBoundingClientRect();
+    pick.style.left = Math.max(6, Math.min(innerWidth - pick.offsetWidth - 6, r.left)) + 'px';
+    pick.style.top = (r.bottom + 6) + 'px';
+    setTimeout(() => document.addEventListener('pointerdown', outside, true));
+  };
+
+  function setCode(code) {
+    const mode = [...document.querySelectorAll('#codeEditorModes button')].find(b => b.textContent.includes('블록'));
+    mode?.click();
+    ta.value = code; ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function start(m) {
+    const code = m.start ? m.start() : null;
+    const now = ta.value.trim();
+    if (code && now && !ALL.some(x => x.start && x.start().trim() === now) &&
+      !confirm('지금 코드 대신 «' + m.title + '» 시작 코드를 넣을까요?\n(지금 코드가 필요하면 먼저 💾 저장해 두세요)')) return;
+    cur = m; hintAt = 0; lastWhy = ''; run = { done: false, logo: false, sound: false }; sent0 = sentCount();
+    if (code) setCode(code);
+    save({ cur: m.id });
+    draw();
+  }
+  function draw(win) {
+    if (!cur) { card?.remove(); card = null; return; }
+    if (!card) { card = document.createElement('div'); card.id = 'msnCard'; card.setAttribute('aria-live', 'polite'); $('main').append(card); }
+    const done = doneSet().has(cur.id), next = ALL[ALL.indexOf(cur) + 1];
+    card.className = (done ? 'win' : '') + (card.classList.contains('fold') ? ' fold' : '');
+    card.innerHTML = '';
+    const top = document.createElement('div'); top.className = 'top';
+    top.innerHTML = '<span>' + (done ? '✅' : '🎯') + '</span><b></b><span class="learn"></span>';
+    top.querySelector('b').textContent = cur.no + '. ' + cur.title;
+    top.querySelector('.learn').textContent = cur.learn;
+    const fold = document.createElement('button'); fold.type = 'button'; fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; fold.title = '접기/펴기';
+    fold.onclick = () => { card.classList.toggle('fold'); fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; };
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '미션 닫기 (🎯 미션에서 다시 열 수 있어요)';
+    x.onclick = () => { cur = null; save({ cur: null }); draw(); };
+    top.append(fold, x); card.append(top);
+    const body = document.createElement('div'); body.className = 'body';
+    const add = (cls, text) => { if (!text) return; const d = document.createElement('div'); d.className = cls; d.textContent = text; body.append(d); };
+    add('story', cur.story);
+    add('goal', (done ? '🎉 성공! ' : '') + (done && cur.bonus ? '덤 과제: ' + cur.bonus : cur.goal));
+    if (!done && lastWhy) add('why', '아직이에요 — ' + lastWhy);
+    if (!done && hintAt) add('hint', '💡 ' + cur.hints.slice(0, hintAt).join(' → '));
+    const acts = document.createElement('div'); acts.className = 'acts';
+    const act = (label, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.title = title; b.onclick = fn; acts.append(b); };
+    if (!done && hintAt < cur.hints.length) act('💡 힌트' + (hintAt ? ' 더' : ''), '막히면 눌러요', () => { hintAt++; draw(); });
+    if (cur.start) act('↺ 처음 코드', '이 미션의 시작 코드로 되돌려요', () => { if (confirm('시작 코드로 되돌릴까요?')) { setCode(cur.start()); lastWhy = ''; draw(); } });
+    if (next) act((done ? '다음 미션 ▶ ' : '건너뛰기 ▶ ') + next.no, next.title, () => start(next));
+    body.append(acts); card.append(body);
+    place();
+    if (win) { card.classList.remove('fold'); toast?.('🎉 미션 ' + cur.no + ' 성공! ' + cur.title); }
+  }
+  function place() {      // 코드 주머니를 가리지 않게, 보이는 로봇 화면(캔버스) 가운데 위에 둔다
+    if (!card) return;
+    const m = $('main').getBoundingClientRect(), cv = $('cv')?.getBoundingClientRect(), bar = $('bar')?.getBoundingClientRect();
+    if (!cv || !cv.width) return;
+    const w = Math.max(220, Math.min(380, cv.width - 20));
+    card.style.width = w + 'px';
+    card.style.left = Math.round(cv.left - m.left + cv.width / 2) + 'px';
+    card.style.top = Math.round((bar && bar.bottom > m.top ? bar.bottom - m.top : 0) + 8) + 'px';
+  }
+  addEventListener('resize', () => setTimeout(place, 50));
+  function evaluate() {
+    if (!cur || doneSet().has(cur.id)) return;
+    const why = cur.check(ta.value, run);
+    if (why === null) { const d = doneSet(); d.add(cur.id); save({ done: [...d] }); lastWhy = ''; draw(true); }
+    else { lastWhy = why; draw(); }
+  }
+
+  // ---------- 실행 지켜보기 ----------
+  let lastStat = '', placeTick = 0;
+  setInterval(() => {
+    const st = $('runStat')?.textContent || '';
+    if (st !== lastStat) {
+      if (/실행 중|기다려요/.test(st) && !/실행 중|기다려요/.test(lastStat)) run = { done: false, logo: false, sound: false };
+      if (st === '실행 완료' && lastStat !== '실행 완료') { run.done = true; evaluate(); }
+      lastStat = st;
+    }
+    if (cur?.id === 'share' && sentCount() > sent0) evaluate();
+    if (card && ++placeTick % 4 === 0) place();      // 옆 패널·주머니를 끌어 넓히면 따라간다
+  }, 250);
+  document.addEventListener('click', e => {
+    if (e.target.closest?.('#inputLogo')) { run.logo = true; setTimeout(evaluate, 400); }
+    if (e.target.closest?.('#inputSound')) { run.sound = true; setTimeout(evaluate, 400); }
+  }, true);
+  $('pStop')?.addEventListener('click', () => setTimeout(evaluate, 300));
+
+  // 지난번에 하던 미션 이어 보이기
+  const was = ALL.find(m => m.id === load().cur);
+  if (was) { cur = was; draw(); }
+  window.RobotMissions = { list: ALL, start: id => { const m = ALL.find(x => x.id === id); if (m) start(m); }, evaluate };
+})();

@@ -1148,16 +1148,18 @@
     drawSlot(list, list.length, path, ordered);
     parent.append(ordered);
   }
-  let playingClip = null, indexedSource = null, playingSpans = [];
+  let playingClip = null, indexedSource = null, playingSpans = [], loopSpans = [], roundBadges = new Map();
   window.syncPlayingCodeClip = line => {
     let heading = null;
     if (Number.isInteger(line) && visible()) {
       if (indexedSource !== text.value) {
         indexedSource = text.value;
         playingSpans = [];
+        loopSpans = [];
         encode(nodes, (node, first, last) => {
           const face = clipFaces.get(node);
           if (face?.isConnected) playingSpans.push({face, first, last});
+          if (face?.isConnected && repeatOf(node)) loopSpans.push({face, first, last});
         });
       }
       // Children are indexed before their parent. A folded group is the visible fallback.
@@ -1177,7 +1179,22 @@
       area.scrollTop += bounds.top - viewport.top - area.clientHeight * 0.25;
     }
   };
+  // 실행 중 반복 묶음 머리에 «🔁 2/3» — 지금 몇 번째 도는지 (2026-12-11 GPT 평가 2번)
+  window.syncLoopRounds = rep => {
+    const want = new Map();
+    if (Array.isArray(rep) && indexedSource === text.value) for (const [ln, i, n] of rep) {
+      const span = loopSpans.filter(s => s.first <= ln && ln <= s.last).sort((a, b) => (a.last - a.first) - (b.last - b.first))[0];
+      if (span) want.set(span.face, i + '/' + n);
+    }
+    for (const [face, badge] of roundBadges) if (!want.has(face) || !face.isConnected) { badge.remove(); roundBadges.delete(face); }
+    for (const [face, label] of want) {
+      let badge = roundBadges.get(face);
+      if (!badge) { badge = element('span', '', 'loopRound'); badge.setAttribute('aria-live', 'polite'); face.append(badge); roundBadges.set(face, badge); }
+      if (badge.textContent !== label) { badge.textContent = label; badge.title = '반복 ' + label.replace('/', '번째 / 모두 ') + '번'; }
+    }
+  };
   function render() {
+    roundBadges.forEach(b => b.remove()); roundBadges.clear();
     indexedSource = null;
     closePicker();
     cancelMove();
