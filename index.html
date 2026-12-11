@@ -416,6 +416,7 @@ body:not(.devmode) .dev,body:not(.devmode) #info{display:none!important}
 body.devmode .nodev{display:none}
 #side .sbRow{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
 #side .sbRow>button{flex:1}
+#side .edDefaultSongs>button{flex-basis:auto}
 #side .sbLib{background:#1d2c55;border-color:#3d5aa8;color:#cfe0ff}
 #side .sbFull{width:100%;margin:2px 0 4px}
 #side .sbFile{display:block;margin:2px 0 6px;font-size:12px;color:var(--dim);cursor:pointer}
@@ -758,6 +759,13 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <details id="shSecMusic" class="sbSec" open data-mode="show">
       <summary>🎵 ① 음악</summary>
       <div class="sbRow"><button id="edFileBtn" class="pri" type="button" style="flex:1" title="음악 한 곡을 골라요 (약 3분까지)">🎵 음악 파일 고르기</button><input id="edFile" type="file" accept="audio/*" hidden></div>
+      <div class="sbRow edDefaultSongs">
+        <small style="flex-basis:100%;font-size:12px;color:var(--dim)">또는 기본 곡으로 바로 시작해요</small>
+        <button id="edDefKankan" type="button" title="캉캉 편곡을 넣어요 (144 BPM, 30초)">🎩 캉캉 신나게</button>
+        <button id="edDefTurkish" type="button" title="터키 행진곡 편곡을 넣어요 (132 BPM, 30초)">🎹 터키 행진곡 신나게</button>
+        <button id="edDefBeat" type="button" title="드럼 박자만 넣어요 (120 BPM, 30초)">🥁 박자만 30초</button>
+      </div>
+      <div style="font-size:10px;color:var(--dim)">기본 곡은 직접 편곡·합성한 곡이라 마음껏 써도 돼요</div>
       <div id="edSongName" class="edInfo"></div>
       <audio id="edAudio" controls preload="auto" style="width:calc(100% - 12px);margin:4px 6px"></audio>
     </details>
@@ -5675,7 +5683,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="studio_ui.js?v=36"></script>
 <script src="ctrl_tab.js?v=22"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=124"></script>
+<script src="perform_editor.js?v=125"></script>
 <script src="show_guide.js?v=4" defer></script>
 <script src="robot_ui.js?v=20261220-tools"></script>
 </body>
