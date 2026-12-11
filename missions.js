@@ -175,7 +175,7 @@
 #msnCard.win{border-color:#3fbf7a;background:#173528ee}#msnCard .top{display:flex;align-items:center;gap:6px}#msnCard .top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #msnCard .top button{padding:1px 7px}#msnCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}#msnCard .goal{font-weight:700;color:#fff}
 #msnCard .why,#msnCard .hint{margin-top:5px;font-size:12px}#msnCard .why{color:#ffd27a}#msnCard .hint{color:#bfe3ff}#msnCard .acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
-#msnCard .acts button{padding:3px 8px;font-size:12px}#msnCard.fold .body{display:none}#msnCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}`;
+#msnCard .acts button{padding:3px 8px;font-size:12px}#msnCard .acts .list{margin-left:auto}#msnCard.fold .body{display:none}#msnCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}`;
   document.head.append(css);
 
   const btn = document.createElement('button');
@@ -183,12 +183,15 @@
   btn.title = '거미봇 구조 이야기를 따라 미션을 풀며 코딩을 익혀요. 아무 미션이나 골라 시작할 수 있어요.';
   bar.insertBefore(btn, $('bTabTour').nextSibling);
 
-  let pick = null, card = null, cur = null, hintAt = 0, run = { done: false, logo: false, sound: false }, lastWhy = '';
+  let undoCode = null, pick = null, card = null, cur = null, hintAt = 0, run = { done: false, logo: false, sound: false }, lastWhy = '';
 
   function closePick() { pick?.remove(); pick = null; document.removeEventListener('pointerdown', outside, true); }
-  function outside(e) { if (pick && !pick.contains(e.target) && e.target !== btn) closePick(); }
-  btn.onclick = () => {
-    if (pick) return closePick();
+  let anchor = btn;
+  function outside(e) { if (pick && !pick.contains(e.target) && !anchor.contains(e.target)) closePick(); }
+  btn.onclick = () => openPick(btn);
+  function openPick(from) {
+    if (pick) { const same = anchor === from; closePick(); if (same) return; }
+    anchor = from;
     const done = doneSet();
     pick = document.createElement('div'); pick.id = 'msnPick'; pick.setAttribute('role', 'dialog'); pick.setAttribute('aria-label', '미션 고르기');
     pick.innerHTML = '<h4>🕷 거미봇 구조대 · ' + done.size + ' / ' + ALL.length + ' 완료</h4>';
@@ -208,31 +211,37 @@
     const tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = '번호에 마우스를 올리면 무엇을 배우는지 보여요. 순서대로 안 해도 돼요.';
     pick.append(tip);
     document.body.append(pick);
-    const r = btn.getBoundingClientRect();
+    const r = from.getBoundingClientRect();
     pick.style.left = Math.max(6, Math.min(innerWidth - pick.offsetWidth - 6, r.left)) + 'px';
-    pick.style.top = (r.bottom + 6) + 'px';
+    pick.style.top = Math.max(6, Math.min(innerHeight - pick.offsetHeight - 6, r.bottom + 6)) + 'px';
     setTimeout(() => document.addEventListener('pointerdown', outside, true));
-  };
+  }
 
   function setCode(code) {
     const mode = [...document.querySelectorAll('#codeEditorModes button')].find(b => b.textContent.includes('블록'));
     mode?.click();
     ta.value = code; ta.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  // 미션마다 하던 코드를 이 컴퓨터에 기억한다 — 미션을 옮겨 다녀도 «저장하세요» 확인창 없이 잃지 않게 (2026-12-11 선생님)
+  // '_free' = 미션을 열기 전에 쓰던 내 코드. 미션 카드를 ✕ 로 닫으면 돌아온다
+  const CKEY = 'robot_mission_code';
+  const codes = () => { try { return JSON.parse(localStorage.getItem(CKEY) || '{}') || {}; } catch (_) { return {}; } };
+  const keep = (id, code) => { try { const c = codes(); c[id] = code; localStorage.setItem(CKEY, JSON.stringify(c)); } catch (_) {} };
+  const stash = () => { if (!cur) keep('_free', ta.value); else if (cur.start) keep(cur.id, ta.value); };
   function start(m) {
-    const code = m.start ? m.start() : null;
-    const now = ta.value.trim();
-    if (code && now && !ALL.some(x => x.start && x.start().trim() === now) &&
-      !confirm('지금 코드 대신 «' + m.title + '» 시작 코드를 넣을까요?\n(지금 코드가 필요하면 먼저 💾 저장해 두세요)')) return;
-    cur = m; hintAt = 0; lastWhy = ''; run = { done: false, logo: false, sound: false }; sent0 = sentCount();
-    if (code) setCode(code);
+    if (m === cur) return;
+    stash();
+    const saved = codes()[m.id], code = m.start ? (typeof saved === 'string' && saved.trim() ? saved : m.start()) : null;
+    cur = m; hintAt = 0; lastWhy = ''; undoCode = null; run = { done: false, logo: false, sound: false }; sent0 = sentCount();
+    if (code !== null) setCode(code);
+    if (m.start && saved && saved.trim() && saved !== m.start()) toast?.('지난번에 하던 코드로 이어서 해요 (↺ 처음 코드로 새로 시작)');
     save({ cur: m.id });
     draw();
   }
   function draw(win) {
     if (!cur) { card?.remove(); card = null; return; }
     if (!card) { card = document.createElement('div'); card.id = 'msnCard'; card.setAttribute('aria-live', 'polite'); $('main').append(card); }
-    const done = doneSet().has(cur.id), next = ALL[ALL.indexOf(cur) + 1];
+    const done = doneSet().has(cur.id), next = ALL[ALL.indexOf(cur) + 1], prev = ALL[ALL.indexOf(cur) - 1];
     card.className = (done ? 'win' : '') + (card.classList.contains('fold') ? ' fold' : '');
     card.innerHTML = '';
     const top = document.createElement('div'); top.className = 'top';
@@ -242,7 +251,11 @@
     const fold = document.createElement('button'); fold.type = 'button'; fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; fold.title = '접기/펴기';
     fold.onclick = () => { card.classList.toggle('fold'); fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; };
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '미션 닫기 (🎯 미션에서 다시 열 수 있어요)';
-    x.onclick = () => { cur = null; save({ cur: null }); draw(); };
+    x.onclick = () => {
+      stash(); cur = null; save({ cur: null }); draw();
+      const free = codes()._free;
+      if (typeof free === 'string' && free !== ta.value) { setCode(free); toast?.('미션 전에 쓰던 코드로 돌아왔어요'); }
+    };
     top.append(fold, x); card.append(top);
     const body = document.createElement('div'); body.className = 'body';
     const add = (cls, text) => { if (!text) return; const d = document.createElement('div'); d.className = cls; d.textContent = text; body.append(d); };
@@ -253,8 +266,12 @@
     const acts = document.createElement('div'); acts.className = 'acts';
     const act = (label, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.title = title; b.onclick = fn; acts.append(b); };
     if (!done && hintAt < cur.hints.length) act('💡 힌트' + (hintAt ? ' 더' : ''), '막히면 눌러요', () => { hintAt++; draw(); });
-    if (cur.start) act('↺ 처음 코드', '이 미션의 시작 코드로 되돌려요', () => { if (confirm('시작 코드로 되돌릴까요?')) { setCode(cur.start()); lastWhy = ''; draw(); } });
-    if (next) act((done ? '다음 미션 ▶ ' : '건너뛰기 ▶ ') + next.no, next.title, () => start(next));
+    if (cur.start && undoCode === null) act('↺ 처음 코드', '이 미션의 시작 코드로 되돌려요', () => { if (ta.value !== cur.start()) undoCode = ta.value; setCode(cur.start()); keep(cur.id, ta.value); lastWhy = ''; draw(); });
+    else if (cur.start) act('↩ 방금 코드로', '처음 코드로 바꾸기 전에 쓰던 코드로 돌아가요', () => { setCode(undoCode); keep(cur.id, ta.value); undoCode = null; draw(); });
+    if (prev) act('◀ 이전 ' + prev.no, prev.no + '. ' + prev.title + ' (하던 코드는 미션마다 기억해요)', () => start(prev));
+    if (next) act((done ? '다음 미션 ▶ ' : '건너뛰기 ▶ ') + next.no, next.no + '. ' + next.title + ' (하던 코드는 미션마다 기억해요)', () => start(next));
+    const list = document.createElement('button'); list.type = 'button'; list.className = 'list'; list.textContent = '☰ 목록'; list.title = '다른 미션 고르기';
+    list.onclick = () => openPick(list); acts.append(list);
     body.append(acts); card.append(body);
     place();
     if (win) { card.classList.remove('fold'); toast?.('🎉 미션 ' + cur.no + ' 성공! ' + cur.title); }
