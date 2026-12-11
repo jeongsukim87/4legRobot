@@ -2059,7 +2059,8 @@ function displayTailPause(steps,moveScale=1){      /* 마지막 «동작과 함�
 function neoPlaybackHint(hasColor){
   return hasColor&&!$('#bNeo').classList.contains('on')?'3D 불빛을 보려면 위쪽 «네오픽셀»을 켜 주세요':'';
 }
-const inputIcons={logo:'0010000100011100111001110',sound:'0110010010000100010000100'};
+const inputIcons={logo:'0010001110101010010000100',      /* 위쪽 로고를 가리키는 화살표 — 예전 손가락 그림은 욕처럼 보였다 (2026-12-11 선생님) */
+  sound:'0110010010000100010000100'};
 const inputButtons={logo:$('#inputLogo'),sound:$('#inputSound')};
 let inputRun=null, shownInput=null;
 function paintInputIcon(input){
