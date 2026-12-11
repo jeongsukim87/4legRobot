@@ -406,7 +406,7 @@ button.sm{padding:1px 7px}
 .grp{display:flex;gap:4px;align-items:center;background:rgba(31,36,48,.92);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
 .grp b{color:var(--dim);font-weight:400;font-size:12px;margin-right:2px}
 .dev{}
-body.codeCanvasAvailable #pAddHome,#pClear{display:none}   /* 블록 화면에는 «기본 자세로 돌아가기» 블록과 «모두 지우기» 명령이 따로 있다 */
+body.codeCanvasAvailable #pAddHome,body.codeCanvasAvailable #pClear{display:none}   /* 블록 화면에는 «기본 자세로 돌아가기» 블록과 «모두 지우기» 명령이 따로 있다 */
 #pAddFix[hidden]{display:none}body.codeCanvasAvailable .sbRow2:has(#pAddFix[hidden]){display:none}
 body:not(.devmode) .dev,body:not(.devmode) #info{display:none!important}
 body.devmode .nodev{display:none}
@@ -473,7 +473,7 @@ body.devmode .nodev{display:none}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:10}
 #dlg>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;width:min(720px,92vw)}
 #dlg textarea{width:100%;height:260px;background:#12151c;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 Consolas,monospace}
-#toast{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px);transform:translateX(-50%);background:var(--ok);color:#03150c;padding:6px 14px;border-radius:8px;font-weight:700;display:none;z-index:20}
+#toast{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px);transform:translateX(-50%);background:var(--ok);color:#03150c;padding:6px 14px;border-radius:8px;font-weight:700;display:none;z-index:1050}
 .note{color:var(--dim);font-size:12px;margin:4px 2px}
 
 /* ---- 화면 정리 2026-11-26: 모드 탭 · 재생 막대 · 코드 색칠 · 처음 안내 ---- */
@@ -490,7 +490,7 @@ body.devmode .nodev{display:none}
 #side #exUndo{background:#3d2a0e;border-color:#a8741f;color:#ffd27a}
 #side .sbLineSee{display:block;font-size:12px;color:#b8c3de;margin:0 0 4px}
 #side .sbLink{background:none;border:none;color:#8fb3ff;font-size:12px;text-decoration:underline;cursor:pointer;margin:2px 0 6px;padding:2px}
-.playBar{position:absolute;left:calc(12px + var(--pcSpace,0px));right:12px;margin:0 auto;width:max-content;max-width:calc(100% - 24px - var(--pcSpace,0px));box-sizing:border-box;bottom:calc(12px + var(--dock,0px));z-index:21;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:7px 10px;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;box-shadow:0 4px 14px #0007;max-width:calc(100% - 24px)}
+.playBar{position:absolute;left:calc(12px + var(--pcSpace,0px));right:12px;margin:0 auto;width:max-content;max-width:calc(100% - 24px - var(--pcSpace,0px));box-sizing:border-box;bottom:calc(12px + var(--dock,0px));z-index:21;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:7px 10px;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;box-shadow:0 4px 14px #0007}
 .playBar button{white-space:nowrap;padding:7px 10px;font-size:13px}
 .playBar .runBtn{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}.playBar .runBtn:hover{background:#3b82f6}
 .playBar .pbSpeed{display:flex;border:1px solid #3a4560;border-radius:8px;overflow:hidden}.playBar .pbSpeed button{border:0;border-radius:0;padding:7px 8px;background:#1b2232;color:#9aa6c4;font-size:12.5px}.playBar .pbSpeed button+button{border-left:1px solid #3a4560}.playBar .pbSpeed button.on{background:#2a3a5c;color:#fff;font-weight:700}
@@ -538,7 +538,7 @@ body.devmode .nodev{display:none}
 #side textarea#pText::placeholder{color:#6b7591}
 #side textarea#pText::selection{background:#3b82f666;color:transparent}
 #side #segClip{z-index:2}
-#side #pGut{position:absolute;z-index:2;overflow:hidden;pointer-events:none;box-sizing:border-box;font:12px/1.4 Consolas,monospace;padding:6px 8px 6px 0;white-space:pre;text-align:right;color:#4f5a75;background:#0e121a;border-radius:6px 0 0 6px}
+#side #pGut{position:absolute;z-index:2;overflow:hidden;pointer-events:none;box-sizing:border-box;font:12px/1.4 Consolas,monospace;padding:6px 8px 6px 0;white-space:pre;text-align:right;color:#8f9cc0;background:#0e121a;border-radius:6px 0 0 6px}
 #pHl .hW{color:#7dd3fc;font-weight:700}#pHl .hP{color:#c4b5fd;font-weight:700}#pHl .hH{color:#86efac;font-weight:700}#pHl .hK{color:#f0abfc;font-weight:400}#pHl .hN{color:#fca5a5}#pHl .hC{color:#6b7a99}
 .libCat{margin:10px 0 4px;font-weight:700;color:#ffd27a;font-size:13px;border-bottom:1px solid #3a4766;padding-bottom:2px}
 .libItem{display:block;margin:4px 0;padding:7px 9px;border:1px solid #3a4766;border-radius:8px;background:#161d2e;color:#e8ecf5;text-decoration:none;font-size:13px;line-height:1.4}
@@ -616,7 +616,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
   <div id="side">
     <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코드 · 🔬 실험</small></div>
     <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코드 탭 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코드 탭 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코드</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리">📁 자료</button></div>
-    <template id="cnGuide"><button id="cnGuideBtn" type="button" aria-label="로봇 연결 도움말" aria-expanded="false" aria-controls="cnGuidePanel">?</button><div id="cnGuidePanel" hidden><ol><li>데이터용 USB 케이블로 마이크로비트를 꽂아요.</li><li>크롬이나 엣지에서 열어요.</li><li>«연결»을 누르고 목록에서 «BBC micro:bit»를 골라 «연결»을 눌러요.</li><li>목록에 안 보이면 케이블을 바꿔요(충전 전용일 수 있어요). 다른 탭이나 MakeCode에서 연결을 끊고, 마이크로비트를 뺐다 다시 꽂아요.</li><li>처음이면 🎯 보정 탭에서 «🤖 로봇 프로그램 넣기»를 눌러요.</li></ol></div></template>
+    <template id="cnGuide"><button id="cnGuideBtn" type="button" aria-label="로봇 연결 도움말" aria-expanded="false" aria-controls="cnGuidePanel">?</button><div id="cnGuidePanel" hidden><ol><li>데이터용 USB 케이블로 마이크로비트를 꽂아요.</li><li>크롬이나 엣지에서 열어요.</li><li>«연결»을 누르고 목록에서 «BBC micro:bit»를 골라 «연결»을 눌러요.</li><li>목록에 안 보이면 케이블을 바꿔요(충전 전용일 수 있어요). 다른 탭이나 MakeCode에서 연결을 끊고, 마이크로비트를 뺐다 다시 꽂아요.</li><li>처음이면 🎯 보정 탭에서 «⬇ 로봇 프로그램 넣기»를 눌러요.</li></ol></div></template>
     <details id="manBox" class="sbSec" open data-mode="asm">
       <summary>🔧 조립 설명서</summary>
       <div class="manRowH">🎮 조종기</div>
@@ -834,7 +834,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div id="rbMeasureMsg" class="rbMsg"></div>
       <details id="rbAnaBox" class="sbSub" style="display:none" open><summary>📊 시간 어긋남 분석 (로봇 ↔ 시뮬)</summary><pre id="rbAnaPre" style="max-height:260px;overflow:auto;font-size:11px;margin:4px 6px;white-space:pre-wrap"></pre><div class="sbRow"><button id="rbAnaCopy" type="button">📋 결과 복사</button></div></details>
       </details>
-      <div class="sbRow"><button id="rbFlash" type="button" title="마이크로비트에 «로봇 프로그램»(컴퓨터 명령을 받는 프로그램)를 넣어요">⬇ 로봇 프로그램 넣기 (처음 한 번)</button></div>
+      <div class="sbRow"><button id="rbFlash" type="button" title="마이크로비트에 «로봇 프로그램»(컴퓨터 명령을 받는 프로그램)을 넣어요">⬇ 로봇 프로그램 넣기 (처음 한 번)</button></div>
       <div id="rbFlashMsg" class="rbMsg"></div>
       <details class="sbSub"><summary>모터가 안 움직이면</summary><div class="rbNote" style="padding:0 6px;font-size:12px" title="켜질 때 보내는 «기본 자세» 신호가 서보 전원이 들어오기 전에 지나가서 그래요">로봇 몸통에 옮겨 꽂았는데 모터가 안 움직이면 → 마이크로비트 뒷면 <b>리셋 버튼</b>을 한 번 눌러요.</div></details>
       <ol id="rbSteps" class="rbSteps"><li data-s="1">USB 로 로봇 연결</li><li data-s="2">로봇 프로그램 넣기 <small>(처음 한 번)</small></li><li data-s="3">기본 자세 맞추기 <small>(아래)</small></li><li data-s="4">«⌨ 코드» 탭에서 ▶ 실행</li><li class="dev" data-s="5" id="calHex" role="button" tabindex="0" title="지금 값이 들어 있는 로봇 프로그램 파일(.hex)을 내려받아요. 마이크로비트 드라이브(MICROBIT)에 끌어다 놓아 쓸 수 있어요">⬇ 이 값이 들어간 로봇 프로그램(.hex) 받기 <small>(선택 · 눌러요)</small></li></ol>
@@ -1014,6 +1014,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <tr><td>갤러리 주소·반(robot_gallery), 무작위 기기 표시(robot_gallery_cid), 보낸 작품(robot_gallery_sent), 담기 기록(robot_gallery_bag), 창 설정(robot_gallery_win)</td><td>반과 모둠의 작품을 확인하고 중복 담기를 막습니다.</td></tr>
 <tr><td>후기 초안(fb_draft), 마지막 후기의 확인값·길이·보낸 시각(fb_sent)</td><td>탭 저장소(sessionStorage)에 잠시 보관합니다. 보내면 초안을 지우고 확인값으로 중복 전송을 막습니다.</td></tr>
 <tr><td>오류 자동 전송 설정(robot_err_auto)</td><td>오류를 보낼 때 다시 물을지 기억합니다.</td></tr>
+<tr><td>내 로봇 이름·임무·이야기 보이기(robot_identity), 미션 진행·점수(robot_missions), 안내를 본 표시(robot_tut_로 시작하는 키)</td><td>내 로봇 설정과 미션 진행, 안내 확인 여부를 이어서 보여 줍니다. 학생 개인 정보가 아니며 서버로 전송하지 않습니다.</td></tr>
 </table>
 <p>«이 컴퓨터를 나타내는 무작위 글자»는 브라우저에 저장되며, 자랑하기·담기를 할 때 함께 보내 너무 잦은 전송을 막는 데에만 쓰입니다. 시트에는 저장하지 않습니다. 브라우저의 사이트 데이터를 지우면 위 정보는 모두 사라집니다.</p>
 </section>
@@ -1160,7 +1161,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <div id="pLoadBox" style="display:none;position:absolute;right:12px;top:150px;z-index:23;width:380px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:10px 12px;font-size:12px"></div>
     <div id="pStabBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;font-size:13px;background:#171c28dd;border:1px solid #3a4560;border-radius:10px;padding:6px 12px;pointer-events:none"></div>
     <div id="pPhBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;width:330px;max-width:60%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
-    <div id="playBar" class="playBar"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행합니다">▶ 처음부터 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 갑니다">⏸ 일시정지</button><button id="pStop" title="실행을 끝냅니다">■ 중지</button><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div></div>
+    <div id="playBar" class="playBar"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행해요">▶ 처음부터 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 가요">⏸ 일시정지</button><button id="pStop" title="실행을 끝내요">■ 중지</button><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div></div>
     <div id="info"><h4 id="iname">부품을 클릭하세요</h4><div id="ibody"></div></div>
   </div>
 </div>
@@ -2406,9 +2407,9 @@ function updateWires(){
     const bt=items.find(i=>/^R /.test(i.name)), bd=boardItem(); if(bt&&bd){ bt.obj.updateMatrixWorld(true); bd.obj.updateMatrixWorld(true);
       const end=bt.obj.localToWorld(V3(30,0,0)), k=Math.max(0,Math.min(1,wState.batFrac)), lift=22*(1-k);
       const pin=(dx,z)=>bd.obj.localToWorld(V3(-26+dx,-11.7,z));
-      if(k<1&&wState.tagBat){ [['검은선 −','#cfd6e6',-2.54,26],['빨간선 +','#ff6b6b',0,34],['빈 핀','#8d96ad',2.54,42]].forEach(([tx,cl,dx,zz])=>{ const s=textSprite(tx,cl,10); s.position.copy(pin(dx,zz)); wireG.add(s); }); }
+      if(k<1&&wState.tagBat){ [['검은 선 −','#cfd6e6',-2.54,26],['빨간 선 +','#ff6b6b',0,34],['빈 핀','#8d96ad',2.54,42]].forEach(([tx,cl,dx,zz])=>{ const s=textSprite(tx,cl,10); s.position.copy(pin(dx,zz)); wireG.add(s); }); }
       const mp=molexPlug(bd,lift); wireG.add(mp.g);
-      [[0x161616,-2.54,'검은선 (−)','#cfd6e6',1],[0xd62a2a,0,'빨간선 (+)','#ff6b6b',-1]].forEach(([hex,dx,lab,tc,sg])=>{
+      [[0x161616,-2.54,'검은 선 (−)','#cfd6e6',1],[0xd62a2a,0,'빨간 선 (+)','#ff6b6b',-1]].forEach(([hex,dx,lab,tc,sg])=>{
         const A=end.clone().add(V3(0,-sg*2.2,sg*0.8)), S0=mp.top(dx);
         const curve=new THREE.CatmullRomCurve3([A,A.clone().lerp(S0,.45).add(V3(0,0,22)),S0.clone().add(V3(0,0,9)),S0.clone().add(V3(0,0,-.6))]);
         wireG.add(tubeFrom(curve,[hex],1,1.0));
@@ -2451,15 +2452,15 @@ const STEPS=[
  {t:'몸통 뼈대 만들기',d:'(영상 6단계) ① 아래 뼈대판 B 를 놓아요. ② 몸통판 A 를 그 위에 얹어요. 3D 출력물이 돋아난 쪽이 앞이에요(화면 빨간 화살표 방향). ③ 가운데 구멍 4곳을 Ø2×10 나사 4개로 조여요.',type:'real',show:[MG3.frame],hi:[MG3.frame],cam:{t:V3(0,0,10),d:260}},
  {t:'몸통에 어깨 막대 유닛 2개 달기',d:'(영상 6단계) 막대 유닛을 몸통 앞쪽과 뒤쪽 끝에 하나씩 대요. 하얀 판이 보이지 않게 서보가 바깥쪽으로 가요. B 의 끝 구멍 2곳씩 Ø2×10 나사 4개로 조여요.',type:'real',show:[MG3.frame,MG3.bars],hi:[MG3.bars],groups:n=>/^U B\+D/.test(n)?null:((n.match(/(앞|뒤)/)||[])[0]||null),cam:{t:V3(0,0,10),d:330}},
  {t:'배터리 홀더와 보드(쉴드) 쌓기',d:'(영상 7단계) 아래에서 위로: 몸통판 → 5694 보드 → 둥근 스페이서 2개 → 배터리 홀더. 위에서 Ø2×10 나사 2개로 한 번에 조여요. 마이크로비트와 배터리는 선을 연결한 뒤에 끼울 거예요. (2번 선택 납땜을 했다면 보드 앞쪽에 Link 핀 21개가 꽂혀 있어요. 안 했어도 괜찮아요.)',type:'real',show:[MG3.frame,MG3.bars,MG3.stack],hi:[MG3.stack],cam:{t:V3(-9,0,12),d:260}},
- {t:'어깨에 관절 유닛 달기 (4개)',d:'(영상 8단계) 관절 유닛을 어깨 서보에 끼워요. 유닛의 위·아래 두 귀를 롱노즈로 살짝 벌리면서 어깨 서보 축과 L 돌기에 «딸깍» 끼워요(손으로 끼워지면 그냥 끼워도 돼요). 서보의 금속 기어가 있는 쪽이 앞다리는 앞, 뒤다리는 뒤(바깥)를 향하게 하고 방향을 잘 지켜요. 몸 한쪽은 F, 반대쪽은 거울 짝 E 를 써요.',type:'real',hint:'롱노즈로 귀를 살짝 벌려 끼우기',show:[...BASE.slice(0,3),MG3.joint],hi:[MG3.joint],first:true,groups:n=>tagOf(n),cam:{t:V3(0,0,10),d:430}},
+ {t:'어깨에 관절 유닛 달기 (4개)',d:'(영상 8단계) 관절 유닛을 어깨 서보에 끼워요. 유닛의 위·아래 두 귀를 롱노즈로 살짝 벌리면서 어깨 서보 축과 L 돌기에 «딸깍» 끼워요(손으로 끼워지면 그냥 끼워도 돼요). 서보의 금속 기어가 있는 쪽이 앞다리는 앞, 뒷다리는 뒤(바깥)를 향하게 하고 방향을 잘 지켜요. 몸 한쪽은 F, 반대쪽은 거울 짝 E 를 써요.',type:'real',hint:'롱노즈로 귀를 살짝 벌려 끼우기',show:[...BASE.slice(0,3),MG3.joint],hi:[MG3.joint],first:true,groups:n=>tagOf(n),cam:{t:V3(0,0,10),d:430}},
  {t:'윗다리(C) 달기 (4개)',d:'(영상 9단계) 윗다리 H 모양 부품 C 의 좁은 부분이 몸통쪽이에요. 방향이 거꾸로 되지 않게 조심해요.',type:'real',show:[...BASE.slice(0,3),MG3.joint,MG3.thigh],hi:[MG3.thigh],first:true,cam:{t:V3(0,0,10),d:470}},
- {t:'아랫다리 유닛 달기 (4개)',d:'(영상 10단계) 아랫다리 유닛을 윗다리 C 의 반대쪽 끝에 끼워요. 서보 금속 기어가 바깥(앞다리는 앞, 뒤다리는 뒤)을 향하고 길게 휘어진 날이 바깥쪽(위)을 향하게 해요. 안 끼워지면 롱노즈로 C 의 볼을 살짝 벌려요. 한쪽 다리는 G, 반대쪽은 거울 짝 H 예요.',type:'real',hint:'안 끼워지면 롱노즈로 볼을 살짝 벌리기',show:BASE,hi:[MG3.shank],first:true,groups:n=>tagOf(n),cam:{t:V3(0,0,10),d:520}},
+ {t:'아랫다리 유닛 달기 (4개)',d:'(영상 10단계) 아랫다리 유닛을 윗다리 C 의 반대쪽 끝에 끼워요. 서보 금속 기어가 바깥(앞다리는 앞, 뒷다리는 뒤)을 향하고 길게 휘어진 날이 바깥쪽(위)을 향하게 해요. 안 끼워지면 롱노즈로 C 의 볼을 살짝 벌려요. 한쪽 다리는 G, 반대쪽은 거울 짝 H 예요.',type:'real',hint:'안 끼워지면 롱노즈로 볼을 살짝 벌리기',show:BASE,hi:[MG3.shank],first:true,groups:n=>tagOf(n),cam:{t:V3(0,0,10),d:520}},
  {t:'서보 선 연결하기 (1~12번)',d:'(영상 11단계)\n① 보드 위쪽 핀 줄 SV1~SV12 에 서보 선을 1번부터 차례로 꽂아요 (SV13~16 은 비워요)\n② 번호: 다리마다 아랫다리 1 · 관절 2 · 어깨 3, 다음 다리는 4·5·6 …\n③ 색: S 주황(안쪽) · V 빨강(가운데) · G 검정(바깥쪽)\n④ 선은 E·F·G·H 옆면의 «선 걸이»에 끼워 지나가게 해요 — 당기는 힘을 걸이가 받아서 선이 끊어지거나 빠지지 않아요\n⚠ 움직임을 고려해서 여유를 두세요',type:'real',show:BASE,hi:[],wires:'anim',cam:()=>{const b=boardItem();return {t:b?b.obj.localToWorld(V3(3.4,-16.9,6)):V3(0,0,10),d:105,dir:V3(-.15,-.55,.85)};}},
  {t:'코딩된 마이크로비트 끼우기',d:'미리 코딩(프로그램 넣기)을 해 둔 마이크로비트를 5694 보드의 홈에 세로로 꽂아요. LED 면이 위쪽(앞쪽)을 향해요.',type:'real',show:[...BASE,MG3.mb],hi:[MG3.mb],wires:'all',cam:{t:V3(-21,0,25),d:150,dir:V3(-.6,-.8,.6)}},
  {t:'배터리 끼우기',d:'배터리(903052)를 배터리 홀더의 걸쇠 사이에 끼워요. 두께 9mm 쪽이 걸쇠 사이로 들어가고, 선이 나온 쪽이 보드 전원 단자 쪽을 향해요.',type:'real',show:[...BASE,MG3.mb,MG3.bat],hi:[MG3.bat],wires:'all',cam:{t:V3(-5,5,25),d:150,dir:V3(-.6,-.8,.6)}},
- {t:'배터리 선 연결하기 (검은선 · 빨간선 · 빈 핀)',d:'① 보드의 3핀 단자(가로로 나란히)를 확인해요. 가운데가 «+», 양쪽이 «−» 예요. ② 배터리 선 끝의 하얀 몰렉스 커넥터는 2구(두 핀)짜리예요. 보드 쪽은 벽이 없는 핀 3개라서 방향은 선 색으로 맞춰요. 검은 선이 가장 바깥쪽 핀, 빨간 선이 가운데 핀에 꽂히고 나머지 한 핀은 비어서 그대로 보여요. 끝까지 눌러 꽂아요.',type:'real',show:[...BASE,MG3.mb,MG3.bat],hi:[],wires:'all',batwire:'anim',cam:()=>{const b=boardItem();return {t:b?b.obj.localToWorld(V3(-26,-11.7,10)):V3(0,0,10),d:85,dir:V3(-.2,-.5,.85)};}},
+ {t:'배터리 선 연결하기 (검은 선 · 빨간 선 · 빈 핀)',d:'① 보드의 3핀 단자(가로로 나란히)를 확인해요. 가운데가 «+», 양쪽이 «−» 예요. ② 배터리 선 끝의 하얀 몰렉스 커넥터는 2구(두 핀)짜리예요. 보드 쪽은 벽이 없는 핀 3개라서 방향은 선 색으로 맞춰요. 검은 선이 가장 바깥쪽 핀, 빨간 선이 가운데 핀에 꽂히고 나머지 한 핀은 비어서 그대로 보여요. 끝까지 눌러 꽂아요.',type:'real',show:[...BASE,MG3.mb,MG3.bat],hi:[],wires:'all',batwire:'anim',cam:()=>{const b=boardItem();return {t:b?b.obj.localToWorld(V3(-26,-11.7,10)):V3(0,0,10),d:85,dir:V3(-.2,-.5,.85)};}},
  {t:'전원 켜기 — 서보를 가운데 위치로',d:'보드 왼쪽 위의 작은 슬라이드 스위치를 ON 쪽(보드 끝 쪽)으로 밀어요. 서보 12개가 «지지지» 소리를 내며 기본 코드의 초기 각도로 돌아가 멈춰요. 아직 혼이 없어서 다리는 지금 만든 모양 그대로예요(로봇이 스스로 기본 자세가 되지는 않아요). 소리가 나지 않거나 한 서보만 떨면 선 연결(번호·색)과 배터리를 다시 확인해요.',type:'real',show:[...BASE,MG3.mb,MG3.bat],hi:[],wires:'all',batwire:'all',power:true,cam:()=>{const b=boardItem();return {t:b?b.obj.localToWorld(V3(-18,-18,4)):V3(0,0,10),d:90,dir:V3(-.2,-.55,.8)};}},
- {t:'몸통(어깨) 각도 만들고 서보 혼 끼우기',d:'서보가 가운데 위치인 채로 다리 4개를 손으로 돌려 기본 자세의 몸통 각도를 만들어요. 왼쪽 다리는 앞다리를 앞으로, 뒤다리를 뒤로 45°, 오른쪽 다리 두 개는 몸과 수직으로 나란히 해요. 각도가 되면 어깨 서보 혼 4개를 하나씩 끼워요. 혼은 빨간 가로 막대 아래로 밀어 넣어 빠지지 않게 하고, 서보에 들어 있는 작은 혼 나사는 쓰지 않아요(꼭 필요할 때만 나중에 조여요).',type:'phase',phase:0,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
+ {t:'몸통(어깨) 각도 만들고 서보 혼 끼우기',d:'서보가 가운데 위치인 채로 다리 4개를 손으로 돌려 기본 자세의 몸통 각도를 만들어요. 왼쪽 다리는 앞다리를 앞으로, 뒷다리를 뒤로 45°, 오른쪽 다리 두 개는 몸과 수직으로 나란히 해요. 각도가 되면 어깨 서보 혼 4개를 하나씩 끼워요. 혼은 빨간 가로 막대 아래로 밀어 넣어 빠지지 않게 하고, 서보에 들어 있는 작은 혼 나사는 쓰지 않아요(꼭 필요할 때만 나중에 조여요).',type:'phase',phase:0,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
  {t:'중간 관절 모양 만들고 서보 혼 끼우기',d:'이어서 윗다리를 하나씩 위로 들어 올려 기본 자세 모양(약 37°)을 만들어요. 옆에서 보아 허벅지 서보 위쪽 나사와 무릎 서보 아래쪽 나사가 같은 높이(수평)가 되면 돼요. 모양이 되면 관절 서보 혼 4개를 하나씩 끼워요.',type:'phase',phase:1,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
  {t:'아랫다리 관절 모양 만들고 서보 혼 끼우기',d:'마지막으로 아랫다리를 하나씩 아래로 굽혀 땅과 수직이 되게 해요(옆에서 보아 똑바로 아래로). 모양이 되면 아랫다리 서보 혼 4개를 하나씩 끼워요. 혼은 가능한 한 45°에 맞추고 안 들어가면 롱노즈를 써요. 혼은 한 칸에 약 5°라서 한 칸 정도 차이는 괜찮아요.',type:'phase',phase:2,wires:'all',batwire:'all',cam:{t:V3(0,0,25),d:430}},
  {t:'(선택) 네오픽셀 막대 달기 — 핀 3개 납땜 (S · V · G)',d:'(선택) 아랫다리에 LED 막대를 달아요 — 안 달면 건너뛰어요\n① 막대 끝 구멍 3개에 핀 납땜 (S · V · G, 안쪽 → 가장자리, 핀은 LED 쪽으로)\n② 막대를 아랫다리 날 바깥 레일 옆에 대기 (핀은 무릎 쪽)\n③ Ø2×10 나사 2개로 조이기 — 다리 4개 모두\n④ 연결판 W 를 몸통판 A 의 높은 기둥 2개 위에 나사 2개로\n⑤ 막대 핀을 연결판에 꽂고, 연결판 → 보드 P0 로 잇기\n💡 사이드바 «💡 네오픽셀» 체크로 화면에서 달고 뺄 수 있어요',type:'real',show:[...BASE,MG3.mb,MG3.bat,MG3.horns,MG3.neo],hi:[MG3.neo],wires:'all',batwire:'all',neo:true,mult:'막대 4개 (핀 3개씩: S · V · G) + 연결판 W 1개 + 나사 Ø2×10 2개',cam:{t:V3(-90,-78,25),d:190,dir:V3(-.9,-.55,.45)}},
@@ -2620,12 +2621,12 @@ async function runAnim(S,my){
     const q=slackGeom(0); if(q){ const sp=(t,c,sz,p)=>{ const s=textSprite(t,c,sz); s.position.copy(p); s.renderOrder=1001; if(s.material)s.material.depthTest=false; scene.add(s); return bbTrack(S,s); };
       $('#mParts').textContent='움직임을 고려해서 여유를 두세요';
       focus(q.peak.clone().lerp(q.G,.3),200,V3(-.7,-.5,.45).normalize(),900);
-      { const Ab=items.find(x=>/^A /.test(x.name)); if(Ab){ Ab.obj.updateMatrixWorld(true); const w1=Ab.obj.localToWorld(V3(-50,112,42)), w2=Ab.obj.localToWorld(V3(-50,112,24)); const sw=(t,c,z,p)=>{ const q=textSpriteWide(t,c,z); q.position.copy(p); q.renderOrder=1001; scene.add(q); return bbTrack(S,q); }; sw('자기 방식의 선정리 필요','#ffd166',24,w1); sw('팽팽하게는 안돼요','#ff7a7a',24,w2); } }       // 빈 공간에 3D 글자 두 줄
+      { const Ab=items.find(x=>/^A /.test(x.name)); if(Ab){ Ab.obj.updateMatrixWorld(true); const w1=Ab.obj.localToWorld(V3(-50,112,42)), w2=Ab.obj.localToWorld(V3(-50,112,24)); const sw=(t,c,z,p)=>{ const q=textSpriteWide(t,c,z); q.position.copy(p); q.renderOrder=1001; scene.add(q); return bbTrack(S,q); }; sw('자기 방식의 선 정리 필요','#ffd166',24,w1); sw('팽팽하게는 안 돼요','#ff7a7a',24,w2); } }       // 빈 공간에 3D 글자 두 줄
       await wait2(4200); if(my!==manAnim)return;
       }
     if(my===manAnim)$('#mParts').textContent='서보 선 12개를 모두 꽂았어요'; }
-  if(S.batwire==='anim'){ wState.bat=1; wState.batFrac=0; updateWires(); $('#mParts').textContent='① 단자 확인: 가장 바깥쪽 −(검은선) · 가운데 +(빨간선) · 나머지 한 핀은 비워 둬요'; await wait2(2600);
-    if(my!==manAnim)return; $('#mParts').textContent='② 하얀 몰렉스(2구) 커넥터를 방향 맞춰 꽂아요: 검은선이 가장 바깥 핀, 빨간선이 가운데 핀';
+  if(S.batwire==='anim'){ wState.bat=1; wState.batFrac=0; updateWires(); $('#mParts').textContent='① 단자 확인: 가장 바깥쪽 −(검은 선) · 가운데 +(빨간 선) · 나머지 한 핀은 비워 둬요'; await wait2(2600);
+    if(my!==manAnim)return; $('#mParts').textContent='② 하얀 몰렉스(2구) 커넥터를 방향 맞춰 꽂아요: 검은 선이 가장 바깥 핀, 빨간 선이 가운데 핀';
     const t0=performance.now(); await new Promise(res=>{const f=now=>{if(my!==manAnim)return res();wState.batFrac=Math.min(1,(now-t0)/1500);updateWires();wState.batFrac<1?requestAnimationFrame(f):res();};requestAnimationFrame(f);});
     if(my===manAnim)$('#mParts').textContent='색과 핀 위치를 확인하고 연결했어요'; }
   if(S.power){ $('#mParts').textContent='스위치를 OFF → ON 으로 밀어요'; const t0=performance.now(); await new Promise(res=>{const f=now=>{if(my!==manAnim)return res();const k=Math.min(1,(now-t0)/900);setSwitch(ease(k));k<1?requestAnimationFrame(f):res();};requestAnimationFrame(f);}); if(my!==manAnim)return; buzz(1900); $('#mParts').textContent='«지지지~» 서보가 가운데 위치로 돌아가 멈췄어요. 이제 기본 자세를 직접 만들 거예요'; await wait2(1900); }
@@ -3257,7 +3258,7 @@ function ldShow(R){
     +'<b style="min-width:64px">'+(sg.a===sg.b?(sg.a+1)+'번째':(sg.a+1)+'~'+(sg.b+1)+'번째')+'</b>'
     +(sg.tq?'<span style="padding:1px 7px;border-radius:9px;background:'+ldPctColor(sg.wp)+'">'+sg.wn+' '+Math.round(sg.wp)+'%</span>':'')
     +(sg.sb?(PHY?'<span style="padding:1px 7px;border-radius:9px;background:'+(sg.wf||sg.wpa||sg.w2?'#d93a2b':'#e8772e')+'">'+[sg.wf?'넘어짐':'',sg.wpa?'몸통 일부만 닿음':'',sg.w2?'두 다리 동시에 듦':''].filter(Boolean).join(' · ')+(sg.wf||sg.wpa||sg.w2?'':'많이 기욺')+' · 최대 기울기 '+sg.wt.toFixed(0)+'°</span>':'<span style="padding:1px 7px;border-radius:9px;background:'+(sg.wm<0?'#d93a2b':'#e8772e')+'">'+(sg.wm<0?'넘어짐('+sg.wd+')':'넘어짐 위험')+' 여유 '+sg.wm.toFixed(0)+'mm</span>'):'')+'</div>').join('')+'</div>';
-  h+='<div style="color:#9aa6c0;font-size:12px;margin-top:6px;line-height:1.5">'+(PHY?'<span title="물리엔진(중력·마찰 μ='+LD.mu+')으로 곡 전체를 돌려 잰 값 · 서보 힘은 최대 토크에서 잘려요">물리로 잰 값이에요 · 100% = 힘 모자람</span>'+(R.phys.fellAt>=0?'<br><span style="color:#ffcf6a" title="흐린 칸은 정적 계산(발이 땅을 미는 힘으로 어림, 속도·충격 없음)이에요">⚠ '+(R.phys.fellAt+1)+'번째 단계에서 넘어졌어요 — 그 뒤 흐린 칸은 참고용</span>':''):'<span title="정적 계산: 어깨는 마찰 μ='+LD.mu+'로 어림, 속도·충격 없음">물리 계산 전 임시 값이에요</span>')+'</div>';
+  h+='<div style="color:#9aa6c0;font-size:12px;margin-top:6px;line-height:1.5">'+(PHY?'<span title="물리 엔진(중력·마찰 μ='+LD.mu+')으로 곡 전체를 돌려 잰 값 · 서보 힘은 최대 토크에서 잘려요">물리로 잰 값이에요 · 100% = 힘 모자람</span>'+(R.phys.fellAt>=0?'<br><span style="color:#ffcf6a" title="흐린 칸은 정적 계산(발이 땅을 미는 힘으로 어림, 속도·충격 없음)이에요">⚠ '+(R.phys.fellAt+1)+'번째 단계에서 넘어졌어요 — 그 뒤 흐린 칸은 참고용</span>':''):'<span title="정적 계산: 어깨는 마찰 μ='+LD.mu+'로 어림, 속도·충격 없음">물리 계산 전 임시 값이에요</span>')+'</div>';
   const side=h, dockH=Math.round(Math.max(300,Math.min(innerHeight*0.45,440)));
   box.innerHTML='<div style="padding:8px 14px 4px;border-bottom:1px solid #3a4560">'+top+'</div><div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;flex:1;min-height:0"><div style="overflow:auto;padding:8px 14px">'+heat+'</div><div style="overflow:auto;padding:8px 12px;border-left:1px solid #3a4560">'+side+'</div></div>';
   box.style.cssText='display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;height:'+dockH+'px;z-index:23;background:#171c28;border-top:2px solid #c08a2a;font-size:12px';
@@ -3333,8 +3334,8 @@ $('#pStall').onchange=()=>{ const v=Number($('#pStall').value); LD.stall=v>0?Mat
 const PH={gK:1,massK:1,tipK:1,padR:0,padRound:0.15,slope:0,cargo:{m:0,x:0,y:0,pos:null},en:null,userOff:false,on:false,ready:false,R:null,world:null,mu:0.3,nextLog:0,log:[],summary:null,ov:null,opt:{follow:true,trail:true,slip:true},yaw0:0,x0:0,y0:0,foot:[],slipRun:0,dt:1/1000,speed:1,sim:0,acc:0,run:null,joints:[],bodies:null,state:'',stateT:0,cand:'',candT:0,raf:0,last:0,uiT:0,floor:0};
 const PHF=981000; let PH_OMEGA=Math.PI/3/0.1, PH_KDCAP=0.6, PH_V=5.0, PH_IS=0.7, PH_I0=0.01;   /* PH_V·PH_IS·PH_I0: 서보 전원 전압(V)·멈춤 전류(A)·가만히 있을 때 전류(A) — 전류·열 «추정»에만 쓴다 */   // 서보 감쇠 상한: 무부하 최대 속도(60°/0.1s) 가까이 움직이게 — 감쇠가 크면 서보가 실제보다 느려져 «반동으로 일어서는» 동작이 안 나온다     // 서보 최대 각속도 rad/s (60°/0.1s)
 async function phLoad(){
-  if(PH.ready)return true; const m=window.__RAPIER_MOD; if(!m){ toast('물리엔진 파일(rapier.js)을 못 찾았어요'); return false; }
-  const R=(m.default&&m.default.init)?m.default:m; try{ await R.init(); }catch(e){ toast('물리엔진을 켜지 못했어요 — 물리 없이 움직여요'); return false; } PH.R=R; PH.ready=true; return true;      // 실패가 그대로 터져서 ▶ 가 무반응이었다 (공통검토 #119)
+  if(PH.ready)return true; const m=window.__RAPIER_MOD; if(!m){ toast('물리 엔진 파일(rapier.js)을 못 찾았어요'); return false; }
+  const R=(m.default&&m.default.init)?m.default:m; try{ await R.init(); }catch(e){ toast('물리 엔진을 켜지 못했어요 — 물리 없이 움직여요'); return false; } PH.R=R; PH.ready=true; return true;      // 실패가 그대로 터져서 ▶ 가 무반응이었다 (공통검토 #119)
 }
 function phFK(D){            // 다리별 덩어리 변환행렬 (applyD 와 같은 식)
   const out={}; Object.keys(JAXES).forEach(tag=>{ const P=jointPoints(tag), J=JAXES[tag];
@@ -3480,7 +3481,7 @@ let phAnTok=0;
 async function phAnalyze(code,tags,prog){
   if(PH.starting){ try{ await PH.starting; }catch(e){} }
   const wasOn=PH.on; if(wasOn)phOff(true);      // 물리 모드가 켜져 있으면 잠깐 끄고 계산한 뒤 다시 켠다
-  if(!await phLoad()){ if(wasOn&&!PH.userOff&&!PH.on)await phOn(true); return {ok:false,why:'물리엔진 파일(rapier.js)을 못 찾았어요'}; }
+  if(!await phLoad()){ if(wasOn&&!PH.userOff&&!PH.on)await phOn(true); return {ok:false,why:'물리 엔진 파일(rapier.js)을 못 찾았어요'}; }
   const tok=++phAnTok, T0=performance.now(), dtOld=PH.dt; PH.dt=1/1000;
   try{
     LD.mu=PH.mu; phBuild(); ensureFlat(); applyD(new Array(12).fill(0));      /* 계산하는 동안 다리를 편 조립 자세로 보였다 → 기본 자세로 */ const sc=phSchedule(code,(Number($('#pDelay')&&$('#pDelay').value)||25)), nW=sc.seq.reduce((a,x)=>Math.max(a,x.w+1),0); if(!nW)return {ok:false,why:'Work 줄이 없어요'};
@@ -3582,7 +3583,7 @@ function phUi(m){
   const tt=$('#pPhT'); if(tt)tt.textContent='('+PH.sim.toFixed(1)+'초)'; let h=''; phTabPaint(col);
   h+='<div style="margin:4px 0"><b style="color:'+col+';font-size:15px">'+PH.state+'</b> · 기울기 '+m.tilt.toFixed(0)+'° · 닿은 발 '+m.feet+'개'+(m.bodyTouch?' + 몸통':'')+'</div>';
   if(PH.detail){ h+='<div>이동 <b>'+(fw>=0?'앞 ':'뒤 ')+Math.abs(fw).toFixed(0)+'mm</b> · <b>'+(rt>=0?'오른쪽 ':'왼쪽 ')+Math.abs(rt).toFixed(0)+'mm</b> · 방향 <b>'+(m.yaw>=0?'왼쪽 ':'오른쪽 ')+Math.abs(m.yaw).toFixed(0)+'° 회전</b> · 발 미끄러짐 합계 '+PH.slipRun.toFixed(0)+'mm</div>';
-  h+='<div style="margin-bottom:4px">무게중심 높이 <b>'+m.comH.toFixed(0)+'mm</b> · 지지 여유 <b style="color:'+mc+'">'+(m.margin<-999?'발·몸통 안 닿음':m.margin.toFixed(0)+'mm'+(inside?'':' ('+m.dir+'으로 기움)'))+'</b></div>';
+  h+='<div style="margin-bottom:4px">무게중심 높이 <b>'+m.comH.toFixed(0)+'mm</b> · 지지 여유 <b style="color:'+mc+'">'+(m.margin<-999?'발·몸통 안 닿음':m.margin.toFixed(0)+'mm'+(inside?'':' ('+m.dir+'으로 기욺)'))+'</b></div>';
   h+='<table style="border-collapse:collapse;font-size:12px;width:100%"><tr><th></th>'+LDJ.map(j=>'<th>'+j+'</th>').join('')+'</tr>';
   Object.keys(JAXES).forEach(tag=>{ h+='<tr><td style="color:#9aa6c0;padding:0 4px">'+tag+'</td>'+[0,1,2].map(j=>{ const J=PH.joints.find(x=>x.tag===tag&&x.j===j), pct=J.peak/PHF/LD.stall*100; const c=pct>=95?'#c0392b':pct>=LD.limitPct?'#e0702c':pct>=LD.limitPct*0.6?'#c8a21a':'#2f7d4f'; return '<td style="text-align:center;border:1px solid #3a4560;background:'+c+'33">'+(J.peak/PHF).toFixed(2)+' <span style="color:#9aa6c0">'+Math.round(pct)+'%</span></td>'; }).join('')+'</tr>'; });
   h+='</table><div style="color:#9aa6c0;font-size:12px;margin-top:3px">서보 힘: 최근 1초 최대(kgf·cm) · 95% 이상 = 힘이 모자람</div>'; }
@@ -3619,12 +3620,12 @@ async function phOn_(silent, requestedMotion){
   if(typeof ldOverlayOff==='function'){ const c=$('#pStab'); if(c&&c.checked){c.checked=false; ldOverlayOff();} }
   if($('#pman').style.display==='block')endManual();
   LD.mu=PH.mu; phBuild(); PH.on=true; const box=$('#pPhBox'), o=PH.opt, ck=(id,t,v)=>'<label style="white-space:nowrap"><input type="checkbox" id="'+id+'"'+(v?' checked':'')+'> '+t+'</label>';
-  box.innerHTML='<div id="pPhScroll"><div class="phHead"><b>물리 모드</b> <span id="pPhT"></span><button id="pPhMore" type="button" title="서보 12개 힘 표 · 그래프 · 자세한 측정값을 보이거나 숨깁니다">자세히 ▾</button></div><div id="pPhDyn"></div><div style="margin:5px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap">미끄럼 막는 정도 μ <input id="pPhMu" title="바닥 마찰계수 μ — 클수록 덜 미끄러져요" type="number" step="0.05" min="0.05" max="1.2" value="'+PH.mu+'" style="width:54px"><span style="font-size:12px;color:#9aa6c0">PLA·책상 0.25~0.4</span><button id="pPhReset" title="로봇을 처음 자세로 다시 세우고 기록을 지웁니다">처음 자세로</button><button id="pPhOff" title="끄면 코드가 물리 없이 단순 재생돼요">물리 끄기</button></div>'
+  box.innerHTML='<div id="pPhScroll"><div class="phHead"><b>물리 모드</b> <span id="pPhT"></span><button id="pPhMore" type="button" title="서보 12개 힘 표 · 그래프 · 자세한 측정값을 보이거나 숨겨요">자세히 ▾</button></div><div id="pPhDyn"></div><div style="margin:5px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap">미끄럼 막는 정도 μ <input id="pPhMu" title="바닥 마찰계수 μ — 클수록 덜 미끄러져요" type="number" step="0.05" min="0.05" max="1.2" value="'+PH.mu+'" style="width:54px"><span style="font-size:12px;color:#9aa6c0">PLA·책상 0.25~0.4</span><button id="pPhReset" title="로봇을 처음 자세로 다시 세우고 기록을 지워요">처음 자세로</button><button id="pPhOff" title="끄면 코드가 물리 없이 단순 재생돼요">물리 끄기</button></div>'
     +'<div id="pPhDet"><div style="display:flex;gap:12px;flex-wrap:wrap;margin:2px 0 6px;font-size:12px">'+ck('pPhTrail','이동 자국 보기',o.trail)+ck('pPhSlip','발 미끄러짐 표시',o.slip)+'</div>'
     +'<canvas id="pPhChart" width="306" height="96" style="width:100%;border-radius:6px"></canvas><div style="font-size:12px;line-height:1.75;color:#b8c3de;margin-top:3px"><span style="white-space:nowrap"><b style="color:#e8ecf5">━</b> 무게중심 높이</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff9a3c">━</b> 기울기</span> &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">━</b> 지지 여유</span> &nbsp;<span style="white-space:nowrap"><b style="color:#c0392b">▬</b> 몸통이 바닥에 닿음</span><br>발 색 &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">●</b> 붙어 있음</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ffcf6a">●</b> 조금 미끄러짐</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff6a5a">●</b> 많이 미끄러짐</span></div></div><div id="pPhSum"></div></div>';
-  $('#pPhTrail').parentElement.title='몸통이 지나간 길을 바닥에 선으로 남깁니다'; $('#pPhSlip').parentElement.title='발이 미끄러지면 발 색을 노랑·빨강으로 바꿔 보여 줍니다';
-  box.insertAdjacentHTML('beforeend','<button id="pPhTab" class="phTab" title="물리모드 접기">◀</button>');   // 화면을 가릴 때: 옆으로 쓱 접고, 다시 누르면 나온다
-  { const tab=$('#pPhTab'), setHide=(h,keep)=>{ PH.hidePanel=h; box.classList.toggle('hide',h); tab.title=h?'물리모드 펼치기':'물리모드 접기'; phTabPaint(); if(keep)try{ WorkStorage.setItem('robot_phHide',h?'1':'0'); }catch(_){} };
+  $('#pPhTrail').parentElement.title='몸통이 지나간 길을 바닥에 선으로 남겨요'; $('#pPhSlip').parentElement.title='발이 미끄러지면 발 색을 노랑·빨강으로 바꿔 보여 줘요';
+  box.insertAdjacentHTML('beforeend','<button id="pPhTab" class="phTab" title="물리 모드 접기">◀</button>');   // 화면을 가릴 때: 옆으로 쓱 접고, 다시 누르면 나온다
+  { const tab=$('#pPhTab'), setHide=(h,keep)=>{ PH.hidePanel=h; box.classList.toggle('hide',h); tab.title=h?'물리 모드 펼치기':'물리 모드 접기'; phTabPaint(); if(keep)try{ WorkStorage.setItem('robot_phHide',h?'1':'0'); }catch(_){} };
     if(PH.hidePanel==null){ let v=null; try{ v=WorkStorage.getItem('robot_phHide'); }catch(_){}      /* 처음 한 번만 펼쳐 보여 주고, 그다음부터는 접힌 채로 — 접기·펼치기를 누르면 그대로 기억 (2026-12-06 선생님: 볼 때마다 닫아 버린다) */
       PH.hidePanel=v==='1'; if(v==null)try{ WorkStorage.setItem('robot_phHide','1'); }catch(_){} }
     setHide(!!PH.hidePanel); tab.onclick=()=>setHide(!PH.hidePanel,true); }
@@ -3638,7 +3639,7 @@ async function phOn_(silent, requestedMotion){
 /* 접힌 탭에도 «서 있음 / 넘어짐» 을 세로 글씨로 — 펼치지 않아도 결과를 본다 */
 function phTabPaint(col){ const tab=$('#pPhTab'); if(!tab)return; if(!PH.hidePanel){ if(tab.textContent!=='◀')tab.textContent='◀'; delete tab.dataset.k; return; }
   const st=PH.state||'', c=col||(st==='넘어짐'?'#ff6a5a':/안정|서 있음/.test(st)?'#7dff9a':'#ffd166'), k=st+'|'+c; if(tab.dataset.k===k)return; tab.dataset.k=k;
-  tab.innerHTML='<span style="color:'+(st?(c==='#c0392b'?'#ff6a5a':c==='#2f7d4f'?'#7dff9a':c==='#c8a21a'?'#ffd166':c):'inherit')+'">▶</span>'; tab.title='물리모드 펼치기'+(st?' — 지금: '+st:''); }      // 접힌 띠에는 화살표만(글씨 없이) — 상태는 화살표 색과 마우스를 올렸을 때 글로 (2026-12-06 선생님)
+  tab.innerHTML='<span style="color:'+(st?(c==='#c0392b'?'#ff6a5a':c==='#2f7d4f'?'#7dff9a':c==='#c8a21a'?'#ffd166':c):'inherit')+'">▶</span>'; tab.title='물리 모드 펼치기'+(st?' — 지금: '+st:''); }      // 접힌 띠에는 화살표만(글씨 없이) — 상태는 화살표 색과 마우스를 올렸을 때 글로 (2026-12-06 선생님)
 function phFitBox(){ const box=$('#pPhBox'), sc=$('#pPhScroll'), main=$('#main'); if(!box||!sc||!main||box.style.display==='none')return;      // 노트북처럼 화면이 낮으면 창이 아래로 잘린다 → 화면 안에 맞추고 넘치는 만큼만 창 안에서 스크롤
   if(box.closest('#compactTools'))return;
   const dk=parseFloat(getComputedStyle(main).getPropertyValue('--dock'))||0, pb=$('#playBar'), pbH=pb&&pb.offsetParent?pb.offsetHeight+18:0;      // 아래 부하 창·재생 막대 위에서 멈춘다
@@ -4133,9 +4134,9 @@ window.syncSideInert=()=>{ const app=$('#app'), side=$('#side'); if(!app||!side)
   bCopyWork:'다리를 끌어 만든 코드를 다른 곳에 붙여 넣을 때 복사해요',
   bAppendWork:'다리를 끌어 만든 자세를 코드에 쓸 때 입력창에 한 줄 넣어요',
   pDelay:'실제 로봇(마이크로비트)의 delay 값과 맞춥니다. 클수록 동작이 느려져요',
-  pRun:'입력창의 코드를 처음 자세부터 실행합니다',
-  pPause:'실행을 잠깐 멈추거나 다시 이어 갑니다. 멈춘 자세에서 다리를 끌어 Work 를 만들 수도 있어요',
-  pStop:'실행을 끝냅니다',
+  pRun:'입력창의 코드를 처음 자세부터 실행해요',
+  pPause:'실행을 잠깐 멈추거나 다시 이어 가요. 멈춘 자세에서 다리를 끌어 Work 를 만들 수도 있어요',
+  pStop:'실행을 끝내요',
   pClear:'코드 입력창을 비웁니다',
   pAddHome:'입력창 끝에 복귀() 를 넣습니다 — 실제 로봇이 처음 자세로 돌아가는 명령이에요',
   pLoad:'코드를 실행했을 때 서보모터마다 힘을 얼마나 쓰는지(%) 계산해서 보여 줍니다. 위험선을 넘는 줄을 찾을 수 있어요',
@@ -4260,7 +4261,7 @@ async function gifExport(opts){
   try{
     // ---- 장면 준비 ----
     let sc=null, kin=null, T=0;
-    if(usePhys){ if(!await phLoad())throw new Error('물리엔진을 켜지 못했어요'); if(!PH.on)await phOn(true); if(!PH.on||!PH.world)throw new Error('물리 모드를 켜지 못했어요'); PH.run=null;      /* (공통검토 #119) */ PH.seeking=true; PH.paused=true; phBuild(); sc=phSchedule(code,delay); T=sc.end;
+    if(usePhys){ if(!await phLoad())throw new Error('물리 엔진을 켜지 못했어요'); if(!PH.on)await phOn(true); if(!PH.on||!PH.world)throw new Error('물리 모드를 켜지 못했어요'); PH.run=null;      /* (공통검토 #119) */ PH.seeking=true; PH.paused=true; phBuild(); sc=phSchedule(code,delay); T=sc.end;
       const z=phTargets(new Array(12).fill(0)); for(let i=0;i<300;i++){ PH.joints.forEach((J,k)=>{ J.target=z[k]; }); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; } PH.log=[]; PH.nextLog=PH.sim; phSync(); }
     else { let D=new Array(12).fill(0), t=0; kin=[]; steps.forEach(s=>{ if(displayEvent(s))return; if(s.t==='pause'){ kin.push({t0:t,t1:t+s.ms/1000,a:D,b:D}); t+=s.ms/1000; return; } const to=s.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+s.d[i]), dur=Math.max(s.ms,30)/1000; kin.push({t0:t,t1:t+dur,a:D,b:to}); D=to; t+=dur; }); T=t; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); }
     const ledList=usePhys?sc.leds:ledEvents(steps);
@@ -4615,7 +4616,7 @@ function labBox(){ return (labWrap(),$('#labBox')); }
 function labSetHide(h){ LAB.hide=h; const w=labWrap(); w.classList.toggle('hide',h); const t=$('#labTab'); t.textContent=h?'◀':'▶'; t.title=h?'과학 실험실 펼치기':'과학 실험실 접기'; }
 function labCargoOffset(){
   const mc=PH.cargo.m;
-  if(!mc)return {x:0,y:0};
+  if(!mc||!PH.cargo?.pos)return {x:0,y:0};
   const total=labMass(), pos=PH.cargo.pos;
   const offset=axis=>{
     const moment=PH.bodies.reduce((sum,b)=>sum+b.startPos[axis]*b.st.M,0);
@@ -4734,7 +4735,7 @@ function labTable(){ const e=LAB.exp, R=LAB.rows.filter(r=>r.exp===e); if(!R.len
     if(wk.length)h+='<div class="labSec" style="margin-top:8px">경사에서 걷기 결과</div>'+tb(['경사 · μ','동작','앞뒤(mm)','옆(mm)','미끄러짐','최대 부하','끝 상태'],wk.map(r=>'<tr><td>'+r.set+'</td><td>'+labShort(r.code)+'</td><td>'+fb(r.fwd)+'</td><td>'+rl(r.right)+'</td><td>'+f(r.slip)+'mm</td><td>'+f(r.load)+'%</td><td>'+r.end+'</td></tr>'))+'<div class="labNote">앞 + = 오르막(올라감) · 뒤 − = 내리막(미끄러져 내려옴)</div>';
     return h||'<div class="labNote">아직 기록이 없어요.</div>'; }
   if(e==='torque'){ const bl=best('load',true); return tb(['설정','발 사이 폭','최대 서보 힘','부하','가장 힘든 서보'],R.map(r=>'<tr><td>'+r.set+'</td><td>'+f(r.wid)+'mm</td><td>'+f(r.loadAbs,2)+'kgf·cm</td><td'+(r.load===bl?' class="lbBest"':'')+'>'+f(r.load)+'%</td><td>'+r.top+'</td></tr>')); }
-  if(e==='energy'){ const bm=best('mAh',true); const rows=R.map(r=>{ const n=r.en; if(!n)return '<tr><td>'+r.set+'</td><td colspan="6">값 없음</td></tr>'; const min=n.avgA>0?1800/(n.avgA*1000)*60:0; return '<tr><td>'+r.set+'</td><td>'+labShort(r.code)+'</td><td>'+f(n.avgA,2)+'A / '+f(n.peakA,1)+'A</td><td>'+f(n.mAh,2)+'</td><td>'+f(min)+'분</td><td>'+n.hotN.replace('쪽','')+' +'+f(n.hotT)+'℃</td><td>'+f(n.mechJ*1000,0)+'mJ</td></tr>'; }); return tb(['설정','동작','전류 평균/최대','쓴 전기(mAh)','연속 사용','가장 뜨거운 서보(60초 연속)','기계 일'],rows)+'<div class="labNote">※ 추정값 · 연속 사용 = 이 동작만 계속할 때 1800mAh 배터리가 버티는 시간 · 열은 60초 동안 이어서 했을 때 오르는 온도</div>'; }
+  if(e==='energy'){ const bm=(()=>{ const a=R.map(r=>r.en?.mAh).filter(v=>v!=null&&isFinite(v)); return a.length>1?Math.min(...a):null; })(); const rows=R.map(r=>{ const n=r.en; if(!n)return '<tr><td>'+r.set+'</td><td colspan="6">값 없음</td></tr>'; const min=n.avgA>0?1800/(n.avgA*1000)*60:0; return '<tr><td>'+r.set+'</td><td>'+labShort(r.code)+'</td><td>'+f(n.avgA,2)+'A / '+f(n.peakA,1)+'A</td><td'+(n.mAh===bm?' class="lbBest"':'')+'>'+f(n.mAh,2)+'</td><td>'+f(min)+'분</td><td>'+n.hotN.replace('쪽','')+' +'+f(n.hotT)+'℃</td><td>'+f(n.mechJ*1000,0)+'mJ</td></tr>'; }); return tb(['설정','동작','전류 평균/최대','쓴 전기(mAh)','연속 사용','가장 뜨거운 서보(60초 연속)','기계 일'],rows)+'<div class="labNote">※ 추정값 · 연속 사용 = 이 동작만 계속할 때 1800mAh 배터리가 버티는 시간 · 열은 60초 동안 이어서 했을 때 오르는 온도</div>'; }
   const bs=best('slip',true), bl=best('load',true), cells=r=>'<tr><td>'+r.set+'</td><td>'+labShort(r.code)+'</td><td>'+fb(r.fwd)+'</td><td>'+rl(r.right)+'</td><td'+(r.slip===bs?' class="lbBest"':'')+'>'+f(r.slip)+'mm</td><td'+(r.load===bl?' class="lbBest"':'')+'>'+f(r.load)+'%</td><td>'+f(r.tilt)+'°</td><td>'+r.end+'</td></tr>';
   return tb(['설정','동작','앞뒤(mm)','옆(mm)','미끄러짐','최대 부하','최대 기울기','끝 상태'],R.map(cells))+'<div class="labNote">초록 = 그 열에서 가장 작은 값 · 앞뒤·옆 = 출발점에서 몸이 움직인 거리 · 부하 = 서보 최대 토크의 몇 %</div>'; }
 /* ---------- 지도(무게중심) ---------- */
@@ -4742,7 +4743,7 @@ function labFeet(){ const lim=PH.floor+0.35, P=[]; PH.bodies.forEach(g=>{ if(g.k
 function labSupport(m){
   const F=labFeet(), stF=m.feet>=3&&F.length>=3?ldStab(m.cg,F):null;
   const mg=stF?stF.margin*10:null, ok=mg!==null&&mg>=0&&!m.bodyTouch;
-  const state=m.bodyTouch?'기움 (몸통이 닿았어요)':mg===null?'닿은 발이 3개보다 적어요':ok?'안정 (무게중심이 안쪽이에요)':'기움 (무게중심이 바깥쪽이에요)';
+  const state=m.bodyTouch?'기욺 (몸통이 닿았어요)':mg===null?'닿은 발이 3개보다 적어요':ok?'안정 (무게중심이 안쪽이에요)':'기욺 (무게중심이 바깥쪽이에요)';
   return {F,stF,mg,ok,state};
 }
 function labMap(m,support){ const c=$('#labMap'); if(!c)return; const g=c.getContext('2d'), W=c.width, H=c.height, k=1.15, cx=W/2, cy=H/2+8, o=m.pos;       // 위에서 본 지도: 위쪽이 로봇 앞(−x), 왼쪽이 로봇 왼쪽(−y)
@@ -4791,18 +4792,18 @@ function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TX
   const chip=(on,txt,fn)=>'<button type="button" class="labChip'+(on?' on':'')+'" data-lab-focus="condition-'+e+'-'+optionIndex+++'" aria-pressed="'+Boolean(on)+'" onclick="'+fn+'"'+busy+'>'+txt+'</button>', sld=(id,min,max,step,val,label,extra)=>'<input type="range" '+(extra||'')+' id="'+id+'" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'+busy+'>';
   let ctl='', mode='run';
   if(e==='com'){ mode='snap'; ctl=LAB_LEGS.map((l,i)=>'<div class="labRow labLegRow"><span class="labLegN">'+l[0]+'</span>'+sld('labLift'+i,0,100,5,LAB.lifts[i],l[0]+' 다리 들기 (%)','data-leg="'+i+'"')+'<b id="labLiftV'+i+'">'+LAB.lifts[i]+'%</b></div>').join('')+'<div class="labRow"><button onclick="labLiftsDown()">↺ 다리 모두 내리기</button><span class="lbDim">다리마다 따로 조절돼요</span></div><canvas id="labMap" width="320" height="190" style="width:100%;border-radius:6px"></canvas><div class="labNote">흰 점 = 닿은 발 · 하늘색 선 = 무게중심이 지나간 길(빨강 = 지지 영역 밖) · 회색 점선 = 몸통이 닿아 생긴 면(기댄 것이라 안정으로 안 쳐요)</div>'; }
-  if(e==='cargo'){ mode='scan'; const lr=LAB.legRes, legBox=lr?'<div class="labLegRes">'+LAB_LEGS.map((l,k)=>'<div class="'+(lr[k].ok?'ok':'no')+'"><b>'+l[0]+'</b><br>'+(lr[k].ok?'✅ 서 있음':'❌ 기움')+'<br><span>여유 '+(lr[k].mg<-900?'—':Math.round(lr[k].mg)+'mm')+'</span></div>').join('')+'</div><div class="labNote">다리 4개를 «하나씩» 끝까지 들어 본 결과 · 성공 <b>'+lr.filter(x=>x.ok).length+'/4</b></div>':'<div class="labNote">아직 안 재 봤어요 — 아래 «다리 4개 하나씩 들어 보기»를 누르면 4개를 차례로 들어 봐요</div>';
+  if(e==='cargo'){ mode='scan'; const lr=LAB.legRes, legBox=lr?'<div class="labLegRes">'+LAB_LEGS.map((l,k)=>'<div class="'+(lr[k].ok?'ok':'no')+'"><b>'+l[0]+'</b><br>'+(lr[k].ok?'✅ 서 있음':'❌ 기욺')+'<br><span>여유 '+(lr[k].mg<-900?'—':Math.round(lr[k].mg)+'mm')+'</span></div>').join('')+'</div><div class="labNote">다리 4개를 «하나씩» 끝까지 들어 본 결과 · 성공 <b>'+lr.filter(x=>x.ok).length+'/4</b></div>':'<div class="labNote">아직 안 재 봤어요 — 아래 «다리 4개 하나씩 들어 보기»를 누르면 4개를 차례로 들어 봐요</div>';
     ctl='<div class="labGoal">🎯 도전: 다리를 하나 들어도 넘어지지 않게 짐을 얹어 보세요!<br><span>먼저 앞왼쪽 다리 → 되면 뒤왼쪽 다리까지 (기본 자세에서 왼쪽 다리는 들면 넘어져요)</span></div>'
      +'<div class="labRow">짐 무게 '+sld('labCm',0,200,10,PH.cargo.m,'짐 무게 (g)')+' <b id="labCmV">'+PH.cargo.m+'g</b></div><div class="labRow">앞 ◀ ▶ 뒤 '+sld('labCx',-60,60,10,PH.cargo.x,'짐의 앞뒤 위치 (mm)')+' <b id="labCxV">'+(PH.cargo.x<0?'앞 ':PH.cargo.x>0?'뒤 ':'')+(PH.cargo.x?Math.abs(PH.cargo.x)+'mm':'가운데')+'</b></div><div class="labRow">왼 ◀ ▶ 오른 '+sld('labCy',-60,60,10,PH.cargo.y||0,'짐의 왼쪽·오른쪽 위치 (mm)')+' <b id="labCyV">'+((PH.cargo.y||0)<0?'왼 ':(PH.cargo.y||0)>0?'오른 ':'')+((PH.cargo.y||0)?Math.abs(PH.cargo.y)+'mm':'가운데')+'</b></div>'
      +'<div id="labPred" class="labPred"></div><div class="labRow">직접 들어 보기 '+LAB_LEGS.map((l,k)=>chip(LAB.lifts[k]>0,l[0].replace('쪽',''),'labSetLift('+k+','+(LAB.lifts[k]>0?0:100)+');labRender()')).join('')+'</div><canvas id="labMap" width="320" height="190" style="width:100%;border-radius:6px"></canvas><div class="labNote">주황 상자 = 짐 (몸통 위 3cm) · ● 무게중심이 초록 삼각형 안에 있어야 서 있어요</div>'+legBox; }
-  if(e==='torque'){ mode='scan'; ctl='<div class="labRow">다리 벌리기 '+sld('labPose',0,100,5,LAB.pose,'다리 벌리기 (%)')+' <b id="labPoseV">'+LAB.pose+'%</b></div><div class="labNote">100% = 「서서 벌리기」 동작의 가장 넓게 벌린 자세</div>'; }
+  if(e==='torque'){ mode='scan'; ctl='<div class="labRow">다리 벌리기 '+sld('labPose',0,100,5,LAB.pose,'다리 벌리기 (%)')+' <b id="labPoseV">'+LAB.pose+'%</b></div><div class="labNote">100% = «서서 벌리기» 동작의 가장 넓게 벌린 자세</div>'; }
   if(e==='grav') ctl='<div class="labRow">'+Object.keys(LAB_G).map(k=>chip(LAB.gName===k,k+' '+LAB_G[k],"labSetG('"+k+"')")).join('')+'</div>';
   if(e==='slope'){ mode='scan'; const ca=labCritAngle(), edge=Math.min(45,Math.ceil(ca)-1);
     ctl='<div class="labRow">경사 '+sld('labSl',0,45,1,LAB.slope,'경사 각도 (도)')+' <b id="labSlV">'+LAB.slope+'°</b></div><div class="labRow">'+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0]+' '+a[1],'labSetMu('+a[1]+')')).join('')+'</div><div class="labRow">'+chip(LAB.slope===edge,'⚖ 이론값 아래에서 실험('+edge+'°)','labSetSlope('+edge+')')+'<button class="labChip" onclick="labSideView()">👁 옆에서 보기</button></div><div class="labNote">비탈이 실제로 기울어져 보여요 · 내리막은 로봇 뒤쪽 · 이론 임계각 arctan(μ) = '+ca.toFixed(1)+'° — 로봇이 움직이면 이 각도 아래에서도 밀릴 수 있어요</div>'; }
   if(e==='mu') ctl='<div class="labRow">'+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0]+' '+a[1],'labSetMu('+a[1]+')')).join('')+'</div><div class="labRow">직접 입력 μ <input type="number" id="labMu" step="0.05" min="0.05" max="1.2" value="'+PH.mu+'" style="width:64px"> <span class="lbDim">부하 분석 설정의 μ 와 같은 값</span></div>';
   if(e==='tip') ctl='<div class="labRow">'+LAB_TIPS.map(t=>chip(LAB.tip===t[0],t[1],"labSetTip('"+t[0]+"')")).join('')+'</div><div class="labRow">바닥 '+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0]+' '+a[1],'labSetMu('+a[1]+')')).join('')+'</div><div class="labNote">고무 캡은 마찰이 약 2.2배 · 넓은 발판은 24mm 정사각형 판 (3D 화면에 보여요)</div>';
   if(e==='mass') ctl='<div class="labRow">'+LAB_MASS.map(k=>chip(PH.massK===k,'×'+k,'labSetMass('+k+')')).join('')+'</div>';
-  if(e==='motor') ctl='<div class="labRow">'+LAB_MOTORS.map(x=>chip(LAB.motor===x[0],x[0]+' '+x[1],"labSetMotor('"+x[0]+"')")).join('')+'</div><div class="labNote">숫자 = 최대 토크(kgf·cm) · 부하 분석 설정의 «서보 최대 힘»와 같은 값이에요</div>';
+  if(e==='motor') ctl='<div class="labRow">'+LAB_MOTORS.map(x=>chip(LAB.motor===x[0],x[0]+' '+x[1],"labSetMotor('"+x[0]+"')")).join('')+'</div><div class="labNote">숫자 = 최대 토크(kgf·cm) · 부하 분석 설정의 «서보 최대 힘»과 같은 값이에요</div>';
   if(e==='speed') ctl='<div class="labRow">'+LAB_DELAYS.map(x=>chip(LAB.delay===x[0],x[1]+' '+x[0]+'ms','labSetDelay('+x[0]+')')).join('')+'</div><div class="labNote">delay 가 작을수록 동작이 빨라요 (한 단계 시간 = (속도+1) × delay)</div>';
   if(e==='energy') ctl='<div class="labNote">값을 바꿀 건 없어요 — 동작을 골라 실행하면 전류·전기·열을 추정해요. 다른 탭에서 바꾼 값(중력·무게·서보 등)이 그대로 반영돼요.</div>';
   let run=''; if(mode==='snap')run='<button class="pri" onclick="labSnap()"'+busy+'>📌 지금 값 기록</button>';
@@ -4952,7 +4953,7 @@ const DESC2={
 ① 관절 유닛을 어깨 서보에 끼워요
 ② 유닛의 위·아래 두 귀를 롱노즈로 살짝 벌리면서 서보 축과 L 돌기에 «딸깍» 끼워요 (손으로 들어가면 그냥 끼워요)
 ③ 몸 한쪽은 F, 반대쪽은 거울 짝 E 를 써요
-⚠ 서보 금속 기어 쪽이 바깥을 향해요 — 앞다리는 앞, 뒤다리는 뒤`,
+⚠ 서보 금속 기어 쪽이 바깥을 향해요 — 앞다리는 앞, 뒷다리는 뒤`,
 '윗다리(C) 달기 (4개)':`(영상 9단계)
 ① 윗다리 C 를 관절 유닛에 끼워요
 ⚠ H 모양 C 의 좁은 부분이 몸통 쪽이에요 — 거꾸로 끼우지 않게`,
@@ -4960,7 +4961,7 @@ const DESC2={
 ① 아랫다리 유닛을 윗다리 C 의 반대쪽 끝에 끼워요
 ② 한쪽 다리는 G, 반대쪽은 거울 짝 H 예요
 ③ 안 끼워지면 롱노즈로 C 의 볼을 살짝 벌려요
-⚠ 서보 금속 기어는 바깥(앞다리는 앞, 뒤다리는 뒤), 길게 휘어진 날도 바깥쪽(위)으로`,
+⚠ 서보 금속 기어는 바깥(앞다리는 앞, 뒷다리는 뒤), 길게 휘어진 날도 바깥쪽(위)으로`,
 '마이크로비트 연결하고 기본 코드 넣기':`① 마이크로비트를 USB 선으로 컴퓨터에 연결해요
 ② 아래 «로봇 연결(페어링)» 단추 → 목록에서 마이크로비트를 골라 «연결»
 ③ 아래 «로봇 프로그램 넣기(처음 한 번)» 단추를 눌러요
@@ -4972,7 +4973,7 @@ const DESC2={
 ⚠ LED 면이 위쪽(앞쪽)을 향해요`,
 '배터리 끼우기':`① 배터리(903052)를 배터리 홀더 걸쇠 사이에 끼워요 — 두께 9mm 쪽이 걸쇠 사이로
 ⚠ 선이 나온 쪽이 보드 전원 단자 쪽을 향해요`,
-'배터리 선 연결하기 (검은선 · 빨간선 · 빈 핀)':`① 보드의 3핀 단자를 확인해요 — 가운데 «+», 양쪽 «−»
+'배터리 선 연결하기 (검은 선 · 빨간 선 · 빈 핀)':`① 보드의 3핀 단자를 확인해요 — 가운데 «+», 양쪽 «−»
 ② 배터리의 하얀 몰렉스 커넥터(2구)를 꽂아요: 검은 선 = 가장 바깥 핀, 빨간 선 = 가운데 핀
 ③ 끝까지 눌러 꽂아요 — 나머지 한 핀은 비어 보여요
 ⚠ 보드 쪽 핀에 벽이 없어서 방향은 선 색으로 맞춰요`,
@@ -4983,7 +4984,7 @@ const DESC2={
 '몸통(어깨) 각도 만들고 서보 혼 끼우기':`서보가 가운데 위치인 채로 해요
 ① 다리 4개를 손으로 돌려 몸통 각도를 만들어요 (위에서 보세요)
  · 오른쪽: 두 다리 모두 몸과 수직(직각)으로 나란히
- · 왼쪽: 직각에서 45°씩 벌려서, 앞다리는 앞으로 · 뒤다리는 뒤로
+ · 왼쪽: 직각에서 45°씩 벌려서, 앞다리는 앞으로 · 뒷다리는 뒤로
 ② 어깨 서보 혼 4개를 하나씩 끼워요 — 빨간 가로 막대 아래로 밀어 넣어 빠지지 않게
 💡 서보에 든 작은 혼 나사는 쓰지 않아요 (꼭 필요할 때만 나중에)`,
 '중간 관절 모양 만들고 서보 혼 끼우기':`① 윗다리를 하나씩 위로 들어 올려 기본 자세 모양(약 37°)을 만들어요
@@ -5234,7 +5235,7 @@ function codeView(title,url){
     const K=window.RobotUI&&RobotUI.kind?RobotUI.kind():{k:''};      // 꽂힌 마이크로비트에 무슨 코드가 있는지 직접 물어본 결과 (2026-12-02 선생님: «꼭 넣어야 하는 것처럼 보인다» → 이미 있으면 있다고 알려 준다)
     const say2=(x,c)=>{ box.textContent=x; box.className='hwStat '+c; };
     box.title=K.k==='robot'&&K.fw==='new'?'모터가 안 움직이면 마이크로비트 뒷면의 리셋 버튼을 눌러요.':'';      // 연결 카드에는 짧은 안내만 보여 준다
-    if(K.k==='robot') K.fw==='old'?say2('⚠ 🎯 보정 탭에서 «🤖 로봇 프로그램 넣기»를 다시 눌러요.','bad'):K.fw==='new'?say2('✅ 로봇 프로그램이 최신이에요.','ok'):say2('🤖 로봇 프로그램을 확인하는 중이에요.','wait');
+    if(K.k==='robot') K.fw==='old'?say2('⚠ 🎯 보정 탭에서 «⬇ 로봇 프로그램 다시 넣기»를 눌러요.','bad'):K.fw==='new'?say2('✅ 로봇 프로그램이 최신이에요.','ok'):say2('🤖 로봇 프로그램을 확인하는 중이에요.','wait');
     else if(K.k==='ctrl') say2('✅ 🎮 조종기 코드가 들어 있어요 — 다시 넣지 않아도 돼요 (우리 번호를 바꿀 때만 다시 넣어요)','ok');
     else if(K.k==='checking') say2('🔎 마이크로비트에 어떤 코드가 있는지 확인하는 중…','wait');
     else if(K.k==='none') say2('micro:bit 연결됨 · 로봇·조종기 코드가 없어요 (예전 조종기 코드일 수도 있어요) — 넣을 코드를 골라 주세요','wait');
@@ -5243,7 +5244,7 @@ function codeView(title,url){
     if(g('hwDisconnect'))g('hwDisconnect').style.display=on?'':'none'; if(g('hwConnect')){ g('hwConnect').disabled=!!(g('rbConnect')&&g('rbConnect').disabled); g('hwConnect').textContent=on?'🔌 다시 연결':'🔌 연결하기'; }
     ['hwFlashCtrl','hwFlashRobot'].forEach(id=>{ const b=g(id); if(b){ b.disabled=!on; b.title=on?'연결한 마이크로비트에 코드를 보내요':'먼저 맨 위 «🔌 연결» 을 눌러 주세요'; } });
     { const bc=g('hwFlashCtrl'), br=g('hwFlashRobot'); if(bc){ bc.textContent=K.k==='ctrl'?'🎮 조종기 프로그램 다시 넣기':'🎮 조종기 프로그램 넣기'; if(on&&K.k==='ctrl')bc.title='번호를 바꿀 때만 다시 넣으면 돼요'; } if(br){ br.textContent=K.k==='robot'&&K.fw!=='old'?'🤖 로봇 프로그램 다시 넣기':'🤖 로봇 프로그램 넣기'; if(on&&K.k==='robot'&&K.fw!=='old')br.title='필요할 때만 다시 넣으면 돼요'; } }      /* 괄호 설명은 마우스를 올리면 (공통검토 #73) */
-    const rb=g('rbFlashMsg'), m=g('hwMsg'); if(rb&&m&&rb.textContent!==hwLast){ hwLast=rb.textContent; if(hwLast){ m.style.display=''; const shown=hwLast.replace('아래 «로봇 프로그램 넣기» 를 눌러 주세요.','위의 «🎮 조종기 프로그램 넣기» 또는 «🤖 로봇 프로그램 넣기» 중 하나를 눌러 주세요.'); m.textContent=shown; m.className='hwStat'+(/✅/.test(shown)?' ok':/없어요|실패/.test(shown)?' bad':' wait'); } else { m.style.display='none'; m.innerHTML=''; } } },500);      // 글이 지워지면(마이크로비트를 바꿔 꽂음) 상자도 비운다
+    const rb=g('rbFlashMsg'), m=g('hwMsg'); if(rb&&m&&rb.textContent!==hwLast){ hwLast=rb.textContent; if(hwLast){ m.style.display=''; const shown=hwLast.replace('«로봇 프로그램 넣기»를 눌러요.','위의 «🎮 조종기 프로그램 넣기» 또는 «🤖 로봇 프로그램 넣기» 중 하나를 눌러 주세요.'); m.textContent=shown; m.className='hwStat'+(/✅/.test(shown)?' ok':/없어요|실패/.test(shown)?' bad':' wait'); } else { m.style.display='none'; m.innerHTML=''; } } },500);      // 글이 지워지면(마이크로비트를 바꿔 꽂음) 상자도 비운다
   let hwLast=''; const say=(h,c)=>{ const m=g('hwMsg'); if(!m)return; m.style.display=''; m.innerHTML=h; m.className='hwStat'+(c==='ok'?' ok':c==='bad'?' bad':c==='warn'?' wait':' wait'); };
   if(g('hwFlashCtrl'))g('hwFlashCtrl').onclick=()=>{ if(window.RobotUI&&RobotUI.flashController)RobotUI.flashController(say); else say('연결 기능을 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요','warn'); };
   if(g('hwFlashRobot'))g('hwFlashRobot').onclick=()=>click('rbFlash'); })();
@@ -5653,18 +5654,18 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
 <script src="work_backup.js?v=33"></script>
-<script src="tutorial.js?v=55"></script>
+<script src="tutorial.js?v=57"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="pouch.js?v=79"></script>
+<script src="pouch.js?v=80"></script>
 <script src="code_blocks.js?v=50"></script>
-<script src="gallery.js?v=36"></script>
-<script src="missions.js?v=28"></script>
+<script src="gallery.js?v=37"></script>
+<script src="missions.js?v=30"></script>
 <script src="feedback.js?v=10"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=35"></script>
-<script src="ctrl_tab.js?v=21"></script>
+<script src="ctrl_tab.js?v=22"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=123"></script>
-<script src="robot_ui.js?v=20261218-tools"></script>
+<script src="perform_editor.js?v=124"></script>
+<script src="robot_ui.js?v=20261219-tools"></script>
 </body>
 </html>

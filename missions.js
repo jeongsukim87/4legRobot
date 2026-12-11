@@ -52,7 +52,7 @@
         start: () => lines(M('앉았다 서기'), M('앞으로 걷기'), M('손인사 1')),
         check: (c, r) => ok(motions(c)[0]?.startsWith('손인사'), '손인사 블록을 맨 위로 끌어 올려요') || ok(r.done, '바꾼 뒤 ▶ 실행해요'),
         hints: ['블록을 마우스로 잡고 위로 끌어요.', '맨 아래 «손인사 1»을 «앉았다 서기» 위로 옮겨요.'],
-        bonus: '인사는 맨 앞에 두고, 걷기를 맨 마지막으로 보내 실행해 봐요.', bonusCheck: (c, r) => { const m = motions(c); return m[0]?.startsWith('손인사') && m[m.length - 1] === '앞으로 걷기' && r.done; } },
+        bonus: '인사는 맨 앞에 두고, «앉았다 서기»를 맨 마지막으로 보내 실행해 봐요.', bonusCheck: (c, r) => { const m = motions(c); return m[0]?.startsWith('손인사') && m[m.length - 1] === '앉았다 서기' && r.done; } },
       { id: 'rest', title: '숨 고르기', learn: '쉬기',
         story: '걷고 나서 바로 돌면 거미봇이 비틀거려요. 잠깐 숨을 골라야 해요.',
         goal: '쉬기 블록을 2초 이상으로 바꾸고 실행하세요.',
@@ -109,14 +109,14 @@
         hints: ['주머니의 🙂 표정·LED를 열어요.', '아이콘에서 웃음이나 하트를 누르고, 손인사 위로 옮겨요.'],
         bonus: '🙂 표정·LED의 LED 패턴으로 나만의 그림을 그려 봐요.', bonusCheck: (c, r) => has(c, /matrix\.showLeds\s*\(/) && r.done },
       { id: 'logo', title: '구조 신호', learn: '입력',
-        story: '구조 대원이 신호를 줄 때까지 거미봇은 기다려야 해요.',
+        story: '안쪽에 또 다른 사람이 있대요! 구조 대원이 신호를 줄 때까지 거미봇은 기다려야 해요.',
         goal: '«앞으로 걷기»는 그대로 두고, 그 앞에 «👆 로고를 누르면 이어서»를 넣어 실행 중 로고 단추로 출발시키세요.',
         start: () => M('앞으로 걷기'),
         check: (c, r) => mustKeep(c, '앞으로 걷기') || ok(/pauseUntil\s*\(\s*\(\)\s*=>\s*input\.logoIsPressed/.test(bare(c)) && bare(c).search(/pauseUntil/) < firstWork(c), '걷기 앞에 «로고를 누르면 이어서»를 넣어요') || ok(r.logo, '실행 중 화면의 «👆 로고 눌러 보기» 단추를 눌러요') || ok(r.done, '끝까지 실행해요'),
         hints: ['주머니의 👂 입력에서 «👆 로고를 누르면 이어서»를 골라요.', '실행하면 막대에 «👆 로고 누르기를 기다려요»가 떠요. 그때 화면의 로고 단추를 눌러요.'],
         bonus: '걷고 나서 한 번 더 신호를 기다리게 «로고를 누르면 이어서»를 하나 더 넣어 봐요.', bonusCheck: (c, r) => (bare(c).match(/pauseUntil\s*\(\s*\(\)\s*=>\s*input\.logoIsPressed/g) || []).length >= 2 && r.done },
       { id: 'sound', title: '도와주세요!', learn: '입력 반복',
-        story: '무너진 벽 너머에서 소리가 날 때마다 거미봇이 대답해야 해요.',
+        story: '무너진 벽 너머에서 소리가 들려요. 소리가 날 때마다 거미봇이 대답해야 해요.',
         goal: '«👏 큰 소리가 날 때마다» 안에 손인사를 넣고, 실행 중 소리 단추를 눌러 보세요.',
         start: () => M('손인사 1'),
         check: (c, r) => ok(/input\.onSound\s*\([^,]+,\s*function\s*\(\)\s*\{[\s\S]*?\bWork\s*\(/.test(c), '«큰 소리가 날 때마다» 안에 손인사를 넣어요') || ok(r.sound, '실행 중 «👏 큰 소리 내 보기» 단추를 눌러요'),
@@ -125,14 +125,14 @@
     ] },
     { name: '고장 수리', missions: [
       { id: 'bug0', title: '🐞 멈춘 거미봇', learn: '고치기',
-        story: '거미봇이 움직이지 않아요! 누군가 코드를 잘못 고쳤어요.',
+        story: '잔해에 부딪힌 뒤 거미봇이 움직이지 않아요! 코드 어딘가가 잘못됐어요.',
         goal: '반복 블록의 횟수를 고쳐 거미봇이 다시 앞으로 걷게 하세요.',
         start: () => R(0, M('앞으로 걷기')),
         check: (c, r) => ok(loops(c).some(l => l.n >= 1 && /▼ 앞으로 걷기/.test(l.body)) || (motions(c).includes('앞으로 걷기') && !loops(c).some(l => l.n === 0)), '반복 횟수를 살펴봐요') || ok(r.done, '▶ 실행해요'),
         hints: ['반복 블록의 횟수 숫자를 봐요.', '반복이 0번이면 안의 블록을 하나도 안 해요. 횟수를 1 이상으로 바꿔요.'],
         bonus: '반복을 2번 이상으로 바꿔 두 번 이상 걷게 해 봐요.', bonusCheck: (c, r) => loops(c).some(l => l.n >= 2 && /▼ 앞으로 걷기/.test(l.body)) && r.done },
       { id: 'bug1', title: '🐞 꺼지는 불빛', learn: '고치기',
-        story: '걷는 동안 불빛이 켜져 있어야 하는데, 출발하자마자 꺼져요.',
+        story: '마지막 구조 구역은 어두워요. 걷는 동안 불빛이 켜져 있어야 하는데, 출발하자마자 꺼져요.',
         goal: '처음 들어 있는 불빛 블록(노랑 · 검은 점 «끄기»)을 고쳐, 걷는 동안 불빛이 켜져 있게 하세요.',
         start: () => lines(STRIP, C('노랑'), C('끄기'), M('앞으로 걷기')),
         check: (c, r) => { const before = colors(c).filter(x => x.at < firstWork(c)); return mustKeep(c, '앞으로 걷기') || ok(before.length && before[before.length - 1].on, '걷기 직전의 마지막 불빛이 «끄기»가 아니게 해요') || ok(r.done, '▶ 실행해요'); },
@@ -148,14 +148,14 @@
         hints: ['지금까지 배운 분류: 🔁 반복, 💡 불빛, 🙂 표정·LED.', '예: 하트 → 무지개 불빛 → 일어나 만세를 2번 반복.'],
         bonus: '반복을 3번 이상으로 하고, 반복 안에 쉬기도 넣어 봐요.', bonusCheck: (c, r) => loops(c).some(l => l.n >= 3 && /pause\s*\(/.test(l.body)) && r.done },
       { id: 'mine', title: '내가 정한 임무', learn: '내 생각',
-        get story() { const m = MIS2(); return m ? '구조를 마친 «' + ME() + '»의 두 번째 임무는 «' + m + '»! 연구소장님이 어떤 모습일지 궁금해해요.' : (window.josa ? window.josa('«' + ME() + '»', '은', '는') : '«' + ME() + '»은') + ' 구조 말고 또 어디에 쓰일 수 있을까요? 임무를 하나 정해 보여 주세요. (왼쪽 위 «📋 연구 단계»에서 임무를 고를 수 있어요)'; },
+        get story() { const m = MIS2(), josa = (w, a, b) => window.josa ? window.josa(w, a, b) : (() => { const ch = String(w).replace(/[^0-9A-Za-z가-힣]+$/, '').slice(-1), c = ch ? ch.charCodeAt(0) : 0; return w + ((c >= 0xAC00 && c <= 0xD7A3) ? ((c - 0xAC00) % 28 ? a : b) : (ch >= '0' && ch <= '9' && '013678'.includes(ch) ? a : b)); })(); return m ? '구조를 마친 «' + ME() + '»의 두 번째 임무는 «' + m + '»! 어떤 모습일지 저도 정말 궁금해요!' : josa('«' + ME() + '»', '은', '는') + ' 구조 말고 또 어디에 쓰일 수 있을까요? 임무를 하나 정해 보여 주세요. (왼쪽 위 «🕷 내 로봇» 줄에서 임무를 고를 수 있어요)'; },
         goal: '내가 정한 임무를 보여 주는 코드를 자유롭게 만들고 실행하세요. 블록 4개 이상이면 돼요 — 정답은 없어요!',
         start: null,
-        check: (c, r) => ok(heads(c).length >= 4, '블록을 4개 이상 써서 임무를 표현해요') || ok(r.done, '▶ 실행해요'),
-        hints: ['임무를 떠올려요. 농사라면 «물 주기 = 몸 숙이기 + 파란 불빛»처럼 동작에 뜻을 붙여요.', '반복·«하는 동안»·표정·쉬기를 섞으면 이야기가 생겨요. 묶음 이름을 임무 이름으로 지어도 좋아요.'],
+        check: (c, r) => ok(Math.max(heads(c).length, (bare(c).match(/\bWork\s*\(|\bpause\s*\(|showColor\s*\(|matrix\.|neo\.|\bfor\s*\(|pauseUntil\s*\(|input\.onSound\s*\(/g) || []).length) >= 4, '블록을 4개 이상 써서 임무를 표현해요') || ok(r.done, '▶ 실행해요'),
+        hints: ['임무를 떠올려요. 농사라면 «물 주기 = 몸 숙이기 + 파란 불빛»처럼 동작에 뜻을 붙여요.', '반복·«하는 동안»·표정·쉬기를 섞으면 이야기가 생겨요. «내 블록으로 저장»해서 임무 이름을 붙여도 좋아요.'],
         bonus: '로고를 누르거나 큰 소리가 나면 임무를 시작하게 만들어 봐요.', bonusCheck: (c, r) => /input\.(logoIsPressed|onSound)/.test(bare(c)) && r.done },
       { id: 'share', title: '대원들에게 자랑', learn: '자랑하기',
-        story: '내가 만든 축하 춤이나 임무를 다른 대원들에게도 보여 줘요.',
+        story: '여러분이 만든 축하 춤이나 임무를 다른 대원들에게도 보여 줘요.',
         goal: '맨 위 «📤 자랑»으로 내 작품을 반 갤러리에 보내세요. (반 링크가 없으면 15번까지 하면 다 한 거예요!)',
         start: null,
         check: () => ok(sentCount() > sent0, '«📤 자랑»을 눌러 보내요'),
@@ -197,7 +197,7 @@
 #msnBoard h4{margin:0 0 2px;font-size:18px;color:#ffe08a}#msnBoard .sum{color:#a9b8d8;margin-bottom:6px}
 #msnBoard .ch{display:grid;grid-template-columns:92px 1fr 46px;align-items:center;gap:6px;margin:3px 0}#msnBoard .nm{color:#cfe0ff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #msnBoard .bar{height:8px;border-radius:5px;background:#26324f;overflow:hidden}#msnBoard .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#ffb347)}
-#msnBoard .pt{text-align:right;font-size:11px;color:#ffe08a}#msnBoard .go{width:100%;margin-top:8px;padding:5px;font-size:12px}#msnBoard .tip{color:#7f8fb3;font-size:11px;margin-top:6px}#msnScore.up{transform:scale(1.18);box-shadow:0 0 14px #ffd16699}
+#msnBoard .pt{text-align:right;font-size:11px;color:#ffe08a}#msnBoard .go{width:100%;margin-top:8px;padding:5px;font-size:12px}#msnBoard .tip{color:#96a5c9;font-size:11px;margin-top:6px}#msnScore.up{transform:scale(1.18);box-shadow:0 0 14px #ffd16699}
 #msnReset{position:fixed;z-index:70;width:250px;background:#17213a;border:1px solid #a05050;border-radius:10px;padding:9px 10px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
 #msnReset b{display:block;margin-bottom:4px;color:#ffb0b0}#msnReset .row{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}#msnReset .danger{background:#7a2626;border-color:#c05050;color:#fff}
 #msnPick{position:fixed;z-index:60;width:min(320px,92vw);max-height:min(70vh,520px);overflow:auto;background:#17213a;border:1px solid #3b4d7a;border-radius:10px;padding:8px 10px;box-shadow:0 10px 30px #000a;font-size:13px}
@@ -320,7 +320,7 @@
       const extra = [...card.querySelectorAll('.why,.hint')].reduce((h, e) => h + e.offsetHeight + 5, 0);
       baseH = Math.max(baseH, card.offsetHeight - extra); card.dataset.baseH = baseH;
     }
-    if (win) { card.classList.remove('fold'); toast?.(win); }
+    if (win) { card.classList.remove('fold'); fold.textContent = '▴'; toast?.(win); }
     paintScore();
   }
   // ---------- 오른쪽 위 점수 (오른쪽 단추 → 점수·미션 처음으로) ----------
@@ -418,7 +418,7 @@
     card.style.left = Math.round((room >= w + 16 ? L + room / 2 : R - w / 2 - 8) - m.left) + 'px';
     const below = score.hidden ? 0 : placeScore();
     card.style.top = Math.round(Math.max(below, bar && bar.bottom > m.top ? bar.bottom - m.top : 0) + 8) + 'px';
-    if (room < 236 && !card.dataset.autoFold) { card.dataset.autoFold = '1'; card.classList.add('fold'); }      // 자리가 모자라면 제목 줄만
+    if (room < 236 && !card.dataset.autoFold) { card.dataset.autoFold = '1'; card.classList.add('fold'); const fb = card.querySelector('.top button[title="접기/펴기"]'); if (fb) fb.textContent = '▾'; }      // 자리가 모자라면 제목 줄만
     // 로봇은 index.html 의 viewDrop 이 카드 아래 빈 곳에 그린다 (화면은 꽉 채운 채)
   }
   addEventListener('resize', () => setTimeout(place, 50));
@@ -458,7 +458,7 @@
 
   // 지난번에 하던 미션 이어 보이기
   const was = ALL.find(m => m.id === load().cur);
-  if (was) { cur = was; draw(); }
+  if (was) { cur = was; sent0 = sentCount(); shareDone0 = doneSet().has('share'); draw(); }
   paintScore();
   // ---------- 멈춰 있으면 살짝 안내 (2026-12-11 선생님: 20초 → 힌트 단추, 40초 → 눌러야 할 곳) ----------
   // 반짝임만 보고 풀어도 «힌트 없이 +5» 는 그대로 — 힌트 단추를 직접 누를 때만 빠진다

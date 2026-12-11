@@ -32,6 +32,7 @@
     #galReplay button {margin-left:8px}
     #galPanel {font-size:15px;overflow-wrap:anywhere;min-width:0}
     #galPanel :is(button,select,summary) {font-size:14px;min-height:44px;cursor:pointer}
+    #galPanel .galOpenBtn{display:block;width:100%;min-height:32px;padding:6px 10px;font-size:13px;line-height:1.3}
     #galPanel summary {line-height:44px}
     #galPanel .galRow {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
     #galPanel [aria-pressed=true] {outline:2px solid #64aaff;outline-offset:-2px}
@@ -233,7 +234,7 @@
   const panel = document.createElement('section');
   panel.id = 'galPanel';
   panel.dataset.mode = 'gallery';
-  panel.innerHTML = '<button title="친구의 작품을 눌러 크게 봐요">🖼 갤러리 창 열기</button>';
+  panel.innerHTML = '<button class="galOpenBtn" title="친구의 작품을 눌러 크게 봐요">🖼 갤러리 창 열기</button>';
   const win = document.createElement('section');
   win.id = 'galWin';
   win.hidden = true;
