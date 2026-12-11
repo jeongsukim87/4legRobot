@@ -122,8 +122,10 @@
     const stored = new Set(selected.map(row => row.key));
     const list = projects.map(row => {
       const value = row.value, state = value?.state;
-      if (!state?.songName || stored.has(state.audioKey || state.songName)) return row;
-      return { ...row, value: { ...value, state: { ...state, audioOmitted: true } } };
+      if (!state?.songName) return row;
+      const audioOmitted = !stored.has(state.audioKey || state.songName);
+      if (!audioOmitted && !state.audioOmitted) return row;
+      return { ...row, value: { ...value, state: { ...state, audioOmitted } } };
     });
     return {
       format: FMT, version: VER, workId: draft.id, revision: draft.rev, savedAt: new Date().toISOString(), ls: draft.ls,
@@ -308,6 +310,9 @@
       const h = await chooseFile(asNew);
       const saved = await saveDoc(asNew, includesAudio(), h);
       say((saved.downloaded ? '✅ 다운로드로 저장했어요 · ' : '✅ 파일에 저장했어요 · ') + saved.name + ' · ' + (saved.browserStored ? summaryText(saved.summary) : '브라우저에 자동 저장하지 못했어요. 저장한 파일을 보관해 주세요.'));
+      if (saved.data.idb.projects.some(row => row.value?.state?.songName && row.value.state.audioOmitted)) {
+        toast('곡은 파일에 안 들어갔어요 — 공연 탭의 «음원도 함께 저장»을 켜면 들어가요');
+      }
     });
   }
   async function copyWork() {
@@ -362,6 +367,7 @@
       if (snapshot.warn.length || !(await publish(snapshot, conflict))) throw new Error('현재 작업을 보관하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
     await restore({ id: W.sid(), rev: 0, name: '', ls: {} });
+    window.RobotMissions?.resetForNewWork();
     location.reload();
   }
   function leaveSeat() {
