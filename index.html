@@ -243,6 +243,7 @@ body.codeCanvasAvailable #pouchBox .pcEdit,
 body.codeCanvasAvailable #pouchBox .pcBody>.sbRow{display:none}
 body.codeCanvasAvailable #pouchBox .pcClipFace{display:flex;align-items:center;justify-content:space-between;flex:1;min-width:0;min-height:32px;gap:6px;background:#263a58;text-align:left;overflow-wrap:anywhere;cursor:grab}
 #pouchBox .pcClipFace span{padding:1px 4px;color:#d6e6fc;white-space:nowrap}
+#pouchBox .pocketGroup>.pcRow{flex-wrap:wrap;row-gap:4px}#pouchBox .pocketGroup>.pcRow>.pcClipFace{min-width:min(100%,max-content)}      /* 주머니가 좁으면 «끝나면 켜 두기»가 이름 위에 겹치던 것 — 다음 줄로 (2026-12-11 선생님) */
 #pouchBox .pcClipFace [data-kind="repeat"]{color:#ffe1a2}
 #pouchBox .pcClipFace [data-kind="light"]::before{content:'';display:inline-block;width:10px;height:10px;margin-right:4px;border:1px solid #b0c2da;border-radius:50%;background:var(--pocket-color)}
 #pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty){position:relative}
@@ -389,7 +390,7 @@ button.sm{padding:1px 7px}
 #shTimePanel{position:absolute;z-index:9;right:0;top:calc(100% + 5px);box-sizing:border-box;width:min(250px,75vw);
   border:1px solid #6985ad;border-radius:7px;padding:8px;background:#1c293c;box-shadow:0 8px 24px #0008}
 #shTimePanel input{width:76px}
-#cv{position:absolute;left:var(--pcSpace,0px);top:0;width:calc(100% - var(--pcSpace,0px));height:calc(100% - var(--dock,0px));display:block;touch-action:none}
+#cv{position:absolute;left:var(--pcSpace,0px);top:var(--msnTop,0px);width:calc(100% - var(--pcSpace,0px));height:calc(100% - var(--dock,0px) - var(--msnTop,0px));display:block;touch-action:none}
 #bar{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 #bar>*{pointer-events:auto}
 #viewOptions{position:relative;z-index:19}
@@ -5645,7 +5646,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="pouch.js?v=79"></script>
 <script src="code_blocks.js?v=47"></script>
 <script src="gallery.js?v=36"></script>
-<script src="missions.js?v=8"></script>
+<script src="missions.js?v=11"></script>
 <script src="feedback.js?v=10"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=35"></script>

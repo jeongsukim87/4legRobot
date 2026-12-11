@@ -163,13 +163,21 @@
   const doneSet = () => new Set(load().done || []);
   const bonusSet = () => new Set(load().bonus || []);
   // 점수: 미션 성공 10점 + 힌트 없이 풀면 5점 · 덤 과제 5점 (2026-12-11 선생님)
-  const PT = { win: 10, nohint: 5, bonus: 5 };
-  const total = () => { const s = load(); return Object.values(s.pts || {}).reduce((a, b) => a + b, 0) + (s.bonus || []).length * PT.bonus; };
+  // 뒤 미션일수록 조금씩 커진다: 1번 10점 → 15번 38점, 덤 과제는 그 절반 (2026-12-11 선생님)
+  const PT = { nohint: 5 };
+  const winPts = m => 10 + 2 * (m.no - 1), bonusPts = m => Math.ceil(winPts(m) / 2);
+  const nohintSet = () => { const s = load(); return new Set(s.nohint || Object.keys(s.pts || {}).filter(id => s.pts[id] > 10)); };      // 예전 저장(pts)도 읽는다
+  const earned = m => doneSet().has(m.id) ? winPts(m) + (nohintSet().has(m.id) ? PT.nohint : 0) : 0;
+  const total = () => ALL.reduce((sum, m) => sum + earned(m) + (bonusSet().has(m.id) ? bonusPts(m) : 0), 0);
 
   // ---------- 화면 ----------
   const css = document.createElement('style');
   css.textContent = `
-#msnBtn{white-space:nowrap}body:not([data-mode="code"]) #msnBtn,body:not([data-mode="code"]) #msnCard{display:none!important}
+#msnBtn{white-space:nowrap}body:not([data-mode="code"]) #msnBtn,body:not([data-mode="code"]) #msnCard,body:not([data-mode="code"]) #msnScore{display:none!important}
+#msnScore{position:absolute;z-index:22;top:10px;right:12px;padding:5px 12px;border-radius:16px;border:1px solid #806a2a;background:#2a2410e6;color:#ffe08a;font-weight:800;font-size:14px;transition:transform .2s,box-shadow .2s}
+#msnScore[hidden]{display:none}#msnScore.up{transform:scale(1.18);box-shadow:0 0 14px #ffd16699}
+#msnReset{position:fixed;z-index:70;width:250px;background:#17213a;border:1px solid #a05050;border-radius:10px;padding:9px 10px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
+#msnReset b{display:block;margin-bottom:4px;color:#ffb0b0}#msnReset .row{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}#msnReset .danger{background:#7a2626;border-color:#c05050;color:#fff}
 #msnPick{position:fixed;z-index:60;width:min(320px,92vw);max-height:min(70vh,520px);overflow:auto;background:#17213a;border:1px solid #3b4d7a;border-radius:10px;padding:8px 10px;box-shadow:0 10px 30px #000a;font-size:13px}
 #msnPick h4{margin:0 0 6px;font-size:13px;color:#cfe0ff}#msnPick .row{display:flex;align-items:center;gap:6px;margin:5px 0}
 #msnPick .row b{flex:none;width:92px;color:#9fb3da;font-weight:600;font-size:12px}#msnPick .chips{display:flex;flex-wrap:wrap;gap:4px}
@@ -179,7 +187,7 @@
 #msnCard.win{border-color:#3fbf7a;background:#173528ee}#msnCard.win.bonus{border-color:#7dffb0;background:#0d5a2cf2;box-shadow:0 0 0 2px #3fbf7a66,0 6px 18px #0008}#msnCard .top{display:flex;align-items:center;gap:6px}#msnCard .top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #msnCard .top button{padding:1px 7px}#msnCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}#msnCard .goal{font-weight:700;color:#fff}
 #msnCard .why,#msnCard .hint{margin-top:5px;font-size:12px}#msnCard .why{color:#ffd27a}#msnCard .hint{color:#bfe3ff}#msnCard .acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
-#msnCard .acts button{padding:3px 8px;font-size:12px}#msnCard .acts .list{margin-left:auto}#msnCard.fold .body{display:none}#msnCard .pts{font-size:11px;color:#ffe08a;font-weight:700;flex:none}#msnCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}`;
+#msnCard .acts button{padding:3px 8px;font-size:12px}#msnCard .acts .list{margin-left:auto}#msnCard.fold .body{display:none}#msnCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}`;
   document.head.append(css);
 
   const btn = document.createElement('button');
@@ -207,7 +215,7 @@
       ch.missions.forEach(m => {
         const b = document.createElement('button'); b.type = 'button';
         b.textContent = (bon.has(m.id) ? '★' : done.has(m.id) ? '✓' : m.no); b.className = (done.has(m.id) ? 'done' : '') + (cur === m ? ' cur' : '');
-        b.title = m.no + '. ' + m.title + ' — ' + m.learn + (bon.has(m.id) ? ' (덤 과제까지 완료)' : done.has(m.id) ? ' (완료)' : '');
+        b.title = m.no + '. ' + m.title + ' — ' + m.learn + ' · ⭐ ' + winPts(m) + '점 (덤 +' + bonusPts(m) + ')' + (bon.has(m.id) ? ' (덤 과제까지 완료)' : done.has(m.id) ? ' (완료)' : '');
         b.onclick = () => { closePick(); start(m); };
         chips.append(b);
       });
@@ -243,19 +251,19 @@
     save({ cur: m.id });
     draw();
   }
+  function clearTop() { if ($('main').style.getPropertyValue('--msnTop')) { $('main').style.removeProperty('--msnTop'); window.resize?.(); } }
   function draw(win) {
-    if (!cur) { card?.remove(); card = null; return; }
+    if (!cur) { card?.remove(); card = null; clearTop(); return; }
     if (!card) { card = document.createElement('div'); card.id = 'msnCard'; card.setAttribute('aria-live', 'polite'); $('main').append(card); }
     const done = doneSet().has(cur.id), next = ALL[ALL.indexOf(cur) + 1], prev = ALL[ALL.indexOf(cur) - 1];
     card.className = (done ? 'win' : '') + (bonusSet().has(cur.id) ? ' bonus' : '') + (card.classList.contains('fold') ? ' fold' : '');
     card.innerHTML = '';
     const top = document.createElement('div'); top.className = 'top';
-    top.innerHTML = '<span>' + (done ? '✅' : '🎯') + '</span><b></b><span class="learn"></span><span class="pts" title="모은 점수 — 성공 10 · 힌트 없이 +5 · 덤 과제 +5"></span>';
-    top.querySelector('.pts').textContent = '⭐ ' + total();
+    top.innerHTML = '<span>' + (done ? '✅' : '🎯') + '</span><b></b><span class="learn"></span>';
     top.querySelector('b').textContent = cur.no + '. ' + cur.title;
     top.querySelector('.learn').textContent = cur.learn;
     const fold = document.createElement('button'); fold.type = 'button'; fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; fold.title = '접기/펴기';
-    fold.onclick = () => { card.classList.toggle('fold'); fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; };
+    fold.onclick = () => { card.classList.toggle('fold'); fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; place(); };
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '미션 닫기 (🎯 미션에서 다시 열 수 있어요)';
     x.onclick = () => {
       stash(); cur = null; save({ cur: null }); draw();
@@ -266,10 +274,10 @@
     const body = document.createElement('div'); body.className = 'body';
     const add = (cls, text) => { if (!text) return; const d = document.createElement('div'); d.className = cls; d.textContent = text; body.append(d); };
     add('story', cur.story);
-    const got = load().pts?.[cur.id], bdone = bonusSet().has(cur.id);
-    if (!done) add('goal', cur.goal);
-    else if (bdone) add('goal', '🌟 덤 과제까지 성공! (+' + ((got || 0) + PT.bonus) + '점)');
-    else add('goal', '🎉 성공! +' + (got ?? PT.win) + '점 · 덤 과제(+' + PT.bonus + '점): ' + cur.bonus);
+    const bdone = bonusSet().has(cur.id);
+    if (!done) add('goal', cur.goal + ' (⭐ ' + winPts(cur) + '점)');
+    else if (bdone) add('goal', '🌟 덤 과제까지 성공! (+' + (earned(cur) + bonusPts(cur)) + '점)');
+    else add('goal', '🎉 성공! +' + earned(cur) + '점 · 덤 과제(+' + bonusPts(cur) + '점): ' + cur.bonus);
     if (!done && lastWhy) add('why', '아직이에요 — ' + lastWhy);
     if (!done && hintAt) add('hint', '💡 ' + cur.hints.slice(0, hintAt).join(' → '));
     const acts = document.createElement('div'); acts.className = 'acts';
@@ -284,6 +292,53 @@
     body.append(acts); card.append(body);
     place();
     if (win) { card.classList.remove('fold'); toast?.(win); }
+    paintScore();
+  }
+  // ---------- 오른쪽 위 점수 (오른쪽 단추 → 점수·미션 처음으로) ----------
+  const score = document.createElement('button'); score.type = 'button'; score.id = 'msnScore';
+  score.title = '미션 점수 — 누르면 미션 목록 · 마우스 오른쪽 단추: 점수 초기화';
+  $('main').append(score);
+  let shown = null, anim = 0;
+  function paintScore() {
+    const to = total(), n = doneSet().size;
+    score.hidden = !cur && !n;
+    score.dataset.n = n + '/' + ALL.length;
+    if (shown === null || shown === to) { shown = to; score.textContent = '⭐ ' + to + '점'; return; }
+    cancelAnimationFrame(anim); const from = shown, t0 = performance.now(), dur = Math.min(1500, 300 + Math.abs(to - from) * 40);
+    score.classList.add('up');
+    const step = t => { const k = Math.min(1, (t - t0) / dur), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      score.textContent = '⭐ ' + v + '점'; shown = v;
+      if (k < 1) anim = requestAnimationFrame(step); else setTimeout(() => score.classList.remove('up'), 400); };
+    anim = requestAnimationFrame(step);
+  }
+  score.onclick = () => openPick(score);
+  let menu = null;
+  const closeMenu = () => { menu?.remove(); menu = null; };
+  score.addEventListener('contextmenu', e => {
+    e.preventDefault(); closeMenu(); closePick();
+    menu = document.createElement('div'); menu.id = 'msnReset'; menu.setAttribute('role', 'dialog');
+    menu.innerHTML = '<b>점수 초기화</b><div>⭐ 점수와 모든 미션(완료 표시 · 미션마다 하던 코드)이 처음으로 돌아가요. 되돌릴 수 없어요.</div>';
+    const go = document.createElement('button'); go.type = 'button'; go.textContent = '🗑 점수 초기화'; go.className = 'danger';
+    const no = document.createElement('button'); no.type = 'button'; no.textContent = '그만두기';
+    go.onclick = () => {
+      const free = codes()._free;
+      try { localStorage.removeItem(KEY); localStorage.removeItem(CKEY); if (typeof free === 'string') keep('_free', free); } catch (_) {}
+      if (cur && typeof free === 'string') setCode(free);
+      cur = null; draw(); shown = null; paintScore(); closeMenu(); toast?.('점수와 미션을 처음으로 돌렸어요');
+    };
+    no.onclick = closeMenu;
+    const row = document.createElement('div'); row.className = 'row'; row.append(no, go); menu.append(row);
+    document.body.append(menu);
+    const r = score.getBoundingClientRect();
+    menu.style.left = Math.max(6, r.right - menu.offsetWidth) + 'px'; menu.style.top = (r.bottom + 6) + 'px';
+    setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!menu?.contains(ev.target)) { closeMenu(); document.removeEventListener('pointerdown', off, true); } }, true));
+  });
+
+  function placeScore() {      // 위 도구 줄과 겹치면 그 아래로
+    const m = $('main').getBoundingClientRect(), bar = $('bar')?.getBoundingClientRect();
+    const sw = score.offsetWidth || 90, clash = bar && bar.width && bar.right > m.right - sw - 20;
+    score.style.top = (clash ? Math.round(bar.bottom - m.top + 6) : 10) + 'px';
+    return clash ? score.getBoundingClientRect().bottom - m.top : 0;
   }
   function place() {      // 코드 주머니를 가리지 않게, 주머니 오른쪽에 남은 로봇 화면 가운데 위에 둔다 (2026-12-11 선생님: 카드가 코드를 가림)
     if (!card) return;
@@ -298,8 +353,12 @@
     const room = R - L, w = Math.max(220, Math.min(380, room - 16));
     card.style.width = w + 'px';
     card.style.left = Math.round((room >= w + 16 ? L + room / 2 : R - w / 2 - 8) - m.left) + 'px';
-    card.style.top = Math.round((bar && bar.bottom > m.top ? bar.bottom - m.top : 0) + 8) + 'px';
+    const below = score.hidden ? 0 : placeScore();
+    card.style.top = Math.round(Math.max(below, bar && bar.bottom > m.top ? bar.bottom - m.top : 0) + 8) + 'px';
     if (room < 236 && !card.dataset.autoFold) { card.dataset.autoFold = '1'; card.classList.add('fold'); }      // 자리가 모자라면 제목 줄만
+    // 로봇 화면(캔버스)을 카드 아래에서 시작하게 — 카드가 로봇을 가리지 않게 (2026-12-11 선생님)
+    const want = Math.round(card.getBoundingClientRect().bottom - m.top + 6) + 'px';
+    if ($('main').style.getPropertyValue('--msnTop') !== want) { $('main').style.setProperty('--msnTop', want); window.resize?.(); }
   }
   addEventListener('resize', () => setTimeout(place, 50));
   function evaluate() {
@@ -307,14 +366,14 @@
     if (!doneSet().has(cur.id)) {
       const why = cur.check(ta.value, run);
       if (why !== null) { lastWhy = why; draw(); return; }
-      const d = doneSet(); d.add(cur.id); const pts = load().pts || {}; pts[cur.id] = PT.win + (hintAt ? 0 : PT.nohint);
-      save({ done: [...d], pts }); lastWhy = '';
-      draw('🎉 미션 ' + cur.no + ' 성공! +' + pts[cur.id] + '점 (모두 ' + total() + '점)');
+      const d = doneSet(); d.add(cur.id); const nh = nohintSet(); if (!hintAt) nh.add(cur.id);
+      save({ done: [...d], nohint: [...nh] }); lastWhy = '';
+      draw('🎉 미션 ' + cur.no + ' 성공! +' + earned(cur) + '점' + (hintAt ? '' : ' (힌트 없이 +' + PT.nohint + ' 포함)'));
       return;      // 덤 과제는 다음 실행부터 — 성공한 실행으로 덤까지 한꺼번에 받지 않게
     }
     if (!bonusSet().has(cur.id) && cur.bonusCheck?.(ta.value, run)) {
       const b = bonusSet(); b.add(cur.id); save({ bonus: [...b] });
-      draw('🌟 덤 과제 성공! +' + PT.bonus + '점 (모두 ' + total() + '점)');
+      draw('🌟 덤 과제 성공! +' + bonusPts(cur) + '점');
     }
   }
 
@@ -328,7 +387,7 @@
       lastStat = st;
     }
     if (cur?.id === 'share' && sentCount() > sent0) evaluate();
-    if (card && ++placeTick % 4 === 0) place();      // 옆 패널·주머니를 끌어 넓히면 따라간다
+    if (++placeTick % 4 === 0) { if (card) place(); else if (!score.hidden) placeScore(); }      // 옆 패널·주머니를 끌어 넓히면 따라간다
   }, 250);
   document.addEventListener('click', e => {
     if (e.target.closest?.('#inputLogo')) { run.logo = true; setTimeout(evaluate, 400); }
@@ -339,5 +398,6 @@
   // 지난번에 하던 미션 이어 보이기
   const was = ALL.find(m => m.id === load().cur);
   if (was) { cur = was; draw(); }
+  paintScore();
   window.RobotMissions = { list: ALL, start: id => { const m = ALL.find(x => x.id === id); if (m) start(m); }, evaluate };
 })();
