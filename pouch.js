@@ -1241,6 +1241,7 @@
     else if (k === 'pre') preview(compile([bag[i]]), cardTag(bag[i]));
   });
   list.addEventListener('dblclick', e => {
+    if (e.target.closest('.pcVisualCard')) return;
     if (e.target.closest('input,select,button,textarea')) return;
     const card = e.target.closest('.pcCard'); if (!card) return;
     toggleOpen(+card.dataset.i, false);
@@ -1513,7 +1514,7 @@
     if(!motion){tst('3D 로봇의 다리를 끌어 자세를 먼저 바꿔 주세요.');return;}
     const n=1+Math.max(0,...[...source.matchAll(/^\s*\/\/ ▼ 모션 (\d+)\s*$/gm)].map(found=>Number(found[1])));      /* 앞 모션을 지워도 이름이 겹치지 않게 */
     addMotion({...makeCard('모션 '+n,motion.code),thumb:motion.thumb});
-    tst('모션 '+n+' 을 맨 뒤에 붙였어요 — 이어서 다리를 끌어 다음 모션을 만들어요.');
+    tst((window.josa ? window.josa('모션 ' + n, '을', '를') : '모션 ' + n + ('013678'.includes(String(n).slice(-1)) ? '을' : '를')) + ' 맨 뒤에 붙였어요 — 이어서 다리를 끌어 다음 모션을 만들어요.');
   };
   $('pocketAddHome').onclick=()=>{
     const end=poseEnd(poseCode());
@@ -1573,7 +1574,7 @@
     else askPlace($('pouchLoad'),'<b>블록 '+cards.length+'개</b>를 어떻게 불러올까요?<br><span>주머니에 담아 둔 블록이 있어요</span>','담아 둔 블록 뒤에 붙여요','주머니를 입력창 코드로 바꿔요 (Ctrl+Z 로 되돌려요)',load);
   };
 
-  const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 섹션을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
+  const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
   function put(mode,cards=bag) {
     applyEdit(); const ta = $('pText'); if (!ta || !cards.length) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value;
     const codeTab=['code','show'].includes(document.body.dataset.mode);
