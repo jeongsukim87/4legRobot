@@ -43,20 +43,12 @@
     const pl = box.querySelector('#cIdPlain'); if (pl) pl.onchange = () => setId({ plain: !pl.checked });
     m.onchange = () => { if (m.value === '__own') { const t = (prompt('내 로봇의 두 번째 임무를 적어 주세요 (예: 🐟 바닷속 탐사)') || '').trim().slice(0, 20); if (t) { setId({ mission: t }); const o = document.createElement('option'); o.textContent = t; m.insertBefore(o, m.lastElementChild); m.value = t; } else m.value = getId().mission || ''; } else setId({ mission: m.value }); }; };
 
-  /* ---------------- 개발 단계표 (조립 → 보정 → 조종 → 코드 → 공연) ---------------- */
-  const STAGES = ['asm', 'robot', 'ctrl', 'code', 'show'];
-  const stageDone = t => { try {
-    if (localStorage.getItem('robot_stage_' + t) === '1') return true;
-    if (t === 'robot') { const v = localStorage.getItem('robot_cal_done'); return !!v && v !== '{}' && v !== '[]'; }
-    if (t === 'code') return ((JSON.parse(localStorage.getItem('robot_missions') || '{}').done) || []).length > 0;
-  } catch (e) { } return false; };
-  const setStage = t => { if (STAGES.includes(t)) try { localStorage.setItem('robot_stage_' + t, '1'); } catch (e) { } };
-  function paintStages() {
-    const tabs = $('#modeTabs'); if (!tabs) return; let n = 0;
-    STAGES.forEach(t => { const d = stageDone(t); if (d) n++; const b = tabs.querySelector('button[data-m="' + t + '"]'); if (b) { b.classList.toggle('stageDone', d); const tt = d ? '✓ 연구 단계를 끝냈어요' : ''; if ((b.dataset.stageTip || '') !== tt) { b.dataset.stageTip = tt; b.title = tt; } } });
+  function paintIdLine() {
+    const tabs = $('#modeTabs'); if (!tabs) return;
     let line = $('#stageLine');
-    if (!line) { line = document.createElement('button'); line.type = 'button'; line.id = 'stageLine'; line.title = '내 로봇 이름·임무 바꾸기'; line.onclick = () => start('all'); tabs.after(line); }
-    const txt = '📋 연구 단계 ' + n + '/5' + (plain() ? '' : ' · 🕷 «' + window.RobotIdentity.name() + '»'); if (line.textContent !== txt) line.textContent = txt;
+    if (!line) { line = document.createElement('button'); line.type = 'button'; line.id = 'stageLine'; line.title = '내 로봇 이름·임무·이야기 보이기를 바꿔요'; line.onclick = () => start('all'); tabs.after(line); }
+    const txt = plain() ? '📖 이야기 켜기 · 내 로봇 이름 정하기' : '🕷 내 로봇 «' + window.RobotIdentity.name() + '» · ✏️ 바꾸기';
+    if (line.textContent !== txt) line.textContent = txt;
   }
 
   /* ---------------- 안내 내용 ---------------- */
@@ -65,8 +57,8 @@
   const gallerySetupLink = '<a href="gallery-setup/index.html" target="_blank" rel="noopener">설치 파일과 배포 안내 열기</a>';
 
   TOURS.all = [
-    { sel: '#cv', center: true, w: 430, onShow: bindId, txt: () => say('dr', '<b>🚨 거미봇 연구소에 온 걸 환영해요!</b><br>지진으로 무너진 건물에는 사람이 들어갈 수 없어요. 좁은 틈과 잔해를 넘어 다닐 <b>네 발 구조 로봇</b>이 필요해요.<br>오늘부터 여러분은 <b>신입 로봇 엔지니어</b>예요!') + idForm() + '<small>이름과 임무는 나중에 왼쪽 위 «📋 연구 단계»를 눌러 바꿀 수 있어요</small>' + teacherGalleryButton },
-    { sel: '#modeTabs', w: 360, txt: () => say('dr', '<b>개발은 이 순서로 해요</b><br>🔧 조립 <small>로봇 탄생</small> → 🎯 보정 <small>첫 시운전</small> → 🎮 조종 <small>현장 테스트</small> → ⌨ 코드 <small>실전 출동</small> → 🎭 공연 <small>완성 발표회</small><br>끝낸 단계에는 ✓ 가 붙어요. 🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 써요.') },
+    { sel: '#cv', center: true, w: 430, onShow: bindId, txt: () => say('dr', '<b>🚨 거미봇 연구소에 온 걸 환영해요!</b><br>지진으로 무너진 건물에는 사람이 들어갈 수 없어요. 좁은 틈과 잔해를 넘어 다닐 <b>네 발 구조 로봇</b>이 필요해요.<br>오늘부터 여러분은 <b>신입 로봇 엔지니어</b>예요!') + idForm() + '<small>이름과 임무는 나중에 왼쪽 위 «🕷 내 로봇» 줄을 눌러 바꿀 수 있어요</small>' + teacherGalleryButton },
+    { sel: '#modeTabs', w: 360, txt: () => say('dr', '<b>개발은 이 순서로 해요</b><br>🔧 조립 <small>로봇 탄생</small> → 🎯 보정 <small>첫 시운전</small> → 🎮 조종 <small>현장 테스트</small> → ⌨ 코드 <small>실전 출동</small> → 🎭 공연 <small>완성 발표회</small><br>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 써요.') },
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB 로 꽂고 «연결» — <b>처음 한 번만</b> 누르면 돼요.<br><small>로봇이 없어도 화면 로봇으로 연습할 수 있어요</small>' },
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 — 꼭 저장해 두세요!</b><br>끝나기 전에 <b>«💾 저장»</b>으로 파일을 만들고, 다음에는 «📂 열기»로 이어 써요.<br>⚠ 브라우저에만 두면 다른 브라우저·기록 지우기·컴퓨터 초기화 때 사라져요.' },
     { sel: '#cv', center: true, w: 410, txt: '<b>🖱 3D 화면 조작</b><br><b>마우스</b> 오른쪽 버튼으로 끌면 화면이 돌아가요. 휠을 누른 채 끌면 옮겨지고, 휠을 굴리면 확대·축소돼요.<br><b>태블릿</b> 한 손가락으로 끌면 화면이 돌아가요. 두 손가락을 모으거나 벌려 확대·축소하고, 두 손가락을 함께 움직여 화면을 옮겨요.' },
@@ -249,7 +241,7 @@
     const finish = done => {
       const ae = document.activeElement, back = !ae || ae === document.body || box.contains(ae);
       box.remove(); activeBox = null; activeEnd = null; activeOpener = null; document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing')); cleanup();
-      setSeen(name); if (done && TABS[name] && steps[k] && steps[k].last) setStage(name); if (name === 'all') { try { localStorage.setItem('robot_coach', '1'); } catch (e) { } }
+      setSeen(name); if (name === 'all') { try { localStorage.setItem('robot_coach', '1'); } catch (e) { } }
       if (typeof setMode === 'function') setMode(done ? (name === 'all' ? 'asm' : (TABS[name] ? name : startMode)) : (curTab() || startMode), true);      // 건너뛰기·닫기는 지금 보던 탭에 그대로 둔다 (안내 도중 탭을 옮겨도 처음 화면으로 끌려가지 않게)
       paintBanner();
       if (back && opener && opener !== document.body && document.contains(opener) && opener.offsetParent !== null) { try { opener.focus({ preventScroll: true }); } catch (e) { } }
@@ -315,7 +307,7 @@
       box.innerHTML = '<div class="cTxt">' + val(el.id === 'codeBlocks' ? S.blockTxt : S.txt) + (S.go ? '<div><button type="button" class="cGo">' + S.go.label + '</button></div>' : '') + '</div><div class="cBtn"><span>' + nNow + ' / ' + nTot + '</span><button type="button" class="cSkip">건너뛰기</button>' + (hasPrev ? '<button type="button" class="cPrev">◀ 이전</button>' : '') + '<button type="button" class="pri cNext">' + (hasNext ? '다음 ▶' : '끝내기') + '</button></div>';
       if (S.onShow) S.onShow(box);
       const goB = box.querySelector('.cGo');
-      if (goB) goB.onclick = () => { if (busy) return; const G = S.go; finish(true); if (TABS[name]) setStage(name);
+      if (goB) goB.onclick = () => { if (busy) return; const G = S.go; finish(true);
         setTimeout(() => { try { if (G.run) G.run(); else { const t = $(G.click); if (t) { openParents(t); t.scrollIntoView({ block: 'center' }); t.click(); } } } catch (e) { } }, 60); };
       const teacherButton = box.querySelector('[data-coach-teacher]');
       if (teacherButton) teacherButton.onclick = () => { if (!busy) start('teacherGallery'); };
@@ -363,7 +355,7 @@
   }
   function init() {
     const st = document.createElement('style');
-    st.textContent = '#coach .cWho{display:flex;gap:9px;align-items:flex-start}#coach .cWho .nm{font-size:11px;color:#9fb3d9;margin-bottom:2px}.pxFace{flex:none;width:58px;height:58px;background:#1d2638;border:2px solid #4a5a7a;border-radius:6px;image-rendering:pixelated}#coach .cLog{display:inline-block;margin-bottom:3px;padding:1px 6px;border-radius:4px;background:#3a2f12;color:#ffd166;font-size:11.5px;font-weight:700}#coach .cId{display:grid;gap:5px;margin:8px 0 4px}#coach .cId label{display:flex;flex-direction:column;gap:2px;font-size:12px}#coach .cId label.cPlain{flex-direction:row;align-items:center;gap:5px}#coach .cId input,#coach .cId select{padding:3px 6px;border-radius:5px;border:1px solid #4a5a7a;background:#141b29;color:#fff}#coach .cGo{margin-top:8px;padding:5px 10px;border-radius:6px;border:0;background:#2f7cf6;color:#fff;font-weight:700;cursor:pointer}#stageLine{display:block;width:100%;margin:4px 0 6px;padding:3px 8px;border:1px solid #3a4a66;border-radius:6px;background:#161e2c;color:#cfe0ff;font-size:12px;text-align:left;cursor:pointer}#modeTabs button.stageDone{position:relative}#modeTabs button.stageDone::after{content:"✓";position:absolute;top:1px;right:3px;font-size:10px;line-height:1;color:#5be08a;font-weight:700}#tutBanner{display:none;margin:0 0 8px;padding:6px 8px;border:1px solid #6b5a1f;border-radius:8px;background:#2b2610;font-size:12.5px;line-height:1.45}#tutBanner .tbRow{display:flex;gap:6px;margin-top:5px}#tutBanner button{padding:4px 8px;font-size:12px;cursor:pointer}#coach{transition:opacity .18s;max-height:calc(100vh - 16px);overflow:auto}#coach .cBtn button{white-space:nowrap;padding:5px 9px}.coachRing{animation:coachPulse 1.2s ease-out 2}@keyframes coachPulse{0%{box-shadow:0 0 0 0 rgba(79,156,255,.85)}100%{box-shadow:0 0 0 16px rgba(79,156,255,0)}}#coach .cBtn{flex-wrap:wrap;gap:6px}#coach .cTeacher{margin-top:8px}#coach .cTxt a{color:#a9d7ff;text-decoration:underline}#bTour,#bTabTour{white-space:nowrap}';
+    st.textContent = '#coach .cWho{display:flex;gap:9px;align-items:flex-start}#coach .cWho .nm{font-size:11px;color:#9fb3d9;margin-bottom:2px}.pxFace{flex:none;width:58px;height:58px;background:#1d2638;border:2px solid #4a5a7a;border-radius:6px;image-rendering:pixelated}#coach .cLog{display:inline-block;margin-bottom:3px;padding:1px 6px;border-radius:4px;background:#3a2f12;color:#ffd166;font-size:11.5px;font-weight:700}#coach .cId{display:grid;gap:5px;margin:8px 0 4px}#coach .cId label{display:flex;flex-direction:column;gap:2px;font-size:12px}#coach .cId label.cPlain{flex-direction:row;align-items:center;gap:5px}#coach .cId input,#coach .cId select{padding:3px 6px;border-radius:5px;border:1px solid #4a5a7a;background:#141b29;color:#fff}#coach .cGo{margin-top:8px;padding:5px 10px;border-radius:6px;border:0;background:#2f7cf6;color:#fff;font-weight:700;cursor:pointer}#stageLine{display:block;width:100%;margin:4px 0 6px;padding:3px 8px;border:1px solid #3a4a66;border-radius:6px;background:#161e2c;color:#cfe0ff;font-size:12px;text-align:left;cursor:pointer}#tutBanner{display:none;margin:0 0 8px;padding:6px 8px;border:1px solid #6b5a1f;border-radius:8px;background:#2b2610;font-size:12.5px;line-height:1.45}#tutBanner .tbRow{display:flex;gap:6px;margin-top:5px}#tutBanner button{padding:4px 8px;font-size:12px;cursor:pointer}#coach{transition:opacity .18s;max-height:calc(100vh - 16px);overflow:auto}#coach .cBtn button{white-space:nowrap;padding:5px 9px}.coachRing{animation:coachPulse 1.2s ease-out 2}@keyframes coachPulse{0%{box-shadow:0 0 0 0 rgba(79,156,255,.85)}100%{box-shadow:0 0 0 16px rgba(79,156,255,0)}}#coach .cBtn{flex-wrap:wrap;gap:6px}#coach .cTeacher{margin-top:8px}#coach .cTxt a{color:#a9d7ff;text-decoration:underline}#bTour,#bTabTour{white-space:nowrap}';
     document.head.appendChild(st);
     const bt = $('#bTour'); if (bt) bt.onclick = () => start('all');
     const tt = $('#bTabTour'); if (tt) tt.onclick = () => start(curTab());
@@ -377,7 +369,7 @@
     /* 자료 탭은 위쪽 줄(❓ 안내 단추)을 숨겨서, 배너를 닫으면 안내를 다시 열 곳이 없었다 (공통검토 #139) */
     const ls = $('#libSec'); if (ls && !$('#libTourBtn')) { const d = document.createElement('div'); d.className = 'rbNote'; d.innerHTML = '❓ 이 탭 쓰는 법 다시 보기 <button type="button" id="libTourBtn">❓ 자료 안내</button>'; d.querySelector('button').onclick = () => start('lib'); const sm = ls.querySelector('summary'); if (sm) sm.after(d); else ls.prepend(d); }
     if (tabs) tabs.addEventListener('click', () => setTimeout(paintBanner, 120));
-    setInterval(() => { paintBanner(); paintStages(); }, 800); paintBanner(); paintStages();
+    setInterval(() => { paintBanner(); paintIdLine(); }, 800); paintBanner(); paintIdLine();
     if (!getSeen('all')) setTimeout(() => { if (!activeBox) start('all'); }, 1200);      // 그사이 직접 연 안내가 있으면 덮어쓰지 않는다 (공통검토 #38)
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
