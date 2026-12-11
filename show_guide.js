@@ -12,42 +12,72 @@
   const main = $('main');
   if (!btn || !main) return;
 
-  /* ---------- HUD · 진행 표시 스타일 ---------- */
+  /* ---------- 단계 안내 패널 스타일 (#pman 과 같은 모양) ---------- */
   const style = document.createElement('style');
   style.textContent = `
-#sgHud{display:none;position:absolute;left:50%;top:calc(var(--barB,56px) + 8px);transform:translateX(-50%);z-index:26;padding:7px 16px;border-radius:20px;background:#101626ee;border:1px solid #4f9cff;color:#fff;font-weight:700;font-size:15px;line-height:1.45;pointer-events:none;max-width:min(86%,calc(100% - 160px));text-align:center;word-break:keep-all;box-shadow:0 4px 16px #0008}
-#sgProg{display:none;position:absolute;right:12px;top:calc(var(--barB,56px) + 8px);z-index:27;padding:5px 11px;border-radius:16px;background:#101626ee;border:1px solid #4f9cff;color:#ffd166;font-weight:800;font-size:13px;pointer-events:none;white-space:nowrap;box-shadow:0 4px 12px #0008}
-body.sg-active #main > :not(#cv):not(#bar):not(#sgHud):not(#sgProg),
+#sgPanel{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(46px + var(--dock,0px));z-index:26;box-sizing:border-box;width:560px;max-width:92%;max-height:calc(100% - 54px - var(--dock,0px));overflow-y:auto;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--fg,#e8ecf3);box-shadow:0 4px 16px #0008}
+#sgTitle{font-weight:700;font-size:15px;color:#ffd27a;margin-bottom:4px;line-height:1.4;word-break:keep-all}
+#sgDesc{line-height:1.5;margin-bottom:8px;white-space:pre-line;word-break:keep-all}
+#sgBtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#sgBtns button:disabled{opacity:.45;cursor:default}
+#sgBtns button:disabled:hover{border-color:var(--line,#323a4a)}
+#sgClose{margin-left:auto}
+body.sg-active #main > :not(#cv):not(#bar):not(#sgPanel),
 body.sg-active #pouchBox,
 body.sg-active #shTl,
 body.sg-active #playBar,
 body.sg-active #galWin,
 body.sg-active #msnCard{display:none!important}
 @media (max-width:1150px),(max-height:660px){
-  #sgHud{top:calc(var(--barB,56px) + 40px);max-width:calc(100% - 20px);font-size:13px;padding:6px 12px}
-  #sgProg{right:10px;top:calc(var(--barB,56px) + 8px);font-size:12px;padding:4px 9px}
+  #sgPanel{bottom:calc(16px + var(--dock,0px));max-height:calc(100% - var(--barB,56px) - 24px - var(--dock,0px));padding:10px 12px;font-size:12.5px}
+  #sgTitle{font-size:14px}
 }
 `;
   document.head.appendChild(style);
 
-  const hud = document.createElement('div');
-  hud.id = 'sgHud';
-  hud.setAttribute('role', 'status');
-  hud.setAttribute('aria-live', 'polite');
-  const prog = document.createElement('div');
-  prog.id = 'sgProg';
-  main.append(hud, prog);
+  const panel = document.createElement('div');
+  panel.id = 'sgPanel';
+  panel.setAttribute('role', 'region');
+  panel.setAttribute('aria-label', '여러 대 공연 방법');
+  const sgTitle = document.createElement('div');
+  sgTitle.id = 'sgTitle';
+  const sgDesc = document.createElement('div');
+  sgDesc.id = 'sgDesc';
+  const sgBtns = document.createElement('div');
+  sgBtns.id = 'sgBtns';
+  const sgPrev = document.createElement('button');
+  sgPrev.id = 'sgPrev';
+  sgPrev.type = 'button';
+  sgPrev.textContent = '◀ 이전';
+  const sgReplay = document.createElement('button');
+  sgReplay.id = 'sgReplay';
+  sgReplay.type = 'button';
+  sgReplay.textContent = '↺ 다시 보기';
+  const sgNext = document.createElement('button');
+  sgNext.id = 'sgNext';
+  sgNext.type = 'button';
+  sgNext.className = 'pri';
+  sgNext.textContent = '다음 ▶';
+  const sgClose = document.createElement('button');
+  sgClose.id = 'sgClose';
+  sgClose.type = 'button';
+  sgClose.textContent = '닫기';
+  sgBtns.append(sgPrev, sgReplay, sgNext, sgClose);
+  panel.append(sgTitle, sgDesc, sgBtns);
+  main.appendChild(panel);
 
   const isPlain = () => !!(window.RobotIdentity && typeof window.RobotIdentity.plain === 'function' && window.RobotIdentity.plain());
-  const say = (text, stepIdx, total) => {
-    hud.textContent = text || '';
-    hud.style.display = text ? 'block' : 'none';
-    if (text && stepIdx != null && total) {
-      prog.textContent = (stepIdx + 1) + ' / ' + total;
-      prog.style.display = 'block';
-    } else if (!text) {
-      prog.style.display = 'none';
+  const renderPanel = (sc, stepIdx, total) => {
+    if (!sc) {
+      panel.style.display = 'none';
+      return;
     }
+    sgTitle.textContent = '🎬 여러 대 공연 방법 · ' + (stepIdx + 1) + ' / ' + total + (sc.title ? ' — ' + sc.title : '');
+    sgDesc.textContent = sc.text || '';
+    sgPrev.disabled = stepIdx <= 0;
+    sgNext.textContent = stepIdx >= total - 1 ? '끝 ✓' : '다음 ▶';
+    panel.style.display = 'block';
+    panel.scrollTop = 0;
   };
 
   /* ---------- 유틸 ---------- */
@@ -428,16 +458,18 @@ body.sg-active #msnCard{display:none!important}
   let running = false;
   let runTok = 0;
   let ctx3d = null; // 현재 실행 중인 3D 리소스·복원 정보
+  let activeScenes = null;
+  let curStep = 0;
 
   function wait(ms, tok) {
-    return new Promise(res => setTimeout(() => res(tok === runTok), ms));
+    return new Promise(res => setTimeout(() => res(tok === runTok && !!ctx3d), ms));
   }
 
   function tween(ms, fn, tok) {
     return new Promise(res => {
       const t0 = performance.now();
       (function step(now) {
-        if (tok !== runTok) return res(false);
+        if (tok !== runTok || !ctx3d) return res(false);
         const k = clamp01((now - t0) / Math.max(1, ms));
         fn(k);
         if (k < 1) requestAnimationFrame(step);
@@ -508,15 +540,19 @@ body.sg-active #msnCard{display:none!important}
     const tanV0 = Math.tan(vFov * 0.5);
     const tanH0 = tanV0 * aspect;
 
-    // 좌·우·상·하 15% 여백 (상단 HUD가 15%보다 내려오면 그만큼 위 여백 확보)
+    // 좌·우·상·하 15% 여백 (하단 안내 패널·상단 툴바가 15%보다 안쪽으로 들어오면 그만큼 여백 확보)
     const margin = 0.15;
     const usableH = 1 - margin * 2;
-    const hudBottom = hud.style.display !== 'none'
-      ? Math.max(0, hud.getBoundingClientRect().bottom - rect.top)
+    const barEl = $('bar');
+    const barBottom = (barEl && barEl.offsetParent)
+      ? Math.max(0, barEl.getBoundingClientRect().bottom - rect.top)
       : 0;
-    const topMargin = Math.max(margin, Math.min(0.32, (hudBottom + 10) / vh));
-    const botMargin = margin;
-    const usableV = Math.max(0.4, 1 - topMargin - botMargin);
+    const panelBottomOcc = panel.style.display !== 'none'
+      ? Math.max(0, rect.bottom - panel.getBoundingClientRect().top)
+      : 0;
+    const topMargin = Math.max(margin, Math.min(0.25, (barBottom + 10) / vh));
+    const botMargin = Math.max(margin, Math.min(0.48, (panelBottomOcc + 12) / vh));
+    const usableV = Math.max(0.32, 1 - topMargin - botMargin);
     const ndcCenterY = botMargin - topMargin;
 
     const d = (dir || v3(-0.82, -0.10, 0.56)).clone().normalize();
@@ -566,8 +602,8 @@ body.sg-active #msnCard{display:none!important}
       target.addScaledVector(up, errY * dist * tanV0 * 0.85);
     }
 
-    const nyTopLim = Math.max(0.2, 1 - topMargin * 2);
-    const nyBotLim = Math.max(0.2, 1 - botMargin * 2);
+    const nyTopLim = Math.max(0.08, 1 - topMargin * 2);
+    const nyBotLim = Math.max(0.08, 1 - botMargin * 2);
     let finalDist = 120;
     for (let i = 0; i < 8; i++) {
       const rel = corners[i].clone().sub(target);
@@ -583,17 +619,16 @@ body.sg-active #msnCard{display:none!important}
     camera.zoom = 1;
     camera.updateProjectionMatrix();
 
-    const ndcMaxY = hudBottom > 0
-      ? Math.max(0.1, Math.min(0.85, 1 - (2 * (hudBottom + 10)) / vh))
-      : 0.85;
-    const ndcMidY = (-0.85 + ndcMaxY) * 0.5;
+    const ndcMaxY = Math.max(0.1, Math.min(0.85, 1 - 2 * topMargin));
+    const ndcMinY = Math.min(ndcMaxY - 0.25, Math.max(-0.85, -1 + 2 * botMargin));
+    const ndcMidY = (ndcMinY + ndcMaxY) * 0.5;
     const probe = camera.clone();
     probe.up.copy(camera.up);
     probe.clearViewOffset();
     probe.zoom = 1;
     probe.updateProjectionMatrix();
 
-    for (let iter = 0; iter < 5; iter++) {
+    for (let iter = 0; iter < 6; iter++) {
       probe.position.copy(target).addScaledVector(d, finalDist);
       probe.lookAt(target);
       probe.updateMatrixWorld(true);
@@ -607,7 +642,7 @@ body.sg-active #msnCard{display:none!important}
         if (p.y < minNy) minNy = p.y;
         if (p.y > maxNy) maxNy = p.y;
       }
-      if (!behind && minNx >= -0.85 && maxNx <= 0.85 && minNy >= -0.85 && maxNy <= ndcMaxY) break;
+      if (!behind && minNx >= -0.85 && maxNx <= 0.85 && minNy >= ndcMinY && maxNy <= ndcMaxY) break;
 
       if (!behind) {
         const offX = (minNx + maxNx) * 0.5;
@@ -989,13 +1024,45 @@ body.sg-active #msnCard{display:none!important}
     if (!ctx3d) return;
     clearTemp();
     ctx3d.extraMb.visible = false;
+    ctx3d.extraMb.scale.setScalar(1);
+    setMbLed(ctx3d.extraMb, 'blank');
+    setMbBtn(ctx3d.extraMb, 0, 0);
     ctx3d.laptop.visible = false;
+    ctx3d.laptop.scale.setScalar(1);
     ctx3d.batteries.visible = false;
+    ctx3d.batteries.scale.setScalar(1);
     ctx3d.usb.visible = false;
     ctx3d.usb.userData.setDot(-1);
     ctx3d.progBar.visible = false;
-    ctx3d.waves.forEach(w => { w.visible = false; });
-    ctx3d.notes.forEach(n => { n.visible = false; });
+    ctx3d.progBar.userData.set(0);
+    ctx3d.waves.forEach(w => {
+      w.visible = false;
+      w.scale.setScalar(1);
+      w.material.opacity = 0.9;
+    });
+    ctx3d.notes.forEach(n => {
+      n.visible = false;
+      n.material.opacity = 1;
+    });
+  }
+
+  /* 어느 단계에서 앞·뒤로 이동하거나 다시 보기를 눌러도 깨끗한 기본 상태로 초기화 */
+  function resetStageBase() {
+    if (!ctx3d) return;
+    resetProps();
+    hideCtrl();
+    setAllBotsPose(zero12());
+    ctx3d.clones.forEach(cl => { cl.grp.visible = true; });
+    ctx3d.numBadges.forEach(b => { b.visible = true; });
+    ctx3d.okBadges.forEach(b => { b.visible = false; });
+    ctx3d.botMbs.forEach((m, i) => {
+      m.visible = false;
+      m.scale.setScalar(1);
+      m.position.copy(slotPosOf(i));
+      m.quaternion.copy(ctx3d.mbSlotQuat);
+      setMbLed(m, 'blank');
+      setMbBtn(m, 0, 0);
+    });
   }
 
   function cleanup(immediate) {
@@ -1065,19 +1132,18 @@ body.sg-active #msnCard{display:none!important}
   function buildScenes() {
     const team = getTeamNo();
     const plain = isPlain();
+    const noteBasePos = [
+      v3(-40, 95, 55), v3(-10, 45, 70), v3(15, -20, 62),
+      v3(-30, -55, 50), v3(10, 15, 85), v3(-55, 130, 75),
+    ];
 
     return [
-      /* 0. 준비물 (3.8초 · 전체 넓은 구도) */
+      /* 0. 준비물 (전체 넓은 구도) */
       {
+        title: '준비물',
         text: '준비물: 로봇 3대, 마이크로비트 4개(로봇 3 + 조종기 1), USB 선, 건전지예요',
-        async run(tok) {
-          resetProps();
-          setAllBotsPose(zero12());
-          ctx3d.okBadges.forEach(b => { b.visible = false; });
-          ctx3d.numBadges.forEach(b => { b.visible = true; });
-          ctx3d.clones.forEach(cl => { cl.grp.visible = true; });
-
-          // 마이크로비트 4개를 로봇들 앞에 가지런히 놓는다
+        setup() {
+          resetStageBase();
           const mbTargets = [
             v3(-195, -80, 10),
             v3(-195, -145, 10),
@@ -1117,77 +1183,76 @@ body.sg-active #msnCard{display:none!important}
           addTempBadge('조종기', '#ffb470', v3(CTRL_POS.x, CTRL_POS.y, CTRL_POS.z + 62), 24);
 
           frame([...stageAllObjs(), ctx3d.extraMb, ctx3d.batteries, ctx3d.usb], v3(-0.80, -0.08, 0.59), 700);
-
-          const popObjs = [...all4, ctx3d.laptop, ctx3d.batteries];
+        },
+        async run(tok) {
+          const popObjs = [...ctx3d.botMbs, ctx3d.extraMb, ctx3d.laptop, ctx3d.batteries];
           const ok = await tween(650, k => {
             const s = 0.25 + 0.75 * ease(k);
             popObjs.forEach(o => o.scale.setScalar(s));
           }, tok);
           if (!ok) return false;
           popObjs.forEach(o => o.scale.setScalar(1));
-          return wait(3150, tok);
+          return true;
         },
       },
 
-      /* 1. 공연곡 완성 (3.8초) */
+      /* 1. 공연곡 완성 */
       {
+        title: '① 공연곡 완성',
         text: '먼저 공연곡을 완성해요 — «🎵 음악 파일 고르기»로 음악을 넣고 춤 코드를 만든 뒤 «📌 목록에 저장» (또는 맨 위 «💾 저장»)',
-        async run(tok) {
-          resetProps();
-          hideCtrl();
+        setup() {
+          resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
             m.visible = true;
-            m.scale.setScalar(1);
             m.position.copy(slotPosOf(i));
             m.quaternion.copy(ctx3d.mbSlotQuat);
             setMbLed(m, 'blank');
           });
           ctx3d.laptop.visible = true;
-          ctx3d.laptop.scale.setScalar(1);
           ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
           ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
 
-          const basePos = [
-            v3(-40, 95, 55), v3(-10, 45, 70), v3(15, -20, 62),
-            v3(-30, -55, 50), v3(10, 15, 85), v3(-55, 130, 75),
-          ];
           ctx3d.notes.forEach((n, i) => {
             n.visible = true;
-            n.position.copy(basePos[i]);
+            n.position.copy(noteBasePos[i]);
+            n.material.opacity = 1;
           });
 
           frame([...bot1Objs(), ctx3d.laptop, ...ctx3d.notes, v3(-20, 40, 175)], v3(-0.82, -0.22, 0.52), 700);
-
-          const ok = await tween(3800, k => {
+        },
+        async run(tok) {
+          const ok = await tween(3400, k => {
             const t = k * Math.PI * 2;
             ctx3d.notes.forEach((n, i) => {
               const phase = (k * 1.4 + i * 0.19) % 1;
               n.position.set(
-                basePos[i].x + Math.sin(t + i) * 14,
-                basePos[i].y + Math.cos(t * 0.8 + i) * 12,
-                basePos[i].z + phase * 95
+                noteBasePos[i].x + Math.sin(t + i) * 14,
+                noteBasePos[i].y + Math.cos(t * 0.8 + i) * 12,
+                noteBasePos[i].z + phase * 95
               );
               n.material.opacity = Math.sin(phase * Math.PI);
             });
-            // 리듬에 맞춰 로봇 1이 살짝 들썩
             const bounce = Math.sin(k * Math.PI * 6) * 12;
             setBotPose(0, [bounce * 0.6, bounce, 0, -bounce * 0.6, -bounce, 0, -bounce * 0.6, -bounce, 0, bounce * 0.6, bounce, 0]);
           }, tok);
           if (!ok) return false;
           setBotPose(0, zero12());
+          ctx3d.notes.forEach((n, i) => {
+            n.position.set(noteBasePos[i].x, noteBasePos[i].y, noteBasePos[i].z + 32 + (i % 3) * 18);
+            n.material.opacity = 0.92;
+          });
           return true;
         },
       },
 
-      /* 2. 번호 정하기 (3.8초 · 전체 넓은 구도 · 조종기는 앞 오른쪽 로봇 1대 크기) */
+      /* 2. 번호 정하기 (전체 넓은 구도 · 조종기는 앞 오른쪽 로봇 1대 크기) */
       {
+        title: '② 번호 정하기',
         text: '📡 번호를 하나 정해요 (⑤ «📡 우리 번호»). 로봇에 넣기 전에 정해야 그 번호가 같이 들어가요',
-        async run(tok) {
-          resetProps();
-          setAllBotsPose(zero12());
+        setup() {
+          resetStageBase();
           showCtrl('num:' + team);
           ctx3d.laptop.visible = true;
-          ctx3d.laptop.scale.setScalar(1);
           ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
           ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
           ctx3d.botMbs.forEach((m, i) => {
@@ -1197,39 +1262,44 @@ body.sg-active #msnCard{display:none!important}
             setMbLed(m, 'num:' + team);
           });
 
-          const badges = [
+          this._badges = [
             addTempBadge('📡 ' + team + '번', '#ffd166', v3(0, BOT_Y[0], ctx3d.mbSlotPos.z + 88), 30),
             addTempBadge('📡 ' + team + '번', '#ffd166', v3(0, BOT_Y[1], ctx3d.mbSlotPos.z + 88), 30),
             addTempBadge('📡 ' + team + '번', '#ffd166', v3(0, BOT_Y[2], ctx3d.mbSlotPos.z + 88), 30),
             addTempBadge('📡 ' + team + '번', '#ffd166', v3(CTRL_POS.x, CTRL_POS.y, CTRL_POS.z + 64), 30),
           ];
-          const baseZ = badges.map(b => b.position.z);
-          const origScale = badges.map(b => b.scale.clone());
+          this._baseZ = this._badges.map(b => b.position.z);
+          this._origScale = this._badges.map(b => b.scale.clone());
 
           frame(stageAllObjs(), v3(-0.82, -0.08, 0.56), 700);
-
-          return tween(3800, k => {
-            const pop = ease(Math.min(1, k * 4));
+        },
+        async run(tok) {
+          const badges = this._badges || [];
+          const baseZ = this._baseZ || [];
+          const origScale = this._origScale || [];
+          const ok = await tween(2400, k => {
+            const pop = ease(Math.min(1, k * 3.5));
             const bob = Math.sin(k * Math.PI * 4) * 6;
             badges.forEach((b, i) => {
               b.position.z = baseZ[i] + bob;
               b.scale.copy(origScale[i]).multiplyScalar(0.2 + 0.8 * pop);
             });
           }, tok);
+          if (!ok) return false;
+          badges.forEach((b, i) => {
+            b.position.z = baseZ[i];
+            b.scale.copy(origScale[i]);
+          });
+          return true;
         },
       },
 
-      /* 3. 로봇 1: 마이크로비트 슬롯에 꽂기 → USB 연결 (3.7초) */
+      /* 3. 로봇 1: 마이크로비트 슬롯에 꽂기 → USB 연결 */
       {
+        title: '③ 로봇 1 연결',
         text: '로봇 1: 마이크로비트를 로봇 슬롯에 꽂고 USB 로 연결해요 (맨 위 «연결»)',
-        async run(tok) {
-          resetProps();
-          hideCtrl();
-          setAllBotsPose(zero12());
-          // 로봇 2·3은 아직 마이크로비트 꽂기 전
-          ctx3d.botMbs[1].visible = false;
-          ctx3d.botMbs[2].visible = false;
-
+        setup() {
+          resetStageBase();
           const mb1 = ctx3d.botMbs[0];
           const fin = slotPosOf(0);
           mb1.visible = true;
@@ -1240,13 +1310,19 @@ body.sg-active #msnCard{display:none!important}
           ctx3d.laptop.visible = true;
           ctx3d.laptop.position.set(-130, 165, 0);
           ctx3d.laptop.rotation.set(0, 0, -0.42);
+
           frame([...bot1Objs(), ctx3d.laptop, fin.clone().add(v3(0, 0, 96))], v3(-0.78, -0.28, 0.55), 650);
+        },
+        async run(tok) {
+          const mb1 = ctx3d.botMbs[0];
+          const fin = slotPosOf(0);
 
           // 슬롯으로 내려 꽂힘
           const ok1 = await tween(1200, k => {
             mb1.position.copy(fin).add(v3(0, 0, 82 * (1 - ease(k))));
           }, tok);
           if (!ok1) return false;
+          mb1.position.copy(fin);
 
           // USB 선 연결
           const usbStart = usbPortOfLaptop();
@@ -1258,30 +1334,32 @@ body.sg-active #msnCard{display:none!important}
           if (!ok2) return false;
 
           addTempBadge('🔌 USB 연결', '#7ce0ff', fin.clone().add(v3(0, 35, 62)), 26);
-          return wait(1400, tok);
+          return true;
         },
       },
 
-      /* 4. 로봇 1 보정 (3.8초) */
+      /* 4. 로봇 1 보정 */
       {
+        title: '④ 로봇 1 보정',
         text: '🎯 보정 탭에서 기본 자세를 맞추고, 이름을 붙여 «✔ 이 로봇 값 저장»해요',
-        async run(tok) {
-          resetProps();
-          hideCtrl();
+        setup() {
+          resetStageBase();
           ctx3d.botMbs[0].visible = true;
           ctx3d.botMbs[0].position.copy(slotPosOf(0));
-          ctx3d.botMbs[1].visible = false;
-          ctx3d.botMbs[2].visible = false;
           ctx3d.laptop.visible = true;
           ctx3d.laptop.position.set(-130, 165, 0);
           ctx3d.laptop.rotation.set(0, 0, -0.42);
           ctx3d.usb.visible = true;
           ctx3d.usb.userData.update(usbPortOfLaptop(), slotPosOf(0).add(v3(0, 0, 25)), 1);
 
-          // 살짝 틀어진 다리 자세 → 기본 자세(0)로 부드럽게 보정
+          // 살짝 틀어진 다리 자세에서 시작
           const skewed = [18, 26, 14, -22, -24, -12, -16, -22, 14, 20, 25, -14];
+          this._skewed = skewed;
           setBotPose(0, skewed);
           frame([...bot1Objs(), ctx3d.laptop, ctx3d.usb, v3(0, 0, ctx3d.mbSlotPos.z + 102)], v3(-0.84, -0.24, 0.48), 600);
+        },
+        async run(tok) {
+          const skewed = this._skewed;
           if (!await wait(350, tok)) return false;
 
           const ok = await tween(2100, k => {
@@ -1296,17 +1374,16 @@ body.sg-active #msnCard{display:none!important}
 
           setBotPose(0, zero12());
           addTempBadge('✔ 기본 자세 저장', '#7CFC9a', v3(0, 0, ctx3d.mbSlotPos.z + 86), 28);
-          return wait(1350, tok);
+          return true;
         },
       },
 
-      /* 5. 로봇 1 넣기 + USB 빼기 (3.8초) */
+      /* 5. 로봇 1 넣기 + USB 빼기 */
       {
+        title: '⑤ 로봇 1 코드 넣기',
         text: '④ «🤖 로봇에 넣기»로 공연 코드를 넣고 USB 를 빼요',
-        async run(tok) {
-          resetProps();
-          hideCtrl();
-          setBotPose(0, zero12());
+        setup() {
+          resetStageBase();
           ctx3d.botMbs[0].visible = true;
           ctx3d.botMbs[0].position.copy(slotPosOf(0));
           ctx3d.laptop.visible = true;
@@ -1321,6 +1398,10 @@ body.sg-active #msnCard{display:none!important}
           ctx3d.progBar.position.set(0, 0, ctx3d.mbSlotPos.z + 84);
           ctx3d.progBar.userData.set(0);
           frame([...bot1Objs(), ctx3d.laptop, ctx3d.usb, ctx3d.progBar], v3(-0.80, -0.28, 0.52), 600);
+        },
+        async run(tok) {
+          const usbStart = usbPortOfLaptop();
+          const usbEnd = slotPosOf(0).add(v3(0, 0, 25));
 
           // 진행 막대 차오르기 + 데이터 구슬 전송
           const ok1 = await tween(1750, k => {
@@ -1340,19 +1421,19 @@ body.sg-active #msnCard{display:none!important}
           }, tok);
           if (!ok2) return false;
           ctx3d.usb.visible = false;
-          return wait(550, tok);
+          return true;
         },
       },
 
-      /* 6. 로봇 2·3 반복 (5.0초 · 8초 이내) */
+      /* 6. 로봇 2·3 반복 */
       {
+        title: '⑥ 로봇 2·3 반복',
         text: '로봇 2, 3 도 똑같이 — 보정은 로봇마다 달라서 한 대씩 넣어요 (×3)',
-        async run(tok) {
-          resetProps();
-          hideCtrl();
+        setup() {
+          resetStageBase();
+          ctx3d.botMbs[0].visible = true;
+          ctx3d.botMbs[0].position.copy(slotPosOf(0));
           ctx3d.okBadges[0].visible = true;
-          ctx3d.okBadges[1].visible = false;
-          ctx3d.okBadges[2].visible = false;
           ctx3d.laptop.visible = true;
           ctx3d.laptop.position.set(-160, BOT_Y[1] + 95, 0);
           ctx3d.laptop.rotation.set(0, 0, -0.2);
@@ -1362,7 +1443,8 @@ body.sg-active #msnCard{display:none!important}
             v3(-0.82, -0.14, 0.55),
             600
           );
-
+        },
+        async run(tok) {
           for (const idx of [1, 2]) {
             const mb = ctx3d.botMbs[idx];
             const fin = slotPosOf(idx);
@@ -1378,6 +1460,7 @@ body.sg-active #msnCard{display:none!important}
               mb.position.copy(fin).add(v3(0, 0, 72 * (1 - ease(k))));
             }, tok);
             if (!okA) return false;
+            mb.position.copy(fin);
 
             // 2) USB 연결 + 빠른 보정 움직임 (0.65초)
             ctx3d.usb.visible = true;
@@ -1414,20 +1497,22 @@ body.sg-active #msnCard{display:none!important}
             ctx3d.usb.visible = false;
           }
           ctx3d.laptop.visible = false;
-          return wait(800, tok);
+          return true;
         },
       },
 
-      /* 7. 조종기 USB 연결 + 번호 넣기 (3.8초) */
+      /* 7. 조종기 USB 연결 + 번호 넣기 */
       {
+        title: '⑦ 조종기 번호 넣기',
         text: '조종기를 USB 로 연결하고(«🔌 조종기 연결») «조종기에 넣기»로 같은 번호를 넣어요',
-        async run(tok) {
-          resetProps();
+        setup() {
+          resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
             m.visible = true;
             m.position.copy(slotPosOf(i));
             setMbLed(m, 'blank');
           });
+          ctx3d.okBadges.forEach(b => { b.visible = true; });
           showCtrl('blank');
           ctx3d.laptop.visible = true;
           ctx3d.laptop.position.set(-215, -310, 0);
@@ -1440,6 +1525,10 @@ body.sg-active #msnCard{display:none!important}
             v3(-0.76, -0.22, 0.60),
             650
           );
+        },
+        async run(tok) {
+          const usbStart = usbPortOfLaptop();
+          const usbEnd = CTRL_POS.clone().add(v3(18, 0, 14));
 
           ctx3d.usb.visible = true;
           const ok1 = await tween(1050, k => {
@@ -1456,17 +1545,16 @@ body.sg-active #msnCard{display:none!important}
 
           showCtrl('num:' + team);
           addTempBadge('📡 ' + team + '번 ✓', '#7CFC9a', v3(CTRL_POS.x, CTRL_POS.y, CTRL_POS.z + 64), 28);
-          return wait(1700, tok);
+          return true;
         },
       },
 
-      /* 8. 전원 ON · 번호 · A+B 확정 (4.5초 · 전체 넓은 구도) */
+      /* 8. 전원 ON · 번호 · A+B 확정 (전체 넓은 구도) */
       {
+        title: '⑧ 전원 켜고 A+B 확정',
         text: '로봇을 나란히 세우고 켜요. 번호가 뜨면 로봇마다 A+B 를 같이 눌러 확정 ✓',
-        async run(tok) {
-          resetProps();
-          setAllBotsPose(zero12());
-          ctx3d.okBadges.forEach(b => { b.visible = false; });
+        setup() {
+          resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
             m.visible = true;
             m.position.copy(slotPosOf(i));
@@ -1478,12 +1566,13 @@ body.sg-active #msnCard{display:none!important}
           ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
           ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
 
-          // 로봇 3대 + 조종기 + 컴퓨터 전체가 보이고 앞면 LED·A/B가 잘 보이는 시점
           frame(
             [...stageAllObjs(), v3(0, BOT_Y[0], ctx3d.mbSlotPos.z + 102), v3(0, BOT_Y[2], ctx3d.mbSlotPos.z + 102)],
             v3(-0.88, -0.06, 0.46),
             650
           );
+        },
+        async run(tok) {
           if (!await wait(350, tok)) return false;
 
           for (let i = 0; i < 3; i++) {
@@ -1510,20 +1599,20 @@ body.sg-active #msnCard{display:none!important}
               disposeOwned(abTag);
             }
             ctx3d.okBadges[i].visible = true;
-            if (!await wait(300, tok)) return false;
+            if (i < 2 && !await wait(300, tok)) return false;
           }
-          return wait(700, tok);
+          return true;
         },
       },
 
-      /* 9. 플레이: 전파 파동 + 3대 동시 춤 (4.5초 · 전체 넓은 구도) */
+      /* 9. 플레이: 전파 파동 + 3대 동시 춤 (전체 넓은 구도) */
       {
+        title: '⑨ 공연 시작',
         text: plain
           ? '«▶ 공연 시작»을 누르면 조종기 신호가 3대에 한꺼번에 가서 함께 춤춰요'
           : '«▶ 공연 시작»을 누르면 조종기 신호가 3대에 한꺼번에 가서 함께 춤춰요 🎉',
-        async run(tok) {
-          resetProps();
-          ctx3d.okBadges.forEach(b => { b.visible = false; });
+        setup() {
+          resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
             m.visible = true;
             m.position.copy(slotPosOf(i));
@@ -1536,7 +1625,8 @@ body.sg-active #msnCard{display:none!important}
           ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
 
           frame(stageAllObjs(), v3(-0.82, -0.08, 0.56), 650);
-
+        },
+        async run(tok) {
           // 전파 동그라미가 조종기에서 퍼져 3대에 닿음
           ctx3d.waves.forEach(w => {
             w.visible = true;
@@ -1578,15 +1668,12 @@ body.sg-active #msnCard{display:none!important}
         },
       },
 
-      /* 10. 멈출 때 & 시작 시차 (3.8초) */
+      /* 10. 멈출 때 & 시작 시차 */
       {
+        title: '⑩ 멈추기 · 시작 시차',
         text: '멈출 때는 로봇마다 A+B 를 눌러요 («■ 중지»는 음악만 멈춰요). 로봇이 음악보다 빠르면 ④ «⋯» 의 «시작 시차 (ms)»를 올려요',
-        async run(tok) {
-          resetProps();
-          hideCtrl();
-          setAllBotsPose(zero12());
-          ctx3d.okBadges.forEach(b => { b.visible = false; });
-
+        setup() {
+          resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
             m.visible = true;
             m.position.copy(slotPosOf(i));
@@ -1596,14 +1683,15 @@ body.sg-active #msnCard{display:none!important}
           });
 
           frame([...allBotsObjs(), ctx3d.tempGroup], v3(-0.92, -0.06, 0.38), 600);
-
+        },
+        async run(tok) {
           const ok1 = await wait(1800, tok);
           if (!ok1) return false;
           ctx3d.botMbs.forEach(m => {
             setMbBtn(m, 0, 0);
             setMbLed(m, 'blank');
           });
-          return wait(2000, tok);
+          return true;
         },
       },
     ];
@@ -1621,31 +1709,49 @@ body.sg-active #msnCard{display:none!important}
     }, 0);
   }
 
-  /* ---------- 시작 · 멈추기 ---------- */
+  /* ---------- 단계 이동 · 시작 · 닫기 ---------- */
+  async function goStep(idx) {
+    if (!running || !activeScenes || !activeScenes.length) return;
+    const clamped = Math.max(0, Math.min(activeScenes.length - 1, idx));
+    curStep = clamped;
+    const tok = ++runTok;
+    const sc = activeScenes[curStep];
+    renderPanel(sc, curStep, activeScenes.length);
+    if (!ctx3d) return;
+    try {
+      if (typeof sc.setup === 'function') sc.setup();
+      if (typeof sc.run === 'function') await sc.run(tok);
+    } catch (err) {
+      console.error('[ShowGuide]', err);
+    }
+  }
+
   function stop(immediate) {
     if (!running && !ctx3d && !document.body.classList.contains('sg-active') && !origResize) return;
     runTok++;
     running = false;
+    activeScenes = null;
+    curStep = 0;
     window.removeEventListener('resize', onGuideResize);
     if (origResize) {
       window.resize = origResize;
       origResize = null;
     }
     btn.textContent = DEFAULT_BTN_TEXT;
-    say('');
+    renderPanel(null);
     document.body.classList.remove('sg-active');
     cleanup(!!immediate);
     if (typeof window.resize === 'function') { try { window.resize(); } catch (_) { } }
   }
 
-  async function start() {
+  function start() {
     if (running) {
       stop(false);
       return;
     }
-    const tok = ++runTok;
+    runTok++;
     running = true;
-    btn.textContent = '■ 멈추기';
+    btn.textContent = '■ 닫기';
     document.body.classList.add('sg-active');
     if (!origResize && typeof window.resize === 'function') {
       const fn = window.resize;
@@ -1670,20 +1776,11 @@ body.sg-active #msnCard{display:none!important}
 
     try {
       ctx3d = setup3D();
-      const scenes = buildScenes();
-      for (let i = 0; i < scenes.length; i++) {
-        if (tok !== runTok) return;
-        say(scenes[i].text, i, scenes.length);
-        if (ctx3d) {
-          const ok = await scenes[i].run(tok);
-          if (!ok || tok !== runTok) return;
-        } else {
-          if (!await wait(3500, tok)) return;
-        }
-      }
-      if (tok === runTok) stop(false);
-    } catch (err) { console.error("[ShowGuide]", err);
-      if (tok === runTok) stop(true);
+      activeScenes = buildScenes();
+      goStep(0);
+    } catch (err) {
+      console.error('[ShowGuide]', err);
+      stop(true);
     }
   }
 
@@ -1692,18 +1789,44 @@ body.sg-active #msnCard{display:none!important}
     else start();
   });
 
-  /* 탭을 바꾸면 멈춘다 */
+  sgPrev.addEventListener('click', () => {
+    if (running && curStep > 0) goStep(curStep - 1);
+  });
+  sgReplay.addEventListener('click', () => {
+    if (running) goStep(curStep);
+  });
+  sgNext.addEventListener('click', () => {
+    if (!running || !activeScenes) return;
+    if (curStep >= activeScenes.length - 1) stop(false);
+    else goStep(curStep + 1);
+  });
+  sgClose.addEventListener('click', () => {
+    if (running) stop(false);
+  });
+
+  /* 탭을 바꾸면 닫는다 */
   new MutationObserver(() => {
     if (running && document.body.dataset.mode !== 'show') stop(true);
   }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
 
-  /* Esc 키로 멈추기 (다른 모달이 없을 때) */
+  /* Esc 로 닫기 · ←/→ 로 단계 넘기기 */
   addEventListener('keydown', e => {
-    if (!running || e.key !== 'Escape' || e.defaultPrevented) return;
+    if (!running || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
     const ae = document.activeElement;
     if (ae && (/INPUT|TEXTAREA|SELECT/.test(ae.tagName) || ae.isContentEditable)) return;
-    stop(false);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      stop(false);
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const targetBtn = e.key === 'ArrowRight' ? sgNext : sgPrev;
+      if (targetBtn && !targetBtn.disabled) {
+        e.preventDefault();
+        targetBtn.click();
+      }
+    }
   });
 
-  window.ShowGuide = { start, stop, running: () => running };
+  window.ShowGuide = { start, stop, goStep, running: () => running };
 })();
