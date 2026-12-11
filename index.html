@@ -320,6 +320,10 @@ body #pouchBox .pcVisualCard .pcRow>*{min-width:0}.pcVisualCard .pcClipFace>stro
 #side .sumBadge{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#163a26;color:#7dff9a;border:1px solid #2f7a4a;white-space:nowrap}#side .sumBadge.bad{background:#3d2a0e;color:#ffd27a;border-color:#a8741f}
 #side .sbFileBox .sbFile{margin:0;padding:4px 8px 6px}
 #pLoadBox{transition:transform .28s ease}#pLoadBox.ldHide{transform:translateY(100%)}
+#pLoadBox .ldBody{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;flex:1;min-height:0}
+#pLoadBox .ldHeatPane{overflow:auto;padding:8px 14px}
+#pLoadBox .ldSide{overflow:auto;padding:8px 12px;border-left:1px solid #3a4560}
+@media (max-width:1100px){#pLoadBox .ldBody{grid-template-columns:minmax(0,1fr);overflow-y:auto}#pLoadBox .ldHeatPane,#pLoadBox .ldSide{overflow:visible}#pLoadBox .ldSide{border-left:0;border-top:1px solid #3a4560}}
 .ldTab{position:absolute;top:-30px;right:18px;width:64px;height:30px;padding:0;border-radius:10px 10px 0 0;background:#171c28;border:1px solid #3a4560;border-bottom:0;color:#cfe0ff;font-size:14px;cursor:pointer}.ldTab:hover{background:#243553}
 #labBox .labHead{flex-wrap:wrap;gap:4px 6px}#labBox .labHead>b{white-space:nowrap;flex:0 0 auto}#labBox .labChgBox{flex:1 1 100%;order:5;display:flex;flex-wrap:wrap;gap:3px;margin:0;justify-content:flex-start}#labBox .labHead .labHeadReset{margin-left:auto}#labBox .labChg{background:#4a3410;border:1px solid #c08a2a;color:#ffd27a;border-radius:10px;padding:0 6px;font-size:11px;white-space:nowrap}
 #labBox .labHead .labHeadReset{border:1px solid #5b86e0;background:#22346a;color:#cfe0ff;font-size:12px;padding:3px 8px;border-radius:6px;white-space:nowrap;cursor:pointer}#labBox .labHead .labHeadReset:hover{background:#2c4a8c}#labBox .labHead .labHeadReset:disabled{opacity:.5}
@@ -428,7 +432,7 @@ body.devmode .nodev{display:none}
 #side .runMsg:empty{display:none}#side .runMsg{font-size:12px;color:var(--dim);margin:2px 0}
 #side .runInfo{font-size:12px;color:#7dd3fc;font-weight:700;margin:2px 0 6px}
 #side .sbRow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}#side .toolRow{grid-template-columns:1fr}
-#side .sbRun button,#side .sbRow3 button,#side .sbRow2 button{white-space:nowrap;padding-left:4px;padding-right:4px;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:clip}
+#side .sbRun button,#side .sbRow3 button,#side .sbRow2 button{white-space:nowrap;padding-left:4px;padding-right:4px;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #side .sbOpt1{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);margin:2px 0 4px;cursor:pointer}
 #side .taWrap{position:relative}
 #side #segClip{position:absolute;pointer-events:none;overflow:hidden}
@@ -581,7 +585,10 @@ body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
 #compactPouch #pouchBox{display:flex;max-height:none}
 #compactPouch #pouchBox.min .pcBody{display:flex!important}      /* 큰 화면에서 ─ 로 접어 둔 주머니가 좁은 화면에서 안 보이던 것 (#260) */
 #compactPouch #pouchBox .pcBody{height:clamp(260px,calc(100dvh - 110px),490px)!important;max-height:none}
-body.compactScr[data-mode="code"] #sbTop{position:static}      /* 낮은 화면 코드 탭: 위 머리(235px)가 붙어 있으면 주머니 윗부분을 가린다 — 같이 올라가게 */      /* 낮은 화면(1024×600)에서도 주머니가 한 화면에 다 들어오게 (2026-12-11) */
+body.compactScr #sbTop{position:static;display:contents}      /* 낮은 화면: #sbTop 전체가 화면의 1/3을 고정 차지하지 않게 — 탭 줄(#modeTabs)만 맨 위에 고정 */
+body.compactScr #sbTop>*{flex-shrink:0}
+body.compactScr #side #modeTabs{position:sticky;top:0;z-index:35;background:var(--panel);border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0 0 6px;padding:4px 0 6px;box-shadow:0 6px 8px -6px #000a}
+body.compactScr #sbTop #wkBar{margin-bottom:8px}
 #compactPouch #pouchBox .pcBar{touch-action:auto;cursor:default}
 .codeEditorTools+#compactPouch:not([open]),.codeEditorTools+#compactPouch>summary{display:none}
 .codeEditorTools+#compactPouch #pouchBox{box-sizing:border-box;min-width:0}
@@ -598,7 +605,7 @@ body:is([data-mode="code"],[data-mode="show"]):not(.compactScr) #app.sideFolded 
 body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼쪽 창 닫기/열기»(#layoutSideToggle) 하나만 (#260) */
 @media (max-width:900px) and (orientation:portrait){
   #sideFold,body[data-mode] #sideFold{display:none!important}
-  body.codeCanvasAvailable .codeEditorTools{position:sticky;top:0;z-index:5;background:#1b2233}
+  body.codeCanvasAvailable .codeEditorTools{position:sticky;top:var(--sbTopH,0px);z-index:5;background:#1b2233}
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:44% minmax(0,1fr)}
   #main{grid-column:1;grid-row:1}#side{grid-column:1;grid-row:2}#split{display:none}
 }
@@ -3262,7 +3269,7 @@ function ldShow(R){
     +(sg.sb?(PHY?'<span style="padding:1px 7px;border-radius:9px;background:'+(sg.wf||sg.wpa||sg.w2?'#d93a2b':'#e8772e')+'">'+[sg.wf?'넘어짐':'',sg.wpa?'몸통 일부만 닿음':'',sg.w2?'두 다리 동시에 듦':''].filter(Boolean).join(' · ')+(sg.wf||sg.wpa||sg.w2?'':'많이 기욺')+' · 최대 기울기 '+sg.wt.toFixed(0)+'°</span>':'<span style="padding:1px 7px;border-radius:9px;background:'+(sg.wm<0?'#d93a2b':'#e8772e')+'">'+(sg.wm<0?'넘어짐('+sg.wd+')':'넘어짐 위험')+' 여유 '+sg.wm.toFixed(0)+'mm</span>'):'')+'</div>').join('')+'</div>';
   h+='<div style="color:#9aa6c0;font-size:12px;margin-top:6px;line-height:1.5">'+(PHY?'<span title="물리 엔진(중력·마찰 μ='+LD.mu+')으로 곡 전체를 돌려 잰 값 · 서보 힘은 최대 토크에서 잘려요">물리로 잰 값이에요 · 100% = 힘 모자람</span>'+(R.phys.fellAt>=0?'<br><span style="color:#ffcf6a" title="흐린 칸은 정적 계산(발이 땅을 미는 힘으로 어림, 속도·충격 없음)이에요">⚠ '+(R.phys.fellAt+1)+'번째 단계에서 넘어졌어요 — 그 뒤 흐린 칸은 참고용</span>':''):'<span title="정적 계산: 어깨는 마찰 μ='+LD.mu+'로 어림, 속도·충격 없음">물리 계산 전 임시 값이에요</span>')+'</div>';
   const side=h, dockH=Math.round(Math.max(300,Math.min(innerHeight*0.45,440)));
-  box.innerHTML='<div style="padding:8px 14px 4px;border-bottom:1px solid #3a4560">'+top+'</div><div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;flex:1;min-height:0"><div style="overflow:auto;padding:8px 14px">'+heat+'</div><div style="overflow:auto;padding:8px 12px;border-left:1px solid #3a4560">'+side+'</div></div>';
+  box.innerHTML='<div style="padding:8px 14px 4px;border-bottom:1px solid #3a4560">'+top+'</div><div class="ldBody"><div class="ldHeatPane">'+heat+'</div><div class="ldSide">'+side+'</div></div>';
   box.style.cssText='display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;height:'+dockH+'px;z-index:23;background:#171c28;border-top:2px solid #c08a2a;font-size:12px';
   ldDock(dockH);
   $('#pLoadClose').onclick=()=>{ box.style.display='none'; ldDock(0); LD.req=(LD.req||0)+1; if(R&&R.physState==='run'){ LD.phTok++; phAnTok++; R.physState='cancel'; toast('부하 분석을 멈췄어요'); } };      // 닫으면 물리 계산도 멈춘다 (공통검토 #52)
@@ -5298,7 +5305,8 @@ const LIBRARY=[
 function fitCompactPouch(){      // 1024×600 같은 낮은 화면: 코드 탭에서 주머니가 옆 패널 아래로 밀려 스크롤해야 보이던 것 (2026-12-11 GPT 평가 3번)
   if(!document.body.classList.contains('compactScr')||document.body.dataset.mode!=='code')return;
   requestAnimationFrame(()=>{ const side=$('#side'), box=$('#pouchBox'); if(!side||!box||!box.offsetParent||!side.contains(box))return;
-    const top=box.getBoundingClientRect().top-side.getBoundingClientRect().top+side.scrollTop-6;
+    const sticky=typeof window.studioStickyH==='function'?window.studioStickyH():($('#modeTabs')?.offsetHeight||0);
+    const top=Math.max(0,box.getBoundingClientRect().top-side.getBoundingClientRect().top+side.scrollTop-sticky-6);
     if(side.scrollTop<top-4)side.scrollTo({top,behavior:'smooth'}); });
 }
 new MutationObserver(()=>{ if(document.body.dataset.mode==='code')setTimeout(fitCompactPouch,150); }).observe(document.body,{attributes:true,attributeFilter:['data-mode']});
@@ -5658,17 +5666,17 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="work_backup.js?v=33"></script>
 <script src="tutorial.js?v=57"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="pouch.js?v=80"></script>
+<script src="pouch.js?v=81"></script>
 <script src="code_blocks.js?v=50"></script>
 <script src="gallery.js?v=37"></script>
-<script src="missions.js?v=30"></script>
+<script src="missions.js?v=31"></script>
 <script src="feedback.js?v=10"></script>
 <script src="errors.js?v=9"></script>
-<script src="studio_ui.js?v=35"></script>
+<script src="studio_ui.js?v=36"></script>
 <script src="ctrl_tab.js?v=22"></script>
 <script type="module" src="show_tab.js?v=13"></script>
 <script src="perform_editor.js?v=124"></script>
 <script src="show_guide.js?v=4" defer></script>
-<script src="robot_ui.js?v=20261219-tools"></script>
+<script src="robot_ui.js?v=20261220-tools"></script>
 </body>
 </html>
