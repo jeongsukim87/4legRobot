@@ -457,6 +457,11 @@
   const repeatClip = () => namedBundle('반복 묶음', decode(emptyRepeat.replace(/\bi\b/g, freeLoopVar())), '');
   const motionClip = ({name, code}) => namedBundle(name, decode(window.firstExampleHint?.(code) ?? code), '');
   const simpleClip = source => decode(source)[0];
+  const bareName = label => String(label || '').replace(/[^\p{L}\p{N}]/gu, '');
+  const soloWrap = (node, name) => {      /* 이름표가 안의 블록 하나와 같으면(주머니에서 꺼낸 «👆 로고를 누르면 이어서» 등) «안쪽 클립»을 보이지 않는다 (2026-12-11 선생님) */
+    const inner = node.children.filter(child => child.kind !== 'text' || child.raw.trim());
+    return inner.length === 1 && inner[0].kind !== 'bundle' && bareName(blockName(inner[0])) === bareName(name);
+  };
   function speedHeader(node, value, base) {
     const opener = node.raw.split('\n')[0] + '\n';
     node.speed = value===1 ? null : {value,base};
@@ -1132,7 +1137,7 @@
         row.append(toggle);
         block.append(inside);
         drawList(group.children, inside, nextPath, indent + '  ');
-      } else if (node.kind === 'bundle' && !window.robotClipLibrary.has(name) && action === node) {
+      } else if (node.kind === 'bundle' && !window.robotClipLibrary.has(name) && action === node && !soloWrap(node, name)) {
         const details = element('details', '', 'codeBundleDetails');
         details.open = expandedBundles.has(node);
         details.ontoggle = () => {
@@ -1389,9 +1394,14 @@
     if(prev?.isConnected)prev.focus({preventScroll:true});
     return ok;
   }
+  let unsavedCopy=null;      /* 클립보드에 못 쓴 복사 — 다음 붙여넣기는 이걸 쓴다 (2026-12-11: 예전 «쉬기» 가 붙던 일) */
+  const pasteText=copied=>{ const own=unsavedCopy; unsavedCopy=null; return own??copied; };
   async function copyBlock(position){
     if(!position)return false;
-    const ok=await writeClipboard(blockCode(position.node));
+    const code=blockCode(position.node);
+    const ok=await writeClipboard(code);
+    unsavedCopy=ok?null:code;
+    if(!ok){toast('블록을 복사했어요 — 이 화면에서 Ctrl+V 로 붙여요');return true;}
     toast(ok?'블록을 복사했어요 — 붙일 곳에서 오른쪽 단추 → 붙여넣기':'클립보드에 복사하지 못했어요.');
     return ok;
   }
@@ -1465,7 +1475,7 @@
     if(!block&&!area.contains(event.target))return;
     event.preventDefault();
     const slot=block?afterSlot(blockPositions.get(block)):undefined;
-    if(pasteOnCanvas(event.clipboardData.getData('text/plain'),slot)&&block)selectPlaced();
+    if(pasteOnCanvas(pasteText(event.clipboardData.getData('text/plain')),slot)&&block)selectPlaced();
   });
   window.copyDraggedClipToPouch = index => {
     if (!draggedBlock?.isConnected) return false;
@@ -1677,7 +1687,8 @@
     const commands=textMode?textEditCommands():[['📋 붙여넣기',async()=>{
       let copied;
       try{copied=await navigator.clipboard.readText();}
-      catch(_){toast('Ctrl+V로 붙여넣어 주세요.');return;}
+      catch(_){ if(!pouch&&unsavedCopy){pasteOnCanvas(pasteText(''),slot);return;} toast('Ctrl+V로 붙여넣어 주세요.');return;}
+      if(!pouch)copied=pasteText(copied);
       if(pouch)window.pouchCardActions.paste(copied,card);
       else pasteOnCanvas(copied,slot);
     },pouch||!text.readOnly]];

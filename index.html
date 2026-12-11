@@ -82,7 +82,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .pcWork>#codeBlocks{display:flex;flex-direction:column;flex:1;min-height:80px;min-width:0}.pcWork>#codeBlocks #codeBlockList{flex:1;max-height:none;min-height:0}
 .pcWork>#codeBlocks .codeBlockFace{flex:1 1 auto;min-width:0;max-width:100%}.pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pcWork>#codeBlocks .codeBlock>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .repeatCountField input{width:52px;text-align:center}.pcWork>#codeBlocks .clipSpeed{font-size:0;gap:0}.pcWork>#codeBlocks .clipSpeed input{font-size:12px;width:54px}.pcWork>#codeBlocks .codeBlockItems>.codeBlock[data-kind="repeat"]{width:100%}.pcWork>#codeBlocks .codeBlockRow button,.pcWork>#codeBlocks .repeatCountField{white-space:nowrap;flex:0 0 auto}.pcWork>#codeBlocks .codeBlockRow .clipRepeatToggle{margin-inline-start:auto}.codeBlock[data-kind="repeat"]>.codeBlockRow .codeBlockBadge{display:none}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
 #pouchBox .pcUndo{display:none}body.codeCanvasAvailable #pouchBox .pcUndo{display:inline-flex}      /* 블록 화면에서만 되돌리기·다시 하기 */
-body.codeCanvasAvailable #pouchBox{width:min(500px,45%);height:min(680px,calc(100% - 70px))}      /* 블록 화면 기본 크기(끌어서 바꾼 크기는 그대로 우선). 실행 막대는 주머니 오른쪽(로봇 화면) 안에 놓인다 — .playBar 의 --pcSpace (2026-12-11 선생님: 주머니가 «처음부터 실행»을 가림) — 2026-12-11 선생님 화면 기준 1920 폭에서 옆 패널 440·주머니 500×680 */
+body.codeCanvasAvailable #pouchBox{width:min(400px,42%);height:min(680px,calc(100% - 70px))}      /* 블록 화면 기본 크기(끌어서 바꾼 크기는 그대로 우선). 실행 막대는 주머니 오른쪽(로봇 화면) 안에 놓인다 — .playBar 의 --pcSpace (2026-12-11 선생님: 주머니가 «처음부터 실행»을 가림) — 2026-12-11 선생님 화면 기준 1920 폭에서 옆 패널 440·주머니 500×680 */
 body.codeCanvasAvailable #pouchBox.min{height:auto}      /* ─ 로 접으면 제목 줄만 (2026-12-10 선생님: 접어도 빈 창이 그대로 남던 것) */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .pcWork>#codeBlocks:not(.movingClip) .clipSlotButton{display:none}.pcWork>#codeBlocks:not(.movingClip) .codeClipSlot{min-height:6px}.pcWork>#codeBlocks .codeClipSlot.topSlot:last-child{display:none}      /* 블록 창에서는 ＋ 없이 왼쪽 목록에서 고른다 (옮기기 중에만 자리 단추가 나온다) */
@@ -1234,7 +1234,7 @@ function viewDrop(height){      /* 미션 카드처럼 위에 떠 있는 창 아
   const c=cv.getBoundingClientRect(), card=document.getElementById('msnCard');
   if(!card||card.offsetParent===null||c.height<100)return {y:0,zoom:1};
   const r=card.getBoundingClientRect(); if(r.top-c.top>c.height*.3||r.bottom<=c.top)return {y:0,zoom:1};
-  const base=card.classList.contains('fold')?r.height:Math.min(r.height,Number(card.dataset.baseH)||r.height);      // 힌트·«아직이에요»로 카드가 길어져도 로봇은 그대로 (2026-12-11 선생님)
+  const base=card.classList.contains('fold')?r.height:150;      // 미션 글 길이와 상관없이 같은 높이만 비운다 — 미션을 넘길 때 로봇이 밀리지 않게 (2026-12-11 선생님)      // 힌트·«아직이에요»로 카드가 길어져도 로봇은 그대로 (2026-12-11 선생님)
   const top=Math.min(c.height*.6,r.top-c.top+base+6);
   return {y:Math.round(top/2*height/c.height),zoom:Math.max(.6,(c.height-top)/c.height)};
 }
@@ -2059,7 +2059,8 @@ function displayTailPause(steps,moveScale=1){      /* 마지막 «동작과 함�
 function neoPlaybackHint(hasColor){
   return hasColor&&!$('#bNeo').classList.contains('on')?'3D 불빛을 보려면 위쪽 «네오픽셀»을 켜 주세요':'';
 }
-const inputIcons={logo:'0010000100011100111001110',sound:'0110010010000100010000100'};
+const inputIcons={logo:'0010001110101010010000100',      /* 위쪽 로고를 가리키는 화살표 — 예전 손가락 그림은 욕처럼 보였다 (2026-12-11 선생님) */
+  sound:'0110010010000100010000100'};
 const inputButtons={logo:$('#inputLogo'),sound:$('#inputSound')};
 let inputRun=null, shownInput=null;
 function paintInputIcon(input){
@@ -5652,12 +5653,12 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
 <script src="work_backup.js?v=33"></script>
-<script src="tutorial.js?v=46"></script>
+<script src="tutorial.js?v=49"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="pouch.js?v=79"></script>
-<script src="code_blocks.js?v=48"></script>
+<script src="code_blocks.js?v=50"></script>
 <script src="gallery.js?v=36"></script>
-<script src="missions.js?v=17"></script>
+<script src="missions.js?v=27"></script>
 <script src="feedback.js?v=10"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=35"></script>
