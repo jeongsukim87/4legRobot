@@ -165,7 +165,9 @@
   // 점수: 미션 성공 10점 + 힌트 없이 풀면 5점 · 덤 과제 5점 (2026-12-11 선생님)
   // 뒤 미션일수록 조금씩 커진다: 1번 10점 → 15번 38점, 덤 과제는 그 절반 (2026-12-11 선생님)
   const PT = { nohint: 5 };
-  const winPts = m => 10 + 2 * (m.no - 1), bonusPts = m => Math.ceil(winPts(m) / 2);
+  // 미션 점수는 어려운 정도로만 (2026-12-11 선생님: 번호 따라 점점 커지는 건 취소) — 쉬움 10 · 보통 15 · 어려움 20, 덤 과제는 모두 5
+  const LEVEL = { loop: 15, during: 15, logo: 15, clear: 15, pose: 15, bug0: 15, sound: 20, bug1: 20, party: 20 };
+  const winPts = m => LEVEL[m.id] || 10, bonusPts = () => 5;
   const nohintSet = () => { const s = load(); return new Set(s.nohint || Object.keys(s.pts || {}).filter(id => s.pts[id] > 10)); };      // 예전 저장(pts)도 읽는다
   const earned = m => doneSet().has(m.id) ? winPts(m) + (nohintSet().has(m.id) ? PT.nohint : 0) : 0;
   const total = () => ALL.reduce((sum, m) => sum + earned(m) + (bonusSet().has(m.id) ? bonusPts(m) : 0), 0);
