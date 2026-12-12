@@ -1,7 +1,7 @@
 /* 🎯 코딩 미션 — «무너진 건물에서 사람을 구하는 거미봇» 이야기를 따라 블록 기능을 하나씩 익힌다 (2026-12-11 선생님)
    · 어느 미션이든 골라서 시작할 수 있다(건너뛰기). 고르면 시작 코드가 블록으로 들어오고, ▶ 실행이 끝나면 저절로 채점한다.
    · 고르는 곳은 작은 팝업 하나, 진행 중인 미션은 3D 화면 위의 얇은 카드 하나(접을 수 있음).
-   · 진행 상황은 이 컴퓨터(localStorage 'robot_missions')에만 남는다. */
+   · 진행 상황은 작업별로 보관한다. */
 (function () {
   const $ = id => document.getElementById(id);
   const ta = $('pText'), bar = $('bTabTour')?.parentElement;
@@ -230,8 +230,8 @@
 
   // ---------- 저장 ----------
   const KEY = 'robot_missions';
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } };
-  const save = o => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(load(), o))); } catch (_) {} };
+  const load = () => { try { return JSON.parse(WorkStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } };
+  const save = o => { try { WorkStorage.setItem(KEY, JSON.stringify(Object.assign(load(), o))); } catch (_) {} };
   const doneSet = () => new Set(load().done || []);
   const bonusSet = () => new Set(load().bonus || []);
   // 점수: 미션 성공 10점 + 힌트 없이 풀면 5점 · 덤 과제 5점 (2026-12-11 선생님)
@@ -378,6 +378,11 @@
   const codes = (storage = WorkStorage) => { try { return JSON.parse(storage.getItem(CKEY) || '{}') || {}; } catch (_) { return {}; } };
   const keep = (id, value) => { try { const c = codes(); c[id] = value; WorkStorage.setItem(CKEY, JSON.stringify(c)); } catch (_) {} };
   try {
+    if (!localStorage.getItem('robot_missions_migrated')) {
+      const previous = localStorage.getItem(KEY);
+      if (previous && !WorkStorage.getItem(KEY)) WorkStorage.setItem(KEY, previous);
+      localStorage.setItem('robot_missions_migrated', '1');
+    }
     const migrated = 'robot_mission_code_migrated';
     if (!localStorage.getItem(migrated)) {
       const previous = { ...codes(localStorage), ...codes() }, active = load().cur;
@@ -513,7 +518,7 @@
     const no = document.createElement('button'); no.type = 'button'; no.textContent = '그만두기';
     go.onclick = () => {
       const free = codes()._free;
-      try { localStorage.removeItem(KEY); WorkStorage.removeItem(CKEY); if (typeof free === 'string') keep('_free', free); } catch (_) {}
+      try { WorkStorage.removeItem(KEY); WorkStorage.removeItem(CKEY); if (typeof free === 'string') keep('_free', free); } catch (_) {}
       if (cur && typeof free === 'string') setCode(free);
       cur = null; draw(); shown = null; paintScore(); closeMenu(); toast?.('점수와 미션을 처음으로 돌렸어요');
     };

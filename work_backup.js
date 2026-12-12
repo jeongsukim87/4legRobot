@@ -25,7 +25,7 @@
     state.textContent = work.dirty ? '● 파일로 저장 안 한 변경' : (work.name ? '✓ 저장 완료' : '아직 파일로 저장하지 않았어요');
     bar.hidden = !conflict;
     for (const key of ['wkSave', 'wkSaveAs', 'wkAudio', 'wkLatest', 'wkCopy', 'wkOpen', 'wkNew', 'wkSeat']) {
-      $(key).disabled = busy || (conflict && (key === 'wkSave' || key === 'wkSaveAs'));
+      $(key).disabled = busy || window.RobotUI?.flashing?.() || (conflict && (key === 'wkSave' || key === 'wkSaveAs'));
     }
   }
   function markDirty() {
@@ -183,6 +183,7 @@
     return revision;
   }
   async function restore(record, dirty = false) {
+    if (window.RobotUI?.flashing?.()) throw new Error('로봇에 프로그램을 다 넣은 뒤에 작업을 바꿔 주세요.');
     replacing = true;
     try {
       await queue;
@@ -249,7 +250,7 @@
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
-  async function saveDoc(asNew, includeAudio = false, selectedHandle = null) {
+  async function saveDoc(asNew, includeAudio = includesAudio(), selectedHandle = null) {
     return serialized(() => {
       const save = async () => {
         if (replacing) throw new Error('열고 있는 작업을 기다려 주세요');
@@ -264,8 +265,9 @@
         let h = selectedHandle || (!asNew && await handleFor(old.id));
         const newId = asNew && old.name ? W.sid() : old.id;
         const name = h?.name || (asNew && old.name ? old.name.replace(/(\.json)?$/i, '_사본.json') : old.name) || defaultName();
-        const draft = { ...old, id: newId, rev: newId === old.id ? old.rev : 0, name, dirty: false };
+        const draft = { ...old, ls: { ...old.ls, robot_file_audio: includeAudio && old.idb?.audio?.length ? '1' : '0' }, id: newId, rev: newId === old.id ? old.rev : 0, name, dirty: false };
         const data = await makeFile({ ...draft, rev: draft.rev + 1 }, includeAudio);
+        if (!asNew && old.ls.robot_file_audio === '1' && (!includeAudio || !data.idb.audio.length || data.idb.projects.some(row => row.value?.state?.audioOmitted)) && !confirm('저장했던 음악이 빠질 수 있어요. 이대로 파일을 바꿀까요?')) throw new DOMException('저장 취소', 'AbortError');
         const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
         if (h) {
           try {
@@ -280,6 +282,7 @@
         }
         if (!h) download(blob, name);
         const saved = await publish({ ...snapshot, draft }, false, name, true).catch(() => null);
+        W.update({ ls: { ...W.active.ls, robot_file_audio: draft.ls.robot_file_audio } });
         if (h) await handleFor(newId, h);
         if (!saved && !conflict) {
           W.update({ name });
@@ -303,7 +306,7 @@
       throw e;
     }
   }
-  const includesAudio = () => document.body.dataset.mode === 'show' && Boolean($('wkAudio')?.checked);
+  const includesAudio = () => $('wkAudio')?.checked ?? (W.active.ls.robot_file_audio === '1');
   async function onSave(asNew) {
     if (busy || conflict) return;
     await perform(async () => {
@@ -337,6 +340,7 @@
     const forked = Boolean(latest && latest.rev > rev);
     if (forked) { id = W.sid(); rev = 0; }
     const record = { id, rev, name: options.name || '', ls: W.values(data.ls), idb: decode(data.idb || {}) };
+    record.ls.robot_file_audio = record.idb.audio?.length ? '1' : '0';
     await restore(record);
     return { ok: true, summary: summary(data), forked };
   }
@@ -358,29 +362,32 @@
     }
     $('wkFile').click();
   }
-  async function onNew() {
+  async function onNew(seat = false) {
     await queue;
     await syncConflict();
-    if ((W.active.name || W.active.dirty || W.active.rev) && !confirm('이 탭에서 새 작업을 시작할까요? 아직 파일로 저장하지 않은 변경은 브라우저에 보관해요.')) return;
-    if (W.active.needsCommit) {
+    if (!seat && (W.active.name || W.active.dirty || W.active.rev) && !confirm('이 탭에서 새 작업을 시작할까요? 아직 파일로 저장하지 않은 변경은 브라우저에 보관해요.')) return;
+    const oldId = W.active.id;
+    if (seat || W.active.needsCommit) {
       const snapshot = await captureCurrent();
-      if (snapshot.warn.length || !(await publish(snapshot, conflict))) throw new Error('현재 작업을 보관하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      if (snapshot.warn.length || !(await publish(snapshot, conflict)) || snapshot.edit !== edit) throw new Error('현재 작업을 보관하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
     await restore({ id: W.sid(), rev: 0, name: '', ls: {} });
+    if (seat) {
+      leavingSeat = true;
+      await handleFor(oldId, null);
+      try {
+        SEAT_LOCAL.forEach(key => localStorage.removeItem(key));
+        SEAT_SESSION.forEach(key => sessionStorage.removeItem(key));
+      } catch (_) { alert('반 기록을 다 지우지 못했어요. 선생님께 알려 주세요.'); }
+    }
     window.RobotMissions?.resetForNewWork();
     location.reload();
   }
   function leaveSeat() {
-    if (busy || replacing) return;
-    if (!confirm('이 PC의 반 연결·보낸 기록·오류 자동 전송 설정·후기 초안을 지우고 화면을 다시 열까요?')) return;
-    try {
-      SEAT_LOCAL.forEach(key => localStorage.removeItem(key));
-      SEAT_SESSION.forEach(key => sessionStorage.removeItem(key));
-      leavingSeat = true;
-      location.reload();
-    } catch (_) { say('이 PC의 기록을 끝까지 정리하지 못했어요. 다시 시도해 주세요.'); }
+    if (confirm('지금 작업은 이 PC에 보관하고 새 작업을 열까요? 저장 파일 연결과 반 연결, 보낸 기록, 오류 자동 전송 설정, 후기 초안을 지워요.')) return onNew(true);
   }
   async function perform(action) {
+    if (window.RobotUI?.flashing?.()) { say('로봇에 프로그램을 넣고 있어요. 잠시 기다려 주세요.'); return; }
     if (busy || replacing) return;
     busy = true;
     paint();
@@ -442,7 +449,8 @@
     $('wkNew').onclick = () => perform(onNew);
     $('wkLatest').onclick = () => perform(() => openRecord(W.active.id));
     $('wkCopy').onclick = () => perform(copyWork);
-    $('wkSeat').onclick = leaveSeat;
+    $('wkSeat').onclick = () => perform(leaveSeat);
+    $('wkAudio').checked = W.active.ls.robot_file_audio === '1';
     $('wkFile').onchange = event => {
       const file = event.target.files[0]; event.target.value = '';
       if (file) perform(() => loadFile(file, null));
@@ -464,7 +472,7 @@
     }
     if (W.active.needsCommit || W.legacy) schedule();
   }
-  window.WorkBackup = { collect, saveDoc, importText, summary, isDirty: () => W.active.dirty, markDirty, replacing: () => replacing, includesAudio };
+  window.WorkBackup = { switching: () => busy || replacing, refreshLocks: paint, collect, saveDoc, importText, summary, isDirty: () => W.active.dirty, markDirty, replacing: () => replacing, includesAudio };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

@@ -201,6 +201,13 @@
     const fv = $('ctFns'); if (fv && !fv.children.length) FNS.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>기능 ' + f.id + '</b> · ' + f.how + '<small>' + f.nm + '</small>'; b.onclick = () => playFn(f); fv.appendChild(b); });
     const pn = $('ctPlayNum'), pe = $('ctPlayEmergency');
     let playing = null;
+    function numberChanged(n) {
+      if (playing && playing.n !== n) {
+        CA()?.stop(); playing.button.textContent = playing.label; playing = null;
+        say('번호 시범을 멈췄어요. 지금 번호는 ' + n + '번이에요.'); sayLater(1800);
+      }
+      syncLed(n);
+    }
     async function playNumber(button) {
       const c = needCtrl(); if (!c) return;
       if (playing?.button === button) {
@@ -211,7 +218,7 @@
       }
       robotStop();
       if (playing) playing.button.textContent = playing.label;
-      const n = numOut(), demo = { button, label: button.textContent };
+      const n = numOut(), demo = { button, n, label: button.textContent };
       playing = demo; button.textContent = '■ 멈추기';
       try { if (await c.play(seqNumber(n, button === pe), say)) sayLater(1800); }
       finally { if (playing === demo) { playing = null; button.textContent = demo.label; } }
@@ -222,12 +229,12 @@
     if (ai) {
       if (window.TeamNo) {
         lastN = window.TeamNo.get(); ai.value = String(lastN);
-        window.TeamNo.onChange(n => { lastN = n; if (ai.value.trim() === '' || mod27(att()) !== n) { ai.value = String(n); numOut(); } syncLed(n); });
+        window.TeamNo.onChange(n => { lastN = n; if (ai.value.trim() === '' || mod27(att()) !== n) { ai.value = String(n); numOut(); } numberChanged(n); });
       } else { lastN = curNum(); }
       ai.addEventListener('input', () => {
         const raw = ai.value.trim(); if (!raw) return;      // 칸이 비어 있는 동안에는 TeamNo.set 을 하지 않는다
         const v = Number(raw); if (!Number.isFinite(v) || v < 0) return;
-        const n = numOut(); lastN = n; syncLed(n);
+        const n = numOut(); lastN = n; numberChanged(n);
         if (window.TeamNo) window.TeamNo.set(n);
       });
       ai.addEventListener('blur', () => {

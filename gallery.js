@@ -206,7 +206,7 @@
     return;
   }
 
-  const connected = !!(isGalUrl(room?.url) && room.ban && validKey(room.key));
+  let connected = !!(isGalUrl(room?.url) && room.ban && validKey(room.key));
   let bridgeOrigin = '';
   try {
     const parentPage = new URL(document.referrer);
@@ -399,6 +399,7 @@
     if (source === 'dict' || source === 'world' || !item.id) return;
     const key = room.ban + '|' + item.id;
     async function sendOnce() {
+      if (!checkRoom() || !connected) return;
       // 오늘 담은 작품만 기억한다(하루가 지나면 지워서 쌓이지 않게)
       const today = new Date().toDateString();
       try {
@@ -446,12 +447,13 @@
     dictOpener = null;
     setMode('code', true);
     const input = document.getElementById('pText');
-    exUndoShow(input.value);
+    const previous = input.value;
     if (source === 'dict') {
       const code = window.firstExampleHint?.(item.code) ?? item.code;
       input.value = '// ▼ ' + item.name.replace(/\s+/g, ' ') + '\n' + code + '\n// ▲';
     } else input.value = item.code;
     input.dispatchEvent(new Event('input', {bubbles:true}));
+    exUndoShow(previous);
     if (input.closest('.blockSourceHidden')) document.querySelector('#codeBlockList [data-block-focus]')?.focus();
     else input.focus();
     toast('가져왔어요. ↶ 되돌리기를 누르면 원래 코드로 돌아가요');
@@ -1004,8 +1006,23 @@
   const count = () => { document.getElementById('galCount').textContent = fields.motion.value.length + '/12'; };
   fields.motion.oninput = count;
   document.getElementById('galCross').onclick = document.getElementById('galClose').onclick = () => dialog.close();
+  const roomChanged = '반 연결이 바뀌었어요. 작업을 저장한 뒤 새로고침하고 반을 확인해 주세요.';
+  function sameRoom() {
+    try { return JSON.stringify(JSON.parse(localStorage.getItem('robot_gallery'))) === JSON.stringify(room ?? null); }
+    catch (_) { return false; }
+  }
+  function checkRoom() {
+    if (sameRoom()) return true;
+    connected = false;
+    sent.hidden = true;
+    status.textContent = error.textContent = roomChanged;
+    toast(roomChanged);
+    return false;
+  }
+  addEventListener('storage', event => { if (event.key === 'robot_gallery' || event.key === null) checkRoom(); });
   let team;
   open.onclick = () => {
+    if (!checkRoom()) return;
     if (!connected) {
       toast('선생님이 준 우리 반 링크(또는 QR)로 한 번 열어 주세요');
       return;
@@ -1022,7 +1039,7 @@
   };
   form.onsubmit = async event => {
     event.preventDefault();
-    if (send.disabled) return;
+    if (send.disabled || !checkRoom() || !connected) return;
     const raw = document.getElementById('pText').value;
     const code = raw.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*/g, '')
       .split(/\r?\n/).map(line => line.trimEnd()).filter(line => line.trim()).join('\n').trim();
@@ -1044,6 +1061,7 @@
         method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
         body:JSON.stringify({...payload,ban:room.ban,key:room.key})
       }, response => response.json());
+      if (!checkRoom()) return;
       if (result.ok) {
         if (result.id) {
           try {

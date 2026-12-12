@@ -535,6 +535,11 @@
     if (box.classList.contains('off')) showWin(true);
     if (box.classList.contains('min')) { box.classList.remove('min'); lsw({ min: false }); }
   }
+  window.openTourPouch = () => {
+    const off = box.classList.contains('off'), min = box.classList.contains('min'), parent = box.closest('details'), open = parent?.open;
+    showPouch();
+    return () => { minWin(min); showWin(!off); if (parent) parent.open = open; };
+  };
   $('compactPouch').addEventListener('toggle', () => paintDock());
   $('pouchMin').onclick = () => minWin(!box.classList.contains('min'));
   let drag = null; const bar = box.querySelector('.pcBar');

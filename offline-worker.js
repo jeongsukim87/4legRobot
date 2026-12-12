@@ -64,12 +64,15 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || !url.href.startsWith(root.href)) return;
   if (request.mode === 'navigate' && (url.pathname === root.pathname || url.pathname === page.pathname)) {
+    const update = prepareOffline();
+    event.waitUntil(update.catch(() => {}));
     event.respondWith((async () => {
-      try {
-        return (await prepareOffline()).clone();
-      } catch (_) {
-        return await caches.match(page, { cacheName: STORE }) || Response.error();
-      }
+      const cached = await caches.match(page, { cacheName: STORE });
+      const fresh = update.then(response => response.clone());
+      if (!cached) return fresh.catch(() => Response.error());
+      // 인터넷이 되면 새 화면, 3초 안에 안 오면 저장해 둔 화면
+      const slow = new Promise(resolve => setTimeout(() => resolve(cached), 3000));
+      return Promise.race([fresh.catch(() => cached), slow]);
     })());
     return;
   }
