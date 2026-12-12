@@ -408,7 +408,8 @@
     const description = panel.querySelector('p');
     const auto = dialog.querySelector('.ch-auto');
     const viewport = window.visualViewport;
-    let step = 0, timer = 0, restoringFocus = false;
+    let step = 0, timer = 0;
+    let hoverTimer = 0, glowTimer = 0, glowCount = 0;
 
     function position() {
       if (dialog.hidden) return;
@@ -457,12 +458,24 @@
       auto.textContent = timer ? 'Ⅱ 멈춰요' : '▶ 자동';
     }
 
-    function clearHint() {
+    function cancelHover() {
+      clearTimeout(hoverTimer);
+      hoverTimer = 0;
+    }
+
+    function clearGlow() {
+      clearTimeout(glowTimer);
+      glowTimer = 0;
       guide.classList.remove('chGlow');
+    }
+
+    function clearHint() {
+      clearGlow();
       guide.removeAttribute('title');
     }
 
     function open() {
+      cancelHover();
       if (!dialog.hidden) {
         position();
         return;
@@ -478,11 +491,7 @@
       dialog.hidden = true;
       setAuto(false);
       guide.setAttribute('aria-expanded', 'false');
-      if (restore) {
-        restoringFocus = true;
-        guide.focus({ preventScroll: true });
-        restoringFocus = false;
-      }
+      if (restore) guide.focus({ preventScroll: true });
     }
 
     function select(index) {
@@ -495,10 +504,12 @@
     guide.setAttribute('aria-controls', dialog.id);
     guide.setAttribute('aria-expanded', 'false');
     guide.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse' && !dialog.contains(document.activeElement)) open();
+      if (event.pointerType === 'mouse' && dialog.hidden && !hoverTimer) {
+        hoverTimer = setTimeout(open, 4000);
+      }
     });
-    guide.addEventListener('focus', () => {
-      if (!restoringFocus) open();
+    guide.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') cancelHover();
     });
     guide.addEventListener('click', event => {
       clearHint();
@@ -531,7 +542,6 @@
     function closeFromOutside(event) {
       if (!dialog.contains(event.target) && !guide.contains(event.target)) close(false);
     }
-    // 터치에서는 단추가 포커스를 받은 뒤 팝오버가 뜨면 click의 대상이 달라질 수 있어요.
     document.addEventListener('pointerdown', closeFromOutside, true);
     document.addEventListener('click', event => {
       if (event.detail === 0) closeFromOutside(event);
@@ -555,11 +565,15 @@
 
     window.ConnectHelp = {
       hint() {
-        guide.classList.add('chGlow');
         guide.title = '연결이 안 되나요? 눌러 보세요';
+        if (glowTimer || glowCount >= 3) return;
+        glowCount++;
+        guide.classList.add('chGlow');
+        glowTimer = setTimeout(clearGlow, 20000);
       },
       connected() {
         clearHint();
+        glowCount = 0;
         close(dialog.contains(document.activeElement));
       }
     };
