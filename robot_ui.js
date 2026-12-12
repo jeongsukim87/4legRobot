@@ -7,7 +7,7 @@
   const USB_RESET = '<ol style="margin:4px 0 0 18px;padding:0"><li>MakeCode 탭을 닫고 USB 케이블을 뽑았다 다시 꽂아요</li>'
     + '<li>주소창 맨 왼쪽 아이콘(<b>🔒</b>·<b>⚙</b> 또는 <b>가로 막대</b> 모양)을 눌러요 → «BBC micro:bit» 아래 <b>«권한 재설정»</b>(또는 ✕)을 눌러요</li>'
     + '<li><b>새로고침(F5)</b> 한 뒤 다시 «연결» → 목록에서 «BBC micro:bit» 를 골라요</li></ol>';
-  const STD = (typeof SIM !== 'undefined' && SIM.ui && SIM.ui.length === 12) ? SIM.ui.slice() : [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];   // 기본 자세의 서보 값 (로봇 스튜디오 SIM.ui 와 같게)
+  const STD = (typeof SIM !== 'undefined' && SIM.ui && SIM.ui.length === 12) ? SIM.ui.slice() : [144, 83, 78, 45, 100, 58, 38, 95, 103, 136, 82, 119];   // 기본 자세의 서보 값 (로봇 스튜디오 SIM.ui 와 같게)
   const LEGS = [['앞왼쪽', [3, 2, 1]], ['앞오른쪽', [6, 5, 4]], ['뒤왼쪽', [9, 8, 7]], ['뒤오른쪽', [12, 11, 10]]];   // 허리·허벅지·무릎 의 서보 번호
   const JOINT = ['허리', '허벅지', '무릎'];
   const MOCK = /[?&]mockrobot=(1|ctrl)/.test(location.search);
@@ -115,7 +115,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=20261206a';
+  const RL_URL = './robot_link.js?v=20261224-cal';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -375,7 +375,7 @@
     if (busy) { N('⚠ 로봇이 다른 일을 하고 있어요 (굽기 · 시간 재기 · 함께 움직이기 등). 끝난 뒤에 눌러 주세요. 계속 안 되면 맨 위 «끊기» 후 다시 연결해요.'); tst('로봇이 다른 일을 하고 있어요'); return; }
     const relink = !saveCal && !slotsMode && seenCtrl && !(link && link.ready);      // 조종기로 확인돼 연결을 놓아 준 마이크로비트에 로봇 프로그램을 넣을 때는 다시 잇고 넣는다 (공통검토 #23)
     if (!relink && (!link || !link.ready)) { N('⚠ 로봇이 연결되어 있지 않아요 — 맨 위 «연결» 을 먼저 눌러 주세요.'); tst('먼저 맨 위 «연결» 을 눌러 주세요'); return; }
-    if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 로봇에 구워 넣어요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 구워 넣어요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 기본 자세는 표준값으로 돌아가요 — 맞춘 값은 «🤖 로봇에 굽기»로 다시 넣어요')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
+    if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 로봇에 구워 넣어요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 구워 넣어요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 새 표준값으로 돌아가요. 기존 로봇에서 혼을 옮기지 않았다면 다섯 관절이 틀어지니 취소하세요.')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
     const resumeHeartbeat = !parked; let flashing = false;
     busy = true; lockFlash(true); el('rbFlash').disabled = true; if (el('calSaveRobot')) el('calSaveRobot').disabled = true; if (el('slotSend')) el('slotSend').disabled = true; warn(''); lvl.hold = true; clearInterval(hbTimer);      // 굽는 동안에는 수평 읽기·«나 여기 있어요» 신호를 멈춘다
     for (let i = 0; i < 20 && lvl.reading; i++) await sleep(100);
@@ -383,8 +383,8 @@
       if (relink) { N('연결 중… USB 장치 선택창에서 «BBC micro:bit» 를 골라 «연결» 을 눌러 주세요'); const l0 = await getLink(); l0.autoMode = false; await l0.connect(); seenCtrl = false; log('로봇 프로그램을 넣으려고 다시 연결: ' + l0.board + ' · ' + l0.deviceId); if (l0.board === 'V1') { await l0.disconnect().catch(() => 0); throw new Error('V1 마이크로비트는 지원하지 않아요'); } }
       N(slotsMode ? '내 코드를 로봇 프로그램에 넣는 중…' : saveCal ? '기본 자세 값을 로봇 프로그램에 넣는 중…' : '로봇 프로그램 파일을 불러오는 중…');
       if (slotsMode) await settleCal();
-      lastSent = null; const usedCal = saveCal ? cal.slice() : (slotsMode && info && Array.isArray(info.cal) && info.cal.length === 12 ? info.cal.slice() : null);
-      if (saveCal) log('기본 자세 저장: ' + calLine()); else if (usedCal) log('로봇의 지금 기본 자세를 그대로 유지');
+      lastSent = null; const usedCal = saveCal ? cal.slice() : !slotsMode ? STD : (info && Array.isArray(info.cal) && info.cal.length === 12 ? info.cal.slice() : null);
+      if (saveCal) log('기본 자세 저장: ' + calLine()); else if (slotsMode && usedCal) log('로봇의 지금 기본 자세를 그대로 유지');
       let hex, slotSkip = false; try { const b = await buildHex(usedCal); hex = b.hex; lastSent = b.sl; log('코드 칸 넣음: ' + (Object.keys(b.sl).join(' ') || '없음')); } catch (e) { if (slotsMode) throw e;
         if (saveCal && !confirm('저장해 둔 동작을 넣지 못했어요. 기본 동작으로 바꿔도 될까요?')) {
           N('취소했어요. 로봇에 아무것도 굽지 않았어요.');
@@ -802,7 +802,7 @@
     try {
       let hex = text; const used = cal.map(v => Math.max(0, Math.min(180, Math.round(+v))));
       try { hex = link.constructor.patchCal(hex, used); log('공연 hex 에 보정 값 넣음: ' + used.join(' ')); }
-      catch (e) { throw new Error('이 hex 에는 보정문자 줄이 없어요. 공연 코드에 let 보정문자 = "144 065 060 …" 한 줄이 있어야 로봇마다 값을 넣을 수 있어요. (' + (e && e.message || e) + ')'); }
+      catch (e) { throw new Error('이 hex 에는 보정문자 줄이 없어요. 공연 코드에 let 보정문자 = "144 083 078 …" 한 줄이 있어야 로봇마다 값을 넣을 수 있어요. (' + (e && e.message || e) + ')'); }
       if (window.TeamNo) { try { hex = await window.TeamNo.patch(hex); } catch (e) { } }
       try { hex = link.constructor.v2Only(hex) && hex; } catch (e) { throw new Error('이 hex 는 마이크로비트 V2 용이 아니에요 (' + (e && e.message || e) + ')'); }
       const t0 = performance.now(); say('굽는 중… 0%  (USB 케이블을 뽑지 마세요)');
@@ -818,14 +818,17 @@
   /* 저장 방식: ① «작업 중 값» 은 바꿀 때마다 자동으로 이 브라우저에 저장 → 새로고침해도 남는다
                ② «이름으로 저장» 은 로봇 몸체별(1모둠·2모둠 …) 목록 — 마이크로비트가 아니라 로봇 몸에 따라 값이 다르므로 이름으로 고른다
                (저장은 이 컴퓨터의 이 브라우저 안에만 — 다른 사람·다른 컴퓨터와는 따로. 파일로 내보내 둘 수 있다) */
-  const WK = 'robot_cal_working', SK = 'robot_cal_saved';
+  const WK = 'robot_cal_working', SK = 'robot_cal_saved', HORN_V2 = 'robot_cal_horn_v2';
   const lsGet = (k, d) => { try { const v = WorkStorage.storage(k).getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
   const lsSet = (k, v) => { try { WorkStorage.storage(k).setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
   const same = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.01);
   const pad3 = v => String(Math.round(v)).padStart(3, '0');
   const calLine = () => 'let 보정문자 = "' + cal.map(pad3).join(' ') + '"';
   const servoName = s => { for (const [nm, sv] of LEGS) { const j = sv.indexOf(s); if (j >= 0) return nm + ' ' + JOINT[j]; } return '서보 ' + s; };
-  const persist = () => { if (!lsSet(WK, { cal: cal.slice(), name: el('calName') ? el('calName').value : '' })) { if (!persist.warned) { persist.warned = true; tst('이 브라우저에서는 보정값을 저장할 수 없어요 (시크릿 창이면 일반 창에서 열어 주세요)'); } } };
+  const persist = () => {
+    // 빈 작업은 첫 보정 저장 때 표시해야 이전 기록만 있는 작업이 생기지 않는다.
+    if (!lsGet(HORN_V2, false) && !lsSet(HORN_V2, true)) storageHelp();
+    if (!lsSet(WK, { cal: cal.slice(), name: el('calName') ? el('calName').value : '' })) { if (!persist.warned) { persist.warned = true; tst('이 브라우저에서는 보정값을 저장할 수 없어요 (시크릿 창이면 일반 창에서 열어 주세요)'); } } };
   const savedAll = () => lsGet(SK, {});
   let Dext = null;                                                   // 지금 코드가 각 서보를 «기본 자세에서 얼마나» 움직이는지 (최소·최대)
   function needExt() {
@@ -1737,8 +1740,27 @@
   function camStyle() { const v = el('camVid'); if (!v) return; v.style.opacity = (el('camOp').value / 100); v.style.transform = el('camMirror').checked ? 'scaleX(-1)' : ''; }
 
   /* ---------- 붙이기 ---------- */
+  function migrateHornCal() {
+    if (lsGet(HORN_V2, false) || ![WK, BASE, SK].some(k => lsGet(k, null))) return;
+    const old = [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];
+    for (const k of [WK, BASE, SK]) {
+      const data = lsGet(k, null);
+      if (!data) continue;
+      let changed = false;
+      for (const entry of k === SK ? Object.values(data) : [data]) {
+        const a = entry?.cal;
+        if (Array.isArray(a) && a.length === old.length && old.every((v, i) => a[i] === v)) {
+          entry.cal = STD.slice();
+          changed = true;
+        }
+      }
+      if (changed && !lsSet(k, data)) return storageHelp();
+    }
+    if (!lsSet(HORN_V2, true)) storageHelp();
+  }
   function init() {
     if (!el('rbConnect')) return;
+    migrateHornCal();
     { const w = lsGet(WK, null); if (w && Array.isArray(w.cal) && w.cal.length === 12) { cal = w.cal.map(Number); el('calName').value = w.name || ''; } }   // 새로고침해도 마지막 보정값이 남아 있다
     buildGrid(); setCalEnabled(false); refreshList(); updateSteps();
     el('calWizBtn').onclick = wizStart; el('calWizPrev').onclick = () => { if (wiz > 0) { wiz--; wizShow(); } }; el('calWizNext').onclick = () => { if (wiz < WIZ.length - 1) { wiz++; wizShow(); } else wizEnd(); }; el('calWizEnd').onclick = wizEnd;
