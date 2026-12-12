@@ -36,7 +36,7 @@
     n = n == null ? get() : clamp(n);
     const out = patchBinary(text, n); if (out == null) return null;
     try {
-      if (window.LZMA) { const mod = await import(new URL('robot_link.js?v=20261205b', document.baseURI).href); const p = await mod.RobotLink.patchSource(out, f => { Object.keys(f).forEach(k => { if (typeof f[k] === 'string') f[k] = f[k].replace(/TEAM=\d\d/g, 'TEAM=' + two(n)); }); }); if (p) return p; }
+      if (window.LZMA) { const mod = await import(new URL('robot_link.js?v=20261224-cal', document.baseURI).href); const p = await mod.RobotLink.patchSource(out, f => { Object.keys(f).forEach(k => { if (typeof f[k] === 'string') f[k] = f[k].replace(/TEAM=\d\d/g, 'TEAM=' + two(n)); }); }); if (p) return p; }
     } catch (e) { /* 원본 반영은 건너뜀 */ }
     return out;
   }

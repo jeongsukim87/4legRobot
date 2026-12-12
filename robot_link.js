@@ -9,7 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* ---------- 가짜 로봇 (펌웨어 main.ts 의 [7구역]을 그대로 흉내) ---------- */
 class MockRobot {
   constructor(emit) {
-    this.emit = l => setTimeout(() => emit(l), 3); this.cal = [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];
+    this.emit = l => setTimeout(() => emit(l), 3); this.cal = [144, 83, 78, 45, 100, 58, 38, 95, 103, 136, 82, 119];
     this.tilt = [1.8, -2.4];      // 가짜 기울기(도): [앞이 높으면 +, 왼쪽이 높으면 +] — 시험할 때 바꿔 볼 수 있다
     this.ver = /[?&]mockold=1/.test(location.search) ? 1 : 99999999;      // 시험용: ?mockold=1 이면 예전 로봇 코드(1) — 굽고 나면 최신(가장 큰 날짜로 흉내)
     this.slotE = ''; this.limit = 30; this.q = []; this.running = false; this.fin = false; this.delay = 20; this.t0 = 0; this.busy = false; this.stopFlag = false;
@@ -372,7 +372,7 @@ export class RobotLink {
   async setCal(cal, move) { return this.send((move ? 'CALH,' : 'CAL,') + cal.map(v => +v).join(','), true, move ? 2500 : 1500); }
 
   /* ---------- 굽기 ---------- */
-  /* 로봇 프로그램(hex) 속의 «보정문자»(세 자리씩 12개, 예 "149 070 060 …")를 내 값으로 바꾼 hex 글자를 돌려준다.
+  /* 로봇 프로그램(hex) 속의 «보정문자»(세 자리씩 12개, 예 "144 083 078 …")를 내 값으로 바꾼 hex 글자를 돌려준다.
      같은 길이(47글자)로 제자리에서 바꾸므로 프로그램 모양은 그대로이고 줄 검산값만 다시 계산한다. 못 찾거나 여러 곳이면 실패(잘못된 곳을 고치지 않으려고). */
   static patchCal(text, cal) {
     if (!Array.isArray(cal) || cal.length !== 12) throw new Error('보정값이 12개가 아니에요');

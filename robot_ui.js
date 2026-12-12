@@ -7,7 +7,7 @@
   const USB_RESET = '<ol style="margin:4px 0 0 18px;padding:0"><li>MakeCode 탭을 닫고 USB 케이블을 뽑았다 다시 꽂아요</li>'
     + '<li>주소창 맨 왼쪽 아이콘(<b>🔒</b>·<b>⚙</b> 또는 <b>가로 막대</b> 모양)을 눌러요 → «BBC micro:bit» 아래 <b>«권한 재설정»</b>(또는 ✕)을 눌러요</li>'
     + '<li><b>새로고침(F5)</b> 한 뒤 다시 «연결» → 목록에서 «BBC micro:bit» 를 골라요</li></ol>';
-  const STD = (typeof SIM !== 'undefined' && SIM.ui && SIM.ui.length === 12) ? SIM.ui.slice() : [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];   // 기본 자세의 서보 값 (로봇 스튜디오 SIM.ui 와 같게)
+  const STD = (typeof SIM !== 'undefined' && SIM.ui && SIM.ui.length === 12) ? SIM.ui.slice() : [144, 83, 78, 45, 100, 58, 38, 95, 103, 136, 82, 119];   // 기본 자세의 서보 값 (로봇 스튜디오 SIM.ui 와 같게)
   const LEGS = [['앞왼쪽', [3, 2, 1]], ['앞오른쪽', [6, 5, 4]], ['뒤왼쪽', [9, 8, 7]], ['뒤오른쪽', [12, 11, 10]]];   // 허리·허벅지·무릎 의 서보 번호
   const JOINT = ['허리', '허벅지', '무릎'];
   const MOCK = /[?&]mockrobot=(1|ctrl)/.test(location.search);
@@ -115,7 +115,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=20261206a';
+  const RL_URL = './robot_link.js?v=20261224-cal';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -375,7 +375,7 @@
     if (busy) { N('⚠ 로봇이 다른 일을 하고 있어요 (굽기 · 시간 재기 · 함께 움직이기 등). 끝난 뒤에 눌러 주세요. 계속 안 되면 맨 위 «끊기» 후 다시 연결해요.'); tst('로봇이 다른 일을 하고 있어요'); return; }
     const relink = !saveCal && !slotsMode && seenCtrl && !(link && link.ready);      // 조종기로 확인돼 연결을 놓아 준 마이크로비트에 로봇 프로그램을 넣을 때는 다시 잇고 넣는다 (공통검토 #23)
     if (!relink && (!link || !link.ready)) { N('⚠ 로봇이 연결되어 있지 않아요 — 맨 위 «연결» 을 먼저 눌러 주세요.'); tst('먼저 맨 위 «연결» 을 눌러 주세요'); return; }
-    if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 로봇에 구워 넣어요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 구워 넣어요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 기본 자세는 표준값으로 돌아가요 — 맞춘 값은 «🤖 로봇에 굽기»로 다시 넣어요')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
+    if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 로봇에 구워 넣어요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 구워 넣어요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 새 표준값으로 돌아가요. 기존 로봇에서 혼을 옮기지 않았다면 다섯 관절이 틀어지니 취소하세요.')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
     const resumeHeartbeat = !parked; let flashing = false;
     busy = true; lockFlash(true); el('rbFlash').disabled = true; if (el('calSaveRobot')) el('calSaveRobot').disabled = true; if (el('slotSend')) el('slotSend').disabled = true; warn(''); lvl.hold = true; clearInterval(hbTimer);      // 굽는 동안에는 수평 읽기·«나 여기 있어요» 신호를 멈춘다
     for (let i = 0; i < 20 && lvl.reading; i++) await sleep(100);
@@ -383,8 +383,8 @@
       if (relink) { N('연결 중… USB 장치 선택창에서 «BBC micro:bit» 를 골라 «연결» 을 눌러 주세요'); const l0 = await getLink(); l0.autoMode = false; await l0.connect(); seenCtrl = false; log('로봇 프로그램을 넣으려고 다시 연결: ' + l0.board + ' · ' + l0.deviceId); if (l0.board === 'V1') { await l0.disconnect().catch(() => 0); throw new Error('V1 마이크로비트는 지원하지 않아요'); } }
       N(slotsMode ? '내 코드를 로봇 프로그램에 넣는 중…' : saveCal ? '기본 자세 값을 로봇 프로그램에 넣는 중…' : '로봇 프로그램 파일을 불러오는 중…');
       if (slotsMode) await settleCal();
-      lastSent = null; const usedCal = saveCal ? cal.slice() : (slotsMode && info && Array.isArray(info.cal) && info.cal.length === 12 ? info.cal.slice() : null);
-      if (saveCal) log('기본 자세 저장: ' + calLine()); else if (usedCal) log('로봇의 지금 기본 자세를 그대로 유지');
+      lastSent = null; const usedCal = saveCal ? cal.slice() : !slotsMode ? STD : (info && Array.isArray(info.cal) && info.cal.length === 12 ? info.cal.slice() : null);
+      if (saveCal) log('기본 자세 저장: ' + calLine()); else if (slotsMode && usedCal) log('로봇의 지금 기본 자세를 그대로 유지');
       let hex, slotSkip = false; try { const b = await buildHex(usedCal); hex = b.hex; lastSent = b.sl; log('코드 칸 넣음: ' + (Object.keys(b.sl).join(' ') || '없음')); } catch (e) { if (slotsMode) throw e;
         if (saveCal && !confirm('저장해 둔 동작을 넣지 못했어요. 기본 동작으로 바꿔도 될까요?')) {
           N('취소했어요. 로봇에 아무것도 굽지 않았어요.');
@@ -802,7 +802,7 @@
     try {
       let hex = text; const used = cal.map(v => Math.max(0, Math.min(180, Math.round(+v))));
       try { hex = link.constructor.patchCal(hex, used); log('공연 hex 에 보정 값 넣음: ' + used.join(' ')); }
-      catch (e) { throw new Error('이 hex 에는 보정문자 줄이 없어요. 공연 코드에 let 보정문자 = "144 065 060 …" 한 줄이 있어야 로봇마다 값을 넣을 수 있어요. (' + (e && e.message || e) + ')'); }
+      catch (e) { throw new Error('이 hex 에는 보정문자 줄이 없어요. 공연 코드에 let 보정문자 = "144 083 078 …" 한 줄이 있어야 로봇마다 값을 넣을 수 있어요. (' + (e && e.message || e) + ')'); }
       if (window.TeamNo) { try { hex = await window.TeamNo.patch(hex); } catch (e) { } }
       try { hex = link.constructor.v2Only(hex) && hex; } catch (e) { throw new Error('이 hex 는 마이크로비트 V2 용이 아니에요 (' + (e && e.message || e) + ')'); }
       const t0 = performance.now(); say('굽는 중… 0%  (USB 케이블을 뽑지 마세요)');
@@ -818,21 +818,24 @@
   /* 저장 방식: ① «작업 중 값» 은 바꿀 때마다 자동으로 이 브라우저에 저장 → 새로고침해도 남는다
                ② «이름으로 저장» 은 로봇 몸체별(1모둠·2모둠 …) 목록 — 마이크로비트가 아니라 로봇 몸에 따라 값이 다르므로 이름으로 고른다
                (저장은 이 컴퓨터의 이 브라우저 안에만 — 다른 사람·다른 컴퓨터와는 따로. 파일로 내보내 둘 수 있다) */
-  const WK = 'robot_cal_working', SK = 'robot_cal_saved';
+  const WK = 'robot_cal_working', SK = 'robot_cal_saved', HORN_V2 = 'robot_cal_horn_v2';
   const lsGet = (k, d) => { try { const v = WorkStorage.storage(k).getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
   const lsSet = (k, v) => { try { WorkStorage.storage(k).setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
   const same = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.01);
   const pad3 = v => String(Math.round(v)).padStart(3, '0');
   const calLine = () => 'let 보정문자 = "' + cal.map(pad3).join(' ') + '"';
   const servoName = s => { for (const [nm, sv] of LEGS) { const j = sv.indexOf(s); if (j >= 0) return nm + ' ' + JOINT[j]; } return '서보 ' + s; };
-  const persist = () => { if (!lsSet(WK, { cal: cal.slice(), name: el('calName') ? el('calName').value : '' })) { if (!persist.warned) { persist.warned = true; tst('이 브라우저에서는 보정값을 저장할 수 없어요 (시크릿 창이면 일반 창에서 열어 주세요)'); } } };
+  const persist = () => {
+    // 빈 작업은 첫 보정 저장 때 표시해야 이전 기록만 있는 작업이 생기지 않는다.
+    if (!lsGet(HORN_V2, false) && !lsSet(HORN_V2, true)) storageHelp();
+    if (!lsSet(WK, { cal: cal.slice(), name: el('calName') ? el('calName').value : '' })) { if (!persist.warned) { persist.warned = true; tst('이 브라우저에서는 보정값을 저장할 수 없어요 (시크릿 창이면 일반 창에서 열어 주세요)'); } } };
   const savedAll = () => lsGet(SK, {});
   let Dext = null;                                                   // 지금 코드가 각 서보를 «기본 자세에서 얼마나» 움직이는지 (최소·최대)
   function needExt() {
     if (Dext) return Dext;
     try {
       const steps = parseMotion($('#pText').value, 25); let D = new Array(12).fill(0); const lo = new Array(12).fill(0), hi = new Array(12).fill(0);
-      steps.forEach(s => { if (s.t === 'home') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); } });
+      steps.forEach(s => { if (s.t === 'home' || s.t === 'reset') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); } });
       Dext = steps.length ? { lo, hi } : { none: true };
     } catch (_) { Dext = { none: true }; }
     return Dext;
@@ -853,6 +856,16 @@
     const ta = $('#pText'); if (ta) { let t = 0; ta.addEventListener('input', () => { Dext = null; clearTimeout(t); t = setTimeout(paintCal, 500); }); }
     paintCal();
   }
+  const HORN_STEP = 18; // MG90S 20톱니
+  function hornAdvice(i, ext) {
+    const v = cal[i], lo = ext.none ? 0 : ext.lo[i], hi = ext.none ? 0 : ext.hi[i];
+    // 동작이 범위를 넘으면 그쪽에 여유를 만들고, 기본값만 끝에 가까우면 가운데로 옮긴다.
+    const up = v + lo < 0 || (v + hi <= 180 && v < 90);
+    const next = v + (up ? HORN_STEP : -HORN_STEP);
+    if (next < 0 || next > 180 || next + lo < 0 || next + hi > 180)
+      return '한 칸 옮기면 동작 범위가 0~180°를 벗어나요. 혼을 옮기기 전에 코드의 움직임을 줄여요.';
+    return '같은 자세에서 값이 <b>' + v + '° → ' + next + '°</b> (' + (up ? '+' : '−') + HORN_STEP + '°)가 되는 방향으로 혼을 한 칸 옮겨요.';
+  }
   function paintCal() {
     const ext = needExt(), room = [], info = [];
     cal.forEach((v, i) => {
@@ -863,7 +876,7 @@
       const nd = bar.querySelector('.calNeed');
       if (ext.none) nd.style.display = 'none';
       else {
-        const a = cal[i] + 1 + ext.lo[i], b = cal[i] + 1 + ext.hi[i], bad = a < 0 || b > 180; nd.style.display = '';
+        const a = cal[i] + ext.lo[i], b = cal[i] + ext.hi[i], bad = a < 0 || b > 180; nd.style.display = '';
         nd.style.left = Math.max(0, a) / 180 * 100 + '%'; nd.style.width = Math.max(1, (Math.min(180, b) - Math.max(0, a))) / 180 * 100 + '%'; nd.className = 'calNeed' + (bad ? ' bad' : '');
         if (bad) { if (ext.hi[i] - ext.lo[i] > 180) info.push({ i, a: Math.round(a), b: Math.round(b), w: Math.round(ext.hi[i] - ext.lo[i]) }); else room.push({ i, why: 'need', a: Math.round(a), b: Math.round(b) }); }
       }
@@ -897,8 +910,9 @@
     let h = '<b>⚠ 서보 ' + room.length + '개가 끝에 닿을 수 있어요</b> <small>🟩 코드가 쓰는 길 · 🟥 길 밖</small><br>' + shown.map(line).join('<br>');
     if (!open) h += '<br><button type="button" class="calMore" data-more="1" style="margin-top:4px">▼ ' + (more > 0 ? more + '개 더 보기 · ' : '') + '고치는 방법</button>';      // 1~2개일 때도 고치는 방법을 열 수 있게 (공통검토 #54)
     if (open) {
-      h += '<br><br>👉 <b>고치는 방법</b><br>① 서보 팔(혼)을 살짝 빼요 ② 한 칸 돌려서 다시 끼워요 (한 칸 ≈ 5°) ③ 위 값을 다시 맞춰요'
-        + '<br>💡 값을 바꿔도 로봇이 더 안 움직이면(예: 155° 부터) 서보가 끝까지 간 거예요. 위 방법으로 팔을 옮겨 주세요.';
+      h += '<br><br>👉 <b>고치는 방법</b> · 서보 혼 한 칸 = ' + HORN_STEP + '°<br>'
+        + room.map(r => '· ' + nm(r) + ' ' + hornAdvice(r.i, ext)).join('<br>')
+        + '<br>혼을 옮길 때는 전원을 끄고 다시 끼운 뒤 화면 값을 맞춰요. 목표 자세와 비교해 확인하세요.';
       h += '<br><button type="button" class="calMore" data-more="0" style="margin-top:4px">▲ 접기</button>';
     }
     box.innerHTML = h;
@@ -1014,7 +1028,7 @@
     const msgs = [], un = unsupported(code);
     if (un.length) msgs.push('이 줄은 로봇에 보내지 않아요(화면 로봇도 실행하지 않는 줄): ' + un.slice(0, 6).join(', ') + '번' + (un.length > 6 ? ' 외 ' + (un.length - 6) + '줄' : ''));
     let D = new Array(12).fill(0); const bad = [];
-    steps.forEach(s => { if (s.t === 'home') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { const a = cal[i] + 1 + v; if (a < 0 || a > 180) bad.push((s.ln + 1) + '번 줄 서보 ' + (i + 1) + ' → ' + Math.round(a) + '°'); }); } });
+    steps.forEach(s => { if (s.t === 'home' || s.t === 'reset') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { const a = cal[i] + v; if (a < 0 || a > 180) bad.push((s.ln + 1) + '번 줄 서보 ' + (i + 1) + ' → ' + Math.round(a) + '°'); }); } });
     if (bad.length) msgs.push('서보 각도가 0~180° 를 벗어나요(로봇이 끝까지만 가고 멈춰요): ' + bad.slice(0, 3).join(' / ') + (bad.length > 3 ? ' 외 ' + (bad.length - 3) + '곳' : ''));
     return msgs;
   }
@@ -1453,7 +1467,7 @@
       + (typeof MACROS !== 'undefined' && MACROS['서서 벌리기'] ? MACROS['서서 벌리기'] + '\nbasic.pause(800)\n' : '');
   };
   const WIZ = [
-    { t: '준비', joint: null, view: 'iso', html: '화면의 3D 로봇이 <b>목표 모양(기본 자세)</b>이에요. 진짜 로봇을 이 모양과 똑같이 맞춰요.<br>① 서보 전원(배터리) 켜기 ② 로봇을 <b>손으로 받치거나 다리가 걸리지 않는 곳</b>에 두기 ③ 아래 단추 누르기<br><small>허리·허벅지·무릎 규칙은 다음 단계에서 하나씩 알려 줘요 · 서보 혼 한 칸(약 5°) 차이는 괜찮아요</small><br><button id="calWizGo" type="button">🤖 로봇을 기본 자세로 서게 하기</button>', enter: () => showBase() },
+    { t: '준비', joint: null, view: 'iso', html: '화면의 3D 로봇이 <b>목표 모양(기본 자세)</b>이에요. 진짜 로봇을 이 모양과 똑같이 맞춰요.<br>① 서보 전원(배터리) 켜기 ② 로봇을 <b>손으로 받치거나 다리가 걸리지 않는 곳</b>에 두기 ③ 아래 단추 누르기<br><small>허리·허벅지·무릎 규칙은 다음 단계에서 하나씩 알려 줘요 · 서보 혼 한 칸은 18°예요. 목표에 가깝게 끼우고 화면에서 보정해요</small><br><button id="calWizGo" type="button">🤖 로봇을 기본 자세로 서게 하기</button>', enter: () => showBase() },
     { t: '허리 맞추기', joint: 0, view: 'top', html: '노랗게 빛나는 <b>허리</b>(4개)를 맞춰요 — <b>위에서 본</b> 화면과 비교<br>• 오른쪽 다리 2개: 몸통과 <b>직각</b> · 왼쪽 다리 2개: <b>45°씩 벌려</b> 앞·뒤로<br><small>다리 방향 = 허벅지 서보 위 나사 → 무릎 서보 아래 나사 · 다리를 끌거나 숫자를 바꾸면 로봇이 바로 움직여요</small>', enter: () => showBase() },
     { t: '허벅지 맞추기', joint: 1, view: 'side', html: '노랗게 빛나는 <b>허벅지</b>(4개)를 맞춰요 — <b>옆에서 보기</b><br>허벅지 서보 <b>위쪽 나사</b>와 무릎 서보 <b>아래쪽 나사</b>가 <b>같은 높이</b>가 되게', enter: () => showBase() },
     { t: '무릎 맞추기', joint: 2, view: 'side', html: '노랗게 빛나는 <b>무릎</b>(4개)을 맞춰요 — <b>옆에서 보기</b><br>아랫다리가 바닥과 <b>수직</b>, 발 4개가 모두 바닥에 닿게<br><small>오른쪽 위 수평계가 «수평이에요 ✔»(±3°)면 합격</small>', enter: () => showBase() },
@@ -1653,7 +1667,7 @@
       return;
     }
     dotEl.style.visibility = '';
-    /* 학생용 기준: 나사 규칙대로 조립했다면 «±3° 안» 이면 충분하다(서보 혼 한 칸이 약 5° 라서 그보다 정밀하게 맞출 필요가 없다).
+    /* 몸통의 수평 기준은 ±3°이며 서보 혼의 톱니 간격과 별개다.
        숫자 대신 말로 보여 주고, 각도는 사이드바의 작은 글씨로만 둔다 */
     const OKD = 3, WARND = 5, colOf = w => w <= OKD ? '#3ddc84' : w <= WARND ? '#ffcf6a' : '#ff6b6b';
     const r = lvlAvg(), a = lvlAngles(r), u = unit3(r), au = u.map(Math.abs), k = au.indexOf(Math.max(...au));
@@ -1669,7 +1683,7 @@
     dotEl.setAttribute('cx', cx.toFixed(1)); dotEl.setAttribute('cy', cy.toFixed(1)); dotEl.setAttribute('fill', col); el('lvlOk').setAttribute('r', String(OKD * K));
     const side = [Math.abs(a.p) > OKD ? (a.p > 0 ? '앞이 높아요' : '뒤가 높아요') : '', Math.abs(a.r) > OKD ? (a.r > 0 ? '왼쪽이 높아요' : '오른쪽이 높아요') : ''].filter(Boolean).join(' · ');
     txt.innerHTML = worst <= OKD ? '<b style="color:#3ddc84">수평이에요 ✔</b>' : '<b style="color:' + col + '">' + (worst <= WARND ? '조금 기울었어요' : '많이 기울었어요') + '</b><br>' + side + (worst > WARND ? '<br>' + redHelp : '');
-    if (st) st.innerHTML = (worst <= OKD ? '<b style="color:#3ddc84">✔ 괜찮아요 (서보 한 칸 이내)</b>' : '<b style="color:' + col + '">' + (worst <= WARND ? '조금 기울었어요' : '많이 기울었어요') + ' · ' + side + '</b><br>' + redHelp + '<br><small>고치려면 높은 쪽 다리의 허벅지·무릎을 한 칸씩 바꿔서 점이 가운데 원 안으로 오게 해요.</small>') + '<br><small>앞뒤 ' + a.p.toFixed(1) + '° · 좌우 ' + a.r.toFixed(1) + '°' + (lvl.zero[0] || lvl.zero[1] ? ' (영점 적용)' : '') + '</small>';
+    if (st) st.innerHTML = (worst <= OKD ? '<b style="color:#3ddc84">✔ 괜찮아요 (기울기 3° 이내)</b>' : '<b style="color:' + col + '">' + (worst <= WARND ? '조금 기울었어요' : '많이 기울었어요') + ' · ' + side + '</b><br>' + redHelp + '<br><small>고치려면 높은 쪽 다리의 허벅지·무릎 값을 화면에서 1°씩 조절해서 점이 가운데 원 안으로 오게 해요.</small>') + '<br><small>앞뒤 ' + a.p.toFixed(1) + '° · 좌우 ' + a.r.toFixed(1) + '°' + (lvl.zero[0] || lvl.zero[1] ? ' (영점 적용)' : '') + '</small>';
   }
   async function lvlMapClick() {
     const b = el('lvlMapBtn'), m = el('lvlMapMsg');
@@ -1726,8 +1740,27 @@
   function camStyle() { const v = el('camVid'); if (!v) return; v.style.opacity = (el('camOp').value / 100); v.style.transform = el('camMirror').checked ? 'scaleX(-1)' : ''; }
 
   /* ---------- 붙이기 ---------- */
+  function migrateHornCal() {
+    if (lsGet(HORN_V2, false) || ![WK, BASE, SK].some(k => lsGet(k, null))) return;
+    const old = [144, 65, 60, 45, 100, 58, 38, 95, 85, 136, 64, 83];
+    for (const k of [WK, BASE, SK]) {
+      const data = lsGet(k, null);
+      if (!data) continue;
+      let changed = false;
+      for (const entry of k === SK ? Object.values(data) : [data]) {
+        const a = entry?.cal;
+        if (Array.isArray(a) && a.length === old.length && old.every((v, i) => a[i] === v)) {
+          entry.cal = STD.slice();
+          changed = true;
+        }
+      }
+      if (changed && !lsSet(k, data)) return storageHelp();
+    }
+    if (!lsSet(HORN_V2, true)) storageHelp();
+  }
   function init() {
     if (!el('rbConnect')) return;
+    migrateHornCal();
     { const w = lsGet(WK, null); if (w && Array.isArray(w.cal) && w.cal.length === 12) { cal = w.cal.map(Number); el('calName').value = w.name || ''; } }   // 새로고침해도 마지막 보정값이 남아 있다
     buildGrid(); setCalEnabled(false); refreshList(); updateSteps();
     el('calWizBtn').onclick = wizStart; el('calWizPrev').onclick = () => { if (wiz > 0) { wiz--; wizShow(); } }; el('calWizNext').onclick = () => { if (wiz < WIZ.length - 1) { wiz++; wizShow(); } else wizEnd(); }; el('calWizEnd').onclick = wizEnd;
