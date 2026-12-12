@@ -832,7 +832,7 @@
     if (Dext) return Dext;
     try {
       const steps = parseMotion($('#pText').value, 25); let D = new Array(12).fill(0); const lo = new Array(12).fill(0), hi = new Array(12).fill(0);
-      steps.forEach(s => { if (s.t === 'home') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); } });
+      steps.forEach(s => { if (s.t === 'home' || s.t === 'reset') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); } });
       Dext = steps.length ? { lo, hi } : { none: true };
     } catch (_) { Dext = { none: true }; }
     return Dext;
@@ -853,6 +853,16 @@
     const ta = $('#pText'); if (ta) { let t = 0; ta.addEventListener('input', () => { Dext = null; clearTimeout(t); t = setTimeout(paintCal, 500); }); }
     paintCal();
   }
+  const HORN_STEP = 18; // MG90S 20톱니
+  function hornAdvice(i, ext) {
+    const v = cal[i], lo = ext.none ? 0 : ext.lo[i], hi = ext.none ? 0 : ext.hi[i];
+    // 동작이 범위를 넘으면 그쪽에 여유를 만들고, 기본값만 끝에 가까우면 가운데로 옮긴다.
+    const up = v + lo < 0 || (v + hi <= 180 && v < 90);
+    const next = v + (up ? HORN_STEP : -HORN_STEP);
+    if (next < 0 || next > 180 || next + lo < 0 || next + hi > 180)
+      return '한 칸 옮기면 동작 범위가 0~180°를 벗어나요. 혼을 옮기기 전에 코드의 움직임을 줄여요.';
+    return '같은 자세에서 값이 <b>' + v + '° → ' + next + '°</b> (' + (up ? '+' : '−') + HORN_STEP + '°)가 되는 방향으로 혼을 한 칸 옮겨요.';
+  }
   function paintCal() {
     const ext = needExt(), room = [], info = [];
     cal.forEach((v, i) => {
@@ -863,7 +873,7 @@
       const nd = bar.querySelector('.calNeed');
       if (ext.none) nd.style.display = 'none';
       else {
-        const a = cal[i] + 1 + ext.lo[i], b = cal[i] + 1 + ext.hi[i], bad = a < 0 || b > 180; nd.style.display = '';
+        const a = cal[i] + ext.lo[i], b = cal[i] + ext.hi[i], bad = a < 0 || b > 180; nd.style.display = '';
         nd.style.left = Math.max(0, a) / 180 * 100 + '%'; nd.style.width = Math.max(1, (Math.min(180, b) - Math.max(0, a))) / 180 * 100 + '%'; nd.className = 'calNeed' + (bad ? ' bad' : '');
         if (bad) { if (ext.hi[i] - ext.lo[i] > 180) info.push({ i, a: Math.round(a), b: Math.round(b), w: Math.round(ext.hi[i] - ext.lo[i]) }); else room.push({ i, why: 'need', a: Math.round(a), b: Math.round(b) }); }
       }
@@ -897,8 +907,9 @@
     let h = '<b>⚠ 서보 ' + room.length + '개가 끝에 닿을 수 있어요</b> <small>🟩 코드가 쓰는 길 · 🟥 길 밖</small><br>' + shown.map(line).join('<br>');
     if (!open) h += '<br><button type="button" class="calMore" data-more="1" style="margin-top:4px">▼ ' + (more > 0 ? more + '개 더 보기 · ' : '') + '고치는 방법</button>';      // 1~2개일 때도 고치는 방법을 열 수 있게 (공통검토 #54)
     if (open) {
-      h += '<br><br>👉 <b>고치는 방법</b><br>① 서보 팔(혼)을 살짝 빼요 ② 한 칸 돌려서 다시 끼워요 (한 칸 ≈ 5°) ③ 위 값을 다시 맞춰요'
-        + '<br>💡 값을 바꿔도 로봇이 더 안 움직이면(예: 155° 부터) 서보가 끝까지 간 거예요. 위 방법으로 팔을 옮겨 주세요.';
+      h += '<br><br>👉 <b>고치는 방법</b> · 서보 혼 한 칸 = ' + HORN_STEP + '°<br>'
+        + room.map(r => '· ' + nm(r) + ' ' + hornAdvice(r.i, ext)).join('<br>')
+        + '<br>혼을 옮길 때는 전원을 끄고 다시 끼운 뒤 화면 값을 맞춰요. 목표 자세와 비교해 확인하세요.';
       h += '<br><button type="button" class="calMore" data-more="0" style="margin-top:4px">▲ 접기</button>';
     }
     box.innerHTML = h;
@@ -1014,7 +1025,7 @@
     const msgs = [], un = unsupported(code);
     if (un.length) msgs.push('이 줄은 로봇에 보내지 않아요(화면 로봇도 실행하지 않는 줄): ' + un.slice(0, 6).join(', ') + '번' + (un.length > 6 ? ' 외 ' + (un.length - 6) + '줄' : ''));
     let D = new Array(12).fill(0); const bad = [];
-    steps.forEach(s => { if (s.t === 'home') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { const a = cal[i] + 1 + v; if (a < 0 || a > 180) bad.push((s.ln + 1) + '번 줄 서보 ' + (i + 1) + ' → ' + Math.round(a) + '°'); }); } });
+    steps.forEach(s => { if (s.t === 'home' || s.t === 'reset') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { const a = cal[i] + v; if (a < 0 || a > 180) bad.push((s.ln + 1) + '번 줄 서보 ' + (i + 1) + ' → ' + Math.round(a) + '°'); }); } });
     if (bad.length) msgs.push('서보 각도가 0~180° 를 벗어나요(로봇이 끝까지만 가고 멈춰요): ' + bad.slice(0, 3).join(' / ') + (bad.length > 3 ? ' 외 ' + (bad.length - 3) + '곳' : ''));
     return msgs;
   }
@@ -1453,7 +1464,7 @@
       + (typeof MACROS !== 'undefined' && MACROS['서서 벌리기'] ? MACROS['서서 벌리기'] + '\nbasic.pause(800)\n' : '');
   };
   const WIZ = [
-    { t: '준비', joint: null, view: 'iso', html: '화면의 3D 로봇이 <b>목표 모양(기본 자세)</b>이에요. 진짜 로봇을 이 모양과 똑같이 맞춰요.<br>① 서보 전원(배터리) 켜기 ② 로봇을 <b>손으로 받치거나 다리가 걸리지 않는 곳</b>에 두기 ③ 아래 단추 누르기<br><small>허리·허벅지·무릎 규칙은 다음 단계에서 하나씩 알려 줘요 · 서보 혼 한 칸(약 5°) 차이는 괜찮아요</small><br><button id="calWizGo" type="button">🤖 로봇을 기본 자세로 서게 하기</button>', enter: () => showBase() },
+    { t: '준비', joint: null, view: 'iso', html: '화면의 3D 로봇이 <b>목표 모양(기본 자세)</b>이에요. 진짜 로봇을 이 모양과 똑같이 맞춰요.<br>① 서보 전원(배터리) 켜기 ② 로봇을 <b>손으로 받치거나 다리가 걸리지 않는 곳</b>에 두기 ③ 아래 단추 누르기<br><small>허리·허벅지·무릎 규칙은 다음 단계에서 하나씩 알려 줘요 · 서보 혼 한 칸은 18°예요. 목표에 가깝게 끼우고 화면에서 보정해요</small><br><button id="calWizGo" type="button">🤖 로봇을 기본 자세로 서게 하기</button>', enter: () => showBase() },
     { t: '허리 맞추기', joint: 0, view: 'top', html: '노랗게 빛나는 <b>허리</b>(4개)를 맞춰요 — <b>위에서 본</b> 화면과 비교<br>• 오른쪽 다리 2개: 몸통과 <b>직각</b> · 왼쪽 다리 2개: <b>45°씩 벌려</b> 앞·뒤로<br><small>다리 방향 = 허벅지 서보 위 나사 → 무릎 서보 아래 나사 · 다리를 끌거나 숫자를 바꾸면 로봇이 바로 움직여요</small>', enter: () => showBase() },
     { t: '허벅지 맞추기', joint: 1, view: 'side', html: '노랗게 빛나는 <b>허벅지</b>(4개)를 맞춰요 — <b>옆에서 보기</b><br>허벅지 서보 <b>위쪽 나사</b>와 무릎 서보 <b>아래쪽 나사</b>가 <b>같은 높이</b>가 되게', enter: () => showBase() },
     { t: '무릎 맞추기', joint: 2, view: 'side', html: '노랗게 빛나는 <b>무릎</b>(4개)을 맞춰요 — <b>옆에서 보기</b><br>아랫다리가 바닥과 <b>수직</b>, 발 4개가 모두 바닥에 닿게<br><small>오른쪽 위 수평계가 «수평이에요 ✔»(±3°)면 합격</small>', enter: () => showBase() },
@@ -1653,7 +1664,7 @@
       return;
     }
     dotEl.style.visibility = '';
-    /* 학생용 기준: 나사 규칙대로 조립했다면 «±3° 안» 이면 충분하다(서보 혼 한 칸이 약 5° 라서 그보다 정밀하게 맞출 필요가 없다).
+    /* 몸통의 수평 기준은 ±3°이며 서보 혼의 톱니 간격과 별개다.
        숫자 대신 말로 보여 주고, 각도는 사이드바의 작은 글씨로만 둔다 */
     const OKD = 3, WARND = 5, colOf = w => w <= OKD ? '#3ddc84' : w <= WARND ? '#ffcf6a' : '#ff6b6b';
     const r = lvlAvg(), a = lvlAngles(r), u = unit3(r), au = u.map(Math.abs), k = au.indexOf(Math.max(...au));
@@ -1669,7 +1680,7 @@
     dotEl.setAttribute('cx', cx.toFixed(1)); dotEl.setAttribute('cy', cy.toFixed(1)); dotEl.setAttribute('fill', col); el('lvlOk').setAttribute('r', String(OKD * K));
     const side = [Math.abs(a.p) > OKD ? (a.p > 0 ? '앞이 높아요' : '뒤가 높아요') : '', Math.abs(a.r) > OKD ? (a.r > 0 ? '왼쪽이 높아요' : '오른쪽이 높아요') : ''].filter(Boolean).join(' · ');
     txt.innerHTML = worst <= OKD ? '<b style="color:#3ddc84">수평이에요 ✔</b>' : '<b style="color:' + col + '">' + (worst <= WARND ? '조금 기울었어요' : '많이 기울었어요') + '</b><br>' + side + (worst > WARND ? '<br>' + redHelp : '');
-    if (st) st.innerHTML = (worst <= OKD ? '<b style="color:#3ddc84">✔ 괜찮아요 (서보 한 칸 이내)</b>' : '<b style="color:' + col + '">' + (worst <= WARND ? '조금 기울었어요' : '많이 기울었어요') + ' · ' + side + '</b><br>' + redHelp + '<br><small>고치려면 높은 쪽 다리의 허벅지·무릎을 한 칸씩 바꿔서 점이 가운데 원 안으로 오게 해요.</small>') + '<br><small>앞뒤 ' + a.p.toFixed(1) + '° · 좌우 ' + a.r.toFixed(1) + '°' + (lvl.zero[0] || lvl.zero[1] ? ' (영점 적용)' : '') + '</small>';
+    if (st) st.innerHTML = (worst <= OKD ? '<b style="color:#3ddc84">✔ 괜찮아요 (기울기 3° 이내)</b>' : '<b style="color:' + col + '">' + (worst <= WARND ? '조금 기울었어요' : '많이 기울었어요') + ' · ' + side + '</b><br>' + redHelp + '<br><small>고치려면 높은 쪽 다리의 허벅지·무릎 값을 화면에서 1°씩 조절해서 점이 가운데 원 안으로 오게 해요.</small>') + '<br><small>앞뒤 ' + a.p.toFixed(1) + '° · 좌우 ' + a.r.toFixed(1) + '°' + (lvl.zero[0] || lvl.zero[1] ? ' (영점 적용)' : '') + '</small>';
   }
   async function lvlMapClick() {
     const b = el('lvlMapBtn'), m = el('lvlMapMsg');
