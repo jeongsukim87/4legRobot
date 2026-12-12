@@ -336,7 +336,19 @@
       window.__flushDraft?.();
     } finally { applying = false; }
   }
+  const nestedDuring = (list, open = []) => list.reduce((sum, node) =>      // 같은 종류의 «하는 동안» 이 겹친 횟수
+    sum + (node.kind === 'during' && open.includes(node.track) ? 1 : 0) +
+    (node.children ? nestedDuring(node.children, node.kind === 'during' ? [...open, node.track] : open) : 0), 0);
   function changed(message, target, undoFocus) {
+    const before = decode(text.value);
+    if (nestedDuring(nodes) > nestedDuring(before)) {      /* 넣으면 실행이 막히는 조합은 넣지 않고 알려 준다 (공통검토 #272) */
+      const why = '같은 종류의 «하는 동안» 안에는 넣을 수 없어요. 그 블록 바깥 자리를 골라 주세요.';
+      nodes = before; activeNode = keepRepeat = null;
+      render();
+      announce.textContent = why;
+      if (typeof toast === 'function') toast(why);
+      return false;
+    }
     store(encode(nodes), true, undoFocus);
     if (message) announce.textContent = message;
     if (target) { render(); area.querySelector('[data-block-focus="' + target + '"]')?.focus(); }
@@ -501,8 +513,7 @@
     closeLegacyBundles(list);
     if (node.setup) ensureSetup(node.setup);
     activeNode = keepRepeat; keepRepeat = null;
-    commitClip(blockName(node) + ' 클립을 놓았어요.', node, [...path, position].join('-'));
-    return true;
+    return commitClip(blockName(node) + ' 클립을 놓았어요.', node, [...path, position].join('-')) !== false;
   }
   function insertClips(list,index,clips){
     const handlers=takeInputHandlers(clips);
@@ -590,7 +601,7 @@
     return false;
   }
   function commitClip(message, node, undoFocus) {
-    changed(message, null, undoFocus);
+    if (changed(message, null, undoFocus) === false) return false;
     render();
     const heading = clipFaces.get(node);
     heading?.focus();
@@ -897,8 +908,7 @@
     target.list.splice(handlerOf(node)?Math.max(at,boundary):Math.min(at,boundary),0,node);
     closeLegacyBundles(target.list);
     activeNode = null;
-    commitClip(blockName(node) + ' 클립을 옮겼어요.', node, [...path, index].join('-'));
-    return true;
+    return commitClip(blockName(node) + ' 클립을 옮겼어요.', node, [...path, index].join('-')) !== false;
   }
   function selectDestination(position) {
     keyboardMove = position;
@@ -1522,7 +1532,7 @@
     closeLegacyBundles(list);
     if (setup) ensureSetup(setup.raw.trim());
     activeNode = keepRepeat; keepRepeat = null;
-    commitClip(name + ' 클립을 놓았어요.', first);
+    if (commitClip(name + ' 클립을 놓았어요.', first) === false) return false;
     if(target==='end') area.scrollTop=area.scrollHeight;
     return true;
   };
