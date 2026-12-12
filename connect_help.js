@@ -2,12 +2,26 @@
 (() => {
   'use strict';
 
-  const cycle = 4000;
-  const numbers = ['①', '②', '③', '④'];
+  const site = 'jeongsukim87.github.io';
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const byId = id => document.getElementById(id);
-  const svg = content => `<svg viewBox="0 0 300 140" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">${content}</svg>`;
-  const cursor = (x, y) => `<g transform="translate(${x} ${y})"><path class="ch-cursor" d="M0 0v18l4.4-4 3.7 6.4 3-1.8-3.6-6.1 6-.7Z" fill="#fff" stroke="#10192b" stroke-width="1.4" stroke-linejoin="round"/></g>`;
+  const svg = content => `<svg viewBox="0 0 310 250" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">${content}</svg>`;
+  const cursor = '<path class="ch-cursor" d="M0 0v18l4.4-4 3.7 6.4 3-1.8-3.6-6.1 6-.7Z" fill="#fff" stroke="#202124" stroke-width="1.4" stroke-linejoin="round"/>';
+  const toolbar = `
+    <rect width="310" height="40" fill="#fff"/>
+    <path d="M0 39.5h310" stroke="#e0e4ec"/>
+    <rect x="81" y="6" width="224" height="28" rx="14" fill="#eef1f8"/>
+    <circle class="ch-refresh-hit" cx="66" cy="20" r="12" fill="#d5dce9" opacity="0"/>
+    <circle class="ch-tune-hit" cx="97" cy="20" r="11" fill="#d5dce9" opacity="0"/>
+    <g class="ch-chrome-icon">
+      <path d="M22 20H11m5-5-5 5 5 5"/>
+      <path d="M35 20h11m-5-5 5 5-5 5" stroke="#9aa0a6"/>
+      <path class="ch-refresh-arrow" d="M72 19a6 6 0 1 0-.8 4m1-9v5h-5"/>
+      <path d="M91 17h12m-12 6h12"/>
+      <circle cx="95" cy="17" r="1.6" fill="#eef1f8"/>
+      <circle cx="99" cy="23" r="1.6" fill="#eef1f8"/>
+    </g>
+    <text class="ch-address" x="107" y="24.5">${site}<tspan fill="#5f6368">/4legRobot/</tspan></text>`;
   const leds = Array.from({ length: 25 }, (_, i) => {
     const x = i % 5, y = Math.floor(i / 5);
     return `<rect x="${198 + x * 4.5}" y="${68 + y * 4.5}" width="2.8" height="2.8" rx=".6" fill="${y === 2 || x === 2 ? '#ff867c' : '#634454'}"/>`;
@@ -15,95 +29,128 @@
 
   const stages = [
     {
-      title: '크롬 자물쇠에서 연결 초기화',
-      description: '주소 왼쪽 자물쇠를 눌러 USB 권한을 초기화해요',
+      title: '크롬에서 USB 권한 재설정',
+      description: '주소창 왼쪽 아이콘 → USB 항목의 «권한 재설정»(또는 ✕)을 눌러요',
       scene: 'reset',
+      duration: 6200,
       drawing: svg(`
-        <rect x="12" y="12" width="276" height="33" rx="10" fill="#273652" stroke="#4a6389"/>
-        <rect x="22" y="17" width="25" height="23" rx="7" fill="#14233d"/>
-        <path d="M31 27v-2a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="#e9efff" stroke-width="1.7"/>
-        <rect x="29" y="27" width="11" height="8" rx="2" fill="#e9efff"/>
-        <text x="55" y="34">로봇 스튜디오</text>
-        <circle class="ch-site-ring" cx="34.5" cy="28.5" r="13" fill="none" stroke="#ffd166" stroke-width="2"/>
+        ${toolbar}
         <g class="ch-site-menu">
-          <path d="m31 52 5-6 5 6" fill="#20304e" stroke="#506d99"/>
-          <rect x="21" y="52" width="258" height="68" rx="8" fill="#20304e" stroke="#506d99"/>
-          <text x="33" y="76" fill="#c8d8f3">사이트 설정</text>
-          <path d="M32 86h236" stroke="#4a6389"/>
-          <text x="33" y="107" font-weight="700">USB 기기</text>
-          <text class="ch-usb-allowed" x="113" y="107">허용됨</text>
-          <text class="ch-usb-ask" x="113" y="107" fill="#ffd166">묻기</text>
-          <text x="168" y="107" fill="#acc0e0">·</text>
-          <rect class="ch-reset-button" x="186" y="91" width="68" height="23" rx="6" fill="#2a4163" stroke="#ffd166"/>
-          <text x="220" y="107" text-anchor="middle">초기화</text>
+          <rect class="ch-window ch-site-card" x="9" y="39" width="292" height="202" rx="12"/>
+          <text class="ch-window-title" x="24" y="62">${site}</text>
+          <g class="ch-chrome-icon">
+            <path d="m277 53 8 8m0-8-8 8"/>
+            <rect x="22" y="84" width="12" height="9" rx="2"/>
+            <path d="M24 84v-2a4 4 0 0 1 8 0v2m246-1 4 4-4 4"/>
+          </g>
+          <text x="44" y="92">이 연결은 안전합니다.</text>
+          <path d="M10 105.5h290" stroke="#e0e4ec"/>
+          <g class="ch-usb-device">
+            <g class="ch-chrome-icon">
+              <path d="M28 141v-21m-2 2 2-3 2 3m-2 14-5-5v-3m5 6 5-5v-4M277 126l8 8m0-8-8 8"/>
+              <circle cx="28" cy="141" r="1.7" fill="#fff"/>
+              <circle cx="23" cy="127" r="1.5" fill="#fff"/>
+              <rect x="31.5" y="123" width="3" height="3" fill="#fff"/>
+            </g>
+            <text x="44" y="128" font-weight="700">BBC micro:bit CMSIS-DAP</text>
+            <text x="44" y="145" fill="#5f6368">USB 기기</text>
+          </g>
+          <g class="ch-reset-actions">
+            <rect class="ch-reset-button" x="43" y="154" width="100" height="26" rx="13" fill="#fff" stroke="#8ab4f8"/>
+            <text x="93" y="172" text-anchor="middle" fill="#0b57d0">권한 재설정</text>
+          </g>
+          <g class="ch-permission-ask">
+            <rect x="43" y="142" width="132" height="22" rx="11" fill="#e8f0fe"/>
+            <text x="109" y="157" text-anchor="middle" fill="#174ea6">권한을 다시 물어봐요</text>
+          </g>
+          <g class="ch-site-footer">
+            <path d="M10 187.5h290" stroke="#e0e4ec"/>
+            <g class="ch-chrome-icon">
+              <path d="M34 201a6 6 0 1 1-6-6 3 3 0 0 0 6 6Zm-8 0h.1m3 3h.1m249-7 4 4-4 4"/>
+              <path d="M34 222v8H22v-11h8m0 0h5v5m0-5-7 7m251-7h6v6m0-6-8 8"/>
+            </g>
+            <text x="44" y="206">쿠키 및 사이트 데이터</text>
+            <text x="44" y="230">사이트 설정</text>
+          </g>
         </g>
-        ${cursor(244, 105)}`)
+        ${cursor}`)
     },
     {
       title: '새로고침',
-      description: 'F5 또는 ⟳ 로 페이지를 새로고침해요',
+      description: 'F5 키 또는 주소창 옆 ⟳로 새로고침해요',
       scene: 'refresh',
+      duration: 4000,
       drawing: svg(`
-        <rect x="17" y="37" width="177" height="55" rx="11" fill="#273652" stroke="#4a6389"/>
-        <circle class="ch-refresh-ring" cx="48" cy="65" r="17" fill="#1b375a" stroke="#4f9dff" stroke-width="2"/>
-        <path class="ch-refresh-arrow" d="M57 63a9.5 9.5 0 1 0-1 8m1-14v6h-6" fill="none" stroke="#e9efff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <rect x="74" y="53" width="107" height="23" rx="8" fill="#16233a"/>
-        <text x="85" y="70">로봇 스튜디오</text>
-        <rect x="217" y="42" width="66" height="51" rx="8" fill="#0a1426" stroke="#4a6389"/>
-        <g class="ch-f5">
-          <rect x="217" y="37" width="66" height="49" rx="8" fill="#263e60" stroke="#ffd166"/>
-          <text x="250" y="68" text-anchor="middle" font-size="22" font-weight="700" fill="#ffd166">F5</text>
+        ${toolbar}
+        <path d="M66 43v76h135" fill="none" stroke="#a9b6ca" stroke-dasharray="3 4"/>
+        <g transform="translate(0 38)">
+          <rect x="201" y="61" width="56" height="49" rx="9" fill="#dce3ef" stroke="#a9b6ca"/>
+          <g class="ch-f5">
+            <rect x="201" y="57" width="56" height="48" rx="9" fill="#fff" stroke="#a9b6ca"/>
+            <text x="229" y="88" text-anchor="middle" font-size="22" font-weight="700" fill="#174ea6">F5</text>
+          </g>
         </g>
-        ${cursor(254, 73)}`)
+        ${cursor}`)
     },
     {
       title: '마이크로비트 뺐다 다시 꽂기',
       description: 'USB 선을 뺐다가 3초 뒤 다시 꽂아요',
       scene: 'usb',
+      duration: 4000,
       drawing: svg(`
-        <rect x="65" y="9" width="176" height="31" rx="5" fill="#253552" stroke="#52739b"/>
-        <rect x="73" y="15" width="160" height="20" rx="2" fill="#101c33"/>
-        <path d="m65 37-16 5v6h204v-6l-12-5Z" fill="#395177" stroke="#52739b"/>
-        <rect x="183" y="42" width="18" height="5" rx="1.5" fill="#0c1629"/>
-        <g class="ch-wait">
-          <text x="105" y="88" text-anchor="middle" fill="#ffd166" font-weight="700">3초</text>
-          <rect x="73" y="97" width="64" height="4" rx="2" fill="#344769"/>
-          <rect class="ch-wait-bar" x="73" y="97" width="64" height="4" rx="2" fill="#ffd166"/>
-        </g>
-        <g class="ch-board">
-          <path d="M192 49c0 24 76-3 76 40 0 21-21 27-56 22" fill="none" stroke="#6b8eb7" stroke-width="3"/>
-          <rect x="188" y="45" width="8" height="5" rx="1" fill="#c1cce1"/>
-          <rect x="186" y="49" width="12" height="7" rx="2" fill="#4f9dff"/>
-          <rect x="167" y="59" width="83" height="45" rx="7" fill="#20273c" stroke="#6380a4"/>
-          <path d="M170 99h77" stroke="#a77c42" stroke-width="4" stroke-dasharray="4 2"/>
-          <rect x="202" y="102" width="14" height="6" rx="1" fill="#a4b2ca"/>
-          <path d="M204 107h10" stroke="#16243b" stroke-width="2"/>
-          <rect x="205" y="108" width="11" height="6" rx="2" fill="#4f9dff"/>
-          <circle cx="181" cy="79" r="8" fill="#384866"/>
-          <circle cx="236" cy="79" r="8" fill="#384866"/>
-          <text x="181" y="84" text-anchor="middle">A</text>
-          <text x="236" y="84" text-anchor="middle">B</text>
-          ${leds}
-          <circle class="ch-board-led" cx="243" cy="65" r="2.8" fill="#ffd166"/>
+        <g transform="translate(-4 59)">
+          <rect x="65" y="9" width="176" height="31" rx="5" fill="#c8d1e1" stroke="#8796af"/>
+          <rect x="73" y="15" width="160" height="20" rx="2" fill="#fff"/>
+          <path d="m65 37-16 5v6h204v-6l-12-5Z" fill="#e2e7f0" stroke="#8796af"/>
+          <rect x="183" y="42" width="18" height="5" rx="1.5" fill="#48546b"/>
+          <g class="ch-wait">
+            <text x="105" y="88" text-anchor="middle" fill="#174ea6" font-weight="700">3초</text>
+            <rect x="73" y="97" width="64" height="4" rx="2" fill="#dce3ef"/>
+            <rect class="ch-wait-bar" x="73" y="97" width="64" height="4" rx="2" fill="#1a73e8"/>
+          </g>
+          <g class="ch-board">
+            <path d="M192 49c0 24 76-3 76 40 0 21-21 27-56 22" fill="none" stroke="#5f6e86" stroke-width="3"/>
+            <rect x="188" y="45" width="8" height="5" rx="1" fill="#aab7cb"/>
+            <rect x="186" y="49" width="12" height="7" rx="2" fill="#1a73e8"/>
+            <rect x="167" y="59" width="83" height="45" rx="7" fill="#2c3444" stroke="#687b98"/>
+            <path d="M170 99h77" stroke="#c89a53" stroke-width="4" stroke-dasharray="4 2"/>
+            <rect x="202" y="102" width="14" height="6" rx="1" fill="#a4b2ca"/>
+            <path d="M204 107h10" stroke="#16243b" stroke-width="2"/>
+            <rect x="205" y="108" width="11" height="6" rx="2" fill="#1a73e8"/>
+            <circle cx="181" cy="79" r="8" fill="#48546b"/>
+            <circle cx="236" cy="79" r="8" fill="#48546b"/>
+            <text x="181" y="84" text-anchor="middle" fill="#fff">A</text>
+            <text x="236" y="84" text-anchor="middle" fill="#fff">B</text>
+            ${leds}
+            <circle class="ch-board-led" cx="243" cy="65" r="2.8" fill="#ffd166"/>
+          </g>
         </g>`)
     },
     {
       title: '다시 페어링(연결)',
-      description: '«🔌 연결» → 목록에서 micro:bit를 골라 «연결»을 눌러요',
+      description: '앱에서 «연결» → 목록에서 micro:bit를 골라 «연결»을 눌러요',
       scene: 'pair',
+      duration: 5200,
       drawing: svg(`
-        <rect class="ch-pair-start" x="13" y="11" width="95" height="26" rx="7" fill="#264468" stroke="#739fce"/>
-        <text x="60" y="29" text-anchor="middle">🔌 연결</text>
-        <text class="ch-pair-status" x="123" y="29" fill="#8de5aa" font-weight="700">● 연결됨</text>
-        <g class="ch-picker">
-          <rect x="13" y="44" width="274" height="85" rx="9" fill="#20304e" stroke="#506d99"/>
-          <text x="25" y="65" font-weight="700">연결할 USB 기기</text>
-          <rect class="ch-device" x="25" y="72" width="250" height="23" rx="4" fill="#3b6594" stroke="#8dc3ff"/>
-          <text x="35" y="88">BBC micro:bit CMSIS-DAP</text>
-          <rect class="ch-confirm" x="212" y="101" width="63" height="21" rx="5" fill="#315783" stroke="#ffd166"/>
-          <text x="243.5" y="116" text-anchor="middle">연결</text>
+        ${toolbar}
+        <rect x="0" y="40" width="310" height="36" fill="#17213a"/>
+        <rect class="ch-pair-start" x="15" y="45" width="75" height="26" rx="6" fill="#264468" stroke="#739fce"/>
+        <text x="52" y="63" text-anchor="middle" fill="#eef3ff">연결</text>
+        <text class="ch-pair-status" x="102" y="63" fill="#8de5aa" font-weight="700">● 연결됨</text>
+        <g transform="translate(0 10)">
+          <g class="ch-picker">
+            <rect class="ch-window" x="9" y="72" width="292" height="155" rx="12"/>
+            <text class="ch-window-title" x="23" y="97">${site}에서 다음<tspan x="23" dy="18">기기에 연결하려고 합니다</tspan></text>
+            <rect x="23" y="127" width="264" height="42" rx="5" fill="#fff" stroke="#dadce0"/>
+            <rect class="ch-device" x="26" y="131" width="258" height="34" rx="3" fill="#e8f0fe"/>
+            <text x="35" y="153">BBC micro:bit CMSIS-DAP</text>
+            <rect class="ch-confirm" x="159" y="184" width="60" height="29" rx="14.5" fill="#0b57d0"/>
+            <text x="189" y="203" text-anchor="middle" fill="#fff">연결</text>
+            <rect x="227" y="184" width="60" height="29" rx="14.5" fill="#fff" stroke="#747775"/>
+            <text x="257" y="203" text-anchor="middle" fill="#0b57d0">취소</text>
+          </g>
         </g>
-        ${cursor(263, 114)}`)
+        ${cursor}`)
     }
   ];
 
@@ -117,61 +164,73 @@
       position: fixed; z-index: 10010; box-sizing: border-box; overflow: auto;
       padding: 11px; background: #17213a; color: #eef3ff;
       border: 1px solid #59749d; border-radius: 12px; box-shadow: 0 7px 24px #0009;
-      font: 13px/1.45 "Malgun Gothic", system-ui, sans-serif;
+      font: 14px/1.45 "Malgun Gothic", system-ui, sans-serif;
       overflow-wrap: anywhere;
     }
     #connectHelp[hidden], #connectHelp button[hidden] { display: none; }
-    #connectHelp p, #connectHelp h2 { margin: 0; }
-    #connectHelp .ch-summary { color: #dce7fd; }
+    #connectHelp p, #connectHelp h2 { margin: 0; word-break: keep-all; }
+    #connectHelp .ch-summary { margin-top: 8px; color: #b9c8e2; font-size: 13px; }
     #connectHelp .ch-controls, #connectHelp .ch-tabs {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      display: flex; align-items: center;
     }
-    #connectHelp .ch-controls { margin: 9px 0; }
-    #connectHelp h2 { font-size: 15px; color: #ffd166; }
+    #connectHelp .ch-controls { justify-content: flex-end; gap: 6px; }
+    #connectHelp .ch-tabs { justify-content: center; gap: 12px; margin: 4px 0 10px; }
+    #connectHelp h2 { font-size: 16px; font-weight: 700; color: #ffd166; }
     #connectHelp .ch-drawing {
-      margin: 5px 0 6px; background: #101a30; border-radius: 8px;
+      margin: 6px 0 8px; overflow: hidden; background: #eef1f8; border-radius: 8px;
     }
-    #connectHelp svg { display: block; width: 100%; height: auto; fill: #eef3ff; }
-    #connectHelp svg text { font-size: 15px; }
-    #connectHelp svg text[font-size] { font-size: 22px; }
+    #connectHelp svg {
+      display: block; width: 100%; height: auto; fill: #202124;
+      font: 13px Arial, "Malgun Gothic", system-ui, sans-serif;
+    }
+    #connectHelp .ch-address { font-size: 12.5px; }
+    #connectHelp .ch-window-title { font-size: 14px; font-weight: 700; }
+    #connectHelp .ch-chrome-icon {
+      fill: none; stroke: #5f6368; stroke-width: 1.5;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    #connectHelp .ch-window {
+      fill: #fff; stroke: #d5dae3; filter: drop-shadow(0 2px 4px #3c40433b);
+    }
     #connectHelp button {
-      display: inline-grid; place-items: center; padding: 0 7px; min-height: 32px;
+      display: inline-grid; place-items: center; padding: 0 7px;
       border: 1px solid #59749d; border-radius: 6px; color: #eef3ff;
-      background: #233454; font: inherit; cursor: pointer;
+      background: transparent; font: inherit; cursor: pointer;
     }
     #connectHelp button:hover { border-color: #9cccff; }
     #connectHelp button:focus-visible, #cnBox #cnHelpLink:focus-visible {
       outline: 2px solid #9cccff; outline-offset: 2px;
     }
     #connectHelp [role="tab"] {
-      width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 17px;
+      box-sizing: border-box; width: 30px; height: 30px;
+      padding: 0; border-radius: 50%; font-weight: 700;
     }
     #connectHelp [aria-selected="true"] {
       background: #ffd166; color: #162138; border-color: #ffd166; font-weight: 700;
     }
-    #connectHelp .ch-auto:not([hidden]) { margin-left: auto; }
-    #connectHelp .ch-close { width: 32px; padding: 0; font-size: 19px; }
-    #connectHelp .ch-auto[hidden] + .ch-close { margin-left: auto; }
-    #connectHelp .ch-usb-allowed, #connectHelp .ch-site-ring, #connectHelp .ch-wait { opacity: 0; }
-    #connectHelp .ch-picker { opacity: .7; }
-    #connectHelp .ch-pair .ch-cursor { opacity: 0; }
+    #connectHelp .ch-controls button {
+      box-sizing: border-box; height: 24px; min-height: 24px; font-size: 13px;
+    }
+    #connectHelp .ch-controls .ch-close { width: 24px; padding: 0; font-size: 16px; }
+    #connectHelp .ch-cursor, #connectHelp .ch-permission-ask { opacity: 0; }
 
     @media (prefers-reduced-motion: no-preference) {
-      #connectHelp { --ch-cycle: ${cycle}ms; }
-      #connectHelp .ch-cursor { animation: var(--ch-cycle) linear infinite; }
-      #connectHelp .ch-reset .ch-cursor { animation-name: ch-reset-cursor; }
-      #connectHelp .ch-refresh .ch-cursor { animation-name: ch-refresh-cursor; }
-      #connectHelp .ch-pair .ch-cursor { animation-name: ch-pair-cursor; }
-      #connectHelp .ch-site-ring { animation: ch-site-ring var(--ch-cycle) linear infinite; }
+      #connectHelp .ch-reset .ch-cursor { animation: ch-reset-cursor var(--ch-cycle) linear infinite; }
+      #connectHelp .ch-refresh .ch-cursor { animation: ch-refresh-cursor var(--ch-cycle) linear infinite; }
+      #connectHelp .ch-pair .ch-cursor { animation: ch-pair-cursor var(--ch-cycle) linear infinite; }
+      #connectHelp .ch-reset .ch-tune-hit { animation: ch-tune-hit var(--ch-cycle) linear infinite; }
       #connectHelp .ch-site-menu {
-        transform-origin: 36px 52px; animation: ch-site-menu var(--ch-cycle) ease-out infinite;
+        transform-box: fill-box; animation: ch-site-menu var(--ch-cycle) ease-out infinite;
       }
-      #connectHelp .ch-usb-allowed { animation: ch-allowed var(--ch-cycle) steps(1) infinite; }
-      #connectHelp .ch-usb-ask { animation: ch-ask var(--ch-cycle) steps(1) infinite; }
-      #connectHelp .ch-reset-button { animation: ch-press var(--ch-cycle) linear infinite; }
-      #connectHelp .ch-refresh-ring { animation: ch-refresh-ring var(--ch-cycle) linear infinite; }
-      #connectHelp .ch-refresh-arrow {
-        transform-origin: 48px 65px; animation: ch-refresh-arrow var(--ch-cycle) ease-in-out infinite;
+      #connectHelp .ch-site-card { animation: ch-site-card var(--ch-cycle) ease-in-out infinite; }
+      #connectHelp .ch-usb-device { animation: ch-usb-device var(--ch-cycle) linear infinite; }
+      #connectHelp .ch-reset-actions { animation: ch-reset-actions var(--ch-cycle) ease-in-out infinite; }
+      #connectHelp .ch-site-footer { animation: ch-site-footer var(--ch-cycle) ease-in-out infinite; }
+      #connectHelp .ch-permission-ask { animation: ch-permission-ask var(--ch-cycle) linear infinite; }
+      #connectHelp .ch-reset-button { animation: ch-reset-button var(--ch-cycle) linear infinite; }
+      #connectHelp .ch-refresh .ch-refresh-hit { animation: ch-refresh-hit var(--ch-cycle) linear infinite; }
+      #connectHelp .ch-refresh .ch-refresh-arrow {
+        transform-origin: 66px 20px; animation: ch-refresh-arrow var(--ch-cycle) ease-out infinite;
       }
       #connectHelp .ch-f5 { animation: ch-f5 var(--ch-cycle) ease-in-out infinite; }
       #connectHelp .ch-board {
@@ -185,46 +244,67 @@
       #connectHelp .ch-pair-start { animation: ch-pair-start var(--ch-cycle) linear infinite; }
       #connectHelp .ch-picker { animation: ch-picker var(--ch-cycle) linear infinite; }
       #connectHelp .ch-device { animation: ch-device var(--ch-cycle) linear infinite; }
-      #connectHelp .ch-confirm { animation: ch-press var(--ch-cycle) linear infinite; }
+      #connectHelp .ch-confirm { animation: ch-confirm var(--ch-cycle) linear infinite; }
       #connectHelp .ch-pair-status { animation: ch-status var(--ch-cycle) ease-out infinite; }
     }
     @keyframes ch-reset-cursor {
-      0% { transform: translate(-100px, -39px); }
-      19%, 35% { transform: translate(-210px, -77px); }
-      25% { transform: translate(-208px, -75px) scale(.85); }
-      62%, 100% { transform: translate(0, 0); }
-      68% { transform: translate(2px, 2px) scale(.85); }
+      0% { transform: translate(151px, 32px); opacity: 1; }
+      12%, 24% { transform: translate(97px, 20px); }
+      16% { transform: translate(97px, 20px) scale(.82); }
+      40% { transform: translate(131px, 95px); }
+      54%, 66% { transform: translate(128px, 169px); }
+      61% { transform: translate(128px, 169px) scale(.82); }
+      74% { transform: translate(128px, 127px); opacity: 1; }
+      82%, 100% { transform: translate(128px, 127px); opacity: 0; }
     }
-    @keyframes ch-site-ring {
-      0%, 19%, 33%, 100% { opacity: 0; }
-      25% { opacity: 1; }
+    @keyframes ch-tune-hit {
+      0%, 12% { opacity: 0; }
+      16%, 100% { opacity: 1; }
     }
     @keyframes ch-site-menu {
-      0%, 25% { opacity: 0; transform: scaleY(.08); }
-      37%, 100% { opacity: 1; transform: scaleY(1); }
+      0%, 16% { opacity: 0; clip-path: inset(-10px -10px 100%); }
+      28%, 100% { opacity: 1; clip-path: inset(-10px); }
     }
-    @keyframes ch-allowed { 0% { opacity: 1; } 70%, 100% { opacity: 0; } }
-    @keyframes ch-ask { 0% { opacity: 0; } 70%, 100% { opacity: 1; } }
-    @keyframes ch-press {
-      0%, 61% { stroke: #6b94c3; }
-      68% { fill: #715514; stroke: #ffd166; }
-      77%, 100% { stroke: #ffd166; }
+    @keyframes ch-site-card {
+      0%, 65% { height: 202px; }
+      75%, 100% { height: 182px; }
+    }
+    @keyframes ch-usb-device {
+      0%, 62% { opacity: 1; transform: translateY(0); }
+      68%, 100% { opacity: 0; transform: translateY(-6px); }
+    }
+    @keyframes ch-reset-actions {
+      0%, 66% { transform: translateY(0); }
+      75%, 100% { transform: translateY(-42px); }
+    }
+    @keyframes ch-site-footer {
+      0%, 65% { transform: translateY(0); }
+      75%, 100% { transform: translateY(-20px); }
+    }
+    @keyframes ch-permission-ask {
+      0%, 74% { opacity: 0; }
+      81%, 100% { opacity: 1; }
+    }
+    @keyframes ch-reset-button {
+      0%, 57% { fill: #fff; stroke: #8ab4f8; }
+      61% { fill: #c7d9fb; stroke: #1a73e8; }
+      69%, 100% { fill: #e8f0fe; stroke: #65a0f5; }
     }
     @keyframes ch-refresh-cursor {
-      0% { transform: translate(-143px, 34px); }
-      19%, 35% { transform: translate(-207px, -2px); }
-      25% { transform: translate(-205px, 0) scale(.85); }
-      59%, 100% { transform: translate(0, 0); }
-      65% { transform: translate(2px, 3px) scale(.85); }
+      0% { transform: translate(107px, 50px); opacity: 1; }
+      16%, 36% { transform: translate(66px, 20px); }
+      22% { transform: translate(66px, 20px) scale(.82); }
+      61%, 91% { transform: translate(244px, 124px); opacity: 1; }
+      70% { transform: translate(244px, 129px) scale(.82); }
+      100% { transform: translate(244px, 124px); opacity: 0; }
     }
-    @keyframes ch-refresh-ring {
-      0%, 19% { opacity: .3; }
-      26%, 100% { opacity: 1; }
-      27% { fill: #385c88; }
+    @keyframes ch-refresh-hit {
+      0%, 16%, 48%, 100% { opacity: 0; }
+      22%, 32% { opacity: 1; }
     }
     @keyframes ch-refresh-arrow {
-      0%, 24% { transform: rotate(0); }
-      48%, 100% { transform: rotate(360deg); }
+      0%, 22% { transform: rotate(0); }
+      52%, 100% { transform: rotate(360deg); }
     }
     @keyframes ch-f5 {
       0%, 58%, 78%, 100% { transform: translateY(0); }
@@ -252,26 +332,32 @@
       100% { opacity: 1; }
     }
     @keyframes ch-pair-cursor {
-      0% { transform: translate(-133px, -64px); opacity: 1; }
-      14%, 28% { transform: translate(-195px, -91px); }
-      19% { transform: translate(-193px, -89px) scale(.85); }
-      43%, 51% { transform: translate(-44px, -28px); }
-      47% { transform: translate(-42px, -26px) scale(.85); }
-      62%, 100% { transform: translate(0, 0); }
-      68% { transform: translate(2px, 2px) scale(.85); opacity: 1; }
-      82%, 100% { opacity: 0; }
+      0% { transform: translate(115px, 86px); opacity: 1; }
+      13%, 25% { transform: translate(80px, 61px); }
+      17% { transform: translate(80px, 61px) scale(.82); }
+      41%, 49% { transform: translate(211px, 159px); }
+      45% { transform: translate(211px, 159px) scale(.82); }
+      62%, 74% { transform: translate(207px, 211px); opacity: 1; }
+      69% { transform: translate(207px, 211px) scale(.82); }
+      81%, 100% { transform: translate(207px, 211px); opacity: 0; }
     }
     @keyframes ch-pair-start {
-      19% { fill: #73581d; stroke: #ffd166; }
+      0%, 12%, 24%, 100% { fill: #264468; }
+      17% { fill: #3a6b9a; }
     }
     @keyframes ch-picker {
-      0%, 22% { opacity: 0; transform: translateY(-5px); }
-      32%, 73% { opacity: 1; transform: translateY(0); }
-      84%, 100% { opacity: .7; transform: translateY(0); }
+      0%, 18% { opacity: 0; transform: translateY(-5px); }
+      28%, 74% { opacity: 1; transform: translateY(0); }
+      81%, 100% { opacity: 0; transform: translateY(-4px); }
     }
     @keyframes ch-device {
-      0%, 44% { opacity: 0; }
-      48%, 100% { opacity: 1; }
+      0%, 43% { opacity: 0; }
+      47%, 100% { opacity: 1; }
+    }
+    @keyframes ch-confirm {
+      0%, 43% { fill: #747775; }
+      47%, 64% { fill: #0b57d0; }
+      69%, 75%, 100% { fill: #0842a0; }
     }
     @keyframes ch-status {
       0%, 74% { opacity: 0; }
@@ -301,19 +387,19 @@
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-label', '마이크로비트 연결 문제 해결');
     dialog.innerHTML = `
-      <p class="ch-summary">연결이 안 되면 ①→④ 순서로 해 봐요. 다른 탭·프로그램(MakeCode·Scratch)이 마이크로비트를 쓰고 있어도 막혀요.</p>
       <div class="ch-controls">
-        <div class="ch-tabs" role="tablist" aria-label="연결 문제 해결 단계">
-          ${stages.map((stage, i) => `<button type="button" id="chTab${i + 1}" role="tab" aria-selected="false" aria-controls="chStage" aria-label="${i + 1}단계 ${stage.title}">${numbers[i]}</button>`).join('')}
-        </div>
         <button class="ch-auto" type="button"></button>
-        <button class="ch-close" type="button" aria-label="연결 도움말 닫기">×</button>
+        <button class="ch-close" type="button" aria-label="연결 도움말 닫기">✕</button>
+      </div>
+      <div class="ch-tabs" role="tablist" aria-label="연결 문제 해결 단계">
+        ${stages.map((stage, i) => `<button type="button" id="chTab${i + 1}" role="tab" aria-selected="false" aria-controls="chStage" aria-label="${i + 1}단계 ${stage.title}">${i + 1}</button>`).join('')}
       </div>
       <div id="chStage" role="tabpanel">
         <h2></h2>
         <div class="ch-drawing"></div>
         <p></p>
-      </div>`;
+      </div>
+      <p class="ch-summary">다른 탭이나 앱(MakeCode·Scratch)이 마이크로비트를 쓰고 있으면 연결이 막힐 수 있어요.</p>`;
     guide.after(dialog);
 
     const tabs = [...dialog.querySelectorAll('[role="tab"]')];
@@ -331,7 +417,7 @@
       const left = viewport?.offsetLeft || 0, top = viewport?.offsetTop || 0;
       const width = viewport?.width || document.documentElement.clientWidth;
       const height = viewport?.height || document.documentElement.clientHeight;
-      dialog.style.width = `${Math.min(324, width - 2 * margin)}px`;
+      dialog.style.width = `${Math.min(360, width - 2 * margin)}px`;
       dialog.style.maxHeight = `${height - 2 * margin}px`;
 
       const rect = (anchor.getClientRects().length ? anchor : link).getBoundingClientRect();
@@ -351,16 +437,23 @@
         tab.tabIndex = i === index ? 0 : -1;
       });
       panel.setAttribute('aria-labelledby', tabs[index].id);
-      title.textContent = stage.title;
+      title.textContent = `${index + 1}단계 · ${stage.title}`;
       description.textContent = stage.description;
       drawing.className = 'ch-drawing ch-' + stage.scene;
+      drawing.style.setProperty('--ch-cycle', `${stage.duration}ms`);
       drawing.innerHTML = stage.drawing;
       position();
     }
 
     function setAuto(enabled) {
-      clearInterval(timer);
-      timer = enabled && !motion.matches ? setInterval(() => render((step + 1) % stages.length), cycle) : 0;
+      clearTimeout(timer);
+      timer = 0;
+      if (enabled && !motion.matches) {
+        timer = setTimeout(() => {
+          render((step + 1) % stages.length);
+          setAuto(true);
+        }, stages[step].duration);
+      }
       auto.hidden = motion.matches;
       auto.textContent = timer ? 'Ⅱ 멈춰요' : '▶ 자동';
     }
