@@ -4,7 +4,7 @@
 <script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261215-inputs"}}</script>
 <meta charset="utf-8">
 <script src="work_storage.js?v=9"></script>
-<script src="matrix_display.js?v=9"></script>
+<script src="matrix_display.js?v=10"></script>
 <script src="neo_palette.js?v=23"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -729,8 +729,17 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <details id="ctSec1" class="sbSec" open data-mode="ctrl">
       <summary>🔢 ① 우리 번호 맞추기</summary>
       <div class="ctTxt">조종기와 로봇은 <b>같은 번호(0~50)</b>여야 말이 통해요. 다른 모둠과 겹치면 안 돼요.</div>
-      <div class="ctRow"><label for="ctAtt">우리 모둠 번호</label><input id="ctAtt" type="number" min="0" max="60" step="1" value="5"><button id="ctPlayNum" class="pri" type="button" title="3D 조종기가 번호를 맞추는 모습을 보여 줘요">▶ 3D 로 보기</button></div>
+      <div class="ctRow"><label for="ctAtt">우리 번호</label><input id="ctAtt" type="number" min="0" max="60" step="1" value="5"><button id="ctPlayNum" class="pri" type="button" title="3D 조종기의 LED 번호를 보고 A+B 로 확정하는 모습을 보여 줘요">▶ 3D 로 보기</button></div>
       <div id="ctNumOut" class="ctOut"></div>
+      <details class="sbSub"><summary>4. 비상 — 버튼으로 번호를 고쳐요</summary>
+        <div class="ctNote">컴퓨터가 없는 곳처럼 프로그램을 다시 넣기 어려울 때 버튼을 써요.<br>
+          <b>🎮 조종기</b>는 B 를 짧게 한 번 누르면 1 올라가요. 새 프로그램을 넣은 V2 조종기에서는 B 를 빠르게 5번 이상 누르면 1 내려가요.<br>
+          <b>🤖 로봇</b>은 A 를 한 번 누르면 1 내려가고, B 를 한 번 누르면 1 올라가요.<br>
+          둘 다 0 에서 1 을 내리면 50, 50 에서 1 을 올리면 0 이 돼요. 조종기에서 B 를 누른 뒤에는 새 번호가 뜰 때까지 잠깐 기다려요.
+        </div>
+        <div id="ctEmergencyNote" class="ctNote"></div>
+        <div class="ctRow"><button id="ctPlayEmergency" type="button">▶ 조종기 B 연타 3D 로 보기</button></div>
+      </details>
       <details class="sbSub"><summary>LED 에 번호가 이렇게 보여요</summary>
         <div class="ctTxt">0~9 숫자 · 10 «10» 모양 · 11~50 점(왼쪽 줄 = 십의 자리, 오른쪽 두 줄 = 일의 자리). 예) 17 = 왼쪽 1개 + 오른쪽 7개</div>
         <div id="ctLedEx" class="ctLedEx"></div>
@@ -749,10 +758,12 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <details id="ctSec4" class="sbSec" data-mode="ctrl">
       <summary>🛠 ④ 안 움직일 때</summary>
       <ol class="ctList">
-        <li>로봇과 조종기의 <b>번호가 같은가요?</b> 둘 다 LED 의 번호를 확인해요.</li>
-        <li>번호를 맞춘 뒤 <b>A 와 B 를 같이 눌러서 확정(✓)</b> 했나요?</li>
+        <li>조종기와 로봇을 켜고 <b>둘 다 LED 에 우리 번호가 뜨는지</b> 확인해요.</li>
+        <li>번호가 다르면 위 <b>우리 번호</b>를 고르고 <b>조립 → 마이크로비트 · 코드</b>에서 해당 기기의 프로그램을 다시 넣어요.</li>
+        <li>번호가 맞으면 <b>조종기와 로봇에서 각각 A+B 를 같이 눌러</b> ✓ 표시를 확인해요.</li>
+        <li>프로그램을 다시 넣기 어렵다면 위의 <b>4. 비상 — 버튼으로 번호를 고쳐요</b>를 펼쳐요.</li>
         <li>로봇이 <b>로봇 스튜디오에 USB 로 연결된 채</b>면 조종기를 못 들어요. 맨 위 «끊기» 후 15초쯤 기다리거나 로봇 전원을 껐다 켜요.</li>
-        <li>같은 번호를 쓰는 <b>다른 모둠</b>이 있으면 서로 섞여요. 선생님과 정한 모둠 번호로 다시 맞춰요.</li>
+        <li>같은 번호를 쓰는 <b>다른 모둠</b>이 있으면 서로 섞여요. 선생님과 정한 번호를 골라 조종기와 로봇에 다시 넣어요.</li>
         <li>건전지가 약하면 움직임이 이상해져요. 새 건전지로 바꿔 봐요.</li>
         <li>조종기를 <b>평평한 상태에서 시작</b>하고, 기울일 때는 천천히 충분히 기울여요.</li>
       </ol>
@@ -817,7 +828,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <li><b>📡 번호 정하기</b>(아래).</li>
         <li><b>로봇 한 대씩</b>: 슬롯에 꽂고 «연결» → 🎯 보정·저장 → ④ «🤖 로봇에 넣기» → USB 빼기.</li>
         <li><b>조종기 연결</b> → «조종기에 넣기».</li>
-        <li>로봇을 켜고 <b>A+B</b> 로 번호 확정 → «▶ 공연 시작».</li>
+        <li>조종기와 로봇의 LED 에 <b>우리 번호</b>가 뜨는지 봐요. 번호가 맞으면 각각 <b>A+B</b> 를 같이 눌러 확정하고 «▶ 공연 시작»을 눌러요.</li>
       </ol></details>
       <div class="edRow"><label for="mTeam" style="font-weight:700">📡 우리 번호</label><select id="mTeam" class="teamSel" title="0~50. 로봇과 조종기를 모두 이 번호로 맞춰요"></select><button id="mTeamSet" type="button" title="USB 로 연결된 조종기에 이 번호를 넣어요">조종기에 넣기</button></div>
       <div id="mTeamInfo" class="edInfo" style="color:#9aa6c4"></div>
@@ -5682,10 +5693,10 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
 <script src="feedback.js?v=10"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=36"></script>
-<script src="ctrl_tab.js?v=22"></script>
+<script src="ctrl_tab.js?v=23"></script>
 <script type="module" src="show_tab.js?v=13"></script>
  <script src="perform_editor.js?v=126"></script>
-<script src="show_guide.js?v=4" defer></script>
+<script src="show_guide.js?v=5" defer></script>
 <script src="robot_ui.js?v=20261221-tools"></script>
 <script src="connect_help.js?v=4" defer></script>
 </body>
