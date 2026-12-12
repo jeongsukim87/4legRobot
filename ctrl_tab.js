@@ -3,9 +3,9 @@
    · 3D 조종기(버튼 누름 · 기울임 · LED)는 조종기조립.js 의 CtrlAsm.control
    · 로봇이 하는 동작은 코딩 탭의 «코드 칸»(저장해 둔 내 코드가 있으면 그것, 없으면 기본 동작)과 같다
    · 번호 규칙(로봇펌웨어/main.ts · 조종기_코드.txt): 번호 0~50 (51개) · 실제 라디오 그룹 = 번호 × 4
-       홈페이지가 코드를 넣어 줄 때 팀 번호(team_no.js)를 hex 속 "TEAM=00" 에 넣어 줘서, 켜자마자 그 번호 → A+B 만 누르면 확정
-       (손으로 바꿀 때) 조종기 B 짧게 1번 +1 · B 5번 이상 +4 · A+B 확정 (조종기에는 -1 이 없고 50 다음은 0)
-       로봇     A 한 번 -1 · B 한 번 +1 · A+B 확정
+       홈페이지에서 고른 번호(team_no.js)가 hex 속 "TEAM=00" 자리에 들어가요. 켜자마자 LED 에 뜬 번호를 보고 둘 다 A+B 로 확정해요.
+       번호가 다르면 프로그램을 다시 넣어요. 다시 넣기 어려울 때만 버튼으로 고쳐요.
+       조종기 B 짧게 1번 +1 · B 빠르게 5번 이상 −1 / 로봇 A 한 번 −1 · B 한 번 +1. 0 에서 1 을 내리면 50 이에요.
    ========================================================================== */
 (function () {
   'use strict';
@@ -107,27 +107,33 @@
   const syncLed = n => { const c = CA(); if (c && inCtrl()) c.led('num:' + n); };
   const josa = (w, a, b) => window.josa ? window.josa(w, a, b) : w + ('013678'.includes(String(w).replace(/[^0-9]+$/, '').slice(-1)) ? a : b);
   function numOut() {
-    const a = att(), n = mod27(a), g = Math.floor(n / 4), s = n % 4, box = $('ctNumOut'); if (!box) return n;
-    const robotWay = n <= 25 ?      /* 번호가 0~50(51개)이라 25까지는 B(+1)가, 26부터는 A(-1, 0→50)가 덜 눌러요 — 옛 0~26 기준(13)이 남아 14~25번을 돌아서 안내했다 (공통검토 #15) */ 'B 를 <b>' + n + '번</b> 눌러요' : 'A 를 <b>' + (51 - n) + '번</b> 눌러요 (0 에서 A 를 누르면 50 으로 돌아가요)';
+    const a = att(), n = mod27(a), box = $('ctNumOut'); if (!box) return n;
     let h = '<div class="big">우리 번호 = <b>' + n + '</b></div>';
-    if (a > 50) h += '<div class="warn">' + a + '번은 50 을 넘어서 <b>' + n + '번</b>이 돼요. ' + n + '번 모둠과 번호가 겹치니 선생님과 정해요.</div>';
-    h += '<div class="step"><b>🎮 조종기</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : (g ? 'B 를 <b>빠르게 5번 이상</b> 누르면 +4 → <b>' + g + '번</b>' : '') + (g && s ? ', ' : '') + (s ? 'B 를 <b>1번</b>씩 누르면 +1 → <b>' + s + '번</b>' : '') + '. ' + josa('숫자가 ' + n, '이', '가') + ' 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + '</span></div>';      // (공통검토 #60)
-    h += '<div class="step"><b>🤖 로봇</b><span>' + (n === 0 ? '처음부터 0 이에요. <b>A+B 만 같이 눌러</b> 확정해요.' : robotWay + '. ' + josa('숫자가 ' + n, '이', '가') + ' 되면 <b>A+B 를 같이</b> 눌러 확정해요.') + '</span></div>';
-    if (n !== 0) h += '<details class="sbSub"><summary>번호가 잘 안 맞으면</summary><div class="ctNote">· 지나쳤으면: 조종기에는 −1 이 없어요. B 를 계속 눌러 <b>50 다음 0</b> 으로 한 바퀴 돌아오세요.<br>· 번호를 바꾼 뒤 <b>8초 안에 A+B</b> 를 누르지 않으면 ↩ 화살표가 잠깐 뜨고 <b>원래 번호</b>로 돌아가요.</div></details>';      // 새 펌웨어: 확정 안 한 번호는 8초 뒤 되돌림 (PR #10 · 공통검토 #156)
+    if (a > 50) h += '<div class="ctNote">50 다음은 다시 0 이에요. ' + a + '번은 한 바퀴 돌아서 <b>' + n + '번</b>이 돼요.</div>';
+    h += '<div class="step"><b>1. LED 번호를 확인해요</b><span>프로그램에 넣은 번호는 켜자마자 떠요. 조종기와 로봇 둘 다 <b>' + n + '번</b>이 떠 있는지 봐요.</span></div>';
+    h += '<div class="step"><b>2. 번호가 다르면 다시 넣어요</b><span>위 <b>우리 번호</b>에서 번호를 골라요. <b>조립 → 마이크로비트 · 코드</b>에서 마이크로비트를 하나씩 연결하고 <b>🎮 조종기 프로그램 넣기</b> 또는 <b>🤖 로봇 프로그램 넣기</b>를 눌러요. 이미 넣은 기기에는 단추에 «다시 넣기»가 표시돼요.</span></div>';
+    h += '<div class="step"><b>3. 번호가 맞으면 확정해요</b><span>조종기와 로봇에서 각각 <b>A+B 를 같이 눌러요</b>. LED 에 ✓ 가 떠요.</span></div>';
+    const emergency = $('ctEmergencyNote');
+    if (emergency) emergency.textContent = 'LED 가 ' + n + '번이 되면 A+B 를 같이 눌러요. 8초 안에 확정하지 않으면 ↩ 표시가 뜨고 원래 번호로 돌아가요.';
     box.innerHTML = h;
     const ex = $('ctLedEx'); if (ex && CA()) { const rows = CA().glyph('num:' + n); ex.innerHTML = rows.map(r => r.split('').map(c => '<i class="' + (c === '#' ? 'on' : '') + '"></i>').join('')).join(''); }
     return n;
   }
-  function seqNumber(n) {
-    const g = Math.floor(n / 4), s = n % 4, q = [{ a: 0, b: 0, tx: 0, ty: 0, led: 'num:0', ms: 300, hold: 700, label: '조종기를 켜면 번호는 0 이에요' }];
-    let cur = 0;
-    for (let i = 1; i <= g; i++) {
-      for (let k = 1; k <= 5; k++) { q.push({ b: 1, led: 'dots:' + k, ms: 110, label: k === 1 ? 'B 를 빠르게 5번 누르면 +4' : null }); q.push({ b: 0, led: 'dots:' + k, ms: 110 }); }
-      cur += 4; q.push({ b: 0, led: 'num:' + cur, ms: 150, hold: 500, label: '+4 → ' + cur });
+  function seqNumber(n, emergency) {
+    const start = emergency ? mod27(n + 1) : n;
+    const q = [{ a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + start, ms: 300, hold: 1500,
+      label: emergency ? '조종기에 ' + start + '번이 떠요. 우리 번호 ' + n + '번으로 고쳐요.' : '켜자마자 조종기와 로봇 LED 에 우리 번호 ' + n + '번이 떠요.' }];
+    if (emergency) {
+      for (let k = 1; k <= 5; k++) {
+        q.push({ b: 1, led: 'dots:' + (k - 1), ms: 110, label: k === 1 ? 'B 를 빠르게 5번 누르면 번호가 1 내려가요.' : null });
+        q.push({ b: 0, led: 'dots:' + k, ms: 110 });
+      }
+      q.push({ led: 'dots:5', ms: 300 });
+      q.push({ led: 'num:' + n, ms: 150, hold: 1000, label: start + '번에서 ' + n + '번으로 바뀌었어요.' });
     }
-    for (let j = 1; j <= s; j++) { q.push({ b: 1, led: 'dots:1', ms: 160, label: 'B 를 1번 누르면 +1' }); q.push({ b: 0, led: 'dots:1', ms: 200, hold: 450 }); cur += 1; q.push({ b: 0, led: 'num:' + cur, ms: 120, hold: 450, label: '+1 → ' + cur }); }
-    q.push({ a: 1, b: 1, led: 'ok', ms: 300, hold: 1100, label: 'A 와 B 를 같이 누르면 확정 ✓ (우리 번호 ' + n + ')' });
-    q.push({ a: 0, b: 0, led: 'num:' + n, ms: 300, hold: 600, label: '이제 이 조종기는 ' + n + '번 로봇하고만 통신해요' });
+    q.push({ a: 1, b: 1, led: 'num:' + n, ms: 300, hold: 1100, label: '번호가 맞으면 조종기와 로봇에서 각각 A+B 를 같이 눌러요.' });
+    q.push({ a: 0, b: 0, led: 'ok', ms: 300, hold: 900, label: '✓ 가 뜨면 우리 번호 ' + n + '번으로 확정됐어요.' });
+    q.push({ led: 'num:' + n, ms: 300 });
     return q;
   }
 
@@ -193,20 +199,42 @@
   function build() {
     const dv = $('ctDirs'); if (dv && !dv.children.length) DIRS.forEach(d => { const b = document.createElement('button'); b.type = 'button'; if (d.k === 'mid') { b.className = 'mid'; b.textContent = '·'; } else { b.innerHTML = d.ar + '<small>' + (d.nm || '칸 ' + d.slot) + '</small>'; b.title = 'A + ' + d.ar + ' 기울이기'; b.onclick = () => playDir(d); } dv.appendChild(b); });
     const fv = $('ctFns'); if (fv && !fv.children.length) FNS.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>기능 ' + f.id + '</b> · ' + f.how + '<small>' + f.nm + '</small>'; b.onclick = () => playFn(f); fv.appendChild(b); });
-    const pn = $('ctPlayNum'); let pnBusy = false; if (pn) pn.onclick = async () => { const c = needCtrl(); if (!c) return;
-      if (pnBusy) { try { c.stop(); c.led('num:' + curNum()); } catch (_) { } robotStop(); say('번호 누르기 보여 주기를 멈췄어요'); return; }      // 시범 도중 멈출 길 (공통검토 #52)
-      robotStop(); const n = numOut(), lab = pn.textContent; pnBusy = true; pn.textContent = '■ 멈추기';
-      try { if (await c.play(seqNumber(n), say)) sayLater(1800); } finally { pnBusy = false; pn.textContent = lab; } };
+    const pn = $('ctPlayNum'), pe = $('ctPlayEmergency');
+    let playing = null;
+    function numberChanged(n) {
+      if (playing && playing.n !== n) {
+        CA()?.stop(); playing.button.textContent = playing.label; playing = null;
+        say('번호 시범을 멈췄어요. 지금 번호는 ' + n + '번이에요.'); sayLater(1800);
+      }
+      syncLed(n);
+    }
+    async function playNumber(button) {
+      const c = needCtrl(); if (!c) return;
+      if (playing?.button === button) {
+        c.stop(); c.led('num:' + curNum()); robotStop();
+        button.textContent = playing.label; playing = null;
+        say('번호 시범을 멈췄어요.'); sayLater(1800);
+        return;
+      }
+      robotStop();
+      if (playing) playing.button.textContent = playing.label;
+      const n = numOut(), demo = { button, n, label: button.textContent };
+      playing = demo; button.textContent = '■ 멈추기';
+      try { if (await c.play(seqNumber(n, button === pe), say)) sayLater(1800); }
+      finally { if (playing === demo) { playing = null; button.textContent = demo.label; } }
+    }
+    if (pn) pn.onclick = () => playNumber(pn);
+    if (pe) pe.onclick = () => playNumber(pe);
     const ai = $('ctAtt');
     if (ai) {
       if (window.TeamNo) {
         lastN = window.TeamNo.get(); ai.value = String(lastN);
-        window.TeamNo.onChange(n => { lastN = n; if (ai.value.trim() === '' || mod27(att()) !== n) { ai.value = String(n); numOut(); } syncLed(n); });
+        window.TeamNo.onChange(n => { lastN = n; if (ai.value.trim() === '' || mod27(att()) !== n) { ai.value = String(n); numOut(); } numberChanged(n); });
       } else { lastN = curNum(); }
       ai.addEventListener('input', () => {
         const raw = ai.value.trim(); if (!raw) return;      // 칸이 비어 있는 동안에는 TeamNo.set 을 하지 않는다
         const v = Number(raw); if (!Number.isFinite(v) || v < 0) return;
-        const n = numOut(); lastN = n; syncLed(n);
+        const n = numOut(); lastN = n; numberChanged(n);
         if (window.TeamNo) window.TeamNo.set(n);
       });
       ai.addEventListener('blur', () => {
@@ -214,7 +242,7 @@
         if (!raw || !Number.isFinite(v) || v < 0) { const orig = window.TeamNo ? window.TeamNo.get() : lastN; ai.value = String(orig); const n = numOut(); lastN = n; syncLed(n); }
       });
     }
-    numOut();      /* 1~3번이면 «+4» 를 빼고(공통검토 #33), 50 을 넘는 번호는 그대로 두고 경고를 보인다(#32) */
+    numOut();
   }
   const inCtrl = () => document.body.dataset.mode === 'ctrl';      // 새로고침 직후 0.3초 안에 다른 탭으로 가면 조종기가 그 탭에 남던 것 (공통검토 #140)
   function onEnter(doShow) {

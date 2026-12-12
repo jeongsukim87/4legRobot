@@ -1338,7 +1338,7 @@
         children:repeat.children.filter(hasContent).map(pocketCard)
       };
       if(isComposite(node)) return {...window.makePouchCard(name,''),group:'custom',children:node.children.filter(hasContent).map(pocketCard)};
-      if(node.kind==='pause' && !node.suffix.includes('//')) return window.makePouchCard(name,'basic.pause('+Math.round(Number(node.args[0]))+')');
+      if(node.kind==='pause' && !node.suffix.includes('//')) return window.makePouchCard(name,'basic.pause('+node.args[0]+')');
       const code=node.speed?originalClipCode(node):flush(encode(node.kind==='bundle'?node.children:[node]));
       const needsSetup=setup && /\bstrip\s*\.\s*showColor\s*\(/.test(noBlockCmt(code));
       const made=window.makePouchCard(name,(needsSetup?setup.trim()+'\n':'')+code,1,node.speed?.value), thumb=!node.speed&&poseThumb(node);
