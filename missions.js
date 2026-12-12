@@ -8,7 +8,7 @@
   if (!ta || !bar || typeof MACROS === 'undefined') return;
 
   // ---------- 시작 코드 재료 ----------
-  const STRIP = 'let strip = neopixel.create(DigitalPin.P0, 8, NeoPixelMode.RGB)  // 앞다리 불빛 두 줄(P0·P1)이 같이 켜져요';
+  const STRIP = 'let strip = neopixel.create(DigitalPin.P1, 8, NeoPixelMode.RGB)  // 앞다리 불빛 두 줄(P1·P2)이 같이 켜져요';
   const blk = (name, body) => '// ▼ ' + name + '\n' + body + '\n// ▲';
   const M = name => blk(name, name === '기본 자세로 돌아가기' ? '복귀()' : MACROS[name]);
   const COLORS = { 빨강: [255, 0, 0], 노랑: [255, 255, 0], 흰색: [255, 255, 255], 초록: [0, 255, 0], 파랑: [0, 0, 255], 끄기: [0, 0, 0] };
