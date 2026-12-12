@@ -1235,9 +1235,11 @@
     if (visible()) refresh();
   }
   for (const b of modes.querySelectorAll('button')) b.onclick = () => {
+    const changed = view !== b.dataset.editor;
     view = b.dataset.editor;
     try { WorkStorage.setItem('robot_code_editor', view); } catch (_) {}
     sync();
+    if (changed) window.dispatchEvent(new CustomEvent('studio:editor-change', { detail: view }));
   };
   window.clearCanvasRedo=()=>{redo.length=0;};
   window.applyCodeEditorText=source=>{

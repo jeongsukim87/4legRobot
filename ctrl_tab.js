@@ -231,7 +231,26 @@
         lastN = window.TeamNo.get(); ai.value = String(lastN);
         window.TeamNo.onChange(n => { lastN = n; if (ai.value.trim() === '' || mod27(att()) !== n) { ai.value = String(n); numOut(); } numberChanged(n); });
       } else { lastN = curNum(); }
+      // 숫자 칸의 기본 ▼가 0에서도 작동하도록 한 칸을 더 둔다.
+      ai.min = '-1';
+      // 숫자 단추를 누르는 동안만 경계를 넘긴다. 직접 쓴 51은 그대로 안내한다.
+      let stepping = false;
+      ai.addEventListener('pointerdown', e => { stepping = e.button === 0; });
+      const endStep = () => { stepping = false; };
+      window.addEventListener('pointerup', endStep, true);
+      window.addEventListener('pointercancel', endStep, true);
+      window.addEventListener('blur', endStep);
+      ai.addEventListener('keydown', e => {
+        endStep();
+        if ((e.key === 'ArrowDown' && ai.valueAsNumber === 0) || (e.key === 'ArrowUp' && ai.valueAsNumber === 50)) {
+          e.preventDefault();
+          ai.value = e.key === 'ArrowDown' ? '50' : '0';
+          ai.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
       ai.addEventListener('input', () => {
+        if (stepping && ai.value === '-1') ai.value = '50';
+        else if (stepping && ai.value === '51') ai.value = '0';
         const raw = ai.value.trim(); if (!raw) return;      // 칸이 비어 있는 동안에는 TeamNo.set 을 하지 않는다
         const v = Number(raw); if (!Number.isFinite(v) || v < 0) return;
         const n = numOut(); lastN = n; numberChanged(n);
