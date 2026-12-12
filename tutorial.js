@@ -108,6 +108,25 @@
     { sel: '#msnBtn', also: [tabBtn('show')], mode: 'code', last: true, w: 340, go: { label: '🎯 출동 미션 시작', run: () => window.RobotMissions?.next?.() }, txt: () => say('dr', '<b>장비 점검 끝! 이제 실전 출동이에요</b><br>«🎯 미션»에 출동 미션 16개가 있어요. 막히면 미션 카드의 «❓ 안내»로 이 설명을 다시 볼 수 있어요.<br><small>임무를 마치면 🎭 공연(완성 발표회)으로!</small>') }
   ];
 
+  /* 🧪 숙련자 안내 — 글자 코드(자바스크립트 화면)와 코드 주머니를 연구용으로 쓰는 법. 이야기·캐릭터 없이 규격 위주.
+     · editor:'text' = 이 단계에서 «자바스크립트» 화면으로 바꿔 둔다 · pouch:true = 코드 주머니 창을 열어 둔다(안내가 끝나면 우리가 연 것만 닫는다)
+     · snippet = «입력창 뒤에 붙이기» 단추(내 코드는 그대로 두고 뒤에 더한다) · copy = «클립보드로 복사» 단추 */
+  const PRO_LOOP = ['// 앞왼 다리 8주기 진동 — 상수 횟수 반복', 'for (let i = 0; i < 8; i++) {', '  Work(-20, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)', '  Work(20, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4)', '}'].join('\n');
+  const PRO_DELTA = ['// 앞왼 다리 무릎·허벅지 ±(20, 40)° — 누적 Δ 가 0 으로 돌아와요', 'Work(20, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)', 'Work(-20, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)'].join('\n');
+  const PRO_GEN = ['// 콘솔(F12)에 붙여 넣기 — 사인파 20단계를 만들어 입력창을 채워요 (입력창 내용은 덮어써요)', "const ta = document.querySelector('#pText'); let prev = 0; const out = [];", 'for (let k = 1; k <= 20; k++) {', '  const a = Math.round(40 * Math.sin(2 * Math.PI * k / 20)), d = a - prev; prev = a;', '  out.push(`Work(${d}, ${2 * d}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2)`);', '}', "ta.value = out.join('\\n'); ta.dispatchEvent(new Event('input'));"].join('\n');
+  const escPre = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  TOURS.pro = [
+    { sel: '#pText', mode: 'code', editor: 'text', w: 410, txt: '<b>🧪 숙련자 안내 ① 입력창은 «줄 패턴 해석기»</b><br>JS 엔진이 아니라서 <b>알아보는 줄만</b> 동작이 돼요.<br>· <code>Work(Δ1…Δ12, 속도)</code> — 숫자 상수만<br>· <code>basic.pause(ms)</code> · <code>delay = 20 | 25</code> · <code>복귀()</code> · <code>WorkLst = […]</code><br>· <code>for (let i = 0; i &lt; N; i++) { … }</code> — N 은 상수, <code>&lt;=</code> · 중첩 가능<br>· 불빛 · 표정 · 입력(로고·소리) 줄<br><small>변수·식(<code>10*2</code>)·변수 반복 횟수는 «고칠 곳이 있어요»로 표시돼요. 함수는 호출되지 않고 본문이 그 자리에서 한 번 실행돼요. 진짜 로봇 코드(MakeCode)는 TypeScript 라서 이 한계가 없어요 — 차이는 ⑤에서 다뤄요.</small>' },
+    { sel: '#pText', mode: 'code', editor: 'text', w: 410, snippet: PRO_DELTA, txt: '<b>② 값의 뜻 — 누적 Δ</b><br>Work 의 12개 숫자는 <b>지금 각도에 더할 변화량(°)</b>이고 줄마다 쌓여요. 화면은 <code>clamp(기준 + ΣΔ, 0, 180)</code>, 로봇 펌웨어는 ΣΔ 를 그대로 쌓고 <b>출력만</b> 0~180 으로 잘라요.<br>서보 번호: 1–3 앞왼 · 4–6 앞오른 · 7–9 뒤왼 · 10–12 뒤오른 (각 다리 무릎·허벅지·허리 순). 13번째 숫자는 <b>속도</b> — (속도+1)번에 나눠 움직여요. 0 은 «안 움직임».<br><code>복귀()</code> 는 ΣΔ 를 0 으로, <code>WorkLst = […]</code> 바로 뒤의 Work 는 기준 자세에서 잰 값으로 읽혀요.' },
+    { sel: '#pDelay', mode: 'code', w: 400, txt: '<b>③ 시간 모델</b><br>Work 1회 = (속도+1) × <b>반복 1번</b>. 반복 1번은 <code>delay + 움직이는 서보 수 × 0.74 ms</code> 를 <b>4 ms 단위로 올림</b>한 값이에요 (25 ms 에서 서보 4개 → 28 ms, 12개 → 36 ms).<br>예) 서보 4개 · 속도 9 · 25 ms → 10 × 28 = <b>280 ms</b>. 값이 0 인 서보는 세지 않아요.<br><small>20 / 25 ms 는 로봇 코드의 delay 와 <b>같게</b> 골라요. 곡마다 남는 0.3 % 안팎의 오차는 공연 탭 «🤖 로봇에 맞추기»로 맞춰요.</small>' },
+    { sel: '#pText', mode: 'code', editor: 'text', w: 410, snippet: PRO_LOOP, txt: '<b>④ 반복과 규모</b><br>반복은 <b>상수 횟수</b>만 돼요 (<code>i &lt; N</code> · <code>i &lt;= N</code>). 변수 N 을 쓰면 «고칠 곳»으로 표시되고 안의 줄이 한 번만 실행돼요.<br>미리 보기는 <b>4000 단계</b>까지 펼쳐 계산하고, 넘으면 그 줄에서 잘라요 — 긴 곡은 구간으로 나눠 확인해요.<br><small>아래 단추는 내 코드는 그대로 두고 예시를 <b>뒤에 붙여요</b>.</small>' },
+    { sel: '#pText', mode: 'code', editor: 'text', w: 470, copy: { label: '📋 생성 스크립트 복사', text: PRO_GEN }, txt: '<b>⑤ 식이 필요하면 «줄을 생성»해서 넣어요</b><br>해석기에는 변수·함수가 없어요. 사인파·위상차 보행처럼 식이 필요한 동작은 <b>브라우저 콘솔(F12)</b>에서 JS 로 Work 줄을 만들어 입력창에 넣고, 화면 로봇으로 확인한 뒤 쓰면 돼요.<pre>' + escPre(PRO_GEN) + '</pre><small>콘솔에 처음 붙여 넣을 때 브라우저가 경고하면 안내대로 해요. 이 스크립트는 입력창만 바꾸고 아무것도 보내지 않아요.</small>' },
+    { sel: '#pouchBox', mode: 'code', editor: 'text', pouch: true, w: 430, txt: '<b>⑥ 👝 코드 주머니 = 같은 코드를 카드로 보기</b><br>· <b>📤 입력창 코드 불러오기</b> 글자 → 카드 · <b>📥 입력창에 넣기</b> 카드 → 글자 (돌아올 때 카드 경계가 <code>// ▼ … // ▲</code> 주석으로 붙고 반복 변수는 <code>r</code> 로 바뀌어요. 동작은 같아요)<br>· 카드 <b>▾</b> 로 12개 Δ·속도 편집 · <b>▲▼</b> 순서 · 반복 카드의 횟수를 <b>0</b> 으로 두면 내용은 남기고 실행만 건너뛰어요 — 한 구간을 껐다 켜며 비교(A/B)할 때 편해요.<br>· <b>▶ 미리 보기</b> 는 주머니의 카드만, 위쪽 <b>▶ 실행</b> 은 입력창 전체를 실행해요.<br><small>식을 쓰는 부분은 글자로, 순서·반복 구조를 바꾸는 부분은 카드로 — 번갈아 쓰는 것이 편해요.</small>' },
+    { sel: '#pouchBox', mode: 'code', editor: 'text', pouch: true, w: 430, txt: '<b>⑦ 주머니의 연구용 도구</b><br>· <b>📸 자세 담기</b> — 3D 로봇의 다리를 끌어 만든 자세가 <b>Δ 가 계산된 Work 줄</b>이 돼요. 손으로 각도를 구하지 않고 목표 자세를 만들 수 있어요.<br>· <b>↺ 기본 자세로</b> — 화면 로봇을 기본 자세로 돌리고 돌아오는 동작을 붙여요.<br>· <b>내 블록</b> — 카드를 우클릭 → «내 블록으로 저장». 검증한 보행 주기를 재사용해요.<br>· <b>동작 사전</b> — 곡별 동작 구간을 담거나 가져와 변형해요.' },
+    { sel: '#pRun', mode: 'code', w: 420, txt: '<b>⑧ 검증 루프</b><br><b>▶ 처음부터 실행</b>(Ctrl+Enter)으로 동작을 보고, <b>🔬 실험</b> 탭에서 같은 입력창 코드를 분석해요.<br>· <b>물리 모드</b> — 중력·마찰에서 넘어지거나 미끄러지는지<br>· <b>부하 분석</b> — 서보마다 걸리는 토크(붉을수록 큼)<br>· <b>안전하게 줄이기</b> — 위험선을 넘는 각도를 자동으로 줄이고 되돌릴 수 있어요<br>코드를 고치고 다시 분석해 <b>수치로 비교</b>해요.' },
+    { sel: '#slotDet', mode: 'code', open: ['#slotDet'], last: true, w: 420, go: { label: '🔬 실험 탭에서 부하 분석', click: tabBtn('lab') }, txt: '<b>⑨ 진짜 로봇으로</b><br>칸 고르기 → «칸에 담기» → <b>«🤖 로봇에 넣기»</b>. «지금 코드로 .hex 받기»로 파일을 받아 쓸 수도 있어요. 전원을 껐다 켜도 남아요.<br>MakeCode 에서 .hex 를 열면 동작 칸 함수를 <b>변수·함수·센서</b>까지 써서 더 고칠 수 있어요. 고친 뒤 화면과 비교하려면 <b>delay 값을 같게</b> 맞춰요.<br><small>실물 확인은 «연결» 탭의 수평 확인·보정을 먼저 해 두면 화면 결과와 비교하기 쉬워요.</small>' }
+  ];
+
   TOURS.show = [
     { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: () => log(5, '완성 발표회', '구조에 성공한 ' + jo('«' + rname() + '»', '을', '를') + ' 사람들 앞에서 음악에 맞춰 선보여요.') + '<b>🎵 ① 음악</b><br>음악 파일을 골라요 (약 3분까지). 아래 플레이어로 들어 볼 수 있어요.' },
     { sel: '#shSecEd', mode: 'show', txt: '<b>✂ ② 구간 · 클립</b><br>음악을 골랐다면 ✂ 구간을 나누고 🧩 구간마다 동작 코드(클립)를 채워요.' },
@@ -156,7 +175,7 @@
   function canShow(S) {
     const el = stepTarget(S);
     if (!el) return false;
-    if (S.center) return true;
+    if (S.center || S.editor || S.pouch) return true;      // 글자 화면·주머니 창은 이 단계에서 우리가 열어 주므로 지금 숨어 있어도 건너뛰지 않는다
     const cm = curTab(), diffMode = !!(S.mode && S.mode !== cm);
     const collapsedSide = Boolean(el.closest('#side') && $('#app').classList.contains('sideClosed'));
     if (!diffMode && shown(el)) return true;
@@ -186,7 +205,7 @@
     document.querySelectorAll('.coachRing').forEach(e => e.classList.remove('coachRing'));
     const opener = activeOpener = previousOpener?.isConnected ? previousOpener : document.activeElement;      // 안내를 닫으면 키보드 초점을 여기로 돌려준다 (공통검토 #25)
     const box = document.createElement('div'); box.id = 'coach'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '사용 안내'); document.body.appendChild(box); activeBox = box;
-    let openedSide = false, openedFold = false;
+    let openedSide = false, openedFold = false, openedPouch = false, openedText = false;
     const keep = { code: $('#pText') ? $('#pText').value : '', after: null, demo: false };
     const restore = () => { if (!keep.demo) return; keep.demo = false; window.__tourDemo = false;
       try { if (keep.mode && typeof MODE !== 'undefined' && MODE.cur !== keep.mode && typeof setMode === 'function') setMode(keep.mode, true); } catch (e) { }      // 시연한 탭(코딩)으로 먼저 돌아가서 되돌린다 — 공연 탭에서 누르면 공연 클립을 덮어썼다 (공통검토 #138)
@@ -236,6 +255,8 @@
       restore();
       if (openedSide && !$('#app').classList.contains('sideClosed') && !$('#layoutSideToggle')?.hidden) $('#layoutSideToggle')?.click();
       if (openedFold && !$('#app').classList.contains('sideFolded')) $('#sideFold')?.click();
+      if (openedText) $('#codeEditorModes [data-editor="blocks"]')?.click();      // 안내가 바꾼 글자 화면은 원래 블록 화면으로
+      if (openedPouch && $('#pouchBox') && !$('#pouchBox').hidden) $('#pouchX')?.click();      // 안내가 연 주머니 창만 닫는다
     };
     activeEnd = cleanup;
     const finish = done => {
@@ -276,6 +297,8 @@
       const S = steps[k];
       if (S.mode && typeof MODE !== 'undefined' && MODE.cur !== S.mode) setMode(S.mode, true);
       if (S.blockTxt) await Promise.resolve(); // Let the editor update after a tab switch.
+      if (S.editor === 'text') { const tx = $('#codeEditorModes [data-editor="text"]'); if (tx && tx.getAttribute('aria-pressed') !== 'true') { openedText = true; tx.click(); await new Promise(r => setTimeout(r, 80)); } }      // «자바스크립트» 화면으로
+      if (S.pouch && $('#pouchBox')?.hidden !== false && $('#pouchDock')) { $('#pouchDock').click(); openedPouch = true; await new Promise(r => setTimeout(r, 120)); }      // 코드 주머니 창을 열어 보여 준다
       if (S.mode === 'gallery') {
         await Promise.resolve();
         if (my !== seq || !document.body.contains(box)) return;
@@ -329,6 +352,16 @@
         eb.onclick = () => { if (exTa.value.trim()) return; exTa.value = '// 예시: ' + S.example + ' — 숫자 하나를 바꿔서 다시 실행해 봐요\n' + exCode; exTa.dispatchEvent(new Event('input')); eb.disabled = true; eb.textContent = '✓ 넣었어요 — «다음 ▶» 에서 실행해 봐요'; const nb = box.querySelector('.cNext'); if (nb) try { nb.focus({ preventScroll: true }); } catch (e) { } };      // (공통검토 #122)
         box.querySelector('.cTxt').appendChild(eb);
       }
+      if (S.snippet && exTa) {      // 숙련자 안내: 내 코드는 그대로 두고 예시를 뒤에 붙인다
+        const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'cEx'; sb.style.cssText = 'display:block;margin-top:8px'; sb.textContent = '📋 예시를 입력창 뒤에 붙이기';
+        sb.onclick = () => { const cur = exTa.value.replace(/\s+$/, ''); exTa.value = (cur ? cur + '\n\n' : '') + S.snippet; exTa.dispatchEvent(new Event('input')); sb.disabled = true; sb.textContent = '✓ 붙였어요 — 위쪽 ▶ 실행으로 확인해 봐요'; };
+        box.querySelector('.cTxt').appendChild(sb);
+      }
+      if (S.copy) {
+        const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cEx'; cb.style.cssText = 'display:block;margin-top:8px'; cb.textContent = S.copy.label;
+        cb.onclick = async () => { try { await navigator.clipboard.writeText(S.copy.text); cb.textContent = '✓ 복사했어요 — F12 → 콘솔에 붙여 넣어요'; } catch (e) { cb.textContent = '복사하지 못했어요 — 위 글자를 직접 골라 복사해요'; } };
+        box.querySelector('.cTxt').appendChild(cb);
+      }
       if (!S.center) await scrollToTarget(ringEl); else await new Promise(r => setTimeout(r, 60));
       if (!S.center) { const r0 = ringEl.getBoundingClientRect(); if (r0.bottom < 8 || r0.top > innerHeight - 8) { try { ringEl.scrollIntoView({ block: 'center' }); } catch (e) { } await new Promise(r => setTimeout(r, 120)); } }      // 사이드바 밖·안쪽 스크롤 상자에 있어 화면 위·아래로 벗어난 강조 링 (공통검토 #139)
       if (my !== seq || !document.body.contains(box)) return;
@@ -350,16 +383,18 @@
   const curTab = () => (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode || 'asm';
   function paintBanner() {
     const m = curTab(), b = $('#tutBanner'), tb = $('#bTabTour'); if (tb) tb.textContent = '❓ ' + (TABS[m] || '이 탭') + ' 안내';
+    const pbt = $('#bProTour'); if (pbt) pbt.style.display = m === 'code' ? '' : 'none';
     if (!b) return; const show = !getSeen(m) && getSeen('all') && !$('#coach') && TOURS[m];      /* getSeen 은 늘 참/거짓이라 «!== undefined» 가 늘 참이었다 → 전체 안내를 본 뒤에만 (공통검토 #38) */
     const wb = $('#wkBox'); if (wb && wb.nextElementSibling !== b) wb.after(b);      // 저장 줄(💾)과 «다른 이름으로 · 새 작업» 줄 사이에 끼지 않게 그 아래로 (#38)
     b.style.display = show ? 'block' : 'none'; if (show) b.querySelector('b').textContent = TABS[m] + ' 탭이 처음이세요?';
   }
   function init() {
     const st = document.createElement('style');
-    st.textContent = '#coach .cWho{display:flex;gap:9px;align-items:flex-start}#coach .cWho .nm{font-size:11px;color:#9fb3d9;margin-bottom:2px}.pxFace{flex:none;width:58px;height:58px;background:#1d2638;border:2px solid #4a5a7a;border-radius:6px;image-rendering:pixelated}#coach .cLog{display:inline-block;margin-bottom:3px;padding:1px 6px;border-radius:4px;background:#3a2f12;color:#ffd166;font-size:11.5px;font-weight:700}#coach .cId{display:grid;gap:5px;margin:8px 0 4px}#coach .cId label{display:flex;flex-direction:column;gap:2px;font-size:12px}#coach .cId label.cPlain{flex-direction:row;align-items:center;gap:5px}#coach .cId input,#coach .cId select{padding:3px 6px;border-radius:5px;border:1px solid #4a5a7a;background:#141b29;color:#fff}#coach .cGo{margin-top:8px;padding:5px 10px;border-radius:6px;border:0;background:#2f7cf6;color:#fff;font-weight:700;cursor:pointer}#stageLine{display:block;width:100%;margin:4px 0 6px;padding:3px 8px;border:1px solid #3a4a66;border-radius:6px;background:#161e2c;color:#cfe0ff;font-size:12px;text-align:left;cursor:pointer}#tutBanner{display:none;margin:0 0 8px;padding:6px 8px;border:1px solid #6b5a1f;border-radius:8px;background:#2b2610;font-size:12.5px;line-height:1.45}#tutBanner .tbRow{display:flex;gap:6px;margin-top:5px}#tutBanner button{padding:4px 8px;font-size:12px;cursor:pointer}#coach{transition:opacity .18s;max-height:calc(100vh - 16px);overflow:auto}#coach .cBtn button{white-space:nowrap;padding:5px 9px}.coachRing{animation:coachPulse 1.2s ease-out 2}@keyframes coachPulse{0%{box-shadow:0 0 0 0 rgba(79,156,255,.85)}100%{box-shadow:0 0 0 16px rgba(79,156,255,0)}}#coach .cBtn{flex-wrap:wrap;gap:6px}#coach .cTeacher{margin-top:8px}#coach .cTxt a{color:#a9d7ff;text-decoration:underline}#bTour,#bTabTour{white-space:nowrap}';
+    st.textContent = '#coach .cWho{display:flex;gap:9px;align-items:flex-start}#coach .cWho .nm{font-size:11px;color:#9fb3d9;margin-bottom:2px}.pxFace{flex:none;width:58px;height:58px;background:#1d2638;border:2px solid #4a5a7a;border-radius:6px;image-rendering:pixelated}#coach .cLog{display:inline-block;margin-bottom:3px;padding:1px 6px;border-radius:4px;background:#3a2f12;color:#ffd166;font-size:11.5px;font-weight:700}#coach .cId{display:grid;gap:5px;margin:8px 0 4px}#coach .cId label{display:flex;flex-direction:column;gap:2px;font-size:12px}#coach .cId label.cPlain{flex-direction:row;align-items:center;gap:5px}#coach .cId input,#coach .cId select{padding:3px 6px;border-radius:5px;border:1px solid #4a5a7a;background:#141b29;color:#fff}#coach .cGo{margin-top:8px;padding:5px 10px;border-radius:6px;border:0;background:#2f7cf6;color:#fff;font-weight:700;cursor:pointer}#stageLine{display:block;width:100%;margin:4px 0 6px;padding:3px 8px;border:1px solid #3a4a66;border-radius:6px;background:#161e2c;color:#cfe0ff;font-size:12px;text-align:left;cursor:pointer}#tutBanner{display:none;margin:0 0 8px;padding:6px 8px;border:1px solid #6b5a1f;border-radius:8px;background:#2b2610;font-size:12.5px;line-height:1.45}#tutBanner .tbRow{display:flex;gap:6px;margin-top:5px}#tutBanner button{padding:4px 8px;font-size:12px;cursor:pointer}#coach{transition:opacity .18s;max-height:calc(100vh - 16px);overflow:auto}#coach .cBtn button{white-space:nowrap;padding:5px 9px}.coachRing{animation:coachPulse 1.2s ease-out 2}@keyframes coachPulse{0%{box-shadow:0 0 0 0 rgba(79,156,255,.85)}100%{box-shadow:0 0 0 16px rgba(79,156,255,0)}}#coach .cBtn{flex-wrap:wrap;gap:6px}#coach .cTeacher{margin-top:8px}#coach .cTxt a{color:#a9d7ff;text-decoration:underline}#bTour,#bTabTour,#bProTour{white-space:nowrap}#coach pre{margin:6px 0;padding:6px 8px;background:#10161f;border:1px solid #33425e;border-radius:6px;font-size:11px;line-height:1.45;white-space:pre-wrap;overflow-x:auto;user-select:text}#coach code{padding:0 3px;border-radius:3px;background:#10161f;font-size:11.5px}';
     document.head.appendChild(st);
     const bt = $('#bTour'); if (bt) bt.onclick = () => start('all');
     const tt = $('#bTabTour'); if (tt) tt.onclick = () => start(curTab());
+    if (tt && !$('#bProTour')) { const pb = document.createElement('button'); pb.type = 'button'; pb.id = 'bProTour'; pb.textContent = '🧪 숙련자 안내'; pb.title = '글자 코드와 코드 주머니를 연구용으로 쓰는 법 — 해석기가 읽는 줄 · 시간 모델 · 줄 생성 · 검증 루프'; pb.style.display = 'none'; pb.onclick = () => start('pro'); tt.after(pb); }      // 코드 탭에서만 보인다
     const bc = $('#bCoach'); if (bc) bc.onclick = () => start('all');
     const tabs = $('#modeTabs');
     if (tabs && !$('#tutBanner')) {
