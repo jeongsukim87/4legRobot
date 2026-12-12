@@ -5,7 +5,7 @@
   const signalKey = 'robot_doc_revision_signal';
   let revisions;
   try { if (typeof BroadcastChannel === 'function') revisions = new BroadcastChannel(signalKey); } catch (_) {}
-  const workKey = /^(robot_cal_(saved|working|base|horn_v2|done(?::.*)?)$|robot_slot_code$|robot_assembly_v3$|robot_ctrl_step$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_|robot_code_draft$|robot_mission_code$|robot_missions$|robot_file_audio$|robot_neo_manual_off$|robot_code_delay$|robot_pouch$|robot_custom_blocks$|robot_first_motion_hint$)/;
+  const workKey = /^(robot_cal_(saved|working|base|horn_v2|done(?::.*)?)$|robot_slot_code$|robot_assembly_v3$|robot_ctrl_step$|show_delay$|show_robot_offset_ms$|show_team$|team_no$|robot_lvl_|robot_code_draft$|robot_(?:pro_)?mission_code$|robot_(?:pro_)?missions$|robot_file_audio$|robot_neo_manual_off$|robot_code_delay$|robot_pouch$|robot_custom_blocks$|robot_first_motion_hint$)/;
   const viewKey = /^(robot_color|robot_code_editor|robot_speed|robot_lineSee|robot_mode|robot_sw|robot_side_folded|robot_phHide|robot_phDetail|robot_slot_card_pos|robot_slot_card_min)$/;
   const scoped = key => workKey.test(key) || viewKey.test(key);
   const sid = () => crypto.randomUUID?.() || [...crypto.getRandomValues(new Uint32Array(4))].map(n => n.toString(16).padStart(8, '0')).join('');
