@@ -375,17 +375,27 @@
   // 미션마다 하던 코드를 이 컴퓨터에 기억한다 — 미션을 옮겨 다녀도 «저장하세요» 확인창 없이 잃지 않게 (2026-12-11 선생님)
   // '_free' = 미션을 열기 전에 쓰던 내 코드. 미션 카드를 ✕ 로 닫으면 돌아온다
   const CKEY = 'robot_mission_code';
-  const codes = () => { try { return JSON.parse(localStorage.getItem(CKEY) || '{}') || {}; } catch (_) { return {}; } };
-  const keep = (id, code) => { try { const c = codes(); c[id] = code; localStorage.setItem(CKEY, JSON.stringify(c)); } catch (_) {} };
-  const stash = () => { if (!cur) keep('_free', ta.value); else if (cur.start) keep(cur.id, ta.value); };
+  const codes = (storage = WorkStorage) => { try { return JSON.parse(storage.getItem(CKEY) || '{}') || {}; } catch (_) { return {}; } };
+  const keep = (id, value) => { try { const c = codes(); c[id] = value; WorkStorage.setItem(CKEY, JSON.stringify(c)); } catch (_) {} };
+  try {
+    const migrated = 'robot_mission_code_migrated';
+    if (!localStorage.getItem(migrated)) {
+      const previous = { ...codes(localStorage), ...codes() }, active = load().cur;
+      if (active && !Object.hasOwn(previous, '_active')) previous._active = active;
+      if (Object.keys(previous).length) WorkStorage.setItem(CKEY, JSON.stringify(previous));
+      localStorage.setItem(migrated, '1');
+    }
+  } catch (_) {}
+  const stash = () => keep(cur?.id || '_free', ta.value);
   function start(m) {
     if (m === cur) return;
     stash();
-    const saved = codes()[m.id], code = m.start ? (typeof saved === 'string' && saved.trim() ? saved : m.start()) : null;
+    const saved = codes()[m.id], initial = m.start ? m.start() : null;
+    const resume = typeof saved === 'string' && (!m.start || saved.trim());
     cur = m; dismissedGlow.clear(); hintAt = 0; lastWhy = ''; undoCode = null; run = { done: false, logo: false, sound: false }; sent0 = sentCount(); shareDone0 = doneSet().has('share');
-    if (code !== null) setCode(code);
-    if (m.start && saved && saved.trim() && saved !== m.start()) toast?.('지난번에 하던 코드로 이어서 해요 (↺ 처음 코드로 새로 시작)');
-    save({ cur: m.id });
+    if (resume || initial !== null) setCode(resume ? saved : initial);
+    if (m.start && resume && saved !== initial) toast?.('지난번에 하던 코드로 이어서 해요 (↺ 처음 코드로 새로 시작)');
+    keep('_active', m.id);
     draw();
   }
   function draw(win) {
@@ -402,7 +412,7 @@
     fold.onclick = () => { card.classList.toggle('fold'); fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; place(); refreshGlow(); };
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '미션 닫기 (🎯 미션에서 다시 열 수 있어요)';
     x.onclick = () => {
-      stash(); cur = null; save({ cur: null }); draw();
+      stash(); cur = null; undoCode = null; keep('_active', null); draw();
       const free = codes()._free;
       if (typeof free === 'string' && free !== ta.value) { setCode(free); toast?.('미션 전에 쓰던 코드로 돌아왔어요'); }
     };
@@ -503,7 +513,7 @@
     const no = document.createElement('button'); no.type = 'button'; no.textContent = '그만두기';
     go.onclick = () => {
       const free = codes()._free;
-      try { localStorage.removeItem(KEY); localStorage.removeItem(CKEY); if (typeof free === 'string') keep('_free', free); } catch (_) {}
+      try { localStorage.removeItem(KEY); WorkStorage.removeItem(CKEY); if (typeof free === 'string') keep('_free', free); } catch (_) {}
       if (cur && typeof free === 'string') setCode(free);
       cur = null; draw(); shown = null; paintScore(); closeMenu(); toast?.('점수와 미션을 처음으로 돌렸어요');
     };
@@ -575,7 +585,8 @@
   $('pStop')?.addEventListener('click', () => setTimeout(evaluate, 300));
 
   // 지난번에 하던 미션 이어 보이기
-  const was = ALL.find(m => m.id === load().cur);
+  const activeId = codes()._active;
+  const was = ALL.find(m => m.id === activeId);
   if (was) { cur = was; sent0 = sentCount(); shareDone0 = doneSet().has('share'); draw(); }
   paintScore();
   // ---------- 멈춰 있으면 살짝 안내 (2026-12-11 선생님: 20초 → 힌트 단추, 40초 → 눌러야 할 곳) ----------
@@ -618,6 +629,12 @@
     });
   }, 500);
 
-  window.RobotMissions = { list: ALL, start: id => { const m = ALL.find(x => x.id === id); if (m) start(m); }, evaluate, active: () => !!cur,
+  function resetForNewWork() {
+    // 작업 저장소는 새 작업을 연 시점에 이미 비워졌어요.
+    cur = null; undoCode = null; hintAt = 0; lastWhy = ''; baseH = 0;
+    run = { done: false, logo: false, sound: false };
+    dismissedGlow.clear(); clearLead(); closePick(); closeBoard(); closeMenu(); draw(); paintScore();
+  }
+  window.RobotMissions = { list: ALL, start: id => { const m = ALL.find(x => x.id === id); if (m) start(m); }, evaluate, active: () => !!cur, resetForNewWork,
     next: () => { const d = doneSet(); start(ALL.find(m => !d.has(m.id)) || ALL[0]); } };
 })();

@@ -3,7 +3,7 @@
 <head>
 <script type="importmap">{"imports":{"./robot_link.js?v=20261206a":"./robot_link.js?v=20261215-inputs"}}</script>
 <meta charset="utf-8">
-<script src="work_storage.js?v=8"></script>
+<script src="work_storage.js?v=9"></script>
 <script src="matrix_display.js?v=9"></script>
 <script src="neo_palette.js?v=23"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -624,7 +624,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
   <div id="side">
     <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코드 · 🔬 실험</small></div>
     <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코드 탭 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코드 탭 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코드</button><button type="button" data-m="show" title="공연 조종기 한 대로 여러 로봇을 음악에 맞춰 움직여요 · 공연 파일 굽기">🎭 공연</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리">📁 자료</button></div>
-    <template id="cnGuide"><button id="cnGuideBtn" type="button" aria-label="로봇 연결 도움말" aria-expanded="false" aria-controls="cnGuidePanel">?</button><div id="cnGuidePanel" hidden><ol><li>데이터용 USB 케이블로 마이크로비트를 꽂아요.</li><li>크롬이나 엣지에서 열어요.</li><li>«연결»을 누르고 목록에서 «BBC micro:bit»를 골라 «연결»을 눌러요.</li><li>목록에 안 보이면 케이블을 바꿔요(충전 전용일 수 있어요). 다른 탭이나 MakeCode에서 연결을 끊고, 마이크로비트를 뺐다 다시 꽂아요.</li><li>처음이면 🎯 보정 탭에서 «⬇ 로봇 프로그램 넣기»를 눌러요.</li></ol></div></template>
+    <template id="cnGuide"><button id="cnGuideBtn" type="button" aria-label="로봇 연결 도움말" aria-expanded="false" aria-controls="cnGuidePanel">?</button><div id="cnGuidePanel" hidden><ol><li>데이터용 USB 케이블로 마이크로비트를 꽂아요.</li><li>크롬이나 엣지에서 열어요.</li><li>«연결»을 누르고 목록에서 «BBC micro:bit»를 골라 «연결»을 눌러요.</li><li>목록에 안 보이면 케이블을 바꿔요(충전 전용일 수 있어요). 다른 탭이나 MakeCode에서 연결을 끊고, 마이크로비트를 뺐다 다시 꽂아요.</li><li>처음이면 🎯 보정 탭에서 «⬇ 로봇 프로그램 넣기»를 눌러요.</li></ol><button type="button" data-screen-practice>🖥 화면 로봇으로 연습하기</button></div></template>
     <details id="manBox" class="sbSec" open data-mode="asm">
       <summary>🔧 조립 설명서</summary>
       <div class="manRowH">🎮 조종기</div>
@@ -5671,20 +5671,20 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
-<script src="work_backup.js?v=33"></script>
+ <script src="work_backup.js?v=34"></script>
 <script src="tutorial.js?v=58"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="pouch.js?v=81"></script>
 <script src="code_blocks.js?v=50"></script>
 <script src="gallery.js?v=37"></script>
-<script src="missions.js?v=31"></script>
+ <script src="missions.js?v=32"></script>
 <script src="feedback.js?v=10"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=36"></script>
 <script src="ctrl_tab.js?v=22"></script>
 <script type="module" src="show_tab.js?v=13"></script>
-<script src="perform_editor.js?v=125"></script>
+ <script src="perform_editor.js?v=126"></script>
 <script src="show_guide.js?v=4" defer></script>
-<script src="robot_ui.js?v=20261220-tools"></script>
+ <script src="robot_ui.js?v=20261221-tools"></script>
 </body>
 </html>
