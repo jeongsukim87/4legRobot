@@ -70,7 +70,12 @@
     const st = document.createElement('style'); st.textContent = '#cnBox{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 8px;padding:5px 8px;border:1px solid #2f3b5c;border-radius:8px;background:#141b2e;font-size:12.5px}#cnBox #cnText{flex:1;min-width:0}#cnBox #cnHelp{flex:0 0 100%;color:#ffd27a;font-size:11.5px}#cnBox #cnHelp[hidden]{display:none}#cnBox .cnWarn{color:#ffd27a}#cnBox .cnOk{color:#8fd19e}#cnBox button{padding:4px 10px;font-size:12px}'
       + '#cnBox #cnGuideBtn{flex:none;width:26px;height:26px;padding:0;border-radius:50%;font-weight:bold}'; document.head.appendChild(st);
     const box = document.createElement('div'); box.id = 'cnBox'; box.innerHTML = '<span aria-hidden="true">🔌</span><span id="cnText" role="status">로봇 미연결</span><button id="cnBtn" type="button" title="USB 로 꽂은 마이크로비트(V2)를 연결해요. 처음 한 번만 누르면 다음부터는 저절로 연결돼요">연결</button><button id="cnOff" type="button" style="display:none" title="로봇 연결을 끊어요 (끊으면 저절로 다시 연결하지 않아요)">끊기</button><button id="cnReload" type="button" style="display:none" title="페이지를 새로 불러와요. 작업은 이 브라우저에 저장돼 있어서 사라지지 않아요">새로고침</button><span id="cnHelp" role="status" hidden></span>';
-    tabs.after(box); el('cnBtn').onclick = () => connectClick(); el('cnOff').onclick = () => disconnectClick(); el('cnReload').onclick = () => location.reload();      // 숨은 «로봇 연결» 단추를 대신 누르던 방식은, 자동 연결 중에 그 단추가 잠겨 있어 아무 반응이 없었다 (2026-12-03)
+    tabs.after(box);
+    el('cnBtn').onclick = () => {
+      if (!(link?.ready && info) && ++connectPresses >= 2) window.ConnectHelp?.hint();
+      return connectClick();
+    };
+    el('cnOff').onclick = () => disconnectClick(); el('cnReload').onclick = () => location.reload();
     const guide = el('cnGuide');
     if (guide) box.insertBefore(guide.content.cloneNode(true), el('cnHelp'));
     setInterval(() => { try { cnPaint(); } catch (e) { } }, 1500); cnPaint();
@@ -80,6 +85,7 @@
   const tst = t => { try { toast(t); } catch (_) { } };
   const RESET_TIP = ' 💡 USB 에 꽂은 채로 로봇 몸통에 옮겨 꽂았는데 모터가 움직이지 않으면, 마이크로비트 뒷면의 «리셋 버튼» 을 한 번 눌러요.';      // 켜질 때 한 번 보내는 «기본 자세» 신호가 서보 전원이 들어오기 전에 지나가 버린다 (2026-12-03 선생님)
   let cnProblem = '';
+  let connectPresses = 0;
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
@@ -234,7 +240,7 @@
       const msg = String(e && e.message || e), cancel = (e && e.name === 'NotFoundError') || /No device selected|선택/.test(msg);
       if (!silent && cancel) { stat('● 연결하지 않았어요 — 목록에 «BBC micro:bit» 가 없었다면 데이터용 USB 케이블로 바꿔 꽂아요', ''); warn('<b>목록에 «BBC micro:bit» 가 없었나요?</b> (잘못하신 게 아니에요)<details><summary>이렇게 해 봐요</summary><ol style="margin:4px 0 0 18px;padding:0"><li>충전만 되는 케이블이면 목록에 안 나와요 — 데이터용 USB 케이블로 바꿔 꽂아요</li></ol>' + USB_RESET + '</details>'); }      // (공통검토 #60)
       else if (!silent) { needReload = !/파일을 더블클릭|지원하지 않아요/.test(msg); cnProblem = needReload ? '' : msg; cnPaint(); warn('<b>연결하지 못했어요</b> (잘못하신 게 아니에요)<br>' + (needReload ? '🔄 <b>새로고침(F5)</b> 뒤 다시 «연결» (작업은 저장돼 있어요) <button type="button" onclick="location.reload()">🔄 지금 새로고침</button><details><summary>그래도 안 되면</summary>' + USB_RESET + '<small>' + msg.replace(/</g, '&lt;') + '</small></details>' : msg.replace(/</g, '&lt;'))); }
-      window.ConnectHelp?.show(el('cnBtn'));
+      window.ConnectHelp?.hint();
     } finally { busy = false; el('rbConnect').disabled = false; }
   }
   async function afterConnect(retry = false) {
@@ -280,11 +286,12 @@
     }
     noResponse = true;
     stat('● 로봇 응답 없음 — «다시 연결»을 눌러 주세요', 'warn');
-    window.ConnectHelp?.show(el('cnBtn'));
+    window.ConnectHelp?.hint();
     note(l.ready ? '정말 처음 쓰는 마이크로비트라면 «로봇 프로그램 넣기»를 눌러요.' : 'USB 케이블을 확인하고 «다시 연결»을 눌러요.');
     updateSteps(); fwPaint(); devTell(l.ready ? 'none' : 'gone');
   }
   function ready() {
+    connectPresses = 0;
     noResponse = false; note(''); el('rbFlash').classList.remove('rbHot');
     lvl.old = false; lvl.buf = []; lvl.last = null;
     connectedStat(); window.ConnectHelp?.connected(); log('대기열 ' + link.limit + '칸');

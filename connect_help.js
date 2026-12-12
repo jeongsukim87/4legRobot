@@ -155,9 +155,16 @@
   ];
 
   const css = `
-    #cnBox #cnHelpLink {
-      border: 0; background: transparent; color: #9cccff; font-size: 13px;
-      padding: 4px 5px; text-decoration: underline; text-underline-offset: 3px;
+    #cnBox #cnGuideBtn.chGlow { outline: 2px solid #ffd166; outline-offset: 2px; }
+    @media (prefers-reduced-motion: no-preference) {
+      #cnBox #cnGuideBtn.chGlow {
+        position: relative; z-index: 2;
+        box-shadow: 0 0 0 3px #ffd16655, 0 0 14px 4px #ffd166aa;
+        animation: chGlowPulse 1.2s ease-in-out infinite;
+      }
+    }
+    @keyframes chGlowPulse {
+      50% { box-shadow: 0 0 0 5px #ffd16633, 0 0 22px 8px #ffd166cc; outline-offset: 4px; }
     }
     #cnBox #cnGuideBtn[aria-expanded="true"] { border-color: #ffd166; }
     #connectHelp {
@@ -198,7 +205,7 @@
       background: transparent; font: inherit; cursor: pointer;
     }
     #connectHelp button:hover { border-color: #9cccff; }
-    #connectHelp button:focus-visible, #cnBox #cnHelpLink:focus-visible {
+    #connectHelp button:focus-visible {
       outline: 2px solid #9cccff; outline-offset: 2px;
     }
     #connectHelp [role="tab"] {
@@ -366,20 +373,12 @@
   `;
 
   function init() {
-    const connect = byId('cnBtn');
     const guide = byId('cnGuideBtn');
-    if (!connect || !guide) return;
+    if (!guide) return;
 
     const style = document.createElement('style');
     style.textContent = css;
     document.head.append(style);
-
-    const link = document.createElement('button');
-    link.id = 'cnHelpLink';
-    link.type = 'button';
-    link.textContent = '연결이 안 돼요?';
-    connect.after(link);
-    const triggers = [guide, link];
 
     const dialog = document.createElement('div');
     dialog.id = 'connectHelp';
@@ -409,7 +408,7 @@
     const description = panel.querySelector('p');
     const auto = dialog.querySelector('.ch-auto');
     const viewport = window.visualViewport;
-    let step = 0, timer = 0, anchor = connect, failureShown = false, restoringFocus = false;
+    let step = 0, timer = 0, restoringFocus = false;
 
     function position() {
       if (dialog.hidden) return;
@@ -420,7 +419,7 @@
       dialog.style.width = `${Math.min(360, width - 2 * margin)}px`;
       dialog.style.maxHeight = `${height - 2 * margin}px`;
 
-      const rect = (anchor.getClientRects().length ? anchor : link).getBoundingClientRect();
+      const rect = guide.getBoundingClientRect();
       const { width: w, height: h } = dialog.getBoundingClientRect();
       const below = top + height - rect.bottom;
       const above = rect.top - top;
@@ -458,14 +457,18 @@
       auto.textContent = timer ? 'Ⅱ 멈춰요' : '▶ 자동';
     }
 
-    function open(at) {
-      anchor = at;
-      triggers.forEach(trigger => trigger.setAttribute('aria-expanded', String(trigger === at)));
+    function clearHint() {
+      guide.classList.remove('chGlow');
+      guide.removeAttribute('title');
+    }
+
+    function open() {
       if (!dialog.hidden) {
         position();
         return;
       }
       dialog.hidden = false;
+      guide.setAttribute('aria-expanded', 'true');
       render(0);
       setAuto(true);
     }
@@ -474,10 +477,10 @@
       if (dialog.hidden) return;
       dialog.hidden = true;
       setAuto(false);
-      triggers.forEach(trigger => trigger.setAttribute('aria-expanded', 'false'));
+      guide.setAttribute('aria-expanded', 'false');
       if (restore) {
         restoringFocus = true;
-        (anchor.getClientRects().length ? anchor : link).focus({ preventScroll: true });
+        guide.focus({ preventScroll: true });
         restoringFocus = false;
       }
     }
@@ -488,21 +491,20 @@
       tabs[index].focus({ preventScroll: true });
     }
 
-    for (const trigger of triggers) {
-      trigger.setAttribute('aria-haspopup', 'dialog');
-      trigger.setAttribute('aria-controls', dialog.id);
-      trigger.setAttribute('aria-expanded', 'false');
-      trigger.addEventListener('pointerenter', event => {
-        if (event.pointerType === 'mouse' && !dialog.contains(document.activeElement)) open(trigger);
-      });
-      trigger.addEventListener('focus', () => {
-        if (!restoringFocus) open(trigger);
-      });
-      trigger.addEventListener('click', event => {
-        open(trigger);
-        if (event.detail === 0) select(step);
-      });
-    }
+    guide.setAttribute('aria-haspopup', 'dialog');
+    guide.setAttribute('aria-controls', dialog.id);
+    guide.setAttribute('aria-expanded', 'false');
+    guide.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && !dialog.contains(document.activeElement)) open();
+    });
+    guide.addEventListener('focus', () => {
+      if (!restoringFocus) open();
+    });
+    guide.addEventListener('click', event => {
+      clearHint();
+      open();
+      if (event.detail === 0) select(step);
+    });
 
     tabs.forEach((tab, index) => {
       tab.addEventListener('focus', () => setAuto(false));
@@ -527,7 +529,7 @@
     dialog.querySelector('.ch-close').addEventListener('click', () => close(true));
 
     function closeFromOutside(event) {
-      if (!dialog.contains(event.target) && !triggers.some(trigger => trigger.contains(event.target))) close(false);
+      if (!dialog.contains(event.target) && !guide.contains(event.target)) close(false);
     }
     // 터치에서는 단추가 포커스를 받은 뒤 팝오버가 뜨면 click의 대상이 달라질 수 있어요.
     document.addEventListener('pointerdown', closeFromOutside, true);
@@ -552,19 +554,18 @@
     });
 
     window.ConnectHelp = {
-      show(at = connect) {
-        if (failureShown) return;
-        failureShown = true;
-        if (dialog.hidden) open(at);
+      hint() {
+        guide.classList.add('chGlow');
+        guide.title = '연결이 안 되나요? 눌러 보세요';
       },
       connected() {
-        failureShown = false;
+        clearHint();
         close(dialog.contains(document.activeElement));
       }
     };
   }
 
-  if (document.readyState === 'loading' || !byId('cnBtn')) {
+  if (document.readyState === 'loading' || !byId('cnGuideBtn')) {
     document.addEventListener('DOMContentLoaded', init, { once: true });
   } else {
     init();
