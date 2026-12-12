@@ -1080,7 +1080,10 @@ body.sg-active #msnCard{display:none!important}
     if (c && ctx3d.ctrlUsed) {
       try { c.stop(); c.hide(); } catch (_) { }
     }
-    if (ctx3d.fallbackCtrl) ctx3d.fallbackCtrl.visible = false;
+    if (ctx3d.fallbackCtrl) {
+      setMbBtn(ctx3d.fallbackCtrl.userData.mb, 0, 0);
+      ctx3d.fallbackCtrl.visible = false;
+    }
     ctx3d.ctrlVisible = false;
   }
 
@@ -1487,7 +1490,7 @@ body.sg-active #msnCard{display:none!important}
       /* 2. 번호 정하기 (전체 넓은 구도 · 조종기는 앞 오른쪽 로봇 1대 크기) */
       {
         title: '② 번호 정하기',
-        text: '📡 번호를 하나 정해요 (⑤ «📡 우리 번호»). 로봇에 넣기 전에 정해야 그 번호가 같이 들어가요',
+        text: '⑤ «📡 우리 번호»에서 번호를 골라요. 로봇에 프로그램을 넣을 때 이 번호가 함께 들어가요.',
         setup() {
           resetStageBase();
           showCtrl('num:' + team);
@@ -1743,7 +1746,7 @@ body.sg-active #msnCard{display:none!important}
       /* 7. 조종기 USB 연결 + 번호 넣기 */
       {
         title: '⑦ 조종기 번호 넣기',
-        text: '조종기를 USB 로 연결하고(«🔌 조종기 연결») «조종기에 넣기»로 같은 번호를 넣어요',
+        text: '«🔌 조종기 연결»을 누르고 «조종기에 넣기»로 로봇과 같은 번호를 넣어요.',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
@@ -1791,7 +1794,7 @@ body.sg-active #msnCard{display:none!important}
       /* 8. 전원 ON · 번호 · A+B 확정 (전체 넓은 구도) */
       {
         title: '⑧ 전원 켜고 A+B 확정',
-        text: '로봇을 나란히 세우고 켜요. 번호가 뜨면 로봇마다 A+B 를 같이 눌러 확정 ✓',
+        text: '조종기와 로봇 LED 에 우리 번호가 뜨는지 확인해요. 다르면 앞 단계에서 해당 기기에 다시 넣어요. 맞으면 조종기와 로봇마다 A+B 를 같이 눌러 확정해요 ✓',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
@@ -1814,19 +1817,21 @@ body.sg-active #msnCard{display:none!important}
         async run(tok) {
           if (!await wait(350, tok)) return false;
 
+          ctx3d.botMbs.forEach(m => setMbLed(m, 'num:' + team));
+          if (!await wait(900, tok)) return false;
+
+          const controller = CA();
+          const fallbackMb = ctx3d.fallbackCtrl?.userData.mb;
+          if (controller) controller.set({ a: 1, b: 1 });
+          else setMbBtn(fallbackMb, 1, 1);
+          if (!await wait(450, tok)) return false;
+          if (controller) controller.set({ a: 0, b: 0 });
+          else setMbBtn(fallbackMb, 0, 0);
+          showCtrl('ok');
+
           for (let i = 0; i < 3; i++) {
             const mb = ctx3d.botMbs[i];
-            // 전원 ON → LED 번호
-            setMbLed(mb, 'num:' + team);
-            const onTag = addTempBadge('ON · ' + team + '번', '#ffd166', v3(0, BOT_Y[i], ctx3d.mbSlotPos.z + 86), 24);
-            if (!await wait(400, tok)) return false;
-
-            // A+B 함께 누르기
             setMbBtn(mb, 1, 1);
-            if (onTag) {
-              ctx3d.tempGroup.remove(onTag);
-              disposeOwned(onTag);
-            }
             const abTag = addTempBadge('A+B 꾹!', '#ffcf6a', v3(0, BOT_Y[i], ctx3d.mbSlotPos.z + 86), 25);
             if (!await wait(450, tok)) return false;
 

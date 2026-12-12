@@ -68,9 +68,14 @@ const StudioMatrix = (() => {
     ['11','10','01'],['10','11','11'],['11','01','01'],['11','00','11'],['11','11','01']
   ];
   function idleBitmap(){
-    const n=String(window.TeamNo?.get()??1);
-    return n.length===1?digits[+n].map(row=>'0'+row+'0').join(''):
-      ['00000',...smallDigits[+n[0]].map((row,y)=>row+'0'+smallDigits[+n[1]][y]),'00000'].join('');
+    /* 진짜 로봇 LED 와 같은 방식: 0~9 는 숫자, 10 은 «10» 모양, 11~50 은 점(왼쪽 줄 = 십의 자리 개수, 오른쪽 두 줄 = 일의 자리 개수) */
+    const n=Math.max(0,Math.min(50,Math.round(Number(window.TeamNo?.get()??1))||0));
+    if(n<=9)return digits[n].map(row=>'0'+row+'0').join('');
+    if(n===10)return ['10111','10101','10101','10101','10111'].join('');
+    const g=Array.from({length:5},()=>Array(5).fill('0')), t=Math.floor(n/10), o=n%10;
+    for(let i=0;i<t;i++)g[i][0]='1';
+    for(let i=0;i<o;i++)g[i%5][3+Math.floor(i/5)]='1';
+    return g.map(r=>r.join('')).join('');
   }
   let lastBoard, lastBits, idleBits, live=0, deadline=0, hold=false;
   function paint(bits){
