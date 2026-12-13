@@ -695,7 +695,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       box.style.left = Math.max(8, Math.min(innerWidth - bw - 8, x)) + 'px'; box.style.top = Math.max(8, Math.min(innerHeight - bh - 8, y)) + 'px';
     };
     const sideEl = $('#side');
-    const onMove = () => { if (!busy && curPlace) place(); };
+    const onMove = e => { if (!busy && curPlace) { if(e.type==="resize")fitGuidePouch(); place(); } };
     const onPageHide = () => { clearExample(); if (!keep.demo) return; restore(); try { if (typeof window.__flushDraft === 'function') window.__flushDraft(); } catch (e) { } };
     addEventListener('resize', onMove);
     if (sideEl) sideEl.addEventListener('scroll', onMove, { passive: true });
@@ -703,6 +703,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     let stopExample, restoreExample, sample;
     const edits=new Map();
     function clearExample(){
+      $('#pouchBox .pcBody')?.style.removeProperty('max-height');
       sample?.remove();sample=null;
       restoreExample?.();
     }
@@ -740,7 +741,21 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     };
     let seq = 0, demoTok = 0;
     /* 사이드바가 길어서 목표가 화면 밖에 있으면, 부드럽게 스크롤해서 위쪽의 눈에 잘 띄는 자리로 데려온다 (스크롤이 끝난 뒤에 말풍선이 나타난다) */
+    // 좁은 화면에서는 고정 메뉴 아래에 주머니 전체를 맞춘다.
+    const fitGuidePouch = () => {
+      const pouch=$('#compactPouch #pouchBox'), side=$('#side');
+      if(!pouch || !side || name!=='code' || !steps[k]?.pouch)return false;
+      const pane=side.getBoundingClientRect();
+      const top=Math.max(pane.top+(window.studioStickyH?.()||0),$('#modeTabs').getBoundingClientRect().bottom);
+      const body=pouch.querySelector('.pcBody');
+      const chrome=pouch.offsetHeight-body.offsetHeight;
+      body.style.maxHeight=Math.max(240,Math.floor(pane.bottom-top-chrome-24))+'px';
+      const r=pouch.getBoundingClientRect();
+      side.scrollTo({top:side.scrollTop+r.top-top-12,behavior:'instant'});
+      return true;
+    };
     const scrollToTarget = async el => {
+      if(fitGuidePouch())return;
       const sd = $('#side'); if (!sd || !sd.contains(el)) return;
       const sr = sd.getBoundingClientRect(), tr = el.getBoundingClientRect();
       const nav = $('#ctNav'), stk = (typeof window.studioStickyH === 'function' ? window.studioStickyH() : 0) + (nav && nav.offsetParent !== null ? nav.offsetHeight + 4 : 0), margin = Math.max(stk + 14, tr.height > sr.height * 0.6 ? 70 : Math.max(60, sr.height * 0.26));
@@ -748,7 +763,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       if(steps[k].example==='pose')want=Math.max(0,sd.scrollTop+tr.bottom-sr.bottom+38);
       if(el.id==='pText' && steps[k].example==='insert' && sd.contains($('#pouchTray'))){
         const bottom=$('#pouchTray').getBoundingClientRect().bottom;
-        want=Math.max(0,Math.min(want,sd.scrollTop+bottom-sr.top-stk-155));
+        want=Math.max(0,sd.scrollTop+tr.bottom-sr.bottom+12,Math.min(want,sd.scrollTop+bottom-sr.top-stk-155));
       }
       if (Math.abs(want - sd.scrollTop) < 8) return;
       sd.scrollTo({ top: want, behavior: 'smooth' });
@@ -868,7 +883,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
         dir = 1; k = next; show();
       };
       if (!S.center) await scrollToTarget(S.example==='error'||S.example==='insert'?$('#pText'):ringEl); else await new Promise(r => setTimeout(r, 60));
-      if (!S.center && S.example!=='insert') { const r0 = ringEl.getBoundingClientRect(); if (r0.bottom < 8 || r0.top > innerHeight - 8) { try { ringEl.scrollIntoView({ block: 'center' }); } catch (e) { } await new Promise(r => setTimeout(r, 120)); } }      // 사이드바 밖·안쪽 스크롤 상자에 있어 화면 위·아래로 벗어난 강조 링 (공통검토 #139)
+      if (!S.center && S.example!=='insert' && !(name==='code' && S.pouch && $('#compactPouch #pouchBox'))) { const r0 = ringEl.getBoundingClientRect(); if (r0.bottom < 8 || r0.top > innerHeight - 8) { try { ringEl.scrollIntoView({ block: 'center' }); } catch (e) { } await new Promise(r => setTimeout(r, 120)); } }      // 사이드바 밖·안쪽 스크롤 상자에 있어 화면 위·아래로 벗어난 강조 링 (공통검토 #139)
       if (my !== seq || !document.body.contains(box)) return;
       place();
 
