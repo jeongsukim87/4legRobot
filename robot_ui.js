@@ -372,10 +372,10 @@
   async function flashClick(mode) {              // saveCal === true → «기본 자세를 로봇에 저장»: 지금 보정값을 로봇 프로그램 속 «보정문자» 에 넣어 굽는다 (전원을 껐다 켜도 유지)
     if (calPending || workBusy()) { tst(calPending ? chooseCal : '작업을 마친 뒤 다시 눌러 주세요.'); return; }
     const saveCal = mode === true, slotsMode = mode === 'slots'; const N = (saveCal || slotsMode) ? (t => { note(t); const m = el(saveCal ? 'calSaveMsg' : 'slotMsg'); if (m) m.textContent = t; const m2 = slotsMode ? el('edSendMsg') : null; if (m2) m2.textContent = t; }) : note;
-    if (busy) { N('⚠ 로봇이 다른 일을 하고 있어요 (굽기 · 시간 재기 · 함께 움직이기 등). 끝난 뒤에 눌러 주세요. 계속 안 되면 맨 위 «끊기» 후 다시 연결해요.'); tst('로봇이 다른 일을 하고 있어요'); return; }
+    if (busy) { N('⚠ 로봇이 다른 일을 하고 있어요 (프로그램 넣기 · 시간 재기 · 함께 움직이기 등). 끝난 뒤에 눌러 주세요. 계속 안 되면 맨 위 «끊기» 후 다시 연결해요.'); tst('로봇이 다른 일을 하고 있어요'); return; }
     const relink = !saveCal && !slotsMode && seenCtrl && !(link && link.ready);      // 조종기로 확인돼 연결을 놓아 준 마이크로비트에 로봇 프로그램을 넣을 때는 다시 잇고 넣는다 (공통검토 #23)
     if (!relink && (!link || !link.ready)) { N('⚠ 로봇이 연결되어 있지 않아요 — 맨 위 «연결» 을 먼저 눌러 주세요.'); tst('먼저 맨 위 «연결» 을 눌러 주세요'); return; }
-    if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 로봇에 구워 넣어요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 구워 넣어요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 새 표준값으로 돌아가요. 기존 로봇에서 혼을 옮기지 않았다면 다섯 관절이 틀어지니 취소하세요.')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
+    if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 로봇에 저장해요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 저장해요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 새 표준값으로 돌아가요. 기존 로봇에서 혼을 옮기지 않았다면 다섯 관절이 틀어지니 취소하세요.')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
     const resumeHeartbeat = !parked; let flashing = false;
     busy = true; lockFlash(true); el('rbFlash').disabled = true; if (el('calSaveRobot')) el('calSaveRobot').disabled = true; if (el('slotSend')) el('slotSend').disabled = true; warn(''); lvl.hold = true; clearInterval(hbTimer);      // 굽는 동안에는 수평 읽기·«나 여기 있어요» 신호를 멈춘다
     for (let i = 0; i < 20 && lvl.reading; i++) await sleep(100);
@@ -415,7 +415,7 @@
         else if (slotsMode) { park(); N('✅ 내 코드를 로봇에 넣었어요! 15초쯤 뒤부터 조종기로 움직일 수 있어요 (컴퓨터로 움직일 때는 저절로 이어져요).'); }      // 리셋 안내는 아래 💡 줄 하나로 (중복 정리)
         else N('✅ 로봇 프로그램이 들어갔어요.' + (slotSkip ? ' (※ 저장해 둔 코드 칸에 고칠 곳이 있어 코드 칸은 빼고 넣었어요)' : ''));
       }
-      else { N('굽기는 끝났는데 로봇이 대답하지 않아요 — «끊기» → USB 다시 꽂기 → «연결» (로봇에 하트가 보이면 들어간 거예요)'); }
+      else { N('프로그램을 넣었지만 로봇이 응답하지 않아요 — «끊기» → USB 다시 꽂기 → «연결» (로봇에 하트가 보이면 들어간 거예요)'); }
     } catch (e) { log('굽기 실패: ' + (e && e.message || e)); N('⚠ 로봇 프로그램을 넣지 못했어요 — 케이블을 다시 꽂고 다시 눌러요'); warn((slotsMode && /코드 칸/.test(String(e && e.message)) ? '<b>이 로봇 프로그램에는 «코드 칸» 이 아직 없어요.</b> 새로 만든 robot_firmware.hex 로 바꿔 넣어야 해요.<br>' : '') + '<b>로봇 프로그램을 넣지 못했어요</b> (잘못하신 게 아니에요)<br>MakeCode 탭을 닫고 케이블을 다시 꽂은 뒤 «연결» → «로봇 프로그램 넣기»<details><summary>그래도 안 되면</summary>' + USB_RESET + '<small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small></details>'); }
     finally { busy = false; lockFlash(false); lvl.hold = false; if (!flashing && resumeHeartbeat && link?.ready && info) startHb(); el('rbFlash').disabled = false; if (el('calSaveRobot')) el('calSaveRobot').disabled = !(link && link.ready && info); if (el('slotSend')) el('slotSend').disabled = false; }
   }
@@ -1281,7 +1281,7 @@
   }
   async function beginRun(opt) {
     if (calPending) { tst(chooseCal); return false; }
-    if (busy) { tst('로봇이 다른 일(굽기·시간 재기·공연)을 하고 있어요 — 끝난 뒤에 다시 눌러 주세요'); return false; }      // 같은 USB 로 STOP·CAL·W 를 끼워 보내 진행 중인 일을 망가뜨렸다 (공통검토 #197)
+    if (busy) { tst('로봇이 다른 일(프로그램 넣기·시간 재기·공연)을 하고 있어요 — 끝난 뒤에 다시 눌러 주세요'); return false; }      // 같은 USB 로 STOP·CAL·W 를 끼워 보내 진행 중인 일을 망가뜨렸다 (공통검토 #197)
     const my = ++runTok;
     opt = opt || {}; startScreen = opt.screen || null;
     const code = opt.code != null ? opt.code : $('#pText').value, delay = opt.delay || Number($('#pDelay').value) || 25, steps = parseMotion(code, delay);
@@ -1472,7 +1472,7 @@
     { t: '허벅지 맞추기', joint: 1, view: 'side', html: '노랗게 빛나는 <b>허벅지</b>(4개)를 맞춰요 — <b>옆에서 보기</b><br>허벅지 서보 <b>위쪽 나사</b>와 무릎 서보 <b>아래쪽 나사</b>가 <b>같은 높이</b>가 되게', enter: () => showBase() },
     { t: '무릎 맞추기', joint: 2, view: 'side', html: '노랗게 빛나는 <b>무릎</b>(4개)을 맞춰요 — <b>옆에서 보기</b><br>아랫다리가 바닥과 <b>수직</b>, 발 4개가 모두 바닥에 닿게<br><small>오른쪽 위 수평계가 «수평이에요 ✔»(±3°)면 합격</small>', enter: () => showBase() },
     { t: '점검 자세 보기', joint: null, view: 'iso', html: '로봇이 <b>앉기 → 앞다리 들기 → 벌려 서기</b>를 3초씩 해요. 화면 로봇과 <b>같은 모양인지</b> 봐요.<br><small>다르면 «◀ 이전»으로 돌아가 그 관절을 다시 맞춰요</small><br><button id="calWizCheck" type="button">▶ 점검 자세 보기</button> <span id="calWizCheckMsg"></span>', enter: () => showBase() },
-    { t: '저장하기', joint: 'all', view: 'iso', html: '아래 칸에 <b>로봇 이름</b>을 적어요.<br>«✔ 이 로봇 값 저장» → <b>«🤖 로봇에 굽기»</b><br><small>전원을 껐다 켜도 이 자세로 시작해요 · 다음은 «⌨ 코드» 탭</small>', enter: () => { const n = el('calName'); if (n) n.focus(); } },      // 저장 칸의 위치와 버튼 이름을 알려 줘요.
+    { t: '저장하기', joint: 'all', view: 'iso', html: '아래 칸에 <b>로봇 이름</b>을 적어요.<br>«✔ 보정값 목록에 저장» → <b>«🤖 로봇에 굽기»</b><br><small>전원을 껐다 켜도 이 자세로 시작해요 · 다음은 «⌨ 코드» 탭</small>', enter: () => { const n = el('calName'); if (n) n.focus(); } },      // 저장 칸의 위치와 버튼 이름을 알려 줘요.
   ];
   function wizShow() {
     const S = WIZ[wiz]; el('calWiz').style.display = '';
@@ -1788,7 +1788,7 @@
         const nv = v.map(x => Math.round(x)), jump = Math.max(...nv.map((x, i) => Math.abs(x - cal[i])));
         if (link && link.ready && jump > 15 && !confirm('로봇이 연결되어 있어요. 값이 한꺼번에 바뀌면 로봇이 갑자기 움직여요 (가장 큰 변화 ' + jump + '°). 계속할까요?')) return;
         cal = nv; paintCal(); persist(); sendCalSoon(); el('calPaste').value = '';
-      pm('✅ 12개 값을 채웠어요. 위에 로봇 이름을 적고 «✔ 이 로봇 값 저장»을 눌러요.'); try { el('calName').focus(); } catch (e) { }      // 새 저장 버튼 이름으로 안내해요.
+      pm('✅ 12개 값을 채웠어요. 위에 로봇 이름을 적고 «✔ 보정값 목록에 저장»을 눌러요.'); try { el('calName').focus(); } catch (e) { }      // 새 저장 버튼 이름으로 안내해요.
       };
       el('calPaste').onkeydown = e => { if (e.key === 'Enter') el('calPasteGo').click(); };
       el('calCopyNums').onclick = async () => { const t = cal.map(Math.round).join(', '); try { await navigator.clipboard.writeText(t); tst('값 12개를 복사했어요: ' + t); } catch (_) { el('calPaste').value = t; el('calPaste').select(); tst('값을 위 칸에 넣었어요. Ctrl+C 로 복사하세요'); } };

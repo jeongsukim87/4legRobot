@@ -115,24 +115,24 @@
     { name: '출동 준비', missions: [
       { id: 'wake', title: '거미봇 깨우기', learn: '실행',
         get story() { return '«' + ME() + '»의 첫 출동! 건물이 무너졌다는 신고가 들어왔어요. 로봇을 깨워요.'; },
-        goal: '▶ 처음부터 실행을 눌러 거미봇이 인사를 끝까지 하는지 보세요.',
+        goal: '▶ 실행을 눌러 거미봇이 인사를 끝까지 하는지 보세요.',
         start: () => M('손인사 1'),
-        check: (c, r) => ok(playedBlocks(c).some(greeting), '손인사 블록이 있어야 해요.') || ok(r.done, '▶ 처음부터 실행을 눌러 끝까지 봐요'),
-        hints: ['화면 아래 파란 ▶ 처음부터 실행 단추를 눌러요.', '실행 막대에 «실행 완료»가 뜨면 성공이에요.'],
-        bonus: '손인사 1을 손인사 2로 바꿔 다시 실행해 봐요.', bonusCheck: (c, r) => motions(c).includes('손인사 2') && r.done },
+        check: (c, r) => ok(playedBlocks(c).some(greeting), '손인사 블록이 있어야 해요.') || ok(r.done, '▶ 실행을 눌러 끝까지 봐요'),
+        hints: ['로봇 아래에 있는 파란 단추를 찾아요.', '«표현»의 손인사가 있는지 보고 아래쪽 «실행»을 눌러요. 동작이 끝날 때까지 기다려요.'],
+        bonus: '손인사 2를 넣어 다시 실행해 봐요.', bonusCheck: (c, r) => playedBlocks(c).some(b=>b.name==='손인사 2') && r.done },
       { id: 'order', title: '순서 바로잡기', learn: '순서',
         story: '거미봇이 대원들에게 먼저 인사하고 출발해야 하는데, 순서가 뒤죽박죽이에요.',
         goal: '손인사가 맨 먼저 오도록 블록 순서를 바꾸고 실행하세요.',
         start: () => lines(M('앉았다 서기'), M('앞으로 걷기'), M('손인사 1')),
         check: (c,r) => { const m=playedBlocks(c); return ok(m.some(walked) && m.some(b=>b.name==='앉았다 서기'), '걷기와 앉았다 서기도 남겨요.') || ok(greeting(m[0]),'손인사 블록을 맨 위로 끌어 올려요.') || ok(r.done,'바꾼 뒤 실행해요.'); },
-        hints: ['블록을 마우스로 잡고 위로 끌어요.', '맨 아래 «손인사 1»을 «앉았다 서기» 위로 옮겨요.'],
-        bonus: '인사는 맨 앞에 두고, «앉았다 서기»를 맨 마지막으로 보내 실행해 봐요.', bonusCheck: (c, r) => { const m = motions(c); return m.includes('앞으로 걷기') && m[0]?.startsWith('손인사') && m[m.length - 1] === '앉았다 서기' && r.done; } },
+        hints: ['블록을 마우스로 잡고 위로 끌어요.', '손인사를 맨 위에 놓아요. «앞으로 걷기»와 «앉았다 서기»도 그 아래에 있어야 해요.'],
+        bonus: '인사는 맨 앞에 두고, «앉았다 서기»를 맨 마지막으로 보내 실행해 봐요.', bonusCheck: (c, r) => { const m = playedBlocks(c).map(b=>b.name).filter(Boolean); return m.includes('앞으로 걷기') && m[0]?.startsWith('손인사') && m[m.length - 1] === '앉았다 서기' && r.done; } },
       { id: 'rest', title: '숨 고르기', learn: '쉬기',
         story: '걷고 나서 바로 돌면 거미봇이 비틀거려요. 잠깐 숨을 골라야 해요.',
         goal: '앞으로 걸은 뒤 2초 이상 멈췄다가 왼쪽으로 돌아요.',
         start: () => lines(M('앞으로 걷기'), P(500), M('왼쪽 돌기')),
         check: (c,r) => ok(restBetween(c), '앞으로 걷기와 왼쪽 돌기 사이에 2초 이상 쉬어야 해요.') || ok(r.done,'▶ 실행해요'),
-        hints: ['쉬기 블록의 숫자(초)를 눌러 바꿔요.', '숫자 칸에 2를 넣으면 2초예요.'],
+        hints: ['걷기와 왼쪽 돌기 사이에 «쉬기»가 있나요? 없으면 그 사이에 넣어요.', '숫자 칸에 2를 넣으면 2초예요.'],
         bonus: '쉬기를 하나 더 넣어 0.5초 쉬기와 2초 이상 쉬기를 둘 다 써 봐요.', bonusCheck: (c, r) => restBetween(c) && playedBlocks(c).some(b=>b.ms===500) && r.done }
     ] },
     { name: '건물 안으로', missions: [
@@ -142,7 +142,7 @@
         start: () => M('앞으로 걷기'),
         check: (c,r) => mustKeep(c,'앞으로 걷기') || ok(litWalk(c),'걷기 직전까지 불빛이 켜져 있어야 해요.') || ok(r.done,'▶ 실행해요'),
         hints: ['주머니의 💡 불빛에서 색을 하나 골라요.', '새로 들어온 불빛 블록을 «앞으로 걷기» 위로 끌어 올려요.'],
-        bonus: '💡 불빛 → 움직이는 불빛 아래 «☀ 밝기»로 불빛 밝기를 바꿔 봐요.', bonusCheck: (c, r) => litWalk(c) && has(c, /strip\.setBrightness\s*\(/) && r.done },
+        bonus: '💡 불빛 → 움직이는 불빛 아래 «☀ 밝기»로 불빛 밝기를 바꿔 봐요.', bonusCheck: (c, r) => litWalk(c) && parseMotion(c,25).some(s=>s.t==='bright') && r.done },
       { id: 'loop', title: '긴 복도', learn: '반복',
         story: '입구에서 구조 현장까지 긴 복도가 있어요. 같은 걸음을 여러 번 해야 해요.',
         goal: '반복 블록으로 앞으로 걷기를 3번 이상 하게 만드세요.',
@@ -185,7 +185,7 @@
           return ok(playedBlocks(c,steps).some(greeting),'손인사 블록을 남겨요.') || ok(['smile','heart'].includes(icon?.key),'손인사 앞에 웃음이나 하트를 놓아요.') || ok(r.done,'▶ 실행해요');
         },
         hints: ['주머니의 🙂 표정·LED를 열어요.', '아이콘에서 웃음이나 하트를 누르고, 손인사 위로 옮겨요.'],
-        bonus: '🙂 표정·LED의 LED 패턴으로 나만의 그림을 그려 봐요.', bonusCheck: (c, r) => playedBlocks(c).some(greeting) && has(c, /matrix\.showLeds\s*\(/) && r.done },
+        bonus: '🙂 표정·LED의 LED 패턴으로 나만의 그림을 그려 봐요.', bonusCheck: (c, r) => playedBlocks(c).some(greeting) && parseMotion(c,25).some(s=>face(s) && s.action==='showLeds') && r.done },
       { id: 'logo', title: '구조 신호', learn: '입력',
         story: '안쪽에 또 다른 사람이 있대요! 구조 대원이 신호를 줄 때까지 거미봇은 기다려야 해요.',
         goal: '«앞으로 걷기»는 그대로 두고, 그 앞에 «👆 로고를 누르면 이어서»를 넣어 실행 중 로고 단추로 출발시키세요.',
@@ -207,14 +207,14 @@
         goal: '반복 블록의 횟수를 고쳐 거미봇이 다시 앞으로 걷게 하세요.',
         start: () => R(0, M('앞으로 걷기')),
         check: (c,r) => ok(walksInLoop(c,1),'반복 안에 앞으로 걷기를 넣고 횟수를 1 이상으로 바꿔요.') || ok(r.done,'▶ 실행해요'),
-        hints: ['반복 블록의 횟수 숫자를 봐요.', '반복이 0번이면 안의 블록을 하나도 안 해요. 횟수를 1 이상으로 바꿔요.'],
+        hints: ['«앞으로 걷기»를 감싼 반복 블록이 있는지 확인해요.', '반복이 0번이면 안의 블록을 하나도 안 해요. 횟수를 1 이상으로 바꿔요.'],
         bonus: '반복을 2번 이상으로 바꿔 두 번 이상 걷게 해 봐요.', bonusCheck: (c, r) => walksInLoop(c,2) && r.done },
       { id: 'bug1', title: '🐞 꺼지는 불빛', learn: '고치기',
         story: '마지막 구조 구역은 어두워요. 걷는 동안 불빛이 켜져 있어야 하는데, 출발하자마자 꺼져요.',
         goal: '처음 들어 있는 불빛 블록(노랑 · 검은 점 «끄기»)을 고쳐, 걷는 동안 불빛이 켜져 있게 하세요.',
         start: () => lines(STRIP, C('노랑'), C('끄기'), M('앞으로 걷기')),
         check: (c, r) => ok(litWalk(c),'앞으로 걷기 직전까지 불빛이 켜져 있어야 해요.') || ok(r.done,'▶ 실행해요'),
-        hints: ['위에서부터 한 줄씩 따라가며 불빛이 어떻게 바뀌는지 봐요.', '«끄기»(검은 점) 블록을 걷기 뒤로 옮기거나 지워요.'],
+        hints: ['위에서부터 한 줄씩 따라가며 불빛이 어떻게 바뀌는지 봐요.', '걷기 앞에는 색을 켜요. «끄기»가 있다면 걷기 뒤로 옮겨요.'],
         bonus: '걷기가 끝난 뒤에 «끄기»가 오게 해서, 도착하면 불빛이 꺼지게 해 봐요.', bonusCheck: (c,r) => { const steps=parseMotion(c,25), last=steps.findLast(s=>s.t==='led'); return r.done && litWalk(c) && !!last && !lit(last) && steps.indexOf(last)>steps.findLastIndex(moves); } }
     ] },
     { name: '구조 완료', missions: [
@@ -250,6 +250,7 @@
     let i = 0;
     return steps.some(s => tests[i](s) && ++i === tests.length);
   }
+  const sitPose = sign => step => moves(step) && [1,1,0,-1,-1,0,-1,-1,0,1,1,0].every((v,i)=>Math.sign(step.d[i])===v*sign);
   function repeated(steps, count, pause = null, between = false, sit = false) {
     const groups = new Map();
     for (const step of steps) {
@@ -259,28 +260,41 @@
         groups.get(line).push(step);
       }
     }
-    const pose = sign => step => moves(step) && (!sit ||
-      [1,1,0,-1,-1,0,-1,-1,0,1,1,0].every((v,i)=>Math.sign(step.d[i])===v*sign));
+    const pose = sign => sit ? sitPose(sign) : moves;
     const sequence = [pose(1), pose(-1)];
     if (pause !== null) sequence.splice(between ? 1 : 2, 0, rest(pause));
     return [...groups.values()].some(group => ordered(group,...sequence));
   }
-  function signal(steps, ...middle) {
-    const red = s => lit(s) && s.c[0] >= 180 && s.c[1] <= 80 && s.c[2] <= 80;
-    const green = s => lit(s) && s.c[1] >= 180 && s.c[0] <= 80 && s.c[2] <= 80;
-    return ordered(steps, red, ...middle, green);
+  function signal(steps, bonus=false) {
+    let brightness, stage=0, elapsed=0;
+    for (const s of steps) {
+      if (s.t==='bright') { brightness=s.v; if(bonus && brightness!==150) stage=0; }
+      if (s.t==='pause') elapsed+=s.ms;
+      if (s.t==='neoanim') stage=0;
+      if (s.t!=='led') continue;
+      const [r,g,b]=s.c;
+      if (stage===(bonus?2:1) && elapsed>=300 && r<=80 && g>=180 && b<=80) return true;
+      if (stage===1 && elapsed>=300 && r>=180 && g>=150 && b<=80) stage=bonus?2:1;
+      else stage=(!bonus || brightness===150) && r>=180 && g<=80 && b<=80 ? 1 : 0;
+      elapsed=0;
+    }
+    return false;
   }
   function blinkDuring(steps, bonus = false) {
     if (steps.duringIssues?.length) return false;
-    let active = false, moved = false, inside = [];
+    let active = false, moved = false, startLine, looped = false;
     for (const s of steps) {
       if (s.t === 'neoanim') {
         active = steps.duringRows?.has(s.ln) && s.animation.k === 'blink' && s.animation.c.some(Boolean);
-        moved = false; inside = [];
+        moved = looped = false; startLine = s.ln;
       } else if (s.t === 'led') {
-        if (moved && steps.duringRows?.has(s.ln) && !lit(s) && (!bonus || repeated(inside, 3))) return true;
+        if (moved && steps.duringRows?.has(s.ln) && !lit(s) && (!bonus || looped)) return true;
         active = moved = false;
-      } else if (active) { inside.push(s); if (moves(s)) moved = true; }
+      } else if (active && moves(s)) {
+        moved = true;
+        // 경광등까지 감싼 바깥 반복은 한 번 켜진 동안의 반복이 아니다.
+        if (s.rep?.some(([line,,n]) => line > startLine && n >= 3)) looped = true;
+      }
     }
     return false;
   }
@@ -289,6 +303,19 @@
     const ref = parseMotion(MACROS['앞으로 걷기'], 25).filter(moves);
     return ref.length > 0 && work.some((_, i) => i + ref.length <= work.length &&
       ref.every((step, j) => step.d.every((v, k) => v === work[i + j].d[k])));
+  }
+  // 로고를 누른 뒤의 불빛부터 센다. 기본과 덤은 반복 횟수만 다르다.
+  function rescue(steps, min) {
+    const lightIdx = steps.findIndex(s => lit(s) ||
+      (s.t === 'neoanim' && (s.animation.k === 'rainbow' || s.animation.c.some(Boolean))));
+    if (lightIdx < 0) return false;
+    let hasIcon = false, hasRepMove = false;
+    for (const s of steps.slice(lightIdx + 1)) {
+      if (face(s)) hasIcon = true;
+      if (moves(s) && s.rep?.some(([, round, n]) => round === 1 && n >= min)) hasRepMove = true;
+      if (hasIcon && hasRepMove) return true;
+    }
+    return false;
   }
   function proMission(m) {
     function judge(code, run, bonus) {
@@ -299,7 +326,8 @@
       const wait = steps.some(s => s.t === 'wait' && s.input === 'logo');
       if (m.id === 'pro_rescue_all') {
         if (!(wait || handler) || !run.logo) return '실행하고 👆 로고 눌러 보기를 눌러요.';
-        if (handler && !wait) steps.push(...handler.steps);
+        if (wait) steps.splice(0, steps.findIndex(s=>s.t==='wait' && s.input==='logo') + 1);
+        else steps.splice(0,steps.length,...handler.steps);
       }
       if (!run.done && !(m.id === 'pro_rescue_all' && handler && !wait)) return '끝까지 실행해 봐요.';
       const d = Array(12).fill(0);
@@ -318,59 +346,63 @@
     { name: '글자 코드 첫걸음', missions: [
       proMission({ id: 'pro_speed', title: '신속 출동!', learn: '빠르기', guide: 1,
         story: '여진이 났어요! 지하 대피소로 가려면 준비 운동을 빨리 끝내야 해요.',
-        goal: '두 Work의 마지막 숫자 20을 각각 1~5로 줄여요. 앉았다 일어나는 동작이 빨라져요.',
+        goal: '앉고 일어나는 두 Work의 마지막 숫자를 각각 1~5로 줄여요. 앉았다 일어나는 동작이 빨라져요.',
         start: () => `// 앉았다가 일어나기 — 맨 끝 숫자가 클수록 천천히 움직여요
 Work(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 20)
 Work(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 20)`,
-        hints: ['13번째 숫자가 작을수록 빨라요.', '두 줄 모두 마지막 20을 4로 바꿔요.'],
+        hints: ["같은 각도를 더 적은 단계로 나누면 동작이 빨라져요. 두 Work 줄의 맨 끝을 비교해요.","각 줄의 13번째 숫자가 단계 수예요. 앞의 12개는 그대로 두고 두 줄 모두 1~5 중 하나를 골라요. 예를 들어 끝이 0, 20)이면 0, 4)로 바꿔요."],
         pass: ({ code, steps, work, home }) => {
           // 실행기가 0을 1로 올리기 전에 학생이 입력한 값을 확인한다.
           const rows = noBlockCmt(code).split('\n');
-          return home && work.length >= 2 && steps.every(s => {
+          return home && ordered(work, sitPose(1), sitPose(-1)) && steps.every(s => {
             if (s.t !== 'work') return true;
             const args = rows[s.ln]?.match(/Work\s*\(([^)]*)\)/)?.[1];
             return s.sp <= 5 && Number(args?.split(',')[12]) >= 1;
           });
         },
         retry: '두 Work 줄의 마지막 숫자를 각각 1~5로 바꾸고 처음 자세로 돌아와요.',
-        bonus: '두 동작 사이에 basic.pause(1000)을 넣어 1초 쉬어요.',
-        extra: ({ steps }) => ordered(steps, moves, rest(1000), moves) }),
+        bonus: "앉은 채 1초 쉬었다 일어나요.",
+        bonusHints: ["어느 Work가 끝났을 때 로봇이 앉아 있을까요? 그다음 줄에 쉬기가 필요해요.","쉬기는 basic.pause(시간)으로 써요. 1초는 1000밀리초예요."],
+        extra: ({ steps }) => ordered(steps, sitPose(1), rest(1000), sitPose(-1)) }),
       proMission({ id: 'pro_comment', title: '잠든 불빛 깨우기', learn: '메모', guide: 0,
         story: '입구가 캄캄해요. 손전등을 켜는 줄이 메모가 됐어요!',
-        goal: '불빛 줄 앞의 //를 지우고 불을 켠 채 두 동작을 실행해요.',
+        goal: '첫 동작 전에 불을 켜고 두 동작이 끝날 때까지 켜 둬요.',
         start: () => `let strip = neopixel.create(DigitalPin.P1, 8, NeoPixelMode.RGB)
 // strip.showColor(neopixel.rgb(0, 150, 255))
 Work(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 8)
 Work(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 8)`,
-        hints: ['// 뒤에 쓴 글자는 건너뛰어요.', '둘째 줄이 strip.showColor로 시작하게 해요.'],
+        hints: ["첫 동작 전에 strip.showColor가 있나요? // 뒤에 적은 명령은 실행되지 않아요.","첫 Work 위에 불빛 명령이 필요해요. 예를 들어 strip.showColor(neopixel.rgb(255, 0, 0))은 빨간불을 켜요."],
         pass: ({ steps, before, work }) => work.length >= 2 && before.some(lit) && lit(before.findLast(s => s.t === 'led')) &&
           !steps.slice(before.length, steps.findLastIndex(moves)).some(s => s.t === 'led' && !lit(s)),
         retry: '첫 동작 전에 불을 켜고 두 동작이 끝날 때까지 켜 두세요.',
-        bonus: '맨 끝에 불빛 줄을 복사하고 색을 (255, 220, 0)으로 바꿔요.',
+        bonus: "두 동작이 끝나면 노란불로 바꿔요.",
+        bonusHints: ["처음 불빛을 켠 줄은 남겨 두고, 마지막 Work 아래에서 색을 한 번 더 정해요.","showColor 줄의 rgb는 빨강, 초록, 파랑 순서예요. 노랑은 (255, 220, 0)으로 만들어요."],
         extra: ({ steps }) => steps.slice(steps.findLastIndex(moves) + 1).findLast(s => s.t === 'led')?.c.join() === '255,220,0' }),
-      proMission({ id: 'pro_home', title: '다리 바로 세우기', learn: '복귀', guide: 4,
+      proMission({ id: 'pro_home', title: '다리 바로 세우기', learn: '복귀', guide: 6,
         story: '문턱을 살핀 거미봇이 앞오른 다리를 든 채 멈췄어요.',
         goal: '들었던 앞다리를 내려요. 입력창 아래 «모든 모터 합계 0 👍»이 보이면 실행해요.',
         start: () => `// 앞오른 다리를 들어 문턱을 살펴요
 Work(0, 0, 0, 0, -60, 0, 0, 0, 0, 0, 0, 0, 10)
 basic.pause(600)`,
-        hints: ['각도는 줄마다 더해져요. -60에 60을 더하면 0이에요.', '맨 아래에 복귀()를 써도 돼요.'],
+        hints: ["다리를 든 Work에서 0이 아닌 숫자는 몇 번째인가요? 합계 표시에서도 모터를 찾을 수 있어요.","같은 모터에 반대 부호의 값을 더하면 합이 0이 돼요. 한 번에 돌아가는 명령은 복귀()예요."],
         pass: ({ work, home }) => home && work.some(s => s.d[4] <= -30),
         retry: '다리를 드는 줄은 남겨요. 끝에 복귀()를 쓰거나 «도구»에서 «보정 Work 추가»를 눌러요.',
-        bonus: '다리를 천천히 내려 봐요. 내려오는 Work의 다섯 번째 숫자는 60, 끝 숫자는 15로 해요. 복귀()를 썼다면 그 줄을 이 Work로 바꿔요.',
-        extra: ({ steps, work }) => !steps.some(s => s.t === 'home') && work.some(s => s.d[4] >= 60 && s.sp >= 15) })
+        bonus: "이번엔 Work로 앞다리를 15단계에 걸쳐 천천히 내려요.",
+        bonusHints: ["다리를 들 때 쓴 Work를 참고해 내려오는 줄을 만들어요. 복귀()를 썼다면 그 줄을 대신해요.","다섯째 값의 부호를 바꿔요. 예를 들어 −60이면 60이에요. 내려오는 Work의 마지막 숫자는 15로 정해요."],
+        extra: ({ steps, work }) => !steps.some(s => s.t === 'home') && ordered(work, s=>s.d[4]<=-30, s=>s.d[4]>0 && s.sp===15) })
     ] },
     { name: '반복과 빛 신호', missions: [
-      proMission({ id: 'pro_for', title: '비상 신호 4번 보내기', learn: '반복', guide: 2,
+      proMission({ id: 'pro_for', title: '비상 신호 4번 보내기', learn: '반복', guide: 4,
         story: '구조대가 볼 수 있게 앉았다 일어나며 신호를 보내요.',
         goal: '코드 주머니에서 «반복»을 4번으로 맞춰요. «자세»의 «앉았다 서기»를 반복 안에 끌어 넣고 «입력창에 넣기»를 눌러 실행해요.',
         start: () => '',
-        hints: ['«반복» 옆의 1을 4로 바꿔요. «자세»에서 «앉았다 서기»를 «여기에 블록 놓기»에 놓아요.', '«입력창에 넣기»를 눌러요. 입력창에 이전 시도가 남았다면 «바꾸기»를 골라요. for 줄에 < 4가 보이나요?'],
+        hints: ["먼저 코드 주머니에 «반복»을 넣어요. 반복할 동작은 초록색 테두리 안에 있어야 해요.","«자세»의 «앉았다 서기»를 반복 안에 놓고 횟수를 4로 바꿔요. 입력창에 넣으면 for문이 돼요."],
         pass: ({ steps, home }) => home && repeated(steps, 4, null, false, true),
-        retry: '반복 안에 «앉았다 서기»가 들어갔나요? 주머니에서 고친 뒤 «입력창에 넣기» → «바꾸기»를 눌러요.',
-        bonus: '입력창의 for 줄에서 < 4를 < 6으로 바꾸고, 닫는 중괄호 바로 위에 basic.pause(300)을 넣어요.',
+        retry: '반복 안에 «앉았다 서기»가 들어갔나요? 입력창의 for 줄에서 횟수를 확인해요. 다시 만들려면 «처음 코드»로 돌아가 주머니에서 고쳐 넣어요.',
+        bonus: "신호를 6번 보내고 매번 일어선 뒤 0.3초 쉬어요.",
+        bonusHints: ["for 줄의 < 뒤 숫자는 반복 횟수예요. 매번 쉬려면 쉬기 줄이 중괄호 안에 있어야 해요.","반복 횟수를 6으로 맞춰요. 반복 안에서 일어나는 Work 아래에 basic.pause(300)을 넣어요."],
         extra: ({ steps }) => repeated(steps, 6, 300, false, true) }),
-      proMission({ id: 'pro_rgb', title: '구조 신호등 만들기', learn: '불빛 색', guide: 5,
+      proMission({ id: 'pro_rgb', title: '구조 신호등 만들기', learn: '불빛 색', guide: 7,
         story: '빨강은 멈춤, 초록은 출발이에요. 대원들이 볼 수 있게 신호를 보내요.',
         goal: '빨간불을 켜고 0.3초 이상 쉰 뒤 초록불로 바꿔 실행해요.',
         start: () => `let strip = neopixel.create(DigitalPin.P1, 8, NeoPixelMode.RGB)
@@ -379,30 +411,32 @@ strip.setBrightness(80)
 strip.showColor(neopixel.rgb(255, 0, 0))
 Work(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 8)
 Work(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 8)`,
-        hints: ['주머니에 «쉬기»를 0.3초 이상 넣고 «불빛»에서 초록을 골라요.', '«입력창에 넣기» → «뒤에 붙이기»로 두 번째 Work 뒤에 붙여요.'],
-        pass: ({ steps }) => signal(steps, rest(300)),
+        hints: ["빨간불을 켠 뒤 초록불로 바꾸기 전에 잠깐 기다려요.","빨간불과 초록불 사이에 basic.pause(300)을 넣어요. 빨강은 rgb(255, 0, 0), 초록은 rgb(0, 255, 0)이에요."],
+        pass: ({ steps }) => signal(steps),
         retry: '빨강 → 쉬기 → 초록 순서로 넣어요.',
-        bonus: '기존 쉬기는 남겨요. 초록 바로 앞에 노랑 (255, 220, 0)과 쉬기 0.3초를 넣고 밝기 80을 150으로 바꿔요.',
-        extra: ({ steps }) => signal(steps.slice(steps.findIndex(s => s.t === 'bright' && s.v === 150)), rest(300), s => lit(s) && s.c[0] >= 180 && s.c[1] >= 150 && s.c[2] <= 80, rest(300)) }),
+        bonus: "밝기를 150으로 올리고 빨강과 초록 사이에 노란불을 0.3초 보여 줘요.",
+        bonusHints: ["setBrightness는 전체 밝기를 정해요. 빨간불 뒤에 쉬고 초록불 바로 앞에 노란불과 쉬기를 넣어요.","빨간불 앞에 strip.setBrightness(150)이 필요해요. 초록불 줄을 복사해 위에 놓고 rgb(255, 220, 0)으로 고친 뒤 그 아래에 basic.pause(300)을 넣어요."],
+        extra: ({ steps }) => signal(steps,true) }),
     ] },
     { name: '주머니와 자세 담기', missions: [
-      proMission({ id: 'pro_pouch', title: '주머니로 작전 합치기', learn: '이어 붙이기', guide: 7,
+      proMission({ id: 'pro_pouch', title: '주머니로 작전 합치기', learn: '이어 붙이기', guide: 9,
         story: '거미 표정과 불빛으로 길을 밝히며 대피소 문까지 걸어가요.',
         goal: '불빛과 거미 표정을 남기고 👝 코드 주머니에서 앞으로 걷기를 이어 붙여 실행해요.',
         start: () => `let strip = neopixel.create(DigitalPin.P1, 8, NeoPixelMode.RGB)
 strip.showColor(neopixel.rgb(255, 221, 0))
 matrix.showIcon("spider")`,
-        hints: ['👝 코드 주머니에서 «이동» → «앞으로 걷기»를 눌러 카드를 담아요.', '📥 입력창에 넣기 → 뒤에 붙이기를 골라요.'],
-        pass: ({ before, work, home }) => home && forwardWalk(work) && before.some(lit) && before.some(s => s.t === 'matrix' && s.key === 'spider'),
+        hints: ["불빛과 거미 표정이 먼저 나와야 해요. 그다음 동작은 «이동»의 «앞으로 걷기»예요.","걷기가 없다면 주머니에 담고 «입력창에 넣기»에서 «뒤에 붙이기»를 고르면 표정 아래로 걷는 코드가 이어져요."],
+        pass: ({ before, work, home }) => home && forwardWalk(work) && lit(before.findLast(s=>s.t==='led') || {}) && before.findLast(s=>s.t==='matrix')?.key==='spider',
         retry: '불빛과 거미 표정 뒤에 걷기 동작을 다 넣고 처음 자세로 돌아와요.',
-        bonus: '불빛과 표정 다음, 첫 Work 위에 basic.pause(500)을 넣어요. 0.5초 뒤에 출발해요.',
+        bonus: "불빛과 표정을 0.5초 보여 준 뒤 출발해요.",
+        bonusHints: ["표정은 matrix.showIcon에서 나오고 걷기는 첫 Work에서 시작해요. 그 사이에 쉬어야 해요.","첫 Work 바로 위에 basic.pause(시간)을 써요. 0.5초는 500밀리초예요."],
         extra: ({ before }) => before.some((s,i)=>rest(500)(s) && before.slice(0,i).some(lit) && before.slice(0,i).some(t=>t.key==='spider')) }),
-      proMission({ id: 'pro_pose', title: '낮은 틈 통과하기', learn: '자세 담기', guide: 4,
+      proMission({ id: 'pro_pose', title: '낮은 틈 통과하기', learn: '자세 담기', guide: 6,
         story: '다리를 옆으로 벌려 몸을 낮췄다가 다시 일어나요.',
-        goal: '① 화면 로봇의 네 발끝을 하나씩 바깥으로 끌어 다리를 벌려요.\n② 코드 주머니에서 «자세 담기» → «기본 자세로»\n③ «입력창에 넣기» → «뒤에 붙이기»\n④ «처음부터 실행»을 눌러요.',
+        goal: '① 화면 로봇의 네 발끝을 하나씩 바깥으로 끌어 다리를 벌려요.\n② 코드 주머니에서 «자세 담기» → «복귀 담기»\n③ «입력창에 넣기» → «뒤에 붙이기»\n④ «실행»을 눌러요.',
         start: () => `// 놀란 표정이에요. 이 줄 아래의 코드는 그대로 두세요.
 matrix.showIcon("surprised")`,
-        hints: ['앞다리 두 개부터 벌리고 뒷다리 두 개도 벌려요. 주머니 아래 «자세 담기»를 누르면 모션 카드가 생겨요.', '주머니에 «모션»과 «기본 자세로 돌아가기»가 보이나요? «뒤에 붙이기»를 골라야 처음에 있던 놀란 표정도 남아요.'],
+        hints: ["네 발끝을 하나씩 바깥으로 끌어 봐요. 몸이 낮아졌을 때 «자세 담기»로 그 자세를 기억시켜요.","자세를 담은 뒤 «복귀 담기»를 눌러요. 놀란 표정 다음에 모션과 복귀가 이어지게 해요."],
         pass: ({ code, steps, home }) => {
           // 자세 담기가 만든 모션 안의 실제 Work를 찾는다. 이전 걷기나 빈 카드만으로는 통과하지 않는다.
           const rows = noBlockCmt(code).split('\n');
@@ -418,10 +452,11 @@ matrix.showIcon("surprised")`,
             s => moves(s) && (poseLines.has(s.ln) || poses.some(d => d.every((v,i) => v === s.d[i]))),
             s => s.t === 'home' || moves(s));
         },
-        retry: '놀란 표정 뒤에 «자세 담기»로 만든 모션과 «기본 자세로»가 필요해요. 발끝을 끌고 두 버튼을 차례로 눌러요.',
-        bonus: '입력창에서 복귀() 바로 위에 basic.pause(500)을 한 줄 넣어요. 낮춘 자세가 0.5초 유지돼요.',
+        retry: '놀란 표정 뒤에 «자세 담기»로 만든 모션과 복귀 동작이 필요해요. 발끝을 끌고 두 버튼을 차례로 눌러요.',
+        bonus: "낮춘 자세로 0.5초 멈춘 뒤 일어나요.",
+        bonusHints: ["다리를 벌린 상태가 끝나는 줄을 찾아요. 기본 자세로 돌아가기 전에 멈춰야 해요.","복귀() 또는 돌아오는 Work 바로 위에 basic.pause(500)을 넣어요."],
         extra: ({ steps }) => ordered(steps, moves, rest(500), s => moves(s) || s.t === 'home') }),
-      proMission({ id: 'pro_during', title: '경광등 켜고 구조 행진', learn: '동안', guide: 5,
+      proMission({ id: 'pro_during', title: '경광등 켜고 구조 행진', learn: '동안', guide: 7,
         story: '사람들을 밖으로 안내해요. 움직이는 동안만 경광등을 깜빡여요.',
         goal: 'neo.play와 neo.done 사이에 움직임을 넣고 끝나면 불이 꺼지게 실행해요.',
         start: () => `// 아래 두 줄 사이에 동작이 있어야 움직이는 동안 불빛이 깜빡여요
@@ -431,14 +466,15 @@ for (let i = 0; i < 2; i++) {
     Work(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 8)
     Work(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 8)
 }`,
-        hints: ['neo.done("끄기")가 너무 일찍 나와요.', '그 줄을 잘라서 } 아래로 옮겨요.'],
+        hints: ["neo.play에서 깜빡이기 시작하고 neo.done에서 꺼져요. 두 줄 사이에 움직임이 있나요?", "첫 동작 위에 neo.play를, 마지막 동작 아래에 neo.done을 둬요. 반복문이 있다면 닫는 중괄호 } 다음에 불을 꺼요."],
         pass: ({ steps }) => blinkDuring(steps),
         retry: '깜빡이는 불빛의 시작과 끝 사이에 동작을 넣어요.',
-        bonus: '경광등이 켜진 동안 동작을 3번 이상 반복해요.',
+        bonus: "경광등을 켜고 for문으로 동작만 3번 이상 반복한 뒤 불을 꺼요.",
+        bonusHints: ["불을 켜고 끄는 두 줄은 반복문 밖에 둬요. «앞으로 걷기»는 Work 여러 줄이 모여 동작 한 번이에요.", "동작 묶음 위에 for (let i = 0; i < 3; i++) { 를, 묶음 아래에 } 를 써요. 이미 for문이 있다면 반복 횟수만 3으로 바꿔요."],
         extra: ({ steps }) => blinkDuring(steps, true) })
     ] },
     { name: '수리와 마지막 출동', missions: [
-      proMission({ id: 'pro_debug', title: '고장 난 구조 코드 고치기', learn: '오류 찾기', guide: 8,
+      proMission({ id: 'pro_debug', title: '고장 난 구조 코드 고치기', learn: '오류 찾기', guide: 10,
         story: '여진으로 구조 코드 세 곳이 망가졌어요!',
         goal: '입력창 아래에서 오류를 찾아 고쳐요. 앉고 0.5초 쉬고 일어나기를 두 번 반복해요.',
         start: () => `// 🐞 틀린 곳이 3군데 있어요 — 입력창 아래 점검 상자를 봐요!
@@ -447,12 +483,13 @@ for (let i = 0; i < 2; i++) {
     Wrok(20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0, 8)
     basic.pause(500
     Work(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 8)`,
-        hints: ['Wrok을 Work로 바꾸고 basic.pause(500 끝에 )를 붙여요.', '맨 아래에 }를 한 줄 써서 반복을 닫아요.'],
+        hints: ["입력창 아래 오류가 남아 있나요? 오류를 다 고쳤다면 반복 안의 동작 순서를 확인해요.","명령은 Work, 쉬기는 basic.pause(500)으로 써요. for문의 { } 안에서 앉기 → 쉬기 → 일어나기 순서예요."],
         pass: ({ steps, home }) => home && repeated(steps, 2, 500, true, true),
         retry: '반복 안에 앉기 → 0.5초 쉬기 → 일어나기 순서로 넣고 2번 반복해요.',
-        bonus: '} 다음 줄에 matrix.showIcon("smile")을 넣어 웃어요.',
+        bonus: "두 번 모두 일어난 뒤 마지막에 웃는 얼굴을 한 번 보여 줘요.",
+        bonusHints: ["웃는 얼굴을 반복 안에 넣으면 매번 나와요. 반복이 끝나는 기호를 찾아요.","닫는 } 다음 줄에 표정 명령을 써요. 웃는 얼굴은 matrix.showIcon(\"smile\")이에요."],
         extra: ({ steps }) => steps.slice(steps.findLastIndex(moves) + 1).some(s => !s.rep && s.t === 'matrix' && s.key === 'smile') }),
-      proMission({ id: 'pro_rescue_all', title: '지하 대피소 구조 완료!', learn: '모아 쓰기', guide: 2,
+      proMission({ id: 'pro_rescue_all', title: '지하 대피소 구조 완료!', learn: '모아 쓰기', guide: 4,
         story: '마지막 작전이에요! 로고로 신호를 보내 모두를 출구로 안내해요.',
         goal: '주머니에서 표정과 2번 이상 반복할 동작을 불빛 뒤에 붙여요. 실행 후 로고를 눌러 처음 자세로 돌아오는지 봐요.',
         start: () => `// 1) 로고를 누를 때까지 기다려요 (실행 후 «👆 로고 눌러 보기» 클릭!)
@@ -460,16 +497,12 @@ pauseUntil(() => input.logoIsPressed())
 // 2) 아래에 표정·반복·동작을 자유롭게 채워 구조 작전을 완성해요
 let strip = neopixel.create(DigitalPin.P1, 8, NeoPixelMode.RGB)
 strip.showColor(neopixel.rgb(0, 204, 68))`,
-        hints: ['«표정·LED»에서 웃음을 고르고 «반복»을 2번으로 맞춰 «앉았다 서기»를 안에 넣어요. «입력창에 넣기» → «뒤에 붙이기»를 눌러요.', '▶ 처음부터 실행을 누른 뒤 👆 로고 눌러 보기를 눌러요.'],
-        pass: ({ steps, work, home }) => {
-          const light = steps.findIndex(s => lit(s) || (s.t === 'neoanim' && (s.animation.k === 'rainbow' || s.animation.c.some(Boolean))));
-          if (!home || light < 0 || work.length < 2) return false;
-          const after = steps.slice(light + 1);
-          return after.some(face) && after.some(s => moves(s) && s.rep?.some(([, round, n]) => round === 1 && n >= 2));
-        },
+        hints: ["로고를 누른 뒤 불빛이 켜지나요? 불빛 뒤에 표정과 반복 동작이 있어야 해요.","주머니에서 웃음 표정을 담고 2번 반복 안에 «앉았다 서기»를 넣어 뒤에 붙여요. 실행한 뒤 «로고 눌러 보기»를 눌러요."],
+        pass: ({ steps, home }) => home && rescue(steps, 2),
         retry: '불빛을 먼저 켜고 그 뒤에 표정과 두 번 이상 반복하는 동작을 넣어요. 마지막에는 처음 자세로 돌아와요.',
-        bonus: '구조 동작을 3번 이상 반복해요.',
-        extra: ({ work }) => work.some(s => s.rep?.some(([, , n]) => n >= 3)) })
+        bonus: "구조 동작을 3번 이상 반복해요.",
+        bonusHints: ["로고를 여러 번 누를 필요는 없어요. 한 번 누른 뒤 동작이 몇 번 반복되는지 살펴봐요.","for 줄에서 < 뒤의 숫자를 3 이상으로 바꿔요. 다시 실행하고 로고를 눌러요."],
+        extra: ({ steps }) => rescue(steps, 3) })
     ] }
   ];
 
@@ -478,7 +511,7 @@ strip.showColor(neopixel.rgb(0, 204, 68))`,
   const sentCount = () => { try { return Object.values(JSON.parse(localStorage.getItem('robot_gallery_sent') || '{}')).flat().length; } catch (_) { return 0; } };
   let sent0 = sentCount(), shareDone0 = false;
   const GUIDE = {
-    wake: ['code',18], order: ['code',14], rest: ['code',8], light: ['code',7],
+    wake: ['code',20], order: ['code',14], rest: ['code',8], light: ['code',7],
     loop: ['code',9], during: ['code',7], clear: ['code',6], pose: ['code',17],
     face: ['code',10], logo: ['code',11], sound: ['code',11], bug0: ['code',9],
     bug1: ['code',7], party: ['code',9], mine: ['code',12], share: ['gallery',3]
@@ -496,14 +529,13 @@ strip.showColor(neopixel.rgb(0, 204, 68))`,
   const MATRIX_ANIM = '#pouchMatrixBox .matrixTabs > button[data-action="playPattern"]';
   const MATRIX_TILES = '#pouchMatrixBox .matrixTabs:has(> [data-action="showIcon"][aria-pressed="true"]) ~ .matrixTiles';
   const INPUT = ['#pouchInputTool', ...TOOLBOX];
-  const RUN = ['#pRun2', '#pRun'];
+  const RUN = ['#pRun', '#pRun2'];
   const MISSION_BLOCKS = '#pouchMotionCategories > button[data-block-category="미션"]';
   const MISSION_TILES = '#pouchBasicMotions > button[data-block-category="미션"]';
   const GLOW_MAP = {
     '입력창에 넣기': ['#pouchPut', ...POUCH],
-    '기본 자세로': ['#pocketAddHome', ...POUCH],
+    '복귀 담기': ['#pocketAddHome', ...POUCH],
     '«반복»': REPEAT,
-    '▶ 처음부터 실행': ['#pRun'],
     '▶ 실행': RUN,
     '순서를 바꾸고 실행': RUN,
     '반복 블록의 횟수': REPEAT,
@@ -533,8 +565,8 @@ strip.showColor(neopixel.rgb(0, 204, 68))`,
     '장애물 넘어가기': [MISSION_TILES + ':first-child', MISSION_BLOCKS, ...TOOLBOX],
     '장애물 연속 넘기': [MISSION_TILES + ':nth-child(2)', MISSION_BLOCKS, ...TOOLBOX],
     '📥 입력창에 넣기': ['#pouchPut', ...POUCH],
-    '↺ 기본 자세로': ['#pocketAddHome', ...POUCH],
-    '여러 줄에 추가': ['#bAppendWork'],
+    '↺ 복귀 담기': ['#pocketAddHome', ...POUCH],
+    '입력창에 한 줄 넣기': ['#bAppendWork'],
     '자세 담기': ['#pocketAddPose', ...POUCH],
     '로고를 누르면 이어서': ['#pouchInputBox button[aria-label="👆 로고를 누르면 이어서"]', ...INPUT],
     '큰 소리가 날 때마다': ['#pouchInputBox button[aria-label="👏 큰 소리가 날 때마다"]', ...INPUT],
@@ -596,7 +628,12 @@ strip.showColor(neopixel.rgb(0, 204, 68))`,
 #msnPick .chips button.cur{outline:2px solid #ffd166}#msnPick .tip{color:#8fa0c4;font-size:11.5px;margin-top:6px}
 #msnCard{position:absolute;z-index:30;top:56px;left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 24px));background:#17213aee;border:1px solid #4a63a0;border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px #0008}
 #msnCard.win{border-color:#3fbf7a;background:#173528ee}#msnCard.win.bonus{border-color:#7dffb0;background:#0d5a2cf2;box-shadow:0 0 0 2px #3fbf7a66,0 6px 18px #0008}#msnCard .top{display:flex;align-items:center;gap:6px}#msnCard .top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#msnCard .top button{padding:1px 7px}#msnCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}#msnCard .story.who{display:flex;gap:7px;align-items:flex-start}#msnCard .story .pxFace{width:36px;height:36px;border-width:1px}#msnCard .goal{font-weight:700;color:#fff}
+#msnCard .top button{padding:1px 7px}#msnCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}#msnCard .story.who{display:flex;gap:7px;align-items:flex-start}#msnCard .story .pxFace{width:36px;height:36px;border-width:1px}#missionHand,#missionRing{position:fixed;pointer-events:none;z-index:99998}
+#missionHand{font:30px/1 sans-serif;filter:drop-shadow(0 2px 3px #111)}
+@media(prefers-reduced-motion:no-preference){#missionHand{transition:left .45s ease,top .45s ease}}
+#missionRing{outline:3px solid #ffda64;outline-offset:2px;border-radius:5px;background:#ffd85220;box-shadow:0 0 14px #ffbb38}
+.walkHintTarget{outline:3px solid #ffda64!important;outline-offset:1px;box-shadow:0 0 12px #ffbb38!important}
+#msnCard .goal{font-weight:700;color:#fff}
 #msnCard .goal{white-space:pre-line}#msnCard .why,#msnCard .hint{margin-top:5px;font-size:12px}#msnCard .why{color:#ffd27a}#msnCard .hint{color:#bfe3ff}#msnCard .acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
 #msnCard .acts{gap:4px}#msnCard .acts button{padding:3px 6px;font-size:11.5px;white-space:nowrap;flex:none}#msnCard .acts .list{margin-left:auto}#msnCard.fold .body{display:none}#msnCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}`;
   document.head.append(css);
@@ -742,7 +779,302 @@ strip.showColor(neopixel.rgb(0, 204, 68))`,
     keep('_active', m.id);
     draw();
   }
+  const blockBonusHints = {
+  "wake": [
+    "다른 인사도 «표현»에 있어요.",
+    "«손인사 2»가 실행되도록 놓고 끝까지 확인해요."
+  ],
+  "order": [
+    "인사는 먼저, 앉기는 마지막이에요.",
+    "«앉았다 서기»를 «앞으로 걷기» 아래로 끌어요."
+  ],
+  "rest": [
+    "길게 멈추는 곳 외에 잠깐 쉴 곳을 정해요.",
+    "2초 이상 쉬는 블록은 남기고 새 «쉬기»의 시간을 0.5초로 맞춰요."
+  ],
+  "light": [
+    "같은 색도 밝기를 바꾸면 다르게 보여요.",
+    "«불빛»의 «밝기»를 색을 켜기 앞에 놓고 값을 바꿔요."
+  ],
+  "loop": [
+    "걸을 때마다 쉬려면 쉬기도 반복해야 해요.",
+    "«쉬기»를 반복 테두리 안의 걷기 바로 아래에 놓아요."
+  ],
+  "during": [
+    "불빛과 표정은 따로 움직일 수 있어요.",
+    "«표정·LED»의 애니메이션에서 «하는 동안»을 골라 안에 걷기를 넣어요. 불빛을 켜며 걷는 동작도 남겨요."
+  ],
+  "clear": [
+    "장애물을 여러 번 넘는 동작을 찾아요.",
+    "«미션»에서 «장애물 연속 넘기»를 골라 잔해 치우기 뒤에 놓아요."
+  ],
+  "pose": [
+    "첫 자세와 두 번째 자세를 다르게 만들어요.",
+    "첫 자세를 남기고 다리를 더 움직인 뒤 «자세 담기»를 다시 눌러요."
+  ],
+  "face": [
+    "이번에는 준비된 얼굴 대신 점을 직접 켜요.",
+    "«표정·LED»에서 «LED 패턴»을 열고 칸을 눌러 그림을 만들어요. 손인사는 남겨요."
+  ],
+  "logo": [
+    "출발과 도착에서 각각 기다려요.",
+    "걷기 뒤에도 «로고를 누르면 이어서»를 넣어요. 실행하고 기다릴 때마다 로고를 눌러요."
+  ],
+  "sound": [
+    "소리가 날 때 인사와 표정이 함께 나와야 해요.",
+    "«큰 소리가 날 때마다» 안에 손인사와 표정을 나란히 놓고 소리로 확인해요."
+  ],
+  "bug0": [
+    "걷기 블록을 복사하지 않고 횟수만 바꿔요.",
+    "반복 횟수를 2 이상으로 바꾸고 걷기가 그 안에 있는지 봐요."
+  ],
+  "bug1": [
+    "걷는 중에는 불을 켜 두고 도착할 때 꺼요.",
+    "«끄기» 블록을 «앞으로 걷기» 아래에 놓아요."
+  ],
+  "party": [
+    "춤 사이에 쉬는 박자를 만들어요.",
+    "반복 횟수를 3 이상으로 하고 그 안에 동작과 쉬기를 함께 넣어요."
+  ],
+  "mine": [
+    "어떤 신호로 임무를 시작할지 정해요.",
+    "«입력»에서 로고를 기다리거나 큰 소리에 반응하는 블록을 골라요. 실행 후 신호를 보내요."
+  ],
+  "share": [
+    "두 번째 작품에서 달라진 부분을 확인해요.",
+    "새 작품을 실행해 본 뒤 반 링크가 있을 때만 «자랑»에서 직접 보내요."
+  ]
+};
+  // 시범은 실제 컨트롤을 따라가되 작업 변경이나 실행·제출은 학생이 한다.
+  const routes = {
+    wake:['#pRun'],order:[':손인사',':앉았다 서기'],rest:[':쉬기'],
+    light:['#pouchShowColor',':앞으로 걷기'],loop:['#repeatTool',':앞으로 걷기'],
+    during:['#pouchShowColor',':앞으로 걷기'],clear:['@미션','?장애물 넘어가기'],
+    pose:['foot','#pocketAddPose'],face:['#pouchMatrixTool',':손인사'],
+    logo:['#pouchInputTool','?로고를 누르면',':앞으로 걷기'],
+    sound:['#pouchInputTool','?큰 소리가 날 때마다',':손인사'],
+    bug0:[':반복'],bug1:[':끄기',':앞으로 걷기'],
+    party:['#repeatTool','#pouchShowColor','#pouchMatrixTool'],mine:['@자세','#pouchShowColor'],
+    share:['#galSend'],pro_pose:['foot','#pocketAddPose','#pocketAddHome','#pouchPut'],
+    pro_for:['#repeatTool','@자세','?앉았다 서기'],pro_rescue_all:['#pouchMatrixTool','#repeatTool','#pRun']
+  };
+  const extraRoutes = {
+    wake:['@표현','?손인사 2'],order:[':앉았다 서기',':앞으로 걷기'],rest:['#pouchShowWait',':쉬기'],
+    light:['#pouchShowColor','?밝기'],loop:['#pouchShowWait',':반복'],during:['#pouchMatrixTool','?애니메이션'],
+    clear:['@미션','?장애물 연속 넘기'],face:['#pouchMatrixTool','?LED 패턴'],logo:['#pouchInputTool','?로고를 누르면'],
+    sound:['#pouchMatrixTool',':큰 소리'],party:[':반복','#pouchShowWait'],mine:['#pouchInputTool']
+  };
+  // 정답을 쓰지 않고 학생이 작성한 줄에서 바꿀 부분을 찾는다.
+  // 처음 코드의 필수 동작을 지웠다면 없는 줄 대신 다시 찾을 곳을 짚는다.
+  function missingPart(id, code) {
+    const src=bare(noBlockCmt(code));
+    const need=(label, path, help)=>({label,path,help});
+    if (['order','rest','light','loop','during','pose','logo','bug0','bug1'].includes(id) &&
+        !heads(code).includes('앞으로 걷기'))
+      return need('앞으로 걷기',['@이동','?앞으로 걷기'],'«이동»에서 «앞으로 걷기»를 찾아요.');
+    if (['order','wake','sound','face'].includes(id) && !heads(code).some(n=>n.startsWith('손인사')))
+      return need('손인사',['@표현','?손인사'],'«표현»에서 손인사를 골라요.');
+    if (id==='rest' && !heads(code).includes('왼쪽 돌기'))
+      return need('왼쪽 돌기',['@이동','?왼쪽 돌기'],'«이동»에서 «왼쪽 돌기»를 찾아 쉬기 뒤에 놓아요.');
+    if (id==='clear' && !heads(code).includes('높은 곳 잔해물 치우기'))
+      return need('잔해 치우기',['@미션','?높은 곳 잔해물 치우기'],'«미션»의 «높은 곳 잔해물 치우기»를 장애물 넘기 앞에 둬요.');
+    if (id==='pro_pouch' && !/matrix\.showIcon\s*\(\s*"spider"/.test(src))
+      return need('거미 표정',['#pouchMatrixTool','?거미'],'«표정·LED»에서 거미를 골라 걷기 전에 보여 줘요.');
+    if (id==='pro_pose' && !/matrix\.showIcon\s*\(\s*"surprised"/.test(src))
+      return need('놀란 표정',['#pouchMatrixTool','?놀람'],'자세를 바꾸기 전에 matrix.showIcon("surprised")로 표정을 띄워요.');
+    if (id==='pro_rescue_all' && !/logoIsPressed|onLogoEvent/.test(src))
+      return need('로고 입력',['#pouchInputTool','?로고를 누르면'],'«입력»에서 «로고를 누르면 이어서»를 찾아 불빛 앞에 놓아요.');
+    if (['pro_rgb','pro_pouch','pro_rescue_all'].includes(id) && !/strip\.showColor|neo\.play/.test(src))
+      return need('불빛',['#pouchShowColor'],'«불빛»에서 색을 골라요. 빨간불은 strip.showColor(neopixel.rgb(255, 0, 0))이에요.');
+    if (id==='pro_during' && !/neo\.play/.test(src))
+      return need('경광등',['#pouchShowColor','?하는 동안'],'«불빛»에서 깜빡이는 «하는 동안»을 골라 그 안에 움직임을 넣어요.');
+    if (id==='pro_during' && !/neo\.done/.test(src))
+      return need('경광등 끄기',['#pText'],'마지막 동작 뒤에 neo.done("끄기")를 써요. 반복문이 있다면 } 아래예요.');
+    if (id==='pro_home' && !/^\s*Work\s*\(/m.test(src))
+      return need('앞다리 들기',['#pText'],'Work의 다섯째 값에 −60을 넣어 앞다리를 들어요. 원래 예시는 «처음 코드»에서 볼 수 있어요.');
+    if (['pro_speed','pro_debug'].includes(id) && !/^\s*(Work|Wrok)\s*\(/m.test(src))
+      return need('앉았다 서기',['@자세','?앉았다 서기'],'«자세»에서 «앉았다 서기»를 담고 입력창에 넣으면 두 Work 줄이 생겨요.');
+  }
+  function codeDemo(id, bonus, code) {
+    const rows = [];
+    let start = 0;
+    for (const raw of noBlockCmt(code).split('\n')) {
+      rows.push({ raw, line: bare(raw), start });
+      start += raw.length + 1;
+    }
+    const path = [];
+    const work = /^\s*Work\s*\(/, loop = /^\s*for\s*\(.*?<\s*(\d+)/;
+    const works = rows.filter(r => work.test(r.line));
+    function point(row, re, comment=false) {
+      if (!row) return;
+      const match = re.exec(comment ? row.raw : row.line);
+      if (!match) return;
+      const part = match[1] || match[0].trim();
+      const from = row.start + match.index + match[0].lastIndexOf(part);
+      if (part) path.push({from, to:from+part.length});
+    }
+    const first = (re, list=rows) => point(list.find(r=>re.test(r.line)), re);
+    const color = /^\s*strip\.showColor/, face = /^\s*matrix\.showIcon/;
+    switch (id) {
+      case 'pro_speed':
+        for (const row of works.slice(0,2)) point(row,bonus?work:/,\s*(-?\d+)\s*\)/);
+        break;
+      case 'pro_comment':
+        if (!bonus) point(rows.find(r=>/^\s*\/\/\s*strip\.showColor/.test(r.raw)),/^\s*(\/\/)/,true);
+        if (!path.length) first(color);
+        point(bonus?works.at(-1):works[0],work);
+        break;
+      case 'pro_home':
+        for (const r of works) point(r,/Work\s*\((?:[^,]*,){4}\s*(-?[1-9]\d*)/);
+        first(/^\s*복귀/);
+        break;
+      case 'pro_for': case 'pro_rescue_all':
+        if (!bonus) break;
+        first(loop,id==='pro_for'?rows:rows.slice(Math.max(0,rows.findIndex(r=>color.test(r.line)))));
+        if (id==='pro_for') point(works.at(-1),work);
+        if (!path.length) path.push('#repeatTool');
+        break;
+      case 'pro_rgb':
+        if (bonus) first(/setBrightness\s*\(\s*(\d+)/);
+        first(color);
+        first(/basic\.pause/);
+        first(/rgb\s*\(\s*0\s*,\s*255/);
+        break;
+      case 'pro_pouch': first(color); first(face); first(work); break;
+      case 'pro_pose':
+        if (bonus) { first(work); point(works.at(-1),work); first(/^\s*복귀/); }
+        break;
+      case 'pro_during': {
+        const a=rows.findIndex(r=>/^\s*neo\.play/.test(r.line));
+        const b=rows.findIndex((r,i)=>i>a && /^\s*neo\.done/.test(r.line));
+        first(/^\s*neo\.play/);
+        const inside=rows.slice(a+1,b<0?rows.length:b);
+        if (bonus && inside.some(r=>loop.test(r.line))) first(loop,inside);
+        else { first(work); point(works.at(-1),work); }
+        point(rows[b],/neo\.done/);
+        break;
+      }
+      case 'pro_debug':
+        if (!bonus) {
+          first(/^\s*Wrok/);
+          first(/basic\.pause\s*\(\s*\d+\s*$/);
+          if (!rows.some(r=>/^\s*}/.test(r.line))) first(/for .*?(\{)/);
+        }
+        if (!path.length) { first(loop); first(/basic\.pause/); first(/^\s*}/); }
+        break;
+    }
+    return path.filter((t,i)=>typeof t==='string'||path.findIndex(u=>u.from===t.from)===i);
+  }
+  const blockSources = {
+    '손인사':['@표현','?손인사'], '앉았다 서기':['@자세','?앉았다 서기'],
+    '앞으로 걷기':['@이동','?앞으로 걷기'], '쉬기':['#pouchShowWait'],
+    '반복':['#repeatTool'], '끄기':['#pouchShowColor'], '큰 소리':['#pouchInputTool','?큰 소리']
+  };
+  function tokenBox(token){
+    const pre=$('pHl'), walker=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT);
+    const r=document.createRange();
+    let n=0,node;
+    while((node=walker.nextNode())){
+      const end=n+node.length;
+      if(n<=token.from && token.from<end)r.setStart(node,token.from-n);
+      if(n<token.to && token.to<=end){
+        r.setEnd(node,token.to-n);
+        const a=r.getBoundingClientRect(), b=pre.getBoundingClientRect();
+        ta.scrollTop+=a.top-b.top-b.height/2;
+        ta.scrollLeft+=a.left-b.left-b.width/2;
+        ta.scrollIntoView({block:'nearest'});
+        pre.scrollTop=ta.scrollTop; pre.scrollLeft=ta.scrollLeft;
+        return r.getBoundingClientRect();
+      }
+      n=end;
+    }
+  }
+  function footBox(){
+    const canvas=$('cv').getBoundingClientRect();
+    for(const tag of Object.keys(JAXES)){
+      const frame=jointFrame(JAXES[tag].m[2]);
+      const p=frame && legTip(tag,frame.p)?.project(camera);
+      if(!p || Math.abs(p.x)>1 || Math.abs(p.y)>1)continue;
+      const x=canvas.left+(1+p.x)*canvas.width/2, y=canvas.top+(1-p.y)*canvas.height/2;
+      if(document.elementFromPoint(x,y)===$('cv'))return {left:x-15,top:y-15,width:30,height:30};
+    }
+  }
+  let stopDemo=()=>{};
+  async function demonstrate(bonus){
+    stopDemo();
+    if(!bonus && cur.id==='pro_pouch' && !missingPart(cur.id,ta.value) && !/^\s*Work\s*\(/m.test(bare(ta.value)) && /matrix\.showIcon/.test(bare(ta.value)) && /strip\.showColor/.test(bare(ta.value)))return demonstrateWalk();
+    const mission=cur, source=card.querySelector('[data-action="demo"]'), before=ta.value;
+    let path=missingPart(cur.id,before)?.path || (pro ? codeDemo(cur.id,bonus,before) : []);
+    if (!path.length) path=bonus && extraRoutes[cur.id] || routes[cur.id] || [];
+    if (!path.length) path=['#pText'];
+    const findCard=name=>[...document.querySelectorAll('.codeBlockFace,.pcClipFace')].find(b=>
+      b.getClientRects().length && [b.innerText,b.title,b.getAttribute('aria-label')].some(t=>t?.includes(name)));
+    path=path.flatMap(x=>typeof x==='string' && x.startsWith(':') && !findCard(x.slice(1))
+      ? blockSources[x.slice(1)] || [x] : [x]);
+    const ctrl=new AbortController(), hand=document.createElement('span'), ring=document.createElement('span');
+    hand.id='missionHand';hand.textContent='👆';ring.id='missionRing';
+    for(const el of [hand,ring])el.setAttribute('aria-hidden','true');
+    ring.hidden=true;
+    let restore;
+    const stop=event=>{ctrl.abort();hand.remove();ring.remove();if(event?.type!=='pointerdown')restore?.();restore=null;};
+    stopDemo=stop;
+    for(const type of ['keydown','pointerdown','wheel','input','resize'])window.addEventListener(type,stop,{capture:true,signal:ctrl.signal});
+    const live=()=>!ctrl.signal.aborted && mission===cur && source?.isConnected && document.body.dataset.mode==='code' && before===ta.value;
+    const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+    const move=r=>{
+      hand.style.left=Math.max(6,Math.min(innerWidth-35,r.left+r.width/2-12))+'px';
+      hand.style.top=Math.min(innerHeight-35,r.top+r.height*.65)+'px';
+    };
+    try{
+      if(path.some(x=>typeof x==='string' && /^(@|#pouch|#pocket|#repeatTool|foot)/.test(x))){
+        restore=window.missionPouch?.previewTools?.();
+      }
+      document.body.append(ring,hand);move(source.getBoundingClientRect());await sleep(180);
+      for(const item of path){
+        if(!live())return;
+        ring.hidden=true;
+        let rect, el;
+        if(typeof item==='object')rect=tokenBox(item);
+        else if(item==='foot')rect=footBox();
+        else{
+          if(item.startsWith(':') || item.startsWith('?')){
+            if(item[0]===':') el=findCard(item.slice(1));
+            else el=[...document.querySelectorAll('#pouchOptions button')].find(b=>b.getClientRects().length &&
+              (b.innerText+' '+b.title+' '+b.getAttribute('aria-label')).includes(item.slice(1)));
+          } else el=item.startsWith('@')?document.querySelector('#pouchMotionCategories [data-block-category="'+item.slice(1)+'"]'):document.querySelector(item);
+          if(!el?.getClientRects().length)continue;
+          el.scrollIntoView({block:'nearest',inline:'nearest'});
+          await sleep(120);if(!live())return;
+          rect=el.getBoundingClientRect();
+        }
+        if(!rect?.width)continue;
+        move(rect);await sleep(490);if(!live())return;
+        Object.assign(ring.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+        ring.hidden=false;
+        await sleep(740);if(!live())return;
+        if(el && (item.startsWith('@') || ['#pouchShowColor','#pouchMatrixTool','#pouchInputTool'].includes(item))
+            && el.getAttribute('aria-expanded')!=='true'){
+          el.click();await sleep(230);
+        }
+      }
+    } finally{stop();}
+  }
+  function demonstrateWalk(){
+    const mission=cur, source=card.querySelector('[data-action="demo"]');
+    if(source)window.missionPouch?.walkHint(source,()=>cur===mission && pro && source.isConnected && !card.classList.contains('fold'));
+  }
+  let hintRefresh;
+  ta.addEventListener('input',()=>{
+    clearTimeout(hintRefresh);
+    if (!cur || !card?.querySelector('.hint')) return;
+    hintRefresh=setTimeout(()=>{
+      if (!cur || !card?.querySelector('.hint') || ta.readOnly) return;
+      const label=missingPart(cur.id,ta.value)?.label || '';
+      if (label!==card.dataset.missingPart) draw();
+    },250);
+  });
   function draw(win) {
+    stopDemo();
     if (!cur) { card?.remove(); card = null; glowText = ''; refreshGlow(); return; }
     if (!card) { card = document.createElement('div'); card.id = 'msnCard'; card.setAttribute('aria-live', 'polite'); $('main').append(card); }
     const done = doneSet().has(cur.id), next = ALL[ALL.indexOf(cur) + 1], prev = ALL[ALL.indexOf(cur) - 1];
@@ -774,10 +1106,30 @@ strip.showColor(neopixel.rgb(0, 204, 68))`,
     else if (bdone) add('goal', '🌟 덤 과제까지 성공! (+' + (earned(cur) + bonusPts(cur)) + '점)');
     else add('goal', '🎉 성공! +' + earned(cur) + '점 · 덤 과제(+' + bonusPts(cur) + '점): ' + cur.bonus);
     if (!done && lastWhy) add('why', '아직이에요 — ' + lastWhy);
-    if (!done && hintAt) add('hint', '💡 ' + cur.hints.slice(0, hintAt).join(' → '));
+    const bonusKey = cur.id + '_bonus';
+    const bonusAt = done && !bdone ? Math.min(2,load().hintCounts?.[bonusKey] || 0) : 0;
+    const hintPair = done ? (cur.bonusHints || blockBonusHints[cur.id]) : cur.hints;
+    const level = done ? bonusAt : hintAt;
+    if (!bdone && level) {
+      const missing=missingPart(cur.id,ta.value);
+      card.dataset.missingPart=missing?.label || '';
+      const shown=missing ? ['지금 코드에서 «'+missing.label+'»부터 확인해요.',missing.help] : hintPair;
+      shown.slice(0,level).forEach((text,i)=>add('hint','💡 '+(i+1)+'단계 · '+text));
+    }
     const acts = document.createElement('div'); acts.className = 'acts';
     const act = (key, label, title, fn) => { const b = document.createElement('button'); b.dataset.action = key; b.type = 'button'; b.textContent = label; b.title = title; b.onclick = fn; acts.append(b); };
-    if (!done && hintAt < cur.hints.length) act('hint', '💡 힌트', (hintAt ? (hintAt + 1) + '번째 힌트 · ' : '') + '막히면 눌러요 (힌트 없이 풀면 ' + PT.nohint + '점 더)', () => { hintAt++; save({ hintCounts: { ...load().hintCounts, [cur.id]: hintAt } }); draw(); });
+    if (!bdone && level < hintPair.length) {
+      const key = done ? bonusKey : cur.id;
+      act('hint', '💡 '+(done?'덤 ':'')+'힌트 '+(level+1)+'/2',
+        done ? '덤 힌트를 봐도 기본 미션 점수는 그대로예요.' : '힌트 없이 풀면 '+PT.nohint+'점 더 받아요.',
+        () => {
+          if(!done) hintAt=level+1;
+          save({hintCounts:{...load().hintCounts,[key]:level+1}});
+          draw();
+          if(level===1 && cur && card)demonstrate(done);
+        });
+    }
+    if(!bdone && level===2)act('demo','👆 시범 다시 보기','두 번째 힌트의 위치를 다시 짚어 줘요.',()=>{draw();demonstrate(done);});
     const guideName = { pro_pose:'poseCode', pro_pouch:'joinCode', pro_debug:'fixCode', pro_during:'signalCode' }[cur.id];
     const g = pro ? (guideName ? [guideName, 0] : ['pro', cur.guide]) : GUIDE[cur.id] || ['code', 0];
     if (!done && hintAt && window.coachStart) act('guide', '❓ 안내', '이 미션에 맞는 사용 안내를 다시 봐요', () => window.coachStart(g[0], g[1]));

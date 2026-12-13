@@ -1190,6 +1190,18 @@
     parent.append(ordered);
   }
   let playingClip = null, indexedSource = null, playingSpans = [], loopSpans = [], roundBadges = new Map();
+  window.motorBlockFaces = rows => {
+    const found = new Set(), pending = new Set(rows);
+    encode(nodes, (node, first, last) => {
+      const face = clipFaces.get(node);
+      if(!face?.getClientRects().length)return;
+      for(const line of pending) if(first<=line && line<=last){
+        found.add(face);
+        pending.delete(line);
+      }
+    });
+    return [...found];
+  };
   window.syncPlayingCodeClip = line => {
     let heading = null;
     if (Number.isInteger(line) && visible()) {

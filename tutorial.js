@@ -77,22 +77,22 @@
     { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '갓 태어난 ' + jo('«' + rname() + '»', '이', '가') + ' 네 발로 똑바로 서도록 관절을 맞춰요.') + '<b>📖 안내 — 왜 맞출까요?</b><br>진짜 로봇의 <b>기본 자세</b>가 화면의 로봇과 똑같아야 동작이 정확해요. 이유(무게중심·발 높이·각도)가 여기에 짧게 적혀 있어요.' },
     { sel: '#cnBox', mode: 'robot', txt: '<b>① 로봇 연결</b><br>맨 위 줄에서 «연결»을 눌러요. 이미 연결됐다면 «로봇 연결됨»이 보여요. 연결해 두어야 로봇이 화면과 함께 움직여요.' },
     { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>② 로봇 프로그램 넣기 (처음 한 번)</b><br>이 로봇에 프로그램이 아직 없다면 눌러요. 이미 넣었다면 건너뛰어요. 몇 초 걸려요.' },
-    { sel: '#calWizBtn', mode: 'robot', txt: '<b>③ ▶ 따라 하기</b><br><b>허리 → 허벅지 → 무릎 → 점검</b> 순서로 안내해요. 처음이라면 여기부터!' },
+    { sel: '#calWizBtn', mode: 'robot', txt: '<b>③ ▶ 순서대로 보정하기</b><br><b>허리 → 허벅지 → 무릎 → 점검</b> 순서로 안내해요. 처음이라면 여기부터!' },
     { sel: '#calFollow', mode: 'robot', ring: 'label', txt: '<b>④ 🔄 화면 로봇도 같이 움직이기</b><br>화면 로봇의 다리를 끌어 진짜 로봇을 맞출 때, 이 칸을 켜면 <b>화면 로봇도 같이 움직여</b> 방향을 확인하기 쉬워요.<br><small>끄면 화면 로봇이 기본 자세로 가만히 있어서 진짜 로봇과 비교하기 좋아요 (Shift + 끌기 = 아주 조금씩)</small>' },
     { sel: '#calNumBox', mode: 'robot', open: ['#calNumBox'], txt: '<b>숫자로 맞추기</b><br><b>−5 / −1 / +1 / +5</b> 단추나 숫자로 서보 각도를 고쳐요.<br><small>막대: 흰 표시 = 지금 각도 · 초록 = 코드가 쓰는 범위 · 빨강 = 0~180° 밖이라 끝에서 멈춰요</small>' },
-    { sel: '#calName', mode: 'robot', txt: '<b>⑤ 이름을 정하고 저장</b><br>로봇 이름(예: 1모둠)을 쓰고 <b>«✔ 이 로봇 값 저장»</b>을 눌러요.<br><small>다음에 목록에서 «불러오기»로 바로 써요 · 오래 남기려면 맨 위 «💾 저장»</small>' },
-    { sel: '#calSaveRobot', mode: 'robot', txt: '<b>⑥ 🤖 로봇에 굽기</b><br>맞춘 자세를 <b>로봇 안에 넣어요.</b> 그러면 USB를 뽑고 전원을 껐다 켜도 이 자세로 시작해요. (로봇 연결이 필요해요)' },
+    { sel: '#calName', mode: 'robot', txt: '<b>⑤ 이름을 정하고 저장</b><br>로봇 이름(예: 1모둠)을 쓰고 <b>«✔ 보정값 목록에 저장»</b>을 눌러요.<br><small>다음에 목록에서 «불러오기»로 바로 써요 · 오래 남기려면 맨 위 «💾 저장»</small>' },
+    { sel: '#calSaveRobot', mode: 'robot', txt: '<b>⑥ 🤖 로봇에 굽기</b><br><b>굽기</b>는 지금 맞춘 보정값을 로봇 프로그램에 담아 마이크로비트에 기록하는 거예요.<br>로봇을 USB로 연결하고 «로봇에 굽기»를 눌러요. 전원을 껐다 켜도 이 자세로 시작해요.' },
     { sel: '#calShare', mode: 'robot', open: ['#calShare'], txt: '<b>🔁 다른 로봇의 값 쓰기</b><br>친구가 보내 준 값 12개를 붙여넣고 이름을 붙여 저장할 수 있어요. 내 값을 보낼 때는 «📋 값 12개 복사»를 눌러요.' },
     { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (선택)</b><br>평평한 바닥에서 «화면에 수평계 보이기»를 켜면 몸통이 <b>±3° 안</b>인지 알려 줘요.<br><small>«방향 알려주기»·«영점»은 🧑‍🏫 선생님 설정이에요</small>' },
-    { sel: tabBtn('ctrl'), also: [tabBtn('code')], mode: 'robot', last: true, w: 330, go: { label: '▶ 따라 하기 시작', click: '#calWizBtn' }, txt: '<b>보정이 끝났어요 👏</b><br>이제 <b>🎮 조종</b>이나 <b>⌨ 코드</b>로 가서 로봇을 움직여 봐요. 보정값은 «💾 저장»으로 파일에도 남겨 두세요.' }
+    { sel: tabBtn('ctrl'), also: [tabBtn('code')], mode: 'robot', last: true, w: 330, go: { label: '▶ 순서대로 보정하기', click: '#calWizBtn' }, txt: '<b>보정이 끝났어요 👏</b><br>이제 <b>🎮 조종</b>이나 <b>⌨ 코드</b>로 가서 로봇을 움직여 봐요. 보정값은 «💾 저장»으로 파일에도 남겨 두세요.' }
   ];
 
   TOURS.ctrl = [
-    { sel: '#ctSec1', mode: 'ctrl', txt: () => log(3, '현장 테스트', '직접 조종하며 ' + jo('«' + rname() + '»', '이', '가') + ' 잘 걷는지 시험해요.') + '<b>🔢 ① LED 에 우리 번호가 뜨는지 봐요</b><br>켜자마자 프로그램에 넣은 번호가 떠요. 다르면 위 <b>우리 번호</b>를 고르고 <b>조립 → 마이크로비트 · 코드</b>에서 해당 기기에 프로그램을 다시 넣어요. 맞으면 조종기와 로봇에서 각각 <b>A+B</b> 를 같이 눌러요.<br><small>다시 넣기 어렵다면 «4. 비상 — 버튼으로 번호를 고쳐요»를 펼쳐요.</small>' },
+    { sel: '#ctSec1', mode: 'ctrl', txt: () => log(3, '현장 테스트', '직접 조종하며 ' + jo('«' + rname() + '»', '이', '가') + ' 잘 걷는지 시험해요.') + '<b>🔢 ① LED에 우리 번호가 뜨는지 봐요</b><br>켜자마자 프로그램에 넣은 번호가 떠요. 다르면 위 <b>우리 번호</b>를 고르고 <b>조립 → 마이크로비트 · 코드</b>에서 해당 기기에 프로그램을 다시 넣어요. 맞으면 조종기와 로봇에서 각각 <b>A+B</b> 를 같이 눌러요.<br><small>다시 넣기 어렵다면 «4. 비상 — 버튼으로 번호를 고쳐요»를 펼쳐요.</small>' },
     { sel: '#ctSec2', mode: 'ctrl', txt: '<b>🚶 ② 조종기로 걷게 하기</b><br><b>A 버튼을 누른 채</b> 조종기를 기울이면 그 방향으로 걸어요. 3D 조종기로 어느 방향으로 기울이는지 볼 수 있어요.' },
     { sel: '#ctSec3', mode: 'ctrl', txt: '<b>⚡ ③ 기능 키 (특별한 동작)</b><br>조종기의 B 버튼으로 특별한 동작(기능)을 불러요. 코드 탭에서 내 코드를 넣은 칸도 여기서 불러 쓸 수 있어요.' },
     { sel: '#ctSec4', mode: 'ctrl', open: ['#ctSec4'], txt: '<b>🛠 ④ 안 움직일 때</b><br>번호가 맞는지, 마이크로비트와 배터리가 연결됐는지 차례로 확인하는 곳이에요.' },
-    { sel: tabBtn('code'), mode: 'ctrl', last: true, w: 330, go: { label: '▶ 번호 확인과 확정 3D 로 보기', click: '#ctPlayNum' }, txt: '<b>다음은 ⌨ 코드</b><br>조종기 말고 <b>내가 만든 코드</b>로 로봇을 움직여 봐요.' }
+    { sel: tabBtn('code'), mode: 'ctrl', last: true, w: 330, go: { label: '▶ 번호 정하기 시범 보기', click: '#ctPlayNum' }, txt: '<b>다음은 ⌨ 코드</b><br>조종기 말고 <b>내가 만든 코드</b>로 로봇을 움직여 봐요.' }
   ];
 
   const blockGuide = [
@@ -110,6 +110,19 @@
     ['내 블록', '이름을 붙여 저장한 동작이 모여 있어요. 꺼낸 블록을 고쳐도 저장해 둔 원본은 그대로예요.'],
     ['동작 사전', '동작을 로봇의 움직임으로 미리 볼 수 있어요. «담기»는 고른 동작을 코드 주머니로 가져와요.']
   ];
+  // 두 편집기에서 같은 기준으로 설명한다. 비어 있는 작업에서도 실행 정보 줄은 보인다.
+  const angleGuide = textMode => [
+    { sel: '.runInfoRow', mode: 'code', w: 375,
+      txt: '<b>모터는 몇 도까지 움직일까요?</b><br>' +
+        (textMode ? 'Work의 앞 12개 숫자는 각 모터의 변화값이에요.' : '동작 블록에는 모터별로 각도를 얼마나 바꿀지 들어 있어요.') +
+        '<br>예를 들어 기본 각도가 90°인 모터에 +60°를 더하면 150°예요. 다시 +40°를 더하면 190°로 범위를 넘어요.' +
+        '<br><b>기본 각도에 변화값을 차례로 더한 각도는 매번 0°~180° 안에 있어야 해요.</b>' },
+    { sel: '.runInfoRow', mode: 'code', w: 375,
+      txt: '<b>기본 자세로 돌아오려면?</b><br>12개 모터의 변화값을 <b>모터별로</b> 더했을 때 모두 0이어야 해요. 모터 각도 자체를 0°로 맞추는 건 아니에요.' +
+        '<br>예를 들어 M5를 −60° 움직였다면 <b>같은 M5</b>를 +60° 움직여야 원래 각도로 돌아와요.' +
+        (textMode ? '<br><code>복귀()</code>는 모든 모터를 한 번에 기본 자세로 돌려요.' : '<br>코드 주머니의 «복귀 담기»로 기본 자세로 돌아오는 동작을 추가할 수 있어요.') }
+  ];
+
   TOURS.code = [
     { sel: '#pouchBox', mode: 'code', pouch: true,
       txt: () => log(4, '실전 출동', '블록을 이어 붙이면 로봇이 순서대로 움직여요.') +
@@ -125,8 +138,9 @@
     { sel: '#pouchUndo', also: ['#pouchRedo'], mode: 'code', pouch: true,
       txt: '<b>되돌리기와 다시 하기</b><br>↶ 또는 Ctrl+Z로 방금 한 편집을 되돌려요. ↷ 또는 Ctrl+Shift+Z로 다시 적용해요.' },
     { sel: '#pocketAddPose', mode: 'code', pouch: true, pulse: true,
-      txt: '<b>자세 담기</b><br>3D 로봇의 다리를 끌어 만든 자세를 새 블록으로 저장해요. «기본 자세로»는 원래 자세로 돌아가는 동작을 추가해요.' },
-    { sel: '#pRun', mode: 'code', txt: '<b>실행과 일시정지</b><br>«처음부터 실행»은 맨 위 블록부터 시작해요. «일시정지»를 누르면 같은 자리에 «계속»이 나타나 멈춘 곳부터 이어갈 수 있어요.' },
+      txt: '<b>자세 담기</b><br>3D 로봇의 다리를 끌어 만든 자세를 새 블록으로 저장해요. «복귀 담기»는 기본 자세로 돌아오는 동작을 추가해요.' },
+    ...angleGuide(false),
+    { sel: '#pRun', mode: 'code', txt: '<b>실행과 일시정지</b><br>«실행»을 누르면 맨 위 블록부터 시작해요. 움직이는 중에 «다시 실행»을 누르면 처음부터 움직여요.<br>«일시정지»로 멈춘 뒤에는 «계속»으로 이어 가거나 «처음부터 실행»으로 다시 시작해요.' },
     { sel: '#codeEditorModes [data-editor="text"]', mode: 'code',
       txt: () => (plain() ? '<b>동작을 더 세밀하게 바꾸려면?</b>' : '<b>거미봇이 앞다리를 조금 더 높이 든다면?</b>') +
         '<br>«자바스크립트»를 누르면 블록으로 만든 코드를 글자로 고칠 수 있어요. 다리를 드는 각도와 멈추는 시간을 조금씩 바꿔 나만의 동작을 만들 수 있죠.' +
@@ -140,9 +154,9 @@
   TOURS.fixCode = [{ sel:'#pText', mode:'code', w:390,
     txt:'<b>오류가 난 줄을 하나씩 고쳐요</b><br>① 입력창 아래의 오류를 눌러 해당 줄을 찾아요.<br>② 동작 이름은 <code>Work</code>, 쉬기는 <code>basic.pause(500)</code>처럼 괄호를 닫아요.<br>③ 반복 묶음은 <code>{</code>로 열고 마지막 줄의 <code>}</code>로 닫아요. 고친 뒤 다시 실행해요.' }];
   TOURS.signalCode = [{ sel:'#pText', mode:'code', w:390,
-    txt:'<b>«하는 동안» 블록을 글자로 읽어 봐요</b><br>① <code>neo.play</code>로 경광등을 켜요.<br>② <code>for</code>부터 <code>}</code>까지가 반복할 동작이에요.<br>③ <code>neo.done("끄기")</code> 한 줄을 잘라 <code>}</code> 다음 줄에 놓고 실행해요.' }];
+    txt:'<b>«하는 동안» 블록을 글자로 읽어 봐요</b><br>① <code>neo.play</code>로 경광등을 켜요.<br>② 그 아래에 움직임을 넣어요. 반복하려면 동작 전체를 <code>for</code>문의 중괄호로 감싸요.<br>③ 동작이 모두 끝난 뒤 <code>neo.done("끄기")</code>로 불을 꺼요.' }];
   TOURS.poseCode = [{ sel: '#pocketAddPose', pulse: true, also: ['#pocketAddHome'], mode: 'code', pouch: true, w: 400,
-    txt: '<b>내가 만든 자세와 복귀()</b><br>화면 로봇의 네 발끝을 하나씩 바깥으로 끌어요. «자세 담기»로 만든 자세를 담고 «기본 자세로»를 누르면 그 뒤에 <code>복귀()</code>가 붙어요.' }];
+    txt: '<b>내가 만든 자세와 복귀()</b><br>화면 로봇의 네 발끝을 하나씩 바깥으로 끌어요. «자세 담기»를 누른 뒤 «복귀 담기»를 누르면 그 뒤에 <code>복귀()</code>가 붙어요.' }];
   TOURS.joinCode = [{ sel: '#pouchBox', mode: 'code', pouch: true, w: 400,
     txt: () => {
       const state = window.pouchGuideState?.();
@@ -161,6 +175,7 @@ Work(0, 0, 0, 0, -60, 0, 0, 0, 0, 0, 0, 0, 10)
 basic.pause(500)
 Work(0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 10)`,
       txt: '<b>Work의 숫자 13개는 무슨 뜻일까요?</b><br>괄호 안의 값을 <b>인자</b>라고 해요. 앞 12개는 M1부터 M12까지 각 모터가 움직일 각도예요. 0은 그대로예요.<br>예시의 다섯째 값 −60과 60은 M5를 반대 방향으로 움직여요. 마지막 10은 동작을 10단계로 나눈다는 뜻이에요. 같은 각도라면 단계가 많을수록 느려져요. 블록에서 속도를 2배로 올리면 단계 수는 줄어요.' },
+    ...angleGuide(true),
     { sel: '#pText', mode: 'code', w: 420, focusLine: 0, snippet: `for (let r = 0; r < 4; r++) {
   Work(0, 0, 0, 0, -30, 0, 0, 0, 0, 0, 0, 0, 10)
   Work(0, 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 10)
@@ -175,7 +190,7 @@ Work(0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 10)`,
     { sel: '#pText', mode: 'code', w: 400, focusLine: 2, snippet: `Work(0, 0, 0, 0, -30, 0, 0, 0, 0, 0, 0, 0, 10)
 basic.pause(500)
 복귀()`,
-      txt: '<b>Work와 복귀()는 어떻게 다를까요?</b><br><code>Work</code>는 지금 자세에서 지정한 각도만큼 움직여요. <code>복귀()</code>는 모든 모터를 기본 자세로 돌려요.<br>직접 각도를 정할 필요가 없어 괄호 안을 비워요. 코드 주머니의 «기본 자세로»와 같은 명령이에요.' },
+      txt: '<b>Work와 복귀()는 어떻게 다를까요?</b><br><code>Work</code>는 지금 자세에서 지정한 각도만큼 움직여요. <code>복귀()</code>는 모든 모터를 기본 자세로 돌려요.<br>직접 각도를 정할 필요가 없어 괄호 안을 비워요. 코드 주머니의 «복귀 담기»와 같은 명령이에요.' },
     { sel: '#pText', mode: 'code', w: 410, snippet: `// 불빛을 켜고 다리를 들었다가 불을 꺼요
 let strip = neopixel.create(DigitalPin.P1, 8, NeoPixelMode.RGB)
 strip.showColor(neopixel.rgb(0, 200, 255))
@@ -185,19 +200,19 @@ Work(0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 8)
 strip.showColor(neopixel.rgb(0, 0, 0))`,
       txt: '<b>불빛 색을 정하는 세 숫자</b><br><code>neopixel.rgb(0, 200, 255)</code>는 빨강, 초록, 파랑의 밝기를 순서대로 정해요. 각 값은 0부터 255까지예요.<br><code>strip.showColor</code>가 그 색을 켜요. 세 값이 모두 0이면 꺼져요. <code>strip.setBrightness(80)</code>은 불빛 전체의 밝기를 정해요.' },
     { sel: '#pText', mode: 'code', w: 400,
-      txt: '<b>입력창에서 마우스 오른쪽 버튼</b><br>글자를 선택하고 오른쪽 버튼을 누르면 «복사»와 «잘라내기»를 쓸 수 있어요. 넣을 곳에서 오른쪽 버튼을 누르고 «붙여넣기»를 골라요.<br><small>Ctrl+C는 복사, Ctrl+V는 붙여넣기예요. «모두 지우기»는 입력창 전체를 비워요.</small>' },
+      txt: '<b>자동완성과 오른쪽 클릭</b><br>명령을 두 글자 정도 쓰면 목록이 떠요. 클릭하거나 ↑↓와 Enter로 골라요. 여는 괄호를 치면 닫는 괄호도 생겨요.<br>글자를 선택하고 오른쪽 버튼을 누르면 «복사»와 «잘라내기»를 쓸 수 있어요. 넣을 곳에서 오른쪽 버튼을 누르고 «붙여넣기»를 골라요.<br><small>Ctrl+C는 복사, Ctrl+V는 붙여넣기예요. «모두 지우기»는 입력창 전체를 비워요.</small>' },
     { sel: '#pouchBox', mode: 'code', pouch: true, w: 405,
       txt: () => {
         const state = window.pouchGuideState?.();
         const intro = state?.filled ? '카드를 마우스 오른쪽 버튼으로 누르면 «복사»나 «내 블록으로 저장»을 고를 수 있어요.' :
           '왼쪽에서 동작을 고르면 오른쪽에 카드가 생겨요. 카드를 오른쪽 클릭하면 «복사»도 할 수 있어요.';
         const insert = state?.inserted ? '담은 코드가 입력창에 이미 있어요. 다시 붙이면 같은 동작이 더 생겨요.' :
-          $('#pText').value.trim() ? '«입력창에 넣기 → 뒤에 붙이기»는 기존 코드를 남겨요. «바꾸기»는 입력창 전체를 바꿔요.' :
+          $('#pText').value.trim() ? '«뒤에 붙이기»는 맨 끝에, «커서 위치에 넣기»는 클릭한 빈 줄에 넣어요. 명령 중간을 클릭하면 그 줄 아래에 들어가요.' :
           '«입력창에 넣기»는 담은 카드를 순서대로 텍스트 코드로 옮겨요.';
         return '<b>코드 주머니에서 쓸 수 있는 기능</b><br>' + intro + '<br>' + insert;
       } },
     { sel: '#pRun', mode: 'code', last: true, w: 395,
-      txt: '<b>실행과 오류 확인</b><br>«처음부터 실행»은 입력창의 첫 줄부터 실행해요. 오류가 있으면 입력창 아래의 줄 번호를 누르세요. 해당 줄이 선택돼요.<br>명령 이름의 대소문자와 괄호 짝을 확인해요.' }
+      txt: '<b>실행과 오류 확인</b><br>«실행»은 첫 줄부터 코드를 읽어요. 실행 중에는 «다시 실행»으로 바뀌어요.<br>잠시 멈춘 뒤에는 «계속»과 «처음부터 실행» 중에서 골라요.<br> 오류가 있으면 입력창 아래의 줄 번호를 누르세요. 해당 줄이 선택돼요.<br>명령 이름의 대소문자와 괄호 짝을 확인해요.' }
   ];
 
   const hasSong = () => !!$('#edAudio')?.src && !$('#edAudio').error;
@@ -226,7 +241,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
 
   TOURS.lab = [
     { sel: '#bPhys2', mode: 'lab', open: ['#labSec'], txt: '<b>🔬 ① 물리 모드</b><br>중력과 마찰을 계산해서 로봇이 <b>넘어지거나 미끄러지는지</b> 보여 줘요. 켜고 코드를 ▶ 실행해 봐요.' },
-    { sel: '#pLoad', mode: 'lab', txt: '<b>② 부하 분석</b><br>동작할 때 <b>서보모터마다 얼마나 큰 힘(토크)이 걸리는지</b>를 표로 보여 줘요. 힘이 큰 곳은 붉게 표시돼요.' },
+    { sel: '#pLoad', mode: 'lab', txt: '<b>② 부하 분석</b><br>동작할 때 <b>각 모터에 걸리는 회전력(토크)이 얼마나 큰지</b>를 표로 보여 줘요. 힘이 큰 곳은 붉게 표시돼요.' },
     { sel: '#bLab', mode: 'lab', txt: '<b>③ 과학 실험실</b><br>무게중심·중력·바닥 재질·로봇 무게를 바꿔 가며 결과를 표로 비교해요. <b>가설을 세우고 확인</b>하는 활동에 써요.' },
     { sel: '#pSafe', mode: 'lab', open: ['#pSafe'], skipIfHidden: true, txt: '<b>④ 안전하게 줄이기</b><br>위험선을 넘는 각도를 자동으로 줄여 줘요.<br><small>«줄이기 되돌리기»로 원래대로 · «부하 분석 설정» 안에 있어요</small>' },
     { sel: '#pcode', mode: 'lab', txt: '<b>분석할 코드</b><br>분석하는 코드는 이 입력창의 코드예요. 코드를 고치고 다시 분석하면 어떻게 달라지는지 비교할 수 있어요.' }
@@ -361,7 +376,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
         if (!ensureRobot() || window.RobotMissions?.active?.()) return;      // 미션 중에는 시연 줄을 넣지 않는다 — 학생 코드·채점이 꼬인다
         if (typeof PH !== 'undefined' && PH.on && typeof phOff === 'function') phOff(true); stopMotion(); ensureFlat(); if (!keep.demo) keep.mode = (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode;      /* 물리 모드면 다리가 바로 되돌아가 시범이 안 보였다 (공통검토 #138) — // 였을 때 뒤 5문장이 주석이 돼 시연이 멈췄다 (#164) */ applyD(new Array(12).fill(0)); POSE.base = curD.slice(); if (typeof POSE !== 'undefined' && POSE.insertW != null) POSE.insertW = null; if (!keep.demo) { keep.code = $('#pText') ? $('#pText').value : keep.code; keep.after = null; } keep.demo = true; window.__tourDemo = true; window.__studentCode = studentCode;      // 시연 직전 코드를 보관 — 안내를 열 때 것으로 되돌려서 안내를 따라 쓴 코드가 사라졌다 (공통검토 #24)
         const d = curD.slice(); d[1] += 14; d[2] -= 10; d[4] += 14; d[5] -= 10; applyD(d); angRefresh(true); poseOutput();
-        const myTok = demoTok; setTimeout(() => { if (activeBox !== box || !keep.demo || myTok !== demoTok) return; const b = $('#bAppendWork'); if (b && !b.disabled) { const ta2 = $('#pText'); if (!canEdit(ta2)) return; keep.code = ta2.value; keep.line = workLine() + ' // 안내 시연'; window.__tourLine = keep.line; try { b.click(); } finally { window.__tourLine = null; } keep.after = ta2 ? ta2.value : null; const t = box.querySelector('.cTxt'); if (t) { t.innerHTML = '<b>여러 줄에 추가</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 이렇게 자세를 만들고 «추가»를 반복하면 동작이 한 줄씩 쌓여요.<br><small>(안내가 끝나면 이 시연 줄만 지워져요 — 내가 쓴 줄은 남아요)</small>'; if (!busy && curPlace) place(); } } }, 1500);      // 단계를 옮길 때마다 바뀌는 표 — «이전» 뒤 «다음» 으로 같은 단계에 돌아와도 앞 예약은 무효 (공통검토 #24 보충)
+        const myTok = demoTok; setTimeout(() => { if (activeBox !== box || !keep.demo || myTok !== demoTok) return; const b = $('#bAppendWork'); if (b && !b.disabled) { const ta2 = $('#pText'); if (!canEdit(ta2)) return; keep.code = ta2.value; keep.line = workLine() + ' // 안내 시연'; window.__tourLine = keep.line; try { b.click(); } finally { window.__tourLine = null; } keep.after = ta2 ? ta2.value : null; const t = box.querySelector('.cTxt'); if (t) { t.innerHTML = '<b>입력창에 한 줄 넣기</b><br>입력창에 <b>Work 한 줄</b>이 더해졌어요! 자세를 바꿀 때마다 «입력창에 한 줄 넣기»를 누르면 동작이 한 줄씩 쌓여요.<br><small>(안내가 끝나면 이 시연 줄만 지워져요 — 내가 쓴 줄은 남아요)</small>'; if (!busy && curPlace) place(); } } }, 1500);      // 단계를 옮길 때마다 바뀌는 표 — «이전» 뒤 «다음» 으로 같은 단계에 돌아와도 앞 예약은 무효 (공통검토 #24 보충)
       } catch (e) { }
     };
     let seq = 0, demoTok = 0;

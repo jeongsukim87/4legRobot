@@ -425,7 +425,7 @@
     + '#pouchBox .pcBody{box-sizing:border-box;padding:7px 8px 13px;overflow:auto;min-height:0;height:460px}'
     + '#pouchBox.min{border-radius:10px}#pouchBox.min .pcBody{display:none}#pouchBox.min .pcBar{border-bottom:0;border-radius:10px}'
     + '#pouchBox .sbRow{display:flex;gap:4px;margin-top:5px}#pouchBox .sbRow button{flex:1}'
-    + '#pouchDock{flex:2!important;min-width:0;white-space:nowrap}.codeEditorTools{flex-wrap:nowrap!important}.codeEditorTools>button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pouchDock.on{border-color:#ffd166}'
+    + '#pouchDock{flex:2!important;min-width:0;white-space:nowrap}.codeEditorTools{flex-wrap:nowrap!important}.codeEditorTools>button{padding-inline:5px!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pouchDock.on{border-color:#ffd166}'
     + '#pouchBox .pcSep{display:flex;align-items:center;gap:6px;margin:9px 0 2px;color:#8ea0c8;font-size:11.5px}#pouchBox .pcSep:before,#pouchBox .pcSep:after{content:"";flex:1;border-top:1px dashed #44557f}'
     + '#pouchBox .pcPalette{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}#pouchBox [hidden]{display:none!important}'
     + '#pouchBox .pcSectionTitle{display:block;margin:3px 0 6px;color:#e1ebff;font-size:13px}'
@@ -470,11 +470,11 @@
     + '</div>'
     + '<section id="pouchTray" class="pcTray" aria-label="담은 카드" tabindex="0">'
     + '<div class="pcTrayCards"><div class="pcList" id="pouchList"></div><p id="pouchTrayEmpty" title="복사한 코드는 마우스 오른쪽 단추 → «붙여넣기» 로 넣어요">여기에 블록을 담아요</p></div>'
-    + '<div class="sbRow" id="pouchLoadRow"><button type="button" id="pouchLoad" title="왼쪽 여러 줄 입력의 코드를 블록으로 바꿔 주머니에 담아요 (입력창은 그대로예요)">📤 입력창 코드 불러오기</button></div>'
-    + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리 보기</button><button type="button" id="pouchPut" class="sbBlue" title="주머니 블록을 코드로 쓸 때 입력창에 붙이거나 기존 코드를 바꿔요">📥 입력창에 넣기</button></div></section>'
+    + '<div class="sbRow" id="pouchLoadRow"><button type="button" id="pouchLoad" title="왼쪽 여러 줄 입력의 코드를 블록으로 바꿔 주머니에 담아요 (입력창은 그대로예요)">📥 입력창 코드를 블록으로 담기</button></div>'
+    + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리 보기</button><button type="button" id="pouchPut" class="sbBlue" title="입력창 맨 뒤나 커서 위치에 주머니 코드를 넣어요">📥 입력창에 넣기</button></div></section>'
     + '<section id="pocketCustomDraft" aria-label="내 블록 고치기" hidden><div class="pcMineHead"><span aria-hidden="true">✏️</span><input id="pocketName" maxlength="40" required aria-label="내 블록 이름"><b>고치는 중</b></div>'
     + '<div id="pocketDraftItems" class="pcList" tabindex="-1"></div><div class="pcDraftRow"><button type="button" id="pocketTryBlock" title="내 블록을 저장하기 전에 화면 로봇으로 움직임을 확인해요">▶ 미리 보기</button><button type="button" id="pocketSaveBlock" class="sbBlue" title="고친 내용을 내 블록에 저장해요">💾 저장</button><button type="button" id="pocketCancelBlock">취소</button></div></section>'
-    + '<div class="pcPoseRow"><button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 블록이 되어 맨 뒤에 붙어요">📸 자세 담기</button><button type="button" id="pocketAddHome" title="화면 로봇을 기본 자세로 돌리고, 돌아가는 동작을 맨 뒤에 붙여요">↺ 기본 자세로</button></div>'
+    + '<div class="pcPoseRow"><button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 블록이 되어 맨 뒤에 붙어요">📸 자세 담기</button><button type="button" id="pocketAddHome" title="마지막 자세가 기본 자세와 다르면 돌아오는 동작을 맨 뒤에 담아요">↺ 복귀 담기</button></div>'
     + '</div></div></div>'
     + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
     + '<div class="pcResize" title="오른쪽이나 아래로 끌어서 창을 넓혀요"></div>';
@@ -1620,33 +1620,74 @@
   };
 
   const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
-  function put(mode,cards=bag) {
-    applyEdit(); const ta = $('pText'); if (!ta || !cards.length) return; if (ta.readOnly) { roMsg(); return; } const prev = ta.value;
-    const codeTab=['code','show'].includes(document.body.dataset.mode);
-    const next=window.orderInputHandlers(compile(cards,mode==='add'?prev.trimEnd():'','',codeTab));
+  // 명령은 한 줄 단위다. 선택한 글자도 지우지 않고 삽입 지점만 정한다.
+  function cursorPlace(ta){
+    const pos=ta.selectionDirection==='backward'?ta.selectionStart:ta.selectionEnd;
+    const rows=ta.value.split('\n'), i=ta.value.slice(0,pos).split('\n').length-1;
+    const line=rows[i], left=ta.value.slice(0,pos).split('\n').at(-1);
+    const blank=!line.trim(), before=!left.trim() || /^\s*}/.test(line);
+    const at=i+(before||blank?0:1);
+    const prev=rows[at-1]||'';
+    let indent=line.match(/^\s*/)[0];
+    if(blank||before && /^\s*}/.test(line)){
+      if(/\{\s*(?:\/\/.*)?$/.test(prev))indent=prev.match(/^\s*/)[0]+'    ';
+      else if(/^\s*}/.test(line))indent+='    ';
+    }else if(!before && /\{\s*(?:\/\/.*)?$/.test(line))indent+='    ';
+    const where=blank?'빈 줄':before?'위':'아래';
+    return {at,indent,blank,label:(i+1)+'번째 줄 '+where};
+  }
+  function put(mode,cards=bag,place=null) {
+    applyEdit(); const ta = $('pText'); if (!ta || !cards.length) return; if (ta.readOnly) { roMsg(); return; }
+    const prev=ta.value, codeTab=['code','show'].includes(document.body.dataset.mode);
+    let next, caret;
+    if(mode==='cursor' && place){
+      const rows=prev.split('\n'), added=compile(cards,'','',codeTab).split('\n');
+      const setup=stripSetup.test(added[0])?added.shift():null;
+      const block=added.map(line=>line.trim()?place.indent+line:line);
+      rows.splice(place.at,place.blank?1:0,...block);
+      let end=place.at+block.length;
+      if(setup && !rows.some(line=>stripSetup.test(line))){rows.unshift(setup);end++;}
+      next=rows.join('\n');
+      caret=rows.slice(0,end).join('\n').length;
+      // 선택한 위치의 앞뒤 코드는 다시 인코딩하지 않는다.
+    }else{
+      next=window.orderInputHandlers(compile(cards,prev.trimEnd(),'',codeTab));
+      caret=next.length;
+    }
     if(!window.applyCodeEditorText?.(next)){
       ta.value=next;
-      ta.dispatchEvent(new Event('input'));
+      ta.dispatchEvent(new Event('input',{bubbles:true}));
     }
-    if (prev.trim()) { const u = $('exUndo'); if (u) u.title = '넣기 전, 내가 쓰던 코드로 되돌립니다'; try { exUndoShow(prev); } catch (e) { } }
-    tst('📥 주머니 ' + cards.length + '개를 입력창' + (mode === 'add' ? ' 뒤에 붙였어요' : '에 넣었어요') + ' — ▶ 실행으로 확인해요');
+    if(prev.trim()){const u=$('exUndo');if(u)u.title='넣기 전, 내가 쓰던 코드로 되돌립니다';try{exUndoShow(prev);}catch(e){}}
+    if(ta.getClientRects().length){
+      ta.focus({preventScroll:true});
+      ta.setSelectionRange(caret,caret);
+      ta.scrollTop=Math.max(0,next.slice(0,caret).split('\n').length*parseFloat(getComputedStyle(ta).lineHeight)-ta.clientHeight+18);
+      ta.scrollLeft=0;
+      ta.scrollIntoView({block:'nearest'});
+    }
+    tst('📥 주머니 카드 '+cards.length+'개를 '+(place?place.label+'에 넣었어요':'맨 뒤에 붙였어요'));
   }
-  function askPlace(anchor, question, addTip, replaceTip, run) {      /* 뒤에 붙일까요 · 바꿀까요 */
+  function askPlace(anchor, question, addTip, cursorTip, run) {      /* 맨 뒤 또는 커서 위치 */
     const old = $('exPick'); if (old) old.remove();
     const pop = document.createElement('div'); pop.id = 'exPick'; pop.setAttribute('role', 'dialog');
     pop.innerHTML = '<div class="exT">' + question + '</div>'
-      + '<button type="button" class="pri" data-a="add" title="' + addTip + '">뒤에 붙이기</button><button type="button" data-a="rep" title="' + replaceTip + '">바꾸기</button><button type="button" data-c="no" style="grid-column:1/-1">취소</button>';
+      + '<button type="button" class="pri" data-a="add" title="' + addTip + '">뒤에 붙이기</button><button type="button" data-a="cursor" title="' + cursorTip + '">커서 위치에 넣기</button><button type="button" data-c="no" style="grid-column:1/-1">취소</button>';
     document.body.appendChild(pop); const r = anchor.getBoundingClientRect();
     pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left)) + 'px'; pop.style.top = Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, r.bottom + 6)) + 'px';
     const close = () => { pop.remove(); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', esc1, true); }, outside = e => { if (!pop.contains(e.target)) close(); }, esc1 = e => { if (e.key === 'Escape') { close(); anchor.focus(); } };
     setTimeout(() => { addEventListener('pointerdown', outside, true); addEventListener('keydown', esc1, true); }, 0);
-    pop.onclick = e => { const d = e.target.dataset || {}; if (d.c) { close(); anchor.focus(); return; } const a = d.a; if (!a) return; close(); if (a === 'add' || a === 'rep') run(a); };
+    pop.onclick = e => { const d = e.target.dataset || {}; if (d.c) { close(); anchor.focus(); return; } const a = d.a; if (!a) return; close(); if (a === 'add' || a === 'cursor') run(a); };
     const f = pop.querySelector('button.pri'); if (f) f.focus();
   }
   $('pouchPut').onclick = () => {
     const ta = $('pText'); if (!ta || !bag.length) return; if (ta.readOnly) { roMsg(); return; }
-    if (!ta.value.trim()) return put('rep');
-    askPlace($('pouchPut'), '<b>주머니 ' + bag.length + '개</b>를 어떻게 넣을까요?<br><span>입력창에 내가 쓴 코드가 있어요</span>', '내 코드 맨 뒤에 붙여요', '입력창을 주머니 코드로 바꿔요 (↶ 되돌리기 가능)', put);
+    if (!ta.value.trim()) return put('add');
+    const source=ta.value, place=cursorPlace(ta);
+    askPlace($('pouchPut'), '<b>주머니 카드 ' + bag.length + '개를 어디에 넣을까요?</b><br><span>커서 위치 · '+place.label+'</span>', '코드 맨 뒤에 붙여요', place.label+'에 넣어요', mode=>{
+      if(ta.value!==source){tst('코드가 바뀌었어요. 넣을 곳을 다시 골라요.');return;}
+      put(mode,bag,mode==='cursor'?place:null);
+    });
   };
 
   /* ---------- 빈 줄 없애기 ---------- */
@@ -1659,7 +1700,73 @@
     tst('빈 줄 ' + n + '개를 지웠어요 (↶ 되돌리기 가능)');
   };
 
+  // 학생이 직접 조작하는 순간 안내 포인터는 제어를 넘긴다.
+  async function walkHint(origin,active){
+    const ta=$('pText'), before=ta.value;
+    const ready=()=>active() && document.body.dataset.mode==='code' &&
+      !document.body.classList.contains('codeCanvasAvailable') && !ta.readOnly &&
+      ta.value===before && !repeatTarget && draftPanel.hidden && !editP;
+    if(!ready()){tst('카드 편집을 마친 뒤 «시범 다시 보기»를 눌러요.');return;}
+    if(window.pouchGuideState().inserted || before.includes('// ▼ 앞으로 걷기')){
+      tst('앞으로 걷기가 이미 입력창에 있어요. 실행해서 확인해요.');return;
+    }
+    const cursor=document.createElement('span');
+    cursor.id='walkHintCursor';cursor.textContent='👆';cursor.setAttribute('aria-hidden','true');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    cursor.style.cssText='position:fixed;z-index:99999;pointer-events:none;font-size:30px;line-height:1;filter:drop-shadow(0 2px 4px #111);transform:translate(-35%,-8%);';
+    const point=el=>{
+      const r=el.getBoundingClientRect();
+      cursor.style.left=(r.left+r.width*.55)+'px';cursor.style.top=(r.top+r.height*.55)+'px';
+    };
+    const controller=new AbortController();
+    const stop=()=>controller.abort();
+    for(const event of ['pointerdown','keydown','wheel','input'])document.addEventListener(event,stop,{capture:true,signal:controller.signal});
+    const live=()=>!controller.signal.aborted && ready();
+    const wait=ms=>new Promise(r=>setTimeout(r,ms));
+    let focus;
+    async function show(el,press=false){
+      if(!live()||!el?.getClientRects().length)return false;
+      el.scrollIntoView({block:'nearest',inline:'nearest'});
+      await wait(90);
+      if(!live())return false;
+      point(el);
+      await wait(reduced?50:520);
+      if(!live()||!el.getClientRects().length)return false;
+      focus=el;el.classList.add('walkHintTarget');
+      await wait(500);
+      if(!live())return false;
+      if(press)el.click();
+      await wait(350);el.classList.remove('walkHintTarget');
+      return live();
+    }
+    try {
+      showPouch();expandCategories(true);
+      document.body.append(cursor);point(origin);
+      await wait(130);
+      if(!reduced)cursor.style.transition='left .48s ease,top .48s ease';
+      const cat=motionCategoriesBar.querySelector('[data-block-category="이동"]');
+      if(!await show(cat,openCategory!=='이동'))return;
+      const tile=[...$('pouchBasicMotions').querySelectorAll('button')].find(b=>b.textContent.trim()==='앞으로 걷기');
+      const contains=cards=>cards.some(c=>c.name==='앞으로 걷기'||(c.children&&contains(c.children)));
+      const exists=contains(bag);
+      if(!await show(tile,!exists))return;
+      if(exists)showTool();
+      if(!contains(bag))return;
+      if(!before.trim() || bag.length!==1 || bag[0].name!=='앞으로 걷기'){
+        await show($('pouchPut'));tst('«입력창에 넣기»는 주머니 속 카드를 모두 넣어요. 먼저 내용을 확인해요.');return;
+      }
+      if(!await show($('pouchPut'),true))return;
+      const append=document.querySelector('#exPick [data-a="add"]');
+      if(await show(append))append.focus({preventScroll:true});
+    } finally {stop();focus?.classList.remove('walkHintTarget');cursor.remove();}
+  }
   window.missionPouch = {
+    walkHint,
+    previewTools(){
+      const expanded=categoryToggle.getAttribute('aria-expanded')==='true';
+      showPouch();expandCategories(true);
+      return ()=>{showTool();expandCategories(expanded);};
+    },
     snapshot() { applyEdit(); return structuredClone(bag); },
     poses() {
       const poses = [];

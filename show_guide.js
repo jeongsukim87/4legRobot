@@ -1583,7 +1583,7 @@ body.sg-active #msnCard{display:none!important}
       /* 4. 로봇 1 보정 */
       {
         title: '④ 로봇 1 보정',
-        text: '🎯 보정 탭에서 기본 자세를 맞추고, 이름을 붙여 «✔ 이 로봇 값 저장»해요',
+        text: '🎯 보정 탭에서 기본 자세를 맞추고, 이름을 붙여 «✔ 보정값 목록에 저장»을 눌러요',
         setup() {
           resetStageBase();
           ctx3d.botMbs[0].visible = true;
@@ -1794,7 +1794,7 @@ body.sg-active #msnCard{display:none!important}
       /* 8. 전원 ON · 번호 · A+B 확정 (전체 넓은 구도) */
       {
         title: '⑧ 전원 켜고 A+B 확정',
-        text: '조종기와 로봇 LED 에 우리 번호가 뜨는지 확인해요. 다르면 앞 단계에서 해당 기기에 다시 넣어요. 맞으면 조종기와 로봇마다 A+B 를 같이 눌러 확정해요 ✓',
+        text: '조종기와 로봇 LED에 우리 번호가 뜨는지 확인해요. 다르면 앞 단계에서 해당 기기에 다시 넣어요. 맞으면 조종기와 로봇마다 A+B 를 같이 눌러 확정해요 ✓',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
