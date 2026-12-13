@@ -164,7 +164,18 @@
       }
       return root.children;
     }
-    return groupDuring(group(stack[0].children));
+    const result = groupDuring(group(stack[0].children));
+    // 이전 안내가 저장한 예시만 묶는다. 학생이 수정한 줄과 원문은 보존한다.
+    const oldHint = '// 예시: 앉았다 서기 — 숫자 하나를 바꿔서 다시 실행해 봐요';
+    if (result[0]?.raw.trim() === oldHint && typeof MACROS !== 'undefined') {
+      const original = MACROS['앉았다 서기']?.trim();
+      const count = original?.split('\n').length;
+      if (count && result.slice(1, count + 1).map(n => n.raw).join('').trim() === original) {
+        const [hint,...children] = result.splice(0, count + 1);
+        result.unshift({kind:'bundle', name:'앉았다 서기', raw:hint.raw, children, close:''});
+      }
+    }
+    return result;
   }
   function encode(nodes, onSpan, startLine = 0) {
     let out = '', line = startLine;
@@ -283,6 +294,29 @@
     openNode = null;
     selectBlock(null, null);
   }, true);
+  // 블록을 눌러도 편집 모드와 미션은 유지한다. 줄 번호는 실행 강조와 같은 인코더에서 얻는다.
+  let linkedBlock;
+  function linkBlock(node, block) {
+    panel.querySelector('.linkedCode')?.remove();
+    linkedBlock = null;
+    if (!node || !block) return;
+    let range;
+    encode(nodes, (item,first,last) => { if(item===node) range={first,last}; });
+    if(!range)return;
+    const rows=text.value.split('\n');
+    let {first,last}=range;
+    const meta=line=>/^\s*(?:\/\/\s*(?:[▼▲]|@clip-speed)|$)/.test(line);
+    while(first<last && meta(rows[first]))first++;
+    while(last>first && meta(rows[last]))last--;
+    linkedBlock={source:text.value,first,last};
+    const pre=element('pre','','linkedCode');
+    pre.setAttribute('aria-label','선택한 블록의 자바스크립트');
+    pre.tabIndex=0;
+    for(let i=first;i<=last;i++){
+      if(!meta(rows[i]) || first===last)pre.append(element('mark',(i+1)+'  '+rows[i]));
+    }
+    block.querySelector(':scope > .codeBlockRow').after(pre);
+  }
   function selectBlock(node, block) {
     if (activeBlock && activeBlock !== block) {
       activeBlock.classList.remove('is-active', 'is-open');
@@ -291,6 +325,7 @@
     }
     activeNode = node;
     activeBlock = block;
+    linkBlock(node,block);
     if (block) {
       block.classList.add('is-active');
       block.querySelector(':scope > .codeBlockRow > .codeBlockFace')?.setAttribute('aria-expanded','true');
@@ -338,6 +373,7 @@
   }
   function changed(message, target, undoFocus) {
     store(encode(nodes), true, undoFocus);
+    if(linkedBlock)linkBlock(activeNode,activeBlock);
     if (message) announce.textContent = message;
     if (target) { render(); area.querySelector('[data-block-focus="' + target + '"]')?.focus(); }
   }
@@ -956,7 +992,7 @@
       }, name);
       heading.className = 'codeBlockFace';
       heading.draggable = true;
-      heading.title = '끌어서 순서 바꾸기 · Alt + ↑/↓';
+      heading.title = '눌러서 자바스크립트 보기 · 끌어서 순서 바꾸기 · Alt + ↑/↓';
       heading.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
       heading.dataset.blockFocus = id;
       heading.setAttribute('aria-expanded', 'false');
@@ -1204,6 +1240,7 @@
     closePicker();
     cancelMove();
     activeBlock = null;
+    linkedBlock = null;
     area.replaceChildren();
     if (!nodes.some(node => !isLightSetup(node) && (node.kind !== 'text' || node.raw.trim()))) area.append(element('p','왼쪽 목록에서 갈래를 누르고 첫 동작을 골라요.', 'codeCanvasEmpty'));
     drawList(nodes, area);
@@ -1230,6 +1267,7 @@
       window.dispatchEvent(new Event('studio:block-view'));
     }
     if (!blocks) { closePicker(); cancelMove(); }
+    else window.clearLinkedLines?.();
     sourceBox.classList.toggle('blockSourceHidden', visible());
     for (const b of modes.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.editor === view));
     if (visible()) refresh();
@@ -1240,6 +1278,8 @@
     try { WorkStorage.setItem('robot_code_editor', view); } catch (_) {}
     sync();
     if (changed) window.dispatchEvent(new CustomEvent('studio:editor-change', { detail: view }));
+    if (changed && view === 'text' && linkedBlock?.source === text.value)
+      window.showLinkedLines?.(linkedBlock.first,linkedBlock.last);
   };
   window.clearCanvasRedo=()=>{redo.length=0;};
   window.applyCodeEditorText=source=>{

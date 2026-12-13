@@ -491,20 +491,22 @@
   const fit = () => {
     const parent = box.parentElement;
     const floating=parent===stage && !stage.classList.contains('dictPaired') && box.offsetWidth>0;
-    const offset=floating && box.offsetLeft<60 && !box.classList.contains('min') ? box.offsetLeft+box.offsetWidth+8 : 0;      /* 왼쪽에 붙어 있으면 크기를 바꿔도 로봇 화면·실행 막대가 옆으로 비켜 준다 (2026-12-11 선생님: 늘린 주머니가 «처음부터 실행»을 가림) */
+    const offset=floating && box.offsetLeft<60 && !box.classList.contains('min') ? box.offsetLeft+box.offsetWidth+8 : 0;      /* 왼쪽에 붙어 있으면 크기를 바꿔도 로봇 화면이 옆으로 비켜 준다 (2026-12-11 선생님: 늘린 주머니가 «처음부터 실행»을 가림) */
     const value=offset ? offset+'px' : '';
     if(stage.style.getPropertyValue('--pcSpace')!==value){
       stage.style.setProperty('--pcSpace',value);
       resize();
     }
     if (!floating) return;
+    const bar = $('playBar');
+    const bottom = bar && bar.offsetHeight ? bar.offsetTop : parent.clientHeight;
     if (box.style.left) {
       const left = Math.max(0, Math.min(parent.clientWidth - box.offsetWidth, parseFloat(box.style.left)));
-      const top = Math.max(0, Math.min(parent.clientHeight - 130, parseFloat(box.style.top)));
+      const top = Math.max(0, Math.min(Math.max(0, bottom - 130), parseFloat(box.style.top)));
       box.style.left = left + 'px';
       box.style.top = top + 'px';
     }
-    box.style.setProperty('--pcMaxHeight', Math.max(34, parent.clientHeight - box.offsetTop - 8) + 'px');
+    box.style.setProperty('--pcMaxHeight', Math.max(34, bottom - box.offsetTop - 8) + 'px');
   };
   const place = (x, y) => { box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.right = 'auto'; fit(); };
   const showWin = on => { box.classList.toggle('off', !on); dock.classList.toggle('on', on); lsw({ off: !on }); paintDock(); };
@@ -582,6 +584,7 @@
   const observer=new ResizeObserver(fit);
   observer.observe(box);
   observer.observe(stage);
+  observer.observe($('playBar'));
   new MutationObserver(fit).observe(stage,{attributes:true,attributeFilter:['class']});
   addEventListener('resize', fit);
 
@@ -806,6 +809,32 @@
     label.append(...(placeholder?[field]:[labelText,field]));
     return label;
   }
+  function linkPocketCard(card, block) {
+    list.querySelector('.linkedCode')?.remove();
+    const ta=$('pText'), rows=ta.value.split('\n');
+    const body=compile([card],'','',true).split('\n').filter(line=>!stripSetup.test(line));
+    const matches=[];
+    for(let i=0;i<=rows.length-body.length;i++){
+      if(body.every((line,j)=>line.trim()===rows[i+j].trim()))matches.push(i);
+    }
+    if(matches.length){
+      // 동일한 카드가 여러 번 있으면 마지막으로 넣은 주머니 안에서 해당 순서를 찾는다.
+      const flat=[];
+      const walk=cards=>cards.forEach(c=>{flat.push(c);if(c.children)walk(c.children);});
+      walk(bag);
+      const after=flat.slice(flat.indexOf(card)+1).filter(c=>c.name===card.name &&
+        compile([c],'','',true)===compile([card],'','',true)).length;
+      const start=matches.at(-1-after)??matches.at(-1);
+      window.showLinkedLines?.(start+1,Math.max(start+1,start+body.length-2));
+    }else{
+      window.clearLinkedLines?.();
+      const pre=document.createElement('pre');
+      pre.className='linkedCode';pre.setAttribute('aria-label','입력창에 넣을 자바스크립트');
+      pre.textContent='넣을 코드\n';
+      const mark=document.createElement('mark');mark.textContent=body.slice(1,-1).join('\n');
+      pre.append(mark);block.append(pre);
+    }
+  }
   function renderPocket(cards, host){
     pocketLists.set(host,cards);
     host.replaceChildren();
@@ -831,6 +860,7 @@
       face.append(caption);
       pocketFaces.set(card,face);
       face.className='pcClipFace';
+      if(!blockView && !inDraft)face.addEventListener('click',()=>linkPocketCard(card,block));
       face.title=card.name+' · 끌어 옮기거나 눌러서 캔버스에 놓기';
       face.draggable=true;
       const badge=document.createElement('span');
@@ -1557,6 +1587,12 @@
   };
   drawMyCards();
   function previewPocket() { applyEdit(); preview(compile(bag), '주머니 전체'); }
+  window.pouchGuideState = () => {
+    const input = $('pText').value.trim();
+    const source = bag.length ? window.orderInputHandlers(compile(bag,'','',true)).trim() : '';
+    return { filled: !!bag.length, repeat: bag.some(card => Array.isArray(card.children)),
+      inserted: !!source && ('\n'+input+'\n').includes('\n'+source+'\n') };
+  };
   window.hasPocketPreview = () => document.body.dataset.mode === 'code' && bag.length > 0 && !$('pText').value.trim();
   $('pouchPlay').onclick = previewPocket;
   function clearPouch() { if (!bag.length) return; if (!confirm('주머니의 카드 ' + bag.length + '개를 모두 뺄까요?\n(입력창의 코드는 그대로예요)')) return; rememberPouch(); cancelEdit(); openI = -1; bag = []; save(); paint(); tray.focus({preventScroll:true}); tst('주머니를 비웠어요'); }
@@ -1623,6 +1659,32 @@
     tst('빈 줄 ' + n + '개를 지웠어요 (↶ 되돌리기 가능)');
   };
 
+  window.missionPouch = {
+    snapshot() { applyEdit(); return structuredClone(bag); },
+    poses() {
+      const poses = [];
+      function collect(cards) {
+        for (const card of cards) {
+          if (card.children) collect(card.children);
+          else if (card.thumb) {
+            const steps = parseMotion(card.code, 25).filter(s => s.t === 'work');
+            if (steps.length === 1) poses.push(steps[0].d);
+          }
+        }
+      }
+      collect(bag);
+      return poses;
+    },
+    restore(cards) {
+      cancelEdit();
+      $('exPick')?.remove();
+      bag = readCards(JSON.stringify(cards));
+      openI = -1;
+      pouchUndo.length = pouchRedo.length = 0;
+      save();
+      resetPouchPanels();
+    }
+  };
   window.__flushPouch = applyEdit;      // 400ms 기다리던 카드 코드 저장을 바로 실행한다
   addEventListener('pagehide', () => { if (!window.WorkBackup?.replacing()) applyEdit(); });      // 창을 닫거나 새로고침하기 전에 대기 중인 카드 코드 저장을 끝낸다
   paint();
