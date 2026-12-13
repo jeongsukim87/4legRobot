@@ -575,7 +575,7 @@ body.devmode .nodev{display:none}
 #side textarea#pText::selection{background:#3b82f666;color:transparent}
 #side #segClip{z-index:2}
 #side #pGut{position:absolute;z-index:2;overflow:hidden;pointer-events:none;box-sizing:border-box;font:12px/1.4 Consolas,monospace;padding:6px 8px 6px 0;white-space:pre;text-align:right;color:#8f9cc0;background:#0e121a;border-radius:6px 0 0 6px}
-#pHl .hW{color:#7dd3fc;font-weight:700}#pHl .hP{color:#c4b5fd;font-weight:700}#pHl .hH{color:#86efac;font-weight:700}#pHl .hK{color:#f0abfc;font-weight:400}#pHl .hN{color:#fca5a5}#pHl .hC{color:#6b7a99}
+:is(#pHl,.editorTourSample,.motorDemo,.tourTyping) .hW{color:#7dd3fc;font-weight:700}:is(#pHl,.editorTourSample,.motorDemo,.tourTyping) .hP{color:#c4b5fd;font-weight:700}:is(#pHl,.editorTourSample,.motorDemo,.tourTyping) .hH{color:#86efac;font-weight:700}:is(#pHl,.editorTourSample,.motorDemo,.tourTyping) .hK{color:#f0abfc;font-weight:400}:is(#pHl,.editorTourSample,.motorDemo,.tourTyping) .hN{color:#fca5a5}:is(#pHl,.editorTourSample,.motorDemo,.tourTyping) .hC{color:#6b7a99}
 .libCat{margin:10px 0 4px;font-weight:700;color:#ffd27a;font-size:13px;border-bottom:1px solid #3a4766;padding-bottom:2px}
 .libItem{display:block;margin:4px 0;padding:7px 9px;border:1px solid #3a4766;border-radius:8px;background:#161d2e;color:#e8ecf5;text-decoration:none;font-size:13px;line-height:1.4}
 a.libItem:hover{background:#1f2a45;border-color:#4f9cff}
@@ -603,13 +603,13 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
 .editorTourSample{position:absolute;inset:3px;z-index:6;pointer-events:none;background:#0e131d;margin:0;overflow:hidden;padding:5px;font:13px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .editorTourSample mark{display:block;color:#e3f3ff;background:none}
 .motorDemo{position:absolute;inset:3px;z-index:6;pointer-events:none;background:#0e131d;color:#deecff;overflow:hidden;padding:5px;font:13px/1.65 Consolas,monospace}
-.motorDemo b{color:#ffda76;background:#4c3d20}
-.motorDemo span{display:inline-block;width:65%;height:6px;background:#65d6ee;transform-origin:left}
+.motorDemo b:not([class]){color:#ffda76;background:#4c3d20}
+.motorDemo span:not([class]){display:inline-block;width:65%;height:6px;background:#65d6ee;transform-origin:left}
 .tourMotion{position:fixed;inset:0;z-index:999;pointer-events:none;overflow:hidden;font-size:14px;color:white}
 .tourMotion *{pointer-events:none!important;box-sizing:border-box}
 .tourMotion>div{position:absolute}
 .tourPointer{top:0;left:0;z-index:4;transform-origin:0 0;filter:drop-shadow(0 2px 3px #0009)}
-.tourPointer i{position:absolute;top:-13px;left:-13px;width:30px;height:30px;border:3px solid #ffd66c;border-radius:50%}
+.tourClick{position:absolute;z-index:3;width:30px;height:30px;border:3px solid #ffd66c;border-radius:50%}
 .tourChoices{display:flex;gap:5px;flex-wrap:wrap;padding:9px;background:#1c283b;border:1px solid #6481a9;border-radius:9px;overflow:hidden;transition:opacity .25s}
 .tourChoices span,.tourGhost,.tourBlock{background:#293548;border-left:3px solid #75b9ff;color:#92c8ff;border-radius:6px;padding:7px 9px}
 .tourGhost,.tourBlock{box-shadow:0 4px 10px #0006;color:white;background:#263b57}
@@ -617,6 +617,8 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
 .tourInsert{height:4px;border-radius:4px;background:#64d6ff;box-shadow:0 0 10px #31aaff}
 .tourButton{display:grid;place-items:center;white-space:nowrap;background:#325883;color:white;font-size:12px;border-radius:6px}
 .tourFoot{height:14px;width:14px;border-radius:50%;background:#ffcf62;box-shadow:0 0 0 5px #ffcf6255}
+.taWrap.tourSimulating ~ .sbRunNear #runMsg,.taWrap.tourSimulating ~ .runInfoRow,.taWrap.tourSimulating ~ #lintBox{visibility:hidden}
+.tourTyping[data-line]::before{content:attr(data-line);position:absolute;right:100%;width:21px;text-align:center;color:#92a5c8}
 .tourMask{background:#0e131d;border-radius:5px}.tourTyping{white-space:pre;background:#101826;padding:6px;color:#9cdeff;font:15px Consolas,monospace}
 .tourBlock{display:flex;align-items:center;gap:4px;white-space:nowrap;padding:4px 6px;font-size:13px;min-height:30px}
 .tourBlock span{background:#182539;border-radius:5px;padding:2px 5px;min-width:20px;text-align:center}
@@ -5540,6 +5542,7 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
     const c=esc(code).replace(/\b(Work)(\s*\()/g,'<b class="hW">$1</b>$2').replace(/(basic\.pause|\bpause)(\s*\()/g,'<b class="hP">$1</b>$2').replace(/(복귀)(\s*\()/g,'<b class="hH">$1</b>$2')
       .replace(/\b(for|let|while|if|else)\b/g,'<b class="hK">$1</b>').replace(/\b(strip\.\w+|neopixel\.\w+)/g,'<span class="hN">$1</span>');
     return c+(com?'<span class="hC">'+esc(com)+'</span>':''); };
+  window.paintStudioCode = source => source.split('\n').map(paint).join('\n');
   let last=null, gw=0, linked=null;
   const fit=()=>{ pre.style.left=ta.offsetLeft+'px'; pre.style.top=ta.offsetTop+'px'; pre.style.width=ta.offsetWidth+'px'; pre.style.height=ta.offsetHeight+'px'; pre.scrollTop=ta.scrollTop; pre.scrollLeft=ta.scrollLeft;
     gut.style.left=(ta.offsetLeft+ta.clientLeft)+'px'; gut.style.top=(ta.offsetTop+ta.clientTop)+'px'; gut.style.width=gw+'px'; gut.style.height=ta.clientHeight+'px'; gut.scrollTop=ta.scrollTop; };
@@ -5846,7 +5849,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
  <script src="work_backup.js?v=35"></script>
-<script src="tutorial.js?v=89"></script>
+<script src="tutorial.js?v=92"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="pouch.js?v=90"></script>
 <script src="code_blocks.js?v=54"></script>

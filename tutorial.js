@@ -97,6 +97,10 @@
 
   // 두 편집기에서 같은 기준으로 설명한다. 비어 있는 작업에서도 실행 정보 줄은 보인다.
   // 실제 편집 영역에만 시범을 겹친다. 클릭이나 편집 이벤트를 보내지 않는다.
+  function paintExample(el,source){
+    el.innerHTML=window.paintStudioCode(source);
+    return el;
+  }
   function showExample(box,kind,sample) {
     const layer=document.createElement('div'); layer.dataset.demo=kind;
     layer.className='tourMotion'; layer.inert=true;
@@ -125,7 +129,7 @@
     }
     function tap(){
       pointer.animate([{scale:'1'},{scale:'.72'},{scale:'1'}],{duration:320});
-      const ring=pointer.appendChild(document.createElement('i'));
+      const pos=rect(pointer);const ring=part('tourClick',pos.left-13,pos.top-13);
       ring.animate([{transform:'scale(.3)',opacity:1},{transform:'scale(1.7)',opacity:0}],{duration:450}).onfinish=()=>ring.remove();
     }
     function part(cls,x,y,text=''){
@@ -145,7 +149,7 @@
     async function highlight(){
       const i=lines[step];
       marks.forEach((m,k)=>m.style.background=i===k?'#164c68':'transparent');
-      if(kind==='loop') marks[0].textContent='for (let r = 0; r < 4; r++) {  // r = '+step;
+      if(kind==='loop') paintExample(marks[0],'for (let r = 0; r < 4; r++) {  // r = '+step);
       const pre=sample;
       if(pre && marks[i]){
         pre.scrollTop+=rect(marks[i]).top-rect(pre).top-pre.clientHeight/2+10;
@@ -167,14 +171,16 @@
             marks.forEach(m=>m.style.background=m===line?'#164c68':'transparent');
             const token=document.createElement('span');
             token.textContent=old||'\u200b';
-            line.replaceChildren(original.slice(0,pos),token,original.slice(pos+old.length));
+            paintExample(line,original.slice(0,pos));
+            line.append(token);
+            line.insertAdjacentHTML('beforeend',window.paintStudioCode(original.slice(pos+old.length)));
             pre.scrollTop+=rect(token).top-rect(pre).top-pre.clientHeight/2+10;
             await spotlight(token);
             token.style.background='#315f9a';await wait(350);
             token.style.background='';token.style.color='#ffda76';
             token.textContent='';
             for(const c of replacement){token.textContent+=c;await wait(130)}
-            await wait(1100);line.textContent=original;
+            paintExample(line,line.textContent);await wait(1100);paintExample(line,original);
           }
         }
       }
@@ -218,7 +224,7 @@
       const fast=window.scaleClipText(work(-60),2).match(/(\d+)\s*\)$/)[1];
       const row=(v)=>{
         const line=document.createElement('div');
-        line.innerHTML='Work(0,0,0,0,<b>'+v+'</b>,0,0,0,0,0,0,0,<b>10</b>)';
+        line.innerHTML=window.paintStudioCode('Work(0,0,0,0,')+'<b>'+v+'</b>,0,0,0,0,0,0,0,<b>10</b>)';
         sheet.append(line);return line;
       };
       const note=t=>{const e=document.createElement('div');e.textContent=t;sheet.append(e);return e};
@@ -227,7 +233,7 @@
         if(kind==='args'){
           const a=row(-60),b=row(60);
           const info=note('M5　−60° → +60°');
-          await spotlight(a.firstElementChild);await spotlight(b.firstElementChild);
+          await spotlight(a.querySelector('b:not([class])'));await spotlight(b.querySelector('b:not([class])'));
           const speed=note('동작 속도　');
           const input=document.createElement('b');input.textContent='1배';speed.append(input);
           const n=a.lastElementChild;
@@ -245,14 +251,14 @@
           const zero=kind==='returnCode';
           const a=row(60),b=row(zero?-60:40);
           const info=note(zero?'M5　합계 +60°':'M5　90° + 60° = 150°');
-          b.style.visibility='hidden';await spotlight(a.firstElementChild);
-          b.style.visibility='visible';await spotlight(b.firstElementChild);
+          b.style.visibility='hidden';await spotlight(a.querySelector('b:not([class])'));
+          b.style.visibility='visible';await spotlight(b.querySelector('b:not([class])'));
           info.textContent=zero?'M5　60° − 60° = 0° · 기본 자세':'M5　150° + 40° = 190° · 범위 초과';
           if(zero){
             await wait(1350);await spotlight(b);
             b.style.background='#285c94';await wait(550);b.style.background='';
-            for(const v of ['복','복귀','복귀()']){b.textContent=v+'▏';await wait(320)}
-            b.textContent='복귀()';info.textContent='복귀()로도 모든 모터가 기본 자세로 돌아와요.';
+            for(const v of ['복','복귀','복귀()']){paintExample(b,v+'▏');await wait(320)}
+            paintExample(b,'복귀()');info.textContent='복귀()로도 모든 모터가 기본 자세로 돌아와요.';
           }
           await wait(2300);
         }
@@ -291,6 +297,7 @@
       }
     }
     function coverEditor(){
+      $('#pText').closest('.taWrap').classList.add('tourSimulating');
       const a=rect($('#pText'));
       const mask=part('tourMask',a.left+3,a.top+3);
       Object.assign(mask.style,{width:a.width-6+'px',height:a.height-6+'px'});
@@ -298,49 +305,103 @@
     async function editorDemo(){
       coverEditor();
       const a=rect($('#pText')), left=a.left+16,top=Math.max(4,a.top+6);
-      const row=(i,t)=>part('tourTyping',left,top+i*31,t);
+      const row=(i,t)=>paintExample(part('tourTyping',left,top+i*31),t);
       if(kind==='error'){
-        const bad=row(1,'2  basic.pause(500');
+        const code=['Work(0,0,0,0,60,0,0,0,0,0,0,0,10)','basic.pause(500','복귀()'];
+        const rows=code.map((text,i)=>{
+          const item=row(i,text);
+          item.dataset.line=String(i+1);
+          item.style.fontSize=Math.min(14,(a.width-50)/22)+'px';
+          return item;
+        });
+        const bad=rows[1];
         bad.style.borderBottom='2px solid #ff8877';
-        const err=part('tourGhost',left,Math.min(innerHeight-45,a.bottom-42),'오류 2번째 줄 · 닫는 괄호');
-        await press(err);bad.style.background='#375781';
-        move(rect(bad).right-8,rect(bad).top+14);await wait(720);tap();await wait(400);
-        bad.textContent+=')';bad.style.borderBottom='2px solid #60dda6';err.remove();
-        await wait(900);await playback();return;
+        const err=part('tourGhost',a.left+3,a.bottom+4,'오류 2번째 줄 · 닫는 괄호가 빠졌어요');
+        err.style.color='#ffd28b';
+        await wait(950);await press(err);
+        bad.style.background='#315889';await wait(700);
+        const caret=document.createElement('span');
+        caret.textContent='▏';bad.append(caret);
+        const pos=rect(caret);
+        move(pos.left,pos.top+pos.height/2);
+        await wait(740);tap();bad.style.background='';
+        await wait(550);
+        paintExample(bad,code[1]+')');
+        bad.style.borderBottom='2px solid #60dda6';
+        err.textContent='✓ 실행할 수 있어요.';err.style.color='#7befc4';
+        pointer.hidden=true;previous=null;
+        await wait(1400);await playback();return;
       }
       const line=row(0,'▏');
-      await press(line);
-      for(const c of ['b▏','ba▏']){line.textContent=c;await wait(300)}
-      const option=label(line,'basic.pause');await press(option);option.remove();
-      line.textContent='basic.pause(500)';await wait(650);
-      const b=rect(line);move(b.right-6,b.top+14);await wait(700);
-      move(b.left+6,b.top+14);line.style.background='#295691';await wait(730);await rightClick(line);
-      const copy=label(line,'복사');
-      await press(copy);copy.remove();line.style.background='';
-      const blank=row(1,'▏');await rightClick(blank);
-      const paste=label(blank,'붙여넣기');await press(paste);paste.remove();
-      blank.textContent=line.textContent;
+      pointer.hidden=true;
+      for(const c of ['b▏','ba▏']){line.textContent=c;await wait(360)}
+      const option=label(line,'basic.pause');
+      const r=rect(line);
+      move(r.right-6,r.top+r.height/2);await wait(240);
+      await press(option);option.remove();
+      paintExample(line,'basic.pause(500)');await wait(720);
+      const area=document.createRange();
+      area.selectNodeContents(line);
+      const b=area.getBoundingClientRect(),cy=b.top+b.height/2;
+      move(b.left,cy);await wait(750);tap();
+      line.style.backgroundImage='linear-gradient(#295691,#295691)';
+      line.style.backgroundRepeat='no-repeat';
+      line.style.backgroundOrigin='content-box';
+      line.style.backgroundSize='0% 100%';
+      const selection=line.animate([{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%'}],{duration:1150,easing:'ease-in-out',fill:'forwards'});
+      move(b.right,cy,1150);await wait(1500);
+      async function menuAt(x,y,title){
+        tap();await wait(240);
+        const item=part('tourGhost',x+5,y+12,title);
+        item.style.left=Math.min(x+5,a.right-rect(item).width-6)+'px';
+        await press(item);item.remove();
+      }
+      await menuAt(b.right,cy,'복사');
+      selection.cancel();line.style.backgroundImage='';
+      const blank=row(1,'▏'),p=rect(blank);
+      move(b.left,p.top+p.height/2);await wait(800);
+      await menuAt(b.left,p.top+p.height/2,'붙여넣기');
+      paintExample(blank,line.textContent);
+      pointer.hidden=true;
     }
     async function putDemo(){
       const tray=$('#pouchTray'),ta=$('#pText'),a=rect(ta),b=rect(tray);
       if(!b.width)return;
       coverEditor();
-      const top=Math.max(b.top+8,rect($('#modeTabs')).bottom+15);
-      const mask=part('tourMask',b.left+3,top-3);
-      Object.assign(mask.style,{width:b.width-6+'px',height:Math.max(0,b.bottom-top)+'px'});
+      const top=Math.max(b.top+8,tray.closest('#side')?rect($('#modeTabs')).bottom+15:0);
+      const mask=part('tourMask',b.left+2,Math.max(b.top+2,top-12));
+      Object.assign(mask.style,{width:b.width-4+'px',height:Math.max(0,b.bottom-rect(mask).top-2)+'px'});
       const card=part('tourBlock',b.left+8,top,'⠿ 쉬기　0.5초');card.style.width=b.width-16+'px';
       const trigger=part('tourGhost',b.left+8,Math.min(innerHeight-45,b.bottom-42),'📥 입력창에 넣기');
-      const src=part('tourTyping',a.left+10,a.top+8,'복귀()');
-      if(!ta.value.trim())src.textContent='';
-      for(const cursor of ta.value.trim()?[false,true]:[false]){
-        if(cursor){src.textContent='▏\n복귀()';move(a.left+20,a.top+15);await wait(720);tap()}
+      const filled=!!ta.value.trim();
+      const start='Work(0,0,0,0,60,0,0,0,0,0,0,0,10)';
+      const src=part('tourTyping',a.left+6,a.top+6);
+      src.style.fontSize=Math.min(14,(a.width-26)/22)+'px';
+      src.style.lineHeight='1.6';
+      for(const cursor of filled?[false,true]:[false]){
+        paintExample(src,filled?start+'\n\n복귀()':'');
+        if(cursor){
+          const caret=document.createElement('span');caret.textContent='▏';
+          src.replaceChildren();
+          paintExample(src,start+'\n');src.append(caret);
+          src.insertAdjacentHTML('beforeend',window.paintStudioCode('\n복귀()'));
+          caret.style.visibility='hidden';
+          const target=rect(caret);
+          move(target.left+1,target.top+target.height/2,900);
+          await wait(1050);tap();caret.style.visibility='visible';await wait(900);
+        }
         await press(trigger);
-        if(ta.value.trim()){
+        if(filled){
           const end=label(trigger,'뒤에 붙이기',true),place=label(end,'커서 위치에 넣기',true);
           await press(cursor?place:end);place.remove();end.remove();
         }
-        src.textContent=cursor?'basic.pause(500)\n복귀()':(ta.value.trim()?'복귀()\n':'')+'basic.pause(500)';
-        await wait(1000);
+        pointer.hidden=true;previous=null;
+        const pause='basic.pause(500)';
+        paintExample(src,filled?start+(cursor?'\n'+pause+'\n복귀()':'\n\n복귀()\n'+pause):pause);
+        const added=src.querySelector('.hP');
+        if(added)await spotlight(added);
+        await wait(800);
+        if(!cursor&&filled){move(rect(trigger).left+12,rect(trigger).top+10);await wait(200)}
       }
     }
     async function run(){
@@ -452,7 +513,7 @@
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
-    const stop=()=>{abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
+    const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
     const interrupt=e=>{if((e.type==='input'&&e.target===$('#pText'))||(e.isTrusted&&!box.contains(e.target)))stop()};
     for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,interrupt,{capture:true,signal});
@@ -562,7 +623,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
         return '<b>주머니에서 입력창으로</b><br>' + (intro ? intro + '<br>' : '') + insert;
       } },
     { example: "error", sel: '#pRun', mode: 'code', last: true, w: 395,
-      txt: '<b>실행과 오류 확인</b><br>«실행»은 첫 줄부터 코드를 읽어요. 실행 중에는 «다시 실행»으로 바뀌어요.<br>잠시 멈춘 뒤에는 «계속»과 «처음부터 실행» 중에서 골라요.<br> 오류가 있으면 입력창 아래의 줄 번호를 누르세요. 해당 줄이 선택돼요.<br>명령 이름의 대소문자와 괄호 짝을 확인해요.' }
+      txt: '<b>오류를 고치고 실행하기</b><br>입력창 아래 «오류 2번째 줄»을 누르면 그 줄이 선택돼요. <code>500</code> 뒤에 빠진 <code>)</code>를 입력해요.<br>«실행»으로 시작하고, «일시정지»로 멈춘 뒤 «계속»으로 이어 가요.' }
   ];
 
   const hasSong = () => !!$('#edAudio')?.src && !$('#edAudio').error;
@@ -863,7 +924,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
           sample.setAttribute('aria-hidden','true');
           source.split('\n').forEach(line=>{
             const mark=document.createElement('mark');
-            mark.textContent=line;sample.append(mark);
+            paintExample(mark,line);sample.append(mark);
           });
           if(!['args','returnCode','rangeCode'].includes(S.example)||matchMedia('(prefers-reduced-motion: reduce)').matches)ta.parentElement.append(sample);
         }
