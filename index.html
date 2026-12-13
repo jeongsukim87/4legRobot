@@ -600,6 +600,29 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
 #slotCard .scRow span{display:flex;flex-direction:column;line-height:1.3}#slotCard .scRow small{font-size:11px}#slotCard .scRow.ok small{color:#8be0a8}#slotCard .scRow.wait small{color:#ffcf6a}
 #coach{display:flex;flex-direction:column;box-sizing:border-box;position:fixed;z-index:1000;width:290px;background:#1d2740;border:2px solid #4f9cff;border-radius:12px;padding:12px 14px;color:#e8ecf5;font-size:14px;line-height:1.5;box-shadow:0 8px 28px #000a}
 #coach .cTxt{min-height:0;overflow:auto;overflow-wrap:anywhere}
+.editorTourSample{position:absolute;inset:3px;z-index:6;pointer-events:none;background:#0e131d;margin:0;overflow:hidden;padding:5px;font:13px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.editorTourSample mark{display:block;color:#e3f3ff;background:none}
+.motorDemo{position:absolute;inset:3px;z-index:6;pointer-events:none;background:#0e131d;color:#deecff;overflow:hidden;padding:5px;font:13px/1.65 Consolas,monospace}
+.motorDemo b{color:#ffda76;background:#4c3d20}
+.motorDemo span{display:inline-block;width:65%;height:6px;background:#65d6ee;transform-origin:left}
+.tourMotion{position:fixed;inset:0;z-index:999;pointer-events:none;overflow:hidden;font-size:14px;color:white}
+.tourMotion *{pointer-events:none!important;box-sizing:border-box}
+.tourMotion>div{position:absolute}
+.tourPointer{top:0;left:0;z-index:4;transform-origin:0 0;filter:drop-shadow(0 2px 3px #0009)}
+.tourPointer i{position:absolute;top:-13px;left:-13px;width:30px;height:30px;border:3px solid #ffd66c;border-radius:50%}
+.tourChoices{display:flex;gap:5px;flex-wrap:wrap;padding:9px;background:#1c283b;border:1px solid #6481a9;border-radius:9px;overflow:hidden;transition:opacity .25s}
+.tourChoices span,.tourGhost,.tourBlock{background:#293548;border-left:3px solid #75b9ff;color:#92c8ff;border-radius:6px;padding:7px 9px}
+.tourGhost,.tourBlock{box-shadow:0 4px 10px #0006;color:white;background:#263b57}
+.tourGhost{outline:1px solid #80c2fc}
+.tourInsert{height:4px;border-radius:4px;background:#64d6ff;box-shadow:0 0 10px #31aaff}
+.tourButton{display:grid;place-items:center;white-space:nowrap;background:#325883;color:white;font-size:12px;border-radius:6px}
+.tourFoot{height:14px;width:14px;border-radius:50%;background:#ffcf62;box-shadow:0 0 0 5px #ffcf6255}
+.tourMask{background:#0e131d;border-radius:5px}.tourTyping{white-space:pre;background:#101826;padding:6px;color:#9cdeff;font:15px Consolas,monospace}
+.tourBlock{display:flex;align-items:center;gap:4px;white-space:nowrap;padding:4px 6px;font-size:13px;min-height:30px}
+.tourBlock span{background:#182539;border-radius:5px;padding:2px 5px;min-width:20px;text-align:center}
+.tourBlock span:first-child{margin-left:auto;min-width:42px}
+@media(max-width:1150px){.tourBlock{font-size:11px;padding:3px;gap:2px}.tourBlock span{padding:2px}}
+#coach .cWho:has(.cLog),#coach .cLogLine{margin-bottom:6px}
 #coach .cWho{display:flex;align-items:flex-start;gap:10px}
 #coach .cWho>.pxFace{flex:none;width:48px;height:48px}
 #coach .cWho>div{min-width:0;word-break:keep-all}
@@ -612,6 +635,11 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
 @keyframes coachPulse{50%{outline-offset:5px;box-shadow:0 0 18px 4px #ffd166ba}}
 @media(prefers-reduced-motion:reduce){.coachRing.coachPulse{animation:none}}
 .coachRing{outline:3px solid #4f9cff!important;outline-offset:3px;border-radius:8px}
+#pouchMotionCategories>:is(#pouchShowColor,#pouchShowWait,#pouchMyBlocks){margin-top:3px}
+@keyframes highlightCategory{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+@media(prefers-reduced-motion:no-preference){
+ #pouchMotionCategories button[data-block-category].coachRing{animation:highlightCategory .85s ease-in-out infinite alternate!important}
+}
 #pouchMotionCategories button.coachRing{outline:2px solid #ffda79!important;outline-offset:-3px!important;background:#463b25!important;color:#fff4cd!important;box-shadow:inset 0 0 12px #ffd16633!important;animation:none!important}
 body:has(#coach) #pouchBox :is(.msnLead,.msnGlow):not(.coachRing){outline:none!important;animation:none!important;box-shadow:none!important}
 #bDev.on{color:#8fd19e}
@@ -5818,13 +5846,13 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
  <script src="work_backup.js?v=35"></script>
-<script src="tutorial.js?v=71"></script>
+<script src="tutorial.js?v=88"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="pouch.js?v=88"></script>
+<script src="pouch.js?v=90"></script>
 <script src="code_blocks.js?v=54"></script>
 <script src="robot_suggest.js?v=1"></script>
-<script src="gallery.js?v=38"></script>
- <script src="missions.js?v=46"></script>
+<script src="gallery.js?v=39"></script>
+ <script src="missions.js?v=48"></script>
 <script src="feedback.js?v=10"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=38"></script>

@@ -207,6 +207,7 @@
   }
 
   let connected = !!(isGalUrl(room?.url) && room.ban && validKey(room.key));
+  window.hasClassGallery = () => connected;
   let bridgeOrigin = '';
   try {
     const parentPage = new URL(document.referrer);

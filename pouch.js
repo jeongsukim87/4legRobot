@@ -314,7 +314,7 @@
   };
   const extraMotions = {'옆으로 비켜가기':SLOTEX.A, '장애물 연속 넘기':SLOTEX.B, '창작 예시':SLOTEX.E};
   const categories=Object.keys(motionCategories);
-  const paletteCategories=[...categories,'불빛','쉬기','반복','표정·LED','입력','내 블록','동작 사전'];
+  const paletteCategories=[...categories,'불빛','표정·LED','쉬기','반복','입력','내 블록','동작 사전'];
   const categoryColors={이동:'#79b7ff', 자세:'#69e2d0', 표현:'#ffa8d9', 묘기:'#ffd174', 안무:'#b9a8ff', 미션:'#e2e984',
     불빛:'#ff967e', 쉬기:'#c1cadb', 반복:'#87e889', '표정·LED':'#f5a3ff', 입력:'#7fdac7', '내 블록':'#83d6ff', '동작 사전':'#ddbd9a'};
   const categoryIcons={
@@ -455,9 +455,9 @@
     + '<section id="pouchToolbox" class="pcToolbox" aria-label="블록 갈래 목록">'
     + '<div id="pouchMotionCategories" class="blockPaletteCategories" role="group" aria-label="블록 갈래">'
     + '<button type="button" id="pouchShowColor" title="로봇에 불빛을 켜고 싶을 때 색이나 불빛 효과를 골라요" aria-expanded="false" aria-controls="pouchColorSlot">불빛</button>'
+    + '<button type="button" id="pouchMatrixTool" title="마이크로비트에 보여 줄 표정이나 그림이 필요할 때 골라요" aria-expanded="false" aria-controls="pouchMatrixBox">표정·LED</button>'
     + '<button type="button" id="pouchShowWait" title="동작 사이에 쉬고 싶을 때 0.5초 쉬는 블록을 넣어요">쉬기</button>'
     + '<button type="button" id="repeatTool" title="같은 동작을 여러 번 할 때 동작을 담을 반복 블록을 넣어요">반복</button>'
-    + '<button type="button" id="pouchMatrixTool" title="마이크로비트에 보여 줄 표정이나 그림이 필요할 때 골라요" aria-expanded="false" aria-controls="pouchMatrixBox">표정·LED</button>'
     + '<button type="button" id="pouchInputTool" title="로고를 누르거나 큰 소리가 날 때 반응하는 블록을 골라요" aria-expanded="false" aria-controls="pouchInputBox">입력</button>'
     + '<button type="button" id="pouchMyBlocks" aria-expanded="false" aria-controls="pouchMyDrawer">내 블록</button>'
     + '<button type="button" id="pouchDictionary">동작 사전</button></div></section>'
@@ -654,7 +654,19 @@
     if(options.hidden || !optionAnchor)return;
     const work=options.parentElement.getBoundingClientRect();
     const row=optionAnchor.getBoundingClientRect();
-    options.style.top=Math.max(0,Math.min(row.top-work.top,work.height-options.offsetHeight-4))+'px';
+    const height=options.offsetHeight, max=work.height-height-4;
+    let y=Math.max(0,Math.min(row.top-work.top,max));
+    // 동작을 끌기 전에도 반복 안의 빈칸이 보이게 한다.
+    for(const gap of box.querySelectorAll('.pocketGap')){
+      if(!gap.getClientRects().length)continue;
+      const r=gap.getBoundingClientRect(), top=r.top-work.top, bottom=r.bottom-work.top;
+      if(top>=0 && bottom<=work.height && y<bottom && y+height>top){
+        if(bottom+6<=max) y=bottom+6;
+        else if(top>=height+6)y=top-height-6;
+        break;
+      }
+    }
+    options.style.top=y+'px';
   }
   new ResizeObserver(positionOptions).observe(options);
   motionCategoriesBar.addEventListener('scroll',positionOptions);
