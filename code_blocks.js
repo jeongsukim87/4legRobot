@@ -1460,6 +1460,15 @@
     const list=groupLoose(decode(String(source||'').replace(/\r\n?/g,'\n')));
     return isRobotCode(list)?list:[];
   };
+  // 미션에서는 기본 동작 하나를 내부 Work 줄 수와 관계없이 한 블록으로 센다.
+  window.countMissionBlocks = source => {
+    const count = nodes => nodes.reduce((total, node) => {
+      if (node.kind === 'text') return total;
+      const group = groupOf(node);
+      return total + 1 + (group ? count(group.children) : 0);
+    }, 0);
+    return count(decode(source));
+  };
   window.codeToPouchCards=source=>pocketCards(readPasted(source).filter(node=>!isLightSetup(node)&&hasContent(node)),String(source||''));
   const notCode=()=>toast('로봇 코드를 찾지 못했어요. Work(…) 나 basic.pause(…) 가 있는 코드를 복사해 주세요.');
   function pasteOnCanvas(source,target){
