@@ -1389,26 +1389,19 @@ body.sg-active #msnCard{display:none!important}
         },
       },
 
-      {
-        title:'① 로봇마다 공연 준비하기',
-        text:'⑤ «여러 대 함께 공연하기»에서 우리 번호를 '+team+'번으로 맞춰요. 노트북에 로봇을 한 대씩 USB로 연결해요. 각 로봇의 보정값으로 기본 자세를 맞추고 «로봇에 넣기»로 공연 코드를 저장해요. 세 대 모두 같은 번호를 써요.',
+      ...[0,1,2].map(idx => ({
+        title: '로봇 '+(idx+1)+' · 보정과 공연 코드 저장',
+        text: (idx ? 'USB를 로봇 '+(idx+1)+'의 마이크로비트로 바꿔 연결해요. ' : '⑤에서 «우리 번호»를 '+team+'번으로 정하고 로봇 1의 마이크로비트를 노트북에 USB로 연결해요. ')+
+          '«연결» 후 보정 탭에서 로봇 '+(idx+1)+'의 보정값을 저장하고 기본 자세를 확인해요. 공연 탭에서 우리 번호 '+team+'번을 확인하고 ④ «로봇에 넣기»로 공연 코드를 저장한 뒤 USB를 빼요.',
         setup() {
           resetStageBase();
-
-          ctx3d.botMbs[0].position.copy(slotPosOf(0));
-
-          ctx3d.laptop.visible = true;
-          ctx3d.laptop.position.set(-160, BOT_Y[1] + 95, 0);
-          ctx3d.laptop.rotation.set(0, 0, -0.2);
-
-          frame(
-            [...allBotsObjs(), ctx3d.laptop, v3(-160, BOT_Y[0] + 155, 110),v3(-160, BOT_Y[2] + 95, 110), v3(0, BOT_Y[2], ctx3d.mbSlotPos.z + 100)],
-            v3(-0.82, -0.14, 0.55),
-            600
-          );
+          ctx3d.botMbs.forEach((m,i)=>{m.visible=i<idx;setMbLed(m,'num:'+team);});
+          ctx3d.laptop.visible=true;
+          ctx3d.laptop.position.set(-160,BOT_Y[idx]+95,0);
+          ctx3d.laptop.rotation.set(0,0,-0.2);
+          frame([...allBotsObjs(),ctx3d.laptop,v3(-160,BOT_Y[idx]+160,110),v3(0,BOT_Y[idx],ctx3d.mbSlotPos.z+105)],v3(-.82,-.14,.55),600);
         },
         async run(tok) {
-          for (const idx of [0, 1, 2]) {
             const mb = ctx3d.botMbs[idx];
             const fin = slotPosOf(idx);
             ctx3d.laptop.position.set(-160, BOT_Y[idx] + 95, 0);
@@ -1425,24 +1418,17 @@ body.sg-active #msnCard{display:none!important}
             if (!okA) return false;
             mb.position.copy(fin);
 
-            // 2) USB 연결 + 빠른 보정 움직임 (0.65초)
-            ctx3d.usb.visible = true;
-            const skew = idx === 1
-              ? [14, 22, 10, -16, -20, -10, -14, -18, 10, 16, 20, -10]
-              : [-14, -20, -10, 16, 22, 10, 14, 18, -10, -16, -20, 10];
-            const okB = await tween(650, k => {
-              const e = ease(k);
-              ctx3d.usb.userData.update(usbStart, usbEnd, Math.min(1, e * 1.4));
-              const w = Math.sin(k * Math.PI);
-              setBotPose(idx, skew.map(v => v * w));
-            }, tok);
-            if (!okB) return false;
-            setBotPose(idx, zero12());
-
-            // 3) 진행 막대 0→100% + 완료 ✓ (0.65초)
+            ctx3d.usb.visible=true;
+            if(!await tween(650,k=>ctx3d.usb.userData.update(usbStart,usbEnd,ease(k)),tok))return false;
+            const tag=addTempBadge('로봇 '+(idx+1)+' 보정값 적용','#8fd3ff',v3(0,BOT_Y[idx],ctx3d.mbSlotPos.z+86),25);
+            const skew=[14,22,10,-16,-20,-10,-14,-18,10,16,20,-10];
+            if(!await tween(1300,k=>setBotPose(idx,skew.map(v=>v*[1,-1,.7][idx]*Math.sin(k*Math.PI))),tok))return false;
+            setBotPose(idx,zero12());
+            if(tag)tag.visible=false;
+            const code=addTempBadge('공연 코드 저장 중','#ffd166',v3(0,BOT_Y[idx],ctx3d.mbSlotPos.z+115),23);
             ctx3d.progBar.visible = true;
             ctx3d.progBar.position.set(0, BOT_Y[idx], ctx3d.mbSlotPos.z + 84);
-            const okC = await tween(650, k => {
+            const okC = await tween(1200, k => {
               ctx3d.progBar.userData.set(k);
               ctx3d.usb.userData.setDot((k * 2) % 1);
             }, tok);
@@ -1452,7 +1438,8 @@ body.sg-active #msnCard{display:none!important}
             ctx3d.progBar.visible = false;
             setMbLed(mb,'num:'+team);
             addTempBadge('우리 번호 '+team,'#ffd166',v3(0,BOT_Y[idx],ctx3d.mbSlotPos.z+90),24);
-            ctx3d.okBadges[idx].visible = true;
+            if(code)code.visible=false;
+            if(!await wait(650,tok))return false;
 
             // 4) USB 빼기 (0.35초)
             const okD = await tween(350, k => {
@@ -1460,272 +1447,13 @@ body.sg-active #msnCard{display:none!important}
             }, tok);
             if (!okD) return false;
             ctx3d.usb.visible = false;
-          }
-          ctx3d.laptop.visible = true;
+
           return true;
         },
-      },
-
+      })),
       {
-        title: '② 조종용 마이크로비트 연결',
-        text: '세 대에 저장을 마치면 조종용 프로그램이 들어 있는 마이크로비트를 노트북에 USB로 연결해요. 로봇 세 대와 조종용 모두 «우리 번호» '+team+'번을 사용해요.',
-        setup() {
-          resetStageBase();
-          showCtrl('num:' + team);
-          ctx3d.laptop.visible = true;
-          ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
-          ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
-          linkSender();
-          ctx3d.botMbs.forEach((m, i) => {
-            m.visible = true;
-            m.position.copy(slotPosOf(i));
-            m.quaternion.copy(ctx3d.mbSlotQuat);
-            setMbLed(m, 'num:' + team);
-          });
-
-          this._badges = [
-            addTempBadge('📡 ' + team + '번', '#ffd166', v3(0, BOT_Y[0], ctx3d.mbSlotPos.z + 88), 30),
-            addTempBadge('📡 ' + team + '번', '#ffd166', v3(0, BOT_Y[1], ctx3d.mbSlotPos.z + 88), 30),
-            addTempBadge('📡 ' + team + '번', '#ffd166', v3(0, BOT_Y[2], ctx3d.mbSlotPos.z + 88), 30),
-            addTempBadge('📡 ' + team + '번', '#ffd166', v3(CTRL_POS.x, CTRL_POS.y, CTRL_POS.z + 64), 30),
-          ];
-          this._baseZ = this._badges.map(b => b.position.z);
-          this._origScale = this._badges.map(b => b.scale.clone());
-
-          frame(stageAllObjs(), v3(-0.82, -0.08, 0.56), 700);
-        },
-        async run(tok) {
-          const badges = this._badges || [];
-          const baseZ = this._baseZ || [];
-          const origScale = this._origScale || [];
-          const ok = await tween(2400, k => {
-            const pop = ease(Math.min(1, k * 3.5));
-            const bob = Math.sin(k * Math.PI * 4) * 6;
-            badges.forEach((b, i) => {
-              b.position.z = baseZ[i] + bob;
-              b.scale.copy(origScale[i]).multiplyScalar(0.2 + 0.8 * pop);
-            });
-          }, tok);
-          if (!ok) return false;
-          badges.forEach((b, i) => {
-            b.position.z = baseZ[i];
-            b.scale.copy(origScale[i]);
-          });
-          return true;
-        },
-      },
-
-      /* 3. 로봇 1: 마이크로비트 슬롯에 꽂기 → USB 연결 */
-      {
-        title: '③ 로봇 1 연결',
-        text: '로봇 1: 마이크로비트를 로봇 슬롯에 꽂고 USB 로 연결해요 (맨 위 «연결»)',
-        setup() {
-          resetStageBase();
-          const mb1 = ctx3d.botMbs[0];
-          const fin = slotPosOf(0);
-          mb1.visible = true;
-          mb1.quaternion.copy(ctx3d.mbSlotQuat);
-          setMbLed(mb1, 'blank');
-          mb1.position.copy(fin).add(v3(0, 0, 82));
-
-          ctx3d.laptop.visible = true;
-          ctx3d.laptop.position.set(-130, 165, 0);
-          ctx3d.laptop.rotation.set(0, 0, -0.42);
-
-          frame([...bot1Objs(), ctx3d.laptop, fin.clone().add(v3(0, 0, 96))], v3(-0.78, -0.28, 0.55), 650);
-        },
-        async run(tok) {
-          const mb1 = ctx3d.botMbs[0];
-          const fin = slotPosOf(0);
-
-          // 슬롯으로 내려 꽂힘
-          const ok1 = await tween(1200, k => {
-            mb1.position.copy(fin).add(v3(0, 0, 82 * (1 - ease(k))));
-          }, tok);
-          if (!ok1) return false;
-          mb1.position.copy(fin);
-
-          // USB 선 연결
-          const usbStart = usbPortOfLaptop();
-          const usbEnd = fin.clone().add(v3(0, 0, 25));
-          ctx3d.usb.visible = true;
-          const ok2 = await tween(1100, k => {
-            ctx3d.usb.userData.update(usbStart, usbEnd, ease(k));
-          }, tok);
-          if (!ok2) return false;
-
-          addTempBadge('🔌 USB 연결', '#7ce0ff', fin.clone().add(v3(0, 35, 62)), 26);
-          return true;
-        },
-      },
-
-      /* 4. 로봇 1 보정 */
-      {
-        title: '④ 로봇 1 보정',
-        text: '🎯 보정에서 이 로봇의 보정값을 불러와 기본 자세를 확인해요. 처음이면 다리를 맞추고 로봇 이름으로 보정값을 저장해요.',
-        setup() {
-          resetStageBase();
-          ctx3d.botMbs[0].visible = true;
-          ctx3d.botMbs[0].position.copy(slotPosOf(0));
-          ctx3d.laptop.visible = true;
-          ctx3d.laptop.position.set(-130, 165, 0);
-          ctx3d.laptop.rotation.set(0, 0, -0.42);
-          ctx3d.usb.visible = true;
-          ctx3d.usb.userData.update(usbPortOfLaptop(), slotPosOf(0).add(v3(0, 0, 25)), 1);
-
-          // 살짝 틀어진 다리 자세에서 시작
-          const skewed = [18, 26, 14, -22, -24, -12, -16, -22, 14, 20, 25, -14];
-          this._skewed = skewed;
-          setBotPose(0, skewed);
-          frame([...bot1Objs(), ctx3d.laptop, ctx3d.usb, v3(0, 0, ctx3d.mbSlotPos.z + 102)], v3(-0.84, -0.24, 0.48), 600);
-        },
-        async run(tok) {
-          const skewed = this._skewed;
-          if (!await wait(350, tok)) return false;
-
-          const ok = await tween(2100, k => {
-            const e = ease(k);
-            const D = skewed.map((v, idx) => {
-              const step = clamp01((e * 1.4) - (Math.floor(idx / 3) * 0.1));
-              return v * (1 - ease(step));
-            });
-            setBotPose(0, D);
-          }, tok);
-          if (!ok) return false;
-
-          setBotPose(0, zero12());
-          addTempBadge('✔ 기본 자세 저장', '#7CFC9a', v3(0, 0, ctx3d.mbSlotPos.z + 86), 28);
-          return true;
-        },
-      },
-
-      /* 5. 로봇 1 넣기 + USB 빼기 */
-      {
-        title: '⑤ 로봇 1 코드 넣기',
-        text: '«우리 번호» '+team+'번과 이 로봇의 보정값을 확인하고 ④ «로봇에 넣기»를 눌러요. 저장이 끝나면 USB를 빼요.',
-        setup() {
-          resetStageBase();
-          ctx3d.botMbs[0].visible = true;
-          ctx3d.botMbs[0].position.copy(slotPosOf(0));
-          ctx3d.laptop.visible = true;
-          ctx3d.laptop.position.set(-130, 165, 0);
-          ctx3d.laptop.rotation.set(0, 0, -0.42);
-          const usbStart = usbPortOfLaptop();
-          const usbEnd = slotPosOf(0).add(v3(0, 0, 25));
-          ctx3d.usb.visible = true;
-          ctx3d.usb.userData.update(usbStart, usbEnd, 1);
-
-          ctx3d.progBar.visible = true;
-          ctx3d.progBar.position.set(0, 0, ctx3d.mbSlotPos.z + 84);
-          ctx3d.progBar.userData.set(0);
-          frame([...bot1Objs(), ctx3d.laptop, ctx3d.usb, ctx3d.progBar], v3(-0.80, -0.28, 0.52), 600);
-        },
-        async run(tok) {
-          const usbStart = usbPortOfLaptop();
-          const usbEnd = slotPosOf(0).add(v3(0, 0, 25));
-
-          // 진행 막대 차오르기 + 데이터 구슬 전송
-          const ok1 = await tween(1750, k => {
-            ctx3d.progBar.userData.set(k);
-            ctx3d.usb.userData.setDot((k * 3) % 1);
-          }, tok);
-          if (!ok1) return false;
-
-          ctx3d.usb.userData.setDot(-1);
-          ctx3d.progBar.visible = false;
-          ctx3d.okBadges[0].visible = true;
-          if (!await wait(550, tok)) return false;
-
-          // USB 빼기
-          const ok2 = await tween(950, k => {
-            ctx3d.usb.userData.update(usbStart, usbEnd, 1 - ease(k));
-          }, tok);
-          if (!ok2) return false;
-          ctx3d.usb.visible = false;
-          return true;
-        },
-      },
-
-      /* 6. 로봇 2·3 반복 */
-      {
-        title: '⑥ 로봇 2·3 반복',
-        text: '로봇 2, 3 … 나머지 로봇도 똑같이 — 보정은 로봇마다 달라서 한 대씩 넣어요 (× 로봇 수)',
-        setup() {
-          resetStageBase();
-          ctx3d.botMbs[0].visible = true;
-          ctx3d.botMbs[0].position.copy(slotPosOf(0));
-          ctx3d.okBadges[0].visible = true;
-          ctx3d.laptop.visible = true;
-          ctx3d.laptop.position.set(-160, BOT_Y[1] + 95, 0);
-          ctx3d.laptop.rotation.set(0, 0, -0.2);
-
-          frame(
-            [...allBotsObjs(), ctx3d.laptop, v3(-160, BOT_Y[2] + 95, 110), v3(0, BOT_Y[2], ctx3d.mbSlotPos.z + 100)],
-            v3(-0.82, -0.14, 0.55),
-            600
-          );
-        },
-        async run(tok) {
-          for (const idx of [1, 2]) {
-            const mb = ctx3d.botMbs[idx];
-            const fin = slotPosOf(idx);
-            ctx3d.laptop.position.set(-160, BOT_Y[idx] + 95, 0);
-            const usbStart = usbPortOfLaptop();
-            const usbEnd = fin.clone().add(v3(0, 0, 25));
-
-            // 1) 슬롯에 꽂기 (0.45초)
-            mb.visible = true;
-            mb.quaternion.copy(ctx3d.mbSlotQuat);
-            setMbLed(mb, 'blank');
-            const okA = await tween(450, k => {
-              mb.position.copy(fin).add(v3(0, 0, 72 * (1 - ease(k))));
-            }, tok);
-            if (!okA) return false;
-            mb.position.copy(fin);
-
-            // 2) USB 연결 + 빠른 보정 움직임 (0.65초)
-            ctx3d.usb.visible = true;
-            const skew = idx === 1
-              ? [14, 22, 10, -16, -20, -10, -14, -18, 10, 16, 20, -10]
-              : [-14, -20, -10, 16, 22, 10, 14, 18, -10, -16, -20, 10];
-            const okB = await tween(650, k => {
-              const e = ease(k);
-              ctx3d.usb.userData.update(usbStart, usbEnd, Math.min(1, e * 1.4));
-              const w = Math.sin(k * Math.PI);
-              setBotPose(idx, skew.map(v => v * w));
-            }, tok);
-            if (!okB) return false;
-            setBotPose(idx, zero12());
-
-            // 3) 진행 막대 0→100% + 완료 ✓ (0.65초)
-            ctx3d.progBar.visible = true;
-            ctx3d.progBar.position.set(0, BOT_Y[idx], ctx3d.mbSlotPos.z + 84);
-            const okC = await tween(650, k => {
-              ctx3d.progBar.userData.set(k);
-              ctx3d.usb.userData.setDot((k * 2) % 1);
-            }, tok);
-            if (!okC) return false;
-
-            ctx3d.usb.userData.setDot(-1);
-            ctx3d.progBar.visible = false;
-            ctx3d.okBadges[idx].visible = true;
-
-            // 4) USB 빼기 (0.35초)
-            const okD = await tween(350, k => {
-              ctx3d.usb.userData.update(usbStart, usbEnd, 1 - ease(k));
-            }, tok);
-            if (!okD) return false;
-            ctx3d.usb.visible = false;
-          }
-          ctx3d.laptop.visible = false;
-          return true;
-        },
-      },
-
-      /* 7. 조종기 USB 연결 + 번호 넣기 */
-      {
-        title: '⑦ 조종용 마이크로비트 번호 맞추기',
-        text: '«🔌 조종기 연결»을 누르고 «조종기에 넣기»로 로봇과 같은 번호를 넣어요.',
+        title: '네 번째 마이크로비트에 조종기 프로그램 넣기',
+        text: '조종용 마이크로비트를 노트북에 USB로 연결해요. 조립 탭에서 «연결» 후 우리 번호 '+team+'번을 고르고 «조종기 프로그램 넣기»를 눌러요. USB는 계속 꽂아 둬요.',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
@@ -1733,7 +1461,7 @@ body.sg-active #msnCard{display:none!important}
             m.position.copy(slotPosOf(i));
             setMbLed(m, 'blank');
           });
-          ctx3d.okBadges.forEach(b => { b.visible = true; });
+
           showCtrl('blank');
           ctx3d.laptop.visible = true;
           ctx3d.laptop.position.set(-215, -310, 0);
@@ -1765,15 +1493,33 @@ body.sg-active #msnCard{display:none!important}
           ctx3d.usb.userData.setDot(-1);
 
           showCtrl('num:' + team);
-          addTempBadge('📡 ' + team + '번 ✓', '#7CFC9a', v3(CTRL_POS.x, CTRL_POS.y, CTRL_POS.z + 64), 28);
+          addTempBadge('조종기 프로그램 저장', '#7CFC9a', v3(CTRL_POS.x, CTRL_POS.y, CTRL_POS.z + 64), 28);
           return true;
         },
       },
 
+      {
+        title: '조종용 마이크로비트 연결 유지',
+        text: '공연 탭 ⑤에서 «조종기 연결»을 눌러요. «우리 번호»가 '+team+'번인지 확인하고 «조종기에 넣기»로 번호를 보내요. 공연이 끝날 때까지 USB를 빼지 않아요.',
+        setup(){
+          resetStageBase();
+          ctx3d.laptop.visible=true;
+          ctx3d.laptop.position.set(-215,-310,0);
+          ctx3d.laptop.rotation.set(0,0,-.3);
+          showCtrl('num:'+team);
+          linkSender();
+          frame([ctrlObj(),ctx3d.laptop,CTRL_POS.clone().add(v3(0,0,82))],v3(-.76,-.22,.60),650);
+        },
+        async run(tok){
+          if(!await tween(1100,k=>ctx3d.usb.userData.setDot(k),tok))return false;
+          ctx3d.usb.userData.setDot(-1);
+          addTempBadge('USB 연결 유지 · '+team+'번','#8fd3ff',CTRL_POS.clone().add(v3(0,0,64)),26);
+        },
+      },
       /* 8. 전원 ON · 번호 · A+B 확정 (전체 넓은 구도) */
       {
-        title: '⑧ 전원 켜고 A+B 확정',
-        text: '조종용 마이크로비트와 로봇 LED에 우리 번호가 뜨는지 확인해요. 다르면 앞 단계에서 해당 기기에 다시 넣어요. 맞으면 조종기와 로봇마다 A+B 를 같이 눌러 확정해요 ✓',
+        title: '네 기기 모두 A+B로 채널 확정',
+        text: '로봇 세 대의 전원을 켜요. 조종용 한 개와 로봇 세 대에 모두 '+team+'번이 뜨면 각각 A와 B를 동시에 눌러요. 네 기기 모두 V 표시가 나와야 해요.',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
@@ -1804,6 +1550,7 @@ body.sg-active #msnCard{display:none!important}
           if (!await wait(450, tok)) return false;
           setMbBtn(ctx3d.extraMb,0,0);
           showCtrl('ok');
+          addTempBadge('V · 확정','#7CFC9a',CTRL_POS.clone().add(v3(0,0,54)),26);
 
           for (let i = 0; i < 3; i++) {
             const mb = ctx3d.botMbs[i];
@@ -1827,10 +1574,10 @@ body.sg-active #msnCard{display:none!important}
 
       /* 9. 플레이: 재생 막대 클릭 + 음표 + 전파 파동 + 3대 동시 5초 춤 (전체 넓은 구도) */
       {
-        title: '⑨ 공연 시작',
+        title: '공연 시작',
         text: plain
-          ? '로봇 스튜디오에서 «▶ 공연 시작»을 누르면 음악과 함께 조종기 신호가 모든 로봇에 한꺼번에 가서 함께 춤춰요'
-          : '로봇 스튜디오에서 «▶ 공연 시작»을 누르면 음악과 함께 조종기 신호가 모든 로봇에 한꺼번에 가서 함께 춤춰요 🎉',
+          ? '조종용 USB 연결을 확인하고 ⑤에서 «▶ 공연 시작»을 누르면 음악과 함께 조종기 신호가 모든 로봇에 한꺼번에 가서 함께 춤춰요'
+          : '조종용 USB 연결을 확인하고 ⑤에서 «▶ 공연 시작»을 누르면 음악과 함께 조종기 신호가 모든 로봇에 한꺼번에 가서 함께 춤춰요 🎉',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
@@ -1839,7 +1586,7 @@ body.sg-active #msnCard{display:none!important}
             setMbLed(m, 'ok');
             setMbBtn(m, 0, 0);
           });
-          showCtrl('num:' + team);
+          showCtrl('ok');
           ctx3d.laptop.visible = true;
           ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
           ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
@@ -2096,7 +1843,7 @@ body.sg-active #msnCard{display:none!important}
 
       /* 10. 멈출 때 & 시작 시차 */
       {
-        title: '⑩ 멈추기 · 시작 시차',
+        title: '멈추기 · 시작 시차',
         text: '멈출 때는 로봇마다 A+B 를 눌러요 («■ 중지»는 음악만 멈춰요). 로봇이 음악보다 빠르면 ④ «⋯» 의 «시작 시차 (ms)»를 올려요',
         setup() {
           resetStageBase();

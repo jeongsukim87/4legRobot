@@ -713,7 +713,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     { sel: '#edRepeat', mode: 'show', txt: '<b>박자에 맞춰 다시 들어 봐요</b><br>«구간 반복»을 켜고 «▶ 재생»을 눌러요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고, 빠르면 늘려요.' },
     { sel: '#shSecSave', mode: 'show', open: ['#shSecSave'], txt: '<b>💾 공연 작품</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요.<br><small>오래 남기려면 맨 위 «💾 저장»으로 파일도 만들어요.<br>파일에 곡도 넣으려면 공연 탭에서 «음원도 함께 저장»을 켜고 저장해요.</small>' },
     {sel:'#shSecSend',mode:'show',txt:'<b>조종기로 공연할 때는?</b><br>USB를 빼고 조종기로 시작하려면 «로봇에 넣기»로 안무를 미리 저장해요.'},
-    { sel: '#shSecMulti', mode: 'show', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 함께 공연하기</b><br>조종기 한 대로 로봇 여러 대를 같은 음악에 맞춰 움직여요. 로봇마다 보정 값을 불러와 «로봇에 넣기»를 해 두면 돼요.' },
+    { sel: '#shSecMulti', mode: 'show', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 함께 공연하기</b><br>로봇마다 보정값과 공연 코드를 저장해요. 조종용 마이크로비트는 노트북에 연결해 둬요. 모두 같은 번호에서 A+B를 눌러 V가 나오면 «공연 시작»을 눌러요.' },
     { sel: '#edPlay', mode: 'show', last: true, w: 350, txt: '<b>🎭 처음부터 끝까지 리허설해요</b><br>«구간 반복»을 끄고 시간표에서 «⏮» 다음 «▶ 재생»을 눌러요. 음악이 바뀔 때 동작도 자연스럽게 이어지나요?' }
   ];
 

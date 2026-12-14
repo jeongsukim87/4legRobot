@@ -903,10 +903,11 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div id="multiNotice" hidden>유튜브는 현재 USB 로봇 한 대만 지원해요. 여러 대를 함께 시작하려면 음악 파일이나 연습곡을 골라요.</div>
       <div class="edRow"><button id="mGuideBtn" type="button" class="pri" style="flex:1" title="로봇 3대와 조종기로 함께 공연하는 순서를 3D 애니메이션으로 보여 줘요">🎬 여러 대 공연 방법 보기</button></div>
       <details class="sbSub"><summary title="로봇 2~3대 · 보정은 로봇마다, 코드는 똑같이">준비 순서</summary><ol class="ctList">
-        <li><b>📡 번호 정하기</b>(아래).</li>
-        <li><b>로봇 한 대씩</b>: 슬롯에 꽂고 «연결» → 🎯 보정·저장 → ④ «🤖 로봇에 넣기» → USB 빼기.</li>
-        <li><b>조종기 연결</b> → «조종기에 넣기».</li>
-        <li>조종기와 로봇의 LED에 <b>우리 번호</b>가 뜨는지 봐요. 번호가 맞으면 각각 <b>A+B</b> 를 같이 눌러 확정하고 «▶ 공연 시작»을 눌러요.</li>
+        <li>아래에서 네 기기에 쓸 <b>우리 번호</b>를 정해요.</li>
+        <li>로봇 1 → 2 → 3 순서로 마이크로비트를 하나씩 USB로 연결해요. 매번 해당 로봇의 보정값을 저장하고 기본 자세를 확인한 뒤 ④ «로봇에 넣기»로 공연 코드를 저장해요.</li>
+        <li>네 번째 마이크로비트에 조립 탭에서 같은 번호로 «조종기 프로그램 넣기»를 해요. <b>USB는 계속 연결해 둬요.</b></li>
+        <li>공연 탭 ⑤에서 «조종기 연결» → «조종기에 넣기»로 번호를 보내요.</li>
+        <li>로봇 세 대의 전원을 켜고 네 기기에 같은 번호가 뜨면 각각 <b>A+B</b>를 함께 눌러요. 모두 <b>V</b>가 보이면 «▶ 공연 시작»을 눌러요.</li>
       </ol></details>
       <div class="edRow"><label for="mTeam" style="font-weight:700">📡 우리 번호</label><select id="mTeam" class="teamSel" title="0~50. 로봇과 조종기를 모두 이 번호로 맞춰요"></select><button id="mTeamSet" type="button" title="USB 로 연결된 조종기에 이 번호를 넣어요">조종기에 넣기</button></div>
       <div id="mTeamInfo" class="edInfo" style="color:#9aa6c4"></div>
@@ -5977,7 +5978,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="work_backup.js?v=35"></script>
-<script src="show-preview/tutorial.js?v=cut2"></script>
+<script src="show-preview/tutorial.js?v=team3"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="pouch.js?v=90"></script>
 <script src="code_blocks.js?v=54"></script>
@@ -6053,7 +6054,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 </style>
 <script src="show-preview/music_cut.js?v=cut2"></script>
 <script src="show-preview/perform_editor.js?v=cut2"></script>
-<script src="show-preview/show_guide.js?v=cut2" defer></script>
+<script src="show-preview/show_guide.js?v=team3" defer></script>
 <script src="show-preview/robot_ui.js?v=stream2"></script>
 <script src="connect_help.js?v=4" defer></script>
 </body>
