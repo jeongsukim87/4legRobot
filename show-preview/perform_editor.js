@@ -284,46 +284,215 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   function follow() { if (!$('tlFollow').checked || !S.playing) return; const x = au.currentTime * cv.width / size(); if (x < sc.scrollLeft + 20 || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); }
 
   /* ---------- 사이드 화면 ---------- */
-  // 원래 코드를 기준으로 매번 다시 계산한다. Work 단계 반올림 때문에 실제 길이를 다시 잰다.
-  const fitButton=document.createElement('button'), revert=document.createElement('button');
-  fitButton.type=revert.type='button';
-  fitButton.id='edFitLength';fitButton.textContent='🎵 구간 길이에 맞추기';
-  revert.textContent='↶ 맞추기 취소';revert.hidden=true;
-  $('edSecInfo').after(fitButton,revert);
+  const fitBox=document.createElement('details');
+  fitBox.id='edFitLength';
+  fitBox.className='sbSub';
+  fitBox.innerHTML='<summary>⏱ 구간에 맞추기 <small></small></summary>'+
+    '<div class="fitChoices"><button type="button" data-fit="pause" title="쉬는 시간만 바꿔요">⏸ 쉬기만</button>'+
+    '<button type="button" data-fit="work" title="동작의 빠르기만 바꿔요">🏃 속도만</button>'+
+    '<button type="button" data-fit="both" title="동작과 쉬기를 같은 비율로 조절해요">⚖️ 함께</button></div>'+
+    '<div class="edInfo" role="status"></div><button type="button" hidden>↶ 맞추기 취소</button>';
+  $('edSecInfo').after(fitBox);
+  const choices=[...fitBox.querySelectorAll('[data-fit]')], revert=fitBox.lastElementChild;
+  const fitNote=fitBox.querySelector('[role=status]'), fitDiff=fitBox.querySelector('small');
+  const fitCss=document.createElement('style');
+  fitCss.textContent='#edFitLength .fitChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}'+
+    '#edFitLength .fitChoices button{min-width:0;padding:6px 0;white-space:nowrap;font-size:clamp(11px,1vw,13px)}'+
+    '#edFitLength small{color:#91d6ff;margin-left:4px}#edFitLength [hidden],#edFitLength[hidden]{display:none!important}'+
+    '.fitNumber{background:#ffda70!important;color:#142034!important;border-radius:3px;animation:fitBlink .65s ease-in-out 3}'+
+    '@keyframes fitBlink{50%{background-color:#fff5d2;box-shadow:0 0 7px #ffbf42}}'+
+    '@media(prefers-reduced-motion:reduce){.fitNumber{animation:none}}';
+  document.head.append(fitCss);
   let previousFit=null;
-  function putCode(code){
-    ta.value=code;
-    ta.dispatchEvent(new Event('input',{bubbles:true}));
-    S.dirty=true;draw();
+  function syncFit(){
+    const sec=curSec();
+    fitBox.hidden=!sec?.clipDur || ta.readOnly;
+    revert.hidden=!previousFit || previousFit.sec!==sec || previousFit.after!==ta.value;
+    revert.disabled=!au.paused || starting;
+    if(fitBox.hidden)return;
+    const diff=sec.clipDur-(sec.end-clipStart(sec));
+    fitDiff.textContent=Math.abs(diff)<.005?'✓ 맞아요':f2(Math.abs(diff))+'초 '+(diff>0?'길어요':'짧아요');
+    const work=sec.steps.some(s=>s.t==='work'), pause=sec.steps.some(s=>s.t==='pause');
+    const short=diff>sec.steps.reduce((sum,s)=>sum+(s.t==='pause'?s.dur:0),0)+.00001;
+    for(const b of choices)b.disabled=revert.disabled || (b.dataset.fit==='pause'?!pause||short:b.dataset.fit==='work'?!work:!work||!pause);
+    fitNote.textContent=!work&&!pause?'조절할 동작이나 쉬기가 없어요.':!pause?'쉬기가 없어서 속도만 바꿀 수 있어요.':!work?'쉬는 시간만 바꿀 수 있어요.':short?'쉬기만 줄여서는 시간이 부족해요. 속도만 또는 함께를 골라요.':'선택한 구간의 코드 숫자가 바뀌어요.';
+  }
+  // Count every execution of a source line, but edit the line only once.
+  function fitCode(sec,mode){
+    const source=sec.code, originalLines=source.split('\n'), lines=originalLines.slice(), rows=new Map();
+    const target=Math.round((sec.end-clipStart(sec))*1000);
+    const parse=code=>parseMotion(code,sec.startDelay,S.scale);
+    const duration=st=>motionStepMs(st,S.scale);
+    const steps=parse(source);
+    if(target<=0 || steps.cutLine || lintMotion(source,sec.startDelay).some(x=>x.level==='error'))
+      throw Error('구간의 시작 위치와 코드 오류를 먼저 확인해 주세요.');
+    let fixed=0;
+    for(const st of steps){
+      const work=st.t==='work', ln=st.ln, line=lines[ln]||'';
+      const match=work ? /^(\s*(?:await\s+)?Work\s*\()([^)]*)\)/.exec(line)
+        : st.t==='pause' && !st.neoWait && /^(\s*(?:await\s+)?(?:basic\s*\.\s*)?pause\s*\(\s*)(\d*\.?\d+)\s*\)/.exec(line);
+      if(!match || (mode!=='both' && mode!==st.t)){fixed+=duration(st);continue;}
+      const args=match[2].split(','), implicit=work && args.length===12;
+      const raw=implicit?'':args.at(-1).trim();
+      const start=match[1].length+match[2].trimEnd().length-raw.length;
+      if(!rows.has(ln))rows.set(ln,{ln,work,start,raw,implicit,units:work?Math.floor(st.sp)+1:st.ms,ms:0,cost:0});
+      const row=rows.get(ln);
+      row.ms+=duration(st);
+      row.cost+=work?st.ms/row.units*S.scale:1;
+    }
+    const all=[...rows.values()], moves=all.filter(r=>r.work), rests=all.filter(r=>!r.work);
+    const sum=list=>list.reduce((n,r)=>n+r.ms,0);
+    const budget=target-fixed, original=sum(all);
+    if(!original || budget<0 || (mode==='both'&&(!moves.length||!rests.length)))
+      throw Error('이 방법으로는 맞출 수 없어요. 다른 방법을 골라 주세요.');
+    const ratio=budget/original;
+    if(moves.length && (ratio<.25 || ratio>10))throw Error('속도 차이가 너무 커요. 동작 수나 구간 길이를 바꿔 주세요.');
+    // Distribute integer-step rounding over different commands without expanding loops.
+    function distribute(list,amount,min){
+      const base=sum(list);
+      let left=amount;
+      for(const r of list){
+        const ideal=base?r.ms*amount/base:amount/list.length;
+        r.value=Math.max(min,Math.floor(ideal/r.cost));
+        r.fraction=ideal/r.cost-r.value;
+        left-=r.value*r.cost;
+      }
+      for(const r of [...list].sort((a,b)=>b.fraction-a.fraction)){
+        if(left+1e-5>=r.cost){r.value++;left-=r.cost;}
+      }
+      return left;
+    }
+    const remainder=distribute(moves,sum(moves)*ratio,2);
+    if(rests.length)distribute(rests,budget-sum(moves)*ratio+remainder,0);
+    const changed=[];
+    for(const r of all){
+      const value=r.value-Number(r.work);
+      if(value===r.units-Number(r.work))continue;
+      const line=lines[r.ln], prefix=r.implicit?', ':'';
+      lines[r.ln]=line.slice(0,r.start)+prefix+value+line.slice(r.start+r.raw.length);
+      changed.push({...r,start:r.start+prefix.length,value:String(value)});
+    }
+    if(!changed.length)throw Error('지금 값이 구간 길이에 가장 가까워요.');
+    // Keep a named block's visible speed in sync with its Work arguments.
+    const stack=[], headers=new Map();
+    lines.forEach((line,i)=>{
+      if(/^\s*\/\/ ▼ /.test(line))stack.push(i);
+      if(!/^\s*\/\/ ▲\s*$/.test(line)||!stack.length)return;
+      const open=stack.pop();
+      const subset=moves.filter(r=>r.ln>open&&r.ln<i);
+      if(!subset.length || !subset.some(r=>r.value!==r.units) || lines.slice(open+1,i).some(x=>/^\s*(?:\/\/ ▼ |for\s*\()/.test(x)))return;
+      const meta=lines[open+1].match(/^\s*\/\/ @clip-speed (.*)$/);
+      const body=originalLines.slice(open+(meta?2:1),i).join('\n');
+      let speed=1, base=body;
+      if(meta){
+        try{[speed,base]=JSON.parse(meta[1]);}catch{return;}
+        if(typeof base!=='string'||!Number.isFinite(speed))return;
+      }
+      const rate=Math.round(100*speed*sum(subset)/subset.reduce((n,r)=>n+r.cost*r.value,0))/100;
+      if(rate<.25 || rate>3)throw Error('블록 속도는 0.25배에서 3배까지예요. 구간 길이를 바꿔 주세요.');
+      const header='// @clip-speed '+JSON.stringify([rate,base]);
+      if(meta)lines[open+1]=header;
+      else headers.set(open,header);
+    });
+    const after=lines.flatMap((line,i)=>headers.has(i)?[line,headers.get(i)]:[line]).join('\n');
+    for(const r of changed)r.ln+=[...headers.keys()].filter(i=>i<r.ln).length;
+    const result=parse(after), actual=result.reduce((n,st)=>n+duration(st),0);
+    if(result.cutLine || actual>target+.01 || target-actual>100 || Math.abs(actual-target)>=Math.abs(sec.clipDur*1000-target))
+      throw Error('이 방법으로는 구간에 맞추기 어려워요. 다른 방법이나 구간 길이를 선택해 주세요.');
+    return {after,changed};
+  }
+  function flashFit(changed){
+    const highlighted=new Set();
+    if(document.body.classList.contains('codeCanvasAvailable')){
+      for(const work of [true,false]){
+        const rows=changed.filter(r=>r.work===work);
+        for(const face of window.motorBlockFaces(rows.map(r=>r.ln))){
+          const row=face.closest('.codeBlockRow');
+          const input=row?.querySelector(work?'.clipSpeed input':'.clipWaitField input');
+          if(input)highlighted.add(input);
+          else{
+            const r=rows.find(r=>window.motorBlockFaces([r.ln]).includes(face));
+            if(!r)continue;
+            const badge=document.createElement('span');
+            badge.textContent=work?r.value+'단계':Number(r.value)/1000+'초';
+            face.append(badge);highlighted.add(badge);
+          }
+        }
+      }
+    }else{
+      const pre=$('pHl'), walker=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT);
+      const offsets=[0];
+      for(const line of ta.value.split('\n'))offsets.push(offsets.at(-1)+line.length+1);
+      const queue=changed.map(r=>({...r,pos:offsets[r.ln]+r.start})).sort((a,b)=>a.pos-b.pos);
+      const ranges=[];
+      let pos=0,node;
+      while((node=walker.nextNode())&&queue.length){
+        const end=pos+node.length;
+        while(queue.length&&queue[0].pos<end){
+          const r=queue.shift(), start=r.pos-pos;
+          if(node.data.slice(start,start+r.value.length)!==r.value)continue;
+          const range=new Range();
+          range.setStart(node,start);range.setEnd(node,start+r.value.length);
+          ranges.push(range);
+        }
+        pos=end;
+      }
+      for(const range of ranges.reverse()){
+        const span=document.createElement('span');range.surroundContents(span);highlighted.add(span);
+      }
+      const first=[...highlighted].at(-1);
+      if(first){
+        const a=first.getBoundingClientRect(), b=pre.getBoundingClientRect();
+        if(a.right>b.right||a.left<b.left)ta.scrollLeft+=a.right-b.right+18;
+        if(a.bottom>b.bottom||a.top<b.top)ta.scrollTop+=a.top-b.top-18;
+      }
+    }
+    for(const el of highlighted)el.classList.add('fitNumber');
+    setTimeout(()=>{
+      for(const el of highlighted){
+        if(el.matches('input'))el.classList.remove('fitNumber');
+        else if(el.closest('#pHl'))el.replaceWith(...el.childNodes);
+        else el.remove();
+      }
+    },2100);
   }
   revert.onclick=()=>{
-    if(previousFit?.sec===curSec() && previousFit.after===ta.value && au.paused){
-      const old=previousFit.before;previousFit=null;putCode(old);
+    if(previousFit?.sec===curSec() && previousFit.after===ta.value && au.paused && !starting){
+      const old=previousFit.before;
+      previousFit=null;
+      window.applyCodeEditorText(old);
     }
   };
-  fitButton.onclick=()=>{
+  fitBox.addEventListener('keydown',event=>{
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'&&!starting&&au.paused){
+      if(window.canvasHistory(event.shiftKey)){event.preventDefault();event.stopPropagation();}
+    }
+  });
+  for(const button of choices)button.onclick=()=>{
     const sec=curSec();
-    if(!sec || !au.paused || !sec.clipDur || sec.code!==ta.value)return;
-    const target=sec.end-clipStart(sec), before=sec.code;
-    let lo=.1,hi=4,after='',best=0;
+    if(!sec || !au.paused || starting || ta.readOnly || sec.code!==ta.value)return;
     try{
-      for(let j=0;j<16;j++){
-        const speed=j===0 ? Math.min(4,Math.max(.1,sec.clipDur/target)) : (lo+hi)/2;
-        const code=window.scaleClipText(before,speed);
-        const steps=parseMotion(code,sec.startDelay,S.scale);
-        const len=steps.reduce((sum,x)=>sum+motionStepMs(x,S.scale)/1000,0);
-        if(len>target+.00001)lo=speed;
-        else{hi=speed;if(len>best){after=code;best=len;}if(Math.abs(target-best)<.00001)break;}
+      const before=sec.code,{after,changed}=fitCode(sec,button.dataset.fit);
+      previousFit={sec,before,after};
+      if(!window.applyCodeEditorText(after))return;
+      fitNote.textContent='숫자 '+changed.length+'곳 변경 · '+f2(sec.clipDur)+'초 · Ctrl+Z로 되돌리기';
+      // The editor can be below the fold on a tablet. Echo one example per type.
+      const sample=document.createElement('div');
+      for(const work of [true,false]){
+        const r=changed.find(item=>item.work===work);
+        if(!r)continue;
+        const number=document.createElement('span');
+        number.className='fitNumber';
+        number.textContent=r.value;
+        sample.append(work?'단계 수 ':'쉬기 ',(r.raw||'10')+' → ',number,work?'　':'ms');
+        setTimeout(()=>number.classList.remove('fitNumber'),2100);
       }
-    }catch{toast('코드 오류를 먼저 확인해 주세요.');return;}
-    if(!after || target-best>.1){toast('이 구간에 맞추기 어려워요. 동작 수나 구간 길이를 바꿔 주세요.');return;}
-    if(after===before){toast('이미 구간에 맞아요.');return;}
-    if(!confirm('동작과 쉬는 시간을 '+f2(sec.clipDur)+'초에서 '+f2(best)+'초로 바꿀까요? 실제 로봇에서는 속도를 확인해 주세요.'))return;
-    previousFit={sec,before,after};putCode(after);
+      fitNote.append(sample);
+      requestAnimationFrame(()=>{if(curSec()===sec&&ta.value===after)flashFit(changed);});
+    }catch(error){fitNote.textContent=error.message;}
   };
   function syncUI() {
-    fitButton.hidden=!curSec()?.clipDur;
-    revert.hidden=!previousFit || previousFit.sec!==curSec() || previousFit.after!==ta.value;
+    syncFit();
     const sec = curSec(), set = (id, v) => { const el = $(id); if (el) el.disabled = v; };
     syncRepeat(sec); emptyButton.hidden = !sec || !!sec.hasMotion;
     set('edSplit', !S.secs.length); set('edMerge', !sec || S.secs.indexOf(sec) === 0); set('edName', !sec); ['edOffM1', 'edOffM2', 'edOffP2', 'edOffP1', 'edOffHere'].forEach(i => set(i, !sec));
@@ -1182,7 +1351,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   au.addEventListener('seeked', () => { S.dirty = true; if (!au.paused) rebase(); }); au.addEventListener('ratechange', () => { if (!au.paused) rebase(); }); au.addEventListener('pause', () => { clk.on = false; });
   const syncPlay = () => {
     for(const id of ['edBeat','edDelay','beatEarly','beatLate'])$(id).disabled=starting||!au.paused;
-    fitButton.disabled=revert.disabled=!au.paused||starting; const started = !S.playing && !au.paused && !au.ended; S.playing = !au.paused && !au.ended; window.EDPLAYING = S.playing; if (started) document.dispatchEvent(new Event('studio:performance-play')); if (physOn() && PH.run && !PHS.busy) PH.paused = au.paused; const b = $('edPlay'); if (b) b.textContent = starting && !S.playing ? '⏳ 시작 중… (누르면 취소)' : S.playing ? '⏸ 일시정지' : '▶ 재생'; S.dirty = true; };
+    syncFit(); const started = !S.playing && !au.paused && !au.ended; S.playing = !au.paused && !au.ended; window.EDPLAYING = S.playing; if (started) document.dispatchEvent(new Event('studio:performance-play')); if (physOn() && PH.run && !PHS.busy) PH.paused = au.paused; const b = $('edPlay'); if (b) b.textContent = starting && !S.playing ? '⏳ 시작 중… (누르면 취소)' : S.playing ? '⏸ 일시정지' : '▶ 재생'; S.dirty = true; };
   au.addEventListener('play', () => { if (ourPlay) { ourPlay = false; return; } if (starting || S.bad) { au.pause(); return; } au.pause(); setPlay(true); });      // 준비 중(starting)에는 음악만 먼저 나가지 않게 (공통검토 #103)      // 왼쪽 음악 플레이어의 ▶ 는 코드 검사를 건너뛰었다 — 같은 ▶ 재생 길로 보낸다 (공통검토 #61)
   au.addEventListener('play', syncPlay); au.addEventListener('pause', syncPlay); au.addEventListener('ended', syncPlay); au.addEventListener('playing', syncPlay);
   au.addEventListener('timeupdate', () => checkRepeat()); au.addEventListener('ended', () => checkRepeat(true));

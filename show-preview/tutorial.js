@@ -649,7 +649,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     if(steps.some(step=>step.sel==='#edRepeat')){
       const after=steps.findIndex(step=>step.sel==='#edRepeat')+1;
       steps.splice(after,0,{sel:'#shTl',mode:'show',txt:'<b>천천히 듣고 동작을 맞춰요</b><br>재생을 멈추고 ¾배나 ½배로 들어 봐요. 연습 속도를 바꿔도 코드는 그대로예요.'+(video?'<br>영상에서 지원하는 속도만 선택할 수 있어요.':'')});
-      if($('#edFitLength') && !$('#edFitLength').hidden)steps.splice(after+1,0,{sel:'#edFitLength',mode:'show',open:['#shSecEd'],txt:'<b>동작을 구간 길이에 맞춰요</b><br>이 구간의 동작과 쉬는 시간이 함께 바뀌어요. 원래대로 돌리려면 «맞추기 취소»를 눌러요.'});
+      if($('#edFitLength') && !$('#edFitLength').hidden)steps.splice(after+1,0,{sel:'#edFitLength',mode:'show',open:['#shSecEd'],txt:'<b>동작을 구간 길이에 맞춰요</b><br>«구간에 맞추기»를 펼치면 «쉬기만», «속도만», «함께» 중에서 고를 수 있어요. 선택한 구간에서 바뀐 숫자가 반짝여요. «맞추기 취소»로 되돌릴 수 있어요.'});
     }
     if(video){
       steps[steps.length-1]={...steps.at(-1),last:false};
