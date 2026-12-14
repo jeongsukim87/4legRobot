@@ -405,7 +405,8 @@ button.sm{padding:1px 7px}
 #shTimeDet>summary::-webkit-details-marker{display:none}
 #shTimePanel{position:absolute;z-index:9;right:0;top:calc(100% + 5px);box-sizing:border-box;width:min(250px,75vw);
   border:1px solid #6985ad;border-radius:7px;padding:8px;background:#1c293c;box-shadow:0 8px 24px #0008}
-#shTimePanel input{width:76px}
+#shTimePanel input[type=number]{width:76px}
+#shTimePanel{max-height:45vh;overflow:auto}
 #cv{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--dock,0px));display:block;touch-action:none}
 #bar{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 #bar>*{pointer-events:auto}
@@ -886,8 +887,11 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <details id="shTimeDet"><summary aria-label="음악 타이밍" title="음악 타이밍">⋯</summary>
           <div id="shTimePanel">
             <strong>음악 타이밍</strong>
+            <label class="edRow"><input type="checkbox" id="edBeat" checked> USB 한 대 · 구간마다 박자 맞추기</label>
+            <div class="edInfo">YouTube와 음악 파일 모두 구간 사이 빈 시간만 조절해요. 직접 넣은 쉬기는 그대로예요.</div>
             <div class="edRow"><label for="edDelay">시작 시차 (ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0"></div>
-            <div class="edInfo">로봇이 음악보다 먼저 움직이면 값을 올려요.</div>
+            <div class="edInfo">로봇이 늦으면 먼저, 빠르면 늦게 출발시켜요.</div>
+            <div class="edRow"><button type="button" id="beatEarly">0.1초 먼저</button><button type="button" id="beatLate">0.1초 늦게</button></div>
             <div class="dev">
               <div class="edRow"><button id="edFitRobot" type="button" title="실물 로봇을 한 번 끝까지 움직여 화면 로봇의 속도를 맞춰요.">🤖 로봇에 맞추기</button><button id="edScaleOne" type="button" title="화면 속도 보정을 없애요 (×1)">↩ 되돌리기</button></div>
               <div id="edScaleTxt" class="edInfo"></div>
@@ -5855,7 +5859,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
  <script src="work_backup.js?v=35"></script>
-<script src="show-preview/tutorial.js?v=95"></script>
+<script src="show-preview/tutorial.js?v=beat1"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="pouch.js?v=90"></script>
 <script src="code_blocks.js?v=54"></script>
@@ -5891,10 +5895,10 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 <p role="status" id="ytNotice"></p>
 <div><button disabled id="ytListen">▶ 구간 듣기</button><label><input type="checkbox" id="ytLoop"> 반복</label><button style="margin-left:auto" id="ytApply" class="pri" disabled>불러오기</button></div>
 </dialog>
-<script src="show-preview/show_video.js?v=2"></script>
-<script src="show-preview/perform_editor.js?v=130"></script>
+<script src="show-preview/show_video.js?v=beat1"></script>
+<script src="show-preview/perform_editor.js?v=beat1"></script>
 <script src="show-preview/show_guide.js?v=9" defer></script>
-<script src="robot_ui.js?v=20261224-cal3"></script>
+<script src="show-preview/robot_ui.js?v=beat1"></script>
 <script src="connect_help.js?v=4" defer></script>
 </body>
 </html>

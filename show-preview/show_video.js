@@ -140,6 +140,7 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     update();
   }
   const media={
+    get beatTime(){return player.getCurrentTime()-active.start;},
     get concert(){return !!concert;},
     get duration(){return active.end-active.start;},
     get paused(){return !running;},
