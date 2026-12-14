@@ -318,17 +318,40 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   /* ---------- 사이드 화면 ---------- */
   const fitBox=document.createElement('details');
   fitBox.id='edFitLength';
-  fitBox.className='sbSub';
-  fitBox.innerHTML='<summary>⏱ 구간에 맞추기 <small></small></summary>'+
+
+  fitBox.innerHTML='<summary><span>⏱ 구간에 맞추기</span><small></small></summary><div id="fitPanel">'+
     '<div class="fitChoices"><button type="button" data-fit="pause" title="쉬는 시간만 바꿔요">⏸ 쉬기만</button>'+
     '<button type="button" data-fit="work" title="동작의 빠르기만 바꿔요">🏃 속도만</button>'+
     '<button type="button" data-fit="both" title="동작과 쉬기를 같은 비율로 조절해요">⚖️ 함께</button></div>'+
-    '<div class="edInfo" role="status"></div><button type="button" hidden>↶ 맞추기 취소</button>';
-  $('edSecInfo').after(fitBox);
-  const choices=[...fitBox.querySelectorAll('[data-fit]')], revert=fitBox.lastElementChild;
+    '<div class="edInfo" role="status"></div><button type="button" hidden>↶ 맞추기 취소</button></div>';
+  $('tlSel').after(fitBox);
+  const fitPanel=$('fitPanel');
+  document.addEventListener('pointerdown',e=>{
+    if(fitBox.open&&!fitBox.contains(e.target))fitBox.open=false;
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(fitBox.open&&e.key==='Escape'){fitBox.open=false;fitBox.querySelector('summary').focus();e.stopPropagation()}
+  },true);
+  const choices=[...fitBox.querySelectorAll('[data-fit]')], revert=fitPanel.lastElementChild;
   const fitNote=fitBox.querySelector('[role=status]'), fitDiff=fitBox.querySelector('small');
   const fitCss=document.createElement('style');
-  fitCss.textContent='#edFitLength .fitChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}'+
+  fitCss.textContent=`
+    #shTl .tlHead{position:relative;gap:5px 8px}
+    #shTl #tlSel{max-width:22%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #shTl.noSong #edFitLength{display:none}
+    #shTl:has(#edFitLength[open]){z-index:180}
+    #edFitLength{margin:0;padding:0;background:none;border:0;position:static}
+    #edFitLength summary{display:flex;align-items:center;cursor:pointer;white-space:nowrap;list-style:none;padding:0}
+    #edFitLength summary::-webkit-details-marker{display:none}
+    #edFitLength summary span{border:1px solid #48678c;border-radius:6px;padding:4px 7px;background:#223550;color:#e3f1ff}
+    #edFitLength summary span::after{content:' ▴'}
+    #edFitLength[open] summary span::after{content:' ▾'}
+    #edFitLength summary:hover span,#edFitLength[open] summary span{background:#315685}
+    #edFitLength small{font-size:12px;font-weight:600}
+    #fitPanel{position:absolute;bottom:calc(100% + 6px);left:clamp(0px,15%,max(0px,100% - 315px));width:min(315px,100%);box-sizing:border-box;background:#182439;border:1px solid #577ba6;border-radius:9px;padding:5px 10px 10px;box-shadow:0 6px 22px #0007;z-index:2}
+    #fitPanel .edInfo{margin:5px 0;font-size:12px;line-height:1.5}
+    @media(max-width:1150px){#shTl .tlHead{gap:4px}#shTl .tlHead button{padding:3px 6px}#shTl #tlSel{max-width:14%}}
+  `+'#edFitLength .fitChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}'+
     '#edFitLength .fitChoices button{min-width:0;padding:6px 0;white-space:nowrap;font-size:clamp(11px,1vw,13px)}'+
     '#edFitLength small{color:#91d6ff;margin-left:4px}#edFitLength [hidden],#edFitLength[hidden]{display:none!important}'+
     '.fitNumber{background:#ffda70!important;color:#142034!important;border-radius:3px;animation:fitBlink .65s ease-in-out 3}'+
@@ -341,9 +364,11 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     fitBox.hidden=!sec?.clipDur || ta.readOnly;
     revert.hidden=!previousFit || previousFit.sec!==sec || previousFit.after!==ta.value;
     revert.disabled=!au.paused || starting;
-    if(fitBox.hidden)return;
+    if(fitBox.hidden){fitBox.open=false;return}
     const diff=sec.clipDur-(sec.end-clipStart(sec));
-    fitDiff.textContent=Math.abs(diff)<.005?'✓ 맞아요':f2(Math.abs(diff))+'초 '+(diff>0?'길어요':'짧아요');
+    const matched=Math.abs(diff)<.005;
+    fitDiff.textContent=matched?'✓ 맞아요':f2(Math.abs(diff))+'초 '+(diff>0?'넘어요':'남아요');
+    fitDiff.style.color=matched?'#71efac':diff>0?'#ffbd75':'#91d6ff';
     const work=sec.steps.some(s=>s.t==='work'), pause=sec.steps.some(s=>s.t==='pause');
     const short=diff>sec.steps.reduce((sum,s)=>sum+(s.t==='pause'?s.dur:0),0)+.00001;
     for(const b of choices)b.disabled=revert.disabled || (b.dataset.fit==='pause'?!pause||short:b.dataset.fit==='work'?!work:!work||!pause);
@@ -560,7 +585,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const len = sec.end - sec.start, use = sec.clipDur + sec.off / 1000, pct = len > 0 ? Math.min(100, use / len * 100) : 0, over = use > len + .01;
     $('edName').value = sec.name; const gg = $('edGauge'); gg.className = 'edGauge' + (over ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
     info('edSecInfo', (S.trimNote ? '<span class="edWarn">' + escH(S.trimNote) + '</span><br>' : '') + '<b>' + escH(sec.name) + '</b> · ' + f1(sec.start) + ' ~ ' + f1(sec.end) + '초 (길이 ' + f1(len) + '초)<br>클립 ' + f1(sec.clipDur) + '초 · ' + (over ? '<span class="edWarn">⚠ 구간보다 ' + f1(use - len) + '초 길어요 — 코드를 줄이거나 구간을 늘려요</span>' : sec.clipDur <= 0 ? (sec.leds?.length ? '<span class="edOk">💡 불빛만 있는 클립이에요</span>' : '<span class="edWarn"><span class="blockPrompt">코드 주머니에서 동작을 골라요.</span><span class="textPrompt">입력창에 코드를 써요.</span></span>')      /* 불빛·표정만 있는 클립을 빈 클립이라 하던 것 (공통검토 #271) */ : '<span class="edOk">' + pct.toFixed(0) + '% 찼어요 · 남은 ' + f1(len - use) + '초</span>') + '<br>' + (sec.clipDur <= 0 ? '' : sec.zero ? '<span class="edOk">✔ 끝 자세가 시작 자세와 같아요 (합 0)</span>' : '<span class="edWarn">끝 자세가 시작과 달라요 — 다음 클립이 이 자세에서 이어져요</span>') + (sec.off ? '<br>시작 미세 조정 ' + (sec.off > 0 ? '+' : '') + sec.off + 'ms' : ''));
-    $('tlSel') && ($('tlSel').innerHTML = '선택: <b>' + escH(sec.name) + '</b>');
+    $('tlSel').title=sec.name;
+    $('tlSel').innerHTML='<b>'+escH(sec.name)+'</b>';
   }
   const editorTargets=new WeakMap();
   let editorTargetIndex=0;
