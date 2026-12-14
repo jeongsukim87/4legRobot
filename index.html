@@ -843,13 +843,18 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <details id="shSecMusic" class="sbSec" open data-mode="show">
       <summary>🎵 ① 음악</summary>
-      <div class="sbRow"><button id="edFileBtn" class="pri" type="button" style="flex:1" title="음악 한 곡을 골라요 (약 3분까지)">🎵 음악 파일 고르기</button><input id="edFile" type="file" accept="audio/*" hidden></div>
+      <div class="sbRow"><button id="edFileBtn" class="pri" type="button" style="flex:1" title="음악 한 곡을 골라요 (약 3분까지)">🎵 음악 파일 고르기</button><button type="button" id="ytChoose" style="flex:1">▶ YouTube 불러오기</button><input id="edFile" type="file" accept="audio/*" hidden></div>
       <div class="sbRow edDefaultSongs" role="group" aria-label="기본 곡 예시">
         <button id="edDefKankan" type="button" title="캉캉 편곡을 넣어요 (144 BPM, 30초)">🎩 캉캉</button>
         <button id="edDefTurkish" type="button" title="터키 행진곡 편곡을 넣어요 (132 BPM, 30초)">🎹 터키 행진곡</button>
         <button id="edDefBeat" type="button" title="드럼 박자만 넣어요 (120 BPM, 30초)">🥁 박자만 30초</button>
       </div>
       <div id="edSongName" class="edInfo"></div>
+      <div id="ytLive" hidden>
+        <div id="ytPlayer" class="ytFrame"></div>
+        <div id="ytStatus" role="status"></div>
+        <small>음악을 들으며 구간을 나눠요. 유튜브는 소리의 모양(파형)이 표시되지 않아요. 화면 로봇으로 연습할 수 있어요.</small>
+      </div>
       <audio id="edAudio" controls preload="auto" style="width:calc(100% - 12px);margin:4px 6px"></audio>
     </details>
     <details id="shSecEd" class="sbSec" open data-mode="show">
@@ -5849,20 +5854,45 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
  <script src="work_backup.js?v=35"></script>
-<script src="tutorial.js?v=92"></script>
+<script src="tutorial.js?v=94"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="pouch.js?v=90"></script>
 <script src="code_blocks.js?v=54"></script>
 <script src="robot_suggest.js?v=1"></script>
-<script src="gallery.js?v=39"></script>
+<script src="gallery.js?v=40"></script>
  <script src="missions.js?v=48"></script>
 <script src="feedback.js?v=10"></script>
 <script src="errors.js?v=9"></script>
 <script src="studio_ui.js?v=38"></script>
 <script src="ctrl_tab.js?v=25"></script>
 <script type="module" src="show_tab.js?v=13"></script>
- <script src="perform_editor.js?v=127"></script>
-<script src="show_guide.js?v=6" defer></script>
+ <style>
+#side #stageLine,body button#stageLine{font-size:11px!important;font-weight:400;line-height:1.2;color:#9eacc3;background:transparent;border:1px solid transparent;padding:0 3px;min-height:17px;height:17px;margin:0 auto;display:block}
+#side #stageLine + .sbSec,body[data-mode="show"] #side #shSecMusic{margin-top:3px}
+body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff;border-color:#536b92}
+#ytRange{width:min(510px,90vw);max-height:90dvh;box-sizing:border-box;border:1px solid #53719d;border-radius:14px;background:#172239;color:#eef5ff;padding:16px;overflow:auto}
+#ytRange::backdrop{background:#050b18bb}
+#ytRange div:not(.ytFrame){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0}
+#ytRange input:not([type=checkbox]){flex:1;min-width:80px;width:100px;padding:7px}
+#ytRange strong{flex:1} #ytRange label{min-width:36px}
+#ytNotice,#ytStatus{color:#94d3ff;font-size:14px;margin:6px 0}
+.ytFrame{width:100%;aspect-ratio:16/9;min-height:200px;background:#090e18}
+.ytFrame:empty{display:none}
+.ytFrame iframe{display:block;width:100%;height:100%;min-height:200px;border:0}
+#edAudio[hidden],#ytLive[hidden]{display:none}
+</style>
+<dialog id="ytRange" aria-labelledby="ytHeading">
+<div><strong id="ytHeading">YouTube 공연 구간 고르기</strong><button aria-label="닫기" onclick="this.closest('dialog').close()">×</button></div>
+<div><input id="ytUrl" aria-label="유튜브 주소" placeholder="유튜브 영상 주소 붙여넣기"><button id="ytOpen" class="pri">열기</button></div>
+<div id="ytPreview" class="ytFrame"></div>
+<div><label for="ytIn">시작</label><input id="ytIn" value="0:00.00"><button id="ytMarkIn">현재 위치로</button></div>
+<div><label for="ytOut">끝</label><input id="ytOut" placeholder="분:초"><button id="ytMarkOut">현재 위치로</button></div>
+<p role="status" id="ytNotice"></p>
+<div><button disabled id="ytListen">▶ 구간 듣기</button><label><input type="checkbox" id="ytLoop"> 반복</label><button style="margin-left:auto" id="ytApply" class="pri" disabled>불러오기</button></div>
+</dialog>
+<script src="show_video.js?v=1"></script>
+<script src="perform_editor.js?v=129"></script>
+<script src="show_guide.js?v=8" defer></script>
 <script src="robot_ui.js?v=20261224-cal3"></script>
 <script src="connect_help.js?v=4" defer></script>
 </body>

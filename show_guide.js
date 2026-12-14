@@ -1096,6 +1096,7 @@ body.sg-active #msnCard{display:none!important}
     const savedArrow = typeof frontArrow !== 'undefined' ? frontArrow.visible : true;
 
     // 음악 재생·화면 동작·물리 모드 잠시 정지 (실제 로봇에는 명령 보내지 않음)
+    window.ShowCtl?.pause?.();
     const au = $('edAudio');
     if (au && !au.paused) { try { au.pause(); } catch (_) { } }
     if (typeof stopMotion === 'function') { try { stopMotion(); } catch (_) { } }
@@ -1441,7 +1442,7 @@ body.sg-active #msnCard{display:none!important}
       /* 1. 공연곡 완성 */
       {
         title: '① 공연곡 완성',
-        text: '먼저 공연곡을 완성해요 — «🎵 음악 파일 고르기»로 음악을 넣고 춤 코드를 만든 뒤 «📌 목록에 저장» (또는 맨 위 «💾 저장»)',
+        text: '여러 로봇이 함께 출 때는 «음악 파일 고르기»로 곡을 넣고 동작을 만든 뒤 저장해요. 유튜브 공연은 화면 로봇으로만 연습해요.',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {

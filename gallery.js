@@ -13,7 +13,17 @@
   const page = new URL(location.href);
   const css = document.createElement('style');
   css.textContent = `
-    body:not([data-mode="code"]) #galSend {display:none}
+    body:not([data-mode="code"]):not([data-mode="show"]) #galSend {display:none}
+    #galKinds[hidden],#galDialog [hidden]{display:none!important}
+    #galKinds button[aria-pressed="true"]{background:#285792;border-color:#7ab8ff}
+    #galList .performance {padding:14px;gap:9px;background:linear-gradient(140deg,#243754,#192338);border:1px solid #3b5274;border-radius:10px}
+    .performance small{color:#b1c7e9}
+    .performance .score{display:flex;gap:2px;height:12px;border-radius:4px;overflow:hidden}
+    .performance .score i{min-width:1px;background:#69b8ff}
+    .performance .score i:nth-child(even){background:#9f89ed}
+    .performance a{color:#96ceff}
+    .performance footer{display:flex;gap:6px;flex-wrap:wrap}
+    body[data-mode="show"] #galSend{display:inline-flex}
     #galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #abb9cd;
       border-radius:14px;padding:18px;color:#172a40;background:white}
     #galDialog::backdrop {background:#15223788}
@@ -243,7 +253,7 @@
   win.innerHTML = `<header id="galBar"><strong>🖼 갤러리</strong><button id="galBack">🖼 갤러리로 돌아가기</button>
     <button id="galFold" aria-label="접기" title="3D 화면을 넓게 보고 싶을 때 갤러리 창을 접어요.">▁</button><button id="galExit" aria-label="닫기" title="갤러리 보기를 마쳤을 때 창을 닫아요.">✕</button></header>
     <div id="galBody"><div class="galRow" id="galTabs"><button id="galClass">🧑‍🤝‍🧑 우리 반</button><button id="galSchool">🏫 우리 학교</button><button id="galWorld">🌏 모두의 갤러리</button><button id="galDict">📚 동작 사전</button></div>
-    <p id="galHint">선생님이 준 우리 반 링크로 한 번 열면 우리 반과 우리 학교 작품도 보여요</p>
+    <div id="galKinds" class="galRow"><button id="galMotion">🤖 동작</button><button id="galShow">🎭 공연</button><button id="galDevice">이 기기 공연</button></div><p id="galHint">선생님이 준 우리 반 링크로 한 번 열면 우리 반과 우리 학교 작품도 보여요</p>
     <div class="galRow"><label hidden>곡 고르기 <select id="galSong"><option value="">전체 곡</option></select></label><label>갈래 <select id="galCat"><option>전체</option><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
     <label>정렬 <select id="galSort"><option>새 작품순</option><option>많이 담은 순</option></select></label><button id="galRefresh">🔄 새로고침</button></div>
     <details id="galSent"><summary>📤 내가 보낸 작품</summary><div id="galStates" role="status"></div></details>
@@ -648,14 +658,90 @@
   }
   document.addEventListener('visibilitychange',schedule);
 
+  const kinds=document.getElementById('galKinds');
+  let kind='galMotion';
+  const localKey='studio_show_gallery_v1';
+  const signature='{"format":"show1",';
+  function deviceRows(){
+    try{const rows=JSON.parse(localStorage.getItem(localKey));if(Array.isArray(rows))return rows.slice(0,20);}catch{}
+    return [];
+  }
+  function unpack(code){
+    if(typeof code!=='string'||!code.startsWith(signature)||code.length>6000)return null;
+    try{
+      const {id,start,end,delay,scale,sections,tempo}=JSON.parse(code);
+      if(typeof id!=='string'||!/^[\w-]{11}$/.test(id)||!Number.isFinite(start)||start<0||!Number.isFinite(end)||
+          end-start<1||end-start>180.00001||!Array.isArray(sections)||!sections.length||sections.length>900||
+          !Number.isFinite(delay)||Math.abs(delay)>2000||!Number.isFinite(scale)||scale<.2||scale>5||![20,25].includes(tempo))return null;
+      let from=0;
+      const secs=sections.map(([to,off,text],i)=>{
+        if(!Number.isFinite(to)||to<=from||to>end-start+.01||!Number.isFinite(off)||Math.abs(off)>180000||
+           typeof text!=='string'||containsPrivateText(text)||(text && window.lintErrors?.(text)?.length))throw Error();
+        const sec={id:i+1,name:'구간 '+(i+1),start:from,end:to,off,code:text};
+        from=to;return sec;
+      });
+      if(Math.abs(from-(end-start))>.01)return null;
+      return {youtube:{id,start,end},delayMs:delay,scale,secs,cur:1,nextId:secs.length+1,tempo};
+    }catch{return null;}
+  }
+  function pack(){
+    const st=window.ShowCtl.snapshot();
+    if(!st.youtube)throw Error('공연 탭에서 YouTube 음악을 먼저 불러와 주세요.');
+    const {id,start,end}=st.youtube;
+    const sections=st.secs.map((sec,i)=>{
+      const text=String(sec.code||'');
+      if(containsPrivateText(text))throw Error('개인 정보가 있는지 구간 '+(i+1)+'을 확인해 주세요.');
+      const clean=text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,' ').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).join('\n');
+      if(clean && window.lintErrors?.(clean)?.length)throw Error('구간 '+(i+1)+'의 코드 오류를 먼저 고쳐 주세요.');
+      return [sec.end,sec.off||0,clean];
+    });
+    if(!sections.some(row=>/\bWork\s*\(/.test(row[2])))throw Error('공연에 로봇 동작을 하나 이상 넣어 주세요.');
+    const code=JSON.stringify({format:'show1',id,start,end,delay:st.delayMs,scale:st.scale,tempo:Number(document.getElementById('pDelay').value),sections});
+    if(code.length>6000)throw Error('공연이 너무 길어요. 구간과 코드를 줄여 주세요. (최대 6,000자)');
+    if(!unpack(code))throw Error('구간 길이와 코드를 확인해 주세요.');
+    return code;
+  }
+  function showCard(item){
+    const st=unpack(item.code);
+    if(!st)return;
+    const card=document.createElement('article');
+    card.className='galCard performance';
+    card.innerHTML='<small></small><strong></strong><div class="score"></div><a target="_blank" rel="noopener noreferrer"></a><footer><button class="pri">가져와서 편집</button></footer>';
+    const v=st.youtube;
+    card.querySelector('strong').textContent=item.name;
+    card.querySelector('small').textContent='🎭 '+(kind==='galDevice'?'이 기기':item.nick||'공유 공연')+' · '+Number((v.end-v.start).toFixed(2))+'초 · '+st.secs.length+'구간';
+    for(const sec of st.secs){
+      const bar=document.createElement('i');bar.style.flex=String(sec.end-sec.start);bar.title=sec.name;
+      card.querySelector('.score').append(bar);
+    }
+    const link=card.querySelector('a');
+    link.href='https://www.youtube.com/watch?v='+v.id+'&t='+Math.floor(v.start)+'s';
+    link.textContent='▶ YouTube 원본 보기 ↗';
+    card.querySelector('button').onclick=async e=>{
+      const btn=e.currentTarget;btn.disabled=true;
+      try{await window.ShowCtl.copyShow(st,item.name);}catch{toast('공연을 열지 못했어요. 저장 공간과 구간을 확인해 주세요.');}
+      finally{btn.disabled=false;}
+    };
+    if(kind==='galDevice'){
+      const del=document.createElement('button');del.textContent='삭제';
+      del.onclick=()=>{if(confirm('이 기기에서 이 공연을 지울까요?')){localStorage.setItem(localKey,JSON.stringify(deviceRows().filter(r=>r.t!==item.t)));draw();}};
+      card.querySelector('footer').append(del);
+    }
+    list.append(card);
+  }
+  kinds.onclick=e=>{
+    if(!e.target.closest('button'))return;
+    kind=e.target.closest('button').id;pageIndex=0;load();
+  };
   function draw() {
     cancelBake();
     observer.disconnect(); cards.clear(); onscreen.clear();
     list.replaceChildren();
-    const visible = source === 'dict' ? artworks : artworks.filter(item => category.value === '전체' || item.cat === category.value);
+    const rows=kind==='galDevice'?deviceRows():artworks;
+    const visible = source === 'dict' ? artworks : kind!=='galMotion'? rows.filter(item=>unpack(item.code)) : artworks.filter(item=>!item.code.startsWith(signature)).filter(item => category.value === '전체' || item.cat === category.value);
     if (source !== 'dict') visible.sort((a, b) => (source !== 'world' && sort.selectedIndex === 1 ? b.bags - a.bags : 0)
       || (new Date(b.t).getTime() || 0) - (new Date(a.t).getTime() || 0));
-    if (artworks.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
+    if (source!=='dict' && kind!=='galMotion')status.textContent=visible.length?'가져오면 내 공연으로 복사돼요.':kind==='galDevice'?'공연 탭에서 📤 공연 자랑 → 이 기기에 저장을 눌러 보세요.':'아직 공유한 공연이 없어요.';else if (artworks.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
     const size = shownSize = gallerySize(), totalPages = Math.max(1, Math.ceil(visible.length / size));
     pageIndex = Math.min(pageIndex, totalPages - 1);
     pager.hidden = !visible.length;
@@ -668,6 +754,7 @@
     const returnToList = fromDictionary || fromWorld;
     const pouchOnly = fromWorld || (fromDictionary && win.classList.contains('pouchPair'));
     for (const item of visible.slice(pageIndex * size, (pageIndex + 1) * size)) {
+      if(!fromDictionary && kind!=='galMotion'){showCard(item);continue;}
       const card = document.createElement('article');
       card.className = returnToList ? 'galCard directPreview' : 'galCard'; card.tabIndex = 0;
       const art = document.createElement('div');
@@ -724,6 +811,8 @@
     schoolTab.setAttribute('aria-pressed', String(key === 'school'));
     worldTab.setAttribute('aria-pressed', String(key === 'world'));
     const dictionary = key === 'dict';
+    kinds.hidden=dictionary;
+    for(const btn of kinds.children)btn.setAttribute('aria-pressed',String(kind===btn.id));
     dictTab.setAttribute('aria-pressed', String(dictionary));
     song.parentElement.hidden = !dictionary;
     sort.parentElement.hidden = dictionary || key === 'world';
@@ -743,6 +832,8 @@
     }
     artworks = []; draw();
     refresh.disabled = false;
+    if(kind!=='galMotion'){category.parentElement.hidden=sort.parentElement.hidden=true;}
+    if(kind==='galDevice'){refresh.hidden=true;sent.hidden=true;document.getElementById('galHint').hidden=true;return;}
     if (key === 'world' && !WORLD_CSV) { status.textContent = '모두의 갤러리는 준비 중이에요'; return; }
     if (key !== 'world' && !connected) { status.textContent = '선생님이 준 최신 우리 반 링크(또는 QR)를 열어 주세요.'; return; }
     status.textContent = '작품을 불러오는 중이에요';
@@ -770,6 +861,7 @@
   }
   classTab.onclick = schoolTab.onclick = worldTab.onclick = event => {
     const next = event.currentTarget === classTab ? 'class' : event.currentTarget === schoolTab ? 'school' : 'world';
+    if(kind==='galDevice'){kind='galShow';source=next;load();return;}
     if (next !== source || next !== 'world') { source = next; load(); }
   };
   dictTab.onclick = () => { source = 'dict'; load(); };
@@ -1021,28 +1113,63 @@
     return false;
   }
   addEventListener('storage', event => { if (event.key === 'robot_gallery' || event.key === null) checkRoom(); });
-  let team;
+  const localSave=document.createElement('button');
+  localSave.type='button';localSave.textContent='이 기기에 저장';localSave.hidden=true;
+  form.append(localSave);
+  let team,sharingShow=false;
+  const showMode=()=>document.body.dataset.mode==='show';
+  function updateSend(){
+    open.textContent=showMode()?'📤 공연 자랑':'📤 자랑';
+    open.title=showMode()?'유튜브 구간과 공연 코드 공유':'내 동작을 반 갤러리에 올리기';
+  }
+  new MutationObserver(updateSend).observe(document.body,{attributes:true,attributeFilter:['data-mode']});updateSend();
+  localSave.onclick=()=>{
+    try{
+      const name=fields.motion.value.trim();
+      if(!name||containsPrivateText(name))throw Error('개인 정보 없이 공연 이름을 적어 주세요.');
+      const row={name,code:pack(),t:Date.now()};
+      const previous=deviceRows();
+      if(previous.length>=20)throw Error('이 기기의 공연 20개가 찼어요. 필요 없는 공연을 먼저 삭제해 주세요.');
+      localStorage.setItem(localKey,JSON.stringify([row,...previous]));
+      dialog.close();kind='galDevice';source='world';opened=false;
+      document.querySelector('#modeTabs [data-m="gallery"]').click();
+    }catch(err){error.textContent=err.message;}
+  };
   open.onclick = () => {
     if (!checkRoom()) return;
-    if (!connected) {
+    sharingShow=showMode();
+    if (!connected && !sharingShow) {
       toast('선생님이 준 우리 반 링크(또는 QR)로 한 번 열어 주세요');
       return;
     }
     team = Number.parseInt(window.TeamNo?.get(), 10) || 0;
-    document.getElementById('galTitle').textContent = '📤 내 동작 자랑하기 — ' + room.ban + ' 반 · ' + team + '모둠';
+    document.getElementById('galTitle').textContent = '📤 내 동작 자랑하기 — ' + room?.ban + ' 반 · ' + team + '모둠';
     form.reset();
-    fields.allow.closest('label').hidden = !!room.localOnly;
-    document.getElementById('galWorldUse').hidden = !!room.localOnly;
+    fields.allow.closest('label').hidden = !!room?.localOnly;
+    document.getElementById('galWorldUse').hidden = !!room?.localOnly;
+    document.getElementById('galWorldUse').textContent=sharingShow?'선생님 승인 후 다른 학교에도 유튜브 영상 정보와 공연 코드가 함께 공개될 수 있어요.':'선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.';
+    fields.motion.parentElement.firstChild.textContent=sharingShow?'공연 이름 ':'동작 이름 ';
+    fields.cat.parentElement.hidden=sharingShow;
+    localSave.hidden=!sharingShow;send.hidden=!connected;
+    send.title=sharingShow?'반 갤러리에 공연을 보내요':'반 갤러리에 동작을 보내요';
+    if(sharingShow){
+      document.getElementById('galTitle').textContent='🎭 공연 자랑하기';
+      fields.cat.value='춤';
+      fields.allow.closest('label').hidden=!connected||!!room?.localOnly;
+      document.getElementById('galWorldUse').hidden=!connected||!!room?.localOnly;
+    }
     count();
-    error.textContent = '';
+    error.textContent = sharingShow?'유튜브 구간과 동작 코드를 함께 저장해요. 주석과 구간 이름은 제외돼요.'+(!connected?' 반에 보내려면 선생님이 준 링크로 열어요.':''):'';
     dialog.showModal();
     fields.motion.focus();
   };
   form.onsubmit = async event => {
     event.preventDefault();
+    if(sharingShow && !connected){localSave.click();return;}
     if (send.disabled || !checkRoom() || !connected) return;
-    const raw = document.getElementById('pText').value;
-    const code = raw.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*/g, '')
+    let raw=document.getElementById('pText').value;
+    if(sharingShow){try{raw=pack();}catch(err){error.textContent=err.message;return;}}
+    const code = sharingShow?raw:raw.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*/g, '')
       .split(/\r?\n/).map(line => line.trimEnd()).filter(line => line.trim()).join('\n').trim();
     const name = fields.motion.value.trim();
     if (containsPrivateText(name) || containsPrivateText(raw) || containsPrivateText(code)) {
@@ -1050,9 +1177,9 @@
       return;
     }
     if (!/\bWork\s*\(/.test(code)) { error.textContent = '먼저 코드를 써요'; return; }
-    const first = window.lintErrors?.(raw)?.[0];
+    const first = !sharingShow && window.lintErrors?.(raw)?.[0];
     if (first) { error.style.whiteSpace = 'pre-line'; error.textContent = [first.ln + '번째 줄을 먼저 고쳐요', first.msg, first.fix].filter(Boolean).join('\n'); return; }
-    if (!name) { error.textContent = '동작 이름을 써 주세요'; fields.motion.focus(); return; }
+    if (!name) { error.textContent = sharingShow?'공연 이름을 써 주세요':'동작 이름을 써 주세요'; fields.motion.focus(); return; }
     if (code.length > 6000) { error.textContent = '코드가 너무 길어요'; return; }
     send.disabled = open.disabled = true;
     error.textContent = '';
@@ -1064,6 +1191,7 @@
       }, response => response.json());
       if (!checkRoom()) return;
       if (result.ok) {
+        if(sharingShow){source='class';kind='galShow';opened=false;}
         if (result.id) {
           try {
             const groups = submissionHistory(), key = historyKey(team);
