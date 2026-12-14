@@ -851,6 +851,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <button id="edDefTurkish" type="button" title="터키 행진곡 편곡을 넣어요 (132 BPM, 30초)">🎹 터키 행진곡</button>
         <button id="edDefBeat" type="button" title="드럼 박자만 넣어요 (120 BPM, 30초)">🥁 박자만 30초</button>
       </div>
+      <button type="button" id="edCut" hidden>✂ 음악 편집</button>
       <div id="edSongName" class="edInfo"></div>
       <div id="ytLive" hidden>
         <div id="ytPlayer" class="ytFrame"></div>
@@ -6017,7 +6018,23 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 <div><button disabled id="ytListen">▶ 구간 듣기</button><label><input type="checkbox" id="ytLoop"> 반복</label><button style="margin-left:auto" id="ytApply" class="pri" disabled>불러오기</button></div>
 </dialog>
 <script src="show-preview/show_video.js?v=stream3"></script>
-<script src="show-preview/perform_editor.js?v=stream2"></script>
+<style>
+#edCut[hidden]{display:none}
+#musicCut{box-sizing:border-box;width:min(730px,96vw);max-height:94vh;overflow:auto;background:#161f31;color:#edf4ff;border:1px solid #527db7;border-radius:15px;padding:16px;font-size:14px}
+#musicCut::backdrop{background:#070d1dbd}
+#musicCut :is(header,footer,.cutLine,.cuts){display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
+#musicCut header{font-size:18px;justify-content:space-between;margin-top:0}
+#musicCut footer{justify-content:flex-end;margin-bottom:0;border-top:1px solid #38465b;padding-top:10px}
+#musicCut canvas{display:block;position:static;width:100%;height:clamp(64px,15vh,105px);cursor:crosshair;touch-action:none;border-radius:6px}
+#musicCut .cuts{max-height:76px;overflow:auto}
+#musicCut input[type=number]{width:90px}
+#musicCut [role=status]{white-space:pre-line;background:#0d1524;padding:9px;color:#fbd68b;border-radius:6px}
+#musicCut [data-id=remove]{border-color:#f47c76;color:#ffb1af}
+#musicCut [data-id=title]{color:#9cd6ff;overflow-wrap:anywhere}
+#musicCut p{margin:7px 0}
+</style>
+<script src="show-preview/music_cut.js?v=cut1"></script>
+<script src="show-preview/perform_editor.js?v=cut1"></script>
 <script src="show-preview/show_guide.js?v=9" defer></script>
 <script src="show-preview/robot_ui.js?v=stream2"></script>
 <script src="connect_help.js?v=4" defer></script>
