@@ -105,7 +105,8 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     if(!c.sent && now-c.created>120000)return cancelConcert('영상 준비가 길어져 출발을 취소했어요');
     const id=player.getVideoData?.()?.video_id;
     if(state!==1 || !Number.isFinite(t) || (id && id!==active.id)){
-      if(c.sent || state===2)return cancelConcert('영상 재생이 멈췄어요');
+      // seekTo can briefly report the previous pause before playback starts.
+      if(c.sent || (state===2 && (c.seen || now-c.created>1000)))return cancelConcert('영상 재생이 멈췄어요');
       c.prev=null;c.progress=c.samples=0;
       note.textContent='영상 시작을 기다려요. 광고가 나오면 끝날 때까지 기다려 주세요.';
       return;
