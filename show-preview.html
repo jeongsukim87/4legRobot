@@ -5927,18 +5927,45 @@ refresh();
 if(items.some(i=>/^T /.test(i.name))&&items.some(i=>/^C /.test(i.name))){ ensureFlat(); applyD(new Array(12).fill(0)); }   // 저장본으로 열어도 처음엔 기본 자세
 try{ setDev(localStorage.getItem('robot_dev')==='1'); }catch(e){ setDev(false); }
 resize(); orbit.target.set(-60,-40,0); aimStudioCamera('iso',560); orbit.update();      // 처음 시점 = «비스듬히»(앞에서 비스듬하게) — 예전엔 뒤에서 보는 자리였다 (2026-11-27 선생님)
-/* 저사양 자동 감지 — 화면이 초당 38번보다 느리면 3D 를 가볍게 한다. 1단계: 해상도 배율 1 · 2단계: 두 프레임에 한 번만 그림(초당 30번). 이 컴퓨터가 빠르면 아무 일도 하지 않는다. */
-window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
-  set(l,quiet){ if(l===this.lvl)return; this.lvl=l; try{ renderer.setPixelRatio(l>=1?1:Math.min(devicePixelRatio,2)); resize(); }catch(e){} if(!quiet&&l>0)try{ toast(l===1?'화면이 느려서 3D 해상도를 낮췄어요':'화면이 느려서 3D 를 초당 30번으로 줄였어요 (컴퓨터에 부담이 적어져요)'); }catch(e){} },
-  tick(now){ if(typeof gifBusy!=='undefined'&&gifBusy){ this.last=0; this.slow=0; return; }      // GIF 만드는 부하를 «화면이 느림» 으로 알고 해상도를 바꾸던 것 (공통검토 #143)
-    if(this.last){ const dt=now-this.last; if(dt<250&&!document.hidden)this.ema=this.ema*.9+dt*.1; } this.last=now;
-    if(now-this.chk>1000){ this.chk=now; if(now<12000||document.hidden||!document.hasFocus()){ this.slow=0; this.ema=16.7; return; } this.slow=this.ema>28?this.slow+1:0; if(this.slow>=6&&this.lvl<2){ this.slow=0; this.set(this.lvl+1); this.ema=16.7; } } } };      // 페이지를 읽는 처음 12초 · 화면이 가려졌거나 다른 창을 보는 동안은 재지 않는다. 6초 연속 느릴 때만 낮춘다
-(function loop(now){requestAnimationFrame(loop);if(document.hidden){PERF.last=0;return;}PERF.tick(now||performance.now());orbit.update();if(typeof clipTick==='function')clipTick(); if(PH.showLite && PH.on && window.EDPLAYING){
-  const interval=PERF.lvl>=2?48:32;
-  if(now-(PERF.lastShow||0)<interval)return;
-  PERF.lastShow=now;
-}else if(PERF.lvl>=2&&((PERF.skip^=1)))return;
-renderer.render(scene,camera);})();
+/* 평소에는 매 프레임 렌더링. 지속적인 부하에만 해상도, 갱신 빈도 순으로 조절한다. */
+window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
+  set(l,quiet){ if(l===this.lvl)return; this.lvl=l; this.slow=this.fast=this.lastDraw=0; try{ renderer.setPixelRatio(l>=1?1:Math.min(devicePixelRatio,2)); resize(); }catch(e){} if(!quiet&&l>0)try{ toast(l===1?'화면이 느려서 3D 해상도를 낮췄어요':'화면이 느려서 3D 를 초당 30번으로 줄였어요 (컴퓨터에 부담이 적어져요)'); }catch(e){} },
+  tick(now){
+    if((typeof gifBusy!=='undefined'&&gifBusy)||document.hidden){
+      this.last=this.slow=this.fast=0;
+      return;
+    }
+    const dt=now-this.last;
+    if(this.last && dt<250)this.ema=this.ema*.9+dt*.1;
+    this.last=now;
+    if(now-this.chk<1000)return;
+    this.chk=now;
+    if(now<12000||!document.hasFocus()){
+      this.slow=this.fast=0;
+      this.ema=16.7;
+      return;
+    }
+    this.slow=this.ema>28?this.slow+1:0;
+    this.fast=this.ema<21?this.fast+1:0;
+    if(this.slow>=6 && this.lvl<2)this.set(this.lvl+1);
+    else if(this.fast>=8 && this.lvl>0)this.set(this.lvl-1,true);
+  },
+  shouldDraw(now){
+    if(this.lvl<2)return true;
+    if(now-this.lastDraw<32)return false;
+    this.lastDraw=now;
+    return true;
+  }
+};
+(function loop(now){
+  requestAnimationFrame(loop);
+  now=now||performance.now();
+  PERF.tick(now);
+  if(document.hidden)return;
+  orbit.update();
+  if(typeof clipTick==='function')clipTick();
+  if(!PERF.shouldDraw(now))return;
+  renderer.render(scene,camera);})();
 </script>
 <script src="조종기_data.js"></script>
 <script src="조종기조립.js?v=33"></script>
