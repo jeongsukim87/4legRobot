@@ -404,6 +404,41 @@
         if(!cursor&&filled){move(rect(trigger).left+12,rect(trigger).top+10);await wait(200)}
       }
     }
+    // 실제 재생이나 USB 전송 없이 현재 설정에 맞춰 조작할 곳만 가리킨다.
+    async function showRehearsal(){
+      const visit=async (selector,click,text)=>{
+        const el=$(selector);
+        if(!el || !rect(el).height || signal.aborted)return;
+        if(click && !el.disabled)await press(el);
+        else {aim(el);await wait(720)}
+        if(text){
+          const hint=label(el,text,true);
+          await wait(1050);hint.remove();
+        }
+      };
+      while(!signal.aborted){
+        reset();
+        if(kind==='showFit'){
+          for(const [key,msg] of [['pause','쉬는 시간'],['work','동작 속도'],['both','시간과 속도']]){
+            const sel='#edFitLength [data-fit="'+key+'"]';
+            if($(sel) && !$(sel).disabled)await visit(sel,false,msg);
+          }
+        }else if(kind==='showUsb'){
+          await visit('#edRobotOn',!$('#edRobotOn').checked,'☑ 연결된 로봇도 함께');
+        }else if(kind==='showStart'){
+          await visit('#edRepeat',$('#edRepeat').classList.contains('on'),'구간 반복 끄기');
+          await visit('#edOne',!$('#edOne').classList.contains('on'),'1배');
+          await visit('#edStart',true,'처음으로');
+          await visit('#edPlay',true,'시범 · 처음부터 재생');
+        }else if(kind==='showSync'){
+          await visit('#edBeat',!$('#edBeat').checked,'☑ 구간마다 박자 맞추기');
+        }else{
+          const on=$('#edPhys').classList.contains('on');
+          await visit('#edPhys',!on,on?'물리 모드 켜짐':'물리 모드 켜기');
+        }
+        await wait(2100);
+      }
+    }
     async function run(){
       while(!signal.aborted){
         reset();
@@ -511,7 +546,7 @@
       }
     }
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
+      if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
     const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
@@ -649,11 +684,22 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     if(steps.some(step=>step.sel==='#edRepeat')){
       const after=steps.findIndex(step=>step.sel==='#edRepeat')+1;
       steps.splice(after,0,{sel:'#shTl',mode:'show',txt:'<b>천천히 듣고 동작을 맞춰요</b><br>재생을 멈추고 ¾배나 ½배로 들어 봐요. 연습 속도를 바꿔도 코드는 그대로예요.'+(video?'<br>영상에서 지원하는 속도만 선택할 수 있어요.':'')});
-      if($('#edFitLength') && !$('#edFitLength').hidden)steps.splice(after+1,0,{sel:'#edFitLength',mode:'show',open:['#shSecEd'],txt:'<b>동작을 구간 길이에 맞춰요</b><br>«구간에 맞추기»를 펼치면 «쉬기만», «속도만», «함께» 중에서 고를 수 있어요. 선택한 구간에서 바뀐 숫자가 반짝여요. «맞추기 취소»로 되돌릴 수 있어요.'});
+      if($('#edFitLength') && !$('#edFitLength').hidden)steps.splice(after+1,0,{
+        sel:'#edFitLength',mode:'show',open:['#shSecEd','#edFitLength'],example:'showFit',
+        txt:'<b>동작이 구간보다 길거나 짧다면?</b><br>동작 속도를 그대로 두려면 «쉬기만», 쉬는 시간을 지키려면 «속도만»을 골라요. «함께»는 둘 다 조절해요.<br>선택한 구간의 코드에서 바뀐 숫자가 반짝여요. «맞추기 취소»로 되돌릴 수 있어요.'});
     }
+    const play=steps.findIndex(step=>step.sel==='#edPlay');
+    steps.splice(play,1,
+      {sel:'#edRobotOn',mode:'show',ring:'label',example:'showUsb',
+        txt:'<b>USB로 로봇 한 대와 공연해요</b><br>로봇을 USB로 꽂고 위쪽 «연결»을 눌러요. «연결된 로봇도 함께»를 켜면 고친 안무가 다음 재생에 바로 반영돼요. 매번 «로봇에 넣기»를 누를 필요가 없어요.<br>화면으로만 연습할 때는 체크를 풀어요.'},
+      {sel:'#edPlay',mode:'show',example:'showStart',w:360,
+        txt:'<b>음악에 맞춰 출발해요</b><br>«구간 반복»을 끄고 «1배»를 골라요. «⏮»로 처음으로 돌아가 «▶ 재생»을 눌러요.'+
+          (video?'<br>영상이 최대 2초 먼저 나와요. 선택한 지점까지 기다려요. 공연 중 영상이 끊기면 로봇에 정지 신호를 보내요. 다시 시작할 때도 «⏮»부터 눌러요.':'')},
+      {sel:'#edBeat',mode:'show',open:['#shSecSend','#shTimeDet'],ring:'label',example:'showSync',
+        txt:'<b>다음 구간의 첫 박에 맞춰요</b><br>«⋯ 음악 타이밍»에서 «구간마다 박자 맞추기»를 켜면 USB 로봇이 다음 구간까지 남은 시간만큼 기다려요. 코드는 바뀌지 않아요.<br>동작이 너무 길면 앞 구간의 «구간에 맞추기»를 써요.'},
+      {sel:'#edPhys',mode:'show',example:'showPhysics',last:!video,
+        txt:'<b>로봇이 균형을 잘 잡나요?</b><br>재생을 멈추고 «물리 모드»를 켜면 화면에서 발이 미끄러지거나 몸이 기우는지 살펴볼 수 있어요.<br>화면이 계속 느리면 그림을 더 가볍게 보여 줘요. 여유가 생기면 원래대로 돌아와요.'});
     if(video){
-      steps[steps.length-1]={...steps.at(-1),last:false};
-      steps.push({sel:'#edRobotOn',mode:'show',txt:'<b>USB 로봇 한 대와 공연해요</b><br>«연결된 로봇도 함께»를 켜요. USB로 연결하면 수정한 안무가 다음 재생에 바로 반영돼요. 반복을 끄고 1배에서 ⏮ → ▶ 재생을 눌러요.<br>영상이 최대 2초 먼저 나와요. 끊기면 정지 신호를 보내요.<br>구간 사이의 빈 시간은 자동으로 맞춰요. 처음부터 어긋나면 «⋯ 음악 타이밍»에서 출발을 조절해요.'});
       steps.push({sel:'#galSend',mode:'show',txt:'<b>친구들과 공연을 나눠요</b><br>«공연 자랑»에서 공연 이름을 적고 «작품 보내기»를 눌러요. 반 링크가 필요하며 선생님이 승인한 뒤 보일 수 있어요.<br>«이 기기에 저장»은 이 브라우저에만 남아요.'},
         {sel:tabBtn('gallery'),mode:'show',last:true,txt:'<b>친구의 공연을 내 버전으로 바꿔요</b><br>«갤러리 → 우리 반 → 공연»에서 «가져와서 편집»을 눌러요. 내 기기에 저장했다면 «이 기기 공연»에서 찾아요.<br>복사본의 구간을 골라 동작을 바꿔도 원래 작품은 그대로예요.'});
     }
@@ -666,8 +712,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     { sel: '#pText', mode: 'show', w: 390, blockTxt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니의 «자세 → 앉았다 서기», «쉬기», 다음 동작을 차례로 골라요.<br>쉬기를 0.5초에서 1초로 늘리면 다음 동작이 0.5초 늦어져요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니에 «앉았다 서기», «쉬기», 다음 동작을 담고 «입력창에 넣기»를 눌러요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
     { sel: '#edRepeat', mode: 'show', txt: '<b>박자에 맞춰 다시 들어 봐요</b><br>«구간 반복»을 켜고 «▶ 재생»을 눌러요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고, 빠르면 늘려요.' },
     { sel: '#shSecSave', mode: 'show', open: ['#shSecSave'], txt: '<b>💾 공연 작품</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요.<br><small>오래 남기려면 맨 위 «💾 저장»으로 파일도 만들어요.<br>파일에 곡도 넣으려면 공연 탭에서 «음원도 함께 저장»을 켜고 저장해요.</small>' },
-    { sel: '#shSecSend', mode: 'show', txt: '<b>🤖 로봇에 넣기</b><br>USB 연습은 저장 없이 재생해요. USB를 빼고 공연하려면 «🤖 로봇에 넣기»로 안무를 저장해요.<br><small>«연결된 로봇도 함께»를 켜고 처음부터 재생해요. 구간 사이의 빈 시간만 자동으로 조절해요. 처음부터 어긋나면 «⋯ 음악 타이밍»에서 출발 시차를 바꿔요.</small>' },
-    { sel: '#shTimeDet', mode: 'show', open: ['#shTimeDet'], txt: '<b>⏱ 음악·로봇이 어긋날 때 (고급)</b><br>처음부터 로봇이 먼저 움직이면 «⋯» 안의 «시작 시차 (ms)»를 키워요 (보통 100~200).' },
+    {sel:'#shSecSend',mode:'show',txt:'<b>조종기로 공연할 때는?</b><br>USB를 빼고 조종기로 시작하려면 «로봇에 넣기»로 안무를 미리 저장해요.'},
     { sel: '#shSecMulti', mode: 'show', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 함께 공연하기</b><br>조종기 한 대로 로봇 여러 대를 같은 음악에 맞춰 움직여요. 로봇마다 보정 값을 불러와 «로봇에 넣기»를 해 두면 돼요.' },
     { sel: '#edPlay', mode: 'show', last: true, w: 350, txt: '<b>🎭 처음부터 끝까지 리허설해요</b><br>«구간 반복»을 끄고 시간표에서 «⏮» 다음 «▶ 재생»을 눌러요. 음악이 바뀔 때 동작도 자연스럽게 이어지나요?' }
   ];
@@ -791,7 +836,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     addEventListener('resize', onMove);
     if (sideEl) sideEl.addEventListener('scroll', onMove, { passive: true });
     addEventListener('pagehide', onPageHide, true);
-    let stopExample, restoreExample, sample;
+    let stopExample, restoreExample, sample, closeTourPanel;
     const edits=new Map();
     function clearExample(){
       $('#pouchBox .pcBody')?.style.removeProperty('max-height');
@@ -799,7 +844,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       restoreExample?.();
     }
     const cleanup = () => {
-      stopExample?.(); stopExample=null; clearExample();
+      stopExample?.(); stopExample=null; clearExample(); closeTourPanel?.(); closeTourPanel=null;
 
       removeEventListener('studio:editor-change', onEditorChange);
       busy = false; curPlace = null;
@@ -862,7 +907,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       for (let i = 0; i < 24 && same < 3; i++) { await new Promise(r => setTimeout(r, 50)); const cur = sd.scrollTop; same = Math.abs(cur - last) < 1 ? same + 1 : 0; last = cur; }
     };
     const show = async () => {
-      stopExample?.(); stopExample=null; clearExample();
+      stopExample?.(); stopExample=null; clearExample(); closeTourPanel?.(); closeTourPanel=null;
 
       const my = ++seq;
       busy = true; curPlace = null;
@@ -881,6 +926,8 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
         const gw = $('#galWin'), t0 = $(S.sel);
         if (gw && t0 && gw.contains(t0) && (gw.hidden || gw.classList.contains('fold'))) { const gb = $('#galPanel button'); if (gb) gb.click(); }
       }
+      const panel=S.example==='showFit'?$('#edFitLength'):S.example==='showSync'?$('#shTimeDet'):null;
+      if(panel && !panel.open)closeTourPanel=()=>{panel.open=false};
       (S.open || []).forEach(s => { const e = $(s); if (e && e.tagName === 'DETAILS') e.open = true; else if (e) openParents(e); });
       let el = stepTarget(S);
       if (!S.center && el?.closest('#side') && $('#app').classList.contains('sideFolded') && $('#sideFold') && !openedFold) { $('#sideFold').click(); openedFold = true; }
@@ -976,6 +1023,17 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       if (!S.center) await scrollToTarget(S.example==='error'||S.example==='insert'?$('#pText'):ringEl); else await new Promise(r => setTimeout(r, 60));
       if (!S.center && S.example!=='insert' && !(name==='code' && S.pouch && $('#compactPouch #pouchBox'))) { const r0 = ringEl.getBoundingClientRect(); if (r0.bottom < 8 || r0.top > innerHeight - 8) { try { ringEl.scrollIntoView({ block: 'center' }); } catch (e) { } await new Promise(r => setTimeout(r, 120)); } }      // 사이드바 밖·안쪽 스크롤 상자에 있어 화면 위·아래로 벗어난 강조 링 (공통검토 #139)
       if (my !== seq || !document.body.contains(box)) return;
+      if(S.example==='showSync'){
+        const menu=$('#shTimePanel'),side=$('#side').getBoundingClientRect();
+        const bounds=menu.getBoundingClientRect();
+        const shift=Math.max(side.left+8-bounds.left,Math.min(0,side.right-12-bounds.right));
+        if(shift){
+          const old=menu.style.left;
+          menu.style.left=(menu.offsetLeft+shift)+'px';
+          const restore=closeTourPanel;
+          closeTourPanel=()=>{menu.style.left=old;restore?.()};
+        }
+      }
       place();
 
       if(S.example&&!edits.has(k)) stopExample=showExample(box,S.example,sample);
