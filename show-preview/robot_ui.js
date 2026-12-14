@@ -1323,6 +1323,7 @@
     const target=link, longLines=[], steps=[], boundaries=new Map();
     for(const clip of clips){
       const part=parseMotion(clip.code,clip.delay,clip.scale);
+      if(part.cutLine || part.inputIssues?.length || part.duringIssues?.length)throw Error('공연 코드를 확인해 주세요');
       if(!part.length)continue;
       if(part.handlers?.length || part.some(s=>s.t==='wait'))throw Error('입력 대기는 공연에서 쓸 수 없어요');
       if(steps.length || clip.at>0){

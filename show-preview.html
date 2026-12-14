@@ -879,7 +879,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <!-- 음악을 고르기 전에는 전송 칸을 숨겨요. -->
     <details id="shSecSend" class="sbSec" open hidden data-mode="show">
       <summary>🤖 ④ 로봇에 넣기</summary>
-      <div class="edInfo">공연 코드를 로봇에 넣어요. 조종기 <b>B 짧게 2번</b>으로 시작해요.</div>
+      <div class="edInfo">USB로 연습할 땐 «연결된 로봇도 함께»를 켜고 ▶ 재생하세요. <b>USB를 빼고 공연할 때만</b> 로봇에 넣고 조종기 B를 짧게 두 번 눌러요.</div>
       <div id="eGauge" class="edGauge" title="코드 칸 E 에 들어가는 글자 수"><i></i></div>
       <div id="eInfo" class="edInfo"></div>
       <div id="eRobot" class="edInfo"></div>
@@ -3415,7 +3415,64 @@ function phHullPts(it,C,maxPts){   // 아랫다리 모양의 점들(조립 자�
   tip.slice(0,12).forEach(v=>pts.push(v.x,v.y,v.z)); all.forEach((v,i)=>{ if(i%step===0)pts.push(v.x,v.y,v.z); });
   return new Float32Array(pts);
 }
+// Bound work on timeline jumps. Only record states actually reached in playback.
+let showCache=null;
+function showSnapshot(t){
+  return {t,sim:PH.sim,bytes:PH.world.takeSnapshot(),js:PH.joints.map(pcPrim)};
+}
+function showRestore(cache,sn){
+  const W=PH.R.World.restoreSnapshot(sn.bytes);
+  W.timestep=PH.dt;
+  const bodies=cache.hand.map(h=>W.getRigidBody(h));
+  const joints=cache.jh.map(([p,c,j])=>[W.getRigidBody(p),W.getRigidBody(c),W.getImpulseJoint(j)]);
+  PH.world.free();PH.world=W;
+  PH.bodies.forEach((b,i)=>b.rb=bodies[i]);
+  PH.joints.forEach((J,i)=>{
+    [J.parent,J.child,J.jt]=joints[i];Object.assign(J,sn.js[i]);
+  });
+  PH.sim=sn.sim;PH.acc=0;PH.at=null;PH.cand='';PH.candT=0;
+  PH.foot.forEach(f=>{f.last=null;f.contact=false;f.pt=null;});
+}
+function showRemember(){
+  const c=showCache,t=PH.sim-PH.run.t0;
+  if(!c||c.approx||t<c.next||PH.seeking||PH.paused)return;
+  c.next=t+.24;
+  try{
+    const sn=showSnapshot(t);
+    c.snaps.push(sn);
+    if(c.snaps.length>Math.min(120,Math.floor(12582912/sn.bytes.length)))c.snaps.shift();
+  }catch{c.next=Infinity;}
+}
+function showStart(schedule){
+  if(!PH.showLite||!showCache||showCache.dt!==PH.dt)return false;
+  const c=showCache;
+  let sameUntil=0;
+  for(let i=0;i<schedule.seq.length;i++){
+    const a=schedule.seq[i],b=c.seq[i];
+    if(!b||a.t1!==b.t1||a.to.some((v,j)=>v!==b.to[j]))break;
+    sameUntil=a.t1;
+  }
+  c.snaps=c.snaps.filter(s=>s.t<=sameUntil+1e-6);
+  c.seq=schedule.seq;c.next=0;c.approx=false;
+  try{showRestore(c,c.base);return true;}catch{showCache=null;return false;}
+}
+function showJump(t){
+  const c=showCache,run=PH.run;
+  if(!run)return false;
+  const snap=c?.snaps.filter(s=>s.t<=t+1e-6 && t-s.t<=.32).sort((a,b)=>b.t-a.t)[0];
+  if(snap){showRestore(c,snap);c.next=snap.t+.24;}
+  const remaining=t-(PH.sim-run.t0);
+  if(remaining>.32 || remaining<-.001){
+    // Never pretend that an unvisited section has a known contact history.
+    if(c){showRestore(c,c.base);c.approx=true;}
+    PH.sim=run.t0+t;PH.acc=0;
+    return true;
+  }
+  phStepN(Math.max(0,Math.round(remaining/PH.dt)));
+  return false;
+}
 function phBuild(){
+  showCache=null;
   const R=PH.R; if(PH.world){ try{PH.world.free();}catch(e){} }
   ensureFlat(); flatten(); resetFlatCache(); ensureFlat(); items.forEach(i=>i.obj.updateMatrixWorld(true));
   const g0=groundOn; groundOn=false; applyD(new Array(12).fill(0)); let fz=Infinity; items.forEach(it=>{ fz=Math.min(fz,meshBox(it.obj).min.z); }); flatten(); groundOn=g0; items.forEach(i=>i.obj.updateMatrixWorld(true));
@@ -3467,18 +3524,23 @@ function phBuild(){
 function phPos(rb){ const t=rb.translation(); if(!PH.slope)return t; const v=new THREE.Vector3(t.x,t.y,t.z-PH.floor).applyQuaternion(PH.rsInv); v.z+=PH.floor; return v; }       // 비탈이 «평평한 바닥»이 되는 좌표로 바꿔서 돌려준다 (경사 0 이면 그대로)
 function phRot(rb){ const q=rb.rotation(); if(!PH.slope)return q; return PH.rsInv.clone().multiply(new THREE.Quaternion(q.x,q.y,q.z,q.w)); }
 function phTargets(D){ return PH.joints.map(J=>(simAngle(J.m,D)-simAngle(J.m,D_REF))*Math.PI/180); }
+// Keep motor constraints and contact solving identical. Only the lab needs telemetry.
+const showParent=new THREE.Quaternion(), showChild=new THREE.Quaternion(), showRelative=new THREE.Quaternion();
 function phControl(dt){
+  const lite=PH.showLite;
   let Itot=0;
   PH.joints.forEach(J=>{
-    const qp=J.parent.rotation(), qc=J.child.rotation(), Qp=new THREE.Quaternion(qp.x,qp.y,qp.z,qp.w), Qc=new THREE.Quaternion(qc.x,qc.y,qc.z,qc.w), rel=Qp.clone().invert().multiply(Qc);
+    const qp=J.parent.rotation(), qc=J.child.rotation(), Qp=showParent.set(qp.x,qp.y,qp.z,qp.w), Qc=showChild.set(qc.x,qc.y,qc.z,qc.w), rel=showRelative.copy(Qp).invert().multiply(Qc);
     let th=2*Math.atan2(rel.x*J.a.x+rel.y*J.a.y+rel.z*J.a.z,rel.w); while(th-J.theta>Math.PI)th-=2*Math.PI; while(th-J.theta<-Math.PI)th+=2*Math.PI; J.theta=th;
-    const aw=J.a.clone().applyQuaternion(Qp), wp=J.parent.angvel(), wc=J.child.angvel(), w=(wc.x-wp.x)*aw.x+(wc.y-wp.y)*aw.y+(wc.z-wp.z)*aw.z;
+
     const d=Math.max(-PH_OMEGA*dt,Math.min(PH_OMEGA*dt,J.target-J.cmd)); J.cmd+=d;
     const eff=th+Math.max(-J.esat,Math.min(J.esat,J.cmd-th));        // 한 번에 낼 수 있는 힘 한도(서보 최대 토크)
     J.jt.configureMotorPosition(eff,J.kp,J.kd);
+    if(lite)return;
+    const aw=J.a.clone().applyQuaternion(Qp), wp=J.parent.angvel(), wc=J.child.angvel(), w=(wc.x-wp.x)*aw.x+(wc.y-wp.y)*aw.y+(wc.z-wp.z)*aw.z;
     const tau=Math.min(J.tmax,Math.abs(J.kp*(eff-th)-J.kd*w)); J.tq=tau; { const Ij=PH_I0+(PH_IS-PH_I0)*Math.min(1,tau/J.tmax); Itot+=Ij; if(PH.run){ J.i2=(J.i2||0)+Ij*Ij*dt; if(PH.en)PH.en.J+=Math.abs(tau*w)*dt*1e-7; } }   /* 전류 ≈ 토크에 비례(직류모터), 기계 일 = 토크×각속도 (g·cm²/s³ = 1e-7 W) */ J.tqs+=(tau-J.tqs)*Math.min(1,dt/0.08); J.peak=Math.max(J.peak*(1-dt*1.2),J.tqs); if(J.tqs>J.rmax)J.rmax=J.tqs;
   });
-  if(PH.en&&PH.run){ PH.en.mAs+=Itot*dt*1000; PH.en.peak=Math.max(PH.en.peak,Itot); }
+  if(!lite&&PH.en&&PH.run){ PH.en.mAs+=Itot*dt*1000; PH.en.peak=Math.max(PH.en.peak,Itot); }
 }
 function phSchedule(code,delay,moveScale=1){
   const steps=parseMotion(code,delay||25,moveScale), seq=[], leds=[]; let D=new Array(12).fill(0), t=0, from=phTargets(D), wc=0;
@@ -3490,7 +3552,7 @@ function phSchedule(code,delay,moveScale=1){
   return {seq,end:t,leds,cutLine:steps.cutLine,workCount:wc};
 }
 const inputPhysicsMessage='입력 블록은 물리 모드를 끄고 실행해요';
-function phRun(code,delay,moveScale=1){ if(hasInputCommands(code)){toast(inputPhysicsMessage);return;} if(!PH.on)return; const s=phSchedule(code,delay,moveScale); PH.at=null;
+function phRun(code,delay,moveScale=1){ if(hasInputCommands(code)){toast(inputPhysicsMessage);return;} if(!PH.on)return; const s=phSchedule(code,delay,moveScale); PH.at=null; if(PH.showLite)PH.run=null;
   const cut=motionCutMessage(code,s.cutLine), lightHint=neoPlaybackHint(s.leds.some(({s})=>s.t==='led'||s.t==='neoanim'));
   StudioMatrix.cancel();
   neoCancel();
@@ -3505,7 +3567,13 @@ function phRun(code,delay,moveScale=1){ if(hasInputCommands(code)){toast(inputPh
     return;
   }
   /* 실행할 때마다 «처음 자세에서 0.3초 가만히 선 상태»로 새로 시작한다 — 앞 실행이 남긴 흔들림·위치가 달라서 같은 코드가 어떤 때는 되고 어떤 때는 안 되는 일을 막는다 */
-  phBuild(); const z=phTargets(new Array(12).fill(0)); for(let i=0;i<300;i++){ PH.joints.forEach((J,k)=>{ J.target=z[k]; }); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; } PH.joints.forEach(J=>{ J.cmd=J.target; }); PH.nextLog=PH.sim; PH.log=[]; PH.slipRun=0; phSync(); const wr=[]; s.seq.forEach(x=>{ const r=wr[x.w]||(wr[x.w]={t0:x.t0,t1:x.t1}); r.t0=Math.min(r.t0,x.t0); r.t1=Math.max(r.t1,x.t1); }); PH.paused=false; PH.run={seq:s.seq,end:s.end,t0:PH.sim,i0:PH.log.length,code,wr,leds:s.leds,workCount:s.workCount}; if(typeof pcOnRun==='function')pcOnRun();      /* 뒤에서 미리 끝까지 계산해 둔다 → 멈추고 줄을 누르면 바로 그 자세로 */ neoReset(); PH.summary=null; PH.en={mAs:0,J:0,peak:0}; PH.joints.forEach(J=>{J.rmax=0;J.i2=0;}); toast(cut||lightHint||'물리 모드에서 실행 — '+s.seq.length+'단계'); }
+  if(!showStart(s)){phBuild(); const z=phTargets(new Array(12).fill(0)); for(let i=0;i<300;i++){ PH.joints.forEach((J,k)=>{ J.target=z[k]; }); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; } PH.joints.forEach(J=>{ J.cmd=J.target; });
+  if(PH.showLite)try{
+    showCache={dt:PH.dt,base:showSnapshot(0),seq:s.seq,next:0,snaps:[],
+      hand:PH.bodies.map(b=>b.rb.handle),jh:PH.joints.map(J=>[J.parent.handle,J.child.handle,J.jt.handle])};
+  }catch{showCache=null;}
+  }
+  PH.nextLog=PH.sim; PH.log=[]; PH.slipRun=0; phSync(); const wr=[]; s.seq.forEach(x=>{ const r=wr[x.w]||(wr[x.w]={t0:x.t0,t1:x.t1}); r.t0=Math.min(r.t0,x.t0); r.t1=Math.max(r.t1,x.t1); }); PH.paused=false; PH.run={seq:s.seq,end:s.end,t0:PH.sim,i0:PH.log.length,code,wr,leds:s.leds,workCount:s.workCount}; if(typeof pcOnRun==='function')pcOnRun();      /* 뒤에서 미리 끝까지 계산해 둔다 → 멈추고 줄을 누르면 바로 그 자세로 */ neoReset(); PH.summary=null; PH.en={mAs:0,J:0,peak:0}; PH.joints.forEach(J=>{J.rmax=0;J.i2=0;}); toast(cut||lightHint||'물리 모드에서 실행 — '+s.seq.length+'단계'); }
 let phSeekTok=0;
 async function phSeek(code,k,snaps,prog){       // 프리미어처럼: 타임라인의 k번째 단계 «시작 지점»으로 가서 거기서 멈춘다 (물리는 되감을 수 없어서, 처음부터 빠르게 돌려 그 시각까지 간다)
   if(!PH.on)return; const tok=++phSeekTok; PH.seeking=true; PH.paused=true;
@@ -3530,9 +3598,14 @@ async function phSeek(code,k,snaps,prog){       // 프리미어처럼: 타임라
 const SERVO_DPS=600;       /* 실제 서보(MG90S 호환)가 낼 수 있는 가장 빠른 각속도(°/s). 명령이 더 빨리 바뀌면 서보는 이 속도로 따라가며 늦어진다 — MG90S 사양 0.1초/60°. (400 이면 «일어나 만세» 가 넘어져서 600) */
 function phSlew(){ const lim=PH_OMEGA*PH.dt;      /* 고른 서보의 속도를 따른다 — 기본 MG90S 는 600°/s 로 그대로, 실험실에서 MG996R 을 고르면 느려진다 (공통검토 #165) */ PH.joints.forEach(J=>{ const tg=J.target; if(J.cmd==null||!isFinite(J.cmd))J.cmd=tg; J.cmd+=Math.max(-lim,Math.min(lim,tg-J.cmd)); J.target=J.cmd; }); }
 function phApplyRun(){
-  if(!PH.run)return; const t=PH.sim-PH.run.t0; neoAt(PH.run.leds,t); const sg=PH.run.seq.find(x=>t>=x.t0&&t<x.t1);
-  if(sg){ const k=(t-sg.t0)/(sg.t1-sg.t0); PH.joints.forEach((J,i)=>{ J.target=sg.from[i]+(sg.to[i]-sg.from[i])*k; }); phSlew(); PH.at={D:sg.D,w:sg.w,done:false,ln:sg.ln,rep:sg.rep}; }       /* PH.at: 지금 어느 Work 를 하고 있는지 (멈추고 다리를 끌 때 그 Work 가 끝난 자세에서 시작) */
-  else if(t>=PH.run.end){ const last=PH.run.seq[PH.run.seq.length-1]; PH.joints.forEach((J,i)=>{ J.target=last.to[i]; }); phSlew(); PH.at={D:last.D,w:last.w,done:true}; if(t>PH.run.end+0.2){ const {leds,code}=PH.run, matrix=leds._matrix; phSummarize(); PH.run=null; window.RobotMissions?.finished(code); neoResume(leds,t,PH.speed); if(matrix&&StudioMatrix.duration(matrix.s)>(t-matrix.t)*1000&&document.body.dataset.mode!=='show'){ StudioMatrix.play(matrix.s,()=>!PH.run,PH.speed,false,(t-matrix.t)*1000); StudioMatrix.conclude(); }else if(!StudioMatrix.holds(matrix?.s))StudioMatrix.cancel(); toast('동작 끝 — 아래 요약을 보세요'); if(window.labDone)labDone(PH.summary); } }
+  if(!PH.run)return; const t=PH.sim-PH.run.t0; neoAt(PH.run.leds,t); const seq=PH.run.seq;
+  let i=PH.run.cursor||0;
+  if(i && t<seq[i-1].t1)i=0;
+  while(i<seq.length && t>=seq[i].t1)i++;
+  PH.run.cursor=i;
+  const sg=seq[i] && t>=seq[i].t0 ? seq[i] : null;
+  if(sg){ const k=(t-sg.t0)/(sg.t1-sg.t0); PH.joints.forEach((J,i)=>{ J.target=sg.from[i]+(sg.to[i]-sg.from[i])*k; }); phSlew(); if(PH.at?.D!==sg.D)PH.at={D:sg.D,w:sg.w,done:false,ln:sg.ln,rep:sg.rep}; }       /* PH.at: 지금 어느 Work 를 하고 있는지 (멈추고 다리를 끌 때 그 Work 가 끝난 자세에서 시작) */
+  else if(t>=PH.run.end){ const last=PH.run.seq[PH.run.seq.length-1]; PH.joints.forEach((J,i)=>{ J.target=last.to[i]; }); phSlew(); PH.at={D:last.D,w:last.w,done:true}; if(t>PH.run.end+0.2){ const {leds,code}=PH.run, matrix=leds._matrix; phSummarize(); PH.run=null; window.RobotMissions?.finished(code); neoResume(leds,t,PH.speed); if(matrix&&StudioMatrix.duration(matrix.s)>(t-matrix.t)*1000&&document.body.dataset.mode!=='show'){ StudioMatrix.play(matrix.s,()=>!PH.run,PH.speed,false,(t-matrix.t)*1000); StudioMatrix.conclude(); }else if(!StudioMatrix.holds(matrix?.s))StudioMatrix.cancel(); if(!PH.showLite){toast('동작 끝 — 아래 요약을 보세요'); if(window.labDone)labDone(PH.summary);} } }
 }
 function phStepN(n){ for(let i=0;i<n;i++){ phApplyRun(); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; phLogTick(); } }
 /* ---------- 부하 분석용 자동 물리 계산: 화면 없이 곡 전체를 빠르게 돌려 Work 한 줄마다 서보 힘·기울기·넘어짐을 잰다 ---------- */
@@ -3568,9 +3641,10 @@ async function phAnalyze(code,tags,prog){
   }catch(e){ return {ok:false,why:String(e&&e.message||e)}; }
   finally{ PH.dt=dtOld; try{ PH.world.free(); }catch(e){} PH.world=null; PH.run=null; PH.log=[]; flatten(); resetFlatCache(); ensureFlat(); applyD(new Array(12).fill(0)); if(wasOn&&!PH.userOff&&!PH.on)await phOn(true); }
 }
+const phPosition=new THREE.Vector3(), phOrientation=new THREE.Quaternion();
 function phSync(){        // 물리 결과를 화면의 부품에 옮긴다
-  PH.bodies.forEach(b=>{ const p=b.rb.translation(), q=b.rb.rotation(), Q=new THREE.Quaternion(q.x,q.y,q.z,q.w);
-    b.items.forEach(x=>{ x.it.obj.position.copy(x.off).applyQuaternion(Q).add(new THREE.Vector3(p.x,p.y,p.z)).multiplyScalar(10); x.it.obj.quaternion.copy(Q).multiply(x.q); }); });
+  PH.bodies.forEach(b=>{ const p=b.rb.translation(), q=b.rb.rotation(), Q=phOrientation.set(q.x,q.y,q.z,q.w); phPosition.set(p.x,p.y,p.z);
+    b.items.forEach(x=>{ x.it.obj.position.copy(x.off).applyQuaternion(Q).add(phPosition).multiplyScalar(10); x.it.obj.quaternion.copy(Q).multiply(x.q); }); });
 }
 function phYaw(q){ return Math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))*180/Math.PI; }
 function phWorldPts(g){ const pp=phPos(g.rb), qq=phRot(g.rb), Q=new THREE.Quaternion(qq.x,qq.y,qq.z,qq.w), P=new THREE.Vector3(pp.x,pp.y,pp.z); return g.pts.map(v=>v.clone().applyQuaternion(Q).add(P)); }
@@ -3591,10 +3665,12 @@ function phSlipTick(){     // 발마다 «땅에 닿은 점이 땅 위에서 얼
     else { f.contact=false; f.last=null; f.v=0; f.pt=null; } });
 }
 function phLogTick(){
+  if(PH.showLite)return;
   if(PH.sim<PH.nextLog)return; PH.nextLog=PH.sim+0.05; phSlipTick(); const m=phMeasure();
   PH.log.push({t:PH.sim,tilt:m.tilt,h:m.comH,mg:m.margin,body:m.bodyTouch?1:0,ba:m.bodyArea,feet:m.feet,x:m.pos.x*10,y:m.pos.y*10,fwd:m.fwd,right:m.right,yaw:m.yaw,slip:PH.slipRun,state:m.cand}); if(PH.log.length>6000)PH.log.splice(0,1000);
 }
 function phSummarize(){
+  if(PH.showLite){PH.summary=null;return;}
   const L=PH.log.filter(e=>e.t>=PH.run.t0); if(L.length<2){ PH.summary=null; return; }
   const n=L.length, f=L[0], e1=L[n-1], dur=e1.t-f.t, rate=a=>L.filter(a).length/n*100, js=PH.joints.map(J=>({n:J.name,v:J.rmax/PHF})).sort((a,b)=>b.v-a.v);
   PH.summary={dur,fwd:e1.fwd-f.fwd,right:e1.right-f.right,yaw:e1.yaw-f.yaw,slip:e1.slip-f.slip,body:rate(e=>e.body),tilt:Math.max(...L.map(e=>e.tilt)),hMin:Math.min(...L.map(e=>e.h)),hAvg:L.reduce((a,e)=>a+e.h,0)/n,mgMin:Math.min(...L.map(e=>e.mg)),out:rate(e=>e.mg<0),fall:rate(e=>e.state==='넘어짐'),top:js.slice(0,3),sat:js.filter(j=>j.v>=LD.stall*0.95).map(j=>j.n),end:e1.state};
@@ -3664,6 +3740,18 @@ function phFrame(now){
   const dtReal=Math.min(0.05,(now-PH.last)/1000||0.016); PH.last=now;
   const mc=(PH.run&&!PH.paused&&!PH.seeking&&typeof musClock==='function')?musClock():null;       // 음악과 함께 재생 중이면 유튜브 재생 시간이 시계 (광고·버퍼링·일시정지 동안은 기다린다)
   if(PH.paused||PH.seeking)PH.acc=0; else if(mc!=null)PH.acc=Math.max(0,Math.min(0.25,mc-(PH.sim-PH.run.t0))); else PH.acc+=dtReal*PH.speed; let n=0; while(PH.acc>=PH.dt&&n<(mc!=null?(document.body.dataset.mode==='show'?90:260):64)){ phApplyRun(); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; PH.acc-=PH.dt; phLogTick(); n++; }
+  if(PH.showLite){
+    if(n){phSync();phFollow();if(PH.run)showRemember();}
+    PH.uiT+=dtReal;
+    if(PH.uiT>.25){
+      const m=phMeasure();phUpdateState(m,PH.uiT);
+      const dyn=$('#pPhDyn'), tt=$('#pPhT');
+      if(tt)tt.textContent='('+PH.sim.toFixed(1)+'초)';
+      if(dyn)dyn.textContent='공연 · '+PH.state+' · 바닥에 닿은 발 '+m.feet+'개';
+      PH.uiT=0;
+    }
+    PH.raf=requestAnimationFrame(phFrame);return;
+  }
   phSync(); phFollow(); if(typeof ldHeadTick==='function')ldHeadTick(); PH.uiT+=dtReal; if(PH.uiT>0.12){ const m=phMeasure(); phUpdateState(m,PH.uiT); phUi(m); PH.uiT=0; }
   PH.raf=requestAnimationFrame(phFrame);
 }
@@ -3706,6 +3794,7 @@ function phFitBox(){ const box=$('#pPhBox'), sc=$('#pPhScroll'), main=$('#main')
 setInterval(phFitBox,700);
 addEventListener('resize',phFitBox);
 function phOff(silent){
+  showCache=null;
   StudioMatrix.cancel();
   neoCancel();
   PH.on=false; PH.run=null; PH.paused=false;      /* 실행 표시가 남아 갤러리 그림이 «준비 중» 에서 멈췄다 */ cancelAnimationFrame(PH.raf); try{ if(typeof labVisClear==='function')labVisClear(); }catch(e){}      /* 물리를 꺼도 짐·발판이 남았다 (공통검토 #107) */ if(PH.sg)PH.sg.visible=false; if(grid.material)grid.material.opacity=1; if(PH.ov){ PH.ov.matrix.identity(); } grid.visible=$('#gridChk')?$('#gridChk').checked:true; $('#pPhBox').style.display='none'; $('#pPhys').classList.remove('on'); if(PH.ov)PH.ov.visible=false; grid.position.set(0,0,0);
@@ -5844,7 +5933,12 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   tick(now){ if(typeof gifBusy!=='undefined'&&gifBusy){ this.last=0; this.slow=0; return; }      // GIF 만드는 부하를 «화면이 느림» 으로 알고 해상도를 바꾸던 것 (공통검토 #143)
     if(this.last){ const dt=now-this.last; if(dt<250&&!document.hidden)this.ema=this.ema*.9+dt*.1; } this.last=now;
     if(now-this.chk>1000){ this.chk=now; if(now<12000||document.hidden||!document.hasFocus()){ this.slow=0; this.ema=16.7; return; } this.slow=this.ema>28?this.slow+1:0; if(this.slow>=6&&this.lvl<2){ this.slow=0; this.set(this.lvl+1); this.ema=16.7; } } } };      // 페이지를 읽는 처음 12초 · 화면이 가려졌거나 다른 창을 보는 동안은 재지 않는다. 6초 연속 느릴 때만 낮춘다
-(function loop(now){requestAnimationFrame(loop);if(document.hidden){PERF.last=0;return;}PERF.tick(now||performance.now());orbit.update();if(typeof clipTick==='function')clipTick(); if(PERF.lvl>=2&&((PERF.skip^=1)))return; renderer.render(scene,camera);})();
+(function loop(now){requestAnimationFrame(loop);if(document.hidden){PERF.last=0;return;}PERF.tick(now||performance.now());orbit.update();if(typeof clipTick==='function')clipTick(); if(PH.showLite && PH.on && window.EDPLAYING){
+  const interval=PERF.lvl>=2?48:32;
+  if(now-(PERF.lastShow||0)<interval)return;
+  PERF.lastShow=now;
+}else if(PERF.lvl>=2&&((PERF.skip^=1)))return;
+renderer.render(scene,camera);})();
 </script>
 <script src="조종기_data.js"></script>
 <script src="조종기조립.js?v=33"></script>
@@ -5859,7 +5953,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,chk:0,skip:0,
   }
 </script>
  <script src="work_backup.js?v=35"></script>
-<script src="show-preview/tutorial.js?v=fit3"></script>
+<script src="show-preview/tutorial.js?v=stream2"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="pouch.js?v=90"></script>
 <script src="code_blocks.js?v=54"></script>
@@ -5896,9 +5990,9 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 <div><button disabled id="ytListen">▶ 구간 듣기</button><label><input type="checkbox" id="ytLoop"> 반복</label><button style="margin-left:auto" id="ytApply" class="pri" disabled>불러오기</button></div>
 </dialog>
 <script src="show-preview/show_video.js?v=beat1"></script>
-<script src="show-preview/perform_editor.js?v=fit3"></script>
+<script src="show-preview/perform_editor.js?v=stream2"></script>
 <script src="show-preview/show_guide.js?v=9" defer></script>
-<script src="show-preview/robot_ui.js?v=beat1"></script>
+<script src="show-preview/robot_ui.js?v=stream2"></script>
 <script src="connect_help.js?v=4" defer></script>
 </body>
 </html>
