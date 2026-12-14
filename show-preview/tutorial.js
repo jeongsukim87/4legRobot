@@ -418,7 +418,69 @@
       };
       while(!signal.aborted){
         reset();
-        if(kind==='showFit'){
+        if(kind==='showSplit'||kind==='showSelect'){
+          const r=rect($('#tlScroll')), y=Number($('#tlCv').dataset.sectionTop)||r.height*.42;
+          const x=Math.min(r.right,rect($('#tlCv')).right)-Math.min(r.width,rect($('#tlCv')).width)*.4;
+          const split=kind==='showSplit';
+          const point=part('tourPoint',x,r.top+(split?(18+y-6)/2:y+9));
+          point.style.cssText+=';width:2px;height:2px';
+          if(split){
+            await rightClick(point);
+            const choice=part('tourGhost',Math.min(x,innerWidth-190),rect(point).top+5,'✂ 여기서 구간 나누기');
+            await press(choice);choice.remove();
+            const line=part('tourPoint',x,r.top);
+            Object.assign(line.style,{width:'3px',height:(y+20)+'px',background:'#ffd166'});
+            label(point,'구간 경계',true);
+          }else{
+            await press(point);
+            await visit('#edPlay',true,'선택한 구간부터 재생');
+          }
+        }else if(kind==='showPause'){
+          if(shown($('#codeBlocks'))){
+            const r=rect($('#codeBlockList')),x=r.left+6,y=r.top+6;
+            const bg=part('tourPoint',r.left,r.top);
+            Object.assign(bg.style,{width:r.width+'px',height:Math.min(r.height,innerHeight-r.top)+'px',background:'#101927'});
+            for(const [i,category,name] of [[0,'자세','앉았다 서기'],[1,'쉬기','쉬기'],[2,'이동','앞으로 걷기']]){
+              const cat=$('#pouchMotionCategories [data-block-category="'+category+'"]');
+              await press(cat);
+              if(i!==1){
+                const tile=part('tourGhost',x,Math.min(rect(cat).top,r.bottom-40),name);
+                await press(tile);tile.remove();
+              }
+              const row=part('tourBlock',x,y+i*38,'⠿ '+name);
+              row.style.width=(r.width-12)+'px';
+              if(i===1)row.innerHTML+=' <span>0.5</span>초';
+            }
+            const field=bg.parentNode.querySelector('.tourBlock span');
+            await press(field);field.style.background='#196da3';await wait(450);field.textContent='1';
+          }else{
+            const r=rect($('#pText')), code=part('tourPoint',r.left,r.top);
+            Object.assign(code.style,{background:'#0d131c',width:r.width+'px',height:r.height+'px',font:'13px/24px monospace',padding:'8px',whiteSpace:'pre',overflow:'hidden'});
+            paintExample(code,'Work(0,0,0,0,-30,0,0,0,0,0,0,0,10)\nbasic.pause(500)\n복귀()');
+            code.innerHTML=code.innerHTML.replace('(500)','(<span>500</span>)');
+            const field=code.querySelector('span');
+            await press(field);field.style.background='#196da3';await wait(450);
+            for(const value of ['1','10','100','1000']){
+              field.textContent=value;await wait(140);
+            }
+            field.style.background='transparent';
+          }
+        }else if(kind==='showLoop'){
+          await visit('#edRepeat',!$('#edRepeat').classList.contains('on'),'구간 반복 켜기');
+          await visit('#edPlay',true,'반복 재생');
+        }else if(kind==='showSlow'){
+          if(!$('#edHalf').disabled)await visit('#edHalf',true,'절반 속도');
+          else if(!$('#edThree').disabled)await visit('#edThree',true,'¾배');
+          await visit('#edPlay',true,'천천히 재생');
+        }else if(kind==='showSave'){
+          await press($('#edProjName'));
+          const title=label($('#edProjName'),'나의 첫 공연',true);
+          await visit('#edSave',true);title.remove();
+        }else if(kind==='showSend'){
+          await visit('#edSendE',false,'USB를 뺄 때만 미리 저장');
+        }else if(kind==='showMulti'){
+          await visit('#mGuideBtn',false,'연결 순서를 3D로 보기');
+        }else if(kind==='showFit'){
           for(const [key,msg] of [['pause','쉬는 시간'],['work','동작 속도'],['both','시간과 속도']]){
             const sel='#edFitLength [data-fit="'+key+'"]';
             if($(sel) && !$(sel).disabled)await visit(sel,false,msg);
@@ -432,6 +494,8 @@
           await visit('#edPlay',true,'시범 · 처음부터 재생');
         }else if(kind==='showSync'){
           await visit('#edBeat',!$('#edBeat').checked,'☑ 구간마다 박자 맞추기');
+          await visit('#beatEarly',false,'로봇이 늦게 출발할 때');
+          await visit('#beatLate',false,'로봇이 빨리 출발할 때');
         }else{
           const on=$('#edPhys').classList.contains('on');
           await visit('#edPhys',!on,on?'물리 모드 켜짐':'물리 모드 켜기');
@@ -668,7 +732,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       txt:'<b>공연할 음악을 골라요</b><br>«음악 파일»이나 «연습곡»에서 곡을 골라요. 유튜브에서 곡의 일부만 쓰려면 다음으로 넘어가요.',
       go:{label:'음악 파일',click:'#edFileBtn'}},
     {sel:'#ytChoose',mode:'show',open:['#shSecMusic'],last:true,
-      txt:'<b>유튜브에서 공연할 부분 고르기</b><br>영상 주소를 붙여 넣고 «열기»를 눌러요. 영상에서 시작할 때와 끝낼 때 각각 «현재 위치로»를 눌러요.<br>«구간 듣기»로 확인한 뒤 «불러오기»를 눌러요. 최대 3분까지 골라요.<br><small>곡을 고른 뒤 «공연 안내»를 다시 열어요.</small>',
+      txt:'<b>유튜브에서 공연할 부분 고르기</b><br>영상 주소를 붙여 넣으면 영상이 열려요. 영상에서 시작할 때와 끝낼 때 각각 «현재 위치로»를 눌러요.<br>«구간 듣기»로 확인한 뒤 «불러오기»를 눌러요. 최대 3분까지 골라요.<br><small>곡을 고른 뒤 «공연 안내»를 다시 열어요.</small>',
       go:{label:'▶ YouTube 불러오기',click:'#ytChoose'}}
   ];
   function showTour(){
@@ -676,6 +740,8 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     const video=videoSong();
     const steps=TOURS.show.filter(step=>!video || !['#shSecSend','#shTimeDet','#shSecMulti'].includes(step.sel));
     if(video){
+      const split=steps.find(st=>st.example==='showSplit');
+      if(split)steps[steps.indexOf(split)]={...split,txt:split.txt.replace('파형에서','영상에는 파형이 없어요. 시간표에서')};
       steps[0]={sel:'#ytChoose',mode:'show',open:['#shSecMusic'],
         txt:'<b>선택한 곳부터 공연이 시작돼요</b><br>영상의 1분 20초부터 골랐다면 그곳이 시간표의 0초예요. «YouTube 구간 변경»에서 시작과 끝을 다시 정할 수 있어요.<br>파형이 없으니 음악을 들으며 구간을 나눠요.'};
       steps[steps.findIndex(step=>step.sel==='#shSecSave')]={sel:'#shSecSave',mode:'show',open:['#shSecSave'],
@@ -683,7 +749,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     }
     if(steps.some(step=>step.sel==='#edRepeat')){
       const after=steps.findIndex(step=>step.sel==='#edRepeat')+1;
-      steps.splice(after,0,{sel:'#shTl',mode:'show',txt:'<b>천천히 듣고 동작을 맞춰요</b><br>재생을 멈추고 ¾배나 ½배로 들어 봐요. 연습 속도를 바꿔도 코드는 그대로예요.'+(video?'<br>영상에서 지원하는 속도만 선택할 수 있어요.':'')});
+      steps.splice(after,0,{sel:'#shTl',mode:'show',example:'showSlow',txt:'<b>천천히 듣고 동작을 맞춰요</b><br>재생을 멈추고 ¾배나 ½배로 들어 봐요. 연습 속도를 바꿔도 코드는 그대로예요.'+(video?'<br>영상에서 지원하는 속도만 선택할 수 있어요.':'')});
       if($('#edFitLength') && !$('#edFitLength').hidden)steps.splice(after+1,0,{
         sel:'#edFitLength',mode:'show',open:['#shSecEd','#edFitLength'],example:'showFit',
         txt:'<b>동작이 구간보다 길거나 짧다면?</b><br>동작 속도를 그대로 두려면 «쉬기만», 쉬는 시간을 지키려면 «속도만»을 골라요. «함께»는 둘 다 조절해요.<br>선택한 구간의 코드에서 바뀐 숫자가 반짝여요. «맞추기 취소»로 되돌릴 수 있어요.'});
@@ -696,7 +762,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
         txt:'<b>음악에 맞춰 출발해요</b><br>«구간 반복»을 끄고 «1배»를 골라요. «⏮»로 처음으로 돌아가 «▶ 재생»을 눌러요.'+
           (video?'<br>영상이 최대 2초 먼저 나와요. 선택한 지점까지 기다려요. 공연 중 영상이 끊기면 로봇에 정지 신호를 보내요. 다시 시작할 때도 «⏮»부터 눌러요.':'')},
       {sel:'#edBeat',mode:'show',open:['#shSecSend','#shTimeDet'],ring:'label',example:'showSync',
-        txt:'<b>다음 구간의 첫 박에 맞춰요</b><br>«⋯ 음악 타이밍»에서 «구간마다 박자 맞추기»를 켜면 USB 로봇이 다음 구간까지 남은 시간만큼 기다려요. 코드는 바뀌지 않아요.<br>동작이 너무 길면 앞 구간의 «구간에 맞추기»를 써요.'},
+        txt:'<b>다음 구간의 첫 박에 맞춰요</b><br>«⋯ 음악 타이밍»에서 «구간마다 박자 맞추기»를 켜면 로봇이 다음 구간에 맞춰 기다려요.<br>첫 동작부터 늦으면 «0.1초 먼저», 빠르면 «0.1초 늦게»를 눌러요.'},
       {sel:'#edPhys',mode:'show',example:'showPhysics',last:!video,
         txt:'<b>로봇이 균형을 잘 잡나요?</b><br>재생을 멈추고 «물리 모드»를 켜면 화면에서 발이 미끄러지거나 몸이 기우는지 살펴볼 수 있어요.<br>화면이 계속 느리면 그림을 더 가볍게 보여 줘요. 여유가 생기면 원래대로 돌아와요.'});
     if(video){
@@ -706,14 +772,14 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     return steps;
   }
   TOURS.show = [
-    { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 음악에 어울리는 동작을 떠올려요</b><br>고른 곡을 들어 봐요. 강한 박에 다리를 벌릴까요? 잠깐 멈춰 볼까요?' },
-    { sel: '#shSecEd', mode: 'show', txt: '<b>✂ 음악을 구간으로 나눠요</b><br>파형에서 음악이 달라지는 곳을 오른쪽 클릭하고 «여기서 구간 나누기»를 골라요. 구간에 넣는 로봇 동작을 클립이라고 해요.' },
-    { sel: '#shTl', mode: 'show', txt: '<b>시간표에서 연습할 구간을 골라요</b><br>구간을 누르고 시간표의 «▶ 재생»으로 들어 봐요. 어느 박에 동작을 시작할까요?' },
-    { sel: '#pText', mode: 'show', w: 390, blockTxt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니의 «자세 → 앉았다 서기», «쉬기», 다음 동작을 차례로 골라요.<br>쉬기를 0.5초에서 1초로 늘리면 다음 동작이 0.5초 늦어져요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니에 «앉았다 서기», «쉬기», 다음 동작을 담고 «입력창에 넣기»를 눌러요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
-    { sel: '#edRepeat', mode: 'show', txt: '<b>박자에 맞춰 다시 들어 봐요</b><br>«구간 반복»을 켜고 «▶ 재생»을 눌러요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고, 빠르면 늘려요.' },
-    { sel: '#shSecSave', mode: 'show', open: ['#shSecSave'], txt: '<b>💾 공연 작품</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요.<br><small>오래 남기려면 맨 위 «💾 저장»으로 파일도 만들어요.<br>파일에 곡도 넣으려면 공연 탭에서 «음원도 함께 저장»을 켜고 저장해요.</small>' },
-    {sel:'#shSecSend',mode:'show',txt:'<b>조종기로 공연할 때는?</b><br>USB를 빼고 조종기로 시작하려면 «로봇에 넣기»로 안무를 미리 저장해요.'},
-    { sel: '#shSecMulti', mode: 'show', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 함께 공연하기</b><br>로봇마다 보정값과 공연 코드를 저장해요. 조종용 마이크로비트는 노트북에 연결해 둬요. 모두 같은 번호에서 A+B를 눌러 V가 나오면 «공연 시작»을 눌러요.' },
+    { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 음악에 어울리는 동작을 떠올려요</b><br>음악을 들으며 로봇이 어떻게 움직이면 좋을지 생각해 봐요. 예를 들어, 북소리가 날 때마다 한 걸음씩 걸을 수 있어요.' },
+    { sel: '#tlScroll', mode: 'show', example:'showSplit', txt: '<b>✂ 음악을 구간으로 나눠요</b><br>파형에서 음악이 달라지는 곳을 오른쪽 클릭하고 «여기서 구간 나누기»를 골라요. 구간에 넣는 로봇 동작을 클립이라고 해요.' },
+    { sel: '#shTl', mode: 'show', example:'showSelect', txt: '<b>시간표에서 연습할 구간을 골라요</b><br>구간을 누르고 시간표의 «▶ 재생»으로 들어 봐요. 선택한 구간은 노란 테두리로 표시돼요.' },
+    { sel: '#pText', mode: 'show', w: 390, example:'showPause', blockTxt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니의 «자세 → 앉았다 서기», «쉬기», «이동 → 앞으로 걷기»을 차례로 골라요.<br>쉬기를 0.5초에서 1초로 늘리면 다음 동작이 0.5초 늦어져요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니에 «앉았다 서기», «쉬기», «이동 → 앞으로 걷기»을 담고 «입력창에 넣기»를 눌러요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
+    { sel: '#edRepeat', mode: 'show', example:'showLoop', txt: '<b>박자에 맞춰 다시 들어 봐요</b><br>«구간 반복»을 켜고 «▶ 재생»을 눌러요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고, 빠르면 늘려요.' },
+    { sel: '#shSecSave', mode: 'show', example:'showSave', open: ['#shSecSave'], txt: '<b>💾 공연 작품</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요.<br><small>오래 남기려면 맨 위 «💾 저장»으로 파일도 만들어요.<br>파일에 곡도 넣으려면 공연 탭에서 «음원도 함께 저장»을 켜고 저장해요.</small>' },
+    {sel:'#shSecSend',mode:'show',open:['#shSecSend'],example:'showSend',txt:'<b>조종기로 공연할 때는?</b><br>USB를 빼고 조종기로 시작하려면 «로봇에 넣기»로 안무를 미리 저장해요.'},
+    { sel: '#shSecMulti', mode: 'show', example:'showMulti', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 함께 공연하기</b><br>로봇마다 보정값과 공연 코드를 저장해요. 조종용 마이크로비트는 노트북에 연결해 둬요. 모두 같은 번호에서 A+B를 눌러 V가 나오면 «공연 시작»을 눌러요.' },
     { sel: '#edPlay', mode: 'show', last: true, w: 350, txt: '<b>🎭 처음부터 끝까지 리허설해요</b><br>«구간 반복»을 끄고 시간표에서 «⏮» 다음 «▶ 재생»을 눌러요. 음악이 바뀔 때 동작도 자연스럽게 이어지나요?' }
   ];
 

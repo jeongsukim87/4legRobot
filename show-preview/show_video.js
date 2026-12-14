@@ -45,7 +45,9 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     msg.textContent=v ? '선택한 길이 '+fmt(v.end-v.start) : '시작과 끝을 분:초로 입력해요. 1초부터 3분까지 고를 수 있어요.';
     $('ytApply').disabled=$('ytListen').disabled=!v;
   }
+  let autoOpen;
   function closeDemo(){
+    clearTimeout(autoOpen);
     token++; preview=ready=false; demo?.destroy(); demo=null; draftId='';
     $('ytApply').disabled=$('ytListen').disabled=true;
   }
@@ -73,11 +75,21 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     }catch{if(key===token)msg.textContent=unavailable;}
   }
   $('ytChoose').onclick=()=>{
-    stop(); dialog.showModal(); msg.textContent='주소를 붙여 넣고 열기를 눌러요.';
+    stop(); dialog.showModal(); msg.textContent='유튜브 주소를 붙여 넣으면 영상이 열려요.';
     if(active){$('ytUrl').value='https://youtu.be/'+active.id;openVideo(active);}
+    else if(videoId($('ytUrl').value))openVideo();
   };
   dialog.onclose=closeDemo;
-  $('ytUrl').oninput=closeDemo;
+  $('ytUrl').oninput=()=>{
+    closeDemo();
+    const value=$('ytUrl').value.trim();
+    if(!videoId(value)){
+      msg.textContent=value?'유튜브 영상 주소를 끝까지 입력해 주세요.':'유튜브 주소를 붙여 넣으면 영상이 열려요.';
+      return;
+    }
+    msg.textContent='영상을 준비하고 있어요…';
+    autoOpen=setTimeout(()=>{if(dialog.open)openVideo()},320);
+  };
   $('ytOpen').onclick=()=>openVideo();
   for(const k of ['In','Out']){
     $('yt'+k).oninput=()=>{preview=false;feedback();};

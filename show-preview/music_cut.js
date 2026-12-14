@@ -1,5 +1,6 @@
 // Source ranges use 44.1 kHz sample frames. Never re-encode a previous edit.
 window.ShowCut=(()=>{
+  const workerURL=new URL("mp3-worker.js",document.currentScript.src);
   const rate=44100,frame=t=>Math.round(t*rate),sec=n=>n/rate;
   async function decode(file){
     return new OfflineAudioContext(2,1,rate).decodeAudioData(await file.arrayBuffer());
@@ -91,7 +92,7 @@ window.ShowCut=(()=>{
       <canvas width="1600" height="260" tabindex="0" aria-label="음악 파형과 재생 위치"></canvas>
       <div data-id="pieces" class="cuts"></div>
       <div data-id="status" role="status">음악을 읽고 있어요…</div>
-      <footer><button data-id="original">편집 전으로 복원</button><button data-id="export">↓ WAV 내보내기</button>
+      <footer><button data-id="original">편집 전으로 복원</button><select data-id="format" title="MP3 192kbps · LAME (@breezystack/lamejs 1.2.7, LGPL-3.0) · lame.sourceforge.net" aria-label="음악 파일 형식"><option value="mp3">MP3</option><option value="wav">WAV</option></select><button data-id="export">↓ 음악 내보내기</button>
       <button data-id="cancel">취소</button><button data-id="apply" class="pri">편집 적용</button></footer>
       <div data-id="menu" hidden></div>`;
     document.body.append(d);
@@ -100,9 +101,10 @@ window.ShowCut=(()=>{
     function stop(){
       cancelAnimationFrame(raf);
       if(source){source.onended=null;source.stop();source.disconnect();source=null}
-      $('play').textContent='▶';
+      $('play').textContent='▶';$('play').setAttribute('aria-label','재생');
     }
-    d.onclose=()=>{stop();ctx?.close();d.remove()};
+    let worker;
+    d.onclose=()=>{worker?.terminate();stop();ctx?.close();d.remove()};
     d.onkeydown=e=>e.stopPropagation();
     $('cancel').onclick=$('close').onclick=()=>d.close();
     for(const button of d.querySelectorAll('button:not([data-id=cancel]):not([data-id=close])')){
@@ -202,7 +204,7 @@ window.ShowCut=(()=>{
           if(cursor>=n)cursor=0;
           source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);
           source.onended=()=>{stop();cursor=n;paint()};
-          origin=cursor;started=ctx.currentTime;source.start(0,sec(cursor));$('play').textContent='Ⅱ';tick();
+          origin=cursor;started=ctx.currentTime;source.start(0,sec(cursor));$('play').innerHTML='<span class="pauseIcon" aria-hidden="true"></span>';$('play').setAttribute('aria-label','일시정지');tick();
         }catch(e){stop();report('재생 실패 · '+e.message)}
       }
       function pos(e){
@@ -249,9 +251,36 @@ window.ShowCut=(()=>{
           change({parts:[[0,original.length]],rows:measure(base),restore:true,cuts:[]},0);
       };
       $('export').onclick=()=>{
-        const link=document.createElement('a');link.href=URL.createObjectURL(wav(buf));
-        link.download=song.name.replace(/\.[^.]+$/,'')+'-편집.wav';d.append(link);link.click();link.remove();
-        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+        const format=$('format').value;
+        const button=$('export');
+        function finish(){
+          worker?.terminate();worker=null;
+          button.disabled=$('format').disabled=false;
+          button.textContent='↓ 음악 내보내기';
+        }
+        function download(blob){
+          finish();
+          if(!d.open)return;
+          const link=document.createElement('a');
+          link.href=URL.createObjectURL(blob);
+          link.download=song.name.replace(/\.[^.]+$/,'')+'-편집.'+format;
+          d.append(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+        }
+        function failed(){
+          finish();
+          report('MP3로 저장하지 못했어요. WAV를 선택해 다시 내보내세요.');
+        }
+        if(format==='wav')return download(wav(buf));
+        button.disabled=$('format').disabled=true;
+        button.textContent='MP3 변환 중…';
+        try{
+          worker=new Worker(workerURL,{type:'module'});
+          worker.onmessage=e=>download(e.data);
+          worker.onerror=worker.onmessageerror=failed;
+          const channels=Array.from({length:buf.numberOfChannels},(_,i)=>buf.getChannelData(i).slice());
+          worker.postMessage({channels,rate},channels.map(x=>x.buffer));
+        }catch(e){failed()}
       };
       $('apply').onclick=()=>{
         stop();
@@ -266,7 +295,7 @@ window.ShowCut=(()=>{
         if(e.key==='Escape'&&!menu.hidden){e.preventDefault();menu.hidden=true;return}
         if(e.target===$('time')&&e.key==='Enter'){canvas.focus();return}
         if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();undo();return}
-        if(e.target===$('time')||e.ctrlKey||e.metaKey||e.altKey)return;
+        if(e.target===$('format')||e.target===$('time')||e.ctrlKey||e.metaKey||e.altKey)return;
         const fn={Space:toggle,Delete:remove,KeyS:split}[e.code];
         if(fn){e.preventDefault();if(!e.repeat)fn()}
       };

@@ -1844,7 +1844,7 @@ body.sg-active #msnCard{display:none!important}
       /* 10. 멈출 때 & 시작 시차 */
       {
         title: '멈추기 · 시작 시차',
-        text: '멈출 때는 로봇마다 A+B 를 눌러요 («■ 중지»는 음악만 멈춰요). 로봇이 음악보다 빠르면 ④ «⋯» 의 «시작 시차 (ms)»를 올려요',
+        text: '멈출 때는 로봇마다 A+B 를 눌러요 («■ 중지»는 음악만 멈춰요). 로봇이 음악보다 빠르면 ④ «⋯» 의 «0.1초 늦게»를 눌러요',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {

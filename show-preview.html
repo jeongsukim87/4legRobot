@@ -883,10 +883,10 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <details id="shTimeDet"><summary aria-label="음악 타이밍" title="음악 타이밍">⋯</summary>
           <div id="shTimePanel">
             <strong>음악 타이밍</strong>
-            <label class="edRow"><input type="checkbox" id="edBeat" checked> USB 한 대 · 구간마다 박자 맞추기</label>
+            <label class="edRow"><input type="checkbox" id="edBeat" checked> 구간마다 박자 맞추기</label>
             <div class="edInfo" id="beatHelp"></div>
-            <div class="edRow"><label for="edDelay">시작 시차 (ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0"></div>
-            <div class="edInfo">로봇이 늦으면 먼저, 빠르면 늦게 출발시켜요.</div>
+            <div class="edRow"><label for="edDelay">로봇 출발 시간 (ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0"></div>
+            <div class="edInfo">음악보다 로봇이 늦게 시작하면 «0.1초 먼저», 빨리 시작하면 «0.1초 늦게»를 눌러요.</div>
             <div class="edRow"><button type="button" id="beatEarly">0.1초 먼저</button><button type="button" id="beatLate">0.1초 늦게</button></div>
             <div class="dev">
               <div class="edRow"><button id="edFitRobot" type="button" title="실물 로봇을 한 번 끝까지 움직여 화면 로봇의 속도를 맞춰요.">🤖 로봇에 맞추기</button><button id="edScaleOne" type="button" title="화면 속도 보정을 없애요 (×1)">↩ 되돌리기</button></div>
@@ -5978,7 +5978,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="work_backup.js?v=35"></script>
-<script src="show-preview/tutorial.js?v=team3"></script>
+<script src="show-preview/tutorial.js?v=mp31"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="pouch.js?v=90"></script>
 <script src="code_blocks.js?v=54"></script>
@@ -6014,7 +6014,7 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 <p role="status" id="ytNotice"></p>
 <div><button disabled id="ytListen">▶ 구간 듣기</button><label><input type="checkbox" id="ytLoop"> 반복</label><button style="margin-left:auto" id="ytApply" class="pri" disabled>불러오기</button></div>
 </dialog>
-<script src="show-preview/show_video.js?v=stream3"></script>
+<script src="show-preview/show_video.js?v=auto1"></script>
 <style>
 #edCut[hidden],#shSecMulti:has(#multiNotice:not([hidden]))>:not(summary):not(#multiNotice){display:none!important}
 #multiNotice{font-size:13px;color:#ffd380;line-height:1.55;padding:8px}
@@ -6022,6 +6022,10 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 #musicCut::backdrop{background:#070d1dbd}
 #musicCut :is(header,footer,.cutLine,.cuts){display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
 #musicCut header{font-size:18px;justify-content:space-between;margin-top:0}
+#musicCut [data-id=play]{width:40px;display:grid;place-items:center;height:34px}
+#musicCut .pauseIcon{display:block;width:12px;height:14px;border-inline:4px solid currentColor;box-sizing:border-box}
+#shTimePanel label.edRow{display:flex;align-items:center;gap:5px}
+#shTimePanel #edBeat{width:auto;margin:0}
 #musicCut footer{justify-content:flex-end;margin-bottom:0;border-top:1px solid #38465b;padding-top:10px}
 #musicCut canvas{display:block;position:static;width:100%;height:clamp(64px,15vh,105px);cursor:crosshair;touch-action:none;border-radius:6px}
 #musicCut .cuts{max-height:76px;overflow:auto}
@@ -6052,9 +6056,9 @@ body[data-mode=show] #main #pouchBox{max-height:var(--showRoom,80vh)!important;m
 body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-height:calc(var(--showRoom,80vh) - 36px)!important;min-height:0!important}
 #musicCut p{margin:7px 0}
 </style>
-<script src="show-preview/music_cut.js?v=cut2"></script>
-<script src="show-preview/perform_editor.js?v=cut2"></script>
-<script src="show-preview/show_guide.js?v=team3" defer></script>
+<script src="show-preview/music_cut.js?v=mp31"></script>
+<script src="show-preview/perform_editor.js?v=mp31"></script>
+<script src="show-preview/show_guide.js?v=mp31" defer></script>
 <script src="show-preview/robot_ui.js?v=stream2"></script>
 <script src="connect_help.js?v=4" defer></script>
 </body>
