@@ -79,133 +79,200 @@ window.ShowCut=(()=>{
   async function open({song,rows,base,commit,measure}){
     if(document.getElementById('musicCut'))return;
     const d=document.createElement('dialog');
-    d.setAttribute('aria-label','음악 편집');d.id='musicCut';
-    d.innerHTML=`<header><strong>✂ 음악 편집</strong><button data-id="close" aria-label="닫기">×</button></header>
+    d.id='musicCut';d.setAttribute('aria-label','음악 편집');
+    d.innerHTML=`<header><strong>✂ 음악 편집</strong><button data-id="close" title="취소하고 닫기">×</button></header>
       <div data-id="title"></div>
-      <p>파형을 끌거나 아래 구간을 눌러 <b>뺄 부분</b>을 골라요.</p>
-      <canvas width="1400" height="210" aria-label="음악 파형"></canvas>
-      <div class="cuts" data-id="rows"></div>
-      <div class="cutLine"><label>시작 <input type="number" min="0" step="0.01" data-id="a"> 초</label>
-      <label>끝 <input type="number" min="0" step="0.01" data-id="b"> 초</label>
-      <label><input type="checkbox" data-id="snap" checked> 구간에 붙이기</label><button data-id="clear">선택 해제</button></div>
-      <div class="cutLine"><button data-id="listen">▶ 선택 듣기</button><button data-id="join">▶ 연결 듣기</button><button data-id="stop">■ 정지</button></div>
-      <div role="status" data-id="status">원본 음악을 읽고 있어요…</div>
-      <div class="cutLine"><button data-id="remove">✂ 선택 부분 빼기</button><button data-id="undo">↶ 되돌리기</button><button data-id="original">편집 전으로 복원</button></div>
-      <footer><button data-id="cancel">취소</button><button data-id="apply" class="pri">편집 적용</button></footer>`;
+      <p>파형에서 시작과 끝을 각각 <b>✂</b>로 자른 뒤, 뺄 조각을 누르고 <b>Delete</b>를 눌러요.</p>
+      <div class="cutLine"><button data-id="play" title="재생 / 일시정지 (Space)">▶</button><button data-id="stop" title="정지">■</button>
+      <input type="number" data-id="time" step="0.01" min="0" aria-label="재생 위치(초)">초 <span data-id="duration"></span>
+      <button data-id="split" title="자르기 (S)">✂</button><button data-id="delete" title="선택한 조각 삭제 (Delete)">🗑</button>
+      <button data-id="undo" title="되돌리기 (Ctrl+Z)">↶</button>
+      <label><input type="checkbox" data-id="snap" checked> 구간에 붙이기</label></div>
+      <canvas width="1600" height="260" tabindex="0" aria-label="음악 파형과 재생 위치"></canvas>
+      <div data-id="pieces" class="cuts"></div>
+      <div data-id="status" role="status">음악을 읽고 있어요…</div>
+      <footer><button data-id="original">편집 전으로 복원</button><button data-id="export">↓ WAV 내보내기</button>
+      <button data-id="cancel">취소</button><button data-id="apply" class="pri">편집 적용</button></footer>
+      <div data-id="menu" hidden></div>`;
     document.body.append(d);
-    const $=k=>d.querySelector('[data-id="'+k+'"]'),canvas=d.querySelector('canvas');
-    let ctx,source,raf,head=-1,busy=false;
-    function stop(){cancelAnimationFrame(raf);if(source){source.onended=null;source.stop();source=null}head=-1}
+    const $=k=>d.querySelector('[data-id="'+k+'"]'),canvas=d.querySelector('canvas'),menu=$('menu');
+    let ctx,source,raf,cursor=0,started=0,origin=0;
+    function stop(){
+      cancelAnimationFrame(raf);
+      if(source){source.onended=null;source.stop();source.disconnect();source=null}
+      $('play').textContent='▶';
+    }
     d.onclose=()=>{stop();ctx?.close();d.remove()};
-    d.oncancel=e=>{if(busy)e.preventDefault()};
     d.onkeydown=e=>e.stopPropagation();
-    $('cancel').onclick=$('close').onclick=()=>{if(!busy)d.close()};
-    for(const button of d.querySelectorAll('button:not([data-id=cancel]):not([data-id=close])'))button.disabled=true;
+    $('cancel').onclick=$('close').onclick=()=>d.close();
+    for(const button of d.querySelectorAll('button:not([data-id=cancel]):not([data-id=close])')){
+      button.disabled=true;if(button.title)button.setAttribute('aria-label',button.title);
+    }
     d.showModal();
     try{
       const original=await decode(song.blob);
       if(!d.open)return;
-      const parts=song.edit?.parts||[[0,original.length]],history=[{parts,rows}];
+      const parts=song.edit?.parts||[[0,original.length]];
       if(Math.abs(rows.at(-1).end-sec(size(parts)))>.05)throw Error('음악 길이를 확인한 뒤 다시 열어 주세요.');
+      const history=[];
+      let current={parts,rows,cuts:song.edit?.cuts||[],restore:false},buf,n,peaks,selected=-1;
       const g=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
-      let current,buf,n,a,b,proposal,peaks,anchor;
+      const boundaries=()=>[0,...current.cuts,n];
+      const clamp=x=>Math.max(0,Math.min(n,x));
       function paint(){
-        g.fillStyle='#101827';g.fillRect(0,0,W,H);
-        g.fillStyle='#60bdf9';peaks.forEach((v,i)=>g.fillRect(i,H/2-v,1,v*2));
-        g.fillStyle='#ff626254';g.fillRect(a/n*W,0,(b-a)/n*W,H);
-        g.fillStyle='#b9cee7';current.rows.forEach(r=>g.fillRect(frame(r.start)/n*W,0,2,H));
-        g.fillStyle='#ff978e';for(const t of [a,b])g.fillRect(t/n*W-2,0,4,H);
-        if(head>=0){g.fillStyle='white';g.fillRect(head/n*W,0,4,H)}
-      }
-      function update(fields=true){
-        stop();proposal=null;
-        if(!Number.isFinite(a)||!Number.isFinite(b)){
-          $('apply').disabled=$('listen').disabled=$('join').disabled=$('remove').disabled=true;
-          $('status').textContent='시작과 끝 시간을 모두 적어 주세요.';return;
+        g.fillStyle='#0e1829';g.fillRect(0,0,W,H);
+        const bounds=boundaries(),x=t=>t/n*W;
+        for(let i=0;i<bounds.length-1;i++){
+          g.fillStyle=i===selected?'#78502d':i%2?'#264468':'#1b3656';
+          g.fillRect(x(bounds[i]),48,x(bounds[i+1]-bounds[i]),H-48);
         }
-        if(fields){$('a').value=+sec(a).toFixed(6);$('b').value=+sec(b).toFixed(6)}
-        $('title').textContent=song.name+' · '+clock(sec(n))+(a>=0&&b>a&&b<=n?' → '+clock(sec(n-b+a)):'');
-        try{
-          const p=plan(current.rows,a,b,n);
-          const adjusted=measure(p.keep);
-          if(adjusted.some((r,i)=>r.startDelay!==p.keep[i].startDelay && r.code.trim()))throw Error('앞 구간의 속도 설정이 뒤 동작에 필요해요. 속도 설정을 먼저 확인해요.');
-          const gone=p.gone.filter(r=>r.code.trim());
-          $('status').textContent=(gone.length?'함께 빠질 코드 · '+gone.map(r=>r.name+' ('+r.code.trim().split('\n').length+'줄)').join(', '):'남은 동작도 음악과 함께 이동해요.')+(p.notes.length?'\n⚠ '+p.notes.join(' · '):'');
-          proposal={...p,keep:adjusted};
-        }catch(e){$('status').textContent=e.message}
-        $('join').disabled=$('remove').disabled=!proposal;
-        $('listen').disabled=!(a>=0&&b>a&&b<=n);
-        $('apply').disabled=history.length===1 || a!==b;
-        if(history.length>1 && a!==b)$('status').textContent+='\n더 빼려면 «선택 부분 빼기», 그대로 적용하려면 «선택 해제»를 눌러요.';
-        $('undo').disabled=history.length===1;
+        g.font='23px sans-serif';g.fillStyle='#c7ddfa';
+        for(let i=0;i<8;i++)g.fillText(clock(sec(n)*i/8),W*i/8+6,32);
+        g.fillStyle='#75caf8';peaks.forEach((v,i)=>g.fillRect(i,H/2+24-v,1,v*2));
+        g.fillStyle='#c6d9ff';for(const t of current.cuts)g.fillRect(x(t)-2,44,4,H);
+        g.fillStyle='#ff6e78';g.fillRect(Math.min(W-4,x(cursor)),0,4,H);g.fillRect(x(cursor)-9,0,21,10);
+        if(document.activeElement!==$('time'))$('time').value=sec(cursor).toFixed(2);
+      }
+      function report(msg){$('status').textContent=msg}
+      function selection(){
+        const b=boundaries(),i=selected;
+        $('delete').disabled=i<0||!current.cuts.length;
+        [...$('pieces').children].forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));
+        report(i<0?'파형을 눌러 위치를 고르세요. 경계에서 오른쪽 클릭하면 다시 이을 수 있어요.':
+          '조각 '+(i+1)+'  ·  '+clock(sec(b[i]))+' — '+clock(sec(b[i+1]))+'  ·  '+sec(b[i+1]-b[i]).toFixed(2)+'초');
         paint();
       }
-      function refresh(){
-        current=history.at(-1);buf=render(original,current.parts);n=buf.length;
-        a=b=0;
+      function refresh(markersOnly=false){
+        stop();selected=-1;menu.hidden=true;
+        if(!markersOnly){
+        buf=render(original,current.parts);n=buf.length;cursor=clamp(cursor);
         const ch=buf.getChannelData(0);peaks=new Float32Array(W).fill(1);
-        for(let i=0;i<n;i+=4){const j=Math.floor(i*W/n);peaks[j]=Math.max(peaks[j],Math.abs(ch[i])*H*.48)}
-        $('rows').replaceChildren();
-        for(const r of current.rows){
-          const button=document.createElement('button');button.textContent=r.name+' · '+clock(r.start);
-          button.onclick=()=>{a=frame(r.start);b=Math.min(n,frame(r.end));update()};
-          $('rows').append(button);
+        for(let i=0;i<n;i+=4){const j=Math.floor(i*W/n);peaks[j]=Math.max(peaks[j],Math.abs(ch[i])*(H-52)*.47)}
         }
-        update();
-        $('status').textContent=history.length===1?'원본은 남아 있어요. 구간 전체나 빈 시간을 뺄 수 있어요.':'편집 결과를 들어 보고 «편집 적용»을 눌러요. 더 빼려면 다시 골라요.';
-        $('join').disabled=history.length===1;
-        $('original').disabled=!song.edit&&history.length===1;
+        $('title').textContent=song.name+'  ·  원본 '+clock(original.duration)+'  →  편집 '+clock(sec(n));
+        $('duration').textContent='/ '+clock(sec(n));$('time').max=sec(n);
+        $('undo').disabled=!history.length;$('apply').disabled=!history.length;
+        $('original').disabled=!song.edit&&!history.length;
+        $('pieces').replaceChildren();
+        boundaries().slice(0,-1).forEach((t,i)=>{
+          const button=document.createElement('button');button.textContent=(i+1)+' · '+clock(sec(t));
+          button.onclick=()=>{stop();selected=i;cursor=t;selection()};
+          $('pieces').append(button);
+        });
+        selection();
       }
-      $('clear').onclick=()=>{a=b=0;update();$('join').disabled=history.length===1;$('status').textContent='선택을 풀었어요.'};
+      function change(next,at=cursor){
+        history.push({current,cursor});current=next;cursor=at;
+        refresh(history.at(-1).current.parts===next.parts);
+      }
+      function split(){
+        stop();
+        if(cursor<=0||cursor>=n||current.cuts.includes(cursor))return report('조각 안쪽에 빨간 선을 놓고 잘라요.');
+        change({...current,cuts:[...current.cuts,cursor].sort((a,b)=>a-b)});
+        report('경계를 만들었어요. 잘못 자른 경계는 오른쪽 클릭으로 이을 수 있어요.');
+      }
+      function remove(){
+        if(selected<0||!current.cuts.length)return;
+        stop();
+        const bounds=boundaries(),a=bounds[selected],b=bounds[selected+1];
+        try{
+          const p=plan(current.rows,a,b,n),keep=measure(p.keep);
+          if(keep.some((r,i)=>r.startDelay!==p.keep[i].startDelay&&r.code.trim()))throw Error('뒤 동작에 필요한 속도 설정이 있어요. 먼저 확인해 주세요.');
+          const gone=p.gone.filter(r=>r.code.trim());
+          const warnings=[...p.notes];
+          if(gone.length)warnings.unshift('함께 빠질 코드 · '+gone.map(r=>r.name+' ('+r.code.trim().split('\n').length+'줄)').join(', '));
+          if(warnings.length&&!confirm(warnings.join('\n')+'\n이 조각을 삭제할까요?'))return;
+          const cuts=[...new Set(current.cuts.map(t=>t>=b?t-(b-a):t))].filter(t=>t>0&&t<n-(b-a));
+          change({parts:[...slice(current.parts,0,a),...slice(current.parts,b,n)],rows:keep,cuts},a);
+          report('조각을 뺐어요. 재생해서 확인하거나 Ctrl+Z로 되돌려요.');
+        }catch(e){report(e.message)}
+      }
+      function undo(){
+        const prev=history.pop();if(!prev)return;
+        current=prev.current;cursor=prev.cursor;refresh();
+      }
+      function tick(){
+        if(!source)return;
+        cursor=clamp(origin+frame(ctx.currentTime-started));paint();raf=requestAnimationFrame(tick);
+      }
+      function toggle(){
+        if(source){stop();return}
+        try{
+          ctx??=new AudioContext();ctx.resume().catch(()=>{stop();report('재생할 수 없어요. 브라우저 소리 설정을 확인해 주세요.')});
+          if(cursor>=n)cursor=0;
+          source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);
+          source.onended=()=>{stop();cursor=n;paint()};
+          origin=cursor;started=ctx.currentTime;source.start(0,sec(cursor));$('play').textContent='Ⅱ';tick();
+        }catch(e){stop();report('재생 실패 · '+e.message)}
+      }
       function pos(e){
-        const r=canvas.getBoundingClientRect();
-        let t=Math.min(n,Math.max(0,Math.round((e.clientX-r.left)/r.width*n)));
+        const r=canvas.getBoundingClientRect(),t=clamp(Math.round((e.clientX-r.left)/r.width*n));
+        const edge=current.cuts.find(k=>Math.abs(k-t)<=6*n/r.width);
+        if(edge!==undefined)return edge;
         if($('snap').checked){
           const nearest=[n,...current.rows.map(x=>frame(x.start))].sort((x,y)=>Math.abs(x-t)-Math.abs(y-t))[0];
-          if(Math.abs(nearest-t)<n*9/r.width)t=nearest;
+          if(Math.abs(nearest-t)<n*7/r.width)return nearest;
         }
         return t;
       }
-      canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);anchor=pos(e);a=b=anchor;update()};
-      canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){const t=pos(e);a=Math.min(t,anchor);b=Math.max(t,anchor);update()}};
-      $('a').oninput=$('b').oninput=()=>{a=frame($('a').valueAsNumber);b=frame($('b').valueAsNumber);update(false)};
-      function play(join){
-        stop();
-        ctx??=new AudioContext();ctx.resume();
-        const cut=join && proposal;
-        const pivot=cut?a:(current.pivot??0);
-        const start=join?Math.max(0,pivot-3*rate):a;
-        const end=join?Math.min(n-(cut?b-a:0),pivot+3*rate):b;
-        const clip=cut?render(original,[...slice(current.parts,start,pivot),...slice(current.parts,b,b+end-pivot)]):buf;
-        source=ctx.createBufferSource();source.buffer=clip;source.connect(ctx.destination);
-        const zero=ctx.currentTime;
-        source.onended=()=>{source=null;cancelAnimationFrame(raf);head=-1;paint()};
-        source.start(0,cut?0:sec(start),sec(end-start));
-        function tick(){head=start+frame(ctx.currentTime-zero);if(cut&&head>=pivot)head+=b-a;paint();raf=requestAnimationFrame(tick)}
-        tick();
+      function locate(e){
+        cursor=pos(e);selected=boundaries().findIndex(t=>t>cursor)-1;
+        if(selected<0)selected=current.cuts.length;
+        selection();
       }
-      $('listen').onclick=()=>play(false);$('join').onclick=()=>play(true);$('stop').onclick=()=>{stop();paint()};
-      $('remove').onclick=()=>{
-        if(!proposal)return;
-        if((proposal.notes.length||proposal.gone.some(r=>r.code.trim()))&&!confirm($('status').textContent+'\n선택한 부분을 뺄까요?'))return;
-        history.push({parts:[...slice(current.parts,0,a),...slice(current.parts,b,n)],rows:proposal.keep,pivot:a});
-        refresh();
+      canvas.onpointerdown=e=>{
+        if(e.button!==0)return;
+        stop();canvas.setPointerCapture(e.pointerId);locate(e);
       };
-      $('undo').onclick=()=>{history.pop();refresh()};
+      canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))locate(e)};
+      canvas.oncontextmenu=e=>{
+        e.preventDefault();stop();locate(e);
+        menu.replaceChildren();menu.hidden=false;
+        const add=(text,fn)=>{
+          const b=document.createElement('button');b.textContent=text;
+          b.onclick=()=>{menu.hidden=true;fn()};menu.append(b);
+        };
+        const at=cursor;
+        if(current.cuts.includes(at))add('경계 잇기',()=>change({...current,cuts:current.cuts.filter(t=>t!==at)}));
+        else {add('✂ 자르기',split);if(current.cuts.length)add('조각 삭제',remove)}
+        const r=d.getBoundingClientRect();
+        menu.style.left=Math.min(d.clientWidth-menu.offsetWidth-6,e.clientX-r.left)+'px';
+        menu.style.top=d.scrollTop+Math.min(d.clientHeight-menu.offsetHeight-6,e.clientY-r.top)+'px';
+      };
+      d.onpointerdown=e=>{if(!menu.contains(e.target))menu.hidden=true};
+      $('time').oninput=()=>{stop();cursor=clamp(frame(Number($('time').value)||0));paint()};
+      $('time').onblur=()=>{$('time').value=sec(cursor).toFixed(2)};
+      $('play').onclick=toggle;$('stop').onclick=()=>{stop();cursor=0;paint()};
+      $('split').onclick=split;$('delete').onclick=remove;$('undo').onclick=undo;
       $('original').onclick=()=>{
-        if(!confirm('첫 음악 편집 전의 음악과 안무로 돌아갈까요? 그 뒤에 추가한 동작도 되돌아가요.'))return;
-        history.push({parts:[[0,original.length]],rows:measure(base),restore:true});refresh();
+        if(confirm('처음 편집하기 전의 음악과 안무로 돌아갈까요? 이후 추가한 동작도 되돌아가요.'))
+          change({parts:[[0,original.length]],rows:measure(base),restore:true,cuts:[]},0);
+      };
+      $('export').onclick=()=>{
+        const link=document.createElement('a');link.href=URL.createObjectURL(wav(buf));
+        link.download=song.name.replace(/\.[^.]+$/,'')+'-편집.wav';d.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
       };
       $('apply').onclick=()=>{
-        if(busy||history.length<2||a!==b)return;
-        stop();busy=true;
+        stop();
         try{
-          const edit=current.restore?null:{parts:current.parts,base};
-          commit(current.rows,edit,edit?wav(buf):song.blob,sec(n));
-          d.close();
-        }catch(e){$('status').textContent=e.message;busy=false}
+          const edit=current.restore&&!current.cuts.length?null:{parts:current.parts,base,cuts:current.cuts};
+          commit(current.rows,edit,edit?wav(buf):song.blob,sec(n));d.close();
+        }catch(e){report(e.message)}
       };
-      $('clear').disabled=false;$('original').disabled=false;$('stop').disabled=false;
+      const shortcut=e=>{
+        if(!d.open)return;
+        e.stopImmediatePropagation();
+        if(e.key==='Escape'&&!menu.hidden){e.preventDefault();menu.hidden=true;return}
+        if(e.target===$('time')&&e.key==='Enter'){canvas.focus();return}
+        if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();undo();return}
+        if(e.target===$('time')||e.ctrlKey||e.metaKey||e.altKey)return;
+        const fn={Space:toggle,Delete:remove,KeyS:split}[e.code];
+        if(fn){e.preventDefault();if(!e.repeat)fn()}
+      };
+      window.addEventListener('keydown',shortcut,true);
+      d.addEventListener('close',()=>window.removeEventListener('keydown',shortcut,true),{once:true});
+      for(const k of ['play','stop','export','split'])$(k).disabled=false;
       refresh();
     }catch(e){$('status').textContent='음악을 열지 못했어요. '+e.message}
   }

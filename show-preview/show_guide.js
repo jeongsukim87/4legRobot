@@ -577,7 +577,7 @@ body.sg-active #msnCard{display:none!important}
   /* USB 선 (튜브 + 끝 플러그 + 데이터 구슬) */
   function makeUsbCable() {
     const g = new THREE.Group();
-    const wireMat = stdMat(0x202736, { roughness: 0.4 });
+    const wireMat = new THREE.MeshBasicMaterial({color:0x8cc7ef});
     const wireMesh = new THREE.Mesh(new THREE.BufferGeometry(), wireMat);
     const plug = new THREE.Group();
     plug.add(mkBox(10, 15, 7, 0x9aa4b5, 0, 0, 0));
@@ -916,7 +916,7 @@ body.sg-active #msnCard{display:none!important}
 
   function ctrlObj() {
     if (!ctx3d) return null;
-    return ctx3d.ctrlGroup || ctx3d.fallbackCtrl || null;
+    return ctx3d.extraMb;
   }
 
   function stageAllObjs() {
@@ -1053,25 +1053,17 @@ body.sg-active #msnCard{display:none!important}
     }
   }
 
-  function showCtrl(ledSpec) {
-    if (!ctx3d) return;
-    const c = CA();
-    if (c) {
-      if (!ctx3d.ctrlVisible) {
-        const prevVis = new Set(scene.children.filter(o => o && o.visible));
-        try { c.show(); } catch (_) { }
-        ctx3d.ctrlUsed = true;
-        ctx3d.ctrlVisible = true;
-        if (!ctx3d.ctrlGroup) ctx3d.ctrlGroup = findCtrlGroup(prevVis);
-      }
-      placeCtrl();
-      if (ledSpec) { try { c.led(ledSpec); } catch (_) { } }
-    } else if (ctx3d.fallbackCtrl) {
-      ctx3d.fallbackCtrl.visible = true;
-      ctx3d.ctrlVisible = true;
-      placeCtrl();
-      if (ledSpec) setMbLed(ctx3d.fallbackCtrl.userData.mb, ledSpec);
-    }
+  function showCtrl(ledSpec){
+    const mb=ctx3d.extraMb;
+    mb.visible=true;
+    mb.position.copy(CTRL_POS);
+    mb.quaternion.setFromEuler(new THREE.Euler(Math.PI,0,Math.PI/2,'XYZ'));
+    mb.scale.setScalar(1.45);
+    if(ledSpec)setMbLed(mb,ledSpec);
+  }
+  function linkSender(){
+    ctx3d.usb.visible=true;
+    ctx3d.usb.userData.update(usbPortOfLaptop(),CTRL_POS.clone().add(v3(18,0,8)),1);
   }
 
   function hideCtrl() {
@@ -1362,24 +1354,14 @@ body.sg-active #msnCard{display:none!important}
   function buildScenes() {
     const team = getTeamNo();
     const plain = isPlain();
-    const noteBasePos = [
-      v3(-40, 95, 55), v3(-10, 45, 70), v3(15, -20, 62),
-      v3(-30, -55, 50), v3(10, 15, 85), v3(-55, 130, 75),
-    ];
-
     return [
       /* 0. 준비물 (전체 넓은 구도) */
       {
         title: '준비물',
-        text: '준비물: 로봇 3대 이상, 마이크로비트 (로봇 수 + 1 — 1개는 조종기용), 로봇마다 충전한 배터리, 조종기용 AAA 건전지 2개, 데이터용 USB 선, 크롬이 있는 컴퓨터, 공연 음악 파일이에요',
+        text: '로봇 3대를 준비해 볼게요. 로봇마다 마이크로비트 1개씩, 조종용으로 1개가 더 필요해요. 로봇을 늘릴 때마다 마이크로비트도 하나씩 추가해요.',
         setup() {
           resetStageBase();
-          const mbTargets = [
-            v3(-195, -80, 10),
-            v3(-195, -145, 10),
-            v3(-195, -210, 10),
-            v3(-195, -275, 10),
-          ];
+          const mbTargets = [...BOT_Y.map(y=>v3(-162,y,10)),v3(-162,-660,10)];
           const flatQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, Math.PI / 2, 'XYZ'));
           const all4 = [...ctx3d.botMbs, ctx3d.extraMb];
           all4.forEach((m, i) => {
@@ -1391,44 +1373,12 @@ body.sg-active #msnCard{display:none!important}
             setMbBtn(m, 0, 0);
           });
 
-          ctx3d.laptop.visible = true;
-          ctx3d.laptop.scale.setScalar(1);
-          ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
-          ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
-
-          ctx3d.batteries.visible = true;
-          ctx3d.batteries.scale.setScalar(1);
-          ctx3d.batteries.position.set(-205, -365, 0);
-          ctx3d.batteries.rotation.set(0, 0, 0.15);
-
-          ctx3d.usb.visible = true;
-          ctx3d.usb.userData.update(usbPortOfLaptop(), v3(-195, -20, 10), 1);
-
-          showCtrl('blank');
-
-          const moreY = BOT_Y[BOT_Y.length - 1] - 180;
-          const more = addTempBadge('+', '#8fd3ff', v3(0, moreY, 55), 54);
-          more.material.opacity = 0.45;
-          addTempBadge('3대 이상', '#8fd3ff', v3(0, moreY, 113), 26);
-
-          const packX = -120;
-          BOT_Y.forEach(y => {
-            ctx3d.tempGroup.add(mkBox(34, 58, 16, 0x203b68, packX, y, 8));
-          });
-          addTempBadge('배터리 ×로봇 수', '#8fd3ff', v3(packX, BOT_Y[0], 38), 22);
-
-          addTempBadge('컴퓨터', '#7CFC9a', v3(LAPTOP_WIDE_POS.x, LAPTOP_WIDE_POS.y, 128), 24);
-          addTempBadge('🎵 음악 파일', '#7CFC9a', v3(LAPTOP_WIDE_POS.x, LAPTOP_WIDE_POS.y, 162), 22);
-          addTempBadge('USB 선', '#cfe0ff', v3(-195, 38, 62), 22);
-          addTempBadge('마이크로비트', '#8fd3ff', v3(-195, -178, 44), 24);
-          addTempBadge('AAA ×2', '#ffd166', v3(-205, -365, 38), 22);
-          addTempBadge('조종기', '#ffb470', v3(CTRL_POS.x, CTRL_POS.y, CTRL_POS.z + 62), 24);
-
-          // stageAllObjs()에 tempGroup의 배터리팩과 배지도 포함돼요.
-          frame([...stageAllObjs(), ctx3d.extraMb, ctx3d.batteries, ctx3d.usb], v3(-0.80, -0.08, 0.59), 700);
+          BOT_Y.forEach((y,i)=>addTempBadge('로봇 '+(i+1)+'용','#8fd3ff',v3(-162,y,55),24));
+          addTempBadge('조종용','#ffbf70',v3(-162,-660,55),24);
+          frame([...allBotsObjs(),...all4,ctx3d.tempGroup], v3(-0.80,-0.08,0.59),700);
         },
         async run(tok) {
-          const popObjs = [...ctx3d.botMbs, ctx3d.extraMb, ctx3d.laptop, ctx3d.batteries];
+          const popObjs = [...ctx3d.botMbs, ctx3d.extraMb];
           const ok = await tween(650, k => {
             const s = 0.25 + 0.75 * ease(k);
             popObjs.forEach(o => o.scale.setScalar(s));
@@ -1439,65 +1389,93 @@ body.sg-active #msnCard{display:none!important}
         },
       },
 
-      /* 1. 공연곡 완성 */
       {
-        title: '① 공연곡 완성',
-        text: '여러 로봇이 함께 출 때는 «음악 파일 고르기»로 곡을 넣고 동작을 만든 뒤 저장해요. 유튜브 공연은 USB 로봇 한 대만 지원해요.',
+        title:'① 로봇마다 공연 준비하기',
+        text:'⑤ «여러 대 함께 공연하기»에서 우리 번호를 '+team+'번으로 맞춰요. 노트북에 로봇을 한 대씩 USB로 연결해요. 각 로봇의 보정값으로 기본 자세를 맞추고 «로봇에 넣기»로 공연 코드를 저장해요. 세 대 모두 같은 번호를 써요.',
         setup() {
           resetStageBase();
-          ctx3d.botMbs.forEach((m, i) => {
-            m.visible = true;
-            m.position.copy(slotPosOf(i));
-            m.quaternion.copy(ctx3d.mbSlotQuat);
-            setMbLed(m, 'blank');
-          });
+
+          ctx3d.botMbs[0].position.copy(slotPosOf(0));
+
           ctx3d.laptop.visible = true;
-          ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
-          ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
+          ctx3d.laptop.position.set(-160, BOT_Y[1] + 95, 0);
+          ctx3d.laptop.rotation.set(0, 0, -0.2);
 
-          ctx3d.notes.forEach((n, i) => {
-            n.visible = true;
-            n.position.copy(noteBasePos[i]);
-            n.material.opacity = 1;
-          });
-
-          frame([...bot1Objs(), ctx3d.laptop, ...ctx3d.notes, v3(-20, 40, 175)], v3(-0.82, -0.22, 0.52), 700);
+          frame(
+            [...allBotsObjs(), ctx3d.laptop, v3(-160, BOT_Y[0] + 155, 110),v3(-160, BOT_Y[2] + 95, 110), v3(0, BOT_Y[2], ctx3d.mbSlotPos.z + 100)],
+            v3(-0.82, -0.14, 0.55),
+            600
+          );
         },
         async run(tok) {
-          const ok = await tween(3400, k => {
-            const t = k * Math.PI * 2;
-            ctx3d.notes.forEach((n, i) => {
-              const phase = (k * 1.4 + i * 0.19) % 1;
-              n.position.set(
-                noteBasePos[i].x + Math.sin(t + i) * 14,
-                noteBasePos[i].y + Math.cos(t * 0.8 + i) * 12,
-                noteBasePos[i].z + phase * 95
-              );
-              n.material.opacity = Math.sin(phase * Math.PI);
-            });
-            const bounce = Math.sin(k * Math.PI * 6) * 12;
-            setBotPose(0, [bounce * 0.6, bounce, 0, -bounce * 0.6, -bounce, 0, -bounce * 0.6, -bounce, 0, bounce * 0.6, bounce, 0]);
-          }, tok);
-          if (!ok) return false;
-          setBotPose(0, zero12());
-          ctx3d.notes.forEach((n, i) => {
-            n.position.set(noteBasePos[i].x, noteBasePos[i].y, noteBasePos[i].z + 32 + (i % 3) * 18);
-            n.material.opacity = 0.92;
-          });
+          for (const idx of [0, 1, 2]) {
+            const mb = ctx3d.botMbs[idx];
+            const fin = slotPosOf(idx);
+            ctx3d.laptop.position.set(-160, BOT_Y[idx] + 95, 0);
+            const usbStart = usbPortOfLaptop();
+            const usbEnd = fin.clone().add(v3(0, 0, 25));
+
+            // 1) 슬롯에 꽂기 (0.45초)
+            mb.visible = true;
+            mb.quaternion.copy(ctx3d.mbSlotQuat);
+            setMbLed(mb, 'blank');
+            const okA = await tween(450, k => {
+              mb.position.copy(fin).add(v3(0, 0, 72 * (1 - ease(k))));
+            }, tok);
+            if (!okA) return false;
+            mb.position.copy(fin);
+
+            // 2) USB 연결 + 빠른 보정 움직임 (0.65초)
+            ctx3d.usb.visible = true;
+            const skew = idx === 1
+              ? [14, 22, 10, -16, -20, -10, -14, -18, 10, 16, 20, -10]
+              : [-14, -20, -10, 16, 22, 10, 14, 18, -10, -16, -20, 10];
+            const okB = await tween(650, k => {
+              const e = ease(k);
+              ctx3d.usb.userData.update(usbStart, usbEnd, Math.min(1, e * 1.4));
+              const w = Math.sin(k * Math.PI);
+              setBotPose(idx, skew.map(v => v * w));
+            }, tok);
+            if (!okB) return false;
+            setBotPose(idx, zero12());
+
+            // 3) 진행 막대 0→100% + 완료 ✓ (0.65초)
+            ctx3d.progBar.visible = true;
+            ctx3d.progBar.position.set(0, BOT_Y[idx], ctx3d.mbSlotPos.z + 84);
+            const okC = await tween(650, k => {
+              ctx3d.progBar.userData.set(k);
+              ctx3d.usb.userData.setDot((k * 2) % 1);
+            }, tok);
+            if (!okC) return false;
+
+            ctx3d.usb.userData.setDot(-1);
+            ctx3d.progBar.visible = false;
+            setMbLed(mb,'num:'+team);
+            addTempBadge('우리 번호 '+team,'#ffd166',v3(0,BOT_Y[idx],ctx3d.mbSlotPos.z+90),24);
+            ctx3d.okBadges[idx].visible = true;
+
+            // 4) USB 빼기 (0.35초)
+            const okD = await tween(350, k => {
+              ctx3d.usb.userData.update(usbStart, usbEnd, 1 - ease(k));
+            }, tok);
+            if (!okD) return false;
+            ctx3d.usb.visible = false;
+          }
+          ctx3d.laptop.visible = true;
           return true;
         },
       },
 
-      /* 2. 번호 정하기 (전체 넓은 구도 · 조종기는 앞 오른쪽 로봇 1대 크기) */
       {
-        title: '② 번호 정하기',
-        text: '⑤ «📡 우리 번호»에서 번호를 골라요. 로봇에 프로그램을 넣을 때 이 번호가 함께 들어가요.',
+        title: '② 조종용 마이크로비트 연결',
+        text: '세 대에 저장을 마치면 조종용 프로그램이 들어 있는 마이크로비트를 노트북에 USB로 연결해요. 로봇 세 대와 조종용 모두 «우리 번호» '+team+'번을 사용해요.',
         setup() {
           resetStageBase();
           showCtrl('num:' + team);
           ctx3d.laptop.visible = true;
           ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
           ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
+          linkSender();
           ctx3d.botMbs.forEach((m, i) => {
             m.visible = true;
             m.position.copy(slotPosOf(i));
@@ -1584,7 +1562,7 @@ body.sg-active #msnCard{display:none!important}
       /* 4. 로봇 1 보정 */
       {
         title: '④ 로봇 1 보정',
-        text: '🎯 보정 탭에서 기본 자세를 맞추고, 이름을 붙여 «✔ 보정값 목록에 저장»을 눌러요',
+        text: '🎯 보정에서 이 로봇의 보정값을 불러와 기본 자세를 확인해요. 처음이면 다리를 맞추고 로봇 이름으로 보정값을 저장해요.',
         setup() {
           resetStageBase();
           ctx3d.botMbs[0].visible = true;
@@ -1624,7 +1602,7 @@ body.sg-active #msnCard{display:none!important}
       /* 5. 로봇 1 넣기 + USB 빼기 */
       {
         title: '⑤ 로봇 1 코드 넣기',
-        text: '④ «🤖 로봇에 넣기»로 공연 코드를 넣고 USB 를 빼요',
+        text: '«우리 번호» '+team+'번과 이 로봇의 보정값을 확인하고 ④ «로봇에 넣기»를 눌러요. 저장이 끝나면 USB를 빼요.',
         setup() {
           resetStageBase();
           ctx3d.botMbs[0].visible = true;
@@ -1746,7 +1724,7 @@ body.sg-active #msnCard{display:none!important}
 
       /* 7. 조종기 USB 연결 + 번호 넣기 */
       {
-        title: '⑦ 조종기 번호 넣기',
+        title: '⑦ 조종용 마이크로비트 번호 맞추기',
         text: '«🔌 조종기 연결»을 누르고 «조종기에 넣기»로 로봇과 같은 번호를 넣어요.',
         setup() {
           resetStageBase();
@@ -1795,7 +1773,7 @@ body.sg-active #msnCard{display:none!important}
       /* 8. 전원 ON · 번호 · A+B 확정 (전체 넓은 구도) */
       {
         title: '⑧ 전원 켜고 A+B 확정',
-        text: '조종기와 로봇 LED에 우리 번호가 뜨는지 확인해요. 다르면 앞 단계에서 해당 기기에 다시 넣어요. 맞으면 조종기와 로봇마다 A+B 를 같이 눌러 확정해요 ✓',
+        text: '조종용 마이크로비트와 로봇 LED에 우리 번호가 뜨는지 확인해요. 다르면 앞 단계에서 해당 기기에 다시 넣어요. 맞으면 조종기와 로봇마다 A+B 를 같이 눌러 확정해요 ✓',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m, i) => {
@@ -1808,6 +1786,7 @@ body.sg-active #msnCard{display:none!important}
           ctx3d.laptop.visible = true;
           ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
           ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
+          linkSender();
 
           frame(
             [...stageAllObjs(), v3(0, BOT_Y[0], ctx3d.mbSlotPos.z + 102), v3(0, BOT_Y[2], ctx3d.mbSlotPos.z + 102)],
@@ -1821,13 +1800,9 @@ body.sg-active #msnCard{display:none!important}
           ctx3d.botMbs.forEach(m => setMbLed(m, 'num:' + team));
           if (!await wait(900, tok)) return false;
 
-          const controller = CA();
-          const fallbackMb = ctx3d.fallbackCtrl?.userData.mb;
-          if (controller) controller.set({ a: 1, b: 1 });
-          else setMbBtn(fallbackMb, 1, 1);
+          setMbBtn(ctx3d.extraMb,1,1);
           if (!await wait(450, tok)) return false;
-          if (controller) controller.set({ a: 0, b: 0 });
-          else setMbBtn(fallbackMb, 0, 0);
+          setMbBtn(ctx3d.extraMb,0,0);
           showCtrl('ok');
 
           for (let i = 0; i < 3; i++) {
@@ -1868,6 +1843,7 @@ body.sg-active #msnCard{display:none!important}
           ctx3d.laptop.visible = true;
           ctx3d.laptop.position.copy(LAPTOP_WIDE_POS);
           ctx3d.laptop.rotation.set(0, 0, LAPTOP_WIDE_ROT_Z);
+          linkSender();
 
           // 이 장면에서만 노트북 화면을 로봇 스튜디오 재생 막대로 교체
           this._playScreen = makePlayBarScreen();

@@ -727,10 +727,9 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="sbRow codeEditorTools"><button id="bBig" type="button" aria-pressed="false" title="코드창을 세로로 늘려요">⛶ 크게 보기</button><button id="bNoBlank" type="button" title="입력창의 빈 줄을 모두 지워요 (// 설명 줄은 남아요 · ↶ 되돌리기 가능)">빈 줄 없애기</button></div>
       <!-- «줄 누르면 자세 보기» 는 늘 켜 둔다 — 체크를 뺐다 (2026-12-10 선생님) -->
       <div id="edClipNav" class="edClipNav" role="group" aria-label="편집할 공연 구간" hidden>
-        <button id="edClipPrev" type="button" aria-controls="pText" title="앞 구간의 코드를 보거나 고칠 때 그 구간으로 이동해요">이전 구간</button>
+        <button id="edClipPrev" type="button" aria-controls="pText" title="앞 구간의 코드를 보거나 고칠 때 그 구간으로 이동해요" aria-label="이전 구간">«</button>
         <span id="edClipPosition" role="status"></span>
-        <button id="edClipNext" type="button" aria-controls="pText" title="다음 구간의 코드를 보거나 고칠 때 그 구간으로 이동해요">다음 구간</button>
-        <button id="edEdgeBack" type="button">경계 앞으로 −0.1초</button><button id="edEdgeNext" type="button">경계 뒤로 +0.1초</button>
+        <button id="edClipNext" type="button" aria-controls="pText" title="다음 구간의 코드를 보거나 고칠 때 그 구간으로 이동해요" aria-label="다음 구간">»</button>
       </div>
       <div id="codeEditorModes" role="group" aria-label="코드 편집 모드" hidden>
         <button type="button" data-editor="blocks" aria-controls="codeBlocks" aria-pressed="true">블록</button>
@@ -844,14 +843,11 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </ol>
     </details>
     <details id="shSecMusic" class="sbSec" open data-mode="show">
-      <summary>🎵 ① 음악</summary>
-      <div class="sbRow"><button id="edFileBtn" class="pri" type="button" style="flex:1" title="음악 한 곡을 골라요 (약 3분까지)">🎵 음악 파일 고르기</button><button type="button" id="ytChoose" style="flex:1">▶ YouTube 불러오기</button><input id="edFile" type="file" accept="audio/*" hidden></div>
-      <div class="sbRow edDefaultSongs" role="group" aria-label="기본 곡 예시">
-        <button id="edDefKankan" type="button" title="캉캉 편곡을 넣어요 (144 BPM, 30초)">🎩 캉캉</button>
-        <button id="edDefTurkish" type="button" title="터키 행진곡 편곡을 넣어요 (132 BPM, 30초)">🎹 터키 행진곡</button>
-        <button id="edDefBeat" type="button" title="드럼 박자만 넣어요 (120 BPM, 30초)">🥁 박자만 30초</button>
-      </div>
-      <button type="button" id="edCut" hidden>✂ 음악 편집</button>
+      <summary><span id="musicName">🎵 ① 음악</span><button type="button" id="edCut" hidden>✂ 음악 편집</button></summary>
+      <div class="sbRow" id="songChoices"><button id="edFileBtn" class="pri" type="button">음악 파일</button><button type="button" id="ytChoose">▶ YouTube 불러오기</button>
+        <select id="practiceSong" aria-label="연습곡 고르기"><option value="">연습곡</option><option value="edDefKankan">🎩 캉캉</option><option value="edDefTurkish">🎹 터키 행진곡</option><option value="edDefBeat">🥁 박자만 30초</option></select>
+        <input id="edFile" type="file" accept="audio/*" hidden></div>
+      <div hidden><button id="edDefKankan"></button><button id="edDefTurkish"></button><button id="edDefBeat"></button></div>
       <div id="edSongName" class="edInfo"></div>
       <div id="ytLive" hidden>
         <div id="ytPlayer" class="ytFrame"></div>
@@ -863,7 +859,6 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <details id="shSecEd" class="sbSec" open data-mode="show">
       <summary title="구간은 음악을 나눈 부분, 클립은 시간표에 놓는 로봇 동작이에요">✂ ② 구간 · 클립</summary>
       <div id="edSteps" class="edSteps"></div>
-      <div class="edRow"><button id="edSplit" type="button" disabled title="재생 머리(빨간 선) 위치에서 구간을 둘로 나눠요">✂ 여기서 구간 나누기</button><button id="edMerge" type="button" disabled title="선택한 구간을 앞 구간과 합쳐요">↩ 앞과 합치기</button></div>
       <div class="edRow"><label for="edName" style="font-size:12.5px">선택한 구간 이름</label><input id="edName" type="text" disabled></div>
       <div id="edSecInfo" class="edInfo"></div>
       <div id="edGauge" class="edGauge" title="클립이 구간을 얼마나 채웠는지"><i></i></div>
@@ -880,7 +875,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <!-- 음악을 고르기 전에는 전송 칸을 숨겨요. -->
     <details id="shSecSend" class="sbSec" open hidden data-mode="show">
       <summary>🤖 ④ 로봇에 넣기</summary>
-      <div class="edInfo">USB로 연습할 땐 «연결된 로봇도 함께»를 켜고 ▶ 재생하세요. <b>USB를 빼고 공연할 때만</b> 로봇에 넣고 조종기 B를 짧게 두 번 눌러요.</div>
+      <div class="edInfo" id="usbHelp">USB로 연습할 땐 «연결된 로봇도 함께»를 켜고 ▶ 재생하세요. <b>USB를 빼고 공연할 때만</b> 로봇에 넣고 조종기 B를 짧게 두 번 눌러요.</div>
       <div id="eGauge" class="edGauge" title="코드 칸 E 에 들어가는 글자 수"><i></i></div>
       <div id="eInfo" class="edInfo"></div>
       <div id="eRobot" class="edInfo"></div>
@@ -889,7 +884,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
           <div id="shTimePanel">
             <strong>음악 타이밍</strong>
             <label class="edRow"><input type="checkbox" id="edBeat" checked> USB 한 대 · 구간마다 박자 맞추기</label>
-            <div class="edInfo">YouTube와 음악 파일 모두 구간 사이 빈 시간만 조절해요. 직접 넣은 쉬기는 그대로예요.</div>
+            <div class="edInfo" id="beatHelp"></div>
             <div class="edRow"><label for="edDelay">시작 시차 (ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0"></div>
             <div class="edInfo">로봇이 늦으면 먼저, 빠르면 늦게 출발시켜요.</div>
             <div class="edRow"><button type="button" id="beatEarly">0.1초 먼저</button><button type="button" id="beatLate">0.1초 늦게</button></div>
@@ -905,6 +900,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <details id="shSecMulti" class="sbSec" data-mode="show">
       <summary>🤖🤖 ⑤ 여러 대 함께 공연하기</summary>
+      <div id="multiNotice" hidden>유튜브는 현재 USB 로봇 한 대만 지원해요. 여러 대를 함께 시작하려면 음악 파일이나 연습곡을 골라요.</div>
       <div class="edRow"><button id="mGuideBtn" type="button" class="pri" style="flex:1" title="로봇 3대와 조종기로 함께 공연하는 순서를 3D 애니메이션으로 보여 줘요">🎬 여러 대 공연 방법 보기</button></div>
       <details class="sbSub"><summary title="로봇 2~3대 · 보정은 로봇마다, 코드는 똑같이">준비 순서</summary><ol class="ctList">
         <li><b>📡 번호 정하기</b>(아래).</li>
@@ -5981,7 +5977,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="work_backup.js?v=35"></script>
-<script src="show-preview/tutorial.js?v=rehearse1"></script>
+<script src="show-preview/tutorial.js?v=cut2"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="pouch.js?v=90"></script>
 <script src="code_blocks.js?v=54"></script>
@@ -6019,7 +6015,8 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 </dialog>
 <script src="show-preview/show_video.js?v=stream3"></script>
 <style>
-#edCut[hidden]{display:none}
+#edCut[hidden],#shSecMulti:has(#multiNotice:not([hidden]))>:not(summary):not(#multiNotice){display:none!important}
+#multiNotice{font-size:13px;color:#ffd380;line-height:1.55;padding:8px}
 #musicCut{box-sizing:border-box;width:min(730px,96vw);max-height:94vh;overflow:auto;background:#161f31;color:#edf4ff;border:1px solid #527db7;border-radius:15px;padding:16px;font-size:14px}
 #musicCut::backdrop{background:#070d1dbd}
 #musicCut :is(header,footer,.cutLine,.cuts){display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
@@ -6029,13 +6026,34 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 #musicCut .cuts{max-height:76px;overflow:auto}
 #musicCut input[type=number]{width:90px}
 #musicCut [role=status]{white-space:pre-line;background:#0d1524;padding:9px;color:#fbd68b;border-radius:6px}
-#musicCut [data-id=remove]{border-color:#f47c76;color:#ffb1af}
+#musicCut [data-id=menu]{position:absolute;padding:4px;background:#182944;border:1px solid #619ddb;border-radius:9px;z-index:5}
+#musicCut [data-id=menu] button{display:block;width:100%;text-align:left}
+#musicCut [aria-pressed=true]{background:#714621;border-color:#ffbc70}
+#musicCut .cutLine button{font-size:17px;min-width:36px}
+#musicCut [data-id=play]{background:#2476cf}
+#musicCut [data-id=delete]{border-color:#f47c76;color:#ffb1af}
 #musicCut [data-id=title]{color:#9cd6ff;overflow-wrap:anywhere}
+#musicCut canvas{height:clamp(100px,24vh,180px);cursor:crosshair}
+#shSecMusic>summary{display:flex;align-items:center;gap:5px}
+#shSecMusic>summary:before{content:"▸"}
+#shSecMusic[open]>summary:before{content:"▾"}
+#musicName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#edCut{flex:none;padding:4px 7px}
+#side #songChoices{display:grid;grid-template-columns:1fr 1.55fr 1fr;gap:4px}
+#side #songChoices>*{width:100%;min-width:0;padding:6px 2px;font-size:clamp(11px,1vw,13px)}
+#edGauge[hidden],#eGauge[hidden],#edSongName:empty,#edSecInfo .blockPrompt,body:has(#codeBlocks:not([hidden])) #edSecInfo .textPrompt{display:none}
+body:has(#codeBlocks:not([hidden])) #edSecInfo .blockPrompt{display:inline}
+#side #edClipNav{flex-wrap:nowrap;justify-content:center}
+#edClipPosition{text-align:center;flex:1;min-width:0;font-size:12px}
+#edClipNav button:not(.edNoMotion){font-size:18px;min-width:35px;padding:2px 8px}
+body[data-mode=show] #main #pouchBox:not(.min):not(.off){display:flex;flex-direction:column}
+body[data-mode=show] #main #pouchBox{max-height:var(--showRoom,80vh)!important;min-height:0!important;overflow:hidden}
+body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-height:calc(var(--showRoom,80vh) - 36px)!important;min-height:0!important}
 #musicCut p{margin:7px 0}
 </style>
-<script src="show-preview/music_cut.js?v=cut1"></script>
-<script src="show-preview/perform_editor.js?v=cut1"></script>
-<script src="show-preview/show_guide.js?v=9" defer></script>
+<script src="show-preview/music_cut.js?v=cut2"></script>
+<script src="show-preview/perform_editor.js?v=cut2"></script>
+<script src="show-preview/show_guide.js?v=cut2" defer></script>
 <script src="show-preview/robot_ui.js?v=stream2"></script>
 <script src="connect_help.js?v=4" defer></script>
 </body>

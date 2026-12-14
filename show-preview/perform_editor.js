@@ -68,16 +68,36 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
 `;
   document.head.appendChild(css);
   const tl = document.createElement('div'); tl.id = 'shTl';
-  tl.innerHTML = '<div class="tlGrip" id="tlGrip" title="위로 끌면 시간표가 커져요"></div><div class="tlHead"><span class="tlEmpty">🎵 먼저 왼쪽 <b>① 음악</b>에서 음악 파일을 골라요 — 그러면 여기에 시간표가 생겨요</span><span id="tlTime"><b>0.00</b> / 0.00 초</span><span id="tlSel"></span><span style="margin-left:auto"><button id="tlZoomOut" type="button" title="여러 구간을 한눈에 볼 때 시간표를 축소해요.">－</button> <button id="tlZoomIn" type="button" title="구간 경계를 자세히 볼 때 시간표를 확대해요.">＋</button> <button id="tlAll" type="button" title="곡 전체가 한눈에 보이게 돌아가요">전체</button> <label><input type="checkbox" id="tlFollow" checked> 따라가기</label></span></div><div class="tlScroll" id="tlScroll"><canvas id="tlCv" height="150"></canvas></div><div class="tlBar"><button id="edStart" type="button" title="곡을 처음부터 다시 볼 때 재생 위치를 0초로 옮겨요(Home).">⏮</button><button id="edPlay" class="pri" type="button" title="공연을 확인할 때 재생하거나 일시정지해요(스페이스바).">▶ 재생</button><button id="edOne" class="on" type="button" title="실제 공연 속도로 확인할 때 음악을 원래 속도로 재생해요.">1배</button><button id="edThree" type="button">¾배</button><button id="edHalf" type="button" title="화면에서 음악과 동작이 맞는지 자세히 볼 때 절반 속도로 재생해요.">½배</button><button id="edPhys" type="button" title="물리 모드 — 켜면 로봇이 바닥·무게·마찰대로 움직여요 (넘어지는지 볼 수 있어요)">🧱 물리 모드</button><label style="margin-left:8px;font-size:12px;cursor:pointer" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 시작해요 (저장하지 않아도 ▶ 재생할 때 현재 안무를 USB로 보내요)"><input type="checkbox" id="edRobotOn"> 🔌 연결된 로봇도 함께</label><span id="edRobotLag" style="margin-left:6px;font-size:12px"></span><span id="edLag" class="dev" style="margin-left:6px;font-size:12px;color:#9aa6c4"></span><small class="tlKeys" style="cursor:help;color:#9aa6c4;white-space:nowrap" title="단축키&#10;· 스페이스: 재생 / 정지&#10;· ← →: 0.5초 이동 (Shift 를 같이 누르면 0.05초)&#10;· Home: 처음으로&#10;· 마우스 휠: 시간표 확대 / 축소&#10;· 오른쪽 클릭: 구간 나누기 · 합치기">⌨ 단축키</small></div>';      // 긴 안내는 마우스를 올리면 (공통검토 #76)
+  tl.innerHTML = '<div class="tlGrip" id="tlGrip" title="위아래로 끌어 높이 조절 · 두 번 눌러 기본 높이"></div><div class="tlHead"><span class="tlEmpty">🎵 먼저 왼쪽 <b>① 음악</b>에서 음악 파일을 골라요 — 그러면 여기에 시간표가 생겨요</span><span id="tlTime"><b>0.00</b> / 0.00 초</span><span id="tlSel"></span><span style="margin-left:auto"><button id="tlZoomOut" type="button" title="여러 구간을 한눈에 볼 때 시간표를 축소해요.">－</button> <button id="tlZoomIn" type="button" title="구간 경계를 자세히 볼 때 시간표를 확대해요.">＋</button> <button id="tlAll" type="button" title="곡 전체가 한눈에 보이게 돌아가요">전체</button> <label><input type="checkbox" id="tlFollow" checked> 따라가기</label></span></div><div class="tlScroll" id="tlScroll"><canvas id="tlCv" height="150"></canvas></div><div class="tlBar"><button id="edStart" type="button" title="곡을 처음부터 다시 볼 때 재생 위치를 0초로 옮겨요(Home).">⏮</button><button id="edPlay" class="pri" type="button" title="공연을 확인할 때 재생하거나 일시정지해요(스페이스바).">▶ 재생</button><button id="edOne" class="on" type="button" title="실제 공연 속도로 확인할 때 음악을 원래 속도로 재생해요.">1배</button><button id="edThree" type="button">¾배</button><button id="edHalf" type="button" title="화면에서 음악과 동작이 맞는지 자세히 볼 때 절반 속도로 재생해요.">½배</button><button id="edPhys" type="button" title="물리 모드 — 켜면 로봇이 바닥·무게·마찰대로 움직여요 (넘어지는지 볼 수 있어요)">🧱 물리 모드</button><label style="margin-left:8px;font-size:12px;cursor:pointer" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 시작해요 (저장하지 않아도 ▶ 재생할 때 현재 안무를 USB로 보내요)"><input type="checkbox" id="edRobotOn"> 🔌 연결된 로봇도 함께</label><span id="edRobotLag" style="margin-left:6px;font-size:12px"></span><span id="edLag" class="dev" style="margin-left:6px;font-size:12px;color:#9aa6c4"></span><small class="tlKeys" style="cursor:help;color:#9aa6c4;white-space:nowrap" title="단축키&#10;· 스페이스: 재생 / 정지&#10;· ← →: 0.5초 이동 (Shift 를 같이 누르면 0.05초)&#10;· Home: 처음으로&#10;· 마우스 휠: 시간표 확대 / 축소&#10;· 오른쪽 클릭: 구간 나누기 · 합치기">⌨ 단축키</small></div>';      // 긴 안내는 마우스를 올리면 (공통검토 #76)
   main.appendChild(tl);
   const repeatButton = document.createElement('button'); repeatButton.id = 'edRepeat'; repeatButton.type = 'button'; repeatButton.textContent = '🔁 구간 반복'; $('edPlay').after(repeatButton);
   const emptyLabel = '동작 없음', emptyButton = document.createElement('button'); emptyButton.type = 'button'; emptyButton.className = 'edNoMotion'; emptyButton.textContent = emptyLabel; emptyButton.hidden = true; $('edClipPosition').after(emptyButton);
   const cv = $('tlCv'), sc = $('tlScroll'), g = cv.getContext('2d');
   /* 시간표 높이: 위쪽 손잡이를 끌어서 키운다 (기억해 둔다) */
-  const HK = 'show_tl_height', H0 = 150; try { const h = Number(localStorage.getItem(HK)); if (h >= H0 && h <= 900) cv.height = h; } catch (_) { }
+  const HK = 'show_tl_height', H0 = 150, minH=106; try { const h = Number(localStorage.getItem(HK)); if (h >= minH && h <= 900) cv.height = h; } catch (_) { }
+  function fitPouch(){
+    const box=$('pouchBox');
+    if(!box||!tl.offsetHeight||!box.offsetHeight||!main.contains(box))return;
+    const bottom=tl.getBoundingClientRect().top-6;
+    let top=box.getBoundingClientRect().top;
+    if(top>bottom-136 && box.style.top){
+      box.style.top=Math.max(0,box.offsetTop+bottom-136-top)+'px';
+      top=box.getBoundingClientRect().top;
+    }
+    const height=Math.max(36,Math.floor(bottom-top))+'px';
+    if(box.style.getPropertyValue('--showRoom')!==height)box.style.setProperty('--showRoom',height);
+  }
+  const observer=new ResizeObserver(fitPouch);
+  observer.observe(tl);observer.observe(main);
+  function watchPouch(){
+    const box=$('pouchBox');if(!box)return;
+    observer.observe(box);
+    new MutationObserver(fitPouch).observe(box,{attributes:true,attributeFilter:['style','class']});
+  }
+  watchPouch();
   let gripD = null; const grip = $('tlGrip');
   grip.addEventListener('pointerdown', e => { gripD = { y0: e.clientY, h0: cv.height }; try { grip.setPointerCapture(e.pointerId); } catch (_) { } });
-  grip.addEventListener('pointermove', e => { if (!gripD) return; const mx = Math.max(H0, main.clientHeight - 170); cv.height = Math.round(Math.max(H0, Math.min(mx, gripD.h0 + (gripD.y0 - e.clientY)))); S.dirty = true; draw(); });
+  grip.addEventListener('pointermove', e => { if (!gripD) return; const mx = Math.max(H0, main.clientHeight - 170); cv.height = Math.round(Math.max(minH, Math.min(mx, gripD.h0 + (gripD.y0 - e.clientY)))); S.dirty = true; draw(); });
   grip.addEventListener('pointerup', () => { if (!gripD) return; gripD = null; try { localStorage.setItem(HK, String(cv.height)); } catch (_) { } });
   grip.addEventListener('dblclick', () => { cv.height = H0; try { localStorage.removeItem(HK); } catch (_) { } S.dirty = true; draw(); });
 
@@ -253,7 +273,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
 
   /* ---------- 그리기 ---------- */
   /* 줄 배치: 맨 위 눈금 · 소리 모양 · 구간 줄 · 클립 줄. 시간표 높이를 늘리면 소리 모양·구간 줄·클립 줄이 같이 커진다 */
-  const lay = () => { const H = cv.height, av = H - 24, AH = Math.max(22, Math.round(av * .17)), CH = Math.max(24, Math.round(av * .23)), LH = Math.max(22, Math.round(av * .21)), AY = H - 6 - AH, CY = AY - 5 - CH, LY = CY - 5 - LH; return { H, AH, CH, LH, AY, CY, LY }; };
+  const lay = () => { const H = cv.height, av = H - 24, AH = Math.max(17, Math.round(av * .17)), CH = Math.max(18, Math.round(av * .23)), LH = Math.max(18, Math.round(av * .21)), AY = H - 6 - AH, CY = AY - 5 - CH, LY = CY - 5 - LH; return { H, AH, CH, LH, AY, CY, LY }; };
   const LYv = () => lay().LY, CYv = () => lay().CY, LH_ = () => lay().LH, CH_ = () => lay().CH;
   const ALL = '__all__';      // «전체 클립» 줄을 고른 상태 — 모든 클립이 합쳐진 코드(미세 조정한 basic.pause 포함)를 읽기 전용으로 보여 준다
   function size() {                                                  // S.pps(1초가 몇 칸인지)는 항상 «실제 칸 수». 가장 작게는 화면에 꽉 차게, 가장 크게는 1초 1200칸(또는 캔버스 한계)
@@ -506,10 +526,15 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     syncFit();
     const sec = curSec(), set = (id, v) => { const el = $(id); if (el) el.disabled = v; };
     syncRepeat(sec); emptyButton.hidden = !sec || !!sec.hasMotion;
-    set('edSplit', !S.secs.length); set('edMerge', !sec || S.secs.indexOf(sec) === 0); set('edName', !sec); ['edOffM1', 'edOffM2', 'edOffP2', 'edOffP1', 'edOffHere'].forEach(i => set(i, !sec));
+    set('edName', !sec); ['edOffM1', 'edOffM2', 'edOffP2', 'edOffP1', 'edOffHere'].forEach(i => set(i, !sec));
     showTerms();
     tl.classList.toggle('noSong', !au.getAttribute('src'));      // 곡이 없을 때 빈 시간표가 3D 로봇을 가렸다 (공통검토 #62)
     const hasMusic = Boolean(au.getAttribute('src')) && !S.bad;
+    const yt=!!song()?.youtube;
+    $('beatHelp').textContent=(yt?'영상의 재생 위치':'음악 파일의 재생 위치')+'에 맞춰 구간 사이의 빈 시간만 조절해요. 직접 넣은 쉬기는 그대로예요.';
+    $('usbHelp').textContent=yt?'USB 한 대를 연결하고 «연결된 로봇도 함께»를 켜요. 영상이 최대 2초 먼저 시작해요.':'USB로 연결하면 «연결된 로봇도 함께»를 켜고 재생해요. USB를 빼고 공연할 때만 로봇에 넣고 조종기 B를 짧게 두 번 눌러요.';
+    $('musicName').title=$('musicName').textContent;
+    $('multiNotice').hidden=!yt;
     $('edCut').hidden=!song()?.blob || !!song()?.youtube || !hasMusic;
     $('shSecSend').hidden = !hasMusic;      // 음악이 있을 때만 전송 칸을 보여 줘요.
     $('edFileBtn').classList.toggle('pri', !hasMusic);
@@ -522,19 +547,18 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       steps.children[1].classList.toggle('on', hasMusic && S.secs.length > 1);
     }
     const index = S.secs.indexOf(sec), count = S.secs.length;
-    $('edClipNav').hidden = !count;
+    $('edClipNav').hidden = !count; $('edGauge').hidden=!sec?.clipDur;
     const position = $('edClipPosition');
-    const label = index < 0 ? '전체 코드 · 구간 ' + count + '개' : '전체 ' + count + '개 중 ' + (index + 1) + '번째 구간' + (index < count - 1 ? ' · 끝 ' + f2(S.secs[index].end) + '초' : '');
+    const label = index < 0 ? '전체 코드 · 구간 ' + count + '개' : '구간 '+(index+1)+' / '+count;
     if (position.textContent !== label) position.textContent = label;
     $('edClipPrev').setAttribute('aria-disabled', String(!count || index === 0));
     $('edClipNext').setAttribute('aria-disabled', String(!count || index === count - 1));
-    $('edEdgeBack').disabled = $('edEdgeNext').disabled = index < 0 || index >= count - 1;
     eUpdate();
     if (S.cur === ALL) { showAll(); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } info('edSecInfo', '📜 <b>전체 코드</b> (읽기 전용) — 클립을 시간 순서대로 이어 붙였어요. 고치려면 구간을 눌러요.'); $('tlSel') && ($('tlSel').innerHTML = '선택: <b>📜 전체 코드</b>'); return; }
     if (!sec) { info('edSecInfo', ''); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } return; }
     const len = sec.end - sec.start, use = sec.clipDur + sec.off / 1000, pct = len > 0 ? Math.min(100, use / len * 100) : 0, over = use > len + .01;
     $('edName').value = sec.name; const gg = $('edGauge'); gg.className = 'edGauge' + (over ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
-    info('edSecInfo', (S.trimNote ? '<span class="edWarn">' + escH(S.trimNote) + '</span><br>' : '') + '<b>' + escH(sec.name) + '</b> · ' + f1(sec.start) + ' ~ ' + f1(sec.end) + '초 (길이 ' + f1(len) + '초)<br>클립 ' + f1(sec.clipDur) + '초 · ' + (over ? '<span class="edWarn">⚠ 구간보다 ' + f1(use - len) + '초 길어요 — 코드를 줄이거나 구간을 늘려요</span>' : sec.clipDur <= 0 ? (sec.leds?.length ? '<span class="edOk">💡 불빛만 있는 클립이에요</span>' : '<span class="edWarn">아직 빈 클립이에요 — 아래 입력창에 코드를 써요</span>')      /* 불빛·표정만 있는 클립을 빈 클립이라 하던 것 (공통검토 #271) */ : '<span class="edOk">' + pct.toFixed(0) + '% 찼어요 · 남은 ' + f1(len - use) + '초</span>') + '<br>' + (sec.clipDur <= 0 ? '' : sec.zero ? '<span class="edOk">✔ 끝 자세가 시작 자세와 같아요 (합 0)</span>' : '<span class="edWarn">끝 자세가 시작과 달라요 — 다음 클립이 이 자세에서 이어져요</span>') + (sec.off ? '<br>시작 미세 조정 ' + (sec.off > 0 ? '+' : '') + sec.off + 'ms' : ''));
+    info('edSecInfo', (S.trimNote ? '<span class="edWarn">' + escH(S.trimNote) + '</span><br>' : '') + '<b>' + escH(sec.name) + '</b> · ' + f1(sec.start) + ' ~ ' + f1(sec.end) + '초 (길이 ' + f1(len) + '초)<br>클립 ' + f1(sec.clipDur) + '초 · ' + (over ? '<span class="edWarn">⚠ 구간보다 ' + f1(use - len) + '초 길어요 — 코드를 줄이거나 구간을 늘려요</span>' : sec.clipDur <= 0 ? (sec.leds?.length ? '<span class="edOk">💡 불빛만 있는 클립이에요</span>' : '<span class="edWarn"><span class="blockPrompt">코드 주머니에서 동작을 골라요.</span><span class="textPrompt">입력창에 코드를 써요.</span></span>')      /* 불빛·표정만 있는 클립을 빈 클립이라 하던 것 (공통검토 #271) */ : '<span class="edOk">' + pct.toFixed(0) + '% 찼어요 · 남은 ' + f1(len - use) + '초</span>') + '<br>' + (sec.clipDur <= 0 ? '' : sec.zero ? '<span class="edOk">✔ 끝 자세가 시작 자세와 같아요 (합 0)</span>' : '<span class="edWarn">끝 자세가 시작과 달라요 — 다음 클립이 이 자세에서 이어져요</span>') + (sec.off ? '<br>시작 미세 조정 ' + (sec.off > 0 ? '+' : '') + sec.off + 'ms' : ''));
     $('tlSel') && ($('tlSel').innerHTML = '선택: <b>' + escH(sec.name) + '</b>');
   }
   const editorTargets=new WeakMap();
@@ -652,7 +676,9 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     items.push({ t: '✂ 여기서 구간 나누기  (' + f2(t) + '초)', off: !inSec, fn: () => split(t) });
     items.push({ t: '▶ 여기서부터 재생', off: !au.src, fn: () => { seek(t); setPlay(true); } });
     items.push({ t: '📍 재생 머리를 여기로', off: !au.src, fn: () => seek(t) });
-    if (h.kind === 'edge') { const nxt = S.secs[h.i + 1]; items.push('-'); items.push({ t: '🗑 이 경계 지우기 (두 구간 합치기)', fn: () => { select(nxt.id); merge(nxt); } }); }
+    if (h.kind === 'edge') { const nxt = S.secs[h.i + 1]; items.push('-');
+      for(const step of [-.1,.1])items.push({t:'경계 이동 '+(step<0?'−':'+')+'0.1초',fn:()=>moveEdge(h.i,S.secs[h.i].end+step,{})});
+      items.push({ t: '🗑 이 경계 지우기 (두 구간 합치기)', fn: () => { select(nxt.id); merge(nxt); } }); }
     else if (h.kind === 'sec') {
       const sec = h.sec, i = S.secs.indexOf(sec); select(sec.id); items.push('-');
       items.push({ t: '📌 이 클립을 여기서 시작  (' + f2(t) + '초)', fn: () => offHere(t) });
@@ -1055,7 +1081,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (S.song && S.song.url) { try { URL.revokeObjectURL(S.song.url); } catch (_) { } }
     S.missingAudio = null;
     localMode(); S.song = { name, blob, edit, url: URL.createObjectURL(playBlob), delayMs: Number(delayMs) || 0, duration }; au.src = S.song.url; S.pps = 0;      // 0 = 꽉 채우기에서 시작
-    const nm = $('edSongName'); if (nm) nm.textContent = '✅ 불러온 곡: ' + name; { const sec = $('shSecMusic'), sm = sec && sec.querySelector('summary'); if (sm) sm.textContent = '🎵 ① 음악 — ' + name; if (sec) sec.open = false; }      /* 곡을 고르면 접고 곡 이름을 제목에 (공통검토 #69) */ const fb = $('edFileBtn'); if (fb) fb.textContent = '🔁 다른 음악으로 바꾸기'; const dl = $('edDelay'); if (dl) dl.value = S.song.delayMs; S.peaks = null; S.bad = false; S.dur = duration; S.dirty = true; syncUI();
+    const nm = $('edSongName'); if (nm) nm.textContent = ''; { const sec = $('shSecMusic'), sm = $('musicName'); if (sm) sm.textContent = '🎵 ① 음악 — ' + name; if (sec) sec.open = false; }      /* 곡을 고르면 접고 곡 이름을 제목에 (공통검토 #69) */ const fb = $('edFileBtn'); if (fb) fb.textContent = '다른 음악으로'; const dl = $('edDelay'); if (dl) dl.value = S.song.delayMs; S.peaks = null; S.bad = false; S.dur = duration; S.dirty = true; syncUI();
   }
   /* 음악 없는 공연을 열 때 — 앞 작품의 음악·재생 주소가 남지 않게 비운다 (공통검토 #2, 2026-12-04) */
   function clearSong(delayMs, missing = null) {
@@ -1066,7 +1092,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     localMode(); S.song = null;
     S.missingAudio = missing && { ...missing, delayMs: Number(delayMs) || 0 };
     au.removeAttribute('src'); try { au.load(); } catch (_) { } S.pps = 0;
-    const nm = $('edSongName'); if (nm) nm.textContent = missing ? '저장된 곡: ' + missing.name + ' · 같은 음원 파일을 골라 주세요' : ''; { const sec = $('shSecMusic'), sm = sec && sec.querySelector('summary'); if (sm) sm.textContent = '🎵 ① 음악'; if (sec) sec.open = true; } const fb = $('edFileBtn'); if (fb) fb.textContent = '🎵 음악 파일 고르기'; const dl = $('edDelay'); if (dl) dl.value = Number(delayMs) || 0; S.peaks = null; S.dur = 0; S.dirty = true; syncUI();
+    const nm = $('edSongName'); if (nm) nm.textContent = missing ? '저장된 곡: ' + missing.name + ' · 같은 음원 파일을 골라 주세요' : ''; { const sec = $('shSecMusic'), sm = $('musicName'); if (sm) sm.textContent = '🎵 ① 음악'; if (sec) sec.open = true; } const fb = $('edFileBtn'); if (fb) fb.textContent = '음악 파일'; const dl = $('edDelay'); if (dl) dl.value = Number(delayMs) || 0; S.peaks = null; S.dur = 0; S.dirty = true; syncUI();
   }
   /* ---------- 로봇에 넣기 (코드 칸 E) ---------- */
   const sentKey = () => { try { return (localStorage.getItem('robot_slot_sent') || '').length + '|' + (localStorage.getItem('robot_slot_dev') || '') + '|' + (window.RobotUI && RobotUI.deviceId ? RobotUI.deviceId() : ''); } catch (e) { return ''; } };
@@ -1112,6 +1138,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const i = R.slotInfo('E', p.text), pct = Math.min(100, i.len / Math.max(1, i.max) * 100);
     gg.className = 'edGauge' + (i.len > i.max ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
     inf.innerHTML = (i.len > i.max ? '코드 길이: <b>' + i.len + ' / ' + i.max + '</b> 글자 <span class="edWarn">⚠ 너무 길어요 — 클립을 줄이거나 반복문(for)을 써요</span>' : '') + lintHtml();      /* 들어가면 글로 말하지 않는다 — 막대가 보여 준다 */
+    gg.hidden=!S.secs.some(r=>r.steps?.length);
     gg.title = '코드 길이 ' + i.len + ' / ' + i.max + ' 글자';
     const rb = $('eRobot'), conn2 = R.connected && R.connected(), mh = conn2 ? eMatch() : ''; if (rb) rb.innerHTML = conn2 ? '🔌 USB 재생은 현재 코드를 바로 써요.<br>단독 공연용 저장 상태 · ' + mh : '🤖 로봇이 연결되지 않았어요 — 맨 위 «연결» 을 눌러요';
     { const sb = $('edSendE'); if (sb) sb.classList.remove('rbHot'); }      // 넣어야 할 때만 «로봇에 넣기» 를 빛나게
@@ -1458,7 +1485,11 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
 
   const init = async () => {
     $('edFileBtn') && ($('edFileBtn').onclick = () => $('edFile').click());      // 파일 칸은 고른 뒤 비워 두어서(같은 곡 다시 고르기) «선택된 파일 없음» 이 실패처럼 보였다 — 단추로 바꿈 (공통검토 #65)
-    $('edCut').onclick=()=>{
+    $('practiceSong').onchange=e=>{
+      const button=$(e.target.value);e.target.value='';button?.click();
+    };
+    $('edCut').onclick=e=>{
+      e.preventDefault();e.stopPropagation();
       const src=song();
       if(!src?.blob || src.youtube || S.loading || !S.dur || !S.secs.length)return;
       if(starting || S.playing || robotRun || robotTried || !au.paused){
@@ -1501,6 +1532,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     for (const { button, name, url } of defaultSongs) {
       button.onclick = async () => {
         const id = ++songPickId;
+        $('practiceSong').disabled=true;
         for (const song of defaultSongs) song.button.disabled = true;
         try {
           let wav;
@@ -1516,6 +1548,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         } catch (err) {
           if (id === songPickId && typeof toast === 'function') toast('곡을 불러오지 못했어요 — 인터넷 연결을 확인해요');
         } finally {
+          $('practiceSong').disabled=false;
           for (const song of defaultSongs) song.button.disabled = false;
         }
       };
@@ -1580,13 +1613,10 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       const target = index < 0 && step < 0 ? S.secs.at(-1) : S.secs[index + step];
       if (target) select(target.id);
     }
-    const nudge = step => { const sec = curSec(); if (sec) moveEdge(S.secs.indexOf(sec), sec.end + step, {}); };
-    $('edEdgeBack').onclick = () => nudge(-.1);
-    $('edEdgeNext').onclick = () => nudge(.1);
     $('edClipPrev').onclick = () => moveClip(-1);
     $('edClipNext').onclick = () => moveClip(1);
     $('edPlay').onclick = () => { if (!au.src) { noMusic(); return; } if (S.bad) { audioBad(); return; } togglePlay(true); };
-    $('edStart').onclick = () => seek(0); $('edSplit').onclick = () => split(); $('edMerge').onclick = () => merge();
+    $('edStart').onclick = () => seek(0);
     $('edName').onchange = () => { const s = curSec(); if (s) { s.name = $('edName').value.trim() || s.name; S.dirty = true; syncUI(); autosaveSoon(); } };
     $('edOffM1').onclick = () => offBy(-100); $('edOffM2').onclick = () => offBy(-20); $('edOffP2').onclick = () => offBy(20); $('edOffP1').onclick = () => offBy(100); $('edOffHere').onclick = () => offHere();
     $('edPhys').onclick = async () => { if (!au.paused) return; const was = physOn();      // 재생 중에 켜면 시뮬이 음악·로봇과 어긋나서, 일시정지한 뒤에만 켜고 끈다

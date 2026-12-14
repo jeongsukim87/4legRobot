@@ -665,8 +665,8 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
   const hasSong = () => videoSong() || (!!$('#edAudio')?.src && !$('#edAudio').error);
   const musicChoice = [
     {sel:'#shSecMusic',mode:'show',open:['#shSecMusic'],
-      txt:'<b>공연할 음악을 골라요</b><br>내 파일이나 아래 연습곡을 골라도 돼요. 유튜브에서 곡의 일부만 쓰려면 다음으로 넘어가요.',
-      go:{label:'음악 파일 고르기',click:'#edFileBtn'}},
+      txt:'<b>공연할 음악을 골라요</b><br>«음악 파일»이나 «연습곡»에서 곡을 골라요. 유튜브에서 곡의 일부만 쓰려면 다음으로 넘어가요.',
+      go:{label:'음악 파일',click:'#edFileBtn'}},
     {sel:'#ytChoose',mode:'show',open:['#shSecMusic'],last:true,
       txt:'<b>유튜브에서 공연할 부분 고르기</b><br>영상 주소를 붙여 넣고 «열기»를 눌러요. 영상에서 시작할 때와 끝낼 때 각각 «현재 위치로»를 눌러요.<br>«구간 듣기»로 확인한 뒤 «불러오기»를 눌러요. 최대 3분까지 골라요.<br><small>곡을 고른 뒤 «공연 안내»를 다시 열어요.</small>',
       go:{label:'▶ YouTube 불러오기',click:'#ytChoose'}}
@@ -707,7 +707,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
   }
   TOURS.show = [
     { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 음악에 어울리는 동작을 떠올려요</b><br>고른 곡을 들어 봐요. 강한 박에 다리를 벌릴까요? 잠깐 멈춰 볼까요?' },
-    { sel: '#shSecEd', mode: 'show', txt: '<b>✂ 음악을 구간으로 나눠요</b><br>음악의 분위기가 바뀌는 곳에 빨간 선을 놓고 «여기서 구간 나누기»를 눌러요. 구간에 넣는 로봇 동작을 클립이라고 해요.' },
+    { sel: '#shSecEd', mode: 'show', txt: '<b>✂ 음악을 구간으로 나눠요</b><br>파형에서 음악이 달라지는 곳을 오른쪽 클릭하고 «여기서 구간 나누기»를 골라요. 구간에 넣는 로봇 동작을 클립이라고 해요.' },
     { sel: '#shTl', mode: 'show', txt: '<b>시간표에서 연습할 구간을 골라요</b><br>구간을 누르고 시간표의 «▶ 재생»으로 들어 봐요. 어느 박에 동작을 시작할까요?' },
     { sel: '#pText', mode: 'show', w: 390, blockTxt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니의 «자세 → 앉았다 서기», «쉬기», 다음 동작을 차례로 골라요.<br>쉬기를 0.5초에서 1초로 늘리면 다음 동작이 0.5초 늦어져요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니에 «앉았다 서기», «쉬기», 다음 동작을 담고 «입력창에 넣기»를 눌러요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
     { sel: '#edRepeat', mode: 'show', txt: '<b>박자에 맞춰 다시 들어 봐요</b><br>«구간 반복»을 켜고 «▶ 재생»을 눌러요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고, 빠르면 늘려요.' },
