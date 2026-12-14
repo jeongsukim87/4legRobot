@@ -626,7 +626,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       txt: '<b>오류를 고치고 실행하기</b><br>입력창 아래 «오류 2번째 줄»을 누르면 그 줄이 선택돼요. <code>500</code> 뒤에 빠진 <code>)</code>를 입력해요.<br>«실행»으로 시작하고, «일시정지»로 멈춘 뒤 «계속»으로 이어 가요.' }
   ];
 
-  const videoSong = () => !$('#ytLive')?.hidden && !!$('#ytLive');
+  const videoSong = () => $('#ytLive')?.hidden === false;
   const hasSong = () => videoSong() || (!!$('#edAudio')?.src && !$('#edAudio').error);
   const musicChoice = [
     {sel:'#shSecMusic',mode:'show',open:['#shSecMusic'],
@@ -644,7 +644,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       steps[0]={sel:'#ytChoose',mode:'show',open:['#shSecMusic'],
         txt:'<b>선택한 곳부터 공연이 시작돼요</b><br>영상의 1분 20초부터 골랐다면 그곳이 시간표의 0초예요. «YouTube 구간 변경»에서 시작과 끝을 다시 정할 수 있어요.<br>파형이 없으니 음악을 들으며 구간을 나눠요.'};
       steps[steps.findIndex(step=>step.sel==='#shSecSave')]={sel:'#shSecSave',mode:'show',open:['#shSecSave'],
-        txt:'<b>공연을 저장해요</b><br>«저장»을 누르면 영상 주소와 선택한 시간, 동작 코드가 함께 남아요. 다음에 음악을 들으려면 인터넷이 필요해요. 유튜브 공연은 화면 로봇으로 연습해요.'};
+        txt:'<b>공연을 저장해요</b><br>«저장»을 누르면 영상 주소와 선택한 시간, 동작 코드가 함께 남아요. 다음에 음악을 들으려면 인터넷이 필요해요.'};
     }
     if(steps.some(step=>step.sel==='#edRepeat')){
       const after=steps.findIndex(step=>step.sel==='#edRepeat')+1;
@@ -653,7 +653,8 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     }
     if(video){
       steps[steps.length-1]={...steps.at(-1),last:false};
-      steps.push({sel:'#galSend',mode:'show',txt:'<b>친구들과 공연을 나눠요</b><br>«공연 자랑»에서 공연 이름을 적고 «작품 보내기»를 눌러요. 반에 보내려면 선생님이 준 반 링크로 먼저 들어와야 해요.<br>«이 기기에 저장»은 이 브라우저에만 남아요.'},
+      steps.push({sel:'#edRobotOn',mode:'show',txt:'<b>USB 로봇 한 대와 공연해요</b><br>로봇에 같은 안무를 넣고 «연결된 로봇도 함께»를 켜요. 반복을 끄고 1배에서 ⏮ → ▶ 재생을 눌러요.<br>영상이 최대 2초 먼저 나와요. 도중에 끊기면 로봇에 정지 신호를 보내요.'});
+      steps.push({sel:'#galSend',mode:'show',txt:'<b>친구들과 공연을 나눠요</b><br>«공연 자랑»에서 공연 이름을 적고 «작품 보내기»를 눌러요. 반 링크가 필요하며 선생님이 승인한 뒤 보일 수 있어요.<br>«이 기기에 저장»은 이 브라우저에만 남아요.'},
         {sel:tabBtn('gallery'),mode:'show',last:true,txt:'<b>친구의 공연을 내 버전으로 바꿔요</b><br>«갤러리 → 우리 반 → 공연»에서 «가져와서 편집»을 눌러요. 내 기기에 저장했다면 «이 기기 공연»에서 찾아요.<br>복사본의 구간을 골라 동작을 바꿔도 원래 작품은 그대로예요.'});
     }
     return steps;
@@ -672,11 +673,11 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
   ];
 
   TOURS.gallery = [
-    {sel:'#galKinds',mode:'gallery',txt:'<b>동작과 공연을 골라 봐요</b><br>«우리 반 → 공연»에서 친구가 공유한 유튜브 공연을 찾아요. «가져와서 편집»으로 복사한 뒤 시간표에서 바꿀 구간을 골라요.'},
-    { sel: '#galBody .galRow', mode: 'gallery', txt: '<b>🖼 ① 우리 반 · 우리 학교 · 모두의 갤러리</b><br>우리 반과 우리 학교, 다른 학교 친구들이 만든 동작을 구경하는 곳이에요.<br><small>선생님이 준 우리 반 링크로 열면 우리 반·우리 학교 작품도 보여요</small>' },
-    { sel: '#galCat', mode: 'gallery', txt: '<b>🔎 ② 갈래로 찾아보기</b><br><b>걷기 · 춤 · 인사 · 묘기</b> 갈래를 골라 보고 싶은 동작을 찾아요. 많이 담은 순으로도 볼 수 있어요. 곡별 예제 동작은 <b>📚 동작 사전</b> 탭에 있어요.' },
-    { sel: '#galPanel', mode: 'gallery', txt: '<b>👝 ③ 담기 · 크게 보기 · 가져오기</b><br>작품을 누르면 3D 화면에서 <b>▶ 크게 보기</b>가 돼요. 마음에 드는 동작은 <b>👝 담기</b>로 주머니에 모으거나 <b>✏️ 가져오기</b>로 고쳐 써요.' },
-    { sel: tabBtn('code'), mode: 'gallery', last: true, w: 330, txt: '<b>📤 ④ 자랑하기는 ⌨ 코드 탭에서!</b><br>내가 만든 동작을 올리고 싶으면 <b>⌨ 코드</b> 탭 입력창에 코드를 두고, 3D 화면 위쪽의 <b>«📤 자랑»</b>을 눌러요.<br><small>이름 대신 별명이 붙고, 선생님이 확인하면 갤러리에 나와요</small>' }
+    {sel:'#galTabs',mode:'gallery',txt:'<b>어디에 올라온 작품인가요?</b><br>선생님이 준 반 링크로 들어오면 «우리 반»과 «우리 학교»를 볼 수 있어요. 다른 학교 작품은 «모두의 갤러리»에서 찾아요.'},
+    {sel:'#galKinds',mode:'gallery',txt:'<b>동작과 공연을 구분해요</b><br>«동작»에는 로봇 움직임이, «공연»에는 유튜브 구간과 동작 코드가 함께 있어요. 이 브라우저에만 저장한 작품은 «이 기기 공연»에서 찾아요.'},
+    {sel:'#galMotion',mode:'gallery',txt:'<b>동작을 코드 주머니에 담아요</b><br>«동작»에서 그림을 누르면 움직임을 볼 수 있어요. 원하는 동작은 «담기»로 코드 주머니에 모아요.'},
+    {sel:'#galShow',mode:'gallery',txt:'<b>공연을 복사해 편집해요</b><br>«공연»에서 «가져와서 편집»을 누르면 공연 탭이 열려요. 시간표에서 한 구간을 골라 동작을 바꿔 보세요. 친구의 원래 공연은 그대로예요.'},
+    {sel:tabBtn('show'),mode:'gallery',last:true,txt:'<b>내 작품을 반에 보내요</b><br>동작은 «코드 → 자랑», 유튜브 공연은 «공연 → 공연 자랑»에서 보내요. 선생님 확인이 필요한 반에서는 승인 후에 보여요.'}
   ];
 
   TOURS.lab = [
@@ -694,7 +695,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
   TOURS.teacherGallery = [
     { sel: '#cv', center: true, w: 410, txt: '<b>선생님용 갤러리 준비</b><br><b>① 교사용 시트 만들고 웹 앱 배포</b><br>수업 전에 설치 ZIP을 받으세요. 안내에 따라 교사용 스프레드시트에 파일을 넣고 웹 앱으로 배포하세요.<br>' + gallerySetupLink + '<br><a href="gallery-setup/gallery-manual.pdf" target="_blank" rel="noopener">교사용 매뉴얼 PDF</a>' },
     { sel: '#cv', center: true, w: 410, txt: '<b>② 반별 링크로 학생 화면 확인</b><br>교사용 시트에서 반 목록을 등록한 뒤 «갤러리 → 반별 링크·QR»을 여세요. 링크는 해당 반에만 전달하세요. 로그인하지 않은 시크릿 창에서 열어 «우리 반»과 «우리 학교»를 확인하세요. 학교 로그인이 필요한 갤러리는 로그인 안내가 나와요.' },
-    { sel: '#cv', center: true, w: 410, txt: '<b>③ 작품을 반·학교에 공개</b><br>테스트 작품이 접수되면 교사용 «관리 화면 열기»에서 «반에 보이기» 또는 «학교에 보이기»를 선택하세요. 학생 화면에서 선택한 범위에 작품이 보이는지 확인하세요.<br>' + gallerySetupLink }
+    { sel: '#cv', center: true, w: 410, txt: '<b>③ 작품을 반·학교에 공개</b><br>«작품 관리»에서 🤖 동작과 🎭 공연을 구분하세요. 공연은 길이와 구간 수가 표시되고, 미리 보기에서는 동작만 재생됩니다.<br>테스트 작품이 접수되면 교사용 «관리 화면 열기»에서 «반에 보이기» 또는 «학교에 보이기»를 선택하세요. 학생 화면에서 선택한 범위에 작품이 보이는지 확인하세요.<br>' + gallerySetupLink }
   ];
 
   /* ---------------- 안내 실행 ---------------- */
