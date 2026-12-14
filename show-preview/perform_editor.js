@@ -1,0 +1,1380 @@
+/* ==========================================================================
+   ✂ 공연 편집기 (🎭 공연 탭) — 프리미어 프로처럼 «음악 → 구간 → 클립» 순서로 쌓는다
+   · 구간 = 음악을 의미 단위로 쪼갠 구간. 경계를 끌어서 늘이고 줄인다 (가능하면 로봇 자세의 합이 0 으로 돌아오는 곳에)
+   · 클립 = 구간 하나를 채우는 코드 덩어리. 화면 로봇으로 시간을 계산해서 구간의 몇 %가 찼는지·얼마나 더 채워야 하는지 게이지로 보여 준다
+     클립은 구간 길이를 넘을 수 없다(넘으면 빨갛게 경고, 경계를 줄이려 해도 막는다)
+   · 재생하면 음악과 화면 로봇이 같이 돈다 (음악이 시계). 멈춰서 구간별 시작 위치와 시뮬레이션 시간 배율로 미세 조정한다
+   · 코드 시간 = 음악 시간 + 곡 지연값(공연 탭 ②).  구간 클립은 앞 클립이 끝난 자세에서 이어진다(Work 는 변화량이니까)
+   · 작업 저장: 자동 저장(이 브라우저의 IndexedDB, 음악 파일 포함) · 이름 저장 · 파일 내보내기/가져오기
+   ========================================================================== */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), main = $('main'), ta = $('pText'), audio = $('edAudio');
+  let au = audio;
+  const video = window.showVideo({
+    loadApi:()=>musApi(), stop:()=>setPlay(false), play:()=>setPlay(true), seek:t=>seek(t),
+    update(ended){checkRepeat(!!ended);if(S.playing===au.paused || ended)syncPlay();},
+    apply(v){
+      if(asHeld||S.loading)return false;
+      const len=v.end-v.start;
+      if(S.secs.some((s,i)=>s.end>len+.01||sectionFallsAfterSong(s,i,len))&&!confirm('음악이 짧아 뒤쪽 구간이 줄어요. 바꿀까요?'))return false;
+      setVideo(v,0);ensureSections();draw();autosaveSoon();return true;
+    }
+  });
+  function setVideo(v,delayMs){
+    if(!video.valid(v))throw Error('유튜브 주소와 구간을 확인해 주세요.');
+    clearSong(delayMs);
+    const title=String(v.title||v.id).replace(/[<>]/g,'').replace(/[\r\n]/g,' ').slice(0,120);
+    const youtube={id:v.id,start:v.start,end:v.end,title};
+    au=video.media;
+    S.song={youtube,name:'YouTube · '+title,duration:v.end-v.start,delayMs:Number(delayMs)||0};
+    S.dur=S.song.duration;S.bad=false;
+    $('edSongName').textContent=S.song.name;
+    $('edRobotOn').disabled=true;$('edRobotOn').parentElement.hidden=true;
+    video.connect(youtube);syncUI();
+  }
+  function localMode(){
+    video.reset();au=audio;$('edRobotOn').disabled=false;$('edRobotOn').parentElement.hidden=false;
+  }
+  if (!main || !ta || !au || !$('shSecEd')) return;
+  const css = document.createElement('style');
+  css.textContent = `
+#shTl{display:none;position:absolute;left:12px;right:12px;bottom:12px;z-index:22;background:#10151fee;border:1px solid #3a4a78;border-radius:10px;padding:6px 8px}
+body[data-mode="show"] #shTl{display:block}
+#shTl .tlGrip{height:12px;margin:-6px -8px 2px;cursor:ns-resize;display:flex;align-items:center;justify-content:center;touch-action:none}#shTl .tlGrip::after{content:'';width:54px;height:4px;border-radius:2px;background:#4a5a88}#shTl .tlGrip:hover::after{background:#4f9cff}
+#shTl .tlHead{display:flex;gap:10px;align-items:center;font-size:12.5px;color:#cfe0ff;margin-bottom:4px;flex-wrap:wrap}
+#shTl .tlHead b{color:#ffd166}#shTl .tlHead button{padding:2px 9px;font-size:12.5px}
+#shTl .tlBar{display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap}#shTl .tlBar button{padding:6px 12px;font-size:13px;white-space:nowrap}#shTl .tlBar .pri{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}#shTl .tlBar .on{background:#26407a;border-color:#4f9cff}#shTl .tlBar small{color:#9aa6c4;font-size:11.5px;margin-left:6px}
+#tlMenu{display:none;position:fixed;z-index:80;min-width:230px;padding:4px;background:#101626;border:1px solid #4f9cff;border-radius:9px;box-shadow:0 6px 22px #000a}#tlMenu button{display:block;width:100%;text-align:left;padding:7px 10px;border:0;background:none;color:#e8ecf5;font-size:13px;border-radius:6px;cursor:pointer}#tlMenu button:hover:not(:disabled){background:#26407a}#tlMenu button:disabled{color:#6b7591;cursor:default}#tlMenu .sep{height:1px;background:#2c3a63;margin:4px 6px}
+#shTl .tlScroll{overflow-x:auto;overflow-y:hidden;border-radius:6px;background:#0b0f18}
+#shTl canvas{display:block;cursor:pointer;touch-action:none}
+#shTl .tlEmpty{display:none}#shTl.noSong .tlEmpty{display:inline}#shTl.noSong .tlGrip,#shTl.noSong .tlScroll,#shTl.noSong .tlBar,#shTl.noSong #tlTime,#shTl.noSong #tlSel,#shTl.noSong .tlHead>span[style]{display:none}#shTl.noSong .tlHead{margin:0}
+#side .edSteps button{cursor:pointer;border:1px solid transparent}
+#side .edSteps button:hover,#side .edSteps button:focus-visible{border-color:#4f9cff;color:#fff}
+#side .edClipNav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:5px 6px}
+#side .edClipNav [aria-disabled="true"]{opacity:.55;cursor:default}
+#side .edClipNav[hidden],body:not([data-mode="show"]) #side .edClipNav{display:none}
+body[data-mode="show"] #playBar{display:none!important}
+body[data-mode="show"] #side{display:flex;flex-direction:column}body[data-mode="show"] #side>*{order:0}body[data-mode="show"] #libSec{order:20}body[data-mode="show"] #bigSec{order:21}body[data-mode="show"] #side>.sbFoot{order:22}
+body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order:2}body[data-mode="show"] #pcode,body[data-mode="show"] #compactTools{order:3}body[data-mode="show"] #shSecSave{order:4}body[data-mode="show"] #shSecSend{order:5}body[data-mode="show"] #shSecMulti{order:6}body[data-mode="show"] #slotDet{display:none}
+#side .edInfo{margin:4px 8px;font-size:12.5px;line-height:1.55;color:#cfe0ff}
+#side .edRow{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:5px 6px}#side .edRow button{padding:6px 9px;font-size:12.5px}#side .edRow input[type=text]{flex:1;min-width:0;padding:4px 6px}
+#side .edGauge{margin:4px 8px;height:14px;border-radius:7px;background:#1f2a44;overflow:hidden;border:1px solid #33406a}#side .edGauge i{display:block;height:100%;width:0;background:#2fa36a}#side .edGauge.over i{background:#e05252}
+#side .edOk{color:#9be3b8}#side .edWarn{color:#ffb084}
+#side .edSteps{display:flex;gap:6px;margin:4px 6px;font-size:12px}#side .edSteps :is(span,button){flex:1;padding:4px 6px;border-radius:6px;background:#171e2f;color:#9aa6c4;text-align:center}#side .edSteps .on{background:#1b2a4d;color:#fff;border:1px solid #4f9cff}
+#side .edProj select{flex:1;min-width:0}
+#shTl #edRepeat:disabled{opacity:.5}#side .edClipNav .edNoMotion{border:1px solid #ffb084;color:#ffb084;padding:2px 6px;font-size:11px;white-space:nowrap}
+#edBPractice{width:min(320px,calc(100% - 32px));box-sizing:border-box;text-align:center;background:var(--panel);color:var(--fg);border:1px solid var(--acc);border-radius:10px}#edBPractice::backdrop{background:#000a}#edBPractice h2{font-size:18px;margin:0}#edBCount{font-size:56px;font-weight:700;line-height:1.2;color:#ffd166}#edBResult{min-height:1.5em;margin:4px 0 10px}#edBKey{display:block;margin:0 auto 12px;min-width:100px;font-size:32px}
+`;
+  document.head.appendChild(css);
+  const tl = document.createElement('div'); tl.id = 'shTl';
+  tl.innerHTML = '<div class="tlGrip" id="tlGrip" title="위로 끌면 시간표가 커져요"></div><div class="tlHead"><span class="tlEmpty">🎵 먼저 왼쪽 <b>① 음악</b>에서 음악 파일을 골라요 — 그러면 여기에 시간표가 생겨요</span><span id="tlTime"><b>0.00</b> / 0.00 초</span><span id="tlSel"></span><span style="margin-left:auto"><button id="tlZoomOut" type="button" title="여러 구간을 한눈에 볼 때 시간표를 축소해요.">－</button> <button id="tlZoomIn" type="button" title="구간 경계를 자세히 볼 때 시간표를 확대해요.">＋</button> <button id="tlAll" type="button" title="곡 전체가 한눈에 보이게 돌아가요">전체</button> <label><input type="checkbox" id="tlFollow" checked> 따라가기</label></span></div><div class="tlScroll" id="tlScroll"><canvas id="tlCv" height="150"></canvas></div><div class="tlBar"><button id="edStart" type="button" title="곡을 처음부터 다시 볼 때 재생 위치를 0초로 옮겨요(Home).">⏮</button><button id="edPlay" class="pri" type="button" title="공연을 확인할 때 재생하거나 일시정지해요(스페이스바).">▶ 재생</button><button id="edOne" class="on" type="button" title="실제 공연 속도로 확인할 때 음악을 원래 속도로 재생해요.">1배</button><button id="edThree" type="button">¾배</button><button id="edHalf" type="button" title="화면에서 음악과 동작이 맞는지 자세히 볼 때 절반 속도로 재생해요.">½배</button><button id="edPhys" type="button" title="물리 모드 — 켜면 로봇이 바닥·무게·마찰대로 움직여요 (넘어지는지 볼 수 있어요)">🧱 물리 모드</button><label style="margin-left:8px;font-size:12px;cursor:pointer" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 시작해요 (로봇에 넣은 E 칸 코드를 써요)"><input type="checkbox" id="edRobotOn"> 🔌 연결된 로봇도 함께</label><span id="edRobotLag" style="margin-left:6px;font-size:12px"></span><span id="edLag" class="dev" style="margin-left:6px;font-size:12px;color:#9aa6c4"></span><small class="tlKeys" style="cursor:help;color:#9aa6c4;white-space:nowrap" title="단축키&#10;· 스페이스: 재생 / 정지&#10;· ← →: 0.5초 이동 (Shift 를 같이 누르면 0.05초)&#10;· Home: 처음으로&#10;· 마우스 휠: 시간표 확대 / 축소&#10;· 오른쪽 클릭: 구간 나누기 · 합치기">⌨ 단축키</small></div>';      // 긴 안내는 마우스를 올리면 (공통검토 #76)
+  main.appendChild(tl);
+  const repeatButton = document.createElement('button'); repeatButton.id = 'edRepeat'; repeatButton.type = 'button'; repeatButton.textContent = '🔁 구간 반복'; $('edPlay').after(repeatButton);
+  const emptyLabel = '동작 없음', emptyButton = document.createElement('button'); emptyButton.type = 'button'; emptyButton.className = 'edNoMotion'; emptyButton.textContent = emptyLabel; emptyButton.hidden = true; $('edClipPosition').after(emptyButton);
+  const cv = $('tlCv'), sc = $('tlScroll'), g = cv.getContext('2d');
+  /* 시간표 높이: 위쪽 손잡이를 끌어서 키운다 (기억해 둔다) */
+  const HK = 'show_tl_height', H0 = 150; try { const h = Number(localStorage.getItem(HK)); if (h >= H0 && h <= 900) cv.height = h; } catch (_) { }
+  let gripD = null; const grip = $('tlGrip');
+  grip.addEventListener('pointerdown', e => { gripD = { y0: e.clientY, h0: cv.height }; try { grip.setPointerCapture(e.pointerId); } catch (_) { } });
+  grip.addEventListener('pointermove', e => { if (!gripD) return; const mx = Math.max(H0, main.clientHeight - 170); cv.height = Math.round(Math.max(H0, Math.min(mx, gripD.h0 + (gripD.y0 - e.clientY)))); S.dirty = true; draw(); });
+  grip.addEventListener('pointerup', () => { if (!gripD) return; gripD = null; try { localStorage.setItem(HK, String(cv.height)); } catch (_) { } });
+  grip.addEventListener('dblclick', () => { cv.height = H0; try { localStorage.removeItem(HK); } catch (_) { } S.dirty = true; draw(); });
+
+  /* ---------- 상태 ---------- */
+  const S = { song: null, missingAudio: null, secs: [], cur: null, dur: 0, pps: 40, peaks: null, playing: false, repeat: false, dirty: true, scale: 1, name: '', nextId: 1, loading: false };
+  const f2 = v => (Math.round(v * 100) / 100).toFixed(2), f1 = v => (Math.round(v * 10) / 10).toFixed(1), ZERO = () => new Array(12).fill(0);
+  const delaySec = () => (Number((S.song || S.missingAudio)?.delayMs) || 0) / 1000;
+  let firstShow = false;
+  function showTerms() {
+    if (firstShow || document.body.dataset.mode !== 'show') return;
+    firstShow = true;
+    try { if (localStorage.getItem('show_terms_seen') === '1') return; } catch (_) {}
+    try { localStorage.setItem('show_terms_seen', '1'); } catch (_) {}
+  }
+  const song = () => S.song;
+  const dur = () => Math.max(S.dur || au.duration || 0, 1);
+  const curSec = () => S.secs.find(s => s.id === S.cur) || null;
+  window.currentShowClip = curSec;
+  const info = (id, t) => { const el = $(id); if (el) el.innerHTML = t; };
+  const newSec = (name, start, end, code) => ({ id: 's' + (S.nextId++), name, start, end, code: code || '', off: 0, steps: [], clipDur: 0, startD: ZERO(), endD: ZERO(), zero: true });
+
+  /* ---------- 클립 시간 계산 (코드 → 동작별 시각) ---------- */
+  function compute() {
+    if (typeof parseMotion !== 'function') return;
+    let delay = Number($('pDelay') && $('pDelay').value) || 25, D = ZERO();
+    S.secs.forEach(sec => {
+      sec.startDelay=delay;
+      let steps = []; try { steps = parseMotion(sec.code || '', delay, S.scale); } catch (e) { steps = []; }
+      sec.hasMotion = steps.some(st => st.t === 'work' || st.t === 'home');      // 주석·쉼·불빛만 있으면 로봇 동작은 비어 있다
+      delay=steps.endDelay??delay;
+      let t = 0; sec.startD = D.slice(); sec.steps = steps.map(st => {
+        const o = { t: st.t, start: t, dur: 0, from: D.slice(), to: D.slice() };
+        o.dur = motionStepMs(st,S.scale) / 1000;
+        if (st.t === 'work') o.to = D.map((v, i) => v + st.d[i]);
+        else if (st.t === 'home') o.to = ZERO();
+        D = o.to.slice(); t += o.dur; return o;
+      });
+      sec.clipDur = t; sec.endD = D.slice(); sec.zero = sec.endD.every((v, i) => Math.abs(v - sec.startD[i]) < .6);       // 클립 처음과 끝의 자세가 같으면 «합이 0»
+      sec.leds = []; steps.forEach((st, i) => { if (displayEvent(st)) sec.leds.push({ t: sec.steps[i].start, s: st }); });      // 네오픽셀 색 바꾸기 (클립 안 시각)
+    });
+  }
+  function ledList() {      // 공연 전체(음악 시각) 네오픽셀 색 목록 — 물리 모드가 꺼진 «시간표 보기» 에서 3D 막대 색을 켠다 (2026-12-03). 클립을 끌어 옮겨도 맞게 매번 만든다(클립 몇 개라 가볍다)
+    const l = []; S.secs.forEach(sec => (sec.leds || []).forEach(e => l.push({ t: clipStart(sec) + e.t, s: e.s }))); l.sort((a, b) => a.t - b.t); return l;
+  }
+  const hasMatrix = () => S.secs.some(sec=>sec.leds?.some(({s})=>s.t==='matrix'));
+  const clipStart = sec => sec.start + sec.off / 1000, clipEnd = sec => clipStart(sec) + sec.clipDur;
+  function poseAt(tc) {                                              // tc: 코드 시간이 아니라 «음악 시간» 기준 시계(편집기 안에서는 음악 시간으로 계산하고 지연값은 로봇 신호에만 쓴다)
+    let pose = ZERO();
+    for (const sec of S.secs) {
+      const st = clipStart(sec); if (tc < st) { pose = sec.startD.slice(); break; }
+      const lt = tc - st; if (lt >= sec.clipDur) { pose = sec.endD.slice(); continue; }
+      let lo = 0, hi = sec.steps.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (sec.steps[m].start <= lt) lo = m; else hi = m - 1; }
+      const o = sec.steps[lo]; if (!o) return sec.startD.slice();
+      if (o.t !== 'work' && o.t !== 'home' || o.dur <= 0) return o.to.slice(); const k = Math.max(0, Math.min(1, (lt - o.start) / o.dur)); return o.from.map((v, i) => v + (o.to[i] - v) * k);
+    }
+    return pose;
+  }
+  /* ---------- 물리 모드 (공연 탭에서도 쓴다) ----------
+     물리 모드가 켜져 있으면 로봇은 «시간표 자세»가 아니라 «합친 공연 코드를 물리 계산으로 실행한 모습»이다.
+     · 음악이 시계: 재생 중에는 음악 시간(au.currentTime)이 물리 실행의 시계다 (index.html musClock 이 window.EXTCLK 를 먼저 본다)
+     · 시간표를 옮기거나 코드가 바뀌면: 처음부터 빠르게 계산해서 그 시각까지 가고 거기서 기다린다 (물리는 되감을 수 없어서) */
+  const physOn = () => typeof PH !== 'undefined' && !!PH.on && !!PH.world;
+  const PHS = { code: '', busy: false, tok: 0 };
+  const physCode = () => program(true).text;
+  const clk = { on: false, t: 0, a: 0 };      // 재생 시작 순간의 (벽시계, 음악 위치)
+  const rebase = () => { clk.t = performance.now(); clk.a = au.currentTime; clk.on = true; };
+  const simT = () => Math.max(0, (au===audio && clk.on && !au.paused ? clk.a + (performance.now() - clk.t) / 1000 * (au.playbackRate || 1) : au.currentTime) - delaySec());      // 시뮬 시계 = (재생 시작부터 흐른 시간) − «로봇 시차». 로봇도 «재생 시작 + 시차» 에 출발하므로 같은 기준이다
+  window.EXTCLK = () => (document.body.dataset.mode === 'show' && physOn() && PH.run && !au.paused && !PHS.busy ? simT() : null);
+  async function physSeek(T, why) {            // 물리 실행을 지금 공연 코드로 준비하고 음악 시각 T 에서 멈춰 둔다
+    if (!physOn() || typeof phRun !== 'function') return false; const tok = ++PHS.tok;
+    if (PH.dt < 0.0019) { PH.dt = 0.002; try { PH.world.timestep = 0.002; } catch (e) { } PHS.dtRaised = true; }      // 공연 탭의 물리는 처음부터 계산 간격 2ms (음악·로봇 제어와 함께 돌려도 여유가 있게). 이 탭을 나가면 1ms 로 돌려 놓는다
+    PHS.busy = true; const msg = $('edSecInfo');
+    try {
+      const dl = Number($('pDelay') && $('pDelay').value) || 25, code = physCode(), key = code + '|' + dl; PH.seeking = true; PH.paused = true;
+      const reuse = PH.run && PHS.code === key && PH.run.code === code && (PH.sim - PH.run.t0) <= T + 1e-6 && T - (PH.sim - PH.run.t0) < 3;      // 같은 코드로 가는 중이고 앞에 있으면 이어서 간다
+      if (!reuse) { phRun(code, dl, S.scale); PHS.code = key; if (!PH.run) return false; }      // 코드의 delay(곡 4번은 25ms)로 계산한다 — 예전에는 20ms 고정이라 시뮬이 18%쯤 빨랐다
+      PH.seeking = true; PH.paused = true;
+      let done = false; if (T > 0.05 && typeof pcSeek === 'function' && PC && PC.run === PH.run) { try { done = await pcSeek(T); } catch (e) { } }
+      if (!done) { let n = Math.max(0, Math.round((T - (PH.sim - PH.run.t0)) / PH.dt)), tot = n, k = 0; while (n > 0 && PH.run) { if (tok !== PHS.tok) return false; const m = Math.min(n, 1500); phStepN(m); n -= m; if (++k % 4 === 0) { await new Promise(r => setTimeout(r, 0)); const t = $('tlSel'); if (t) t.innerHTML = '물리 계산 중… ' + Math.round((1 - n / tot) * 100) + '%'; } } }
+      if (PH.run && typeof phSync === 'function') phSync(); return true;
+    } finally { if (tok === PHS.tok) { PH.seeking = false; PHS.busy = false; PH.paused = au.paused; syncUI(); } }
+  }
+  async function autoPhys() {                // 공연 탭은 «싱크» 가 먼저라서 물리 모드는 기본 꺼짐 (물리를 켜면 계산·서보 느림 때문에 진짜 로봇과 어긋난다). «🧱 물리 모드» 로 켜면 다음에도 켜 둔다
+    let on = false; try { on = localStorage.getItem('show_phys_on') === '1'; } catch (e) { }
+    try { if (on && !physOn() && typeof phOn === 'function') { PH.userOff = false; await phOn(true); } else if (!on && physOn()) { PH.userOff = true; phOff(true); } } catch (e) { }
+    if (physOn()) physSeekSoon(simT());
+  }
+  /* 컴퓨터가 물리 계산을 따라가지 못하면(시뮬이 음악보다 0.35초 넘게 2초 동안 늦으면) 스스로 가볍게 한다:
+     ① 계산 간격을 1ms → 2ms (비용이 절반) ② 그래도 늦으면 물리 모드를 끄고 «부드러운 보기»(시간표 자세)로 — 음악과 정확히 맞는다. */
+  let lagBad = 0;
+  setInterval(() => {
+    if (document.body.dataset.mode !== 'show' || !S.playing || !physOn() || !PH.run || PHS.busy || PH.paused || PH.seeking) { lagBad = 0; return; }
+    const lag = simT() - (PH.sim - PH.run.t0); lagBad = lag > 0.35 ? lagBad + 1 : Math.max(0, lagBad - 1);
+    if (lagBad < 4) return; lagBad = 0;
+    try {
+      if (PH.dt < 0.0019) { PH.dt = 0.002; try { PH.world.timestep = 0.002; } catch (e) { } if (typeof toast === 'function') toast('컴퓨터가 물리 계산을 따라가지 못해서 계산을 가볍게 바꿨어요'); }
+      else { PH.userOff = true; phOff(true); if (typeof toast === 'function') toast('물리 계산이 너무 느려서 물리 모드를 껐어요 — 시간표 자세로 음악에 맞춰 보여 줘요 (🧱 단추로 다시 켤 수 있어요)'); S.dirty = true; }
+    } catch (e) { }
+  }, 500);
+
+  let physT = 0; function physSeekSoon(T) { clearTimeout(physT); physT = setTimeout(() => { if (physOn() && document.body.dataset.mode === 'show') physSeek(T).catch(() => { }); }, 150); }
+  async function physPlay() {                // ▶ 를 누르기 전에: 지금 시각까지 물리를 맞춰 둔다
+    if (!physOn()) return; const T = simT(), code = physCode();
+    const off = !PH.run || PHS.code !== code + '|' + (Number($('pDelay') && $('pDelay').value) || 25) || Math.abs((PH.sim - PH.run.t0) - T) > 0.35;
+    if (off) await physSeek(T);
+  }
+  let lastD = null;
+  function render() {
+    if (physOn()) {
+      const leds=PH.run?.leds||ledList();
+      if(!PH.run)neoAt(leds,simT());
+      if(au.ended&&!StudioMatrix.holds(leds._matrix?.s))StudioMatrix.cancel();
+      lastD = null; return;
+    }
+    try {
+      if (typeof ensureRobot === 'function' && !ensureRobot()) return; if (typeof ensureFlat === 'function') ensureFlat();
+      const leds=ledList();
+      if (typeof neoAt === 'function') neoAt(leds, simT());
+      if(au.ended&&!StudioMatrix.holds(leds._matrix?.s))StudioMatrix.cancel();      // 네오픽셀 색 (자세가 그대로여도 색은 바뀔 수 있어서 먼저)
+      const D = poseAt(simT()); if (lastD && D.length === lastD.length && D.every((v, i) => Math.abs(v - lastD[i]) < 1e-6) && typeof curD !== 'undefined' && curD.length === D.length && curD.every((v, i) => Math.abs(v - D[i]) < 1e-6)) return;      // 자세가 그대로(쉬는 구간 등)면 3D 부품을 다시 놓지 않는다
+      lastD = D.slice(); if (typeof applyD === 'function') applyD(D);
+    } catch (e) { }
+  }
+
+  /* ---------- 소리 모양 ---------- */
+  let peakTok = 0;      // 곡을 빨리 바꾸면 늦게 끝난 앞 곡 파형이 새 곡을 덮었다 (공통검토 #115)
+  async function loadPeaks() {
+    const tok = ++peakTok; S.peaks = null; S.bad = false; draw(); const e = song(); if (!e || e.youtube) return; let ac = null;
+    try {
+      const buf = await (await fetch(e.url)).arrayBuffer(), Ctx = window.AudioContext || window.webkitAudioContext; ac = new Ctx(); const dec = await new Promise((ok, no) => ac.decodeAudioData(buf, ok, no));
+      if (tok !== peakTok) return;
+      const ch = dec.getChannelData(0), per = Math.max(1, Math.floor(dec.sampleRate / 100)), n = Math.ceil(ch.length / per), pk = new Float32Array(n);
+      for (let i = 0; i < n; i++) { let m = 0; const a = i * per, b = Math.min(ch.length, a + per); for (let j = a; j < b; j += 4) { const v = Math.abs(ch[j]); if (v > m) m = v; } pk[i] = m; }
+      S.peaks = pk; S.dur = e.duration || dec.duration; ensureSections(); draw();
+    } catch (err) { if (tok !== peakTok) return; S.peaks = null; S.dur = e.duration || au.duration || 0; if (!(S.dur > 0)) { audioBad(); return; } ensureSections(); draw(); }
+    finally { try { if (ac) ac.close(); } catch (_) { } }      // 읽지 못한 음악에서도 닫는다 (공통검토 #115)
+  }
+  /* 읽을 수 없는 음악 파일 — «소리 모양을 읽는 중…» 에서 멈춰 있던 것을 이유와 할 일로 바꾼다 (공통검토 #46) */
+  const audioReadError = '⚠ 이 음악 파일은 읽을 수 없어요 — ① 에서 MP3·WAV·M4A 파일을 다시 골라 주세요';
+  function audioBad() { S.peaks = null; S.bad = true; $('shSecSend').hidden = true; draw(); info('edSecInfo', audioReadError); if (typeof toast === 'function') toast(audioReadError); }      // 읽지 못한 곡이면 전송 칸도 숨겨요.
+  const sectionFallsAfterSong = (sec, index, duration) => index > 0 && sec.start >= duration - 0.05;
+  function ensureSections() {                                          // 음악이 들어오면 처음엔 구간 하나(전체) — 지금 입력창 코드를 그 클립으로
+    if (S.loading) return;
+    const known = [S.dur, au.duration].some(v => isFinite(v) && v > 0);      // 곡 길이를 아직 모르면(0·NaN) 1초로 보고 구간을 자르고 자동 저장까지 했다 → 알 때까지 기다린다 (공통검토 #14)
+    if (!known && S.secs.length) { compute(); syncUI(); if (inShow()) loadTa(); return; }
+    const d = dur(); if (!S.secs.length) { S.secs = [newSec('구간 1', 0, d, ta.value)]; S.cur = S.secs[0].id; }
+    else {
+      /* 더 짧은 곡으로 바꾸면(2026-12-03): 새 곡 끝보다 뒤에서 시작하는 구간은 없앤다 — «8초~5초» 처럼 뒤집히지 않게.
+         그 구간에 쓴 코드는 버리지 않고 남는 마지막 구간 클립 끝에 주석과 함께 옮겨 두고, 무엇을 했는지 알려 준다 */
+      const out = S.secs.filter((s, i) => sectionFallsAfterSong(s, i, d));
+      if (out.length) {
+        S.secs = S.secs.filter(s => !out.includes(s)); const keep = S.secs[S.secs.length - 1], moved = out.filter(s => String(s.code || '').trim());
+        if (moved.length) keep.code = String(keep.code || '').replace(/\s+$/, '') + moved.map(s => '\n\n// ↓ 곡이 짧아져서 옮겨 온 «' + s.name + '» (' + f1(s.start) + '~' + f1(s.end) + '초) 코드 — 필요 없으면 지워요\n' + String(s.code).replace(/\s+$/, '')).join('');
+        if (!S.secs.some(s => s.id === S.cur)) S.cur = keep.id;
+        const t = '⚠ 새 곡(' + f1(d) + '초)이 더 짧아서 ' + out.map(s => '«' + s.name + '»').join(', ') + ' 구간을 없앴어요' + (moved.length ? ' — 그 코드는 «' + keep.name + '» 클립 끝으로 옮겨 두었어요' : '') + '. 시간표에서 구간을 다시 나눠 주세요';
+        S.trimNote = t; if (typeof toast === 'function') toast(t); autosaveSoon();      // 구간 정보 맨 위에 남겨 둔다 (구간을 다시 나누거나 다른 곡을 고르면 지운다)
+      }
+      const last = S.secs[S.secs.length - 1]; if (last.end < d - .01 || last.end > d + .01) last.end = d;
+    }
+    compute(); syncUI(); if (inShow()) loadTa();
+  }
+
+  /* ---------- 그리기 ---------- */
+  /* 줄 배치: 맨 위 눈금 · 소리 모양 · 구간 줄 · 클립 줄. 시간표 높이를 늘리면 소리 모양·구간 줄·클립 줄이 같이 커진다 */
+  const lay = () => { const H = cv.height, av = H - 24, AH = Math.max(22, Math.round(av * .17)), CH = Math.max(24, Math.round(av * .23)), LH = Math.max(22, Math.round(av * .21)), AY = H - 6 - AH, CY = AY - 5 - CH, LY = CY - 5 - LH; return { H, AH, CH, LH, AY, CY, LY }; };
+  const LYv = () => lay().LY, CYv = () => lay().CY, LH_ = () => lay().LH, CH_ = () => lay().CH;
+  const ALL = '__all__';      // «전체 클립» 줄을 고른 상태 — 모든 클립이 합쳐진 코드(미세 조정한 basic.pause 포함)를 읽기 전용으로 보여 준다
+  function size() {                                                  // S.pps(1초가 몇 칸인지)는 항상 «실제 칸 수». 가장 작게는 화면에 꽉 차게, 가장 크게는 1초 1200칸(또는 캔버스 한계)
+    const d = dur(), fit = Math.max(1, (sc.clientWidth - 2) / d), mx = Math.max(fit, Math.min(1200, 30000 / d)); S.pps = Math.max(fit, Math.min(mx, S.pps)); const w = Math.max(1, Math.ceil(d * S.pps)); if (cv.width !== w) cv.width = w; return d;
+  }
+  function emptyBadge(sec, pps) { const w = (sec.end - sec.start) * pps, inset = w >= 22 ? 7 : 1; return { x: sec.start * pps + inset, y: CYv() + (CH_() - 17) / 2, w: Math.max(0, Math.min(58, w - inset * 2)), h: 17 }; }
+  function draw() {
+    const d = size(), W = cv.width, H = cv.height, pps = W / d; g.clearRect(0, 0, W, H); g.fillStyle = '#0b0f18'; g.fillRect(0, 0, W, H);
+    const vx0 = Math.max(0, sc.scrollLeft - 4), vx1 = Math.min(W, sc.scrollLeft + sc.clientWidth + 4), L = lay(), fs = Math.max(11, Math.min(17, Math.round(L.LH * .46)));
+    const step = pps > 700 ? .1 : pps > 250 ? .5 : pps > 80 ? 1 : pps > 30 ? 5 : 10; g.fillStyle = '#8f9cc0'; g.font = '11px sans-serif'; g.strokeStyle = '#1d2740'; g.lineWidth = 1;
+    for (let k = Math.max(0, Math.floor(vx0 / pps / step)); k * step <= Math.min(d, vx1 / pps + step); k++) { const sv = k * step, x = Math.round(sv * pps) + .5, major = Math.abs(sv - Math.round(sv)) < 1e-6; g.strokeStyle = major ? '#26324f' : '#18203a'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); if (major || step >= 1) g.fillText((Math.round(sv * 10) / 10) + '초', x + 3, 11); }
+    const wTop = 18, wBot = LYv() - 6, wMid = (wTop + wBot) / 2, wAmp = (wBot - wTop) / 2 * .95;
+    if (S.peaks) { g.fillStyle = '#3f568a'; for (let x = Math.floor(vx0); x < vx1; x++) { const i = Math.floor(x / pps * 100), v = S.peaks[Math.min(S.peaks.length - 1, i)] || 0, h = Math.max(1, v * wAmp); g.fillRect(x, wMid - h, 1, h * 2); } }
+    else { g.fillStyle = '#8f9cc0'; g.fillText(song()?.youtube ? '음악을 들으며 구간을 나눠요' : au.src ? (S.bad ? '⚠ 음악 파일을 읽을 수 없어요 — ① 에서 MP3·WAV 파일을 다시 골라 주세요' : '소리 모양을 읽는 중…') : '① 에서 음악을 골라 주세요', 8, wMid); }
+    S.secs.forEach((sec, i) => {
+      const x = sec.start * pps, w = Math.max(2, (sec.end - sec.start) * pps), on = sec.id === S.cur, over = sec.clipDur + sec.off / 1000 > sec.end - sec.start + .01;
+      g.fillStyle = on ? '#2d4f9c' : '#26344f'; g.fillRect(x, LYv(), w - 1, LH_()); g.strokeStyle = on ? '#ffd166' : '#4a5a88'; g.lineWidth = on ? 2 : 1; g.strokeRect(x + .5, LYv() + .5, w - 2, LH_() - 1);
+      g.fillStyle = '#fff'; g.font = fs + 'px sans-serif';
+      const inBox = (y, h, txt, tx) => { if (w < 26) return; g.save(); g.beginPath(); g.rect(x + 1, y, w - 3, h); g.clip(); g.fillText(txt, tx, y + h / 2 + fs * .35); g.restore(); };      /* 칸 밖으로 넘친 글씨가 옆 구간과 겹쳤다 — 칸 안에서만, 좁으면 생략 (2026-12-05) */
+      inBox(LYv(), LH_(), sec.name + '  ' + f1(sec.end - sec.start) + '초', x + 5);
+      const cs = clipStart(sec) * pps, cw = Math.max(0, sec.clipDur * pps);                      // 클립: 칠한 부분(초록/빨강) + 남은 칸(점선 테두리)
+      g.fillStyle = 'rgba(80,100,150,.18)'; g.fillRect(x, CYv(), w - 1, CH_());
+      if (cw > 0) { g.fillStyle = over ? '#d94a4a' : sec.zero ? '#2fa36a' : '#3b9a9a'; g.fillRect(cs, CYv(), Math.min(cw, W - cs), CH_()); }
+      g.setLineDash([3, 3]); g.strokeStyle = '#5a6a98'; g.strokeRect(x + .5, CYv() + .5, w - 2, CH_() - 1); g.setLineDash([]);
+      let labelX = Math.max(x, cs) + 4;
+      if (!sec.hasMotion) { const b = emptyBadge(sec, pps); if (b.w > 0) { g.fillStyle = '#171e2f'; g.fillRect(b.x, b.y, b.w, b.h); g.strokeStyle = '#ffb084'; g.lineWidth = 1; g.strokeRect(b.x + .5, b.y + .5, Math.max(0, b.w - 1), b.h - 1); g.fillStyle = '#ffb084'; g.font = '11px sans-serif'; if (b.w >= 58) g.fillText(emptyLabel, b.x + 5, b.y + 12); else if (b.w >= 12) g.fillText('!', b.x + 4, b.y + 12); g.font = fs + 'px sans-serif'; labelX = Math.max(labelX, b.x + b.w + 4); } }
+      g.fillStyle = '#fff'; inBox(CYv(), CH_(), sec.clipDur > 0 ? f1(sec.clipDur) + '초' + (over ? ' ⚠ 넘침' : '') : sec.leds?.length ? '💡 불빛만' : '', labelX);
+      if (w < 26 && over) { g.fillStyle = '#ff5c5c'; g.fillRect(x, LYv(), w - 1, 4); }      // 좁아서 «⚠ 넘침» 글씨를 못 쓰면 칸 위에 빨간 줄 — 마우스를 올리면 이름·시간이 나온다 (공통검토 #155)
+    });
+    { const AY = L.AY, AH = L.AH, on = S.cur === ALL, tot = S.secs.reduce((m, q) => Math.max(m, q.clipDur > 0 ? clipStart(q) + q.clipDur : m), 0);      // 전체 클립 줄: 모든 구간의 클립이 한 줄로 깔린다
+      g.fillStyle = on ? '#4a3d10' : '#262238'; g.fillRect(0, AY, W, AH);
+      S.secs.forEach((q, i) => { const x = q.start * pps, w = (q.end - q.start) * pps; if (i % 2) { g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, AY, w, AH); } if (i) { g.strokeStyle = '#4a4470'; g.beginPath(); g.moveTo(Math.round(x) + .5, AY); g.lineTo(Math.round(x) + .5, AY + AH); g.stroke(); } });
+      g.strokeStyle = on ? '#ffd166' : '#5a4f8a'; g.lineWidth = on ? 2 : 1; g.strokeRect(.5, AY + .5, W - 1, AH - 1); g.lineWidth = 1;
+      g.fillStyle = '#fff'; g.font = fs + 'px sans-serif'; g.fillText('📜 전체 코드' + (tot > 0 ? '  ' + f1(tot) + '초' : '') + (on ? '  (읽기 전용)' : '  · 눌러서 합쳐 보기'), Math.max(8, vx0 + 8), AY + AH / 2 + fs * .35); }
+    const px = au.currentTime * pps; g.strokeStyle = '#ff4d4d'; g.lineWidth = 2; g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke(); g.lineWidth = 1;
+    const tm = $('tlTime'); if (tm) tm.innerHTML = '<b>' + f2(au.currentTime) + '</b> / ' + f2(d) + ' 초' + (delaySec() ? ' · 지연값 ' + Math.round(delaySec() * 1000) + 'ms' : '');
+    S.dirty = false;
+  }
+  function follow() { if (!$('tlFollow').checked || !S.playing) return; const x = au.currentTime * cv.width / size(); if (x < sc.scrollLeft + 20 || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); }
+
+  /* ---------- 사이드 화면 ---------- */
+  // 원래 코드를 기준으로 매번 다시 계산한다. Work 단계 반올림 때문에 실제 길이를 다시 잰다.
+  const fitButton=document.createElement('button'), revert=document.createElement('button');
+  fitButton.type=revert.type='button';
+  fitButton.id='edFitLength';fitButton.textContent='🎵 구간 길이에 맞추기';
+  revert.textContent='↶ 맞추기 취소';revert.hidden=true;
+  $('edSecInfo').after(fitButton,revert);
+  let previousFit=null;
+  function putCode(code){
+    ta.value=code;
+    ta.dispatchEvent(new Event('input',{bubbles:true}));
+    S.dirty=true;draw();
+  }
+  revert.onclick=()=>{
+    if(previousFit?.sec===curSec() && previousFit.after===ta.value && au.paused){
+      const old=previousFit.before;previousFit=null;putCode(old);
+    }
+  };
+  fitButton.onclick=()=>{
+    const sec=curSec();
+    if(!sec || !au.paused || !sec.clipDur || sec.code!==ta.value)return;
+    const target=sec.end-clipStart(sec), before=sec.code;
+    let lo=.1,hi=4,after='',best=0;
+    try{
+      for(let j=0;j<16;j++){
+        const speed=j===0 ? Math.min(4,Math.max(.1,sec.clipDur/target)) : (lo+hi)/2;
+        const code=window.scaleClipText(before,speed);
+        const steps=parseMotion(code,sec.startDelay,S.scale);
+        const len=steps.reduce((sum,x)=>sum+motionStepMs(x,S.scale)/1000,0);
+        if(len>target+.00001)lo=speed;
+        else{hi=speed;if(len>best){after=code;best=len;}if(Math.abs(target-best)<.00001)break;}
+      }
+    }catch{toast('코드 오류를 먼저 확인해 주세요.');return;}
+    if(!after || target-best>.1){toast('이 구간에 맞추기 어려워요. 동작 수나 구간 길이를 바꿔 주세요.');return;}
+    if(after===before){toast('이미 구간에 맞아요.');return;}
+    if(!confirm('동작과 쉬는 시간을 '+f2(sec.clipDur)+'초에서 '+f2(best)+'초로 바꿀까요? 실제 로봇에서는 속도를 확인해 주세요.'))return;
+    previousFit={sec,before,after};putCode(after);
+  };
+  function syncUI() {
+    fitButton.hidden=!curSec()?.clipDur;
+    revert.hidden=!previousFit || previousFit.sec!==curSec() || previousFit.after!==ta.value;
+    const sec = curSec(), set = (id, v) => { const el = $(id); if (el) el.disabled = v; };
+    syncRepeat(sec); emptyButton.hidden = !sec || !!sec.hasMotion;
+    set('edSplit', !S.secs.length); set('edMerge', !sec || S.secs.indexOf(sec) === 0); set('edName', !sec); ['edOffM1', 'edOffM2', 'edOffP2', 'edOffP1', 'edOffHere'].forEach(i => set(i, !sec));
+    showTerms();
+    tl.classList.toggle('noSong', !au.getAttribute('src'));      // 곡이 없을 때 빈 시간표가 3D 로봇을 가렸다 (공통검토 #62)
+    const hasMusic = Boolean(au.getAttribute('src')) && !S.bad;
+    $('shSecSend').hidden = !hasMusic;      // 음악이 있을 때만 전송 칸을 보여 줘요.
+    $('edFileBtn').classList.toggle('pri', !hasMusic);
+    const steps = $('edSteps');
+    if (steps) {
+      if (!steps.firstElementChild) {
+        steps.innerHTML = '<span>✂ 구간 나누기</span><button type="button" data-go="code" title="구간에 동작을 넣거나 고칠 때 코드 입력칸을 열어요.">🧩 클립 채우기</button>';
+      }
+      steps.children[0].classList.toggle('on', hasMusic && S.secs.length < 2);
+      steps.children[1].classList.toggle('on', hasMusic && S.secs.length > 1);
+    }
+    const index = S.secs.indexOf(sec), count = S.secs.length;
+    $('edClipNav').hidden = !count;
+    const position = $('edClipPosition');
+    const label = index < 0 ? '전체 코드 · 구간 ' + count + '개' : '전체 ' + count + '개 중 ' + (index + 1) + '번째 구간' + (index < count - 1 ? ' · 끝 ' + f2(S.secs[index].end) + '초' : '');
+    if (position.textContent !== label) position.textContent = label;
+    $('edClipPrev').setAttribute('aria-disabled', String(!count || index === 0));
+    $('edClipNext').setAttribute('aria-disabled', String(!count || index === count - 1));
+    $('edEdgeBack').disabled = $('edEdgeNext').disabled = index < 0 || index >= count - 1;
+    eUpdate();
+    if (S.cur === ALL) { showAll(); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } info('edSecInfo', '📜 <b>전체 코드</b> (읽기 전용) — 클립을 시간 순서대로 이어 붙였어요. 고치려면 구간을 눌러요.'); $('tlSel') && ($('tlSel').innerHTML = '선택: <b>📜 전체 코드</b>'); return; }
+    if (!sec) { info('edSecInfo', ''); const gg = $('edGauge'); if (gg) { gg.className = 'edGauge'; gg.firstElementChild.style.width = '0%'; } return; }
+    const len = sec.end - sec.start, use = sec.clipDur + sec.off / 1000, pct = len > 0 ? Math.min(100, use / len * 100) : 0, over = use > len + .01;
+    $('edName').value = sec.name; const gg = $('edGauge'); gg.className = 'edGauge' + (over ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
+    info('edSecInfo', (S.trimNote ? '<span class="edWarn">' + escH(S.trimNote) + '</span><br>' : '') + '<b>' + escH(sec.name) + '</b> · ' + f1(sec.start) + ' ~ ' + f1(sec.end) + '초 (길이 ' + f1(len) + '초)<br>클립 ' + f1(sec.clipDur) + '초 · ' + (over ? '<span class="edWarn">⚠ 구간보다 ' + f1(use - len) + '초 길어요 — 코드를 줄이거나 구간을 늘려요</span>' : sec.clipDur <= 0 ? (sec.leds?.length ? '<span class="edOk">💡 불빛만 있는 클립이에요</span>' : '<span class="edWarn">아직 빈 클립이에요 — 아래 입력창에 코드를 써요</span>')      /* 불빛·표정만 있는 클립을 빈 클립이라 하던 것 (공통검토 #271) */ : '<span class="edOk">' + pct.toFixed(0) + '% 찼어요 · 남은 ' + f1(len - use) + '초</span>') + '<br>' + (sec.clipDur <= 0 ? '' : sec.zero ? '<span class="edOk">✔ 끝 자세가 시작 자세와 같아요 (합 0)</span>' : '<span class="edWarn">끝 자세가 시작과 달라요 — 다음 클립이 이 자세에서 이어져요</span>') + (sec.off ? '<br>시작 미세 조정 ' + (sec.off > 0 ? '+' : '') + sec.off + 'ms' : ''));
+    $('tlSel') && ($('tlSel').innerHTML = '선택: <b>' + escH(sec.name) + '</b>');
+  }
+  const editorTargets=new WeakMap();
+  let editorTargetIndex=0;
+  function allView(on) {
+    const selected=curSec();
+    if(selected&&!editorTargets.has(selected))editorTargets.set(selected,++editorTargetIndex);
+    const key=on?'all':selected?String(editorTargets.get(selected)):'draft';
+    if(ta.dataset.studioClip!==key)ta.dataset.studioClip=key;
+    ta.readOnly=Boolean(on);
+    ta.parentElement?.classList.toggle('allView',Boolean(on));
+  }
+  const inShow = () => document.body.dataset.mode === 'show';      // 입력창은 코딩 탭과 같이 쓰므로, 공연 탭에 있을 때만 클립을 입력창에 넣는다 (코딩 초안을 덮지 않게)
+  function loadTa() { if (!inShow()) return; if (S.cur === ALL && S.secs.length) { showAll(); return; } allView(false); const sec = curSec(), v = sec ? sec.code || '' : S.looseCode || ''; if (ta.value !== v) { S.loading = true; ta.value = v; ta.dispatchEvent(new Event('input')); S.loading = false; } }
+  function showAll() { if (!inShow()) return; allView(true); const t = program().text; if (ta.value !== t) { S.loading = true; ta.value = t; ta.dispatchEvent(new Event('input')); S.loading = false; } }
+  function select(id, jump=true) {
+    if (id === ALL) { if (!S.secs.length) return; S.cur = ALL; showAll(); syncUI(); S.dirty = true; if (inShow()) ta.scrollTop = 0; return; }
+    const sec = S.secs.find(s => s.id === id); if (!sec) return; S.cur = id; if(jump && au!==audio && inShow() && au.paused && !S.loading)seek(sec.start); if (inShow()) { allView(false); S.loading = true; ta.value = sec.code || ''; ta.dispatchEvent(new Event('input')); S.loading = false; } syncUI(); S.dirty = true;
+  }
+  function fillClip() {
+    if (!S.secs.length) { noMusic(); return; }
+    if (!curSec()) select(S.secs[0].id);
+    const editor = $('pcode'); if (editor) editor.open = true;
+    ta.focus();
+  }
+  function noMusic() { info('edSecInfo', '먼저 ① 음악에서 음악 파일을 골라 주세요.'); if (typeof toast === 'function') toast('먼저 ① 음악에서 음악 파일을 골라 주세요.'); }
+  ta.addEventListener('input', () => { if (S.loading || !inShow()) return; const sec = curSec(); if (!sec) { S.looseCode = ta.value; autosaveSoon(); return; } sec.code = ta.value; compute(); syncUI(); S.dirty = true; autosaveSoon(); });
+  ta.addEventListener('input', () => { if (document.body.dataset.mode !== 'show') return; const m = ta.value.match(/delay\s*(\d+)\s*ms/), pdl = $('pDelay'); if (m && pdl && pdl.value !== m[1] && [...pdl.options].some(o => o.value === m[1])) { pdl.value = m[1]; pdl.dispatchEvent(new Event('change')); } });
+  /* 예제 곡을 불러오면 delay 만 곡 코드에 적힌 값으로 맞춘다. 클립 시작 위치(+0.85초 같은 곡별 시작 차이)와 «끝 맞춤» 배율은 넣지 않는다 —
+     선생님이 진짜 로봇·음악으로 확인했을 때 «아무것도 안 넣은 상태(0ms, 배율 1)» 가 정확했다 (2026-12-01). 어긋나면 «클립 시작 미세 조정» 으로 직접 맞춘다. */
+  const sSel = $('songSel'); if (sSel) sSel.addEventListener('change', () => setTimeout(() => { try {
+    if (document.body.dataset.mode === 'show') { const m = ta.value.match(/delay\s*(\d+)\s*ms/), pdl = $('pDelay'); if (m && pdl && pdl.value !== m[1] && [...pdl.options].some(o => o.value === m[1])) { pdl.value = m[1]; pdl.dispatchEvent(new Event('change')); } }
+  } catch (e) { } }, 80));
+  addEventListener('timemodel', () => { try { compute(); syncUI(); S.dirty = true; } catch (e) { } });      // 로봇 시간을 새로 쟀으면 클립 시간을 다시 계산
+  const pd = $('pDelay'); if (pd) pd.addEventListener('change', () => { compute(); syncUI(); S.dirty = true; });
+
+  sc.addEventListener('scroll', () => { S.dirty = true; draw(); });
+  /* ---------- 포인터 (구간 선택 · 경계 끌기 · 재생 머리 · 길게 누르기) ---------- */
+  let drag = null, lp = 0, lpAt = 0;
+  const clearLp = () => { if (lp) { clearTimeout(lp); lp = 0; } };
+  function hit(x, y, edgeTol = 6) {
+    const d = dur(), pps = cv.width / d;
+    if (y >= lay().AY && y <= lay().AY + lay().AH) return { kind: 'all', t: x / pps };
+    if (y >= LYv() - 4 && y <= CYv() + CH_()) for (let i = 0; i < S.secs.length - 1; i++) if (Math.abs(S.secs[i].end * pps - x) < edgeTol) return { kind: 'edge', i };
+    if (y >= LYv() && y <= CYv() + CH_()) { const t = x / pps, sec = S.secs.find(s => t >= s.start && t < s.end) || S.secs[S.secs.length - 1]; if (sec) return { kind: 'sec', sec, t }; }
+    return { kind: 'time', t: x / pps };
+  }
+  function hitEmpty(x, y) {
+    if (y < CYv() || y > CYv() + CH_()) return null;
+    const pps = cv.width / dur(), sec = S.secs.find(s => x >= s.start * pps && x < s.end * pps);
+    if (!sec || sec.hasMotion) return null;
+    const b = emptyBadge(sec, pps); return x >= b.x && x < b.x + b.w && y >= b.y && y <= b.y + b.h ? sec : null;
+  }
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { cv.setPointerCapture(e.pointerId); } catch (_) { }
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = hit(x, y, e.pointerType === 'touch' ? 12 : 6), empty = hitEmpty(x, y);
+    const sx = e.clientX, sy = e.clientY, pid = e.pointerId;
+    clearLp();
+    lp = setTimeout(() => {
+      lp = 0; lpAt = Date.now(); drag = null;
+      try { cv.releasePointerCapture(pid); } catch (_) { }
+      openContextMenu(sx, sy);
+    }, 600);
+    if (h.kind === 'edge') { drag = { kind: 'edge', i: h.i, id: pid, sx, sy, moved: false }; return; }
+    if (h.kind === 'sec') { select(h.sec.id,false); seek(h.t); drag = { kind: 'time', id: pid, sx, sy, moved: false, fill: empty }; return; }
+    if (h.kind === 'all') { select(ALL); seek(h.t); drag = { kind: 'time', id: pid, sx, sy, moved: false }; return; }
+    seek(h.t); drag = { kind: 'time', id: pid, sx, sy, moved: false };
+  });
+  cv.addEventListener('pointermove', e => {
+    const r = cv.getBoundingClientRect();
+    if (!drag) {
+      const x = e.clientX - r.left, y = e.clientY - r.top, h = hit(x, y), empty = h.kind === 'sec' && hitEmpty(x, y);
+      cv.style.cursor = h.kind === 'edge' ? 'col-resize' : 'pointer';
+      let tip = '';
+      if (h.kind === 'sec' && h.sec) { const q = h.sec, ov = q.clipDur + q.off / 1000 > q.end - q.start + .01; tip = q.name + ' · ' + f1(q.start) + '~' + f1(q.end) + '초 (' + f1(q.end - q.start) + '초)' + ' · 클립 ' + (q.clipDur > 0 ? f1(q.clipDur) + '초' : '없음') + (ov ? ' · ⚠ 넘침 — 클립이 칸보다 길어요' : ''); }      // 좁은 칸도 이름·시간을 볼 수 있게 (공통검토 #155)
+      if (empty) tip = emptyLabel + ' · 눌러서 클립 채우기';
+      else if (h.sec && !h.sec.hasMotion) tip += ' · ' + emptyLabel;
+      if (cv.title !== tip) cv.title = tip;
+      return;
+    }
+    if (drag.id !== e.pointerId) return;
+    if (!drag.moved) {
+      const tol = e.pointerType === 'touch' ? 10 : 4;
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < tol) return;
+      drag.moved = true; clearLp();
+    }
+    const t = (e.clientX - r.left) / (cv.width / dur());
+    if (drag.kind === 'time') { seek(Math.max(0, t)); return; }
+    moveEdge(drag.i, t, drag);
+  });
+  function moveEdge(i, t, gesture) {
+    const a = S.secs[i], b = S.secs[i + 1]; if (!a || !b) return;
+    const minA = Math.min(a.end - a.start, Math.max(.2, a.clipDur + a.off / 1000)), minB = Math.min(b.end - b.start, Math.max(.2, b.clipDur + b.off / 1000));       // 클립보다 작게는 못 줄인다
+    const nb = Math.max(a.start + minA, Math.min(b.end - minB, t)); a.end = nb; b.start = nb;
+    if (nb !== t && !gesture.told && typeof toast === 'function') { gesture.told = true; toast('구간 안 코드가 다 들어가야 해서 더 줄일 수 없어요'); }      // 한계에서 말없이 멈추던 것 (공통검토 #57)
+    S.dirty = true; syncUI(); autosaveSoon();
+  }
+  const endDrag = e => { if (drag && (!e || e.pointerId == null || drag.id === e.pointerId)) { clearLp(); drag = null; } };
+  cv.addEventListener('pointerup', e => { const fill = drag?.id === e.pointerId && !drag.moved && drag.fill; endDrag(e); if (fill && curSec() === fill) fillClip(); });
+  cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('lostpointercapture', endDrag);
+  function seek(a) { if (robotRun || robotTried || starting) { setPlay(false); rLag('⏹ 음악을 멈췄어요. 로봇의 정지 응답을 기다려요 — 다시 ▶ 재생을 누르면 처음부터 시작해요'); } au.currentTime = Math.max(0, Math.min(a, au.duration || a)); if (S.repeat && previewRun && !au.paused) rebase(); S.dirty = true; render(); draw(); if (physOn()) { if (PH.run) PH.paused = true; physSeekSoon(simT()); } }
+
+  /* ---------- 오른쪽 클릭 / 길게 누르기 메뉴 (시간표) ---------- */
+  const menu = document.createElement('div'); menu.id = 'tlMenu'; document.body.appendChild(menu);
+  const hideMenu = () => { menu.style.display = 'none'; };
+  function showMenu(x, y, items) {
+    menu.innerHTML = ''; items.forEach(it => { if (it === '-') { const h = document.createElement('div'); h.className = 'sep'; menu.appendChild(h); return; } const b = document.createElement('button'); b.type = 'button'; b.textContent = it.t; b.disabled = !!it.off; b.onclick = () => { hideMenu(); it.fn(); }; menu.appendChild(b); });
+    menu.style.display = 'block'; const w = menu.offsetWidth, h = menu.offsetHeight; menu.style.left = Math.max(4, Math.min(innerWidth - w - 4, x)) + 'px'; menu.style.top = Math.max(4, Math.min(innerHeight - h - 4, y)) + 'px';
+  }
+  function openContextMenu(clientX, clientY) {
+    const r = cv.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top, h = hit(x, y), d = dur(), t = Math.max(0, Math.min(d, x / (cv.width / d)));
+    const inSec = S.secs.find(s2 => t > s2.start + .2 && t < s2.end - .2), items = [];
+    items.push({ t: '✂ 여기서 구간 나누기  (' + f2(t) + '초)', off: !inSec, fn: () => split(t) });
+    items.push({ t: '▶ 여기서부터 재생', off: !au.src, fn: () => { seek(t); setPlay(true); } });
+    items.push({ t: '📍 재생 머리를 여기로', off: !au.src, fn: () => seek(t) });
+    if (h.kind === 'edge') { const nxt = S.secs[h.i + 1]; items.push('-'); items.push({ t: '🗑 이 경계 지우기 (두 구간 합치기)', fn: () => { select(nxt.id); merge(nxt); } }); }
+    else if (h.kind === 'sec') {
+      const sec = h.sec, i = S.secs.indexOf(sec); select(sec.id); items.push('-');
+      items.push({ t: '📌 이 클립을 여기서 시작  (' + f2(t) + '초)', fn: () => offHere(t) });
+      items.push({ t: '↩ 앞 구간과 합치기', off: i <= 0, fn: () => merge(sec) });
+      items.push({ t: '🧹 이 구간의 클립 코드 지우기', off: !String(sec.code).trim(), fn: () => { if (confirm('«' + sec.name + '» 의 클립 코드를 모두 지울까요?')) { sec.code = ''; select(sec.id); compute(); syncUI(); S.dirty = true; autosaveSoon(); } } });
+    }
+    items.push('-'); items.push({ t: '📜 전체 코드 보기 (모든 클립 합치기)', off: !S.secs.length, fn: () => select(ALL) });
+    items.push({ t: '🔍 곡 전체 보기', fn: () => { S.pps = 0; size(); draw(); sc.scrollLeft = 0; } });
+    showMenu(clientX, clientY, items);
+  }
+  document.addEventListener('pointerdown', e => { if (!menu.contains(e.target)) hideMenu(); }, true); addEventListener('keydown', e => { if (e.key === 'Escape') hideMenu(); }); addEventListener('blur', hideMenu); sc.addEventListener('scroll', hideMenu);
+  cv.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (Date.now() - lpAt < 500) return;
+    openContextMenu(e.clientX, e.clientY);
+  });
+
+  /* ---------- 편집 동작 ---------- */
+  function split(t0) {
+    const t = t0 == null ? au.currentTime : t0, sec = S.secs.find(s => t > s.start + .2 && t < s.end - .2); if (!sec) { info('edSecInfo', '⚠ 자를 위치가 구간 한가운데(양 끝에서 0.2초 이상)여야 해요.'); return; }
+    S.trimNote = ''; const i = S.secs.indexOf(sec), nb = newSec('구간 ' + (S.nextId), t, sec.end, ''); sec.end = t; S.secs.splice(i + 1, 0, nb); renumber(); compute(); select(nb.id); S.dirty = true; autosaveSoon();      // 새로 생긴 뒤쪽 구간을 고른다 — 앞 구간이 골라져 있어 이름·코드를 덮어썼다 (공통검토 #50)
+    info('edSecInfo', '✂ ' + f1(t) + '초에서 나눴어요. <b>새 구간(뒤쪽)</b>을 골라 두었어요 — 입력창에 이 구간 코드를 써요.');
+  }
+  function merge(target) {
+    const sec = target || curSec(), i = S.secs.indexOf(sec); if (!sec || i <= 0) return; const prev = S.secs[i - 1];
+    if (!confirm('«' + sec.name + '» 을 앞 구간 «' + prev.name + '» 과 합칠까요?\n두 클립의 코드가 이어 붙고, 경계가 사라져요.')) return;
+    const gap = Math.round((clipStart(sec) - clipEnd(prev)) * 1000);
+    prev.code = [prev.code, gap > 0 && sec.code.trim() ? 'basic.pause(' + gap + ')' : '', sec.code].filter(x => String(x).trim()).join('\n'); prev.end = sec.end; S.secs.splice(i, 1); renumber(); compute(); select(prev.id); S.dirty = true; autosaveSoon();
+  }
+  const renumber = () => { S.secs.forEach((s, i) => { if (/^(?:구간|섹션) \d+$/.test(s.name)) s.name = '구간 ' + (i + 1); }); };
+  function offBy(ms) { const sec = curSec(); if (!sec) return; if (ms < 0 && sec.off <= 0) { info('edSecInfo', '클립 시작이 이미 구간 처음(0초)이에요. 더 앞으로 당기려면 시간표에서 <b>구간 경계를 왼쪽으로 끌어요</b>.'); return; }      // 아무 반응이 없었다 (공통검토 #57)
+    sec.off = Math.max(0, Math.round(sec.off + ms)); compute(); syncUI(); S.dirty = true; autosaveSoon(); }
+  function offHere(t0) { const sec = curSec(); if (!sec) return; const tt = t0 == null ? au.currentTime : t0; sec.off = Math.max(0, Math.round((tt - sec.start) * 1000)); compute(); syncUI(); S.dirty = true; autosaveSoon(); info('edSecInfo', '✅ 이 클립이 <b>' + f2(tt) + '초</b>에서 시작하도록 맞췄어요 (구간 시작 +' + sec.off + 'ms).'); }
+
+  /* ---------- 재생 ---------- */
+  let robotRun = false, previewRun = false;
+  let ourPlay = false; const auPlay = () => { ourPlay = au===audio && au.paused; const p = au.play(); if (p && p.catch) p.catch(() => { ourPlay = false; }); return p; };      // 이 편집기가 직접 튼 재생 (왼쪽 플레이어로 튼 것과 가르려고)
+  let startTok = 0, starting = false, robotTried = false;      // startTok: 시작 번호표(정지하면 올라가서 대기 중이던 시작이 취소된다) · starting: 시작 준비·대기 중 · robotTried: 로봇에 시작 신호를 보냈거나 보내는 중
+  function syncRepeat(sec = curSec()) { if (!sec) S.repeat = false; repeatButton.disabled = !sec; repeatButton.title = sec ? '고른 구간만 화면에서 반복해요' : '시간표에서 구간을 먼저 골라요'; repeatButton.classList.toggle('on', S.repeat); repeatButton.setAttribute('aria-pressed', String(S.repeat)); }
+  function repeatRange() { const sec = S.repeat && curSec(), end = sec && Math.min(sec.end, au.duration); return sec && end > sec.start ? { start: sec.start, end } : null; }
+  function checkRepeat(ended = false) {      // 화면 미리보기에서만 음악 시계를 되감고 화면 로봇도 그 시각으로 맞춘다
+    if (!previewRun || robotRun || robotTried || !inShow() || (ended ? !au.ended : au.paused || au.seeking)) return;
+    const range = repeatRange(); if (!range || (au.currentTime >= range.start && au.currentTime < range.end)) return;
+    au.currentTime = range.start; rebase(); S.dirty = true;
+    if (physOn()) { clearTimeout(physT); physSeek(simT()).catch(() => {}); }
+    if (ended) auPlay().catch(() => {});
+  }
+  const stopWarning = '⚠ 로봇이 멈췄는지 확인할 수 없어요. 실제 로봇을 확인해 주세요.';
+  function stopRobotToo() {
+    if (!robotRun && !robotTried) return;
+    robotRun = robotTried = false;
+    rLag('로봇이 멈췄는지 확인 중이에요…');
+    const token = startTok;
+    Promise.resolve(window.RobotUI?.stopRobot?.()).catch(() => false).then(ok => { if (!ok && token === startTok) rLag(stopWarning); });
+  }
+  const rLag = t => { const e = $('edRobotLag'); if (e) { e.textContent = t || ''; } };
+  const sleepMs = ms => new Promise(res => setTimeout(res, ms));
+  function robotDiff() {          // 로봇에 마지막으로 넣은 E 칸 코드와 지금 공연 코드를 견줘서, 같으면 '' 다르면 이유를 돌려준다
+    try {
+      const R0 = window.RobotUI, dev = R0 && R0.deviceId && R0.deviceId(), sd = R0 && R0.slotDev && R0.slotDev();
+      if (sd && dev && sd !== dev) return '지금 연결한 로봇이 아니라 다른 로봇에 넣은 기록이에요';      // A 로봇에 넣은 기록으로 B 로봇을 «같다» 고 보지 않는다
+      const sent = JSON.parse(localStorage.getItem('robot_slot_sent') || '{}').E || ''; if (!sent) return '로봇에 넣은 E 칸 코드가 없어요';
+      const now = RobotUI.slotCompile(program().text).text; if (sent === now) return '';
+      const a = sent.split(';'), b = now.split(';'); let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+      return '로봇에 넣은 코드와 ' + (i + 1) + '번째 동작부터 달라요 (로봇 ' + a.length + '단계 · 지금 ' + b.length + '단계)';      // 내부 압축 글자(W10:1=20…)는 학생이 읽을 수 없어서 뺐다 (공통검토 #76)
+    } catch (e) { return '비교하지 못했어요'; }
+  }
+  /* 로봇 E 칸이 지금 공연 코드와 같은지: 로봇에게 직접 물어보고, 못 물으면(예전 로봇 프로그램 · 다른 일 중) 이 컴퓨터의 «마지막으로 넣은 기록» 으로 본다.
+     돌려주는 값 {state: 'same' | 'diff' | 'unknown', why} */
+  async function eState() {
+    const R = window.RobotUI; let now; try { now = R.slotSum(R.slotCompile(program().text).text); } catch (e) { return { state: 'unknown', why: '코드를 해석하지 못했어요' }; }
+    try { if (R.wake) await Promise.race([R.wake(), sleepMs(2500)]); } catch (e) { }      // 앞 공연이 끝나거나 A+B 로 멈추면 로봇은 대기(park) 중 — 깨우는 데만 1.5초쯤 걸려 아래 1.2초 기다림을 넘기고 «확인할 수 없어요» 로 로봇이 안 움직였다 (2026-12-05 진짜 로봇 시험)
+    let rv; try { rv = await Promise.race([R.slotQuery(), sleepMs(1200).then(() => undefined)]); } catch (e) { rv = null; }
+    if (rv && typeof rv === 'object') { eRemote.val = rv; return rv.len === now.len && rv.sum === now.sum ? { state: 'same' } : { state: 'diff', why: rv.len === 0 ? '로봇 E 칸이 비어 있어요' : '로봇 ' + rv.len + '글자 / 지금 ' + now.len + '글자' }; }
+    /* 로봇에게 물어보지 못한 경우: 기록과 같아도 «확인됨» 으로 보지 않는다. 다만 예전 로봇 프로그램(물어보는 기능이 없는 것)이고 같은 로봇에 넣은 기록이 같을 때만 같다고 본다 */
+    const d = robotDiff(), fw = R.fwState ? R.fwState() : 'unknown';
+    if (!d) return { state: 'unknown', why: fw === 'old' ? '로봇 프로그램이 예전 버전이라 E 칸을 물어볼 수 없어요 — 로봇 프로그램을 새로 넣어 주세요' : '로봇이 E 칸 조회에 답하지 않았어요 (시간 초과)' };      // 기록이 같아도 «지금 연결한 로봇이 확인해 준 것» 이 아니면 시작하지 않는다
+    if (/넣은 E 칸 코드가 없어요/.test(d)) return { state: 'unknown', why: '이 컴퓨터에서 로봇에 넣은 기록이 없어요' };
+    if (/다른 로봇에 넣은 기록/.test(d)) return { state: 'unknown', why: d };
+    return { state: 'diff', why: d };
+  }
+  async function startAll(tok) {      // 음악 · (물리) 시뮬 · 연결된 로봇을 같이 시작한다 (로봇은 처음부터만). tok: 시작 번호표 — 기다리는 동안 정지를 누르면 번호가 바뀌어 여기서 멈춘다
+    /* 물리 시뮬은 «음악이 실제로 나오기 시작하는 순간» 에 풀어 준다. 로봇에게 시작 신호를 보내고 기다리는 동안(0.5초 안팎) 먼저 풀어 두면,
+       음악이 멈춰 있는 사이 시뮬이 혼자 앞서 가서 «시뮬이 음악보다 빠르고 버벅거리는» 문제가 생긴다. */
+    const alive = () => tok === startTok && document.body.dataset.mode === 'show';      // 공연 탭을 떠났으면 늦게 끝난 준비가 있어도 시작하지 않는다 (2026-12-03)
+    const go = () => { if (!alive()) return Promise.resolve(); previewRun = !robotRun && !robotTried; if (physOn() && PH.run) PH.paused = false; rebase(); const pl = auPlay(); starting = false; checkRepeat(); syncPlay(); return pl; };
+    if (physOn() && PH.run) PH.paused = true;
+    const use = au===audio && !S.repeat && $('edRobotOn') && $('edRobotOn').checked && window.RobotUI && RobotUI.connected && RobotUI.connected();
+    if (!use) { rLag(''); return go(); }
+    const duringWarning=RobotUI.duringSlotWarning?.(program().text);
+    if(duringWarning){rLag(duringWarning); return go();}
+    if (hasMatrix() && !RobotUI.supportsMatrix()) {
+      rLag('5×5 표정·LED를 실물에서 쓰려면 로봇 프로그램을 새로 넣어요. 이번에는 화면에서 재생해요.');
+      return go();
+    }
+    if (au.currentTime > 0.5) { rLag('🔌 진짜 로봇은 쉬고 화면 로봇만 움직여요 — 같이 하려면 ⏮ 처음으로 → ▶'); return go(); }
+    if (au.playbackRate !== 1) { au.playbackRate = 1; try { $('edOne').classList.add('on'); $('edHalf').classList.remove('on'); } catch (e) { } }      // 로봇은 느리게 움직일 수 없으니 1배로 맞춘다
+    const st = await eState(); if (!alive()) return;
+    if (st.state === 'diff') { rLag('⚠ 로봇에는 예전 안무가 들어 있어서 로봇은 움직이지 않았어요 (' + st.why + ') — «🤖 로봇에 넣기» 를 누른 뒤 다시 ▶ 재생해요. 이번엔 화면 로봇만 움직여요'); return go(); }
+    if (st.state === 'unknown') { rLag('⚠ 로봇 안무가 지금 코드와 같은지 확인할 수 없어서 로봇은 움직이지 않았어요 (' + st.why + ') — «🤖 로봇에 넣기» 로 한 번 넣은 뒤 다시 ▶ 재생해요. 이번엔 화면 로봇만 움직여요'); return go(); }
+    const ms = Math.round(delaySec() * 1000), cb = r => {
+      if (r.end) { if (tok !== startTok && (starting || robotRun || robotTried)) return; robotRun = false; robotTried = false; if (r.unconfirmed) { if (alive()) setPlay(false); rLag(stopWarning); return; } if (r.stopped && !r.requested) { if (S.playing || starting) setPlay(false); seek(0); } rLag(r.requested && r.stopped ? '🔌 로봇이 멈췄어요' : r.stopped ? '🛑 로봇 A+B 로 멈췄어요 — 처음으로 돌려 놓았어요. ▶ 를 누르면 로봇과 같이 다시 시작해요' : '🔌 로봇 끝남'); return; }      // 로봇만 멈추고 화면은 계속 돌았다 (2026-12-05 진짜 로봇 시험)
+      if (!alive()) return;
+      const lag = simT() - r.ms / 1000;
+      rLag('🔌 로봇이 화면 로봇보다 ' + (lag >= 0 ? Math.round(lag * 1000) + 'ms 늦음' : Math.round(-lag * 1000) + 'ms 빠름') + ' (시뮬은 로봇 시차 ' + Math.round(delaySec() * 1000) + 'ms 반영)');
+    };
+    let pl = null;
+    try {
+      if (st.state === 'same') rLag('🔌 로봇 시작…');
+      /* 로봇은 시작 신호(RUNE)를 받고 약 0.35초 뒤에 첫 동작을 해요(LED 모양 + 통신). 로봇이 «음악 시작 + 음악 지연(ms)» 에 출발하도록,
+         신호는 그보다 L(0.35초) 일찍 보내요. 음악 지연이 L 보다 작으면 신호를 먼저 보내고 음악을 늦게 틀어요. */
+      robotTried = true; const L = RobotUI.startLatency ? RobotUI.startLatency() : 350; await RobotUI.prepE(); if (!alive()) { robotTried = false; return; }
+      const d = ms - L, t0 = performance.now(), left = () => Math.max(0, Math.abs(d) - (performance.now() - t0));
+      if (d >= 0) { pl = go(); const played = await Promise.resolve(pl).then(() => !au.paused, () => false); if (!played) { robotTried = false; rLag('⚠ 음악이 시작되지 않아 로봇에 신호를 보내지 않았어요 — 다시 ▶ 재생해요'); return pl; }      /* 음악이 막혔는데 로봇만 혼자 출발했다 (공통검토 #184) */
+        await sleepMs(left()); if (!alive()) { robotTried = false; return pl; } await RobotUI.runE(cb, { skipCal: true }); if (!alive()) { RobotUI.stopRobot(); return pl; } robotRun = true; return pl; }
+      await RobotUI.runE(cb, { skipCal: true }); if (!alive()) { RobotUI.stopRobot(); return; } robotRun = true; await sleepMs(left()); if (!alive()) return; return go();
+    } catch (e) { robotTried = false; robotRun = false; if (alive()) { rLag('⚠ ' + (e && e.message || e)); return pl || go(); } }      /* 로봇 시작이 실패하면 «로봇 시도 중» 을 풀고, 음악을 이미 틀었으면 다시 틀지 않는다 (공통검토 #184) */
+  }
+  if (/mockrobot/.test(location.search)) window.__perf = () => ({ eState, startAll, setPlay, program, S, au, MC, mTok: () => mTok, st: () => ({ startTok, starting, robotTried, robotRun }) });      // 모의 테스트용 (주소에 ?mockrobot=1 이 있을 때만)
+  /* 재생 전 코드 검사 (2026-12-03): 클립에 «오류»(오타·괄호 등)가 있으면 그 줄을 건너뛰고 재생해 버리지 않게, 재생을 멈추고 어디를 고칠지 알려 준다.
+     빈 클립(음악만 흐르는 구간)과 «주의»(warn)는 막지 않는다 */
+  function lintErrors() { if (typeof lintMotion !== 'function') return []; const out = []; S.secs.forEach(sec => { try { lintMotion(sec.code || '',sec.startDelay).forEach(x => { if (x.level === 'error') out.push({ sec, x }); }); if (typeof hasInputCommands === 'function' && hasInputCommands(sec.code || '')) out.push({ sec, x: { ln: 1, level: 'error', msg: '공연에서는 입력 블록(로고·소리)을 쓸 수 없어요 — 코드 탭에서 실행해요' } }); } catch (e) { } }); return out; }
+  function setPlay(on) {
+    if (on && !starting) {
+      const bad = lintErrors();
+      if (bad.length) {
+        const a = bad[0]; try { if (S.cur !== a.sec.id) select(a.sec.id); } catch (e) { }
+        info('edSecInfo', '<span class="edWarn">⚠ 코드에 고칠 곳이 있어서 재생하지 않았어요 (' + bad.length + '곳)</span><br><small>· ' + escH(a.sec.name || '구간') + ' <b>' + a.x.ln + '번째 줄</b>: ' + escH(a.x.msg) + (a.x.fix ? ' → ' + escH(a.x.fix) : '') + '</small>' + (bad.length > 1 ? '<br><small>외 ' + (bad.length - 1) + '곳 — ④ 아래 «고칠 곳» 에서 볼 수 있어요</small>' : '') + '<br><small>고친 뒤 다시 ▶ 재생을 눌러요</small>');
+        if (typeof toast === 'function') toast('⚠ ' + (a.sec.name || '구간') + ' ' + a.x.ln + '번째 줄을 고친 뒤 재생해요 — ' + a.x.msg);
+        return;
+      }
+    }
+    if (on) { if (starting) return; mCancel(); previewRun = false; const range = repeatRange(); if (range && (au.currentTime < range.start || au.currentTime >= range.end)) { au.currentTime = range.start; clearTimeout(physT); } const tok = ++startTok; starting = true; syncPlay(); { const x = au.currentTime * cv.width / size(); if (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); } S.dirty = true; Promise.resolve().then(() => prepareNeoForCode(program().text)).then(() => (tok === startTok && physOn() ? physPlay() : null)).then(() => (tok === startTok ? startAll(tok) : null)).catch(() => { if (tok === startTok) { starting = false; syncPlay(); } }); }
+    else { startTok++; mCancel(); starting = previewRun = false; au.pause(); stopRobotToo(); if (physOn() && PH.run) PH.paused = true; syncPlay(); }      // 정지: 대기 중이던 시작도 취소하고, 로봇에 시작 신호를 보냈으면 정지 신호도 보낸다
+  }
+  /* 재생해도 확대는 그대로 두고 빨간 선만 화면 안으로 — 확대해서 박자를 맞추다가 재생할 때마다 곡 전체로 돌아갔다. 전체 보기는 «전체» 단추 (공통검토 #48, 선생님 결정 2026-12-04) */
+  function togglePlay() { setPlay(starting ? false : !S.playing); }      // ▶ 단추와 스페이스바가 같은 길로 — 시작 준비 중에 누르면 취소 (2026-12-03)
+  let lastDraw = 0;
+  function loop() { if (document.body.dataset.mode === 'show' && (S.playing || S.dirty)) { checkRepeat(); const now = performance.now(); if (!S.playing || now - lastDraw > (physOn() || (window.PERF && PERF.lvl) ? 66 : 30)) { lastDraw = now; render(); draw(); follow(); } else { render(); } } requestAnimationFrame(loop); }      // 물리 모드로 재생 중에는 시간표 그림을 초당 15번만 (물리 계산에 힘을 몰아 준다)
+  requestAnimationFrame(loop);
+
+  /* ---------- 합친 공연 코드 ---------- */
+  function program(noDelay) {
+    const ds = 0, L = ['// 공연 코드 — ' + ((song() && song().name) || '곡') + '  (구간 ' + S.secs.length + '개 · 로봇 시차 ' + Math.round(delaySec() * 1000) + 'ms는 시작 시각에만 쓰여요 · 시뮬 시간 ×' + S.scale + ')', '// 로봇이 PLAY 신호를 받은 순간이 0초예요. 아래 basic.pause 가 각 구간 시작 시각에 맞춰 줘요.'];
+    L.push('delay = ' + (Number($('pDelay') && $('pDelay').value) || 25));      // 로봇이 시뮬과 «같은 delay» 로 돌게 (이 줄이 없으면 로봇은 자기 기본값 20ms 로 돌아서 시뮬보다 빨랐어요)
+    let cursor = 0, warn = 0;
+    S.secs.forEach(sec => {
+      const startMs = Math.round((clipStart(sec) + ds) * 1000), gap = startMs - Math.round(cursor * 1000);
+      L.push('', '// ===== ' + sec.name + ' (' + f1(sec.start) + ' ~ ' + f1(sec.end) + '초) =====');
+      if (gap > 0) L.push('basic.pause(' + gap + ')'); else if (gap < -30) { L.push('// ⚠ 앞 클립이 ' + (-gap) + 'ms 길어서 이 구간이 늦게 시작해요'); warn++; }
+      if (String(sec.code).trim()) L.push(String(sec.code).replace(/\s+$/, '').replace(/^(\s*)pause\s*\(/gm, '$1basic.pause(').replace(/^(\s*)await\s+/gm, '$1'));
+      cursor = Math.max(cursor, startMs / 1000) + sec.clipDur;      // 앞 클립이 길어 늦게 시작하면 그 늦은 시각부터 클립 길이만큼 — 괄호가 틀려 다음 구간 쉼이 두 배로 나왔다 (공통검토 #13)
+    });
+    return { text: L.join('\n'), warn };
+  }
+
+  /* ---------- 저장 (자동 · 이름 · 파일) ---------- */
+  const idb = () => WorkStorage.getShowDb();
+  const idbDo = async (store, mode, fn) => { const db = await idb(); if (!db) return WorkStorage.showInMemory(store, fn); return new Promise((ok, no) => { const tx = db.transaction(store, mode), st = tx.objectStore(store), req = fn(st); const end = () => { try { db.close(); } catch (_) { } }; tx.oncomplete = () => { end(); ok(req && req.result); }; tx.onerror = () => { end(); no(tx.error); }; tx.onabort = () => { end(); no(tx.error || new Error('저장이 중단됐어요 (저장 공간이 모자랄 수 있어요)')); }; }); };      // onabort 가 없어 용량이 차면 영원히 기다렸다 (공통검토 #117)
+  /* 음악은 «파일 이름 + 내용 지문» 으로 저장한다 (2026-12-03) — 이름만으로 저장하면 이름이 같은 다른 음악이 앞 공연의 음악을 덮어썼다.
+     예전에 이름만으로 저장한 공연은 audioKey 가 없어서 이름으로 찾는다 */
+  async function audioKey(e) {
+    if (!e || !e.blob) return ''; if (e.key) return e.key;
+    try { const h = new Uint8Array(await crypto.subtle.digest('SHA-1', await e.blob.arrayBuffer())); e.key = e.name + '#' + Array.from(h.slice(0, 8), b => b.toString(16).padStart(2, '0')).join(''); }
+    catch (_) { e.key = e.name + '#' + e.blob.size; }      // file:// 처럼 지문 기능이 없을 때는 크기로
+    return e.key;
+  }
+  async function getAudio(st) {
+    if (!st || !st.songName) return null; let a = null;
+    if (st.audioKey) a = await idbDo('audio', 'readonly', s => s.get(st.audioKey)).catch(() => null);
+    else a = await idbDo('audio', 'readonly', s => s.get(st.songName)).catch(() => null);
+    return a || null;
+  }
+  const state = () => ({ youtube:song()?.youtube, name: S.name, looseCode: S.secs.length ? '' : S.looseCode || '', songName: song()?.youtube ? '' : (song() || S.missingAudio)?.name || '', audioKey: (song() || S.missingAudio)?.key || '', audioOmitted: !!S.missingAudio, delayMs: Math.round(delaySec() * 1000), scale: S.scale, cur: S.cur, nextId: S.nextId, secs: S.secs.map(s => ({ id: s.id, name: s.name, start: s.start, end: s.end, code: s.code, off: s.off })) });
+  const AUTO = '(자동 저장)';
+  const projectKey = name => name === AUTO ? [name] : name;
+  async function saveAs(name, automatic = false) {
+    const snapshot = state();
+    const e = song(); let audioOk = true; if (e && e.blob) { const k = await audioKey(e); await idbDo('audio', 'readwrite', st => st.put(e.blob, k)).catch(() => { audioOk = false; }); }      // 음악을 못 넣어도 «음악 포함» 이라고 했다 (공통검토 #117)
+    snapshot.audioKey = e?.key || snapshot.audioKey;
+    if (!audioOk && snapshot.songName) snapshot.audioOmitted = !(await getAudio(snapshot));
+    const rec = { name: automatic ? AUTO : projectKey(name), namedDraft: automatic, updated: Date.now(), state: Object.assign(snapshot, { name }) };
+    await idbDo('projects', 'readwrite', st => st.put(rec));
+    await gcAudio();
+    if (!automatic) window.__markWorkDirty?.();
+    return Object.assign({ audioOk }, rec);
+  }
+  const AUDIO_FAIL = '⚠ 음악은 브라우저 저장 공간이 모자라 저장하지 못했어요 — 맨 위 «💾 저장»으로 파일을 만들어 두세요';
+  async function gcAudio(strictProjects) {      // 어느 작품도 쓰지 않는 음악을 지운다 — 작품을 지워도 음악이 남아 저장 공간이 찼다 (공통검토 #117)
+    try {
+      const ps = await idbDo('projects', 'readonly', st => st.getAll()) || [];
+      const ks = await idbDo('audio', 'readonly', st => st.getAllKeys()) || [];
+      const existing = new Set(ks), keep = new Set();
+      ps.forEach(p => {
+        const s = p && p.state || {};
+        if (s.audioKey && existing.has(s.audioKey)) keep.add(s.audioKey);
+        else if (s.songName && existing.has(s.songName)) keep.add(s.songName);
+      });
+      if (!strictProjects) {
+        const c = song();
+        if (c) {
+          if (c.key && existing.has(c.key)) keep.add(c.key);
+          else if (!c.key && c.name && existing.has(c.name)) keep.add(c.name);
+        }
+      }
+      const drop = ks.filter(k => !keep.has(k));
+      if (drop.length) await idbDo('audio', 'readwrite', st => { drop.forEach(k => st.delete(k)); });
+    } catch (_) { }
+  }
+  /* 자동 저장 — 한 번에 하나씩 차례로 (앞 저장이 음악 지문을 만드는 동안 다음 저장이 끼어들지 않게).
+     asDirty: 마지막 자동 저장 뒤에 바뀐 것이 있음 (저장을 «시작할 때» 내려놓아서, 저장 도중에 바뀐 것은 다음 저장에 들어간다) */
+  let asT = 0, asP = Promise.resolve(), asDirty = false, asHeld = false;
+  const autoStatus = document.createElement('div');
+  autoStatus.setAttribute('role', 'status');
+  $('edSaveMsg').before(autoStatus);
+  function runAuto() {
+    clearTimeout(asT); asT = 0;
+    if (asHeld) return asP;
+    autoStatus.textContent = '저장 중';
+    asP = asP.catch(() => {}).then(async () => {
+      asDirty = false;
+      try {
+        const result = await saveAs(S.name, true);
+        if (!result.audioOk) throw Object.assign(new Error(AUDIO_FAIL), { code: 'SHOW_AUDIO_STORAGE' });
+        if (!asDirty) autoStatus.textContent = WorkStorage.temporary ? '현재 탭에서만 유지돼요 — 작업 파일을 저장해 주세요' : '자동 저장됨';
+      } catch (err) {
+        if (!asDirty) {
+          autoStatus.textContent = '⚠ 저장 안 됨 — 파일로 내보내기를 해 두세요 ';
+          const retry = document.createElement('button');
+          retry.type = 'button'; retry.textContent = '다시 저장';
+          retry.onclick = () => runAuto().catch(() => {});
+          autoStatus.append(retry);
+        }
+        asDirty = true;
+        throw err;
+      }
+    });
+    return asP;
+  }
+  function autosaveSoon() {
+    if (asHeld) return;
+    asDirty = true; autoStatus.textContent = '저장 중';
+    try { if (window.__markWorkDirty) window.__markWorkDirty(); } catch (_) {}
+    clearTimeout(asT); asT = setTimeout(() => runAuto().catch(() => {}), 1200);
+  }
+  /* 1.2초 기다리는 사이에 새로고침·창 닫기를 하면, 기다리던 저장을 바로 시작한다 (공통검토 #4 — 표시는 위에서 이미 올려 두어 떠나기 전 경고가 뜬다) */
+  const flushSoon = () => { if (asT && !asHeld) runAuto().catch(() => { }); };
+  /* «📂 열기»·«📄 새 작업» 이 브라우저 저장소를 바꾸기 직전에 부른다 — 기다리던 자동 저장을 버리고 진행 중인 것은 끝까지 기다린 뒤,
+     새로고침할 때까지 더는 저장하지 않는다. 안 그러면 새로고침 직전에 옛 공연이 다시 저장됐다 (공통검토 #30) */
+  window.__releaseShow = () => { if (!asHeld) return; asHeld = false; if (heldDirty) autosaveSoon(); heldDirty = false; };      // 멈출 때 바뀐 게 있었을 때만 다시 저장 (공통검토 #104)      // 열기가 실패하면 다시 자동 저장 (안 그러면 새로고침 전까지 저장이 멈췄다 — 공통검토 #98)
+  let heldDirty = false; window.__holdShow = async () => { heldDirty = asDirty || !!asT; asHeld = true; clearTimeout(asT); asT = 0; asDirty = false; await asP.catch(() => { }); };
+  addEventListener('pagehide', flushSoon); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSoon(); });
+  /* 상단 «💾 저장»(work_backup.js) 이 파일을 만들기 전에 부른다 — 하고 있던 자동 저장을 끝까지 기다리고, 그 뒤에 바뀐 것이 있으면 한 번 더 저장해서
+     방금 고친 클립·바꾼 음악이 파일에 들어가게 (2026-12-03 · 진행 중이던 저장도 기다리도록 보강) */
+  window.__flushShow = async ({ includeAudio = true } = {}) => {
+    clearTimeout(asT); asT = 0; await asP.catch(() => {});
+    if (asDirty) {
+      try { await runAuto(); }
+      catch (error) { if (includeAudio || error.code !== 'SHOW_AUDIO_STORAGE') throw error; }
+    }
+    await gcAudio(true);
+  };
+  async function applyState(st, audioBlob) {
+    if (!st || !Array.isArray(st.secs) || st.secs.some(s => !s || typeof s !== 'object')) throw new Error('공연 내용(구간)이 망가진 파일이에요');      // 음악을 바꾸기 «전에» 본다 — 망가진 파일이면 지금 음악이 날아갔다 (공통검토 #136)
+    S.loading = true;
+    try {
+      if(st.youtube)setVideo(st.youtube,st.delayMs);
+      else if (audioBlob) { setSong(audioBlob, st.songName || '곡.mp3', st.delayMs); if (st.audioKey && S.song) S.song.key = st.audioKey; await new Promise(r => setTimeout(r, 400)); }
+      else if (st.songName) clearSong(st.delayMs, { name: st.songName, key: st.audioKey });
+      else clearSong(st.delayMs);
+      S.scale = Number(st.scale) || 1; $('edScale').value = S.scale; S.nextId = st.nextId || (st.secs.length + 1);
+      S.secs = st.secs.map(s => Object.assign(newSec(typeof s.name === 'string' ? s.name.replace(/^섹션 (?=\d+$)/, '구간 ') : s.name, s.start, s.end, s.code), { id: s.id, off: s.off || 0 })); S.cur = st.cur && S.secs.some(s => s.id === st.cur) ? st.cur : (S.secs[0] && S.secs[0].id);
+      S.looseCode = st.looseCode || ''; S.name = st.name || ''; $('edProjName').value = S.name;
+    } finally { S.loading = false; }
+    compute(); const c = curSec(); if (st.cur === ALL && S.secs.length) { S.cur = ALL; loadTa(); } else if (c) select(c.id); else loadTa(); syncUI(); S.dirty = true;
+  }
+  /* 학생이 쓴 이름(구간·작품)을 화면 글자 그대로 — «<후렴>» 이 태그로 읽혀 사라졌다 (공통검토 #43) */
+  function escH(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  async function listProjects() { const sel = $('edProjList'); if (!sel) return; const all = await idbDo('projects', 'readonly', st => st.getAll()).catch(() => []); sel.innerHTML = '<option value="">저장한 작업…</option>' + all.filter(r => r.name !== '(자동 저장)').map(r => '<option value="' + escH(String(r.name)) + '">' + escH(String(r.name)) + ' · ' + new Date(r.updated).toLocaleDateString('ko-KR') + '</option>').join(''); }
+  function content(st) {
+    return JSON.stringify([st.youtube,st.songName || '', st.audioKey || '', st.delayMs || 0, st.scale || 1, st.looseCode || '',
+      st.secs.map(s => [s.name, s.start, s.end, s.code || '', s.off || 0])]);
+  }
+  function askOpen() {
+    const dlg = document.createElement('dialog');
+    dlg.setAttribute('aria-label', '지금 작업을 어떻게 할까요?');
+    dlg.innerHTML = '<form method="dialog"><p>지금 작업을 어떻게 할까요?</p><button value="save">지금 작업을 이름 붙여 저장하고 열기</button> <button value="open">저장 안 하고 열기</button> <button value="cancel" autofocus>취소</button></form>';
+    document.body.append(dlg);
+    return new Promise(resolve => {
+      dlg.onclose = () => { const choice = dlg.returnValue; dlg.remove(); resolve(choice); };
+      dlg.showModal();
+    });
+  }
+  const guessType = n => ({ wav: 'audio/wav', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', webm: 'audio/webm', flac: 'audio/flac' })[String(n || '').split('.').pop().toLowerCase()] || 'audio/mpeg';
+  const b64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.readAsDataURL(blob); });
+  async function exportFile() {
+    const e = song(), name = (S.name || '공연작업').replace(/[\\/:*?"<>|]/g, '_');
+    const snapshot = state();
+    if (e?.blob) snapshot.audioKey = await audioKey(e);
+    const audio = window.WorkBackup?.includesAudio() ? e?.blob : null;
+    if (snapshot.songName && !audio) snapshot.audioOmitted = true;
+    const data = { format: 'robot-show', version: 1, state: snapshot, audioName: snapshot.songName, audioType: audio?.type || '', audio: audio ? await b64(audio) : '' };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })), a = document.createElement('a'); a.href = url; a.download = name + '.공연.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+    $('edSaveMsg').textContent = '📤 파일로 저장했어요: ' + name + '.공연.json' + (data.audio ? ' (음악 포함)' : '');
+  }
+  async function importFile(f) {
+    try {
+      const d = JSON.parse(await f.text()); if (d.format !== 'robot-show') throw new Error('공연 작업 파일이 아니에요'); let blob = null;
+      if (d.audio) { const bin = atob(d.audio), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); blob = new File([u], d.audioName || '곡.mp3', { type: d.audioType || guessType(d.audioName) }); }      // 음악 종류(wav·m4a·ogg)를 지킨다 (공통검토 #136)
+      else blob = await getAudio(d.state);
+      await applyState(d.state, blob); autosaveSoon(); $('edSaveMsg').textContent = '📥 «' + (d.state.name || f.name) + '» 를 불러왔어요';
+    } catch (e) { $('edSaveMsg').textContent = '⚠ 파일을 읽지 못했어요: ' + (e && e.message || e); }
+  }
+
+  /* ---------- 음악 (이 탭 전용: 한 곡) ---------- */
+  let songPickId = 0;
+  function setSong(blob, name, delayMs, duration = 0) {
+    songPickId++; peakTok++;
+    S.repeat = previewRun = false;
+    if (starting || S.playing || robotRun || robotTried) setPlay(false); else mCancel(); S.trimNote = '';      // 음악을 바꾸면 앞 음악으로 예약된 시작(로봇 신호 포함)을 모두 취소 (2026-12-03)
+    if (S.song && S.song.url) { try { URL.revokeObjectURL(S.song.url); } catch (_) { } }
+    S.missingAudio = null;
+    localMode(); S.song = { name, blob, url: URL.createObjectURL(blob), delayMs: Number(delayMs) || 0, duration }; au.src = S.song.url; S.pps = 0;      // 0 = 꽉 채우기에서 시작
+    const nm = $('edSongName'); if (nm) nm.textContent = '✅ 불러온 곡: ' + name; { const sec = $('shSecMusic'), sm = sec && sec.querySelector('summary'); if (sm) sm.textContent = '🎵 ① 음악 — ' + name; if (sec) sec.open = false; }      /* 곡을 고르면 접고 곡 이름을 제목에 (공통검토 #69) */ const fb = $('edFileBtn'); if (fb) fb.textContent = '🔁 다른 음악으로 바꾸기'; const dl = $('edDelay'); if (dl) dl.value = S.song.delayMs; S.peaks = null; S.bad = false; S.dur = duration; S.dirty = true; syncUI();
+  }
+  /* 음악 없는 공연을 열 때 — 앞 작품의 음악·재생 주소가 남지 않게 비운다 (공통검토 #2, 2026-12-04) */
+  function clearSong(delayMs, missing = null) {
+    songPickId++; peakTok++;
+    S.repeat = previewRun = false;
+    if (starting || S.playing || robotRun || robotTried) setPlay(false); else mCancel(); S.trimNote = '';
+    if (S.song && S.song.url) { try { URL.revokeObjectURL(S.song.url); } catch (_) { } }
+    localMode(); S.song = null;
+    S.missingAudio = missing && { ...missing, delayMs: Number(delayMs) || 0 };
+    au.removeAttribute('src'); try { au.load(); } catch (_) { } S.pps = 0;
+    const nm = $('edSongName'); if (nm) nm.textContent = missing ? '저장된 곡: ' + missing.name + ' · 같은 음원 파일을 골라 주세요' : ''; { const sec = $('shSecMusic'), sm = sec && sec.querySelector('summary'); if (sm) sm.textContent = '🎵 ① 음악'; if (sec) sec.open = true; } const fb = $('edFileBtn'); if (fb) fb.textContent = '🎵 음악 파일 고르기'; const dl = $('edDelay'); if (dl) dl.value = Number(delayMs) || 0; S.peaks = null; S.dur = 0; S.dirty = true; syncUI();
+  }
+  /* ---------- 로봇에 넣기 (코드 칸 E) ---------- */
+  const sentKey = () => { try { return (localStorage.getItem('robot_slot_sent') || '').length + '|' + (localStorage.getItem('robot_slot_dev') || '') + '|' + (window.RobotUI && RobotUI.deviceId ? RobotUI.deviceId() : ''); } catch (e) { return ''; } };
+  /* 로봇의 E 칸이 지금 코드와 같은지 — 로봇에게 직접 묻지는 못해서, «이 로봇에 마지막으로 넣은 코드의 기록» 과 비교한다. 모르면 모른다고 말한다. */
+  const eRemote = { key: '', val: undefined };      // 로봇에게 직접 물어본 E 칸 {len,sum} · null = 예전 로봇 프로그램이라 못 물어봄
+  function refreshRemote() {
+    try {
+      const R = window.RobotUI; if (!R || !R.slotQuery || !R.connected || !R.connected() || S.playing) return;
+      const key = R.deviceId() + '|' + sentKey(); if (eRemote.key === key && eRemote.val !== undefined) return; if (eRemote.key !== key) eRemote.val = undefined; eRemote.key = key;      // 로봇이나 넣은 코드가 바뀌었으면 예전 답(«로봇 3713글자») 을 버리고 다시 묻는다
+      R.slotQuery().then(v => { if (v === undefined) { eRemote.key = ''; return; } eRemote.val = v; eUpdate.last = null; eUpdate(); });
+    } catch (e) { }
+  }
+  function eMatch() {
+    const duringWarning=RobotUI.duringSlotWarning?.(program().text);
+    if(duringWarning)return '<span class="edWarn">'+duringWarning+'</span>';
+    if(hasMatrix() && !RobotUI.supportsMatrix())return '<span class="edWarn">5×5 표정·LED를 쓰려면 로봇 프로그램을 새로 넣어요.</span>';
+    const btn = ' <small>— 아래 <b>«🤖 로봇에 넣기»</b> 를 누르면 지금 코드로 바뀌어요</small>';      // 예전 «🔄 지금 코드로 맞추기» 단추는 아래 단추와 같은 일을 해서 헷갈렸다 (2026-12-03) — 안내 글로 바꾸고 아래 단추를 빛나게 한다
+    try {
+      if (eRemote.val && typeof eRemote.val === 'object') {      // 로봇에게 직접 물어본 결과 — 가장 정확하다
+        const now = RobotUI.slotSum(RobotUI.slotCompile(program().text).text), rv = eRemote.val;
+        if (rv.len === 0) return '<span class="edWarn">❓ 로봇 E 칸이 비어 있어요</span>' + btn;
+        if (rv.len === now.len && rv.sum === now.sum) return '<span class="edOk">✅ 로봇 E 칸의 코드가 지금 코드와 같아요</span> <small>(로봇에게 직접 확인했어요)</small>';
+        return '<span class="edWarn">⚠ 로봇 E 칸의 코드가 지금 코드와 달라요</span> <small>(로봇 ' + rv.len + '글자 / 지금 ' + now.len + '글자)</small>' + btn;
+      }
+      const dev = RobotUI.deviceId ? RobotUI.deviceId() : '', was = RobotUI.slotDev ? RobotUI.slotDev() : '';
+      const sent = JSON.parse(localStorage.getItem('robot_slot_sent') || '{}').E || '';
+      if (!sent) return '<span class="edWarn">❓ 이 컴퓨터에서 로봇에 코드를 넣은 적이 없어요</span>' + btn;
+      if (dev && was && dev !== was) return '<span class="edWarn">❓ 지난번에 코드를 넣은 로봇과 다른 로봇이에요 — 이 로봇의 E 칸은 알 수 없어요</span>' + btn;
+      const d = robotDiff();
+      if (!d) return '<span class="edOk">✅ 로봇 E 칸의 코드가 지금 코드와 같아요</span> <small>(마지막으로 넣은 기록 기준 — 다른 컴퓨터나 hex 끌어넣기로 바꿨다면 알 수 없어요)</small>';
+      return '<span class="edWarn">⚠ 로봇 E 칸의 코드가 지금 코드와 달라요</span> <small>(' + d + ')</small>' + btn;
+    } catch (e) { return ''; }
+  }
+  function lintHtml() {      // 구간마다 코드를 점검해서, 줄 번호와 고치는 법을 최대 3곳 보여 준다
+    if (typeof lintMotion !== 'function') return '';
+    const all = []; S.secs.forEach(sec => lintMotion(sec.code || '',sec.startDelay).forEach(x => all.push({ sec: sec.name || '구간', x })));
+    if (!all.length) return '';
+    return '<br><span class="edWarn">⚠ 고칠 곳이 있어요 (' + all.length + '곳)</span>' + all.slice(0, 3).map(a => '<br><small>· ' + escH(a.sec) + ' <b>' + a.x.ln + '번째 줄</b>: ' + escH(a.x.msg) + (a.x.fix ? ' → ' + escH(a.x.fix) : '') + '</small>').join('') + (all.length > 3 ? '<br><small>외 ' + (all.length - 3) + '곳</small>' : '');
+  }
+  function eUpdate() {
+    const R = window.RobotUI, gg = $('eGauge'), inf = $('eInfo'); if (!R || !R.slotInfo || !gg || !inf) return;
+    const p = program(), conn = R.connected && R.connected() ? 1 : 0; if (eUpdate.last === p.text && eUpdate.conn === conn && eUpdate.key === sentKey()) return; eUpdate.last = p.text; eUpdate.conn = conn; eUpdate.key = sentKey();      // 코드와 로봇 연결이 그대로면 다시 계산하지 않는다
+    const i = R.slotInfo('E', p.text), pct = Math.min(100, i.len / Math.max(1, i.max) * 100);
+    gg.className = 'edGauge' + (i.len > i.max ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
+    inf.innerHTML = (i.len > i.max ? '코드 길이: <b>' + i.len + ' / ' + i.max + '</b> 글자 <span class="edWarn">⚠ 너무 길어요 — 클립을 줄이거나 반복문(for)을 써요</span>' : '') + lintHtml();      /* 들어가면 글로 말하지 않는다 — 막대가 보여 준다 */
+    gg.title = '코드 길이 ' + i.len + ' / ' + i.max + ' 글자';
+    const rb = $('eRobot'), conn2 = R.connected && R.connected(), mh = conn2 ? eMatch() : ''; if (rb) rb.innerHTML = conn2 ? '🤖 로봇 연결됨 ✔ · ' + mh : '🤖 로봇이 연결되지 않았어요 — 맨 위 «연결» 을 눌러요';
+    { const sb = $('edSendE'); if (sb) sb.classList.toggle('rbHot', !!conn2 && /edWarn/.test(mh)); }      // 넣어야 할 때만 «로봇에 넣기» 를 빛나게
+  }
+  /* 로봇에 맞추기: 로봇이 E 칸 코드를 한 번 끝까지 실행한 «실제 시간» 을 재서, 화면 로봇의 동작 시간 배율(S.scale)을 그에 맞춘다.
+     쉬기는 시간 그대로이고 동작(Work·복귀)만 늘리거나 줄이는 값이라, 로봇과의 차이가 곡 전체에 고르게 쌓이는 경우에 잘 맞는다. */
+  const paintScale = () => { const e = $('edScaleTxt'); if (!e) return; e.textContent = S.scale === 1 ? '화면 속도 보정: 없음 (그대로)' : '화면 속도 보정: 동작을 ×' + S.scale + ' 로 맞췄어요 (이 공연 작품에 저장돼요)'; };
+  let fitting = false;
+  async function fitToRobot() {
+    const msg = t => { const e = $('edSaveMsg') || $('edRobotLag'); if (e) e.textContent = t; rLag(t); }, R = window.RobotUI;
+    if (fitting) return; if (!R || !R.connected || !R.connected()) { msg('먼저 로봇을 연결해 주세요'); return; }
+    if (S.playing) { msg('재생을 멈춘 뒤에 눌러 주세요'); return; }
+    const duringWarning=R.duringSlotWarning?.(program().text);
+    if(duringWarning){msg(duringWarning);return;}
+    if(hasMatrix() && !R.supportsMatrix()){msg('5×5 표정·LED를 쓰려면 로봇 프로그램을 새로 넣어요.');return;}
+    const p = program(), now = R.slotSum(R.slotCompile(p.text).text), rv = eRemote.val;
+    if (rv && typeof rv === 'object' ? !(rv.len === now.len && rv.sum === now.sum) : !!robotDiff()) { msg('⚠ 로봇 E 칸의 코드가 지금 코드와 달라요 — «🤖 로봇에 넣기» 를 먼저 눌러 주세요'); return; }
+    const delay = Number($('pDelay') && $('pDelay').value) || 25; let sim = 0, wk = 0;
+    try { parseMotion(p.text, delay).forEach(st => { const ms = st.ms || 0; sim += ms; if (st.t === 'work' || st.t === 'home') wk += ms; }); } catch (e) { }
+    if (!(wk > 0)) { msg('움직임이 없어서 맞출 수 없어요'); return; }
+    if (!confirm('로봇이 곡 끝까지 한 번 움직여요 (약 ' + Math.round(sim / 1000) + '초) — 끝나면 화면 로봇 속도가 진짜 로봇에 맞춰져요.\n⚠ 평평하고 넓은 바닥에 놓고 서보 전원(건전지)을 켜 주세요')) { msg('취소했어요'); return; }
+    fitting = true; const b = $('edFitRobot'), oldLabel = b ? b.textContent : ''; let abortFit = null;
+    if (b) { b.textContent = '■ 맞추기 멈추기'; b.onclick = () => { if (abortFit) abortFit(); }; }      // 곡 끝까지 기다리는 동안 멈출 길 (공통검토 #52)
+    try {
+      msg('🤖 로봇이 처음부터 끝까지 한 번 움직여요… (' + Math.round(sim / 1000) + '초쯤 걸려요)');
+      let cancelled = false; const prevAbort = abortFit; abortFit = () => { cancelled = true; }; await R.prepE(); abortFit = prevAbort; if (cancelled) { msg('맞추기를 멈췄어요 — 속도는 그대로예요'); return; } const done = new Promise(res => {
+        abortFit = () => { cancelled = true; msg('로봇이 멈췄는지 확인 중이에요…'); R.stopRobot().then(ok => res(ok ? -1 : null)).catch(() => res(null)); };
+        R.runE(r => { if (r.end) res(r.unconfirmed ? null : r.stopped || cancelled ? -1 : r.ms); }, { skipCal: true }).catch(() => res(null));
+      });
+      const ms = await done; if (ms === -1) { msg('로봇이 중간에 멈춰서 맞추기를 취소했어요 — 속도는 그대로예요'); return; }      // A+B 로 멈춘 시간을 끝난 시간으로 알던 것 (공통검토 #129)
+      if (!(ms > 0)) { msg(stopWarning); return; }
+      const sc = Math.max(0.5, Math.min(2, 1 + (ms - sim) / wk)), old = S.scale;
+      S.scale = Math.round(sc * 10000) / 10000; $('edScale').value = S.scale; compute(); syncUI(); S.dirty = true; autosaveSoon();
+      msg('✅ 로봇 ' + (ms / 1000).toFixed(2) + '초 / 화면 로봇 ' + (sim * (old || 1) / 1000).toFixed(2) + '초 → 시뮬레이션 시간 ×' + S.scale + ' 로 맞췄어요 (이 작업에 저장돼요)' + (S.secs.length > 1 ? ' · ⚠ 구간 사이 쉬는 시간이 바뀌어서 «🤖 로봇에 넣기» 를 다시 눌러 주세요' : ''));
+    } catch (e) { msg('⚠ ' + (e && e.message || e)); } finally { fitting = false; abortFit = null; if (b) { b.textContent = oldLabel; b.onclick = fitToRobot; } }
+  }
+  function toE() {
+    const R = window.RobotUI, m = $('edSendMsg'); if (!R || !R.slotPut) { m.textContent = '로봇 기능을 불러오지 못했어요. 새로고침해 주세요.'; return false; }
+    const p = program(), i = R.slotInfo('E', p.text); if (!String(p.text).replace(/\/\/.*$/gm, '').trim() || i.len === 0) { m.textContent = '⚠ 넣을 코드가 없어요. 클립에 코드를 써 주세요.'; return false; }
+    if (i.len > i.max) { m.textContent = '⚠ 너무 길어서 넣을 수 없어요 (' + i.len + '/' + i.max + '글자). 클립을 줄여 주세요.'; return false; }
+    R.slotPut('E', p.text); m.textContent = '✅ 칸 E 에 넣었어요 (' + i.len + '/' + i.max + '글자)' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : '') + '. 이제 «🤖 로봇에 넣기» 를 눌러 로봇에 넣어요.'; return true;
+  }
+  /* ---------- ⑤ 여러 대 함께 공연하기 (자동: 조종기를 USB 로 / 수동: 3초 세기) ----------
+     모든 로봇이 같은 번호(라디오 그룹)이면 조종기의 «기능 E» 신호를 동시에 받아서 같이 움직인다.
+     자동: 컴퓨터가 조종기에 FN:13 을 보내고(조종기가 로봇들에게 전파로 E 를 보냄) 같은 순간 음악을 튼다. 음악 지연(ms)만큼 순서를 바꾼다. */
+  const MC = { c: null, ok: false, ready: false, buf: '', busy: false, team: -1 };
+  const teamNo = () => (window.TeamNo ? window.TeamNo.get() : (Number(($('mTeam') || {}).value) || 0));
+  function mTeamInfo() {
+    const el = $('mTeamInfo'); if (!el) return; const n = teamNo();
+    el.innerHTML = '로봇은 «🤖 로봇에 넣기» 할 때 <b>' + n + ' 번</b>이 들어가요.' + (MC.ok ? (MC.team === n ? ' ✅ 조종기도 ' + n + ' 번' : ' 조종기는 ' + (MC.team >= 0 ? MC.team + ' 번' : '확인 안 됨') + ' — «조종기에 넣기»') : '');
+  }
+  async function mTeamSend() {            // 조종기에 번호를 넣고 같은 번호가 돌아오는지 본다 (새 조종기 hex 가 있어야 한다)
+    if (!MC.ok) { mMsg('먼저 «🔌 조종기 연결»을 눌러요.'); return; }
+    MC.team = -1; await mSend('GROUP:' + teamNo()); for (let i = 0; i < 15 && MC.team < 0; i++) await new Promise(r => setTimeout(r, 100));
+    mTeamInfo(); if (MC.team < 0) mMsg('⚠ 조종기가 번호를 받았다고 답하지 않아요. 조종기 hex 를 최신으로 다시 넣거나, 조종기에서 직접 맞춰요 (B 로 +1 · A+B 확정).');
+  }
+  const mMsg = t => { const el = $('mMsg'); if (el) el.textContent = t || ''; };
+  function mStat() {
+    const el = $('mStat'), go = $('mGo'); if (!el) return;
+    if (!MC.ok) { el.className = 'shStat off'; el.textContent = '● 조종기 연결되지 않음 — 조종기를 USB 로 꽂으면 저절로 이어져요'; }
+    else if (!MC.ready) { el.className = 'shStat wait'; el.textContent = '● 조종기 연결됨 · 응답 확인 중…'; }
+    else { el.className = 'shStat ok'; el.textContent = '● 🎮 조종기 연결됨 · 공연 준비 완료'; }
+    { const b = $('mCtlConn'); if (b) b.textContent = MC.ok ? '🔌 조종기 다시 연결' : '🔌 조종기 연결'; }
+    if (go) go.disabled = !(MC.ok && MC.ready) || MC.busy;
+  }
+  const mSend = async cmd => { if (!MC.c || MC.c.status !== 'Connected') throw new Error('조종기가 연결되지 않았어요'); await MC.c.serialWrite(cmd + '\n'); };
+  /* 시험용(?mockrobot): 진짜 USB 대신 «가짜 조종기» — CHECK 에 READY, GROUP:n 에 같은 번호로 답한다 */
+  function mockCtl() {
+    const h = {}, c = { status: 'NoAuthorizedDevice', deviceSelectionMode: 'AlwaysAsk', addEventListener: (k, f) => { (h[k] = h[k] || []).push(f); }, fire: (k, d) => (h[k] || []).forEach(f => f(d)),
+      async connect() { if (globalThis.__mockKind !== 'ctrl') throw new Error('조종기가 아니에요 (가짜)'); c.status = 'Connected'; c.fire('status', { status: 'Connected' }); },
+      async disconnect() { c.status = 'Disconnected'; c.fire('status', { status: 'Disconnected' }); },
+      async serialWrite(t) { if (globalThis.__mockKind !== 'ctrl') return; t = t.trim(); setTimeout(() => { if (t === 'CHECK') c.fire('serialdata', { data: 'READY\n' }); else if (t.startsWith('GROUP:')) c.fire('serialdata', { data: t + '\n' }); }, 20); } };
+    const removed = e => { if (e.detail?.type === 'gone' && c.status === 'Connected') { c.status = 'NoAuthorizedDevice'; c.fire('status', { status: 'NoAuthorizedDevice' }); } };
+    addEventListener('mbchange', removed);
+    c.dispose = () => removeEventListener('mbchange', removed);
+    return c;
+  }
+  const MOCKC = /mockrobot/.test(location.search);
+  async function mConnect(silent) {
+    silent = silent === true;      // 저절로 잇기(꽂혀 있는 조종기를 선택창 없이) — 실패해도 겁주는 글을 띄우지 않는다
+    if (MC.connecting) return; MC.connecting = true;
+    try {
+      if (!silent) mMsg('조종기를 고르는 창이 열려요…'); else mMsg('🎮 꽂혀 있는 조종기에 이어 보는 중…');
+      const mod = MOCKC ? null : await import('./microbit-connection.js');
+      if (!inShow()) return;
+      if (!silent && MC.c) await mRelease();
+      if (!inShow()) return;
+      if (!MC.c) {
+        const connection = MC.c = MOCKC ? mockCtl() : mod.createUSBConnection({ pauseOnHidden: false });
+        await connection.initialize?.();
+        if (MC.c !== connection) { connection.dispose?.(); return; }
+        connection.addEventListener('status', d => {
+          if (MC.c !== connection) return;
+          const wasConnected = MC.ok;
+          MC.ok = d.status === 'Connected';
+          if (!MC.ok) { MC.ready = false; if (wasConnected) mCancel(); }
+          mStat();
+        });
+        connection.addEventListener('serialdata', p => { if (MC.c !== connection) return; MC.buf += typeof p.data === 'string' ? p.data : String(p.data == null ? '' : p.data); const L = MC.buf.split(/\r?\n/); MC.buf = L.pop() || ''; L.forEach(l => { l = l.trim(); if (l === 'READY') { MC.ready = true; mStat(); } else if (l.startsWith('GROUP:')) { MC.team = Number(l.slice(6)); mTeamInfo(); } }); });
+      }
+      MC.c.deviceSelectionMode = silent ? 'UseAnyAllowed' : 'AlwaysAsk';      // 저절로 이을 때는 이미 허용한 기기로 (선택창 없이)
+      const connection = MC.c;
+      let timer;
+      try {
+        const pending = connection.connect().then(async () => {
+          if (MC.c !== connection) { await connection.disconnect(); throw new Error('연결을 취소했어요'); }
+        });
+        void pending.catch(() => {});
+        await Promise.race([pending, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('연결 시간이 초과되었어요')), 15000); })]);
+      } finally { clearTimeout(timer); }
+      if (MC.c !== connection) return;
+      MC.ok = connection.status === 'Connected'; mStat(); MC.ready = false; await mSend('CHECK');
+      for (let i = 0; i < 20 && MC.c === connection && !MC.ready; i++) await new Promise(r => setTimeout(r, 100)); if (MC.c !== connection) return; if (!MC.ready) await mSend('CHECK');
+      for (let i = 0; i < 15 && MC.c === connection && !MC.ready; i++) await new Promise(r => setTimeout(r, 100)); if (MC.c !== connection) return; mStat();
+      if (MC.ready) { await mTeamSend(); }
+      else { try { if (MC.c.clearDevice) await MC.c.clearDevice(); else await MC.c.disconnect(); } catch (e) { } MC.ok = false; mStat(); }      // 응답 없는 기기(로봇 마이크로비트·예전 조종기)를 붙든 채 두어 맨 위 연결 단추가 사라지고, 다시 눌러도 고르는 창이 안 떴다 — 놓아 준다 (공통검토 #86)
+      mMsg(MC.ready ? '✅ 조종기가 ' + (silent ? '꽂혀 있어서 저절로 연결했어요' : '응답했어요') + '. «▶ 공연 시작» 을 쓸 수 있어요.' + (MC.team === teamNo() ? ' 조종기 번호도 ' + teamNo() + ' 번으로 맞췄어요.' : ' (조종기 번호 확인은 아래 «공연 번호»)') : '⚠ 조종기가 대답하지 않아 연결을 풀었어요 — 꽂은 것이 조종기인지 보고 다시 «🔌 조종기 연결» (그동안은 아래 «수동»)\n조종기가 맞으면 새 조종기 프로그램(hex)을 넣어야 할 수 있어요');
+    } catch (e) { mRelease(); if (silent) mMsg('조종기를 저절로 잇지 못했어요 — 아래 «🔌 조종기 연결» 을 눌러 주세요.'); else mMsg('조종기에 연결하지 못했어요 (잘못하신 게 아니에요) — MakeCode 탭을 닫고 USB 를 다시 꽂은 뒤 다시 눌러요\n그래도 안 되면: 주소창 맨 왼쪽 아이콘(🔒·⚙·가로 막대 모양) → «BBC micro:bit» 의 «권한 재설정» → 새로고침(F5) 뒤 다시 눌러요\n(' + (e && (e.message || e.code) || e) + ')'); }
+    finally { MC.connecting = false; }
+  }
+  /* 공연 탭에 들어왔을 때 · 조종기를 꽂았을 때: 맨 위 연결이 «조종기» 라고 알아보면 이 탭의 조종기 연결로 저절로 잇는다 (2026-12-03 선생님: 조종기 연결을 또 누르는 게 번거롭다) */
+  function mAuto() { const R = window.RobotUI; if (document.body.dataset.mode !== 'show' || MC.ok || MC.connecting) return; if (R && R.lastKind && R.lastKind() === 'ctrl') mConnect(true); }
+  function mRelease() {
+    const connection = MC.c;
+    MC.c = null; MC.ok = false; MC.ready = false; MC.buf = '';
+    if (connection) {
+      connection.dispose?.();
+      void connection.disconnect().catch(() => {});
+    }
+    mStat();
+  }
+  /* 코드 탭 «🎭 공연에 쓰기»: 기존 공연은 그대로 두고, 마지막 구간 클립이 끝나는 곳에 새 구간으로 이어 붙인다 */
+  function appendCode(code) {
+    code = String(code || '').replace(/\r/g, '').replace(/\s+$/, '');
+    if (!code.trim()) return { ok: false, msg: '보낼 코드가 없어요' };
+    if (!S.secs.length) {      // 아직 음악을 안 골랐다: 입력창(구간 1이 될 코드)에 이어 둔다
+      const was = (S.looseCode || '').replace(/\s+$/, ''); ta.value = (was ? was + '\n' : '') + code; ta.dispatchEvent(new Event('input'));
+      return { ok: true, msg: '코드를 담아 뒀어요 — ① 에서 음악을 고르면 첫 구간이 돼요' };
+    }
+    compute();
+    const last = S.secs[S.secs.length - 1];
+    if (!String(last.code || '').trim()) { last.code = code; compute(); select(last.id); S.dirty = true; autosaveSoon(); return { ok: true, msg: '«' + last.name + '» 에 넣었어요 (' + f1(last.start) + '초부터)' }; }
+    const t = Math.ceil(clipEnd(last) * 10 - 1e-6) / 10;      // 시작 미세 조정(off)까지 넣고, 반올림으로 앞 클립 끝보다 앞서지 않게 (공통검토 #266)
+    if (t < last.end - .2 && t >= last.start + .2) {      // 앞 구간이 0초가 되지 않게 (주석만 있는 구간 등)
+      const nb = newSec('구간 ' + S.nextId, t, last.end, code); last.end = t; S.secs.push(nb); renumber(); compute(); select(nb.id); S.dirty = true; autosaveSoon();
+      return { ok: true, msg: '맨 끝 «' + nb.name + '» 에 넣었어요 (' + f1(t) + '초부터)' };
+    }
+    last.code = String(last.code).replace(/\s+$/, '') + '\n// ▼ 코드 탭에서 가져옴\n' + code; compute(); select(last.id); S.dirty = true; autosaveSoon();
+    return { ok: true, msg: '음악 끝까지 자리가 없어 마지막 구간 «' + last.name + '» 끝에 이어 붙였어요' };
+  }
+  async function copyShow(st,title){
+    if(asHeld||S.loading)return;
+    const existing=!!(S.song||S.secs.length||S.looseCode||S.missingAudio);
+    if(existing){
+      if(!confirm('현재 공연은 이 브라우저의 작품 목록에 따로 저장하고 새 복사본을 열까요?'))return;
+      const backup=await saveAs('가져오기 전 '+Date.now());
+      if(!backup.audioOk)throw Error('audio');
+    }
+    document.querySelector('#modeTabs [data-m="show"]').click();
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(!inShow())return;
+    setPlay(false);
+    $('pDelay').value=String(st.tempo);
+    await applyState({...st,name:String(title).slice(0,12)+' 복사본'},null);
+    window.__markWorkDirty?.();autosaveSoon();
+    toast('공연을 복사했어요. 시간표에서 고칠 구간을 골라요.');
+  }
+  window.ShowCtl = { snapshot:state,copyShow, pause:()=>setPlay(false), ok: () => MC.ok, ready: () => MC.ready, appendCode };
+  /* 여러 대 공연의 시작 번호표 (2026-12-03): ⏹ 정지 · 공연 탭 떠나기 · 음악 바꾸기 · 한 대 재생 시작 때 번호가 바뀌어,
+     기다리던 «기능 E» 신호와 3초 세기 뒤 음악 시작이 취소된다 */
+  let mTok = 0; const hud = t => { const h = $('ctrlHud'); if (h) { h.textContent = t || ''; h.style.display = t ? 'block' : 'none'; } };
+  function mCancel() { mTok++; hud(''); }
+  /* 여러 대 공연 시작 전: 1배로 되돌리고(로봇은 느리게 못 움직인다), 물리 모드면 3D 로봇도 0초로 맞춰 둔다 (공통검토 #183) */
+  async function mPrep() {
+    if (au.playbackRate !== 1) { au.playbackRate = 1; try { $('edOne').classList.add('on'); $('edHalf').classList.remove('on'); } catch (e) { } }
+    au.pause(); au.currentTime = 0;
+    if (physOn()) { try { await physPlay(); } catch (e) { } if (PH.run) PH.paused = true; }
+  }
+  const mUnpause = () => { if (physOn() && PH.run) PH.paused = false; };
+  const mBeat = 1000;      // 수동 시작과 B 연습은 둘 다 1초씩 센다
+  async function mGo() {
+    if(au!==audio){mMsg('유튜브 음악은 화면 로봇으로 연습해요.');return;} if (!au.src) { mMsg('먼저 ① 에서 음악을 골라 주세요.'); return; }
+    if (lintErrors().length) { setPlay(true); return; }      // 오타가 있으면 한 대 재생과 같은 안내를 보여 주고 시작하지 않는다
+    const tok = ++mTok, alive = () => tok === mTok && document.body.dataset.mode === 'show', sleep = t => new Promise(r => setTimeout(r, t));
+    setPlay(false); mTok = tok;      // 한 대 재생·준비 중이던 것은 멈춘다 (setPlay 가 번호표를 바꾸지 않게 다시 맞춘다)
+    const ms = Math.round(delaySec() * 1000); MC.busy = true; mStat();
+    try {
+      await mPrep(); if (!alive()) return;
+      /* 조종기 → 로봇은 신호를 받고 LED 모양(0.3초) + 전파로 약 0.4초 뒤에 출발한다고 본다(아직 재지 못한 값 — «로봇 시차» 로 맞춘다).
+         로봇이 «음악 시작 + 시차» 에 출발하도록: 신호는 그보다 Lc 일찍 보낸다. */
+      const Lc = (() => { try { const x = Number(localStorage.getItem('robot_start_ctl_ms')); return x > 0 ? x : 400; } catch (e) { return 400; } })(), d = ms - Lc, t0 = performance.now(), left = () => Math.max(0, Math.abs(d) - (performance.now() - t0));
+      if (d >= 0) { mUnpause(); rebase(); const pl = auPlay(); await sleep(left()); if (!alive()) { au.pause(); return; } await mSend('FN:13'); if (!alive()) { au.pause(); mMsg('⏹ 정지했지만 신호가 이미 나갔어요 — 로봇은 하던 동작이 끝나야 멈춰요.'); return; } await pl; }
+      else { await mSend('FN:13'); await sleep(left()); if (!alive()) { mMsg('⏹ 정지했어요 — 신호는 이미 나가서 로봇은 하던 동작이 끝나야 멈춰요. 음악은 틀지 않았어요.'); return; } mUnpause(); rebase(); await auPlay(); }
+      if (!alive()) { au.pause(); return; }
+      mMsg('▶ 공연 중! 음악 · 3D 로봇(코드) · 로봇 신호(기능 E, ' + teamNo() + ' 번)를 함께 시작했어요 · 음악 지연 ' + ms + 'ms');
+    } catch (e) { if (alive()) mMsg('⚠ 시작하지 못했어요: ' + (e && e.message || e)); }
+    finally { MC.busy = false; mStat(); }
+  }
+  async function mManual() {
+    if(au!==audio){mMsg('유튜브 음악은 화면 로봇으로 연습해요.');return;} if (!au.src) { mMsg('먼저 ① 에서 음악을 골라 주세요.'); return; }
+    if (lintErrors().length) { setPlay(true); return; }
+    const tok = ++mTok, alive = () => tok === mTok && document.body.dataset.mode === 'show';
+    setPlay(false); mTok = tok;
+    await mPrep(); for (let k = 3; k >= 1; k--) { if (!alive()) return; hud('⏱ ' + k); mMsg('조종기 B 를 짧게 2번 누를 준비… ' + k); await sleepMs(mBeat); }
+    if (!alive()) { hud(''); return; }
+    hud('0 — 지금 B 를 2번 눌러요!'); mUnpause(); rebase(); await auPlay(); mMsg('▶ 음악을 시작했어요. 조종기 B 를 짧게 2번 눌렀다면 로봇들이 함께 움직여요.'); setTimeout(() => { if (tok === mTok) hud(''); }, 1500);
+  }
+  function initBPractice() {
+    const launch = document.createElement('button'), dlg = document.createElement('dialog');
+    launch.type = 'button'; launch.textContent = '🎯 B 누르기 연습'; $('mManual').after(launch);
+    dlg.id = 'edBPractice'; dlg.setAttribute('aria-labelledby', 'edBTitle');
+    dlg.innerHTML = '<h2 id="edBTitle">B 누르기 연습</h2><div id="edBCount" aria-live="polite"></div><p id="edBResult" role="status"></p><button type="button" id="edBKey" class="pri">B</button><button type="button" id="edBAgain">다시 하기</button> <button type="button" id="edBClose">닫기</button>';
+    document.body.appendChild(dlg);
+    const count = $('edBCount'), result = $('edBResult'), key = $('edBKey'), again = $('edBAgain');
+    let frame = 0, deadline = 0, zero = null, press = null;
+    function score() { const ms = press - zero; result.textContent = Math.abs(ms) <= 50 ? '딱 맞았어요' : f2(Math.abs(ms) / 1000) + (ms > 0 ? '초 늦었어요' : '초 빨랐어요'); }
+    function tick(now) {
+      const n = Math.ceil((deadline - now) / mBeat), text = n > 0 ? String(n) : '0 · 지금 B!';
+      if (count.textContent !== text) count.textContent = text;
+      if (n > 0) { frame = requestAnimationFrame(tick); return; }
+      frame = 0; zero = now; if (press !== null) score();
+    }
+    function start() { cancelAnimationFrame(frame); zero = press = null; result.textContent = '0이 되면 B를 눌러요'; deadline = performance.now() + 3 * mBeat; count.textContent = '3'; frame = requestAnimationFrame(tick); key.disabled = false; key.focus(); }
+    function tap() { if (!dlg.open || press !== null) return; press = performance.now(); key.disabled = true; again.focus(); if (zero !== null) score(); else result.textContent = '눌렀어요'; }
+    launch.onclick = () => { if (!au.paused || starting || MC.busy) { mMsg('음악을 멈춘 뒤 B를 연습해요.'); return; } mCancel(); dlg.showModal(); start(); };
+    key.onclick = tap; again.onclick = start; $('edBClose').onclick = () => dlg.close();
+    dlg.addEventListener('keydown', e => { if ((e.code !== 'KeyB' && e.key.toLowerCase() !== 'b') || e.ctrlKey || e.altKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) tap(); });
+    dlg.addEventListener('close', () => { if (!dlg.open) cancelAnimationFrame(frame); });      // Esc 도 같은 방법으로 연습을 끝낸다
+  }
+  function mInit() {
+    if (!$('mCtlConn')) return; const ts = $('mTeam'); if (ts && !ts.options.length) { for (let i = 0; i <= 50; i++) ts.add(new Option(i + ' 번', i)); ts.value = String(teamNo()); ts.onchange = () => { try { WorkStorage.setItem('team_no', ts.value); } catch (e) { } }; }
+    if (window.TeamNo) window.TeamNo.onChange(() => { mTeamInfo(); if (MC.ok && MC.ready) mTeamSend().catch(() => { }); });
+    else if (ts) ts.addEventListener('change', () => { mTeamInfo(); if (MC.ok && MC.ready) mTeamSend().catch(() => { }); });
+    $('mTeamSet').onclick = () => mTeamSend().catch(e => mMsg('⚠ ' + (e && e.message || e))); mTeamInfo();
+    $('mCtlConn').onclick = () => mConnect();
+    addEventListener('mbchange', e => { const t = e.detail && e.detail.type;      // 마이크로비트를 뽑거나 바꿔 꽂으면 앞 조종기의 «준비 완료 · 응답했어요» 를 지우고, 새로 꽂은 것이 조종기면 저절로 잇는다
+      if (t === 'gone' || t === 'new') { if (!(MC.c && MC.c.status === 'Connected')) { MC.ok = false; MC.ready = false; } mMsg(''); mStat(); eRemote.key = ''; eRemote.val = undefined; eUpdate.last = null; }
+      if (t === 'ctrl') setTimeout(mAuto, 300); }); $('mGo').onclick = mGo; $('mStop').onclick = () => { mCancel(); setPlay(false); au.currentTime = 0; mMsg('음악을 멈췄어요. 기다리던 시작도 취소했어요. 이미 신호를 받은 로봇은 하던 동작이 끝나야 멈춰요.'); }; $('mManual').onclick = mManual; initBPractice(); mStat();
+  }
+
+  /* ---------- 연결 ---------- */
+  au.addEventListener('loadedmetadata', () => { if(au!==audio)return; S.dur = song()?.duration || au.duration; S.pps = 0; S.dirty = true; loadPeaks(); });      // 길이를 읽기 전(1초로 본 배율)의 확대가 남아 처음부터 12배로 열렸다 — 곡 길이를 안 뒤 전체에 맞춘다 (공통검토 #77)
+  au.addEventListener('error', () => { if (au===audio && au.getAttribute('src')) audioBad(); });      // 브라우저가 못 여는 파일(.wma·깨진 파일) (공통검토 #46)
+  au.addEventListener('seeked', () => { S.dirty = true; if (!au.paused) rebase(); }); au.addEventListener('ratechange', () => { if (!au.paused) rebase(); }); au.addEventListener('pause', () => { clk.on = false; });
+  const syncPlay = () => { fitButton.disabled=revert.disabled=!au.paused||starting; const started = !S.playing && !au.paused && !au.ended; S.playing = !au.paused && !au.ended; window.EDPLAYING = S.playing; if (started) document.dispatchEvent(new Event('studio:performance-play')); if (physOn() && PH.run && !PHS.busy) PH.paused = au.paused; const b = $('edPlay'); if (b) b.textContent = starting && !S.playing ? '⏳ 시작 중… (누르면 취소)' : S.playing ? '⏸ 일시정지' : '▶ 재생'; S.dirty = true; };
+  au.addEventListener('play', () => { if (ourPlay) { ourPlay = false; return; } if (starting || S.bad) { au.pause(); return; } au.pause(); setPlay(true); });      // 준비 중(starting)에는 음악만 먼저 나가지 않게 (공통검토 #103)      // 왼쪽 음악 플레이어의 ▶ 는 코드 검사를 건너뛰었다 — 같은 ▶ 재생 길로 보낸다 (공통검토 #61)
+  au.addEventListener('play', syncPlay); au.addEventListener('pause', syncPlay); au.addEventListener('ended', syncPlay); au.addEventListener('playing', syncPlay);
+  au.addEventListener('timeupdate', () => checkRepeat()); au.addEventListener('ended', () => checkRepeat(true));
+
+  async function readSongDuration(file) {
+    const probe = new Audio(), url = URL.createObjectURL(file);
+    let timer;
+    try {
+      return await new Promise(resolve => {
+        probe.preload = 'metadata';
+        probe.onloadedmetadata = () => resolve(probe.duration);
+        probe.onerror = () => resolve(0);
+        timer = setTimeout(() => resolve(0), 10000);
+        probe.src = url;
+      });
+    } finally {
+      clearTimeout(timer);
+      probe.removeAttribute('src'); probe.load();
+      URL.revokeObjectURL(url);
+    }
+  }
+  async function pickSong(file, name, delayMs, id) {
+    if (id !== songPickId) return;
+    const duration = await readSongDuration(file);
+    if (id !== songPickId || asHeld || S.loading) return;
+    if (!Number.isFinite(duration) || duration <= 0) {
+      if (typeof toast === 'function') toast(audioReadError);
+      return;
+    }
+    if ((file.size >= 32 * 1024 * 1024 || duration >= 600) && !confirm('큰 음악 파일이에요 (약 ' + Math.ceil(file.size / 1048576) + 'MB, ' + Math.ceil(duration / 60) + '분). 태블릿에서는 열거나 저장할 때 앱이 멈출 수 있어요. 계속할까요?')) return;
+    const timelineEnd = S.secs.reduce((end, sec) => Math.max(end, sec.end), 0);
+    const newEnd = Math.max(1, duration);
+    const trims = timelineEnd > newEnd + .01 || S.secs.some((s, i) => sectionFallsAfterSong(s, i, newEnd));
+    if (trims && !confirm(`지금 시간표는 ${Number(f2(timelineEnd))}초까지 있어요. 이 곡은 ${Number(f2(duration))}초라 뒤쪽 구간이 줄어요. 바꿀까요?`)) return;
+    setSong(file, name, delayMs, duration);
+    ensureSections();
+    draw();
+    autosaveSoon();
+    runAuto().catch(() => { });
+  }
+
+  function makeBeatWav() {
+    const rate = 22050, seconds = 30, bpm = 120;
+    const samples = new Float32Array(rate * seconds);
+    const beatLength = rate * 60 / bpm;
+    let previousNoise = 0, kickPhase = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const beat = Math.floor(i / beatLength);
+      const beatSample = i % beatLength;
+      const t = beatSample / rate;
+      const hatTime = (i % (beatLength / 2)) / rate;
+      const noise = Math.random() * 2 - 1;
+      const highNoise = (noise - previousNoise) * .5;
+      previousNoise = noise;
+
+      if (beatSample === 0) kickPhase = 0;
+      samples[i] = .65 * Math.sin(kickPhase) * Math.exp(-18 * t);
+      kickPhase += 2 * Math.PI * (45 + 110 * Math.exp(-26 * t)) / rate;
+      samples[i] += .16 * highNoise * Math.exp(-65 * hatTime);
+      if (beat % 2 === 1) {
+        samples[i] += (.25 * noise + .09 * Math.sin(2 * Math.PI * 180 * t)) * Math.exp(-23 * t);
+      }
+    }
+
+    const dataSize = samples.length * 2;
+    const wav = new DataView(new ArrayBuffer(44 + dataSize));
+    // RIFF/WAVE header for 16-bit mono PCM.
+    wav.setUint32(0, 0x52494646); // RIFF
+    wav.setUint32(4, 36 + dataSize, true);
+    wav.setUint32(8, 0x57415645); // WAVE
+    wav.setUint32(12, 0x666d7420); // fmt (including trailing space)
+    wav.setUint32(16, 16, true);
+    wav.setUint16(20, 1, true);
+    wav.setUint16(22, 1, true);
+    wav.setUint32(24, rate, true);
+    wav.setUint32(28, rate * 2, true);
+    wav.setUint16(32, 2, true);
+    wav.setUint16(34, 16, true);
+    wav.setUint32(36, 0x64617461); // data
+    wav.setUint32(40, dataSize, true);
+    for (let i = 0; i < samples.length; i++) {
+      const sample = Math.max(-1, Math.min(1, samples[i]));
+      wav.setInt16(44 + i * 2, Math.round(sample * 32767), true);
+    }
+    return wav.buffer;
+  }
+
+  const init = async () => {
+    $('edFileBtn') && ($('edFileBtn').onclick = () => $('edFile').click());      // 파일 칸은 고른 뒤 비워 두어서(같은 곡 다시 고르기) «선택된 파일 없음» 이 실패처럼 보였다 — 단추로 바꿈 (공통검토 #65)
+    $('edFile').onchange = ev => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      ev.target.value = '';
+      pickSong(file, file.name, S.missingAudio?.delayMs || 0, ++songPickId).catch(() => {
+        if (typeof toast === 'function') toast(audioReadError);
+      });
+    };
+    const defaultSongs = [
+      { button: $('edDefKankan'), name: '캉캉 신나게', url: 'songs/kankan_remix.wav' },
+      { button: $('edDefTurkish'), name: '터키 행진곡 신나게', url: 'songs/turkish_remix.wav' },
+      { button: $('edDefBeat'), name: '박자만 30초' },
+    ];
+    for (const { button, name, url } of defaultSongs) {
+      button.onclick = async () => {
+        const id = ++songPickId;
+        for (const song of defaultSongs) song.button.disabled = true;
+        try {
+          let wav;
+          if (url) {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            wav = await response.blob();
+          } else {
+            wav = makeBeatWav();
+          }
+          const file = new File([wav], name + '.wav', { type: 'audio/wav' });
+          await pickSong(file, name, 0, id);
+        } catch (err) {
+          if (id === songPickId && typeof toast === 'function') toast('곡을 불러오지 못했어요 — 인터넷 연결을 확인해요');
+        } finally {
+          for (const song of defaultSongs) song.button.disabled = false;
+        }
+      };
+    }
+    const timing=$('shTimeDet'), timingPanel=$('shTimePanel'), timingToggle=timing.querySelector('summary');
+    function fitTimingMenu(){
+      if(!timing.open)return;
+      const anchor=timing.getBoundingClientRect(), side=$('side').getBoundingClientRect();
+      timingPanel.style.left=Math.max(side.left+6-anchor.left,
+        Math.min(anchor.width-timingPanel.offsetWidth,side.right-8-anchor.left-timingPanel.offsetWidth))+'px';
+      timingPanel.style.right='auto';
+    }
+    timing.addEventListener('toggle',fitTimingMenu);
+    new ResizeObserver(fitTimingMenu).observe($('side'));
+    timing.addEventListener('keydown',event=>{
+      if(event.key==='Escape' && timing.open){
+        event.preventDefault();
+        timing.open=false;
+        timingToggle.focus();
+      }
+    });
+    document.addEventListener('pointerdown',event=>{
+      if(timing.open && !timing.contains(event.target))timing.open=false;
+    });
+    $('edDelay').onchange = () => {
+      const source = S.song || S.missingAudio;
+      if (!source) { $('edDelay').value = 0; noMusic(); return; }
+      const value = Math.round(Number($('edDelay').value) || 0);
+      source.delayMs = Math.max(-2000, Math.min(2000, value));
+      $('edDelay').value = source.delayMs;
+      S.dirty = true; syncUI(); autosaveSoon();
+    };
+    $('edToE').onclick = toE;
+    $('edRobotConn').onclick = () => { const R = window.RobotUI; if (R && R.connect) R.connect(); };
+    $('edSendE').onclick = () => {
+      const R = window.RobotUI, m = $('edSendMsg'); if (!R) return;
+      if (!(R.connected && R.connected())) { m.textContent = '먼저 맨 위 «연결» 을 눌러 로봇을 연결해 주세요.'; return; }
+      if (!toE()) return; const sb = $('slotSend'); if (sb) sb.click();
+    };
+    setInterval(() => { if (document.body.dataset.mode === 'show' && !S.playing) { refreshRemote(); eUpdate(); } }, 1500); mInit();
+    addEventListener('keydown', e => {      // 영상 편집처럼: 스페이스 재생·정지, 방향키로 미세 이동
+      if (document.body.dataset.mode !== 'show') return; const tg = e.target, tag = tg && tg.tagName; if (tg && tg.closest && tg.closest('[role=tablist]')) return; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (tg && tg.isContentEditable)) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || tag === 'AUDIO' || modalOpen()) return; if (e.code === 'Space' && (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return;      // 단추·접기 제목은 스페이스로 눌리게, 팝업 뒤에서는 재생 안 되게 (공통검토 #100 #116)
+      if (document.querySelector('dialog[open]')) return;
+      if (!au.src) { if (e.code === 'Space' && tag !== 'BUTTON') { e.preventDefault(); noMusic(); } return; }      // 음악이 없으면 스페이스바도 안내 (공통검토 #27 보충)
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); seek(au.currentTime + (e.code === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? .05 : .5)); }
+      else if (e.code === 'Home') { e.preventDefault(); seek(0); }
+    });
+    const modalOpen = () => window.ShowGuide?.running?.() || ['privacyModal', 'dlg', 'codeView', 'coach', 'exPick', 'fbBack'].some(id => { const m = document.getElementById(id); return m && !m.hidden && m.getClientRects().length > 0 && getComputedStyle(m).display !== 'none' && getComputedStyle(m).visibility !== 'hidden'; });
+    $('edSteps')?.addEventListener('click', e => { if (e.target.closest('[data-go]')) fillClip(); });
+    emptyButton.onclick = fillClip;
+    repeatButton.onclick = () => { if (!curSec()) return; S.repeat = !S.repeat; syncRepeat(); checkRepeat(); };
+    function moveClip(step) {
+      const index = S.secs.indexOf(curSec());
+      const target = index < 0 && step < 0 ? S.secs.at(-1) : S.secs[index + step];
+      if (target) select(target.id);
+    }
+    const nudge = step => { const sec = curSec(); if (sec) moveEdge(S.secs.indexOf(sec), sec.end + step, {}); };
+    $('edEdgeBack').onclick = () => nudge(-.1);
+    $('edEdgeNext').onclick = () => nudge(.1);
+    $('edClipPrev').onclick = () => moveClip(-1);
+    $('edClipNext').onclick = () => moveClip(1);
+    $('edPlay').onclick = () => { if (!au.src) { noMusic(); return; } if (S.bad) { audioBad(); return; } togglePlay(); };
+    $('edStart').onclick = () => seek(0); $('edSplit').onclick = () => split(); $('edMerge').onclick = () => merge();
+    $('edName').onchange = () => { const s = curSec(); if (s) { s.name = $('edName').value.trim() || s.name; S.dirty = true; syncUI(); autosaveSoon(); } };
+    $('edOffM1').onclick = () => offBy(-100); $('edOffM2').onclick = () => offBy(-20); $('edOffP2').onclick = () => offBy(20); $('edOffP1').onclick = () => offBy(100); $('edOffHere').onclick = () => offHere();
+    $('edPhys').onclick = async () => { if (!au.paused) return; const was = physOn();      // 재생 중에 켜면 시뮬이 음악·로봇과 어긋나서, 일시정지한 뒤에만 켜고 끈다
+      try { localStorage.setItem('show_phys_on', was ? '0' : '1'); } catch (e) { } const b = document.getElementById('pPhys'); if (b) b.click(); await new Promise(r => setTimeout(r, 900)); if (physOn()) physSeekSoon(simT()); S.dirty = true; };      // 켜고 끄는 건 이 컴퓨터에 기억
+    setInterval(() => { const g = $('edLag'); if (g) { if (physOn() && PH.run && S.playing) { const lag = au.currentTime - (PH.sim - PH.run.t0); g.textContent = '⏱ 로봇이 음악보다 ' + (lag >= 0 ? lag.toFixed(1) + '초 느림' : (-lag).toFixed(1) + '초 빠름'); g.style.color = Math.abs(lag) > 0.3 ? '#ff9a8a' : '#7CFC9a'; } else g.textContent = ''; } }, 300);
+    setInterval(() => { try { paintScale(); } catch (e) { } }, 700);
+
+    let robotWas = false; setInterval(() => { try { const c = !!(window.RobotUI && RobotUI.connected && RobotUI.connected()), cb = $('edRobotOn'); if (c && !robotWas && cb && au===audio) { cb.checked = true; cb.dispatchEvent(new Event('change')); } robotWas = c; } catch (e) { } }, 500);      // 로봇이 연결되면 «로봇도 함께» 가 저절로 켜진다 (끄고 싶으면 직접 끈다 — 다시 연결될 때까지 유지)
+    setInterval(() => { const b = $('edPhys'); if (b) { const on = physOn(), run = !au.paused; b.disabled = run; b.title = run ? '재생 중에는 바꿀 수 없어요 — 일시정지한 뒤에 켜고 꺼 주세요 (중간에 켜면 음악·로봇과 어긋나요)' : '넘어지거나 미끄러지는지 확인할 때 물리 모드를 켜고 꺼요.'; b.classList.toggle('on', on); b.textContent = on ? '🧱 물리 모드 켜짐' : '🧱 물리 모드 꺼짐'; } }, 400);
+    for(const [id,rate] of [['edOne',1],['edThree',.75],['edHalf',.5]]){
+      const b=$(id);
+      b.onclick=()=>{if(au.paused)au.playbackRate=rate;};
+      setInterval(()=>{
+        b.disabled=!au.paused || (au!==audio && !au.rates().includes(rate));
+        b.classList.toggle('on',au.playbackRate===rate);
+        b.title=!au.paused?'멈춘 뒤 속도를 바꿔요':b.disabled?'이 영상에서 지원하지 않는 속도예요':'연습 재생 속도';
+      },250);
+    }
+    if ($('edFitRobot')) $('edFitRobot').onclick = fitToRobot;
+    if ($('edScaleOne')) $('edScaleOne').onclick = () => { S.scale = 1; $('edScale').value = 1; compute(); syncUI(); S.dirty = true; autosaveSoon(); paintScale(); };
+    $('edScale').onchange = () => { const v = Number($('edScale').value); S.scale = v > 0.2 && v < 5 ? v : 1; $('edScale').value = S.scale; compute(); syncUI(); S.dirty = true; autosaveSoon(); };
+    $('tlAll').onclick = () => { S.pps = 0; size(); draw(); sc.scrollLeft = 0; };      // 곡 전체 보기 — 오른쪽 클릭 메뉴에만 있었다 (공통검토 #48)
+    $('tlZoomIn').onclick = () => zoomAt(1.5, Math.max(0, au.currentTime * cv.width / size() - sc.scrollLeft)); $('tlZoomOut').onclick = () => zoomAt(1 / 1.5, Math.max(0, au.currentTime * cv.width / size() - sc.scrollLeft));
+    function zoomAt(f, mx) {                                         // 커서 아래의 시간이 제자리에 있도록 확대·축소
+      const d = size(), t = (sc.scrollLeft + mx) / (cv.width / d); S.pps = (cv.width / d) * f; size(); draw(); sc.scrollLeft = Math.max(0, t * S.pps - mx);
+    }
+    sc.addEventListener('wheel', e => { e.preventDefault(); if (e.shiftKey) { sc.scrollLeft += e.deltaY; return; } const r = sc.getBoundingClientRect(); zoomAt(Math.max(.5, Math.min(2, Math.exp(-e.deltaY * .0018))), e.clientX - r.left); }, { passive: false });
+    $('edProgBtn').onclick = async () => { const p = program(); $('edProgText').value = p.text; $('edProgBox').open = true; try { await navigator.clipboard.writeText(p.text); $('edProgMsg').textContent = '📋 복사했어요' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : '') + '. MakeCode 공연 코드에 붙여 넣어요.'; } catch (_) { $('edProgMsg').textContent = '아래 글을 선택해서 복사해 주세요' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : ''); } };
+    $('edSave').onclick = async () => { const n = $('edProjName').value.trim(); if (!n) { $('edSaveMsg').textContent = '작업 이름을 적어 주세요 (예: 1번 곡 시연)'; return; }
+      if (n !== S.name && [...$('edProjList').options].some(o => o.value === n) && !confirm('«' + n + '» 이라는 작품이 이미 있어요.\n덮어쓸까요? (취소하면 이름을 바꿔 저장할 수 있어요)')) { $('edSaveMsg').textContent = '저장하지 않았어요 — 다른 이름을 적어 주세요'; return; }      // 같은 이름이면 묻는다 (공통검토 #43)
+      try { const r = await saveAs(n); S.name = n; if (r.audioOk !== false) await runAuto().catch(() => { }); await listProjects(); $('edProjList').value = n; $('edSaveMsg').textContent = r.audioOk === false ? '📌 «' + n + '» 를 저장했어요. ' + AUDIO_FAIL : '📌 «' + n + '» 로 이 브라우저 작품 목록에 저장했어요 (음악 포함) — 파일로 남기려면 맨 위 «💾 저장»'; } catch (e) { $('edSaveMsg').textContent = '⚠ 저장하지 못했어요: ' + (e && e.message || e); } };
+    const list = $('edProjList'), msg = $('edSaveMsg'), nameBox = $('edProjName');
+    const undo = document.createElement('button');
+    undo.type = 'button'; undo.hidden = true; undo.textContent = '↶ 방금 작업으로 돌아가기';
+    msg.before(undo);
+    let previous = null;
+    undo.onclick = async () => {
+      if (!previous || list.disabled) return;
+      list.disabled = undo.disabled = true;
+      try {
+        await applyState(previous.state, previous.audio);
+        nameBox.value = previous.label; list.value = S.name;
+        previous = null; undo.hidden = true; autosaveSoon(); msg.textContent = '방금 작업으로 돌아왔어요';
+      } finally { list.disabled = undo.disabled = false; }
+    };
+    list.onchange = async () => {
+      const n = list.value;
+      if (!n || list.disabled) return;
+      list.disabled = true;
+      try {
+        const records = await idbDo('projects', 'readonly', st => st.getAll());
+        const named = records.filter(r => r.name !== AUTO);
+        const target = named.find(r => String(r.name) === n);
+        if (!target) throw new Error();
+        const audio = await getAudio(target.state);
+        await audioKey(song());
+        const current = state();
+        if ((current.songName || current.secs.length || current.looseCode) &&
+            !named.some(r => content(r.state) === content(current))) {
+          const choice = await askOpen();
+          if (choice === 'save') {
+            const name = (prompt('지금 작업의 이름을 적어 주세요', nameBox.value) || '').trim();
+            if (!name) return;
+            if (named.some(r => String(r.name) === name) && !confirm('«' + name + '»에 덮어쓸까요?')) return;
+            try {
+              const saved = await saveAs(name);
+              if (!saved.audioOk) { msg.textContent = AUDIO_FAIL; return; }
+              S.name = nameBox.value = name;
+              await listProjects();
+              if (name === n) { list.value = n; msg.textContent = '지금 작업을 저장했어요'; return; }
+            } catch (_) { msg.textContent = '지금 작업을 저장하지 못했어요'; return; }
+          } else if (choice !== 'open') return;
+        }
+        const before = { state: state(), audio: song() && song().blob, label: nameBox.value };
+        await applyState(target.state, audio);
+        previous = before; undo.hidden = false; autosaveSoon();
+        msg.textContent = '📂 «' + n + '» 를 불러왔어요';
+      } catch (_) {
+        msg.textContent = '그 작품을 찾지 못했어요'; await listProjects();
+      } finally { list.value = S.name; list.disabled = false; }
+    };
+    $('edDel').onclick = async () => { const n = $('edProjList').value; if (!n) { $('edSaveMsg').textContent = '지울 작품을 먼저 목록에서 골라 주세요'; return; } if (!confirm('«' + n + '» 저장을 지울까요?')) return; await idbDo('projects', 'readwrite', st => st.delete(projectKey(n))); await gcAudio(); await listProjects(); window.__markWorkDirty?.(); $('edSaveMsg').textContent = '지웠어요'; };
+    $('edExport').onclick = exportFile; $('edImport').onchange = ev => { const f = ev.target.files && ev.target.files[0]; if (f) importFile(f); ev.target.value = ''; };
+    /* 이 탭에서는 «실제 로봇 속도(delay)» 기본값을 20ms 로 — 나갈 때는 원래 값으로 돌려 놓는다 */
+    /* 공연 탭에서는 «내 코드를 로봇 동작 칸에 넣기» 의 칸도 기본으로 E(창작 · 1곡 모드) 로 — 나갈 때는 원래 칸으로 */
+    let prevSlot = null; const setSlot = on => { const sl = $('slotSel'); if (!sl) return; if (on) { if (prevSlot === null) prevSlot = sl.value; if (sl.value !== 'E') { sl.value = 'E'; sl.dispatchEvent(new Event('change')); } const d = $('slotDet'); if (d) d.open = true; } else if (prevSlot !== null) { if (sl.value !== prevSlot) { sl.value = prevSlot; sl.dispatchEvent(new Event('change')); } prevSlot = null; } };
+    const codeDelay = () => { const all = S.secs.map(q => q.code).concat([ta && ta.value]).join('\n'), m = all.match(/delay\s*(\d+)\s*ms/); const sel = $('pDelay'); return m && sel && [...sel.options].some(o => o.value === m[1]) ? m[1] : '20'; };      // 곡 코드에 «delay 25ms 기준» 이 적혀 있으면 그 값(1~7번 곡 = 25ms), 없으면 20ms
+    let prevDelay = null; const setDelay = on => { const sel = $('pDelay'); if (!sel) return; if (on) { if (prevDelay === null) prevDelay = sel.value; const w = codeDelay(); if (sel.value !== w) { sel.value = w; sel.dispatchEvent(new Event('change')); } } else if (prevDelay !== null) { sel.value = prevDelay; prevDelay = null; sel.dispatchEvent(new Event('change')); } };
+    new MutationObserver(() => { if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; loadTa(); setTimeout(mAuto, 200); setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused || starting || robotRun || robotTried) setPlay(false); mCancel(); mRelease(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+    if (document.body.dataset.mode === 'show') { loadTa(); setDelay(true); setTimeout(() => setSlot(true), 600); setTimeout(mAuto, 2500); setTimeout(autoPhys, 1500); }
+    addEventListener('resize', () => { S.dirty = true; });
+    await listProjects(); syncUI();
+    try { const rec = await idbDo('projects', 'readonly', st => st.get('(자동 저장)')); if (rec && rec.state && Array.isArray(rec.state.secs)) { const audio = await getAudio(rec.state); await applyState(Object.assign({}, rec.state, { name: rec.state.name === AUTO && !rec.namedDraft ? '' : rec.state.name }), audio); $('edSaveMsg').textContent = '이전 작업(자동 저장)을 불러왔어요'; } } catch (e) { }
+  };
+  init();
+})();
