@@ -80,6 +80,34 @@
       + '#cnBox #cnGuideBtn{flex:none;width:26px;height:26px;padding:0;border-radius:50%;font-weight:bold}'; document.head.appendChild(st);
     const box = document.createElement('div'); box.id = 'cnBox'; box.innerHTML = '<span aria-hidden="true">🔌</span><span id="cnText" role="status">로봇 미연결</span><button id="cnBtn" type="button" title="USB 로 꽂은 마이크로비트(V2)를 연결해요. 처음 한 번만 누르면 다음부터는 저절로 연결돼요">연결</button><button id="cnOff" type="button" style="display:none" title="로봇 연결을 끊어요 (끊으면 저절로 다시 연결하지 않아요)">끊기</button><button id="cnReload" type="button" style="display:none" title="페이지를 새로 불러와요. 작업은 이 브라우저에 저장돼 있어서 사라지지 않아요">새로고침</button><div id="cnHelp" hidden><div id="cnHelpText" role="status"></div></div>';
     tabs.after(box);
+    const report = document.createElement('div');
+    report.id = 'usbReport';
+    report.style.cssText = 'flex-basis:100%;font-size:12px;color:#ffc887;white-space:normal';
+    report.hidden = true;
+    box.append(report);
+    function showReport(item) {
+      report.replaceChildren();
+      report.hidden = !item?.failed;
+      if (!item) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = '통신 기록 받기';
+      button.onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([item.text], {type:'text/plain;charset=utf-8'}));
+        a.download = 'robot-usb.txt';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      };
+      report.append('최근 USB 기록 · ' + item.summary + ' ', button);
+      el('rbLog')?.querySelector('button[data-usb]')?.remove();
+      const copy = button.cloneNode(true);
+      copy.dataset.usb = '1';
+      copy.onclick = button.onclick;
+      el('rbLog')?.append(copy);
+    }
+    try { showReport(JSON.parse(localStorage.getItem('preview_usb_failure'))); } catch (_) {}
+    window.addEventListener('robot-usb-report', e => showReport(e.detail));
     el('cnBtn').onclick = () => {
       if (!(link?.ready && info) && ++connectPresses >= 2) window.ConnectHelp?.hint();
       return connectClick();
@@ -115,7 +143,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=beat1';
+  const RL_URL = './robot_link.js?v=watch323a';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -135,6 +163,20 @@
         busy = true;
         afterConnect().finally(() => { busy = false; cnPaint(); });
       }
+    });
+    link.on('trace', item => {
+      log(item.summary);
+      if (item.failed) {
+        try { localStorage.setItem('preview_usb_failure', JSON.stringify(item)); } catch (_) {}
+      }
+      window.dispatchEvent(new CustomEvent('robot-usb-report', {detail:item}));
+    });
+    link.on('progressTimeout', () => {
+      if (slotRun?.stream) { slotRun.failed = true; finishE(true, false); }
+      if (active || pendingStart) {
+        try { if (typeof stopMotion === 'function') stopMotion(); } finally { finishLocal(); }
+      }
+      warn('로봇의 진행 신호가 끊겨 정지를 요청했어요. 연결 표시 아래에서 통신 기록을 받아 주세요.');
     });
     link.on('log', m2 => log(m2));
     link.on('rx', l => { if (ecWait && l.slice(0, 3) === 'EC,') { const a = l.split(','); const w = ecWait; ecWait = null; w({ len: +a[1], sum: +a[2] }); } });      // «SLOTCHK» 답
@@ -1310,6 +1352,7 @@
         }
         frames[n].group = program.length - 1;
         if(s.t==='wait')group.waits=true;
+        (group.durations ??= {})[n] = s.ms || 0;
         group.lines.push(l);
         group.ms += s.ms || 0;
       }
