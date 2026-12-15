@@ -77,14 +77,14 @@
     { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '갓 태어난 ' + jo('«' + rname() + '»', '이', '가') + ' 네 발로 똑바로 서도록 관절을 맞춰요.') + '<b>📖 안내 — 왜 맞출까요?</b><br>진짜 로봇의 <b>기본 자세</b>가 화면의 로봇과 똑같아야 동작이 정확해요. 이유(무게중심·발 높이·각도)가 여기에 짧게 적혀 있어요.' },
     { sel: '#cnBox', mode: 'robot', txt: '<b>① 로봇 연결</b><br>맨 위 줄에서 «연결»을 눌러요. 이미 연결됐다면 «로봇 연결됨»이 보여요. 연결해 두어야 로봇이 화면과 함께 움직여요.' },
     { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>② 로봇 프로그램 넣기 (처음 한 번)</b><br>이 로봇에 프로그램이 아직 없다면 눌러요. 이미 넣었다면 건너뛰어요. 몇 초 걸려요.' },
-    { sel: '#calWizBtn', mode: 'robot', txt: '<b>③ ▶ 순서대로 보정하기</b><br><b>허리 → 허벅지 → 무릎 → 점검</b> 순서로 안내해요. 처음이라면 여기부터!' },
+    { sel: '#calSaved', mode: 'robot', go: { label: '▶ 순서대로 보정하기', click: '#calWizBtn' }, txt: '<b>③ 다리 각도 맞추기</b><br>처음이라면 아래 버튼을 눌러 허리, 허벅지, 무릎을 차례로 맞춰요. 방법만 보려면 «다음»을 눌러요.' },
     { sel: '#calFollow', mode: 'robot', ring: 'label', txt: '<b>④ 🔄 화면 로봇도 같이 움직이기</b><br>화면 로봇의 다리를 끌어 진짜 로봇을 맞출 때, 이 칸을 켜면 <b>화면 로봇도 같이 움직여</b> 방향을 확인하기 쉬워요.<br><small>끄면 화면 로봇이 기본 자세로 가만히 있어서 진짜 로봇과 비교하기 좋아요 (Shift + 끌기 = 아주 조금씩)</small>' },
     { sel: '#calNumBox', mode: 'robot', open: ['#calNumBox'], txt: '<b>숫자로 맞추기</b><br><b>−5 / −1 / +1 / +5</b> 단추나 숫자로 서보 각도를 고쳐요.<br><small>막대: 흰 표시 = 지금 각도 · 초록 = 코드가 쓰는 범위 · 빨강 = 0~180° 밖이라 끝에서 멈춰요</small>' },
     { sel: '#calName', mode: 'robot', txt: '<b>⑤ 이름을 정하고 저장</b><br>로봇 이름(예: 1모둠)을 쓰고 <b>«✔ 보정값 목록에 저장»</b>을 눌러요.<br><small>다음에 목록에서 «불러오기»로 바로 써요 · 오래 남기려면 맨 위 «💾 저장»</small>' },
     { sel: '#calSaveRobot', mode: 'robot', txt: '<b>⑥ 🤖 로봇에 굽기</b><br><b>굽기</b>는 지금 맞춘 보정값을 로봇 프로그램에 담아 마이크로비트에 기록하는 거예요.<br>로봇을 USB로 연결하고 «로봇에 굽기»를 눌러요. 전원을 껐다 켜도 이 자세로 시작해요.' },
     { sel: '#calShare', mode: 'robot', open: ['#calShare'], txt: '<b>🔁 다른 로봇의 값 쓰기</b><br>친구가 보내 준 값 12개를 붙여넣고 이름을 붙여 저장할 수 있어요. 내 값을 보낼 때는 «📋 값 12개 복사»를 눌러요.' },
     { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (선택)</b><br>평평한 바닥에서 «화면에 수평계 보이기»를 켜면 몸통이 <b>±3° 안</b>인지 알려 줘요.<br><small>«방향 알려주기»·«영점»은 🧑‍🏫 선생님 설정이에요</small>' },
-    { sel: tabBtn('ctrl'), also: [tabBtn('code')], mode: 'robot', last: true, w: 330, go: { label: '▶ 순서대로 보정하기', click: '#calWizBtn' }, txt: '<b>보정이 끝났어요 👏</b><br>이제 <b>🎮 조종</b>이나 <b>⌨ 코드</b>로 가서 로봇을 움직여 봐요. 보정값은 «💾 저장»으로 파일에도 남겨 두세요.' }
+    { sel: tabBtn('ctrl'), also: [tabBtn('code')], mode: 'robot', last: true, w: 330, txt: '<b>보정 안내를 마쳤어요</b><br>이제 <b>🎮 조종</b>이나 <b>⌨ 코드</b>로 가서 로봇을 움직여 봐요. 보정값은 «💾 저장»으로 파일에도 남겨 두세요.' }
   ];
 
   TOURS.ctrl = [

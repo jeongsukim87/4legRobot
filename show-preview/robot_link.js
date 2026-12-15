@@ -482,7 +482,20 @@ export class RobotLink {
     this.watch = null;
     clearTimeout(w.timer);
     const summary = reason + ' · 보낸 단계 ' + w.tx + ' · 수신 확인 ' + w.ack + ' · 시작 확인 ' + w.run;
-    this.emit('trace', { date:w.date, failed, summary, text: [w.date, 'FW ' + w.version, summary, ...w.rows].join('\n') });
+    // A command can be queued hundreds of messages before its RUN report.
+    const ids = [...w.times.keys()];
+    const at = w.run === '-' ? 0 : ids.indexOf(w.run);
+    const focus = ids.slice(Math.max(0, at - 10), at + 11).map(n => {
+      const step = w.steps.get(n);
+      return (n === w.run ? '▶ ' : '  ') + n + ' | ' + (step?.tx || '전송 기록 없음') +
+        ' | ' + (step?.ok || '수신 미확인') + ' | ' + (step?.run || '시작 미확인');
+    });
+    const text = [w.date, 'FW ' + w.version, summary,
+      '', w.run === '-' ? '[첫 단계부터 · 시작 보고 없음]' : '[마지막 시작 확인 단계 앞뒤 최대 10단계]',
+      '단계 | 전송 시도 | 수신 확인 | 시작 보고 (완료 여부는 알 수 없음)', ...focus,
+      '', '[마지막 시작 보고 전후 통신 각 10건]', ...w.around,
+      '', '[최근 통신 최대 120건]', ...w.rows].join('\n');
+    this.emit('trace', { date:w.date, failed, summary, text });
   }
   _armProgress(w, ms) {
     clearTimeout(w.timer);
@@ -504,7 +517,8 @@ export class RobotLink {
       w.tx = Number(id);
       if (cmd === 'P') w.times.set(w.tx, Number(value));
     } else if (cmd !== 'FIN') return;
-    w.record('TX ' + cmd + ' ' + (id || ''));
+    const row = w.record('TX ' + cmd + ' ' + (id || ''));
+    if (id) w.steps.set(w.tx, { tx: row });
   }
   _progress(line) {
     const w = this.watch;
@@ -513,18 +527,26 @@ export class RobotLink {
     if (cmd === 'RUN') {
       // RUN numbers increase within one group. Stale reports must not rewind
       // the screen clock, queue capacity or progress deadline.
-      if (!/^\d+$/.test(id) || !w.times.has(Number(id)) || w.tx === '-' ||
+      if (!/^\d+$/.test(id) || !w.steps.has(Number(id)) || w.tx === '-' ||
           Number(id) > w.tx || (w.run !== '-' && Number(id) <= w.run) ||
           !/^\d+$/.test(ms) || !/^\d+$/.test(free)) {
         w.record('ignored RUN ' + Number(id));
         return false;
       }
       w.run = Number(id);
-      w.record('RUN ' + id + ' robotMs=' + Number(ms) + ' free=' + Number(free));
+      // Keep queued steps and the ten most recent predecessors, even across skipped IDs.
+      const position = w.positions.get(w.run);
+      for (const key of w.steps.keys()) {
+        if (w.positions.get(key) >= position - 10) break;
+        w.steps.delete(key);
+      }
+      w.around = w.rows.slice(-10);
+      w.follow = 11;
+      w.steps.get(w.run).run = w.record('RUN ' + id + ' robotMs=' + Number(ms) + ' free=' + Number(free));
       this._armProgress(w, w.times.get(w.run) || 0);
     } else if (cmd === 'OK' && Number(id) === w.tx) {
       w.ack = Number(id);
-      w.record('OK ' + w.ack + ' free=' + Number(ms));
+      w.steps.get(w.ack).ok = w.record('OK ' + w.ack + ' free=' + Number(ms));
     } else if (['END','STOPPED','ERR','LATE'].includes(cmd)) {
       w.record(cmd + (cmd === 'ERR' ? ' ' + String(id).replace(/[^A-Z]/g,'').slice(0,12) : ''));
       if (cmd === 'LATE' && w.timer === null && w.times.get(w.run) === Infinity) this._armProgress(w, 0);
@@ -542,11 +564,15 @@ export class RobotLink {
     }
     const start = performance.now();
     const w = this.watch = {
+      steps: new Map(), positions: new Map([...times.keys()].map((id, i) => [id, i])), around: [], follow: 0,
       tok, times, tx: '-', ack: '-', run: '-', rows: [], date: new Date().toISOString(),
       version: this.firmware?.ver || '?',
       record(row) {
-        this.rows.push(Math.round(performance.now() - start) + 'ms ' + row);
+        const entry = Math.round(performance.now() - start) + 'ms ' + row;
+        if (this.follow > 0) { this.around.push(entry); this.follow--; }
+        this.rows.push(entry);
         if (this.rows.length > 120) this.rows.shift();
+        return entry;
       }
     };
     try {
