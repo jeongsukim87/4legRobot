@@ -733,7 +733,7 @@ Work(0, 0, 0, 0, -60, 0, 0, 0, 0, 0, 0, 0, 8)
 basic.pause(500)
 Work(0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 8)
 neo.color(0, 0, 0)`,
-      txt: '<b>불빛 색을 정하는 세 숫자</b><br><code>neo.color(0, 200, 255)</code>는 빨강, 초록, 파랑의 밝기를 순서대로 정해요. 각 값은 0부터 255까지예요.<br><code>neo.color</code>가 그 색을 켜요. 세 값이 모두 0이면 꺼져요. <code>neo.brightness(80)</code>은 불빛 전체의 밝기를 정해요. 앞다리 두 줄(P1·P2)이 함께 켜져요.' },
+      txt: '<b>불빛 색을 정하는 세 숫자</b><br><code>neo.color(0, 200, 255)</code>는 빨강, 초록, 파랑의 밝기를 순서대로 정해요. 각 값은 0부터 255까지예요.<br><code>neo.color</code>가 그 색을 켜요. 세 값이 모두 0이면 꺼져요. <code>neo.brightness(80)</code>은 불빛 전체의 밝기를 정해요. 기본은 앞다리 두 줄이에요. «불빛 → 연결 핀»에서 P8과 P13을 추가하면 뒷다리까지 켤 수 있어요.' },
     { example: "type", sel: '#pText', mode: 'code', w: 400,
       txt: '<b>자동완성과 오른쪽 클릭</b><br><code>ba</code>를 입력하고 목록에서 <code>basic.pause</code>를 누르면 괄호와 숫자까지 채워져요.<br>복사할 글자를 끌어 선택한 뒤 오른쪽 클릭 → «복사»를 골라요. 넣을 줄에서 오른쪽 클릭 → «붙여넣기»를 고르면 돼요.' },
     { get example(){return !window.pouchGuideState?.().inserted ? 'insert' : null}, sel: '#pText', mode: 'code', pouch: true, w: 405,

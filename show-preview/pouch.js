@@ -1437,7 +1437,7 @@
   { const brightCard=()=>makeCard('밝기'+atPin(),aimed(NeoPalette.brightCode())), b=document.createElement('button');      /* ☀ 밝기 블록 */
     b.type='button'; b.className='pcBrightTile'; b.textContent='☀ 밝기'; b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')';
     paletteTile(b,brightCard).onclick=()=>addFromPalette(brightCard());
-    // Recovery firmware drives P1 and P2 together.
+    $('pouchColorSlot').append(pinOptions);
     animationPanel.append(b); }      // 처음에는 색만 보여 준다
   StudioMatrix.pick($('pouchMatrixBox'),(name,code)=>addFromPalette(makeCard(name,code)),
     (tile,code)=>paletteTile(tile,()=>{

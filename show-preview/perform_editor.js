@@ -135,7 +135,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       sec.hasMotion = steps.some(st => st.t === 'work' || st.t === 'home');      // 주석·쉼·불빛만 있으면 로봇 동작은 비어 있다
       delay=steps.endDelay??delay;
       let t = 0; sec.startD = D.slice(); sec.steps = steps.map(st => {
-        const o = { t: st.t, start: t, dur: 0, from: D.slice(), to: D.slice() };
+        const o = { t: st.t, start: t, dur: 0, ln: st.ln, from: D.slice(), to: D.slice() };
         o.dur = motionStepMs(st,S.scale) / 1000;
         if (st.t === 'work') o.to = D.map((v, i) => v + st.d[i]);
         else if (st.t === 'home') o.to = ZERO();
@@ -150,6 +150,18 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   const hasMatrix = () => S.secs.some(sec=>sec.leds?.some(({s})=>s.t==='matrix'));
   const clipStart = sec => sec.start + sec.off / 1000, clipEnd = sec => clipStart(sec) + sec.clipDur;
+  /* 공연 탭에서 재생 중인 코드 줄 — 코드 탭처럼 입력창에서 «지금 실행 중인 줄» 을 따라가게 한다 (물리 모드와 상관없이 시간표 시각으로 찾는다) */
+  window.showPlayLine = code => {
+    if (!inShow() || !S.playing) return null;
+    const t = simT(), sec = S.secs.find(q => t >= clipStart(q) && t < clipEnd(q));
+    if (!sec || !sec.steps.length) return null;
+    const lt = t - clipStart(sec); let lo = 0, hi = sec.steps.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (sec.steps[m].start <= lt) lo = m; else hi = m - 1; }
+    const ln = sec.steps[lo]?.ln; if (!Number.isInteger(ln)) return null;
+    if (code === sec.code) return ln;
+    const at = sec.code ? code.indexOf(sec.code) : -1;      // «전체 코드 보기» 일 때는 구간 코드가 시작하는 줄만큼 밀린다
+    return at < 0 ? null : code.slice(0, at).split('\n').length - 1 + ln;
+  };
   function poseAt(tc) {                                              // tc: 코드 시간이 아니라 «음악 시간» 기준 시계(편집기 안에서는 음악 시간으로 계산하고 지연값은 로봇 신호에만 쓴다)
     let pose = ZERO();
     for (const sec of S.secs) {

@@ -571,7 +571,7 @@ export class RobotLink {
         const entry = Math.round(performance.now() - start) + 'ms ' + row;
         if (this.follow > 0) { this.around.push(entry); this.follow--; }
         this.rows.push(entry);
-        if (this.rows.length > 120) this.rows.shift();
+        if (this.rows.length > 700) this.rows.shift();
         return entry;
       }
     };
@@ -580,7 +580,7 @@ export class RobotLink {
         if (tok !== this.tok) return false;
         while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
         while (pace && started && !pace.room(lines[i])) { await this._nextRun(2000); if (tok !== this.tok) return false; }      /* 음악에 맞출 때는 조금만 앞서 보낸다 — 너무 앞서 보내면 밀린 것을 고칠 수 없다 */
-        await this.send(pace ? pace.line(lines[i]) : lines[i], true, 1500, tok);
+        await this.send(pace ? pace.line(lines[i]) : lines[i], true, started ? 6000 : 1500, tok);      /* 로봇은 긴 동작(예: 앉았다 서기 1.5초) 중에는 USB 응답이 늦다 — 달리는 중에는 넉넉히 기다린다 */
         if (tok !== this.tok) return false;
         if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { if(pace?.beforeGo){const wait=pace.beforeGo;pace.beforeGo=null;await wait();if(tok!==this.tok)return false;} await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; started = true; }
       }
