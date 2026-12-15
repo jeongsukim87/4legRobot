@@ -210,7 +210,7 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
           if(key!==generation||!loaded)return;
           if(concert){
             if(data===0 && concert.sent){finish();return;}
-            if(data===2 || (data!==1 && concert.sent)){cancelConcert('영상이 멈추거나 다시 로딩 중이에요');return;}
+            if((data===2 && (concert.seen||performance.now()-concert.created>1000)) || (data!==1 && concert.sent)){cancelConcert('영상이 멈추거나 다시 로딩 중이에요');return;}
             if(data!==1){concert.prev=null;concert.progress=concert.samples=0;}
             return;
           }
@@ -227,7 +227,8 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
   }
   function finish(){
     if(concert){position=media.duration;cancelConcert('공연이 끝났어요');return;}
-    position=media.duration;pending=null;media.pause();update(true);
+    position=media.duration;pending=null;running=false;update(true);
+    if(!running&&loaded)player.pauseVideo();
   }
   setInterval(()=>{
     if(preview&&ready){
@@ -241,17 +242,21 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     if(!loaded)return;
     const state=player.getPlayerState(), t=player.getCurrentTime();
     if(concert){concertTick(state,t);return;}
-    if(!Number.isFinite(t)||![1,2].includes(state))return;
+    if(!Number.isFinite(t)||![1,2].includes(state)){
+      if(!running&&pending!==null&&performance.now()-seekAt>=3500)pending=null;
+      return;
+    }
     if(pending!==null){
       if(Math.abs(t-pending)>.6){
-        if(state!==1 || performance.now()-seekAt<3500)return;
-        if(t<active.start || t>=active.end){
+        if(performance.now()-seekAt<3500)return;
+        pending=null;
+        if(state===1 && (t<active.start || t>=active.end)){
           media.pause();update();note.textContent='영상 위치를 확인한 뒤 재생을 다시 눌러 주세요.';return;
         }
       }
       pending=null;
     }
-    if(t<active.start-.05){media.currentTime=0;return;}
+    if(t<active.start-.05){if(running)media.currentTime=0;else position=0;return;}
     if(t>=active.end){if(running)finish();else if(!media.ended){position=media.duration;update();}return;}
     const next=Math.max(0,t-active.start);
     if(Math.abs(position-next)>.65){position=next;seek(next);return;}

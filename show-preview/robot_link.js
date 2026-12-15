@@ -75,7 +75,7 @@ class MockRobot {
       this.armed=p[1]==='0'?null:p[1];
       this.emit('ARMED,'+p[1]);
     }
-    else if (['W', 'P', 'C', 'B', 'H', 'M', 'N', 'R', 'U'].includes(c)) {
+    else if (['W', 'P', 'C', 'B', 'J', 'H', 'M', 'N', 'R', 'U'].includes(c)) {
       if(c==='U'){
         if(this.ver<26121009)return this.emit('ERR,CMD');
         if(!/^U,\d+,(?:L|S,\d+)$/.test(line)||num(3)>255)return this.emit('ERR,U,'+num(1));
@@ -322,7 +322,7 @@ export class RobotLink {
     return this._enqueue(async () => {
       if (!this.ready) throw new Error('로봇이 연결되어 있지 않아요');
       if (tok !== undefined && tok !== this.tok) return null;
-      const n = /^[WPCBHMNRU],/.test(text) ? Number(text.split(',')[1]) : 0;
+      const n = /^[WPCBJHMNRU],/.test(text) ? Number(text.split(',')[1]) : 0;
       if (ack && n === 0 && this.needsHello) {
         if (!await this._hello(1500)) throw new Error('로봇이 대답하지 않아요. 다시 연결해 주세요');
         this.needsHello = false;
@@ -513,7 +513,7 @@ export class RobotLink {
     if (!w || w.tok !== this.tok) return;
     const [cmd, id, value] = text.split(',');
     if (cmd === 'GO') this._armProgress(w, 0);
-    else if (/^[WPCBHMNRU]$/.test(cmd)) {
+    else if (/^[WPCBJHMNRU]$/.test(cmd)) {
       w.tx = Number(id);
       if (cmd === 'P') w.times.set(w.tx, Number(value));
     } else if (cmd !== 'FIN') return;
@@ -582,10 +582,10 @@ export class RobotLink {
         while (pace && started && !pace.room(lines[i])) { await this._nextRun(2000); if (tok !== this.tok) return false; }      /* 음악에 맞출 때는 조금만 앞서 보낸다 — 너무 앞서 보내면 밀린 것을 고칠 수 없다 */
         await this.send(pace ? pace.line(lines[i]) : lines[i], true, 1500, tok);
         if (tok !== this.tok) return false;
-        if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; started = true; }
+        if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { if(pace?.beforeGo){const wait=pace.beforeGo;pace.beforeGo=null;await wait();if(tok!==this.tok)return false;} await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; started = true; }
       }
       if (tok !== this.tok) return false;
-      if (!started) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; }
+      if (!started) { if(pace?.beforeGo){const wait=pace.beforeGo;pace.beforeGo=null;await wait();if(tok!==this.tok)return false;} await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; }
       await this.send('FIN', true, 1500, tok); return tok === this.tok;
     } catch (error) {
       if (this.watch === w) this._finishTrace('USB 전송 실패 · ' + (error.message?.startsWith('로봇이 응답') ? '수신 확인 시간 초과' : '전송 중단'), true);

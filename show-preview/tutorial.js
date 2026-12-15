@@ -109,18 +109,20 @@
     const pointer=document.createElement('div');
     pointer.className='tourPointer';
     pointer.innerHTML='<svg width="27" height="32" viewBox="0 0 27 32"><path d="M2 2L23 18L14 19L19 28L14 30L9 21L2 27Z" fill="white" stroke="#102240" stroke-width="2"/></svg>';
-    layer.append(pointer);
+    const hidePointer=['type','insert','error','play'].includes(kind);
+    if(!hidePointer)layer.append(pointer);
     const abort=new AbortController(), signal=abort.signal;
     let timer, previous;
     function reset(){
       clearTimeout(timer);
-      layer.replaceChildren(pointer);
+      if(hidePointer)layer.replaceChildren();else layer.replaceChildren(pointer);
       pointer.hidden=true;
       pointer.getAnimations().forEach(a=>a.cancel());
       previous=null;
     }
     const rect=e=>e.getBoundingClientRect();
     function move(x,y,duration=650){
+      if(hidePointer)return;
       pointer.hidden=false;
       const to='translate('+x+'px,'+y+'px)';
       pointer.style.transform=to;
@@ -128,6 +130,7 @@
       previous=to;
     }
     function tap(){
+      if(hidePointer)return;
       pointer.animate([{scale:'1'},{scale:'.72'},{scale:'1'}],{duration:320});
       const pos=rect(pointer);const ring=part('tourClick',pos.left-13,pos.top-13);
       ring.animate([{transform:'scale(.3)',opacity:1},{transform:'scale(1.7)',opacity:0}],{duration:450}).onfinish=()=>ring.remove();
@@ -143,10 +146,11 @@
       const r=rect(el);
       move(r.left+r.width*.56,r.top+r.height*.55);
     }
-    const lines={read:[1,2,3],args:[1,3,3],loop:[0,0,0,0,4],wait:[1,2,3],home:[0,1,2],rgb:[2,3,6]}[kind];
+    const lines={read:[1,2,3],args:[1,3,3],loop:[0,0,0,0,4],wait:[1,2,3],home:[0,1,2],rgb:[1,2,5]}[kind];
     const marks=sample?[...sample.querySelectorAll('mark')]:[];
     let step=0;
     async function highlight(){
+      if(signal.aborted)return;
       const i=lines[step];
       marks.forEach((m,k)=>m.style.background=i===k?'#164c68':'transparent');
       if(kind==='loop') paintExample(marks[0],'for (let r = 0; r < 4; r++) {  // r = '+step);
@@ -160,10 +164,10 @@
           read:[2,'basic.pause(500)','','// '],
           wait:[2,'1000','1000','500'],
           loop:[0,'4','4','2'],
-          rgb:[2,'0, 200, 255','0, 200, 255','0, 0, 0']
+          rgb:[1,'0, 200, 255','0, 200, 255','0, 0, 0']
         }[kind];
         if(change){
-          await wait(900);
+          await wait(900);if(signal.aborted)return;
           const [target,search,old,replacement]=change;
           const line=marks[target],original=line.textContent;
           const pos=original.indexOf(search);
@@ -176,20 +180,28 @@
             line.insertAdjacentHTML('beforeend',window.paintStudioCode(original.slice(pos+old.length)));
             pre.scrollTop+=rect(token).top-rect(pre).top-pre.clientHeight/2+10;
             await spotlight(token);
-            token.style.background='#315f9a';await wait(350);
+            token.style.background='#315f9a';await wait(350);if(signal.aborted)return;
             token.style.background='';token.style.color='#ffda76';
             token.textContent='';
-            for(const c of replacement){token.textContent+=c;await wait(130)}
-            paintExample(line,line.textContent);await wait(1100);paintExample(line,original);
+            for(const c of replacement){token.textContent+=c;await wait(130);if(signal.aborted)return}
+            paintExample(line,line.textContent);await wait(1100);if(signal.aborted)return;paintExample(line,original);
           }
         }
       }
       step=(step+1)%lines.length;
-      timer=setTimeout(highlight,kind==='wait'?1000:1650);
+      if(!signal.aborted)timer=setTimeout(highlight,kind==='wait'?1000:1650);
     }
     const wait=ms=>new Promise(resolve=>{if(!signal.aborted)timer=setTimeout(resolve,ms)});
     // 시범 포인터만 이동한다. 편집기와 실행 버튼에는 이벤트를 전달하지 않는다.
     const press=async el=>{
+      if(hidePointer){
+        await wait(320);
+        if(signal.aborted||!el?.isConnected)return;
+        const r=rect(el);
+        const glow=part('tourFocus',r.left,r.top);
+        Object.assign(glow.style,{position:'absolute',width:r.width+'px',height:r.height+'px',borderRadius:'6px',outline:'2px solid #ffd461',background:'#ffd46122',zIndex:3});
+        await wait(720);glow.remove();return;
+      }
       if(!el||!rect(el).height)return;
       const a=rect(el);
       if(!previous){move(a.left+12,Math.max(10,a.top-56));await wait(180)}
@@ -253,7 +265,7 @@
           const info=note(zero?'M5　합계 +60°':'M5　90° + 60° = 150°');
           b.style.visibility='hidden';await spotlight(a.querySelector('b:not([class])'));
           b.style.visibility='visible';await spotlight(b.querySelector('b:not([class])'));
-          info.textContent=zero?'M5　60° − 60° = 0° · 기본 자세':'M5　150° + 40° = 190° · 범위 초과';
+          info.textContent=zero?'M5　60° − 60° = 0° · 기본 자세':'M5　150° + 40° = 190° → 실제 180°';
           if(zero){
             await wait(1350);await spotlight(b);
             b.style.background='#285c94';await wait(550);b.style.background='';
@@ -372,7 +384,19 @@
       const mask=part('tourMask',b.left+2,Math.max(b.top+2,top-12));
       Object.assign(mask.style,{width:b.width-4+'px',height:Math.max(0,b.bottom-rect(mask).top-2)+'px'});
       const card=part('tourBlock',b.left+8,top,'⠿ 쉬기　0.5초');card.style.width=b.width-16+'px';
-      const trigger=part('tourGhost',b.left+8,Math.min(innerHeight-45,b.bottom-42),'📥 입력창에 넣기');
+      // 주머니의 실제 버튼 모양과 배치를 사용한다. 시범에는 클릭 동작이나 중복 ID를 붙이지 않는다.
+      const actions=$('#pouchTrayActions'), area=rect(actions);
+      const bar=part('tourActions',area.width?area.left:b.left+8,0);
+      Object.assign(bar.style,{display:'flex',gap:'4px',position:'absolute',width:(area.width||b.width-16)+'px'});
+      for(const original of actions.querySelectorAll('button')){
+        const copy=original.cloneNode(true), css=getComputedStyle(original);
+        copy.removeAttribute('id');copy.removeAttribute('title');copy.disabled=false;
+        for(const attr of ['padding','font','backgroundColor','border','borderRadius','color','lineHeight','whiteSpace'])copy.style[attr]=css[attr];
+        Object.assign(copy.style,{flex:'1',minWidth:'0',boxSizing:'border-box',opacity:1});
+        bar.append(copy);
+      }
+      bar.style.top=(area.height?area.top:b.bottom-rect(bar).height-6)+'px';
+      const trigger=bar.lastElementChild;
       const filled=!!ta.value.trim();
       const start='Work(0,0,0,0,60,0,0,0,0,0,0,0,10)';
       const src=part('tourTyping',a.left+6,a.top+6);
@@ -401,7 +425,7 @@
         const added=src.querySelector('.hP');
         if(added)await spotlight(added);
         await wait(800);
-        if(!cursor&&filled){move(rect(trigger).left+12,rect(trigger).top+10);await wait(200)}
+        if(!cursor&&filled)await wait(400);
       }
     }
     // 실제 재생이나 USB 전송 없이 현재 설정에 맞춰 조작할 곳만 가리킨다.
@@ -651,6 +675,7 @@
     { example: "pose", sel: '#pocketAddPose', mode: 'code', pouch: true, pulse: true,
       txt: '<b>자세 담기</b><br>3D 로봇의 다리를 끌어 만든 자세를 새 블록으로 저장해요. «복귀 담기»는 기본 자세로 돌아오는 동작을 추가해요.' },
     ...angleGuide(false),
+    { sel:'#slotBox', mode:'code', open:['#slotDet'], txt:'<b>내 코드를 로봇에 넣으려면?</b><br>동작 칸을 고르고 «칸에 담기»를 누르면 이 컴퓨터에 저장돼요. «로봇에 넣기»를 누르면 저장한 모든 칸이 로봇으로 전송돼요.' },
     { example:'play', sel: '#pRun', mode: 'code', txt: '<b>실행과 일시정지</b><br>«실행»을 누르면 맨 위 블록부터 시작해요. 움직이는 중에 «다시 실행»을 누르면 처음부터 움직여요.<br>«일시정지»로 멈춘 뒤에는 «계속»으로 이어 가거나 «처음부터 실행»으로 다시 시작해요.' },
     { sel: '#codeEditorModes [data-editor="text"]', mode: 'code',
       txt: () => (plain() ? '<b>동작을 더 세밀하게 바꾸려면?</b>' : '<b>거미봇이 앞다리를 조금 더 높이 든다면?</b>') +
@@ -703,13 +728,12 @@ basic.pause(500)
 복귀()`,
       txt: '<b>Work와 복귀()는 어떻게 다를까요?</b><br><code>Work</code>는 지금 자세에서 지정한 각도만큼 움직여요. <code>복귀()</code>는 모든 모터를 기본 자세로 돌려요.<br>직접 각도를 정할 필요가 없어 괄호 안을 비워요. 코드 주머니의 «복귀 담기»와 같은 명령이에요.' },
     { example: "rgb", sel: '#pText', mode: 'code', w: 410, snippet: `// 불빛을 켜고 다리를 들었다가 불을 꺼요
-let strip = neopixel.create(DigitalPin.P1, 8, NeoPixelMode.RGB)
-strip.showColor(neopixel.rgb(0, 200, 255))
+neo.color(0, 200, 255)
 Work(0, 0, 0, 0, -60, 0, 0, 0, 0, 0, 0, 0, 8)
 basic.pause(500)
 Work(0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 8)
-strip.showColor(neopixel.rgb(0, 0, 0))`,
-      txt: '<b>불빛 색을 정하는 세 숫자</b><br><code>neopixel.rgb(0, 200, 255)</code>는 빨강, 초록, 파랑의 밝기를 순서대로 정해요. 각 값은 0부터 255까지예요.<br><code>strip.showColor</code>가 그 색을 켜요. 세 값이 모두 0이면 꺼져요. <code>strip.setBrightness(80)</code>은 불빛 전체의 밝기를 정해요.' },
+neo.color(0, 0, 0)`,
+      txt: '<b>불빛 색을 정하는 세 숫자</b><br><code>neo.color(0, 200, 255)</code>는 빨강, 초록, 파랑의 밝기를 순서대로 정해요. 각 값은 0부터 255까지예요.<br><code>neo.color</code>가 그 색을 켜요. 세 값이 모두 0이면 꺼져요. <code>neo.brightness(80)</code>은 불빛 전체의 밝기를 정해요. 기본은 앞다리 두 줄이에요. «불빛 → 연결 핀»에서 P8과 P13을 추가하면 뒷다리까지 켤 수 있어요.' },
     { example: "type", sel: '#pText', mode: 'code', w: 400,
       txt: '<b>자동완성과 오른쪽 클릭</b><br><code>ba</code>를 입력하고 목록에서 <code>basic.pause</code>를 누르면 괄호와 숫자까지 채워져요.<br>복사할 글자를 끌어 선택한 뒤 오른쪽 클릭 → «복사»를 골라요. 넣을 줄에서 오른쪽 클릭 → «붙여넣기»를 고르면 돼요.' },
     { get example(){return !window.pouchGuideState?.().inserted ? 'insert' : null}, sel: '#pText', mode: 'code', pouch: true, w: 405,
@@ -721,6 +745,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
           '입력창이 비어 있으면 바로 들어가요.';
         return '<b>주머니에서 입력창으로</b><br>' + (intro ? intro + '<br>' : '') + insert;
       } },
+    { sel:'#slotBox', mode:'code', open:['#slotDet'], txt:'<b>내 코드를 로봇에 넣으려면?</b><br>동작 칸을 고르고 «칸에 담기»를 누르면 이 컴퓨터에 저장돼요. «로봇에 넣기»를 누르면 저장한 모든 칸이 로봇으로 전송돼요.' },
     { example: "error", sel: '#pRun', mode: 'code', last: true, w: 395,
       txt: '<b>오류를 고치고 실행하기</b><br>입력창 아래 «오류 2번째 줄»을 누르면 그 줄이 선택돼요. <code>500</code> 뒤에 빠진 <code>)</code>를 입력해요.<br>«실행»으로 시작하고, «일시정지»로 멈춘 뒤 «계속»으로 이어 가요.' }
   ];
@@ -1040,6 +1065,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
           window.__studentCode=()=>saved;
           restoreExample=()=>{
             restoreExample=null;
+            delete window.restoreTourBeforeMode;
             if(ta.value!==source)edits.set(kExample,ta.value);else edits.delete(kExample);
             ta.value=saved;
             ta.dispatchEvent(new Event('input',{bubbles:true}));
@@ -1047,14 +1073,17 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
             ta.scrollTop=top;ta.scrollLeft=left;
             window.__tourDemo=wasDemo;window.__studentCode=student;
           };
+          window.restoreTourBeforeMode=restoreExample;
           const kExample=k;
           ta.value=edits.get(k)??source;
           ta.dispatchEvent(new Event('input',{bubbles:true}));
           ta.setSelectionRange(0,0);ta.scrollTop=ta.scrollLeft=0;
         }
-        const hint=document.createElement('small');
-        hint.textContent=S.example==='rangeCode'?'범위를 넘는 예시는 실행하지 않아요.':demo?'미션 코드는 그대로 두고 예시만 보여 줘요.':'안내를 닫으면 원래 코드로 돌아가요.';
-        box.querySelector('.cTxt').append(document.createElement('br'),hint);
+        if(S.example==='rangeCode'){
+          const hint=document.createElement('small');
+          hint.textContent='150°에서 30°만 더 움직여 180°에서 멈춰요. 나머지 10°는 움직이지 않아요.';
+          box.querySelector('.cTxt').append(document.createElement('br'),hint);
+        }
         if(!demo){
           const run=document.createElement('button');
           run.type='button';run.className='pri';run.textContent='▶ 실행';

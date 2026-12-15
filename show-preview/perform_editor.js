@@ -327,7 +327,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   $('tlSel').after(fitBox);
   const fitPanel=$('fitPanel');
   document.addEventListener('pointerdown',e=>{
-    if(fitBox.open&&!fitBox.contains(e.target))fitBox.open=false;
+    if(fitBox.open&&!fitBox.contains(e.target)&&!e.target.closest?.("#coach"))fitBox.open=false;
   },true);
   document.addEventListener('keydown',e=>{
     if(fitBox.open&&e.key==='Escape'){fitBox.open=false;fitBox.querySelector('summary').focus();e.stopPropagation()}
@@ -520,9 +520,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       window.applyCodeEditorText(old);
     }
   };
-  fitBox.addEventListener('keydown',event=>{
-    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'&&!starting&&au.paused){
-      if(window.canvasHistory(event.shiftKey)){event.preventDefault();event.stopPropagation();}
+  document.addEventListener('keydown',event=>{
+    if(!inShow()||starting||!au.paused||event.defaultPrevented||event.altKey||
+       !(event.ctrlKey||event.metaKey)||document.querySelector('dialog[open]')||
+       event.target.closest?.('input,textarea,select,[contenteditable],#pouchBox.editingMine'))return;
+    const key=event.key.toLowerCase();
+    if((key==='z'||key==='y')&&window.canvasHistory?.(key==='y'||event.shiftKey)){
+      event.preventDefault();event.stopPropagation();
     }
   });
   for(const button of choices)button.onclick=()=>{
@@ -754,12 +758,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (ended) auPlay().catch(() => {});
   }
   const stopWarning = '⚠ 로봇이 멈췄는지 확인할 수 없어요. 실제 로봇을 확인해 주세요.';
-  let usbStopping=false;
+  let usbStopping=false, waitingForAudio=0;
   function cancelUSB(){
     if(robotRun || robotTried || au.concert || (au!==audio && starting))setPlay(false);
   }
   for(const event of ['waiting','pause','seeking','ratechange','ended']){
     audio.addEventListener(event,()=>{
+      if(event==='waiting' && waitingForAudio && waitingForAudio===startTok)return;
       if(au===audio && (robotRun||robotTried) && (event!=='ratechange'||audio.playbackRate!==1) &&
         (event!=='pause'||audio.paused) && (event!=='seeking'||audio.seeking))cancelUSB();
     });
@@ -839,13 +844,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       if(media.paused)return NaN;
       return (youtube?media.beatTime:media.currentTime)*1000-ms;
     };
-    const launchRobot=async()=>{
-      if(!Number.isFinite(clock())||initialCode!==program().text||device!==RobotUI.deviceId?.()||S.repeat)throw Error('공연 설정이 바뀌었어요');
+    const launchRobot=async(beforeGo)=>{
+      if((!beforeGo&&!Number.isFinite(clock()))||initialCode!==program().text||device!==RobotUI.deviceId?.()||S.repeat)throw Error('공연 설정이 바뀌었어요');
       rLag(auto?'🔌 구간마다 박자를 맞추고 있어요':'🔌 USB로 현재 안무를 재생해요');
       const score=auto?clips:[{at:0,delay:Number($('pDelay').value)||25,scale:S.scale,code:initialCode}];
       await RobotUI.runConcert(score,clock,left=>rLag(left < -80 ?
         '앞 동작이 '+(-left/1000).toFixed(2)+'초 길어요. 다음 구간 전에 여유를 주세요.' :
-        '🔌 박자 맞춤 · 다음 구간까지 '+(Math.max(0,left)/1000).toFixed(2)+'초'),cb);
+        '🔌 박자 맞춤 · 다음 구간까지 '+(Math.max(0,left)/1000).toFixed(2)+'초'),cb,beforeGo);
     };
     let pl = null;
     try {
@@ -879,9 +884,22 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         await RobotUI.prepE();
         if(!alive())return;
         if(!$('edRobotOn').checked||media!==au||document.hidden){setPlay(false);return;}
-        robotTried=true;
+        // 파일 재생은 로봇이 첫 명령을 수신한 뒤 시작한다.
+        if(ms===0){
+          robotTried=true;
+          await launchRobot(async()=>{
+            if(!alive() || media!==au || document.hidden || !$('edRobotOn').checked ||
+               device!==RobotUI.deviceId?.() || initialCode!==program().text)throw Error('공연이 바뀌었어요');
+            waitingForAudio=tok;
+            try { await go(); } finally { if(waitingForAudio===tok)waitingForAudio=0; }
+            if(!alive() || media.paused)throw Error('음악 재생이 중단됐어요');
+            robotRun=true;
+          });
+          return;
+        }
         if(ms<0){
           earlyStart=performance.now();
+          robotTried=true;
           await launchRobot();
           await sleepMs(-ms);
           if(!alive())return;
@@ -893,6 +911,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         if(ms>=0){
           while(alive() && clock()<0)await sleepMs(10);
           if(!alive())return;
+          robotTried=true;
           await launchRobot();
         }
         if(alive()&&robotTried)robotRun=true;
@@ -1249,7 +1268,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (MC.connecting) return; MC.connecting = true;
     try {
       if (!silent) mMsg('조종기를 고르는 창이 열려요…'); else mMsg('🎮 꽂혀 있는 조종기에 이어 보는 중…');
-      const mod = MOCKC ? null : await import('./microbit-connection.js');
+      const mod = MOCKC ? null : await import('../microbit-connection.js');
       if (!inShow()) return;
       if (!silent && MC.c) await mRelease();
       if (!inShow()) return;
@@ -1323,13 +1342,14 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       if(!confirm('현재 공연은 이 브라우저의 작품 목록에 따로 저장하고 새 복사본을 열까요?'))return;
       const backup=await saveAs('가져오기 전 '+Date.now());
       if(!backup.audioOk)throw Error('audio');
+      await listProjects();
     }
     document.querySelector('#modeTabs [data-m="show"]').click();
     await new Promise(resolve=>requestAnimationFrame(resolve));
     if(!inShow())return;
     setPlay(false);
     $('pDelay').value=String(st.tempo);
-    await applyState({...st,name:String(title).slice(0,12)+' 복사본'},null);
+    await applyState({...st,name:(String(title||'').trim().slice(0,12)||'공연')+' 복사본'},null);
     window.__markWorkDirty?.();autosaveSoon();
     toast('공연을 복사했어요. 시간표에서 고칠 구간을 골라요.');
   }
@@ -1449,7 +1469,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         alert('편집한 공연이에요. 처음 사용한 원본 음악 파일을 골라 주세요.');return;
       }
       const playback=await ShowCut.rebuild(file,missing.edit);
-      if(id!==songPickId)return;
+      if(id!==songPickId||asHeld||S.loading)return;
       setSong(file,missing.name,delayMs,0,playback,missing.edit);
       autosaveSoon();return;
     }
@@ -1598,7 +1618,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       }
     });
     document.addEventListener('pointerdown',event=>{
-      if(timing.open && !timing.contains(event.target))timing.open=false;
+      if(timing.open && !timing.contains(event.target)&&!event.target.closest?.("#coach"))timing.open=false;
     });
     for(const [id,delta] of [['beatEarly',-100],['beatLate',100]]){
       $(id).onclick=()=>{
@@ -1701,7 +1721,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         const audio = await getAudio(target.state);
         await audioKey(song());
         const current = state();
-        if ((current.songName || current.secs.length || current.looseCode) &&
+        if ((current.youtube || current.songName || current.secs.length || current.looseCode) &&
             !named.some(r => content(r.state) === content(current))) {
           const choice = await askOpen();
           if (choice === 'save') {

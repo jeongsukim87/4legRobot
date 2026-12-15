@@ -147,6 +147,7 @@ window.ShowCut=(()=>{
       function refresh(markersOnly=false){
         stop();selected=-1;menu.hidden=true;
         if(!markersOnly){
+          if(worker)cancelExport();
         buf=render(original,current.parts);n=buf.length;cursor=clamp(cursor);
         const ch=buf.getChannelData(0);peaks=new Float32Array(W).fill(1);
         for(let i=0;i<n;i+=4){const j=Math.floor(i*W/n);peaks[j]=Math.max(peaks[j],Math.abs(ch[i])*(H-52)*.47)}
@@ -250,16 +251,16 @@ window.ShowCut=(()=>{
         if(confirm('처음 편집하기 전의 음악과 안무로 돌아갈까요? 이후 추가한 동작도 되돌아가요.'))
           change({parts:[[0,original.length]],rows:measure(base),restore:true,cuts:[]},0);
       };
+        function cancelExport(){
+          worker?.terminate();worker=null;
+          $('export').disabled=$('format').disabled=false;
+          $('export').textContent='↓ 음악 내보내기';
+        }
       $('export').onclick=()=>{
         const format=$('format').value;
         const button=$('export');
-        function finish(){
-          worker?.terminate();worker=null;
-          button.disabled=$('format').disabled=false;
-          button.textContent='↓ 음악 내보내기';
-        }
         function download(blob){
-          finish();
+          cancelExport();
           if(!d.open)return;
           const link=document.createElement('a');
           link.href=URL.createObjectURL(blob);
@@ -268,7 +269,7 @@ window.ShowCut=(()=>{
           setTimeout(()=>URL.revokeObjectURL(link.href),30000);
         }
         function failed(){
-          finish();
+          cancelExport();
           report('MP3로 저장하지 못했어요. WAV를 선택해 다시 내보내세요.');
         }
         if(format==='wav')return download(wav(buf));
@@ -276,8 +277,9 @@ window.ShowCut=(()=>{
         button.textContent='MP3 변환 중…';
         try{
           worker=new Worker(workerURL,{type:'module'});
-          worker.onmessage=e=>download(e.data);
-          worker.onerror=worker.onmessageerror=failed;
+          const job=worker;
+          worker.onmessage=e=>{if(worker===job)download(e.data)};
+          worker.onerror=worker.onmessageerror=()=>{if(worker===job)failed()};
           const channels=Array.from({length:buf.numberOfChannels},(_,i)=>buf.getChannelData(i).slice());
           worker.postMessage({channels,rate},channels.map(x=>x.buffer));
         }catch(e){failed()}
@@ -294,7 +296,8 @@ window.ShowCut=(()=>{
         e.stopImmediatePropagation();
         if(e.key==='Escape'&&!menu.hidden){e.preventDefault();menu.hidden=true;return}
         if(e.target===$('time')&&e.key==='Enter'){canvas.focus();return}
-        if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();undo();return}
+        if(e.code==='Space'&&e.target.closest?.('button,input,select,a'))return;
+        if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.target!==$('time')&&e.code==='KeyZ'){e.preventDefault();undo();return}
         if(e.target===$('format')||e.target===$('time')||e.ctrlKey||e.metaKey||e.altKey)return;
         const fn={Space:toggle,Delete:remove,KeyS:split}[e.code];
         if(fn){e.preventDefault();if(!e.repeat)fn()}

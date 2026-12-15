@@ -1093,11 +1093,11 @@ body.sg-active #msnCard{display:none!important}
     if (au && !au.paused) { try { au.pause(); } catch (_) { } }
     if (typeof stopMotion === 'function') { try { stopMotion(); } catch (_) { } }
     const wasPhys = !!(typeof PH !== 'undefined' && PH && PH.on);
+    const savedD = (typeof curD !== 'undefined' && Array.isArray(curD)) ? curD.slice() : zero12();
     if (wasPhys && typeof phOff === 'function') { try { phOff(true); } catch (_) { } }
     if (typeof ensureRobot === 'function') { try { ensureRobot(); } catch (_) { } }
     if (typeof ensureFlat === 'function') { try { ensureFlat(); } catch (_) { } }
 
-    const savedD = (typeof curD !== 'undefined' && Array.isArray(curD)) ? curD.slice() : zero12();
     const savedItems = (typeof items !== 'undefined' && Array.isArray(items))
       ? items.filter(it => it && it.obj).map(it => ({
         it,
@@ -1321,7 +1321,7 @@ body.sg-active #msnCard{display:none!important}
     if (typeof StudioMatrix !== 'undefined' && typeof StudioMatrix.cancel === 'function') {
       try { StudioMatrix.cancel(); } catch (_) { }
     }
-    if (has3D() && c.savedCam) {
+    if (has3D() && c.savedCam && document.body.dataset.mode==='show') {
       if (immediate) {
         camera.position.copy(c.savedCam.pos);
         orbit.target.copy(c.savedCam.target);

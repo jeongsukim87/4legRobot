@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const norm = s => { s = String(s || ''); return s.normalize ? s.normalize('NFKC') : s; };
+  const norm = s => { s = String(s || '').replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,''); return s.normalize ? s.normalize('NFKC') : s; };
   const DASH = /[\u2010-\u2015\u2212]/g;
   const PHONE = /(?:^|[^\d.]|(?:^|[^\d])\.)(?:\(?[+]?82\)?[\s.-]*(?:\(?0\)?[\s.-]*|\(0)?|\(?0)(?:1[016789]|2|[3-6][1-5]|70|50\d?)\)?[\s.-]*\d{3,4}[\s.-]*\d{4}(?!\d|\.\d)/;
   const RRN = /(?:^|[^\d])\d{6}[\s.-]*[1-8]\d{6}(?!\d)/;
@@ -992,7 +992,7 @@
   new ResizeObserver(() => {
     fit();
     if (win.style.width) remember();
-    if (win.hidden || win.classList.contains('fold') || !artworks.length) return;
+    if (win.hidden || win.classList.contains('fold') || (kind!=='galDevice'&&!artworks.length)) return;
     columns();
     if (shownSize !== gallerySize()) {
       pageIndex = Math.floor(pageIndex * shownSize / gallerySize());
@@ -1075,7 +1075,7 @@
   const open = document.createElement('button');
   open.id = 'galSend';
   open.type = 'button';
-  open.textContent = '📤 자랑';
+  open.textContent = '📤 코드 자랑';
   open.title = '내 동작을 반 갤러리에 올리기';
   document.getElementById('bTabTour').after(open);
   const dialog = document.createElement('dialog');
@@ -1119,7 +1119,7 @@
   let team,sharingShow=false;
   const showMode=()=>document.body.dataset.mode==='show';
   function updateSend(){
-    open.textContent=showMode()?'📤 공연 자랑':'📤 자랑';
+    open.textContent=showMode()?'📤 공연 자랑':'📤 코드 자랑';
     open.title=showMode()?'유튜브 구간과 공연 코드 공유':'내 동작을 반 갤러리에 올리기';
   }
   new MutationObserver(updateSend).observe(document.body,{attributes:true,attributeFilter:['data-mode']});updateSend();
