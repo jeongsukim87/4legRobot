@@ -833,7 +833,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const youtube=au!==audio;
     const use = (!youtube || (usb && au.currentTime===0 && au.playbackRate===1 && !usbStopping)) && !S.repeat && $('edRobotOn') && $('edRobotOn').checked && window.RobotUI && RobotUI.connected && RobotUI.connected();
     if (!use) {
-      rLag(youtube && $('edRobotOn').checked?'화면만 재생해요. USB 공연은 연결 후 반복을 끄고 1배 · ⏮ · ▶ 재생을 눌러요.':'');
+      rLag(youtube && $('edRobotOn').checked?'화면만 재생해요. USB 공연은 «④ 로봇에 공연코드 넣기» 후 반복을 끄고 1배 · ⏮ · ▶ 재생을 눌러요.':'');
       return go();
     }
     const initialCode=program().text, device=RobotUI.deviceId?.();
