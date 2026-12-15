@@ -887,12 +887,10 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <!-- 음악을 고르기 전에는 전송 칸을 숨겨요. -->
     <details id="shSecSend" class="sbSec" open hidden data-mode="show">
-      <summary>🤖 ④ 로봇에 넣기</summary>
-      <div class="edInfo" id="usbHelp">USB로 연습할 땐 «연결된 로봇도 함께»를 켜고 ▶ 재생하세요. <b>USB를 빼고 공연할 때만</b> 로봇에 넣고 조종기 B를 짧게 두 번 눌러요.</div>
+      <summary>🤖 ④ 로봇에 공연코드 넣기</summary>
+      <div id="eInfo" class="edInfo" style="display:flex;align-items:center;gap:4px;justify-content:space-between;flex-wrap:wrap"></div>
       <div id="eGauge" class="edGauge" title="코드 칸 E 에 들어가는 글자 수"><i></i></div>
-      <div id="eInfo" class="edInfo"></div>
-      <div id="eRobot" class="edInfo"></div>
-      <div class="edRow"><button id="edRobotConn" class="dev" type="button" title="로봇(마이크로비트 V2)을 USB 로 꽂고 눌러요">🔌 로봇 연결</button><button id="edToE" type="button" class="pri dev">📥 E 칸에 넣기</button><button id="edSendE" type="button" class="pri" title="칸 E 를 포함해 저장해 둔 모든 칸을 로봇 프로그램에 넣어요 (몇 초)">🤖 로봇에 넣기</button>
+      <div class="edRow"><button id="edRobotConn" class="dev" type="button" title="로봇(마이크로비트 V2)을 USB 로 꽂고 눌러요">🔌 로봇 연결</button><button id="edToE" type="button" class="pri dev">📥 E 칸에 넣기</button><button id="edSendE" type="button" class="pri" title="칸 E 를 포함해 저장해 둔 모든 칸을 로봇 프로그램에 넣어요 (몇 초)">🤖 로봇에 공연코드 넣기</button>
         <details id="shTimeDet"><summary aria-label="음악 타이밍" title="음악 타이밍">⋯</summary>
           <div id="shTimePanel">
             <strong>음악 타이밍</strong>
@@ -5422,7 +5420,7 @@ async function musCue(){
   }
   else { if(MUS.cur!==v.id){ MUS.cur=v.id; musStop(); if(MUS.ready)MUS.yt.cueVideoById(v.id); } if(MUS.ready){ musResetConn(); musMsg('«실행»을 누르면 음악과 로봇이 함께 시작해요'); } }
 }
-function musState(e){ if(e.data===1){ MUS.playT=performance.now(); } if(e.data===0&&MUS.active){ MUS.active=false; } }
+function musState(e){ if(e.target && e.target!==MUS.yt)return; if(e.data===1){ MUS.playT=performance.now(); MUS.wakeStart?.(); } if(e.data===0&&MUS.active){ MUS.active=false; } }
 function musErr(e){ const c=e&&e.data; if(c===153){ musFileNote(); MUS.active=false; return; } musMsg(c===101||c===150?'이 영상은 여기서 재생할 수 없어요 (영상 주인이 막아 둠) — 로봇만 움직여요':'유튜브 영상을 불러오지 못했어요 (오류 '+c+') — 로봇만 움직여요',true,true); MUS.active=false; MUS.badId=MUS.cur; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; }      /* 이 영상은 못 튼다고 기억 — 다음 ▶ 에서 «유튜브 ▶ 를 눌러요» 로 덮어써 학생이 따를 수 없었다 (공통검토 #182) */
 function musFileNote(){        // 파일로 열었을 때(또는 오류 153): 유튜브 창 대신 안내와 인터넷 주소 단추
   const p=$('#musPlayer'); if(p&&!MUS.yt)p.innerHTML='<div style="height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center;font-size:13px;color:#ffd166">이 화면은 파일로 열려 있어서<br>유튜브 음악을 재생할 수 없어요<a href="'+MUS_WEB+'" target="_blank" rel="noopener" style="padding:6px 12px;border-radius:8px;background:#4a9eff;color:#fff;text-decoration:none;font-weight:700">🌐 인터넷 주소로 열기</a></div>';
@@ -5501,23 +5499,29 @@ window.waitMusicStart=async(v,alive)=>{
   const valid=()=>alive() && generation===MUS.generation && document.body.dataset.mode==='code' &&
     $('#musOn').checked && musVideo()?.id===v.id && !document.hidden;
   musMsg('음악이 시작될 때까지 로봇이 기다려요.');
-  let armed=false, prior=-1;
+  let armed=false, prior=-1, armedAt=Infinity;
   while(valid() && performance.now()-start<60000){
     if(MUS.badId===v.id)break;
     if(MUS.ready&&MUS.cur===v.id){
-      if(!armed){if(!musArm())break;armed=true;}
+      if(!armed){armedAt=performance.now();if(!musArm())break;armed=true;}
       if(!MUS.active)break;
       const t=MUS.yt.getCurrentTime(), playing=MUS.yt.getPlayerState()===1;
       const id=MUS.yt.getVideoData?.()?.video_id;
       if(playing && (!id||id===v.id) && t>=0 && t<Math.max(3,-MUS.off+1)){
-        if(prior>=0 && t>prior && t+MUS.off>=0){
+        // 새 재생 이벤트가 오면 즉시 출발. 이벤트가 없으면 영상 시간 증가로 확인한다.
+        const fresh=id===v.id && MUS.playT>=armedAt && t<0.5;
+        if((fresh || (prior>=0 && t>prior)) && t+MUS.off>=0){
           MUS.usbStarted=true;MUS.vidOn=true;MUS.base=null;
           musMsg('음악에 맞춰 춤추는 중 ♪');return;
         }
         prior=t;
       }else prior=-1;
     }
-    await new Promise(resolve=>setTimeout(resolve,25));
+    await new Promise(resolve=>{
+      const wake=()=>{clearTimeout(timer);if(MUS.wakeStart===wake)MUS.wakeStart=null;resolve();};
+      const timer=setTimeout(wake,armed?15:50);
+      MUS.wakeStart=wake;
+    });
   }
   if(generation===MUS.generation)musStop();
   throw Error('음악이 준비되지 않아 멈췄어요. 영상을 확인하고 다시 실행해 주세요.');
@@ -5746,7 +5750,7 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
   const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const paint=line=>{ const i=line.indexOf('//'), code=i>=0?line.slice(0,i):line, com=i>=0?line.slice(i):'';
     const c=esc(code).replace(/\b(Work)(\s*\()/g,'<b class="hW">$1</b>$2').replace(/(basic\.pause|\bpause)(\s*\()/g,'<b class="hP">$1</b>$2').replace(/(복귀)(\s*\()/g,'<b class="hH">$1</b>$2')
-      .replace(/\b(for|let|while|if|else)\b/g,'<b class="hK">$1</b>').replace(/\b(strip\.\w+|neopixel\.\w+)/g,'<span class="hN">$1</span>');
+      .replace(/\b(for|let|while|if|else)\b/g,'<b class="hK">$1</b>').replace(/\b((?:strip|neopixel|neo)\.\w+)/g,'<span class="hN">$1</span>');
     return c+(com?'<span class="hC">'+esc(com)+'</span>':''); };
   window.paintStudioCode = source => source.split('\n').map(paint).join('\n');
   let last=null, gw=0, linked=null;
@@ -6166,9 +6170,9 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 #musicCut p{margin:7px 0}
 </style>
 <script src="show-preview/music_cut.js?v=neo4dec15"></script>
-<script src="show-preview/perform_editor.js?v=neo4dec15"></script>
+<script src="show-preview/perform_editor.js?v=sync1215c"></script>
 <script src="show-preview/show_guide.js?v=neo4dec15" defer></script>
-<script src="show-preview/robot_ui.js?v=neo4dec15"></script>
+<script src="show-preview/robot_ui.js?v=sync1215c"></script>
 <script src="show-preview/connect_help.js?v=neo4dec15" defer></script>
 </body>
 </html>

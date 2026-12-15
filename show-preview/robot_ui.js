@@ -1473,7 +1473,7 @@
       return {program,t,times,frames};
     }
   // USB 공연은 한 번에 E를 돌리지 않고 RUN을 기준으로 다음 구간의 빈 시간만 다시 계산한다.
-  async function runConcert(clips, clock, report, cb, beforeGo) {
+  async function runConcert(clips, clock, report, cb, beforeGo, auto=false) {
     if (busy || active || slotRun || calPending || !link?.ready || !info) throw Error('USB 준비를 확인해 주세요');
     const target=link, longLines=[], steps=[], boundaries=new Map();
     let estMs=0;
@@ -1494,9 +1494,16 @@
       estMs+=part.reduce((sum,s)=>sum+(s.ms||0),0);
     }
     if(!steps.length)throw Error('공연 동작이 없어요');
-    const {program}=buildProgram(steps,steps[0].delay??clips[0].delay,false,longLines);
+    const {program,times,frames}=buildProgram(steps,steps[0].delay??clips[0].delay,false,longLines);
     if(longLines.length || program.some(g=>!g.lines.length || !Number.isInteger(g.delay)||g.delay<1||g.delay>100))
       throw Error('동작 길이와 속도를 확인해 주세요');
+    // Use a fresh timeline for each clip, independent of earlier gaps.
+    const expected=times.map(t=>t*1000), saved=new Map();
+    let shift=0;
+    for(let i=1;i<=steps.length;i++){
+      if(boundaries.has(i-1))shift=boundaries.get(i-1)-times[i]*1000;
+      expected[i]+=shift;
+    }
     const run=slotRun={stream:true,n:0,stamp:0};
     busy=true;lvl.hold=true;clearInterval(hbTimer);slotCb=cb;
     const current=()=>slotRun===run && !run.stop && target===link && target.ready;
@@ -1507,12 +1514,27 @@
       goAfter:beforeGo?Math.min(8,...Array.from(boundaries.keys(),n=>Math.max(1,n-1))):1, beforeGo,
       room(line){
         const n=Number(line.split(',')[1]);
-        return !boundaries.has(n)||run.n===n-1;
+        if(boundaries.has(n))return run.n===n-1;
+        return !auto || n-run.n<=10 || times[n]-times[run.n||1]<1.2;
       },
       line(line){
         const n=Number(line.split(',')[1]);
         if(!current())throw Error('USB 중단');
-        if(!boundaries.has(n))return line;
+        if(!boundaries.has(n)){
+          // Only trim long moves when RUN is late. Keep angles, user pauses and source intact.
+          if(!auto || !run.n || !line.startsWith('W,') || boundaries.has(run.n))return line;
+          const f=frames[n], count=Math.floor(f.sp??10);
+          if(count<8 || !f.act || !f.ms)return line;
+          let lag=clock()-(performance.now()-run.stamp)-expected[run.n];
+          for(let i=run.n;i<n;i++){
+            if(boundaries.has(i))return line;
+            lag-=saved.get(i)||0;
+          }
+          const tick=f.ms/(count+1);
+          if(!Number.isFinite(lag)||lag<Math.max(90,3*tick)||lag>1500)return line;
+          saved.set(n,tick);
+          return line.slice(0,line.lastIndexOf(',')+1)+(count-1);
+        }
         if(run.n!==n-1)throw Error('진행 신호 누락');
         const now=clock();
         if(!Number.isFinite(now))throw Error('음악 중단');

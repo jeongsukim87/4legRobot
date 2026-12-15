@@ -561,8 +561,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     tl.classList.toggle('noSong', !au.getAttribute('src'));      // 곡이 없을 때 빈 시간표가 3D 로봇을 가렸다 (공통검토 #62)
     const hasMusic = Boolean(au.getAttribute('src')) && !S.bad;
     const yt=!!song()?.youtube;
-    $('beatHelp').textContent='USB로 로봇 한 대를 연결하면 '+(yt?'영상':'음악')+'에 맞춰 다음 동작까지 기다리는 시간을 자동으로 조절해요. 코드에 넣은 쉬기는 바뀌지 않아요.';
-    $('usbHelp').textContent=yt?'USB 한 대를 연결하고 «연결된 로봇도 함께»를 켜요. 영상이 최대 2초 먼저 시작해요.':'USB로 연결하면 «연결된 로봇도 함께»를 켜고 재생해요. USB를 빼고 공연할 때만 로봇에 넣고 조종기 B를 짧게 두 번 눌러요.';
+    $('beatHelp').textContent='USB로 로봇 한 대를 연결하면 '+(yt?'영상':'음악')+'에 맞춰 구간 사이의 대기 시간을 조절해요. 로봇이 늦으면 긴 동작을 조금 빠르게 해요. 코드와 쉬는 시간은 그대로예요.';
     $('musicName').title=$('musicName').textContent;
     $('multiNotice').hidden=!yt;
     $('edCut').hidden=!song()?.blob || !!song()?.youtube || !hasMusic;
@@ -850,7 +849,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       const score=auto?clips:[{at:0,delay:Number($('pDelay').value)||25,scale:S.scale,code:initialCode}];
       await RobotUI.runConcert(score,clock,left=>rLag(left < -80 ?
         '앞 동작이 '+(-left/1000).toFixed(2)+'초 길어요. 다음 구간 전에 여유를 주세요.' :
-        '🔌 박자 맞춤 · 다음 구간까지 '+(Math.max(0,left)/1000).toFixed(2)+'초'),cb,beforeGo);
+        '🔌 박자 맞춤 · 다음 구간까지 '+(Math.max(0,left)/1000).toFixed(2)+'초'),cb,beforeGo,auto);
     };
     let pl = null;
     try {
@@ -1151,42 +1150,20 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       R.slotQuery().then(v => { if (v === undefined) { eRemote.key = ''; return; } eRemote.val = v; eUpdate.last = null; eUpdate(); });
     } catch (e) { }
   }
-  function eMatch() {
-    const duringWarning=RobotUI.duringSlotWarning?.(program().text);
-    if(duringWarning)return '<span class="edWarn">'+duringWarning+'</span>';
-    if(hasMatrix() && !RobotUI.supportsMatrix())return '<span class="edWarn">5×5 표정·LED를 쓰려면 로봇 프로그램을 새로 넣어요.</span>';
-    const btn = ' <small>— USB 없이 공연하려면 «🤖 로봇에 넣기»로 저장해요.</small>';      // 예전 «🔄 지금 코드로 맞추기» 단추는 아래 단추와 같은 일을 해서 헷갈렸다 (2026-12-03) — 안내 글로 바꾸고 아래 단추를 빛나게 한다
-    try {
-      if (eRemote.val && typeof eRemote.val === 'object') {      // 로봇에게 직접 물어본 결과 — 가장 정확하다
-        const now = RobotUI.slotSum(RobotUI.slotCompile(program().text).text), rv = eRemote.val;
-        if (rv.len === 0) return '<span class="edWarn">아직 저장하지 않았어요</span>' + btn;
-        if (rv.len === now.len && rv.sum === now.sum) return '<span class="edOk">✅ 로봇 E 칸의 코드가 지금 코드와 같아요</span> <small>(로봇에게 직접 확인했어요)</small>';
-        return '<span class="edWarn">이전 안무가 저장돼 있어요</span> <small>(로봇 ' + rv.len + '글자 / 지금 ' + now.len + '글자)</small>' + btn;
-      }
-      const dev = RobotUI.deviceId ? RobotUI.deviceId() : '', was = RobotUI.slotDev ? RobotUI.slotDev() : '';
-      const sent = JSON.parse(localStorage.getItem('robot_slot_sent') || '{}').E || '';
-      if (!sent) return '<span class="edWarn">❓ 이 컴퓨터에서 로봇에 코드를 넣은 적이 없어요</span>' + btn;
-      if (dev && was && dev !== was) return '<span class="edWarn">❓ 지난번에 코드를 넣은 로봇과 다른 로봇이에요 — 이 로봇의 E 칸은 알 수 없어요</span>' + btn;
-      const d = robotDiff();
-      if (!d) return '<span class="edOk">✅ 로봇 E 칸의 코드가 지금 코드와 같아요</span> <small>(마지막으로 넣은 기록 기준 — 다른 컴퓨터나 hex 끌어넣기로 바꿨다면 알 수 없어요)</small>';
-      return '<span class="edWarn">이전 안무가 저장돼 있어요</span> <small>(' + d + ')</small>' + btn;
-    } catch (e) { return ''; }
-  }
-  function lintHtml() {      // 구간마다 코드를 점검해서, 줄 번호와 고치는 법을 최대 3곳 보여 준다
-    if (typeof lintMotion !== 'function') return '';
-    const all = []; S.secs.forEach(sec => lintMotion(sec.code || '',sec.startDelay).forEach(x => all.push({ sec: sec.name || '구간', x })));
-    if (!all.length) return '';
-    return '<br><span class="edWarn">⚠ 고칠 곳이 있어요 (' + all.length + '곳)</span>' + all.slice(0, 3).map(a => '<br><small>· ' + escH(a.sec) + ' <b>' + a.x.ln + '번째 줄</b>: ' + escH(a.x.msg) + (a.x.fix ? ' → ' + escH(a.x.fix) : '') + '</small>').join('') + (all.length > 3 ? '<br><small>외 ' + (all.length - 3) + '곳</small>' : '');
-  }
   function eUpdate() {
     const R = window.RobotUI, gg = $('eGauge'), inf = $('eInfo'); if (!R || !R.slotInfo || !gg || !inf) return;
     const p = program(), conn = R.connected && R.connected() ? 1 : 0; if (eUpdate.last === p.text && eUpdate.conn === conn && eUpdate.key === sentKey()) return; eUpdate.last = p.text; eUpdate.conn = conn; eUpdate.key = sentKey();      // 코드와 로봇 연결이 그대로면 다시 계산하지 않는다
     const i = R.slotInfo('E', p.text), pct = Math.min(100, i.len / Math.max(1, i.max) * 100);
     gg.className = 'edGauge' + (i.len > i.max ? ' over' : ''); gg.firstElementChild.style.width = pct.toFixed(0) + '%';
-    inf.innerHTML = (i.len > i.max ? '코드 길이: <b>' + i.len + ' / ' + i.max + '</b> 글자 <span class="edWarn">⚠ 너무 길어요 — 클립을 줄이거나 반복문(for)을 써요</span>' : '') + lintHtml();      /* 들어가면 글로 말하지 않는다 — 막대가 보여 준다 */
-    gg.hidden=!S.secs.some(r=>r.steps?.length);
-    gg.title = '코드 길이 ' + i.len + ' / ' + i.max + ' 글자';
-    const rb = $('eRobot'), conn2 = R.connected && R.connected(), mh = conn2 ? eMatch() : ''; if (rb) rb.innerHTML = conn2 ? '🔌 USB 재생은 현재 코드를 바로 써요.<br>단독 공연용 저장 상태 · ' + mh : '🤖 로봇이 연결되지 않았어요 — 맨 위 «연결» 을 눌러요';
+    const num=n=>n.toLocaleString('ko-KR'), left=i.max-i.len;
+    inf.innerHTML='<span>공연 코드 용량 · '+num(i.len)+' / '+num(i.max)+'자</span> '+
+      (left<0?'<b class="edWarn">'+num(-left)+'자 초과</b>':'<span>'+num(left)+'자 남음</span>');
+    gg.hidden=false;
+    gg.title='로봇에 저장할 형태로 변환한 코드 기준 · '+inf.textContent;
+    gg.setAttribute('role','meter');
+    gg.setAttribute('aria-label','공연 코드 용량');
+    gg.setAttribute('aria-valuenow',String(pct));
+    gg.setAttribute('aria-valuetext',inf.textContent);
     { const sb = $('edSendE'); if (sb) sb.classList.remove('rbHot'); }      // 넣어야 할 때만 «로봇에 넣기» 를 빛나게
   }
   /* 로봇에 맞추기: 로봇이 E 칸 코드를 한 번 끝까지 실행한 «실제 시간» 을 재서, 화면 로봇의 동작 시간 배율(S.scale)을 그에 맞춘다.
@@ -1201,7 +1178,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if(duringWarning){msg(duringWarning);return;}
     if(hasMatrix() && !R.supportsMatrix()){msg('5×5 표정·LED를 쓰려면 로봇 프로그램을 새로 넣어요.');return;}
     const p = program(), now = R.slotSum(R.slotCompile(p.text).text), rv = eRemote.val;
-    if (rv && typeof rv === 'object' ? !(rv.len === now.len && rv.sum === now.sum) : !!robotDiff()) { msg('이전 안무가 저장돼 있어요 — «🤖 로봇에 넣기» 를 먼저 눌러 주세요'); return; }
+    if (rv && typeof rv === 'object' ? !(rv.len === now.len && rv.sum === now.sum) : !!robotDiff()) { msg('이전 안무가 저장돼 있어요 — «🤖 로봇에 공연코드 넣기» 를 먼저 눌러 주세요'); return; }
     const delay = Number($('pDelay') && $('pDelay').value) || 25; let sim = 0, wk = 0;
     try { parseMotion(p.text, delay).forEach(st => { const ms = st.ms || 0; sim += ms; if (st.t === 'work' || st.t === 'home') wk += ms; }); } catch (e) { }
     if (!(wk > 0)) { msg('움직임이 없어서 맞출 수 없어요'); return; }
@@ -1218,14 +1195,14 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       if (!(ms > 0)) { msg(stopWarning); return; }
       const sc = Math.max(0.5, Math.min(2, 1 + (ms - sim) / wk)), old = S.scale;
       S.scale = Math.round(sc * 10000) / 10000; $('edScale').value = S.scale; compute(); syncUI(); S.dirty = true; autosaveSoon();
-      msg('✅ 로봇 ' + (ms / 1000).toFixed(2) + '초 / 화면 로봇 ' + (sim * (old || 1) / 1000).toFixed(2) + '초 → 시뮬레이션 시간 ×' + S.scale + ' 로 맞췄어요 (이 작업에 저장돼요)' + (S.secs.length > 1 ? ' · ⚠ 구간 사이 쉬는 시간이 바뀌어서 «🤖 로봇에 넣기» 를 다시 눌러 주세요' : ''));
+      msg('✅ 로봇 ' + (ms / 1000).toFixed(2) + '초 / 화면 로봇 ' + (sim * (old || 1) / 1000).toFixed(2) + '초 → 시뮬레이션 시간 ×' + S.scale + ' 로 맞췄어요 (이 작업에 저장돼요)' + (S.secs.length > 1 ? ' · ⚠ 구간 사이 쉬는 시간이 바뀌어서 «🤖 로봇에 공연코드 넣기» 를 다시 눌러 주세요' : ''));
     } catch (e) { msg('⚠ ' + (e && e.message || e)); } finally { fitting = false; abortFit = null; if (b) { b.textContent = oldLabel; b.onclick = fitToRobot; } }
   }
   function toE() {
     const R = window.RobotUI, m = $('edSendMsg'); if (!R || !R.slotPut) { m.textContent = '로봇 기능을 불러오지 못했어요. 새로고침해 주세요.'; return false; }
     const p = program(), i = R.slotInfo('E', p.text); if (!String(p.text).replace(/\/\/.*$/gm, '').trim() || i.len === 0) { m.textContent = '⚠ 넣을 코드가 없어요. 클립에 코드를 써 주세요.'; return false; }
     if (i.len > i.max) { m.textContent = '⚠ 너무 길어서 넣을 수 없어요 (' + i.len + '/' + i.max + '글자). 클립을 줄여 주세요.'; return false; }
-    R.slotPut('E', p.text); m.textContent = '✅ 칸 E 에 넣었어요 (' + i.len + '/' + i.max + '글자)' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : '') + '. 이제 «🤖 로봇에 넣기» 를 눌러 로봇에 넣어요.'; return true;
+    R.slotPut('E', p.text); m.textContent = '✅ 칸 E 에 넣었어요 (' + i.len + '/' + i.max + '글자)' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : '') + '. 이제 «🤖 로봇에 공연코드 넣기» 를 눌러 로봇에 넣어요.'; return true;
   }
   /* ---------- ⑤ 여러 대 함께 공연하기 (자동: 조종기를 USB 로 / 수동: 3초 세기) ----------
      모든 로봇이 같은 번호(라디오 그룹)이면 조종기의 «기능 E» 신호를 동시에 받아서 같이 움직인다.
@@ -1234,7 +1211,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const teamNo = () => (window.TeamNo ? window.TeamNo.get() : (Number(($('mTeam') || {}).value) || 0));
   function mTeamInfo() {
     const el = $('mTeamInfo'); if (!el) return; const n = teamNo();
-    el.innerHTML = '로봇은 «🤖 로봇에 넣기» 할 때 <b>' + n + ' 번</b>이 들어가요.' + (MC.ok ? (MC.team === n ? ' ✅ 조종기도 ' + n + ' 번' : ' 조종기는 ' + (MC.team >= 0 ? MC.team + ' 번' : '확인 안 됨') + ' — «조종기에 넣기»') : '');
+    el.innerHTML = '로봇은 «🤖 로봇에 공연코드 넣기» 할 때 <b>' + n + ' 번</b>이 들어가요.' + (MC.ok ? (MC.team === n ? ' ✅ 조종기도 ' + n + ' 번' : ' 조종기는 ' + (MC.team >= 0 ? MC.team + ' 번' : '확인 안 됨') + ' — «조종기에 넣기»') : '');
   }
   async function mTeamSend() {            // 조종기에 번호를 넣고 같은 번호가 돌아오는지 본다 (새 조종기 hex 가 있어야 한다)
     if (!MC.ok) { mMsg('먼저 «🔌 조종기 연결»을 눌러요.'); return; }
