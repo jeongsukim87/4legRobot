@@ -117,6 +117,21 @@
       copy.onclick = button.onclick;
       el('rbLog')?.append(copy);
     }
+    { /* 언제든 누를 수 있는 «통신 기록» — 오류가 나지 않아도 마지막 USB 실행 기록을 받는다 */
+      const logBtn = document.createElement('button');
+      logBtn.id = 'cnLog'; logBtn.type = 'button'; logBtn.textContent = '📄 통신 기록 받기';
+      logBtn.title = '마지막 USB 실행(또는 지금 하는 실행)의 통신 기록을 파일로 받아요';
+      logBtn.onclick = () => {
+        try { if (link?.watch) link._finishTrace('기록 받기 요청'); } catch (_) { }
+        const item = window.__lastUsbTrace || (() => { try { return JSON.parse(localStorage.getItem('preview_usb_failure')); } catch (_) { return null; } })();
+        if (!item) { tst('아직 기록이 없어요. 로봇으로 공연이나 코드를 한 번 실행한 뒤 눌러 주세요.'); return; }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([item.text], {type:'text/plain;charset=utf-8'}));
+        a.download = 'robot-usb.txt'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      };
+      box.append(logBtn);
+    }
     try { showReport(JSON.parse(localStorage.getItem('preview_usb_failure')), true); } catch (_) {}
     window.addEventListener('robot-usb-report', e => showReport(e.detail));
     el('cnBtn').onclick = () => {
@@ -154,7 +169,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=neoFour02';
+  const RL_URL = './robot_link.js?v=sync1216k';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -176,6 +191,7 @@
       }
     });
     link.on('trace', item => {
+      window.__lastUsbTrace = item;
       log(item.summary);
       if (item.failed) {
         try { localStorage.setItem('preview_usb_failure', JSON.stringify(item)); }
@@ -195,10 +211,10 @@
     let nRun = 0;
     link.on('tx', l => { if (!/^(W|P|C|H),/.test(l)) log('→ ' + l); });
     link.on('rx', l => { if (/^ACC/.test(l)) return; if (/^RUN/.test(l)) { if (++nRun <= 3) log('← ' + l + (nRun === 3 ? ' …' : '')); } else { if (/^END|^STOPPED/.test(l)) nRun = 0; if (!/^OK,/.test(l)) log('← ' + l); } });
-    link.on('run', r=>{if(slotRun?.stream){slotRun.n=r.n;slotRun.stamp=performance.now();}else onRun(r);});
+    link.on('run', r=>{if(slotRun?.stream){slotRun.n=r.n;slotRun.stamp=performance.now();slotRun.first??={n:r.n,ms:r.ms};slotRun.last={n:r.n,ms:r.ms};(slotRun.rows??=new Map()).set(r.n,r.ms);}else onRun(r);});
     link.on('armed', () => { if(liveInput){liveInput.armed=true;stat('● 로봇이 듣는 중','wait');} });
     link.on('input', onRobotInput);
-    link.on('end', () => { if(slotRun?.stream){finishE(false,true);return;} if(liveInput){endInputPhase();return;} try { analyze(); } catch (e) { log('분석 실패: ' + (e && e.message || e)); } onFinish('로봇 실행이 끝났어요'); }); link.on('stopped', () => { if (slotRun) finishE(true); stopLinkedPlayback(); onFinish('로봇이 멈췄어요'); });      // SX 를 놓쳐도 공연 쪽에 «멈춤» 을 알린다      // 로봇 A+B 비상 정지면 화면 로봇도 멈춘다 (공통검토 #81)
+    link.on('end', () => { if(slotRun?.stream){learnCmdMs(slotRun);finishE(false,true);return;} if(liveInput){endInputPhase();return;} try { analyze(); } catch (e) { log('분석 실패: ' + (e && e.message || e)); } onFinish('로봇 실행이 끝났어요'); }); link.on('stopped', () => { if (slotRun?.stream) learnCmdMs(slotRun); if (slotRun) finishE(true); stopLinkedPlayback(); onFinish('로봇이 멈췄어요'); });      // SX 를 놓쳐도 공연 쪽에 «멈춤» 을 알린다      // 로봇 A+B 비상 정지면 화면 로봇도 멈춘다 (공통검토 #81)
     link.on('late', () => {
       if(slotRun?.stream){
         const run=slotRun, n=run.n;
@@ -498,7 +514,7 @@
         if (lastSent) { lsSet(SLSENT, lastSent); try { lsSet('robot_slot_dev', link.deviceId || ''); } catch (_) { } lastSent = null; slotCardRefresh(); }
         if (saveCal) { devRemember((el('calName') && el('calName').value || '').trim()); const want = cal.map(v => Math.max(0, Math.min(180, Math.round(+v)))), got = (hs.info.cal || []).map(Math.round), same = want.length === got.length && want.every((v, i) => v === got[i]);
           N(same ? '✅ 로봇에 저장했어요! 전원을 껐다 켜도 이 기본 자세로 시작해요.' + (slotSkip ? ' (※ 저장해 둔 코드 칸에 고칠 곳이 있어 코드 칸은 빼고 넣었어요)' : '') : '⚠ 저장은 했는데 로봇이 알려 준 값이 달라요 (로봇: ' + got.join(' ') + '). 한 번 더 눌러 보세요.'); log('로봇이 알려 준 값: ' + got.join(' ')); }
-        else if (slotsMode) { park(); N('✅ 내 코드를 로봇에 넣었어요! 15초쯤 뒤부터 조종기로 움직일 수 있어요 (컴퓨터로 움직일 때는 저절로 이어져요).'); }      // 리셋 안내는 아래 💡 줄 하나로 (중복 정리)
+        else if (slotsMode) { park(); N(document.body.dataset.mode === 'show' ? '✅ 공연 코드를 로봇에 넣었어요! 이제 «▶ 재생»을 누르면 돼요.' : '✅ 내 코드를 로봇에 넣었어요! 15초쯤 뒤부터 조종기로 움직일 수 있어요 (컴퓨터로 움직일 때는 저절로 이어져요).'); }      // 리셋 안내는 아래 💡 줄 하나로 (중복 정리)
         else N('✅ 로봇 프로그램이 들어갔어요.' + (slotSkip ? ' (※ 저장해 둔 코드 칸에 고칠 곳이 있어 코드 칸은 빼고 넣었어요)' : ''));
       }
       else { N('프로그램을 넣었지만 로봇이 응답하지 않아요 — «끊기» → USB 다시 꽂기 → «연결» (로봇에 하트가 보이면 들어간 거예요)'); }
@@ -540,7 +556,7 @@
       }
       const l = raw.replace(/\/\/.*$/, '').trim(); if (!l) return;
       const light=NeoPalette.command(l);
-      if(light){if(light.mask!==3)out.push(NeoPalette.packetLight(light));return;}
+      if(light){out.push(NeoPalette.packetLight(light));return;}
       let m = l.match(/^for\s*\(\s*(?:let|var|const)?\s*\w+\s*=\s*(\d+)\s*;\s*\w+\s*(<=|<)\s*(\d+)\s*;\s*\w+\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/);
       if (m) { const n = Number(m[3]) - Number(m[1]) + (m[2] === '<=' ? 1 : 0); if (skip || n < 1) { if (!skip) inactive = true; skip++; return; } out.push('L' + n); depth++; lst.push({ n, D0: D.slice(), homes: false }); return; }
       if (l === '}') { if (skip) { skip--; return; } if (depth > 0) { out.push('E'); depth--; const f = lst.pop(); if (f.homes) { if (lst.length) lst.at(-1).homes = true; } else for (let k = 0; k < 12; k++) D[k] = f.D0[k] + f.n * (D[k] - f.D0[k]); } return; }
@@ -673,7 +689,7 @@
   const fwKey = () => 'robot_fw_' + ((link && link.deviceId) || 'x');
   async function fwCheck() {
     try { const r0 = await fetch('show-preview/robot_firmware.hex?' + Date.now()); if (!r0.ok) return; const tx = await r0.text(); fwLatest = hexCodeDate(tx); fwNow = fwHash(tx); const mine = lsGet(fwKey(), null); fwSt = !mine ? 'unknown' : mine === fwNow ? 'new' : 'old'; } catch (e) { return; }
-    if (fwProbe === 'old') fwSt = 'old'; else if (fwProbe === 'new') fwSt = 'new';      // 이 컴퓨터에 기록이 없어도 로봇에게 직접 물어본 답을 쓴다
+    if (fwProbe === 'old') fwSt = 'old'; else if (fwProbe === 'new' && fwSt === 'unknown') fwSt = 'new';      // 이 컴퓨터에 기록이 없어도 로봇에게 직접 물어본 답을 쓴다
     fwPaint();
   }
   /* 로봇 프로그램이 최신인지는 «코드 날짜» 로 가린다 — 로봇은 인사(HI)에 날짜(예 26120201)를 실어 보내고,
@@ -695,17 +711,12 @@
     slotNeedsDuringFirmware(slotCompile(code).text)?fwUpdateHint:'';
   const fmtVer = v => { if (MOCK && +v >= 99999999) return '연습 모드 가짜 로봇 — 진짜 마이크로비트가 아니에요'; /* 2099-99-99 로 보여 진짜 로봇처럼 헷갈렸다 */ const s = String(v); return s.length === 8 ? '20' + s.slice(0, 2) + '-' + s.slice(2, 4) + '-' + s.slice(4, 6) + ' · ' + (+s.slice(6)) + '번째' : 'v' + s; };
   function fwProbeRun() {
-    if (!info || fwLatest == null) return; fwProbe = Number(info.ver) === Number(fwLatest) ? 'new' : 'old';
+    if (!info || fwLatest == null) return; fwProbe = info.ver >= fwLatest ? 'new' : 'old';
     log('로봇 코드 ' + fmtVer(info.ver) + (fwProbe === 'new' ? ' (최신)' : ' (예전 — 최신은 ' + fmtVer(fwLatest) + ')'));
     fwSt = fwProbe; fwPaint();
   }
   function fwPaint() {
-    const e = el('rbFw');
-    if(e){
-      const restored=Number(info?.ver)===26121301;
-      e.textContent=link?.ready && info && !checking ? (restored?'✅ 안정성 복구판 · P1·P2':'복구판으로 시험하려면 «로봇 프로그램 다시 넣기»를 눌러 주세요.') : '';
-      e.style.color=restored?'#7CFC9a':'#ffcf6a';
-    }
+    const e = el('rbFw'); if (e) { e.textContent = !(link?.ready && info && !checking) ? '' : fwSt === 'new' ? '✅ 로봇 프로그램: 최신이에요' : fwSt === 'old' ? '⚠ 로봇 프로그램이 예전 버전이에요 — «🤖 로봇에 굽기»나 «⬇ 로봇 프로그램 다시 넣기»를 하면 새 버전이 들어가요' : '로봇 프로그램: 최신인지 알 수 없어요 — 한 번 «🤖 로봇에 굽기»나 «⬇ 로봇 프로그램 다시 넣기»를 하면 최신이 돼요'; e.style.color = fwSt === 'old' ? '#ffcf6a' : fwSt === 'new' ? '#7CFC9a' : '#9aa6c4'; }
   }
   async function buildHex(calUsed, saved = slotSaved()) {
     const r = await fetch('show-preview/robot_firmware.hex?' + Date.now()); if (!r.ok) throw new Error('robot_firmware.hex 파일을 찾지 못했어요');
@@ -713,7 +724,7 @@
     if (calUsed) hex = LK.patchCal(hex, calUsed.map(v => Math.max(0, Math.min(180, Math.round(+v)))));
     const sl = slotAllCompiled(saved);
     if(Object.values(sl).some(slotNeedsInput)&&hexCodeDate(hex)<INPUT_FW)throw new Error(fwUpdateHint);
-    if(Object.values(sl).some(t=>/(?:^|;)(?:J\d+|B\d+,\d+|C\d+,\d+,\d+,\d+)(?:;|$)/.test(t))&&hexCodeDate(hex)<26121503)throw new Error('복구판은 P1·P2 두 줄을 함께 사용해요. 개별 핀 설정을 빼 주세요.');
+    if(Object.values(sl).some(t=>/(?:^|;)(?:J\d+|B\d+,\d+|C\d+,\d+,\d+,\d+)(?:;|$)/.test(t))&&hexCodeDate(hex)<26121503)throw new Error(fwUpdateHint);
     if(Object.values(sl).some(slotNeedsDuringFirmware)&&hexCodeDate(hex)<NeoPalette.duringFirmwareVersion)throw new Error(fwUpdateHint);
     if(Object.values(sl).some(slot=>/(?:^|;)M\d/.test(slot))&&hexCodeDate(hex)<StudioMatrix.firmwareVersion){
       throw new Error('5×5 표정·LED용 로봇 프로그램을 불러오지 못했어요. 페이지를 새로고침해 주세요.');
@@ -1365,7 +1376,8 @@
   let slotCb = null, slotRun = null, slotHooked = false;
   function finishE(stopped, confirmed = !!stopped) {
     if (!slotRun) return;
-    const run = slotRun, cb = slotCb; clearTimeout(run.to); clearTimeout(run.first); clearTimeout(run.stopTimer);
+    const run = slotRun, cb = slotCb; if (run.stream) learnCmdMs(run);      // 어떻게 끝나든(끝까지·정지·음악 끝) 한 번만 배운다
+    clearTimeout(run.to); clearTimeout(run.first); clearTimeout(run.stopTimer);
     slotRun = slotCb = null; busy = false; lvl.hold = false;
     run.resolveStop?.(confirmed);
     if (cb) { try { cb({ end: true, stopped: !!stopped, requested: !!run.stop, unconfirmed: run.failed || !confirmed }); } catch (e) { } }
@@ -1451,7 +1463,6 @@
       else if (s.t === 'pause') { l = 'P,' + n + ',' + Math.round(s.ms); t += s.ms / 1000; }
       else if(s.t==='wait')l='U,'+n+','+(s.input==='logo'?'L':'S,'+s.thr);
       else if (s.t === 'home') { l = 'H,' + n; t += s.ms / 1000; }
-      else if(s.mask===3){l='P,'+n+',1';}
       else if(s.mask||s.target){
         const packet=NeoPalette.packetLight(s);
         l=packet[0]+','+n+','+packet.slice(1);
@@ -1477,6 +1488,27 @@
       return {program,t,times,frames};
     }
   // USB 공연은 한 번에 E를 돌리지 않고 RUN을 기준으로 다음 구간의 빈 시간만 다시 계산한다.
+  /* 로봇은 명령 하나를 읽을 때마다 계산에 없는 시간(ms)을 더 쓴다. 공연이 한 번 끝나면(또는 멈추면) 로봇 시계와 계산을 견줘
+     «명령당 ms» 를 배우고, 다음 공연부터 쉬는 시간에서 미리 뺀다 — 그러면 로봇이 점점 늦어지지 않는다. */
+  /* 로봇 프로그램 26121601 부터는 명령 사이에 20ms 를 쉬지 않는다 — 예전 프로그램은 명령마다 약 20ms 늦다 (2026-12-16 진짜 로봇 기록) */
+  const fwNew = () => Number(info?.ver) >= 26121601, fwTag = () => String(info?.ver || 'x');
+  const cmdMs = () => { const v = Number(lsGet('robot_cmd_ms2_' + fwTag(), fwNew() ? 0 : 18)); return Number.isFinite(v) ? Math.max(-10, Math.min(40, v)) : 0; };
+  const neoMs = () => { const v = Number(lsGet('robot_neo_ms2_' + fwTag(), fwNew() ? 0 : 22)); return Number.isFinite(v) ? Math.max(-10, Math.min(60, v)) : 0; };      // 불빛 명령 하나가 로봇에서 걸리는 시간
+  function learnCmdMs(run) {
+    try {
+      if (!run || run.learned) return; run.learned = true;
+      if (!run?.single || !run.first || !run.last || run.last.n - run.first.n < 40) return;
+      const a = run.first.n, b = run.last.n, rows = run.rows || new Map(), gaps = []; let ledCount = 0;
+      for (let n = a; n < b; n++) if (run.frames[n]?.t === 'led') { ledCount++; if (rows.has(n) && rows.has(n + 1)) gaps.push(rows.get(n + 1) - rows.get(n)); }
+      gaps.sort((x, y) => x - y);
+      const neoMeas = gaps.length >= 5 ? Math.max(-10, Math.min(60, gaps[gaps.length >> 1])) : run.neo;
+      const err = (run.last.ms - run.first.ms) - (run.times[b] - run.times[a]) * 1000, other = Math.max(1, (b - a) - ledCount);
+      const resid = err - (neoMeas - run.neo) * ledCount;
+      const next = Math.max(-10, Math.min(40, run.comp + 0.6 * resid / other)), r2 = v => Math.round(v * 100) / 100;
+      lsSet('robot_cmd_ms2_' + fwTag(), r2(next)); lsSet('robot_neo_ms2_' + fwTag(), r2(neoMeas));
+      tst('로봇 시간을 배웠어요 · 명령 ' + r2(next) + 'ms · 불빛 ' + r2(neoMeas) + 'ms');
+    } catch (_) { }
+  }
   async function runConcert(clips, clock, report, cb, beforeGo, auto=false) {
     if (busy || active || slotRun || calPending || !link?.ready || !info) throw Error('USB 준비를 확인해 주세요');
     const target=link, longLines=[], steps=[], boundaries=new Map();
@@ -1494,10 +1526,15 @@
         boundaries.set(steps.length,clip.at);
         estMs=Math.max(estMs+13,clip.at);
       }
-      steps.push(...part);
+      steps.push(...part.map(s=>({...s})));
       estMs+=part.reduce((sum,s)=>sum+(s.ms||0),0);
     }
     if(!steps.length)throw Error('공연 동작이 없어요');
+    const comp=cmdMs(), neo=neoMs(); let debt=0;
+    for(const s of steps){      // 명령마다 로봇이 더 쓰는 시간(불빛은 더 길다)만큼 다음 쉬기에서 미리 뺀다
+      debt+=s.t==='led'?neo:comp;
+      if(s.t==='pause'&&s.ms>20&&debt!==0){const cut=Math.min(debt,s.ms-10);s.ms-=cut;debt-=cut;}
+    }
     const {program,times,frames}=buildProgram(steps,steps[0].delay??clips[0].delay,false,longLines);
     if(longLines.length || program.some(g=>!g.lines.length || !Number.isInteger(g.delay)||g.delay<1||g.delay>100))
       throw Error('동작 길이와 속도를 확인해 주세요');
@@ -1508,7 +1545,7 @@
       if(boundaries.has(i-1))shift=boundaries.get(i-1)-times[i]*1000;
       expected[i]+=shift;
     }
-    const run=slotRun={stream:true,n:0,stamp:0};
+    const run=slotRun={stream:true,n:0,stamp:0,comp,neo,times,frames,single:!boundaries.size};
     busy=true;lvl.hold=true;clearInterval(hbTimer);slotCb=cb;
     const current=()=>slotRun===run && !run.stop && target===link && target.ready;
     const fail=()=>{if(current()){run.failed=true;stopRobot();}};
@@ -1519,15 +1556,17 @@
       room(line){
         const n=Number(line.split(',')[1]);
         if(boundaries.has(n))return run.n===n-1;
-        if(!run.n)return false;
-        return n-run.n<=12 || (run.n>0 && n-run.n<=20 && times[n]-times[run.n]<1.2);
+        // 다음 구간 경계 앞까지는 코드 탭처럼 한꺼번에 미리 보내 둔다 — 동작 중에 한 줄씩 USB 로 보내면 진짜 로봇이 느려졌다.
+        let next=Infinity;
+        for(const k of boundaries.keys())if(k>run.n&&k<next)next=k;
+        return n<next;
       },
       line(line){
         const n=Number(line.split(',')[1]);
         if(!current())throw Error('USB 중단');
         if(!boundaries.has(n)){
           // Only trim long moves when RUN is late. Keep angles, user pauses and source intact.
-          if(!auto || !run.n || !line.startsWith('W,') || boundaries.has(run.n))return line;
+          if(!auto || !run.n || n-run.n>12 || !line.startsWith('W,') || boundaries.has(run.n))return line;
           const f=frames[n], count=Math.floor(f.sp??10);
           if(count<8 || !f.act || !f.ms)return line;
           let lag=clock()-(performance.now()-run.stamp)-expected[run.n];
@@ -1562,7 +1601,7 @@
     if(hasInput&&Number(info?.ver)<INPUT_FW){warn(fwUpdateHint);return false;}
     if(!steps.length&&!handlers.length) { tst('Work(...) 코드를 찾지 못했어요'); return false; }
     const allSteps=[...steps,...handlers.flatMap(h=>h.steps)];
-    if(allSteps.some(s=>(s.mask&&s.mask!==3)||s.target)){tst('복구판은 P1·P2 두 줄을 함께 켜요. 개별 핀 설정을 빼 주세요.');return false;}
+    if(allSteps.some(s=>s.mask||s.target)&&!(Number(info?.ver)>=26121503)){warn(fwUpdateHint);return false;}
     if(allSteps.some(s=>s.loopMs||s.t==='neoanim'&&s.animation.ms>60000)&&!(Number(info?.ver)>=NeoPalette.duringFirmwareVersion)) {
       warn(fwUpdateHint); return false;
     }

@@ -10,6 +10,7 @@
     ['strip.showColor', '불빛 · 빨강, 초록, 파랑', 'strip.showColor(neopixel.rgb(255, 0, 0))', '255', '불빛 색 showcolor rgb'],
     ['neo.color','불빛 색 · 빨강, 초록, 파랑, 선택 핀','neo.color(255, 0, 0)','255','색'],
     ['neo.brightness','밝기 · 0~255','neo.brightness(80)','80','밝기'],
+    ['neo.pins','연결 핀 · P1 P2 P8 P13','neo.pins(1, 2, 8, 13)','1, 2, 8, 13','핀'],
     ['neo.off','불빛 끄기','neo.off()','','끄기'],
     ['strip.setBrightness', '불빛 밝기 · 0~255', 'strip.setBrightness(80)', '80', '밝기 setbrightness'],
     ['matrix.showIcon', '표정 · 웃는 얼굴', 'matrix.showIcon("smile")', 'smile', '표정 아이콘 showicon'],
