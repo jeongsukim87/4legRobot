@@ -267,7 +267,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   /* 읽을 수 없는 음악 파일 — «소리 모양을 읽는 중…» 에서 멈춰 있던 것을 이유와 할 일로 바꾼다 (공통검토 #46) */
   const audioReadError = '⚠ 이 음악 파일은 읽을 수 없어요 — ① 에서 MP3·WAV·M4A 파일을 다시 골라 주세요';
-  function audioBad() { S.peaks = null; S.bad = true; $('shSecSend').hidden = true; draw(); info('edSecInfo', audioReadError); if (typeof toast === 'function') toast(audioReadError); }      // 읽지 못한 곡이면 전송 칸도 숨겨요.
+  function audioBad() { S.peaks = null; S.bad = true; draw(); info('edSecInfo', audioReadError); if (typeof toast === 'function') toast(audioReadError); }      // 읽지 못한 곡이면 전송 칸도 숨겨요.
   const sectionFallsAfterSong = (sec, index, duration) => index > 0 && sec.start >= duration - 0.05;
   function ensureSections() {                                          // 음악이 들어오면 처음엔 구간 하나(전체) — 지금 입력창 코드를 그 클립으로
     if (S.loading) return;
@@ -584,7 +584,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     $('musicName').title=$('musicName').textContent;
     $('multiNotice').hidden=!yt;
     $('edCut').hidden=!song()?.blob || !!song()?.youtube || !hasMusic;
-    $('shSecSend').hidden = !hasMusic;      // 음악이 있을 때만 전송 칸을 보여 줘요.
+    $('shSecSend').hidden = false;      // ④ 는 번호가 비지 않게 늘 보여 준다 (음악·코드가 없어도) — 선생님 요청 2026-12-16
     $('edFileBtn').classList.toggle('pri', !hasMusic);
     const steps = $('edSteps');
     if (steps) {
@@ -1732,7 +1732,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     let prevSlot = null; const setSlot = on => { const sl = $('slotSel'); if (!sl) return; if (on) { if (prevSlot === null) prevSlot = sl.value; if (sl.value !== 'E') { sl.value = 'E'; sl.dispatchEvent(new Event('change')); } const d = $('slotDet'); if (d) d.open = true; } else if (prevSlot !== null) { if (sl.value !== prevSlot) { sl.value = prevSlot; sl.dispatchEvent(new Event('change')); } prevSlot = null; } };
     const codeDelay = () => { const all = S.secs.map(q => q.code).concat([ta && ta.value]).join('\n'), m = all.match(/delay\s*(\d+)\s*ms/); const sel = $('pDelay'); return m && sel && [...sel.options].some(o => o.value === m[1]) ? m[1] : '20'; };      // 곡 코드에 «delay 25ms 기준» 이 적혀 있으면 그 값(1~7번 곡 = 25ms), 없으면 20ms
     let prevDelay = null; const setDelay = on => { const sel = $('pDelay'); if (!sel) return; if (on) { if (prevDelay === null) prevDelay = sel.value; const w = S.servoDelay || codeDelay(); if (sel.value !== w) { sel.value = w; sel.dispatchEvent(new Event('change')); } } else if (prevDelay !== null) { sel.value = prevDelay; prevDelay = null; sel.dispatchEvent(new Event('change')); } };
-    new MutationObserver(() => { if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; loadTa(); setTimeout(mAuto, 200); setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { PH.showLite=false;clearTimeout(physT);showCache=null;
+    new MutationObserver(() => { { const ss = $('songSel'); if (ss && ss.value) ss.value = ''; }      /* 탭을 옮기면 «춤 예제» 선택을 비운다 — 같은 곡을 다시 골라도 «바뀜» 이 안 일어나 코드가 안 들어왔다 (2026-12-16 선생님) */
+      if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; loadTa(); setTimeout(mAuto, 200); setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { PH.showLite=false;clearTimeout(physT);showCache=null;
       if(PHS.oldQuality!=null){PERF.set(PHS.oldQuality,true);PHS.oldQuality=null;}if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused || starting || robotRun || robotTried) setPlay(false); mCancel(); mRelease(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
     if (document.body.dataset.mode === 'show') { loadTa(); setDelay(true); setTimeout(() => setSlot(true), 600); setTimeout(mAuto, 2500); setTimeout(autoPhys, 1500); }
     addEventListener('resize', () => { S.dirty = true; });

@@ -34,6 +34,8 @@
   function stat(text, cls) { const s = el('rbStatus'); if (s) { s.textContent = text; s.className = 'rbStat ' + (cls || ''); } try { cnPaint(); } catch (e) { } }
   const connectedStat = () => stat('● 연결됨 · micro:bit ' + link.board + ' · 로봇 프로그램', 'ok');      // 연결 상태는 버전 번호 없이 보여 준다
   /* 맨 위 «로봇 연결» 줄 — 어느 탭에서든 같은 곳에서 연결하고 상태를 본다 (자동 재연결이 있어서 처음 한 번만 누르면 된다) */
+  /* 로봇 프로그램 버전: 8자리 날짜+순서(26121603) → «261216-3» (연월일-순서) */
+  function verShort(v) { const t = String(v || ''); return /^\d{8}$/.test(t) && +t < 99999999 ? t.slice(0, 6) + '-' + (+t.slice(6)) : ''; }
   function cnPaint() {
     const box = el('cnBox'); if (!box) return; const ok = !!(link && link.ready), s = el('rbStatus'), txt = el('cnText'), b = el('cnBtn');
     const nm = (el('calName') && el('calName').value || '').trim();
@@ -709,7 +711,7 @@
     /^N\d+(?:,\d+){5}$/.test(token)&&Number(token.split(',')[4])>60000);
   const duringSlotWarning=code=>!hasDuringCommands(code)||Number(info?.ver)>=NeoPalette.duringFirmwareVersion?'':
     slotNeedsDuringFirmware(slotCompile(code).text)?fwUpdateHint:'';
-  const fmtVer = v => { if (MOCK && +v >= 99999999) return '연습 모드 가짜 로봇 — 진짜 마이크로비트가 아니에요'; /* 2099-99-99 로 보여 진짜 로봇처럼 헷갈렸다 */ const s = String(v); return s.length === 8 ? '20' + s.slice(0, 2) + '-' + s.slice(2, 4) + '-' + s.slice(4, 6) + ' · ' + (+s.slice(6)) + '번째' : 'v' + s; };
+  const fmtVer = v => { if (MOCK && +v >= 99999999) return '연습 모드 가짜 로봇 — 진짜 마이크로비트가 아니에요'; /* 2099-99-99 로 보여 진짜 로봇처럼 헷갈렸다 */ return verShort(v) || 'v' + v; };
   function fwProbeRun() {
     if (!info || fwLatest == null) return; fwProbe = info.ver >= fwLatest ? 'new' : 'old';
     log('로봇 코드 ' + fmtVer(info.ver) + (fwProbe === 'new' ? ' (최신)' : ' (예전 — 최신은 ' + fmtVer(fwLatest) + ')'));
