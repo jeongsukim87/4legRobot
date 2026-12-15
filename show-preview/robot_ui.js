@@ -540,7 +540,7 @@
       }
       const l = raw.replace(/\/\/.*$/, '').trim(); if (!l) return;
       const light=NeoPalette.command(l);
-      if(light){out.push(NeoPalette.packetLight(light));return;}
+      if(light){if(light.mask!==3)out.push(NeoPalette.packetLight(light));return;}
       let m = l.match(/^for\s*\(\s*(?:let|var|const)?\s*\w+\s*=\s*(\d+)\s*;\s*\w+\s*(<=|<)\s*(\d+)\s*;\s*\w+\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/);
       if (m) { const n = Number(m[3]) - Number(m[1]) + (m[2] === '<=' ? 1 : 0); if (skip || n < 1) { if (!skip) inactive = true; skip++; return; } out.push('L' + n); depth++; lst.push({ n, D0: D.slice(), homes: false }); return; }
       if (l === '}') { if (skip) { skip--; return; } if (depth > 0) { out.push('E'); depth--; const f = lst.pop(); if (f.homes) { if (lst.length) lst.at(-1).homes = true; } else for (let k = 0; k < 12; k++) D[k] = f.D0[k] + f.n * (D[k] - f.D0[k]); } return; }
@@ -673,7 +673,7 @@
   const fwKey = () => 'robot_fw_' + ((link && link.deviceId) || 'x');
   async function fwCheck() {
     try { const r0 = await fetch('show-preview/robot_firmware.hex?' + Date.now()); if (!r0.ok) return; const tx = await r0.text(); fwLatest = hexCodeDate(tx); fwNow = fwHash(tx); const mine = lsGet(fwKey(), null); fwSt = !mine ? 'unknown' : mine === fwNow ? 'new' : 'old'; } catch (e) { return; }
-    if (fwProbe === 'old') fwSt = 'old'; else if (fwProbe === 'new' && fwSt === 'unknown') fwSt = 'new';      // 이 컴퓨터에 기록이 없어도 로봇에게 직접 물어본 답을 쓴다
+    if (fwProbe === 'old') fwSt = 'old'; else if (fwProbe === 'new') fwSt = 'new';      // 이 컴퓨터에 기록이 없어도 로봇에게 직접 물어본 답을 쓴다
     fwPaint();
   }
   /* 로봇 프로그램이 최신인지는 «코드 날짜» 로 가린다 — 로봇은 인사(HI)에 날짜(예 26120201)를 실어 보내고,
@@ -695,12 +695,17 @@
     slotNeedsDuringFirmware(slotCompile(code).text)?fwUpdateHint:'';
   const fmtVer = v => { if (MOCK && +v >= 99999999) return '연습 모드 가짜 로봇 — 진짜 마이크로비트가 아니에요'; /* 2099-99-99 로 보여 진짜 로봇처럼 헷갈렸다 */ const s = String(v); return s.length === 8 ? '20' + s.slice(0, 2) + '-' + s.slice(2, 4) + '-' + s.slice(4, 6) + ' · ' + (+s.slice(6)) + '번째' : 'v' + s; };
   function fwProbeRun() {
-    if (!info || fwLatest == null) return; fwProbe = info.ver >= fwLatest ? 'new' : 'old';
+    if (!info || fwLatest == null) return; fwProbe = Number(info.ver) === Number(fwLatest) ? 'new' : 'old';
     log('로봇 코드 ' + fmtVer(info.ver) + (fwProbe === 'new' ? ' (최신)' : ' (예전 — 최신은 ' + fmtVer(fwLatest) + ')'));
     fwSt = fwProbe; fwPaint();
   }
   function fwPaint() {
-    const e = el('rbFw'); if (e) { e.textContent = !(link?.ready && info && !checking) ? '' : fwSt === 'new' ? '✅ 로봇 프로그램: 최신이에요' : fwSt === 'old' ? '⚠ 로봇 프로그램이 예전 버전이에요 — «🤖 로봇에 굽기»나 «⬇ 로봇 프로그램 다시 넣기»를 하면 새 버전이 들어가요' : '로봇 프로그램: 최신인지 알 수 없어요 — 한 번 «🤖 로봇에 굽기»나 «⬇ 로봇 프로그램 다시 넣기»를 하면 최신이 돼요'; e.style.color = fwSt === 'old' ? '#ffcf6a' : fwSt === 'new' ? '#7CFC9a' : '#9aa6c4'; }
+    const e = el('rbFw');
+    if(e){
+      const restored=Number(info?.ver)===26121301;
+      e.textContent=link?.ready && info && !checking ? (restored?'✅ 안정성 복구판 · P1·P2':'복구판으로 시험하려면 «로봇 프로그램 다시 넣기»를 눌러 주세요.') : '';
+      e.style.color=restored?'#7CFC9a':'#ffcf6a';
+    }
   }
   async function buildHex(calUsed, saved = slotSaved()) {
     const r = await fetch('show-preview/robot_firmware.hex?' + Date.now()); if (!r.ok) throw new Error('robot_firmware.hex 파일을 찾지 못했어요');
@@ -708,7 +713,7 @@
     if (calUsed) hex = LK.patchCal(hex, calUsed.map(v => Math.max(0, Math.min(180, Math.round(+v)))));
     const sl = slotAllCompiled(saved);
     if(Object.values(sl).some(slotNeedsInput)&&hexCodeDate(hex)<INPUT_FW)throw new Error(fwUpdateHint);
-    if(Object.values(sl).some(t=>/(?:^|;)(?:J\d+|B\d+,\d+|C\d+,\d+,\d+,\d+)(?:;|$)/.test(t))&&hexCodeDate(hex)<26121503)throw new Error(fwUpdateHint);
+    if(Object.values(sl).some(t=>/(?:^|;)(?:J\d+|B\d+,\d+|C\d+,\d+,\d+,\d+)(?:;|$)/.test(t))&&hexCodeDate(hex)<26121503)throw new Error('복구판은 P1·P2 두 줄을 함께 사용해요. 개별 핀 설정을 빼 주세요.');
     if(Object.values(sl).some(slotNeedsDuringFirmware)&&hexCodeDate(hex)<NeoPalette.duringFirmwareVersion)throw new Error(fwUpdateHint);
     if(Object.values(sl).some(slot=>/(?:^|;)M\d/.test(slot))&&hexCodeDate(hex)<StudioMatrix.firmwareVersion){
       throw new Error('5×5 표정·LED용 로봇 프로그램을 불러오지 못했어요. 페이지를 새로고침해 주세요.');
@@ -1446,6 +1451,7 @@
       else if (s.t === 'pause') { l = 'P,' + n + ',' + Math.round(s.ms); t += s.ms / 1000; }
       else if(s.t==='wait')l='U,'+n+','+(s.input==='logo'?'L':'S,'+s.thr);
       else if (s.t === 'home') { l = 'H,' + n; t += s.ms / 1000; }
+      else if(s.mask===3){l='P,'+n+',1';}
       else if(s.mask||s.target){
         const packet=NeoPalette.packetLight(s);
         l=packet[0]+','+n+','+packet.slice(1);
@@ -1556,7 +1562,7 @@
     if(hasInput&&Number(info?.ver)<INPUT_FW){warn(fwUpdateHint);return false;}
     if(!steps.length&&!handlers.length) { tst('Work(...) 코드를 찾지 못했어요'); return false; }
     const allSteps=[...steps,...handlers.flatMap(h=>h.steps)];
-    if(allSteps.some(s=>s.mask||s.target)&&!(Number(info?.ver)>=26121503)){warn(fwUpdateHint);return false;}
+    if(allSteps.some(s=>(s.mask&&s.mask!==3)||s.target)){tst('복구판은 P1·P2 두 줄을 함께 켜요. 개별 핀 설정을 빼 주세요.');return false;}
     if(allSteps.some(s=>s.loopMs||s.t==='neoanim'&&s.animation.ms>60000)&&!(Number(info?.ver)>=NeoPalette.duringFirmwareVersion)) {
       warn(fwUpdateHint); return false;
     }

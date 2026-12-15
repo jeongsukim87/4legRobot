@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <script src="work_storage.js?v=12"></script>
 <script src="matrix_display.js?v=10"></script>
-<script src="show-preview/neo_palette.js?v=neo4dec15"></script>
+<script src="show-preview/neo_palette.js?v=stable13a"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>🕷️ 4Leg Spider Robot Studio</title>
@@ -894,8 +894,6 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <details id="shTimeDet"><summary aria-label="음악 타이밍" title="음악 타이밍">⋯</summary>
           <div id="shTimePanel">
             <strong>음악 타이밍</strong>
-            <label class="edRow"><input type="checkbox" id="edBeat" checked> 구간마다 박자 맞추기</label>
-            <div class="edInfo" id="beatHelp"></div>
             <div class="edRow"><label for="edDelay">로봇 출발 시간 (ms)</label><input id="edDelay" type="number" step="10" min="-2000" max="2000" value="0"></div>
             <div class="edInfo">음악보다 로봇이 늦게 시작하면 «0.1초 먼저», 빨리 시작하면 «0.1초 늦게»를 눌러요.</div>
             <div class="edRow"><button type="button" id="beatEarly">0.1초 먼저</button><button type="button" id="beatLate">0.1초 늦게</button></div>
@@ -1308,7 +1306,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <script src="parts_own.js?v=1"></script>
 <script src="parts_data.js?v=20261202a"></script>
 <script src="rapier.js"></script>
-<script src="show-preview/songs_data.js?v=neo4dec15"></script>
+<script src="show-preview/songs_data.js?v=stable13a"></script>
 <script>
 /* ---------- 기본 ---------- */
 const $=s=>document.querySelector(s);
@@ -6090,17 +6088,17 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
- <script src="show-preview/work_backup.js?v=neo4dec15"></script>
-<script src="show-preview/tutorial.js?v=neo4dec15"></script>
+ <script src="show-preview/work_backup.js?v=stable13a"></script>
+<script src="show-preview/tutorial.js?v=stable13a"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="show-preview/pouch.js?v=neo4dec15"></script>
-<script src="show-preview/code_blocks.js?v=neo4dec15"></script>
-<script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
-<script src="show-preview/gallery.js?v=neo4dec15"></script>
- <script src="show-preview/missions.js?v=neo4dec15"></script>
-<script src="show-preview/feedback.js?v=neo4dec15"></script>
+<script src="show-preview/pouch.js?v=stable13a"></script>
+<script src="show-preview/code_blocks.js?v=stable13a"></script>
+<script src="show-preview/robot_suggest.js?v=stable13a"></script>
+<script src="show-preview/gallery.js?v=stable13a"></script>
+ <script src="show-preview/missions.js?v=stable13a"></script>
+<script src="show-preview/feedback.js?v=stable13a"></script>
 <script src="errors.js?v=9"></script>
-<script src="show-preview/studio_ui.js?v=neo4dec15"></script>
+<script src="show-preview/studio_ui.js?v=stable13a"></script>
 <script src="ctrl_tab.js?v=25"></script>
 <script type="module" src="show_tab.js?v=13"></script>
  <style>
@@ -6127,7 +6125,7 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 <p role="status" id="ytNotice"></p>
 <div><button disabled id="ytListen">▶ 구간 듣기</button><label><input type="checkbox" id="ytLoop"> 반복</label><button style="margin-left:auto" id="ytApply" class="pri" disabled>불러오기</button></div>
 </dialog>
-<script src="show-preview/show_video.js?v=neo4dec15"></script>
+<script src="show-preview/show_video.js?v=stable13a"></script>
 <style>
 #edCut[hidden],#shSecMulti:has(#multiNotice:not([hidden]))>:not(summary):not(#multiNotice){display:none!important}
 #multiNotice{font-size:13px;color:#ffd380;line-height:1.55;padding:8px}
@@ -6169,10 +6167,10 @@ body[data-mode=show] #main #pouchBox{max-height:var(--showRoom,80vh)!important;m
 body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-height:calc(var(--showRoom,80vh) - 36px)!important;min-height:0!important}
 #musicCut p{margin:7px 0}
 </style>
-<script src="show-preview/music_cut.js?v=neo4dec15"></script>
-<script src="show-preview/perform_editor.js?v=sync1215d"></script>
-<script src="show-preview/show_guide.js?v=neo4dec15" defer></script>
-<script src="show-preview/robot_ui.js?v=sync1215d"></script>
-<script src="show-preview/connect_help.js?v=neo4dec15" defer></script>
+<script src="show-preview/music_cut.js?v=stable13a"></script>
+<script src="show-preview/perform_editor.js?v=stable13a"></script>
+<script src="show-preview/show_guide.js?v=stable13a" defer></script>
+<script src="show-preview/robot_ui.js?v=stable13a"></script>
+<script src="show-preview/connect_help.js?v=stable13a" defer></script>
 </body>
 </html>

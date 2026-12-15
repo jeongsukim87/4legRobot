@@ -501,7 +501,7 @@
           const title=label($('#edProjName'),'나의 첫 공연',true);
           await visit('#edSave',true);title.remove();
         }else if(kind==='showSend'){
-          await visit('#edSendE',false,'USB를 뺄 때만 미리 저장');
+          await visit('#edSendE',false,'바꾼 공연코드를 로봇에 저장');
         }else if(kind==='showMulti'){
           await visit('#mGuideBtn',false,'연결 순서를 3D로 보기');
         }else if(kind==='showFit'){
@@ -517,7 +517,7 @@
           await visit('#edStart',true,'처음으로');
           await visit('#edPlay',true,'시범 · 처음부터 재생');
         }else if(kind==='showSync'){
-          await visit('#edBeat',!$('#edBeat').checked,'☑ 구간마다 박자 맞추기');
+          await visit('#edDelay',false,'로봇 출발 시간');
           await visit('#beatEarly',false,'로봇이 늦게 출발할 때');
           await visit('#beatLate',false,'로봇이 빨리 출발할 때');
         }else{
@@ -733,7 +733,7 @@ Work(0, 0, 0, 0, -60, 0, 0, 0, 0, 0, 0, 0, 8)
 basic.pause(500)
 Work(0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 8)
 neo.color(0, 0, 0)`,
-      txt: '<b>불빛 색을 정하는 세 숫자</b><br><code>neo.color(0, 200, 255)</code>는 빨강, 초록, 파랑의 밝기를 순서대로 정해요. 각 값은 0부터 255까지예요.<br><code>neo.color</code>가 그 색을 켜요. 세 값이 모두 0이면 꺼져요. <code>neo.brightness(80)</code>은 불빛 전체의 밝기를 정해요. 기본은 앞다리 두 줄이에요. «불빛 → 연결 핀»에서 P8과 P13을 추가하면 뒷다리까지 켤 수 있어요.' },
+      txt: '<b>불빛 색을 정하는 세 숫자</b><br><code>neo.color(0, 200, 255)</code>는 빨강, 초록, 파랑의 밝기를 순서대로 정해요. 각 값은 0부터 255까지예요.<br><code>neo.color</code>가 그 색을 켜요. 세 값이 모두 0이면 꺼져요. <code>neo.brightness(80)</code>은 불빛 전체의 밝기를 정해요. 앞다리 두 줄(P1·P2)이 함께 켜져요.' },
     { example: "type", sel: '#pText', mode: 'code', w: 400,
       txt: '<b>자동완성과 오른쪽 클릭</b><br><code>ba</code>를 입력하고 목록에서 <code>basic.pause</code>를 누르면 괄호와 숫자까지 채워져요.<br>복사할 글자를 끌어 선택한 뒤 오른쪽 클릭 → «복사»를 골라요. 넣을 줄에서 오른쪽 클릭 → «붙여넣기»를 고르면 돼요.' },
     { get example(){return !window.pouchGuideState?.().inserted ? 'insert' : null}, sel: '#pText', mode: 'code', pouch: true, w: 405,
@@ -782,12 +782,12 @@ neo.color(0, 0, 0)`,
     const play=steps.findIndex(step=>step.sel==='#edPlay');
     steps.splice(play,1,
       {sel:'#edRobotOn',mode:'show',ring:'label',example:'showUsb',
-        txt:'<b>USB로 로봇 한 대와 공연해요</b><br>로봇을 USB로 꽂고 위쪽 «연결»을 눌러요. «연결된 로봇도 함께»를 켜면 고친 안무가 다음 재생에 바로 반영돼요. 매번 «로봇에 넣기»를 누를 필요가 없어요.<br>화면으로만 연습할 때는 체크를 풀어요.'},
+        txt:'<b>USB로 로봇 한 대와 공연해요</b><br>로봇을 USB로 꽂고 위쪽 «연결»을 눌러요. «④ 로봇에 공연코드 넣기»로 저장한 뒤 «연결된 로봇도 함께»를 켜요. 안무나 로봇 속도를 바꾸면 다시 넣어요.<br>화면으로만 연습할 때는 체크를 풀어요.'},
       {sel:'#edPlay',mode:'show',example:'showStart',w:360,
         txt:'<b>음악에 맞춰 출발해요</b><br>«구간 반복»을 끄고 «1배»를 골라요. «⏮»로 처음으로 돌아가 «▶ 재생»을 눌러요.'+
           (video?'<br>영상이 최대 2초 먼저 나와요. 선택한 지점까지 기다려요. 공연 중 영상이 끊기면 로봇에 정지 신호를 보내요. 다시 시작할 때도 «⏮»부터 눌러요.':'')},
-      {sel:'#edBeat',mode:'show',open:['#shSecSend','#shTimeDet'],ring:'label',example:'showSync',
-        txt:'<b>다음 구간의 첫 박에 맞춰요</b><br>«⋯ 음악 타이밍»에서 «구간마다 박자 맞추기»를 켜면 로봇이 다음 구간에 맞춰 기다려요.<br>첫 동작부터 늦으면 «0.1초 먼저», 빠르면 «0.1초 늦게»를 눌러요.'},
+      {sel:'#edDelay',mode:'show',open:['#shSecSend','#shTimeDet'],example:'showSync',
+        txt:'<b>로봇 출발 시간을 맞춰요</b><br>첫 동작부터 늦으면 «0.1초 먼저», 빠르면 «0.1초 늦게»를 눌러요.'},
       {sel:'#edPhys',mode:'show',example:'showPhysics',last:!video,
         txt:'<b>로봇이 균형을 잘 잡나요?</b><br>재생을 멈추고 «물리 모드»를 켜면 화면에서 발이 미끄러지거나 몸이 기우는지 살펴볼 수 있어요.<br>화면이 계속 느리면 그림을 더 가볍게 보여 줘요. 여유가 생기면 원래대로 돌아와요.'});
     if(video){
