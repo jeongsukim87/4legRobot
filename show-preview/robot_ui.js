@@ -85,7 +85,7 @@
     report.style.cssText = 'flex-basis:100%;font-size:12px;color:#ffc887;white-space:normal';
     report.hidden = true;
     box.append(report);
-    function showReport(item) {
+    function showReport(item, previous = false) {
       report.replaceChildren();
       report.hidden = !item?.failed;
       if (!item) return;
@@ -99,14 +99,25 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 3000);
       };
-      report.append('최근 USB 기록 · ' + item.summary + ' ', button);
+      const stamp = item.date ? new Date(item.date).toLocaleString('ko-KR') : '';
+      const label = previous ? '지난 USB 기록' : 'USB 실행 기록';
+      report.append(label + ' ' + stamp + ' · ' + item.summary + ' ', button);
+      if (item.notSaved) report.append(' 이 기기에 저장하지 못했어요. 창을 닫기 전에 기록을 받아 주세요.');
+      const hide = document.createElement('button');
+      hide.textContent = '닫기';
+      hide.type = 'button';
+      hide.onclick = () => {
+        report.hidden = true;
+        try { localStorage.removeItem('preview_usb_failure'); } catch (_) {}
+      };
+      report.append(hide);
       el('rbLog')?.querySelector('button[data-usb]')?.remove();
       const copy = button.cloneNode(true);
       copy.dataset.usb = '1';
       copy.onclick = button.onclick;
       el('rbLog')?.append(copy);
     }
-    try { showReport(JSON.parse(localStorage.getItem('preview_usb_failure'))); } catch (_) {}
+    try { showReport(JSON.parse(localStorage.getItem('preview_usb_failure')), true); } catch (_) {}
     window.addEventListener('robot-usb-report', e => showReport(e.detail));
     el('cnBtn').onclick = () => {
       if (!(link?.ready && info) && ++connectPresses >= 2) window.ConnectHelp?.hint();
@@ -143,7 +154,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=watch323a';
+  const RL_URL = './robot_link.js?v=watch323b';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -167,14 +178,15 @@
     link.on('trace', item => {
       log(item.summary);
       if (item.failed) {
-        try { localStorage.setItem('preview_usb_failure', JSON.stringify(item)); } catch (_) {}
+        try { localStorage.setItem('preview_usb_failure', JSON.stringify(item)); }
+        catch (_) { item.notSaved = true; }
       }
-      window.dispatchEvent(new CustomEvent('robot-usb-report', {detail:item}));
+      if (item.failed) window.dispatchEvent(new CustomEvent('robot-usb-report', {detail:item}));
     });
     link.on('progressTimeout', () => {
       if (slotRun?.stream) { slotRun.failed = true; finishE(true, false); }
       if (active || pendingStart) {
-        try { if (typeof stopMotion === 'function') stopMotion(); } finally { finishLocal(); }
+        try { stopLinkedPlayback(); } finally { finishLocal(); }
       }
       warn('로봇의 진행 신호가 끊겨 정지를 요청했어요. 연결 표시 아래에서 통신 기록을 받아 주세요.');
     });
@@ -186,7 +198,7 @@
     link.on('run', r=>{if(slotRun?.stream){slotRun.n=r.n;slotRun.stamp=performance.now();}else onRun(r);});
     link.on('armed', () => { if(liveInput){liveInput.armed=true;stat('● 로봇이 듣는 중','wait');} });
     link.on('input', onRobotInput);
-    link.on('end', () => { if(slotRun?.stream){finishE(false,true);return;} if(liveInput){endInputPhase();return;} try { analyze(); } catch (e) { log('분석 실패: ' + (e && e.message || e)); } onFinish('로봇 실행이 끝났어요'); }); link.on('stopped', () => { if (slotRun) finishE(true); if (active || pendingStart) { try { if (typeof stopMotion === 'function') stopMotion(); } catch (e) { } } onFinish('로봇이 멈췄어요'); });      // SX 를 놓쳐도 공연 쪽에 «멈춤» 을 알린다      // 로봇 A+B 비상 정지면 화면 로봇도 멈춘다 (공통검토 #81)
+    link.on('end', () => { if(slotRun?.stream){finishE(false,true);return;} if(liveInput){endInputPhase();return;} try { analyze(); } catch (e) { log('분석 실패: ' + (e && e.message || e)); } onFinish('로봇 실행이 끝났어요'); }); link.on('stopped', () => { if (slotRun) finishE(true); stopLinkedPlayback(); onFinish('로봇이 멈췄어요'); });      // SX 를 놓쳐도 공연 쪽에 «멈춤» 을 알린다      // 로봇 A+B 비상 정지면 화면 로봇도 멈춘다 (공통검토 #81)
     link.on('late', () => {
       if(slotRun?.stream){
         const run=slotRun, n=run.n;
@@ -216,7 +228,18 @@
     box.innerHTML = h; box.style.display = h ? '' : 'none';
   }
   const devRemember = name => { const id = (link && link.ready && link.deviceId) || ''; if (!name || !id) return; const m = lsGet(CDK, {}); m[name] = id; lsSet(CDK, m); };
+  function stopLinkedPlayback() {
+    if (!active && !pendingStart) return;
+    try { if (typeof stopMotion === 'function') stopMotion(); } catch (_) {}
+    if (typeof PH !== 'undefined' && PH) { PH.run = null; PH.paused = false; }
+    if (typeof RUNLN !== 'undefined') RUNLN = null;
+    if (typeof MUS !== 'undefined' && MUS.active && typeof musStop === 'function') {
+      musStop();
+      if (typeof musMsg === 'function') musMsg('로봇과 함께 음악도 멈췄어요.');
+    }
+  }
   function onGone() {
+    stopLinkedPlayback();
     calPending = false; if (el('calAsk')) el('calAsk').style.display = 'none';
     runTok++;
     cancelLiveInput();
@@ -1077,7 +1100,7 @@
     if (un.length) msgs.push('이 줄은 로봇에 보내지 않아요(화면 로봇도 실행하지 않는 줄): ' + un.slice(0, 6).join(', ') + '번' + (un.length > 6 ? ' 외 ' + (un.length - 6) + '줄' : ''));
     let D = new Array(12).fill(0); const bad = [];
     steps.forEach(s => { if (s.t === 'home' || s.t === 'reset') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { const a = cal[i] + v; if (a < 0 || a > 180) bad.push((s.ln + 1) + '번 줄 서보 ' + (i + 1) + ' → ' + Math.round(a) + '°'); }); } });
-    if (bad.length) msgs.push('서보 각도가 0~180° 를 벗어나요(로봇이 끝까지만 가고 멈춰요): ' + bad.slice(0, 3).join(' / ') + (bad.length > 3 ? ' 외 ' + (bad.length - 3) + '곳' : ''));
+    if (bad.length) msgs.push('목표 각도가 0~180°를 벗어나요. 해당 모터는 0° 또는 180°까지만 움직이고 다음 동작은 계속돼요: ' + bad.slice(0, 3).join(' / ') + (bad.length > 3 ? ' 외 ' + (bad.length - 3) + '곳' : ''));
     return msgs;
   }
   /* ---------- ⏱ 로봇 시간 재기 (동기화) ----------
@@ -1299,7 +1322,7 @@
   function inputFailure(session,error){
     if(session!==liveInput)return;
     session.target.stop().catch(()=>{});
-    finishLocal();
+    stopLinkedPlayback(); finishLocal();
     warn('로봇에 보내다가 멈췄어요: '+String(error.message).replace(/</g,'&lt;'));
   }
   function endInputPhase(){
@@ -1463,7 +1486,7 @@
     target.runTimedProgram(program, pace).then(ok => { if (ok) log('모든 단계를 로봇에 보냈어요'); }).catch(e => {
       if (my !== runTok || target !== link) return;
       target.stop().catch(() => {});
-      log('보내기 실패: ' + e.message); finishLocal();
+      log('보내기 실패: ' + e.message); stopLinkedPlayback(); finishLocal();
       warn('로봇에 보내다가 멈췄어요: ' + String(e.message).replace(/</g, '&lt;'));
     });
     return true;

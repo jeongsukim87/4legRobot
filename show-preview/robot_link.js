@@ -252,7 +252,7 @@ export class RobotLink {
     lines.map(l => l.trim()).filter(Boolean).forEach(l => this._onLine(l));
   }
   _onLine(line) {
-    this._progress(line);
+    if (this._progress(line) === false) return;
     this.emit('rx', line);
     const p = line.split(','), c = p[0];
     if (c === 'HI') {
@@ -481,11 +481,12 @@ export class RobotLink {
     if (!w) return;
     this.watch = null;
     clearTimeout(w.timer);
-    const summary = reason + ' · 보낸 단계 ' + w.tx + ' · 받은 단계 ' + w.ack + ' · 시작한 단계 ' + w.run;
-    this.emit('trace', { failed, summary, text: [w.date, 'FW ' + w.version, summary, ...w.rows].join('\n') });
+    const summary = reason + ' · 보낸 단계 ' + w.tx + ' · 수신 확인 ' + w.ack + ' · 시작 확인 ' + w.run;
+    this.emit('trace', { date:w.date, failed, summary, text: [w.date, 'FW ' + w.version, summary, ...w.rows].join('\n') });
   }
   _armProgress(w, ms) {
     clearTimeout(w.timer);
+    w.timer = null;
     if (ms === Infinity) return; // U waits for a sensor without a fixed duration.
     w.timer = setTimeout(() => {
       if (this.watch !== w || this.tok !== w.tok) return;
@@ -509,7 +510,15 @@ export class RobotLink {
     const w = this.watch;
     if (!w || w.tok !== this.tok) return;
     const [cmd, id, ms, free] = line.split(',');
-    if (cmd === 'RUN' && /^\d+$/.test(id)) {
+    if (cmd === 'RUN') {
+      // RUN numbers increase within one group. Stale reports must not rewind
+      // the screen clock, queue capacity or progress deadline.
+      if (!/^\d+$/.test(id) || !w.times.has(Number(id)) || w.tx === '-' ||
+          Number(id) > w.tx || (w.run !== '-' && Number(id) <= w.run) ||
+          !/^\d+$/.test(ms) || !/^\d+$/.test(free)) {
+        w.record('ignored RUN ' + Number(id));
+        return false;
+      }
       w.run = Number(id);
       w.record('RUN ' + id + ' robotMs=' + Number(ms) + ' free=' + Number(free));
       this._armProgress(w, w.times.get(w.run) || 0);
@@ -518,8 +527,8 @@ export class RobotLink {
       w.record('OK ' + w.ack + ' free=' + Number(ms));
     } else if (['END','STOPPED','ERR','LATE'].includes(cmd)) {
       w.record(cmd + (cmd === 'ERR' ? ' ' + String(id).replace(/[^A-Z]/g,'').slice(0,12) : ''));
-      if (cmd === 'LATE' && w.times.get(w.run) === Infinity) this._armProgress(w, 0);
-      if (cmd === 'END' || cmd === 'STOPPED') this._finishTrace(cmd, cmd === 'STOPPED');
+      if (cmd === 'LATE' && w.timer === null && w.times.get(w.run) === Infinity) this._armProgress(w, 0);
+      if (cmd === 'END' || cmd === 'STOPPED') this._finishTrace(cmd === 'STOPPED' ? '로봇 정지 신호' : '실행 완료', cmd === 'STOPPED');
     }
   }
   async runProgram(lines, { group, goAfter = 40, tok = ++this.tok, pace = null } = {}) {
