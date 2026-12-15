@@ -206,7 +206,7 @@
       if (active || pendingStart) {
         try { stopLinkedPlayback(); } finally { finishLocal(); }
       }
-      warn('로봇의 진행 신호가 끊겨 정지를 요청했어요. 연결 표시 아래에서 통신 기록을 받아 주세요.');
+      warn('로봇의 진행 신호가 끊겨 정지를 요청했어요. 맨 위 «로봇 연결» 칸의 «📄 통신 기록 받기»를 눌러 기록을 받아 주세요.');
     });
     link.on('log', m2 => log(m2));
     link.on('rx', l => { if (ecWait && l.slice(0, 3) === 'EC,') { const a = l.split(','); const w = ecWait; ecWait = null; w({ len: +a[1], sum: +a[2] }); } });      // «SLOTCHK» 답
@@ -1319,7 +1319,7 @@
     if (busy || active) { msg('다른 작업이 진행 중이에요.'); return; }
     if (!link || !link.ready || !info) { msg('먼저 «🔌 로봇 연결» 을 눌러 주세요.'); return; }
     const sent = lsGet(SLSENT, {}) || {}, body = String(sent.E || '');
-    if (!body.trim()) { msg('로봇에 넣은 E 칸 코드가 없어요. 공연 탭 ④ 에서 «🤖 로봇에 넣기» 를 먼저 눌러 주세요 (이 컴퓨터에서 보낸 코드를 기준으로 비교해요).'); return; }
+    if (!body.trim()) { msg('로봇에 넣은 E 칸 코드가 없어요. 공연 탭 ④ 에서 «🤖 로봇에 공연코드 넣기» 를 먼저 눌러 주세요 (이 컴퓨터에서 보낸 코드를 기준으로 비교해요).'); return; }
     if (!opt_skipConfirm && !confirm('로봇이 E 칸 공연 코드를 끝까지 한 번 움직여요 (곡 길이만큼 · 앞으로 걸어갈 수 있어요).\n⚠ 평평하고 넓은 바닥에 놓고 서보 전원을 켜 주세요')) return;
     /* 실행 순서대로 펼치기 (로봇 글자 읽기와 같은 규칙) */
     const tk = body.split(';'); if (tk.length && tk[tk.length - 1] === '') tk.pop();

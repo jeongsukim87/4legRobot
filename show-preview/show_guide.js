@@ -1392,7 +1392,7 @@ body.sg-active #msnCard{display:none!important}
       ...[0,1,2].map(idx => ({
         title: '로봇 '+(idx+1)+' · 보정과 공연 코드 저장',
         text: (idx ? 'USB를 로봇 '+(idx+1)+'의 마이크로비트로 바꿔 연결해요. ' : '⑤에서 «우리 번호»를 '+team+'번으로 정하고 로봇 1의 마이크로비트를 노트북에 USB로 연결해요. ')+
-          '«연결» 후 보정 탭에서 로봇 '+(idx+1)+'의 보정값을 저장하고 기본 자세를 확인해요. 공연 탭에서 우리 번호 '+team+'번을 확인하고 ④ «로봇에 넣기»로 공연 코드를 저장한 뒤 USB를 빼요.',
+          '«연결» 후 보정 탭에서 로봇 '+(idx+1)+'의 보정값을 저장하고 기본 자세를 확인해요. 공연 탭에서 우리 번호 '+team+'번을 확인하고 «④ 로봇에 공연코드 넣기»로 공연 코드를 저장한 뒤 USB를 빼요.',
         setup() {
           resetStageBase();
           ctx3d.botMbs.forEach((m,i)=>{m.visible=i<idx;setMbLed(m,'num:'+team);});
