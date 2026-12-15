@@ -1010,15 +1010,13 @@
     const line = r => r.why === 'edge'
       ? '· ' + nm(r) + ' <small>(' + r.v + '°)</small> ' + gbar(r.v, r.v) + ' 끝에 가까워서 한쪽으로 <b>' + r.m + '°</b> 밖에 못 움직여요.'
       : '· ' + nm(r) + ' ' + gbar(r.a, r.b) + ' <small>' + r.a + '°~' + r.b + '°</small> 길 밖으로 나가는 쪽은 끝에서 멈춰요.';
-    const SHOW = 2, open = !!box._open;
-    const shown = open ? room : room.slice(0, SHOW), more = room.length - shown.length;
-    let h = '<b>⚠ 서보 ' + room.length + '개가 끝에 닿을 수 있어요</b> <small>🟩 코드가 쓰는 길 · 🟥 길 밖</small><br>' + shown.map(line).join('<br>');
-    if (!open) h += '<br><button type="button" class="calMore" data-more="1" style="margin-top:4px">▼ ' + (more > 0 ? more + '개 더 보기 · ' : '') + '고치는 방법</button>';      // 1~2개일 때도 고치는 방법을 열 수 있게 (공통검토 #54)
-    if (open) {
+    const open=!!box._open;
+    let h='<button type="button" class="calMore" data-more="'+(open?'0':'1')+'" aria-expanded="'+open+'">'+(open?'▲':'▼')+' 서보 각도 주의 ('+room.length+'개)</button>';
+    if(open){
+      h+='<br><small>🟩 코드가 쓰는 길 · 🟥 길 밖</small><br>'+room.map(line).join('<br>');
       h += '<br><br>👉 <b>고치는 방법</b> · 서보 혼 한 칸 = ' + HORN_STEP + '°<br>'
         + room.map(r => '· ' + nm(r) + ' ' + hornAdvice(r.i, ext)).join('<br>')
         + '<br>혼을 옮길 때는 전원을 끄고 다시 끼운 뒤 화면 값을 맞춰요. 목표 자세와 비교해 확인하세요.';
-      h += '<br><button type="button" class="calMore" data-more="0" style="margin-top:4px">▲ 접기</button>';
     }
     box.innerHTML = h;
   }
@@ -1515,7 +1513,8 @@
       room(line){
         const n=Number(line.split(',')[1]);
         if(boundaries.has(n))return run.n===n-1;
-        return !auto || n-run.n<=10 || times[n]-times[run.n||1]<1.2;
+        if(!run.n)return false;
+        return n-run.n<=12 || (run.n>0 && n-run.n<=20 && times[n]-times[run.n]<1.2);
       },
       line(line){
         const n=Number(line.split(',')[1]);
@@ -1570,7 +1569,7 @@
     cancelLiveInput();
     try { await link.stop(); await sleep(700); } catch (_) { }      // 지난번 실행이 남긴 줄(대기열)을 비운다 — 안 그러면 «ERR,FULL» 로 멈춘다
     if (my !== runTok || !link || !link.ready) return false;
-    const msgs = opt.code != null ? [] : precheck(code, steps); warn(msgs.length ? '⚠ ' + msgs.join('<br>⚠ ') : '');
+    const msgs = opt.code != null ? [] : precheck(code, steps); warn(''); if(msgs.length)tst(msgs[0]);
     const firstDelay = steps.find(s => s.delay != null)?.delay ?? delay;
     const validDelay = d => Number.isInteger(d) && d >= 1 && d <= 100;
     if (!validDelay(firstDelay) || allSteps.some(s => s.delay != null && !validDelay(s.delay))) {
