@@ -1424,7 +1424,7 @@ function makeBoard(){            // 5694: 68×46.5×1.6, 소켓 높이 10.6
     for(let gp=0;gp<4;gp++) g.add(box(4*2.54,3*2.54,2.4,0x1b1b1b,(colX(gp*4)+colX(gp*4+3))/2,-16.9,T/2+1.2));
     for(let c=0;c<16;c++) for(const y of rowY) g.add(cyl(.3,6.4,0xd8b24a,colX(c),y,T/2+3.4,8)); }
   { // «Link» 확장 핀 21개 (Kitronik 5694 데이터시트: 마이크로비트 홈 옆 긴 가장자리, 2.54 간격) — −x(전원·스위치 쪽)부터
-    // 네오픽셀 신호 핀 P1·P2를 초록색으로 표시한다. (로봇 기본은 P1·P13 — 아래 neoMounts 참고)
+    // 네오픽셀 신호 핀 P1·P2를 초록색으로 표시한다. (기본 P1·P2 — 아래 neoMounts 참고)
     const hb=box(21*2.54,2.5,2.5,0x161616,lx(10),ly,T/2+1.25); hb.userData.link=true; g.add(hb);
     LINK.forEach((nm,i)=>{ const signal=NEO_LEGS.some(leg=>leg.pin===nm), pin=cyl(signal?.4:.32,8.6,signal?0x2fe07a:0xd8b24a,lx(i),ly,T/2+3.3,8); pin.userData.link=true; g.add(pin); }); }
   { const hx=-W/2+8, hy=-11.7;       // 배터리 전원 핀(가로 3핀): 데이터시트 «0.1인치 간격 핀 헤더(리시버 배터리 팩용)» — 낮은 검은 받침 + 핀 3개 (벽 없음)
@@ -4830,7 +4830,7 @@ function attachNeoForCode(code) {
   if(config)return configureBars(config.pins);
   if (!program.split('\n').some(line=>NeoPalette.read(line.trim())||NeoPalette.command(line)) &&
       !/\bstrip\s*\.\s*(?:showColor\s*\(\s*neopixel\s*\.\s*rgb\s*\(|setBrightness\s*\(\s*\d)/.test(program)) return false;
-  return configureBars([1,13]);
+  return configureBars([1,2]);
 }
 async function prepareNeoForCode(code) {
   const restorePhysics = PH.on;
@@ -5336,7 +5336,7 @@ const DESC2={
 ② 앞오른쪽 막대의 S는 Link P2에, V·G는 빈 SV14의 V(가운데)·G(바깥)에 꽂아요.
 💡 P0은 마이크로비트 소리 출력용이라 비워 둬요. 서보 선 1~12번은 그대로 둬요.`,
 '확장하기 ④ 완성 — 네오픽셀 켜 보기':`완성이에요! 🎉
-① 로봇 프로그램이 든 로봇에서 아래 코드를 실행해요 — 기본 두 막대(P1·P13)가 같이 켜져요
+① 로봇 프로그램이 든 로봇에서 아래 코드를 실행해요 — 두 막대(P1·P2)가 같이 켜져요
 ② 로봇이 앉았다 일어서는 동안 막대가 빨강 → 파랑으로 두 번 바뀌고, 마지막에 초록으로 켜졌다 꺼져요
 💡 «코드를 입력창에 넣기» 를 누르면 사이드바에서 바로 실행해 볼 수 있어요`,
 };
@@ -6090,9 +6090,9 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=neo4dec15"></script>
-<script src="show-preview/tutorial.js?v=audit1216"></script>
+<script src="show-preview/tutorial.js?v=pin1216b"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="show-preview/pouch.js?v=pin1216"></script>
+<script src="show-preview/pouch.js?v=pin1216b"></script>
 <script src="show-preview/code_blocks.js?v=neo4dec15"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
 <script src="show-preview/gallery.js?v=neo4dec15"></script>
