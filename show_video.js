@@ -45,7 +45,9 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     msg.textContent=v ? '선택한 길이 '+fmt(v.end-v.start) : '시작과 끝을 분:초로 입력해요. 1초부터 3분까지 고를 수 있어요.';
     $('ytApply').disabled=$('ytListen').disabled=!v;
   }
+  let autoOpen;
   function closeDemo(){
+    clearTimeout(autoOpen);
     token++; preview=ready=false; demo?.destroy(); demo=null; draftId='';
     $('ytApply').disabled=$('ytListen').disabled=true;
   }
@@ -73,11 +75,21 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     }catch{if(key===token)msg.textContent=unavailable;}
   }
   $('ytChoose').onclick=()=>{
-    stop(); dialog.showModal(); msg.textContent='주소를 붙여 넣고 열기를 눌러요.';
+    stop(); dialog.showModal(); msg.textContent='유튜브 주소를 붙여 넣으면 영상이 열려요.';
     if(active){$('ytUrl').value='https://youtu.be/'+active.id;openVideo(active);}
+    else if(videoId($('ytUrl').value))openVideo();
   };
   dialog.onclose=closeDemo;
-  $('ytUrl').oninput=closeDemo;
+  $('ytUrl').oninput=()=>{
+    closeDemo();
+    const value=$('ytUrl').value.trim();
+    if(!videoId(value)){
+      msg.textContent=value?'유튜브 영상 주소를 끝까지 입력해 주세요.':'유튜브 주소를 붙여 넣으면 영상이 열려요.';
+      return;
+    }
+    msg.textContent='영상을 준비하고 있어요…';
+    autoOpen=setTimeout(()=>{if(dialog.open)openVideo()},320);
+  };
   $('ytOpen').onclick=()=>openVideo();
   for(const k of ['In','Out']){
     $('yt'+k).oninput=()=>{preview=false;feedback();};
@@ -91,7 +103,58 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
   };
   let seekAt=0;
   let active=null, player=null, generation=0, loaded=false, position=0, running=false, pending=null;
+  // USB 공연은 요청 시각이 아닌 플레이어의 실제 진행을 보고 한 번만 출발한다.
+  let concert=null,holdPlayback=false;
+  function cancelConcert(reason){
+    const c=concert;if(!c)return;
+    concert=null;holdPlayback=true;
+    c.cancel(reason);
+    note.textContent=reason+' · 다시 하려면 ⏮ 다음 ▶ 재생을 눌러요.';
+  }
+  function concertTick(state,t){
+    const c=concert, now=performance.now();
+    if(!c.ready() || document.hidden)return cancelConcert('공연 준비가 바뀌어 중단했어요');
+    if(!c.sent && now-c.created>120000)return cancelConcert('영상 준비가 길어져 출발을 취소했어요');
+    const id=player.getVideoData?.()?.video_id;
+    if(state!==1 || !Number.isFinite(t) || (id && id!==active.id)){
+      // seekTo can briefly report the previous pause before playback starts.
+      if(c.sent || (state===2 && (c.seen || now-c.created>1000)))return cancelConcert('영상 재생이 멈췄어요');
+      c.prev=null;c.progress=c.samples=0;
+      note.textContent='영상 시작을 기다려요. 광고가 나오면 끝날 때까지 기다려 주세요.';
+      return;
+    }
+    if(media.playbackRate!==1)return cancelConcert('실제 공연은 1배로 재생해요');
+    if(c.prev===null){
+      if(Math.abs(t-(c.last??c.origin))>.6){
+        if(!c.seen && now-c.created<120000){note.textContent='선택한 영상 위치를 기다려요.';return;}
+        return cancelConcert('영상 시작 위치를 확인해 주세요');
+      }
+      c.last=c.prev=t;c.at=now;c.seen=true;return;
+    }
+    const dt=t-c.prev, wall=(now-c.at)/1000;
+    if(dt<-.02 || dt>wall+.25 || dt>0 && wall-dt>.4)return cancelConcert('영상 위치가 바뀌었어요');
+    if(dt<=0){
+      if(wall>.45 && c.sent)cancelConcert('영상 진행이 멈췄어요');
+      if(wall>.45 && !c.sent){c.prev=null;c.progress=c.samples=0;note.textContent='영상 재생을 기다려요.';}
+      return;
+    }
+    c.last=c.prev=t;c.at=now;c.progress+=dt;c.samples++;
+    if(t>=active.end){finish();return;}
+    if(!c.sent){
+      note.textContent='USB 공연 준비 · '+Math.max(0,active.start-t).toFixed(1)+'초';
+      if(c.samples>=2 && c.progress>=.09 && t>=c.fire){
+        if(t>Math.max(c.fire,c.origin+.15)+.45)return cancelConcert('출발 시점을 지났어요');
+        c.sent=true;
+        note.textContent='USB 로봇과 함께 공연 중';
+        c.launch().catch(()=>{if(concert===c)cancelConcert('로봇 출발을 확인하지 못했어요');});
+      }
+    }
+    position=Math.max(0,t-active.start);
+    update();
+  }
   const media={
+    get beatTime(){return player.getCurrentTime()-active.start;},
+    get concert(){return !!concert;},
     get duration(){return active.end-active.start;},
     get paused(){return !running;},
     get ended(){return position>=this.duration;},
@@ -107,18 +170,23 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     get playbackRate(){return loaded?player.getPlaybackRate():1;},
     set playbackRate(r){if(loaded)player.setPlaybackRate(r);},
     rates(){return loaded?player.getAvailablePlaybackRates():[];},
-    pause(){running=false;if(loaded)player.pauseVideo();},
-    async play(){
+    pause(){if(concert){holdPlayback=true;note.textContent='USB 공연을 멈췄어요. 다시 하려면 ⏮ 다음 ▶ 재생을 눌러요.';}concert=null;running=false;if(loaded)player.pauseVideo();},
+    async play(plan){
       if(!loaded){note.textContent='영상이 준비되면 다시 재생해 주세요.';throw Error('waiting');}
       $('shSecMusic').open=true;
-      running=true;
-      if(this.ended)this.currentTime=0;
+      holdPlayback=false;running=true;
+      if(plan){
+        const origin=Math.max(0,active.start-2);
+        concert={...plan,origin,fire:active.start+plan.offset,prev:null,created:performance.now(),sent:false,progress:0,samples:0};
+        position=0;pending=null;
+        player.seekTo(origin,true);
+      }else if(this.ended)this.currentTime=0;
       else this.currentTime=position;
       player.playVideo();note.textContent='영상 시작을 기다리고 있어요.';
     }
   };
   function reset(){
-    generation++; running=loaded=false; pending=null; position=0; active=null;
+    holdPlayback=false;concert=null;generation++; running=loaded=false; pending=null; position=0; active=null;
     player?.destroy();player=null;
     $('ytLive').hidden=true;$('edAudio').hidden=false;
     $('ytChoose').textContent='▶ YouTube 불러오기';
@@ -136,11 +204,18 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
           if(key!==generation)return;
           loaded=true;note.textContent=fmt(v.start)+' ~ '+fmt(v.end)+' · 아래 재생을 눌러요.';
         },
-        onError:({data})=>{if(key===generation){loaded=running=false;update();note.textContent=errorText(data);}},
-        onAutoplayBlocked:()=>{if(key===generation){running=false;update();note.textContent='영상 안의 ▶를 눌러 주세요.';}},
+        onError:({data})=>{if(key===generation){cancelConcert('영상을 열 수 없어요');loaded=running=false;update();note.textContent=errorText(data);}},
+        onAutoplayBlocked:()=>{if(key===generation){cancelConcert('영상 재생이 차단됐어요');running=false;update();note.textContent='영상 안의 ▶를 눌러 주세요.';}},
         onStateChange:({data})=>{
           if(key!==generation||!loaded)return;
+          if(concert){
+            if(data===0 && concert.sent){finish();return;}
+            if((data===2 && (concert.seen||performance.now()-concert.created>1000)) || (data!==1 && concert.sent)){cancelConcert('영상이 멈추거나 다시 로딩 중이에요');return;}
+            if(data!==1){concert.prev=null;concert.progress=concert.samples=0;}
+            return;
+          }
           if(data===1){
+            if(holdPlayback){player.pauseVideo();return;}
             if(!running){if(pending===null)position=Math.max(0,player.getCurrentTime()-v.start);if(document.body.dataset.mode==='show')play();else player.pauseVideo();return;}
             note.textContent='공연 구간 '+fmt(v.start)+' ~ '+fmt(v.end);
           }else if(data===3)note.textContent='영상을 기다리고 있어요…';
@@ -151,7 +226,9 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     }catch{if(key===generation)note.textContent=unavailable;}
   }
   function finish(){
-    position=media.duration;pending=null;media.pause();update(true);
+    if(concert){position=media.duration;cancelConcert('공연이 끝났어요');return;}
+    position=media.duration;pending=null;running=false;update(true);
+    if(!running&&loaded)player.pauseVideo();
   }
   setInterval(()=>{
     if(preview&&ready){
@@ -164,17 +241,22 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     }
     if(!loaded)return;
     const state=player.getPlayerState(), t=player.getCurrentTime();
-    if(!Number.isFinite(t)||![1,2].includes(state))return;
+    if(concert){concertTick(state,t);return;}
+    if(!Number.isFinite(t)||![1,2].includes(state)){
+      if(!running&&pending!==null&&performance.now()-seekAt>=3500)pending=null;
+      return;
+    }
     if(pending!==null){
       if(Math.abs(t-pending)>.6){
-        if(state!==1 || performance.now()-seekAt<3500)return;
-        if(t<active.start || t>=active.end){
+        if(performance.now()-seekAt<3500)return;
+        pending=null;
+        if(state===1 && (t<active.start || t>=active.end)){
           media.pause();update();note.textContent='영상 위치를 확인한 뒤 재생을 다시 눌러 주세요.';return;
         }
       }
       pending=null;
     }
-    if(t<active.start-.05){media.currentTime=0;return;}
+    if(t<active.start-.05){if(running)media.currentTime=0;else position=0;return;}
     if(t>=active.end){if(running)finish();else if(!media.ended){position=media.duration;update();}return;}
     const next=Math.max(0,t-active.start);
     if(Math.abs(position-next)>.65){position=next;seek(next);return;}

@@ -390,6 +390,7 @@
         <button class="ch-auto" type="button"></button>
         <button class="ch-close" type="button" aria-label="연결 도움말 닫기">✕</button>
       </div>
+      <p class="ch-first" style="line-height:1.5;margin:6px 0 10px">먼저 로봇 전원을 끄고 USB 선을 뽑아요. 마이크로비트를 로봇에서 빼서 컴퓨터에 USB로 다시 연결하고 «연결»을 눌러요.<br>그래도 안 되면 아래 4단계를 따라 해 보세요.</p>
       <div class="ch-tabs" role="tablist" aria-label="연결 문제 해결 단계">
         ${stages.map((stage, i) => `<button type="button" id="chTab${i + 1}" role="tab" aria-selected="false" aria-controls="chStage" aria-label="${i + 1}단계 ${stage.title}">${i + 1}</button>`).join('')}
       </div>
@@ -409,7 +410,7 @@
     const auto = dialog.querySelector('.ch-auto');
     const viewport = window.visualViewport;
     let step = 0, timer = 0;
-    let hoverTimer = 0, glowTimer = 0, glowCount = 0;
+    let glowTimer = 0, glowCount = 0;
 
     function position() {
       if (dialog.hidden) return;
@@ -431,6 +432,7 @@
 
     function render(index) {
       step = index;
+      dialog.querySelector('.ch-first').hidden = index !== 0;
       const stage = stages[index];
       tabs.forEach((tab, i) => {
         tab.setAttribute('aria-selected', String(i === index));
@@ -458,10 +460,6 @@
       auto.textContent = timer ? 'Ⅱ 멈춰요' : '▶ 자동';
     }
 
-    function cancelHover() {
-      clearTimeout(hoverTimer);
-      hoverTimer = 0;
-    }
 
     function clearGlow() {
       clearTimeout(glowTimer);
@@ -471,11 +469,10 @@
 
     function clearHint() {
       clearGlow();
-      guide.removeAttribute('title');
+
     }
 
     function open() {
-      cancelHover();
       if (!dialog.hidden) {
         position();
         return;
@@ -503,14 +500,8 @@
     guide.setAttribute('aria-haspopup', 'dialog');
     guide.setAttribute('aria-controls', dialog.id);
     guide.setAttribute('aria-expanded', 'false');
-    guide.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse' && dialog.hidden && !hoverTimer) {
-        hoverTimer = setTimeout(open, 4000);
-      }
-    });
-    guide.addEventListener('pointerleave', event => {
-      if (event.pointerType === 'mouse') cancelHover();
-    });
+    guide.title = 'USB 연결이 안 되면 여기를 눌러 보세요.';
+    guide.setAttribute('aria-label', guide.title);
     guide.addEventListener('click', event => {
       clearHint();
       open();
@@ -565,7 +556,7 @@
 
     window.ConnectHelp = {
       hint() {
-        guide.title = '연결이 안 되나요? 눌러 보세요';
+
         if (glowTimer || glowCount >= 3) return;
         glowCount++;
         guide.classList.add('chGlow');

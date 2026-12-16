@@ -167,7 +167,7 @@
 
   /* 5) 문구 */
   function labels() {
-    const set = $('calSetBtn'); if (set) { set.textContent = '✔ 보정값 목록에 저장'; if (!/목록/.test(set.title)) set.title = '이 브라우저의 로봇 목록에 저장해요 — ' + set.title; }      // 짧게, 괄호 설명은 마우스를 올리면 (공통검토 #73)
+    const set = $('calSetBtn'); if (set) { set.textContent = '✔ 이 로봇 값 저장'; if (!/목록/.test(set.title)) set.title = '이 브라우저의 로봇 목록에 저장해요 — ' + set.title; }      // 짧게, 괄호 설명은 마우스를 올리면 (공통검토 #73)
     const burn = $('calSaveRobot'); if (burn && !burn.querySelector('small')) { burn.innerHTML = '🤖 로봇에 굽기<small class="btnSub">전원을 꺼도 유지</small>'; }      // 아래 한 줄은 늘 보이게 (공통검토 #73)
   }
 
@@ -258,11 +258,14 @@
     }).catch(() => {});
     prepare.onclick = async () => {
       prepare.disabled = true;
-      status.textContent = '오프라인에서 쓸 파일을 준비하고 있어요…';
+      status.textContent = '오프라인에서 쓸 파일을 준비하고 있어요… (인터넷이 느리면 몇 분 걸려요)';
       try {
         const registration = await serviceWorkers.register(workerUrl);
-        await registration.update().catch(() => {});
-        const worker = registration.installing || registration.waiting;
+        /* 처음 설치 중이면 그 설치가 곧 파일 받기다 — update() 를 부르면 설치가 끝날 때까지 붙잡혔다가
+           같은 파일을 한 번 더 받아, 느린 인터넷에서 «마치지 못했어요» 가 됐다 (공통검토 #273) */
+        const first = registration.installing;
+        if (!first) await registration.update().catch(() => {});
+        const worker = first || registration.installing || registration.waiting;
         registration.waiting?.postMessage('skipWaiting');
         if (worker && worker.state !== 'activated') {
           await new Promise((resolve, reject) => {
@@ -275,14 +278,14 @@
               if (worker.state === 'activated') finish();
               else if (worker.state === 'redundant') finish(new Error('Installation failed'));
             };
-            const timer = setTimeout(() => finish(new Error('Activation timed out')), 30000);
+            const timer = setTimeout(() => finish(new Error('Activation timed out')), 180000);
             worker.addEventListener('statechange', changed); changed();
           });
         }
         if (!worker && registration.active) {
           await new Promise((resolve, reject) => {
             const channel = new MessageChannel();
-            const timer = setTimeout(() => { channel.port1.close(); reject(new Error('Preparation timed out')); }, 30000);
+            const timer = setTimeout(() => { channel.port1.close(); reject(new Error('Preparation timed out')); }, 180000);
             channel.port1.onmessage = event => {
               clearTimeout(timer);
               channel.port1.close();
@@ -296,7 +299,9 @@
         if (!(await hasOfflineFiles(false))) throw new Error('Offline files unavailable');
         status.textContent = await hasOfflineFiles() ? readyText : '최신 파일의 오프라인 준비가 끝났어요. 새로고침하면 최신 화면을 열 수 있어요.';
       } catch (error) {
-        status.textContent = '오프라인 준비를 마치지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
+        // 서비스워커가 화면을 제어하고 지금 화면의 파일이 다 저장돼 있으면 준비는 된 것
+        if (isControlled() && await hasOfflineFiles().catch(() => false)) status.textContent = readyText;
+        else status.textContent = '오프라인 준비를 마치지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
       } finally {
         prepare.disabled = false;
       }

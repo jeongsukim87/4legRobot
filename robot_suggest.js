@@ -8,6 +8,10 @@
     ['복귀', '기본 자세로 돌아가기', '복귀()', '', '기본 자세 돌아가기 home'],
     ['for', '반복 · 횟수를 바꿔요', 'for (let i = 0; i < 2; i++) {\n    \n}', '2', '반복'],
     ['strip.showColor', '불빛 · 빨강, 초록, 파랑', 'strip.showColor(neopixel.rgb(255, 0, 0))', '255', '불빛 색 showcolor rgb'],
+    ['neo.color','불빛 색 · 빨강, 초록, 파랑, 선택 핀','neo.color(255, 0, 0)','255','색'],
+    ['neo.brightness','밝기 · 0~255','neo.brightness(80)','80','밝기'],
+    ['neo.pins','연결 핀 · P1 P2 P8 P13','neo.pins(1, 2, 8, 13)','1, 2, 8, 13','핀'],
+    ['neo.off','불빛 끄기','neo.off()','','끄기'],
     ['strip.setBrightness', '불빛 밝기 · 0~255', 'strip.setBrightness(80)', '80', '밝기 setbrightness'],
     ['matrix.showIcon', '표정 · 웃는 얼굴', 'matrix.showIcon("smile")', 'smile', '표정 아이콘 showicon'],
     ['neo.play', '불빛 깜빡이기', 'neo.play("blink", 255, 0, 0, true, 1000, 1)', '1000', '깜빡임 play'],
@@ -49,8 +53,8 @@
       if(m.index+m[0].length!==pos)continue;
       const t=m[0];
       if(t.startsWith('//'))return false;
-      if(t.startsWith('/*'))return t.endsWith('*/');
-      return t.length>1 && t.endsWith(t[0]);
+      if(t.startsWith('/*'))return t.length>=4&&t.endsWith('*/');
+      return t.length>1 && t.endsWith(t[0]) && (t.slice(0,-1).match(/\\+$/)?.[0].length||0)%2===0;
     }
     return true;
   }
@@ -82,9 +86,11 @@
   function suggest(manual=false){
     close();
     const pos=ta.selectionStart;
-    if(!enabled() || composing || ta.selectionEnd!==pos || !inCode(pos))return;
+    if(!enabled() || ta.selectionEnd!==pos || !inCode(pos))return;
     const source=ta.value, left=source.slice(0,pos).split('\n').at(-1);
     const word=left.match(/[\w가-힣.]+$/)?.[0]||'';
+    // 한글은 마지막 음절이 확정되기 전에도 목록을 보여 주되, 조합 키는 가로채지 않는다.
+    if(composing && word!=='복' && word!=='복귀')return;
     const prefix=left.slice(0,left.length-word.length);
     const color=/^\s*strip\.showColor\s*\(\s*$/.test(prefix);
     if(!color && !/^\s*$/.test(prefix))return;
@@ -133,13 +139,19 @@
     const hasArgs=/^[ \t]*\(/.test(source.slice(end));
     const value=hasArgs?name:sample.replaceAll('\n','\n'+indent);
     const offset=!hasArgs&&field?value.indexOf(field):value.length;
+    if(composing){
+      // 목록을 직접 클릭했을 때만 IME 조합을 먼저 확정한다.
+      ta.blur();ta.focus({preventScroll:true});
+      if(ta.value!==source)return close();
+    }
     insert(start,end,value,start+offset,hasArgs?0:field.length);
   }
   ta.addEventListener('compositionstart',()=>{composing=true;close();});
   ta.addEventListener('compositionend',()=>{composing=false;suggest();});
   ta.addEventListener('input',e=>{
     if(editing)return;
-    if(!composing && !e.isComposing && e.inputType==='insertText')suggest();
+    if(composing||e.isComposing){suggest();return;}
+    if(['insertText','insertFromComposition'].includes(e.inputType))suggest();
     else close();
   });
   ta.addEventListener('keydown',e=>{

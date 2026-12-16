@@ -38,6 +38,15 @@
     if(matrix)return {kind:'matrix',raw:line,matrix};
     const neoanim=NeoPalette.read(command);
     if(neoanim)return {kind:'neoanim',raw:line,neoanim};
+    const light=NeoPalette.command(command);
+    if(light){
+      if(light.mask || /^neo\.off/.test(command))return {kind:'text',raw:line};
+      const m=line.match(/^(\s*neo\.\w+\s*\()([^)]*)(\)[\s\S]*)$/);
+      if(m){
+        const args=m[2].split(','),tail=light.target?','+args.pop():'';
+        return {kind:light.t==='led'?'light':'bright',raw:line,args,prefix:m[1],suffix:tail+m[3],pin:light.target?NeoPalette.pins[Math.log2(light.target)]:0};
+      }
+    }
     for (const [kind, pattern] of Object.entries(syntax)) {
       const match = line.match(pattern);
       if (!match) continue;
@@ -609,15 +618,8 @@
     openNode=activeNode=bundle;
     commitClip(duringName(during)+' 블록으로 바꿨어요.',bundle);
   }
-  const makeBright = () => {      /* 불빛 밝기 블록 (0~255) */
-    const [setup, line] = NeoPalette.brightCode().split('\n');
-    return {...simpleClip(line), setup};
-  };
-  function makeLight(hex) {
-    const {code} = NeoPalette.apply('', 0, hex);
-    const [setup, light] = code.split('\n');
-    return {...simpleClip(light), setup};
-  }
+  const makeBright = () => simpleClip(NeoPalette.brightCode());
+  const makeLight = hex => simpleClip(NeoPalette.apply('', 0, hex).code);
   function ensureSetup(setup) {
     if (!text.value.split('\n').some(line => stripInitializer.test(line))) {
       nodes.unshift({kind:'text', raw:setup + '\n'});
@@ -1016,7 +1018,7 @@
       if (action.kind === 'light') {
         const hex = hexColor(action);
         badge.style.setProperty('--block-light', hex);      // 색 이름 글씨 없이 동그라미만 — 제목·이름이 겹쳐 보이지 않게
-        nameLabel.textContent = '불빛';
+        nameLabel.textContent = '불빛'+(action.pin?' P'+action.pin:'');
       }
       if(action.kind==='matrix'){
         badge.textContent=action.matrix.frameMs?(action.matrix.wait?'끝까지 대기':'동작과 함께'):'';
@@ -1353,9 +1355,8 @@
   }
   document.addEventListener('keydown',event=>{      // Delete 키 = 고른 블록의 × (2026-12-11 선생님) — 블록을 누른 뒤 포커스가 페이지로 빠져도
     if(event.key!=='Delete'||event.ctrlKey||event.altKey||event.metaKey||event.defaultPrevented)return;
-    if(!(area.contains(event.target)||event.target===document.body)||document.body.dataset.mode!=='code')return;
-    if(event.target.closest('input,textarea,select,[contenteditable]'))return;
-    const block=event.target.closest('.codeBlock')||(activeBlock?.isConnected?activeBlock:null);
+    if(text.readOnly)return;
+    const block=selectedBlock(event.target);
     const del=block&&[...block.querySelectorAll('.clipDelete')].find(b=>b.closest('.codeBlock')===block);
     if(del){event.preventDefault();del.click();}
   });
@@ -1394,7 +1395,7 @@
       if(isComposite(node)) return {...window.makePouchCard(name,''),group:'custom',children:node.children.filter(hasContent).map(pocketCard)};
       if(node.kind==='pause' && !node.suffix.includes('//')) return window.makePouchCard(name,'basic.pause('+node.args[0]+')');
       const code=node.speed?originalClipCode(node):flush(encode(node.kind==='bundle'?node.children:[node]));
-      const needsSetup=setup && /\bstrip\s*\.\s*showColor\s*\(/.test(noBlockCmt(code));
+      const needsSetup=setup && !code.split('\n').some(line=>stripInitializer.test(line)) && /\bstrip\s*\.\s*(?:showColor|setBrightness)\s*\(/.test(noBlockCmt(code));
       const made=window.makePouchCard(name,(needsSetup?setup.trim()+'\n':'')+code,1,node.speed?.value), thumb=!node.speed&&poseThumb(node);
       return thumb?{...made,thumb}:made;
     }
@@ -1733,7 +1734,7 @@
   }
   function openClearMenu(event,scope){
     const pouch=scope==='pouch', textMode=scope==='text';
-    const clear=pouch ? window.pouchCardActions.clear : ()=>document.getElementById('pClear').click();
+    const clear=pouch ? window.pouchCardActions.clear : ()=>window.clearStudioCode();
     const card=pouch?window.pouchCardActions.target(event):null;
     const canClear=pouch ? window.pouchCardActions.canClear(card) : !text.readOnly&&Boolean(text.value);
     const slot=scope==='canvas'&&event.type!=='keydown'?placement(event):undefined;

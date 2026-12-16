@@ -77,14 +77,14 @@
     { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '갓 태어난 ' + jo('«' + rname() + '»', '이', '가') + ' 네 발로 똑바로 서도록 관절을 맞춰요.') + '<b>📖 안내 — 왜 맞출까요?</b><br>진짜 로봇의 <b>기본 자세</b>가 화면의 로봇과 똑같아야 동작이 정확해요. 이유(무게중심·발 높이·각도)가 여기에 짧게 적혀 있어요.' },
     { sel: '#cnBox', mode: 'robot', txt: '<b>① 로봇 연결</b><br>맨 위 줄에서 «연결»을 눌러요. 이미 연결됐다면 «로봇 연결됨»이 보여요. 연결해 두어야 로봇이 화면과 함께 움직여요.' },
     { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>② 로봇 프로그램 넣기 (처음 한 번)</b><br>이 로봇에 프로그램이 아직 없다면 눌러요. 이미 넣었다면 건너뛰어요. 몇 초 걸려요.' },
-    { sel: '#calWizBtn', mode: 'robot', txt: '<b>③ ▶ 순서대로 보정하기</b><br><b>허리 → 허벅지 → 무릎 → 점검</b> 순서로 안내해요. 처음이라면 여기부터!' },
+    { sel: '#calSaved', mode: 'robot', go: { label: '▶ 순서대로 보정하기', click: '#calWizBtn' }, txt: '<b>③ 다리 각도 맞추기</b><br>처음이라면 아래 버튼을 눌러 허리, 허벅지, 무릎을 차례로 맞춰요. 방법만 보려면 «다음»을 눌러요.' },
     { sel: '#calFollow', mode: 'robot', ring: 'label', txt: '<b>④ 🔄 화면 로봇도 같이 움직이기</b><br>화면 로봇의 다리를 끌어 진짜 로봇을 맞출 때, 이 칸을 켜면 <b>화면 로봇도 같이 움직여</b> 방향을 확인하기 쉬워요.<br><small>끄면 화면 로봇이 기본 자세로 가만히 있어서 진짜 로봇과 비교하기 좋아요 (Shift + 끌기 = 아주 조금씩)</small>' },
     { sel: '#calNumBox', mode: 'robot', open: ['#calNumBox'], txt: '<b>숫자로 맞추기</b><br><b>−5 / −1 / +1 / +5</b> 단추나 숫자로 서보 각도를 고쳐요.<br><small>막대: 흰 표시 = 지금 각도 · 초록 = 코드가 쓰는 범위 · 빨강 = 0~180° 밖이라 끝에서 멈춰요</small>' },
     { sel: '#calName', mode: 'robot', txt: '<b>⑤ 이름을 정하고 저장</b><br>로봇 이름(예: 1모둠)을 쓰고 <b>«✔ 보정값 목록에 저장»</b>을 눌러요.<br><small>다음에 목록에서 «불러오기»로 바로 써요 · 오래 남기려면 맨 위 «💾 저장»</small>' },
     { sel: '#calSaveRobot', mode: 'robot', txt: '<b>⑥ 🤖 로봇에 굽기</b><br><b>굽기</b>는 지금 맞춘 보정값을 로봇 프로그램에 담아 마이크로비트에 기록하는 거예요.<br>로봇을 USB로 연결하고 «로봇에 굽기»를 눌러요. 전원을 껐다 켜도 이 자세로 시작해요.' },
     { sel: '#calShare', mode: 'robot', open: ['#calShare'], txt: '<b>🔁 다른 로봇의 값 쓰기</b><br>친구가 보내 준 값 12개를 붙여넣고 이름을 붙여 저장할 수 있어요. 내 값을 보낼 때는 «📋 값 12개 복사»를 눌러요.' },
     { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (선택)</b><br>평평한 바닥에서 «화면에 수평계 보이기»를 켜면 몸통이 <b>±3° 안</b>인지 알려 줘요.<br><small>«방향 알려주기»·«영점»은 🧑‍🏫 선생님 설정이에요</small>' },
-    { sel: tabBtn('ctrl'), also: [tabBtn('code')], mode: 'robot', last: true, w: 330, go: { label: '▶ 순서대로 보정하기', click: '#calWizBtn' }, txt: '<b>보정이 끝났어요 👏</b><br>이제 <b>🎮 조종</b>이나 <b>⌨ 코드</b>로 가서 로봇을 움직여 봐요. 보정값은 «💾 저장»으로 파일에도 남겨 두세요.' }
+    { sel: tabBtn('ctrl'), also: [tabBtn('code')], mode: 'robot', last: true, w: 330, txt: '<b>보정 안내를 마쳤어요</b><br>이제 <b>🎮 조종</b>이나 <b>⌨ 코드</b>로 가서 로봇을 움직여 봐요. 보정값은 «💾 저장»으로 파일에도 남겨 두세요.' }
   ];
 
   TOURS.ctrl = [
@@ -109,18 +109,20 @@
     const pointer=document.createElement('div');
     pointer.className='tourPointer';
     pointer.innerHTML='<svg width="27" height="32" viewBox="0 0 27 32"><path d="M2 2L23 18L14 19L19 28L14 30L9 21L2 27Z" fill="white" stroke="#102240" stroke-width="2"/></svg>';
-    layer.append(pointer);
+    const hidePointer=['type','insert','error','play'].includes(kind);
+    if(!hidePointer)layer.append(pointer);
     const abort=new AbortController(), signal=abort.signal;
     let timer, previous;
     function reset(){
       clearTimeout(timer);
-      layer.replaceChildren(pointer);
+      if(hidePointer)layer.replaceChildren();else layer.replaceChildren(pointer);
       pointer.hidden=true;
       pointer.getAnimations().forEach(a=>a.cancel());
       previous=null;
     }
     const rect=e=>e.getBoundingClientRect();
     function move(x,y,duration=650){
+      if(hidePointer)return;
       pointer.hidden=false;
       const to='translate('+x+'px,'+y+'px)';
       pointer.style.transform=to;
@@ -128,6 +130,7 @@
       previous=to;
     }
     function tap(){
+      if(hidePointer)return;
       pointer.animate([{scale:'1'},{scale:'.72'},{scale:'1'}],{duration:320});
       const pos=rect(pointer);const ring=part('tourClick',pos.left-13,pos.top-13);
       ring.animate([{transform:'scale(.3)',opacity:1},{transform:'scale(1.7)',opacity:0}],{duration:450}).onfinish=()=>ring.remove();
@@ -143,10 +146,11 @@
       const r=rect(el);
       move(r.left+r.width*.56,r.top+r.height*.55);
     }
-    const lines={read:[1,2,3],args:[1,3,3],loop:[0,0,0,0,4],wait:[1,2,3],home:[0,1,2],rgb:[2,3,6]}[kind];
+    const lines={read:[1,2,3],args:[1,3,3],loop:[0,0,0,0,4],wait:[1,2,3],home:[0,1,2],rgb:[1,2,5]}[kind];
     const marks=sample?[...sample.querySelectorAll('mark')]:[];
     let step=0;
     async function highlight(){
+      if(signal.aborted)return;
       const i=lines[step];
       marks.forEach((m,k)=>m.style.background=i===k?'#164c68':'transparent');
       if(kind==='loop') paintExample(marks[0],'for (let r = 0; r < 4; r++) {  // r = '+step);
@@ -160,10 +164,10 @@
           read:[2,'basic.pause(500)','','// '],
           wait:[2,'1000','1000','500'],
           loop:[0,'4','4','2'],
-          rgb:[2,'0, 200, 255','0, 200, 255','0, 0, 0']
+          rgb:[1,'0, 200, 255','0, 200, 255','0, 0, 0']
         }[kind];
         if(change){
-          await wait(900);
+          await wait(900);if(signal.aborted)return;
           const [target,search,old,replacement]=change;
           const line=marks[target],original=line.textContent;
           const pos=original.indexOf(search);
@@ -176,20 +180,28 @@
             line.insertAdjacentHTML('beforeend',window.paintStudioCode(original.slice(pos+old.length)));
             pre.scrollTop+=rect(token).top-rect(pre).top-pre.clientHeight/2+10;
             await spotlight(token);
-            token.style.background='#315f9a';await wait(350);
+            token.style.background='#315f9a';await wait(350);if(signal.aborted)return;
             token.style.background='';token.style.color='#ffda76';
             token.textContent='';
-            for(const c of replacement){token.textContent+=c;await wait(130)}
-            paintExample(line,line.textContent);await wait(1100);paintExample(line,original);
+            for(const c of replacement){token.textContent+=c;await wait(130);if(signal.aborted)return}
+            paintExample(line,line.textContent);await wait(1100);if(signal.aborted)return;paintExample(line,original);
           }
         }
       }
       step=(step+1)%lines.length;
-      timer=setTimeout(highlight,kind==='wait'?1000:1650);
+      if(!signal.aborted)timer=setTimeout(highlight,kind==='wait'?1000:1650);
     }
     const wait=ms=>new Promise(resolve=>{if(!signal.aborted)timer=setTimeout(resolve,ms)});
     // 시범 포인터만 이동한다. 편집기와 실행 버튼에는 이벤트를 전달하지 않는다.
     const press=async el=>{
+      if(hidePointer){
+        await wait(320);
+        if(signal.aborted||!el?.isConnected)return;
+        const r=rect(el);
+        const glow=part('tourFocus',r.left,r.top);
+        Object.assign(glow.style,{position:'absolute',width:r.width+'px',height:r.height+'px',borderRadius:'6px',outline:'2px solid #ffd461',background:'#ffd46122',zIndex:3});
+        await wait(720);glow.remove();return;
+      }
       if(!el||!rect(el).height)return;
       const a=rect(el);
       if(!previous){move(a.left+12,Math.max(10,a.top-56));await wait(180)}
@@ -253,7 +265,7 @@
           const info=note(zero?'M5　합계 +60°':'M5　90° + 60° = 150°');
           b.style.visibility='hidden';await spotlight(a.querySelector('b:not([class])'));
           b.style.visibility='visible';await spotlight(b.querySelector('b:not([class])'));
-          info.textContent=zero?'M5　60° − 60° = 0° · 기본 자세':'M5　150° + 40° = 190° · 범위 초과';
+          info.textContent=zero?'M5　60° − 60° = 0° · 기본 자세':'M5　150° + 40° = 190° → 실제 180°';
           if(zero){
             await wait(1350);await spotlight(b);
             b.style.background='#285c94';await wait(550);b.style.background='';
@@ -372,7 +384,19 @@
       const mask=part('tourMask',b.left+2,Math.max(b.top+2,top-12));
       Object.assign(mask.style,{width:b.width-4+'px',height:Math.max(0,b.bottom-rect(mask).top-2)+'px'});
       const card=part('tourBlock',b.left+8,top,'⠿ 쉬기　0.5초');card.style.width=b.width-16+'px';
-      const trigger=part('tourGhost',b.left+8,Math.min(innerHeight-45,b.bottom-42),'📥 입력창에 넣기');
+      // 주머니의 실제 버튼 모양과 배치를 사용한다. 시범에는 클릭 동작이나 중복 ID를 붙이지 않는다.
+      const actions=$('#pouchTrayActions'), area=rect(actions);
+      const bar=part('tourActions',area.width?area.left:b.left+8,0);
+      Object.assign(bar.style,{display:'flex',gap:'4px',position:'absolute',width:(area.width||b.width-16)+'px'});
+      for(const original of actions.querySelectorAll('button')){
+        const copy=original.cloneNode(true), css=getComputedStyle(original);
+        copy.removeAttribute('id');copy.removeAttribute('title');copy.disabled=false;
+        for(const attr of ['padding','font','backgroundColor','border','borderRadius','color','lineHeight','whiteSpace'])copy.style[attr]=css[attr];
+        Object.assign(copy.style,{flex:'1',minWidth:'0',boxSizing:'border-box',opacity:1});
+        bar.append(copy);
+      }
+      bar.style.top=(area.height?area.top:b.bottom-rect(bar).height-6)+'px';
+      const trigger=bar.lastElementChild;
       const filled=!!ta.value.trim();
       const start='Work(0,0,0,0,60,0,0,0,0,0,0,0,10)';
       const src=part('tourTyping',a.left+6,a.top+6);
@@ -401,7 +425,106 @@
         const added=src.querySelector('.hP');
         if(added)await spotlight(added);
         await wait(800);
-        if(!cursor&&filled){move(rect(trigger).left+12,rect(trigger).top+10);await wait(200)}
+        if(!cursor&&filled)await wait(400);
+      }
+    }
+    // 실제 재생이나 USB 전송 없이 현재 설정에 맞춰 조작할 곳만 가리킨다.
+    async function showRehearsal(){
+      const visit=async (selector,click,text)=>{
+        const el=$(selector);
+        if(!el || !rect(el).height || signal.aborted)return;
+        if(click && !el.disabled)await press(el);
+        else {aim(el);await wait(720)}
+        if(text){
+          const hint=label(el,text,true);
+          await wait(1050);hint.remove();
+        }
+      };
+      while(!signal.aborted){
+        reset();
+        if(kind==='showSplit'||kind==='showSelect'){
+          const r=rect($('#tlScroll')), y=Number($('#tlCv').dataset.sectionTop)||r.height*.42;
+          const x=Math.min(r.right,rect($('#tlCv')).right)-Math.min(r.width,rect($('#tlCv')).width)*.4;
+          const split=kind==='showSplit';
+          const point=part('tourPoint',x,r.top+(split?(18+y-6)/2:y+9));
+          point.style.cssText+=';width:2px;height:2px';
+          if(split){
+            await rightClick(point);
+            const choice=part('tourGhost',Math.min(x,innerWidth-190),rect(point).top+5,'✂ 여기서 구간 나누기');
+            await press(choice);choice.remove();
+            const line=part('tourPoint',x,r.top);
+            Object.assign(line.style,{width:'3px',height:(y+20)+'px',background:'#ffd166'});
+            label(point,'구간 경계',true);
+          }else{
+            await press(point);
+            await visit('#edPlay',true,'선택한 구간부터 재생');
+          }
+        }else if(kind==='showPause'){
+          if(shown($('#codeBlocks'))){
+            const r=rect($('#codeBlockList')),x=r.left+6,y=r.top+6;
+            const bg=part('tourPoint',r.left,r.top);
+            Object.assign(bg.style,{width:r.width+'px',height:Math.min(r.height,innerHeight-r.top)+'px',background:'#101927'});
+            for(const [i,category,name] of [[0,'자세','앉았다 서기'],[1,'쉬기','쉬기'],[2,'이동','앞으로 걷기']]){
+              const cat=$('#pouchMotionCategories [data-block-category="'+category+'"]');
+              await press(cat);
+              if(i!==1){
+                const tile=part('tourGhost',x,Math.min(rect(cat).top,r.bottom-40),name);
+                await press(tile);tile.remove();
+              }
+              const row=part('tourBlock',x,y+i*38,'⠿ '+name);
+              row.style.width=(r.width-12)+'px';
+              if(i===1)row.innerHTML+=' <span>0.5</span>초';
+            }
+            const field=bg.parentNode.querySelector('.tourBlock span');
+            await press(field);field.style.background='#196da3';await wait(450);field.textContent='1';
+          }else{
+            const r=rect($('#pText')), code=part('tourPoint',r.left,r.top);
+            Object.assign(code.style,{background:'#0d131c',width:r.width+'px',height:r.height+'px',font:'13px/24px monospace',padding:'8px',whiteSpace:'pre',overflow:'hidden'});
+            paintExample(code,'Work(0,0,0,0,-30,0,0,0,0,0,0,0,10)\nbasic.pause(500)\n복귀()');
+            code.innerHTML=code.innerHTML.replace('(500)','(<span>500</span>)');
+            const field=code.querySelector('span');
+            await press(field);field.style.background='#196da3';await wait(450);
+            for(const value of ['1','10','100','1000']){
+              field.textContent=value;await wait(140);
+            }
+            field.style.background='transparent';
+          }
+        }else if(kind==='showLoop'){
+          await visit('#edRepeat',!$('#edRepeat').classList.contains('on'),'구간 반복 켜기');
+          await visit('#edPlay',true,'반복 재생');
+        }else if(kind==='showSlow'){
+          if(!$('#edHalf').disabled)await visit('#edHalf',true,'절반 속도');
+          else if(!$('#edThree').disabled)await visit('#edThree',true,'¾배');
+          await visit('#edPlay',true,'천천히 재생');
+        }else if(kind==='showSave'){
+          await press($('#edProjName'));
+          const title=label($('#edProjName'),'나의 첫 공연',true);
+          await visit('#edSave',true);title.remove();
+        }else if(kind==='showSend'){
+          await visit('#edSendE',false,'바꾼 공연코드를 로봇에 저장');
+        }else if(kind==='showMulti'){
+          await visit('#mGuideBtn',false,'연결 순서를 3D로 보기');
+        }else if(kind==='showFit'){
+          for(const [key,msg] of [['pause','쉬는 시간'],['work','동작 속도'],['both','시간과 속도']]){
+            const sel='#edFitLength [data-fit="'+key+'"]';
+            if($(sel) && !$(sel).disabled)await visit(sel,false,msg);
+          }
+        }else if(kind==='showUsb'){
+          await visit('#edRobotOn',!$('#edRobotOn').checked,'☑ 연결된 로봇도 함께');
+        }else if(kind==='showStart'){
+          await visit('#edRepeat',$('#edRepeat').classList.contains('on'),'구간 반복 끄기');
+          await visit('#edOne',!$('#edOne').classList.contains('on'),'1배');
+          await visit('#edStart',true,'처음으로');
+          await visit('#edPlay',true,'시범 · 처음부터 재생');
+        }else if(kind==='showSync'){
+          await visit('#edDelay',false,'로봇 출발 시간');
+          await visit('#beatEarly',false,'로봇이 늦게 출발할 때');
+          await visit('#beatLate',false,'로봇이 빨리 출발할 때');
+        }else{
+          const on=$('#edPhys').classList.contains('on');
+          await visit('#edPhys',!on,on?'물리 모드 켜짐':'물리 모드 켜기');
+        }
+        await wait(2100);
       }
     }
     async function run(){
@@ -511,7 +634,7 @@
       }
     }
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
+      if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
     const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
@@ -552,6 +675,7 @@
     { example: "pose", sel: '#pocketAddPose', mode: 'code', pouch: true, pulse: true,
       txt: '<b>자세 담기</b><br>3D 로봇의 다리를 끌어 만든 자세를 새 블록으로 저장해요. «복귀 담기»는 기본 자세로 돌아오는 동작을 추가해요.' },
     ...angleGuide(false),
+    { sel:'#slotBox', mode:'code', open:['#slotDet'], txt:'<b>내 코드를 로봇에 넣으려면?</b><br>동작 칸을 고르고 «칸에 담기»를 누르면 이 컴퓨터에 저장돼요. «로봇에 넣기»를 누르면 저장한 모든 칸이 로봇으로 전송돼요.' },
     { example:'play', sel: '#pRun', mode: 'code', txt: '<b>실행과 일시정지</b><br>«실행»을 누르면 맨 위 블록부터 시작해요. 움직이는 중에 «다시 실행»을 누르면 처음부터 움직여요.<br>«일시정지»로 멈춘 뒤에는 «계속»으로 이어 가거나 «처음부터 실행»으로 다시 시작해요.' },
     { sel: '#codeEditorModes [data-editor="text"]', mode: 'code',
       txt: () => (plain() ? '<b>동작을 더 세밀하게 바꾸려면?</b>' : '<b>거미봇이 앞다리를 조금 더 높이 든다면?</b>') +
@@ -604,13 +728,12 @@ basic.pause(500)
 복귀()`,
       txt: '<b>Work와 복귀()는 어떻게 다를까요?</b><br><code>Work</code>는 지금 자세에서 지정한 각도만큼 움직여요. <code>복귀()</code>는 모든 모터를 기본 자세로 돌려요.<br>직접 각도를 정할 필요가 없어 괄호 안을 비워요. 코드 주머니의 «복귀 담기»와 같은 명령이에요.' },
     { example: "rgb", sel: '#pText', mode: 'code', w: 410, snippet: `// 불빛을 켜고 다리를 들었다가 불을 꺼요
-let strip = neopixel.create(DigitalPin.P1, 8, NeoPixelMode.RGB)
-strip.showColor(neopixel.rgb(0, 200, 255))
+neo.color(0, 200, 255)
 Work(0, 0, 0, 0, -60, 0, 0, 0, 0, 0, 0, 0, 8)
 basic.pause(500)
 Work(0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 8)
-strip.showColor(neopixel.rgb(0, 0, 0))`,
-      txt: '<b>불빛 색을 정하는 세 숫자</b><br><code>neopixel.rgb(0, 200, 255)</code>는 빨강, 초록, 파랑의 밝기를 순서대로 정해요. 각 값은 0부터 255까지예요.<br><code>strip.showColor</code>가 그 색을 켜요. 세 값이 모두 0이면 꺼져요. <code>strip.setBrightness(80)</code>은 불빛 전체의 밝기를 정해요.' },
+neo.color(0, 0, 0)`,
+      txt: '<b>불빛 색을 정하는 세 숫자</b><br><code>neo.color(0, 200, 255)</code>는 빨강, 초록, 파랑의 밝기를 순서대로 정해요. 각 값은 0부터 255까지예요.<br><code>neo.color</code>가 그 색을 켜요. 세 값이 모두 0이면 꺼져요. <code>neo.brightness(80)</code>은 불빛 전체의 밝기를 정해요. 기본은 P1과 P2 두 줄이에요. «불빛 → 연결 핀»에서 P8·P13을 골라 바꿀 수 있어요.' },
     { example: "type", sel: '#pText', mode: 'code', w: 400,
       txt: '<b>자동완성과 오른쪽 클릭</b><br><code>ba</code>를 입력하고 목록에서 <code>basic.pause</code>를 누르면 괄호와 숫자까지 채워져요.<br>복사할 글자를 끌어 선택한 뒤 오른쪽 클릭 → «복사»를 골라요. 넣을 줄에서 오른쪽 클릭 → «붙여넣기»를 고르면 돼요.' },
     { get example(){return !window.pouchGuideState?.().inserted ? 'insert' : null}, sel: '#pText', mode: 'code', pouch: true, w: 405,
@@ -622,6 +745,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
           '입력창이 비어 있으면 바로 들어가요.';
         return '<b>주머니에서 입력창으로</b><br>' + (intro ? intro + '<br>' : '') + insert;
       } },
+    { sel:'#slotBox', mode:'code', open:['#slotDet'], txt:'<b>내 코드를 로봇에 넣으려면?</b><br>동작 칸을 고르고 «칸에 담기»를 누르면 이 컴퓨터에 저장돼요. «로봇에 넣기»를 누르면 저장한 모든 칸이 로봇으로 전송돼요.' },
     { example: "error", sel: '#pRun', mode: 'code', last: true, w: 395,
       txt: '<b>오류를 고치고 실행하기</b><br>입력창 아래 «오류 2번째 줄»을 누르면 그 줄이 선택돼요. <code>500</code> 뒤에 빠진 <code>)</code>를 입력해요.<br>«실행»으로 시작하고, «일시정지»로 멈춘 뒤 «계속»으로 이어 가요.' }
   ];
@@ -630,10 +754,10 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
   const hasSong = () => videoSong() || (!!$('#edAudio')?.src && !$('#edAudio').error);
   const musicChoice = [
     {sel:'#shSecMusic',mode:'show',open:['#shSecMusic'],
-      txt:'<b>공연할 음악을 골라요</b><br>내 파일이나 아래 연습곡을 골라도 돼요. 유튜브에서 곡의 일부만 쓰려면 다음으로 넘어가요.',
-      go:{label:'음악 파일 고르기',click:'#edFileBtn'}},
+      txt:'<b>공연할 음악을 골라요</b><br>«음악 파일»이나 «연습곡»에서 곡을 골라요. 유튜브에서 곡의 일부만 쓰려면 다음으로 넘어가요.',
+      go:{label:'음악 파일',click:'#edFileBtn'}},
     {sel:'#ytChoose',mode:'show',open:['#shSecMusic'],last:true,
-      txt:'<b>유튜브에서 공연할 부분 고르기</b><br>영상 주소를 붙여 넣고 «열기»를 눌러요. 영상에서 시작할 때와 끝낼 때 각각 «현재 위치로»를 눌러요.<br>«구간 듣기»로 확인한 뒤 «불러오기»를 눌러요. 최대 3분까지 골라요.<br><small>곡을 고른 뒤 «공연 안내»를 다시 열어요.</small>',
+      txt:'<b>유튜브에서 공연할 부분 고르기</b><br>영상 주소를 붙여 넣으면 영상이 열려요. 영상에서 시작할 때와 끝낼 때 각각 «현재 위치로»를 눌러요.<br>«구간 듣기»로 확인한 뒤 «불러오기»를 눌러요. 최대 3분까지 골라요.<br><small>곡을 고른 뒤 «공연 안내»를 다시 열어요.</small>',
       go:{label:'▶ YouTube 불러오기',click:'#ytChoose'}}
   ];
   function showTour(){
@@ -641,33 +765,46 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     const video=videoSong();
     const steps=TOURS.show.filter(step=>!video || !['#shSecSend','#shTimeDet','#shSecMulti'].includes(step.sel));
     if(video){
+      const split=steps.find(st=>st.example==='showSplit');
+      if(split)steps[steps.indexOf(split)]={...split,txt:split.txt.replace('파형에서','영상에는 파형이 없어요. 시간표에서')};
       steps[0]={sel:'#ytChoose',mode:'show',open:['#shSecMusic'],
         txt:'<b>선택한 곳부터 공연이 시작돼요</b><br>영상의 1분 20초부터 골랐다면 그곳이 시간표의 0초예요. «YouTube 구간 변경»에서 시작과 끝을 다시 정할 수 있어요.<br>파형이 없으니 음악을 들으며 구간을 나눠요.'};
       steps[steps.findIndex(step=>step.sel==='#shSecSave')]={sel:'#shSecSave',mode:'show',open:['#shSecSave'],
-        txt:'<b>공연을 저장해요</b><br>«저장»을 누르면 영상 주소와 선택한 시간, 동작 코드가 함께 남아요. 다음에 음악을 들으려면 인터넷이 필요해요. 유튜브 공연은 화면 로봇으로 연습해요.'};
+        txt:'<b>공연을 저장해요</b><br>«저장»을 누르면 영상 주소와 선택한 시간, 동작 코드가 함께 남아요. 다음에 음악을 들으려면 인터넷이 필요해요.'};
     }
     if(steps.some(step=>step.sel==='#edRepeat')){
       const after=steps.findIndex(step=>step.sel==='#edRepeat')+1;
-      steps.splice(after,0,{sel:'#shTl',mode:'show',txt:'<b>천천히 듣고 동작을 맞춰요</b><br>재생을 멈추고 ¾배나 ½배로 들어 봐요. 연습 속도를 바꿔도 코드는 그대로예요.'+(video?'<br>영상에서 지원하는 속도만 선택할 수 있어요.':'')});
-      if($('#edFitLength') && !$('#edFitLength').hidden)steps.splice(after+1,0,{sel:'#edFitLength',mode:'show',open:['#shSecEd'],txt:'<b>동작을 구간 길이에 맞춰요</b><br>이 구간의 동작과 쉬는 시간이 함께 바뀌어요. 원래대로 돌리려면 «맞추기 취소»를 눌러요.'});
+      steps.splice(after,0,{sel:'#shTl',mode:'show',example:'showSlow',txt:'<b>천천히 듣고 동작을 맞춰요</b><br>재생을 멈추고 ¾배나 ½배로 들어 봐요. 연습 속도를 바꿔도 코드는 그대로예요.'+(video?'<br>영상에서 지원하는 속도만 선택할 수 있어요.':'')});
+      if($('#edFitLength') && !$('#edFitLength').hidden)steps.splice(after+1,0,{
+        sel:'#fitPanel',mode:'show',open:['#edFitLength'],example:'showFit',
+        txt:'<b>파형 위 «구간에 맞추기»</b><br>구간 이름 옆에서 시간이 얼마나 남거나 넘는지 확인해요.<br>동작 속도를 그대로 두려면 «쉬기만», 쉬는 시간을 지키려면 «속도만»을 골라요. «함께»는 둘 다 조절해요.<br>선택한 구간의 코드에서 바뀐 숫자가 반짝여요. «맞추기 취소»로 되돌릴 수 있어요.'});
     }
+    const play=steps.findIndex(step=>step.sel==='#edPlay');
+    steps.splice(play,1,
+      {sel:'#edRobotOn',mode:'show',ring:'label',example:'showUsb',
+        txt:'<b>USB로 로봇 한 대와 공연해요</b><br>로봇을 USB로 꽂고 위쪽 «연결»을 눌러요. «④ 로봇에 공연코드 넣기»로 저장한 뒤 «연결된 로봇도 함께»를 켜요. 안무나 로봇 속도를 바꾸면 다시 넣어요.<br>화면으로만 연습할 때는 체크를 풀어요.'},
+      {sel:'#edPlay',mode:'show',example:'showStart',w:360,
+        txt:'<b>음악에 맞춰 출발해요</b><br>«구간 반복»을 끄고 «1배»를 골라요. «⏮»로 처음으로 돌아가 «▶ 재생»을 눌러요.'+
+          (video?'<br>영상이 최대 2초 먼저 나와요. 선택한 지점까지 기다려요. 공연 중 영상이 끊기면 로봇에 정지 신호를 보내요. 다시 시작할 때도 «⏮»부터 눌러요.':'')},
+      {sel:'#edDelay',mode:'show',open:['#shSecSend','#shTimeDet'],example:'showSync',
+        txt:'<b>로봇 출발 시간을 맞춰요</b><br>첫 동작부터 늦으면 «0.1초 먼저», 빠르면 «0.1초 늦게»를 눌러요.'},
+      {sel:'#edPhys',mode:'show',example:'showPhysics',last:!video,
+        txt:'<b>로봇이 균형을 잘 잡나요?</b><br>재생을 멈추고 «물리 모드»를 켜면 화면에서 발이 미끄러지거나 몸이 기우는지 살펴볼 수 있어요.<br>화면이 계속 느리면 그림을 더 가볍게 보여 줘요. 여유가 생기면 원래대로 돌아와요.'});
     if(video){
-      steps[steps.length-1]={...steps.at(-1),last:false};
       steps.push({sel:'#galSend',mode:'show',txt:'<b>친구들과 공연을 나눠요</b><br>«공연 자랑»에서 공연 이름을 적고 «작품 보내기»를 눌러요. 반 링크가 필요하며 선생님이 승인한 뒤 보일 수 있어요.<br>«이 기기에 저장»은 이 브라우저에만 남아요.'},
         {sel:tabBtn('gallery'),mode:'show',last:true,txt:'<b>친구의 공연을 내 버전으로 바꿔요</b><br>«갤러리 → 우리 반 → 공연»에서 «가져와서 편집»을 눌러요. 내 기기에 저장했다면 «이 기기 공연»에서 찾아요.<br>복사본의 구간을 골라 동작을 바꿔도 원래 작품은 그대로예요.'});
     }
     return steps;
   }
   TOURS.show = [
-    { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 음악에 어울리는 동작을 떠올려요</b><br>고른 곡을 들어 봐요. 강한 박에 다리를 벌릴까요? 잠깐 멈춰 볼까요?' },
-    { sel: '#shSecEd', mode: 'show', txt: '<b>✂ 음악을 구간으로 나눠요</b><br>음악의 분위기가 바뀌는 곳에 빨간 선을 놓고 «여기서 구간 나누기»를 눌러요. 구간에 넣는 로봇 동작을 클립이라고 해요.' },
-    { sel: '#shTl', mode: 'show', txt: '<b>시간표에서 연습할 구간을 골라요</b><br>구간을 누르고 시간표의 «▶ 재생»으로 들어 봐요. 어느 박에 동작을 시작할까요?' },
-    { sel: '#pText', mode: 'show', w: 390, blockTxt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니의 «자세 → 앉았다 서기», «쉬기», 다음 동작을 차례로 골라요.<br>쉬기를 0.5초에서 1초로 늘리면 다음 동작이 0.5초 늦어져요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니에 «앉았다 서기», «쉬기», 다음 동작을 담고 «입력창에 넣기»를 눌러요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
-    { sel: '#edRepeat', mode: 'show', txt: '<b>박자에 맞춰 다시 들어 봐요</b><br>«구간 반복»을 켜고 «▶ 재생»을 눌러요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고, 빠르면 늘려요.' },
-    { sel: '#shSecSave', mode: 'show', open: ['#shSecSave'], txt: '<b>💾 공연 작품</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요.<br><small>오래 남기려면 맨 위 «💾 저장»으로 파일도 만들어요.<br>파일에 곡도 넣으려면 공연 탭에서 «음원도 함께 저장»을 켜고 저장해요.</small>' },
-    { sel: '#shSecSend', mode: 'show', txt: '<b>🤖 로봇에 넣기</b><br>«🤖 로봇에 넣기» → 아래가 <b>«✅ 같아요»</b>면 준비 끝!<br><small>«연결된 로봇도 함께»를 켜고 ▶ 하면 로봇도 같이 춤춰요</small>' },
-    { sel: '#shTimeDet', mode: 'show', open: ['#shTimeDet'], txt: '<b>⏱ 음악·로봇이 어긋날 때 (고급)</b><br>처음부터 로봇이 먼저 움직이면 «⋯» 안의 «시작 시차 (ms)»를 키워요 (보통 100~200).' },
-    { sel: '#shSecMulti', mode: 'show', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 함께 공연하기</b><br>조종기 한 대로 로봇 여러 대를 같은 음악에 맞춰 움직여요. 로봇마다 보정 값을 불러와 «로봇에 넣기»를 해 두면 돼요.' },
+    { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 음악에 어울리는 동작을 떠올려요</b><br>음악을 들으며 로봇이 어떻게 움직이면 좋을지 생각해 봐요. 예를 들어, 북소리가 날 때마다 한 걸음씩 걸을 수 있어요.' },
+    { sel: '#tlScroll', mode: 'show', example:'showSplit', txt: '<b>✂ 음악을 구간으로 나눠요</b><br>파형에서 음악이 달라지는 곳을 오른쪽 클릭하고 «여기서 구간 나누기»를 골라요. 구간에 넣는 로봇 동작을 클립이라고 해요.' },
+    { sel: '#shTl', mode: 'show', example:'showSelect', txt: '<b>시간표에서 연습할 구간을 골라요</b><br>구간을 누르고 시간표의 «▶ 재생»으로 들어 봐요. 선택한 구간은 노란 테두리로 표시돼요.' },
+    { sel: '#pText', mode: 'show', w: 390, example:'showPause', blockTxt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니의 «자세 → 앉았다 서기», «쉬기», «이동 → 앞으로 걷기»을 차례로 골라요.<br>쉬기를 0.5초에서 1초로 늘리면 다음 동작이 0.5초 늦어져요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니에 «앉았다 서기», «쉬기», «이동 → 앞으로 걷기»을 담고 «입력창에 넣기»를 눌러요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
+    { sel: '#edRepeat', mode: 'show', example:'showLoop', txt: '<b>박자에 맞춰 다시 들어 봐요</b><br>«구간 반복»을 켜고 «▶ 재생»을 눌러요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고, 빠르면 늘려요.' },
+    { sel: '#shSecSave', mode: 'show', example:'showSave', open: ['#shSecSave'], txt: '<b>💾 공연 작품</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요.<br><small>오래 남기려면 맨 위 «💾 저장»으로 파일도 만들어요.<br>파일에 곡도 넣으려면 공연 탭에서 «음원도 함께 저장»을 켜고 저장해요.</small>' },
+    {sel:'#shSecSend',mode:'show',open:['#shSecSend'],example:'showSend',txt:'<b>공연은 로봇에 먼저 넣어요</b><br>«로봇에 공연코드 넣기»로 안무를 로봇에 먼저 저장해 두면, 재생할 때 로봇이 음악에 맞춰 혼자 움직여요. USB를 빼고 조종기로 시작할 때도 같아요.'},
+    { sel: '#shSecMulti', mode: 'show', example:'showMulti', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 함께 공연하기</b><br>로봇마다 보정값과 공연 코드를 저장해요. 조종용 마이크로비트는 노트북에 연결해 둬요. 모두 같은 번호에서 A+B를 눌러 V가 나오면 «공연 시작»을 눌러요.' },
     { sel: '#edPlay', mode: 'show', last: true, w: 350, txt: '<b>🎭 처음부터 끝까지 리허설해요</b><br>«구간 반복»을 끄고 시간표에서 «⏮» 다음 «▶ 재생»을 눌러요. 음악이 바뀔 때 동작도 자연스럽게 이어지나요?' }
   ];
 
@@ -790,7 +927,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
     addEventListener('resize', onMove);
     if (sideEl) sideEl.addEventListener('scroll', onMove, { passive: true });
     addEventListener('pagehide', onPageHide, true);
-    let stopExample, restoreExample, sample;
+    let stopExample, restoreExample, sample, closeTourPanel;
     const edits=new Map();
     function clearExample(){
       $('#pouchBox .pcBody')?.style.removeProperty('max-height');
@@ -798,7 +935,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       restoreExample?.();
     }
     const cleanup = () => {
-      stopExample?.(); stopExample=null; clearExample();
+      stopExample?.(); stopExample=null; clearExample(); closeTourPanel?.(); closeTourPanel=null;
 
       removeEventListener('studio:editor-change', onEditorChange);
       busy = false; curPlace = null;
@@ -861,7 +998,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       for (let i = 0; i < 24 && same < 3; i++) { await new Promise(r => setTimeout(r, 50)); const cur = sd.scrollTop; same = Math.abs(cur - last) < 1 ? same + 1 : 0; last = cur; }
     };
     const show = async () => {
-      stopExample?.(); stopExample=null; clearExample();
+      stopExample?.(); stopExample=null; clearExample(); closeTourPanel?.(); closeTourPanel=null;
 
       const my = ++seq;
       busy = true; curPlace = null;
@@ -880,6 +1017,8 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
         const gw = $('#galWin'), t0 = $(S.sel);
         if (gw && t0 && gw.contains(t0) && (gw.hidden || gw.classList.contains('fold'))) { const gb = $('#galPanel button'); if (gb) gb.click(); }
       }
+      const panel=S.example==='showFit'?$('#edFitLength'):S.example==='showSync'?$('#shTimeDet'):null;
+      if(panel && !panel.open)closeTourPanel=()=>{panel.open=false};
       (S.open || []).forEach(s => { const e = $(s); if (e && e.tagName === 'DETAILS') e.open = true; else if (e) openParents(e); });
       let el = stepTarget(S);
       if (!S.center && el?.closest('#side') && $('#app').classList.contains('sideFolded') && $('#sideFold') && !openedFold) { $('#sideFold').click(); openedFold = true; }
@@ -926,6 +1065,7 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
           window.__studentCode=()=>saved;
           restoreExample=()=>{
             restoreExample=null;
+            delete window.restoreTourBeforeMode;
             if(ta.value!==source)edits.set(kExample,ta.value);else edits.delete(kExample);
             ta.value=saved;
             ta.dispatchEvent(new Event('input',{bubbles:true}));
@@ -933,14 +1073,17 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
             ta.scrollTop=top;ta.scrollLeft=left;
             window.__tourDemo=wasDemo;window.__studentCode=student;
           };
+          window.restoreTourBeforeMode=restoreExample;
           const kExample=k;
           ta.value=edits.get(k)??source;
           ta.dispatchEvent(new Event('input',{bubbles:true}));
           ta.setSelectionRange(0,0);ta.scrollTop=ta.scrollLeft=0;
         }
-        const hint=document.createElement('small');
-        hint.textContent=S.example==='rangeCode'?'범위를 넘는 예시는 실행하지 않아요.':demo?'미션 코드는 그대로 두고 예시만 보여 줘요.':'안내를 닫으면 원래 코드로 돌아가요.';
-        box.querySelector('.cTxt').append(document.createElement('br'),hint);
+        if(S.example==='rangeCode'){
+          const hint=document.createElement('small');
+          hint.textContent='150°에서 30°만 더 움직여 180°에서 멈춰요. 나머지 10°는 움직이지 않아요.';
+          box.querySelector('.cTxt').append(document.createElement('br'),hint);
+        }
         if(!demo){
           const run=document.createElement('button');
           run.type='button';run.className='pri';run.textContent='▶ 실행';
@@ -975,6 +1118,17 @@ strip.showColor(neopixel.rgb(0, 0, 0))`,
       if (!S.center) await scrollToTarget(S.example==='error'||S.example==='insert'?$('#pText'):ringEl); else await new Promise(r => setTimeout(r, 60));
       if (!S.center && S.example!=='insert' && !(name==='code' && S.pouch && $('#compactPouch #pouchBox'))) { const r0 = ringEl.getBoundingClientRect(); if (r0.bottom < 8 || r0.top > innerHeight - 8) { try { ringEl.scrollIntoView({ block: 'center' }); } catch (e) { } await new Promise(r => setTimeout(r, 120)); } }      // 사이드바 밖·안쪽 스크롤 상자에 있어 화면 위·아래로 벗어난 강조 링 (공통검토 #139)
       if (my !== seq || !document.body.contains(box)) return;
+      if(S.example==='showSync'){
+        const menu=$('#shTimePanel'),side=$('#side').getBoundingClientRect();
+        const bounds=menu.getBoundingClientRect();
+        const shift=Math.max(side.left+8-bounds.left,Math.min(0,side.right-12-bounds.right));
+        if(shift){
+          const old=menu.style.left;
+          menu.style.left=(menu.offsetLeft+shift)+'px';
+          const restore=closeTourPanel;
+          closeTourPanel=()=>{menu.style.left=old;restore?.()};
+        }
+      }
       place();
 
       if(S.example&&!edits.has(k)) stopExample=showExample(box,S.example,sample);
