@@ -188,7 +188,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=usb1217b';
+  const RL_URL = './robot_link.js?v=usb329a';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -205,7 +205,7 @@
     link.owner={
       idle:()=>link.ready && !(busy || checking || writingFirmware || active || pendingStart ||
         slotRun || calTimer || calInFlight || link.active || link.queue.length || window.ShowCtl?.usbBusy?.()),
-      disconnect:()=>disconnectClick()
+      disconnect:()=>disconnectClick('handoff')
     };
     { const origSend = link.send.bind(link); link.send = async function (t, ...a) { if (parked && !/^(RUNE|STOP)/.test(String(t))) await wake(); return origSend(t, ...a); }; }      // 대기 중이면 먼저 깨운다
     link.on('status', s => {
@@ -361,7 +361,7 @@
 
   /* ---------- 연결 ---------- */
   function resetStuck() { try { if (slotRun) { clearTimeout(slotRun.to); clearTimeout(slotRun.first); } } catch (e) { } slotRun = null; slotCb = null; busy = false; active = false; pendingStart = false; lvl.hold = false; }
-  let noAuto = false, seenCtrl = false;      // seenCtrl: 방금 이은 것이 조종기였다 → 새 USB 가 꽂힐 때까지 자동 연결하지 않는다
+  let autoAfter = 0, seenCtrl = false;      // seenCtrl: 방금 이은 것이 조종기였다 → 새 USB 가 꽂힐 때까지 자동 연결하지 않는다
   async function probeCtrl(l) {
     if (!l.ready) return false;
     let timer, onRx;
@@ -389,10 +389,11 @@
       const reopen = retry && l.ready;
       if (!reopen) await l.connect(undefined,!silent && otherUSB);
       otherUSB=false;usbNotice='';
-      noAuto = false; needReload = false;
+      autoAfter = 0; needReload = false;
       log('USB 인식: ' + l.board + ' · ' + l.deviceId);
       await afterConnect(reopen);
     } catch (e) {
+      if(e?.usbWaiting){stat('● 연결되지 않음','');return;}
       if(e?.usbConflict){
         otherUSB=true;
         if(!silent)usbNotice=e.message;
@@ -490,16 +491,22 @@
     startHb(); if (info && link && link.ready) connectedStat();
   }
   function showPlay(on) { const lb = el('rbPlayLb'); lb.style.display = on ? '' : 'none'; el('rbChip').style.display = on ? 'none' : ''; if (on && !showPlay.done) { showPlay.done = true; el('rbOn').checked = true; } }
-  async function disconnectClick(internal = false) { if (writingFirmware && internal !== true) return; noAuto = true; if (link) await link.disconnect(); onGone(); log('연결 해제'); }
+  async function disconnectClick(reason) {
+    if(writingFirmware && reason!=='firmware')return;
+    if(reason==='handoff' || reason==='firmware')autoAfter=Date.now()+3000;
+    else if(link?.lease)StudioUSB.manualOnly(link.lease,true);
+    if(link)await link.disconnect();
+    onGone(); log('연결 해제');
+  }
   /* 한 번 «연결» 을 눌러 허용한 마이크로비트는 크롬이 기억해 둔다 — 선택창 없이 그 기기로 다시 이을 수 있다.
      중간에 끊기거나(전원·케이블 순간 끊김) 페이지를 새로 열었을 때 몇 초 안에 스스로 다시 잇는다. (연결 해제를 직접 눌렀거나 굽는 중에는 하지 않는다) */
   let autoBusy = false, pluggedWhileChecking = false;
   async function autoConnect() {
-    if (otherUSB || document.hidden || window.ShowCtl?.ok?.() || autoBusy || busy || noAuto || (noResponse && !pluggedWhileChecking) || seenCtrl || MOCK || !navigator.usb || location.protocol === 'file:') return;
+    if (otherUSB || document.hidden || window.ShowCtl?.ok?.() || autoBusy || busy || Date.now()<autoAfter || (noResponse && !pluggedWhileChecking) || seenCtrl || MOCK || !navigator.usb || location.protocol === 'file:') return;
     if (link && (link.ready || link.status === 'Connecting')) return;
     pluggedWhileChecking = false;
     autoBusy = true;
-    try { const d = await navigator.usb.getDevices(); if (d.some(x => x.vendorId === 0x0d28)) await connectClick(true); } catch (_) { } finally { autoBusy = false; }
+    try { if (await StudioUSB.autoDevice()) await connectClick(true); } catch (_) { } finally { autoBusy = false; }
   }
 
   /* ---------- 로봇 프로그램 넣기 (hex 굽기) ---------- */
@@ -949,7 +956,7 @@
       try { hex = link.constructor.v2Only(hex) && hex; } catch (e) { throw new Error('이 hex 는 마이크로비트 V2 용이 아니에요 (' + (e && e.message || e) + ')'); }
       const t0 = performance.now(); say('굽는 중… 0%  (USB 케이블을 뽑지 마세요)');
       flashing = true; await link.flash(hex, p => say(flashProgress(p))); log('공연 hex 굽기 끝 ' + ((performance.now() - t0) / 1000).toFixed(1) + '초');
-      await sleep(1500); try { await disconnectClick(true); } catch (_) { }
+      await sleep(1500); try { await disconnectClick('firmware'); } catch (_) { }
       say('✅ 공연 파일을 넣었어요! 이 로봇의 보정 값(' + used.join(' ') + ')도 같이 들어갔어요. 컴퓨터 연결은 끊었어요 — 다음 로봇을 꽂고 맨 위 «연결» 후 다시 굽거나, 공연을 시작해요.');
       return true;
     } catch (e) { log('공연 hex 굽기 실패: ' + (e && e.message || e)); say('⚠ 굽지 못했어요. 잘못하신 게 아니에요.\n' + String(e && e.message || e)); return false; }

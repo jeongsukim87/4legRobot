@@ -225,6 +225,7 @@ export class RobotLink {
       if (attempt !== this.attempt || this.conn !== conn) throw new Error('연결을 취소했어요');
       if (conn.status !== 'Connected') throw new Error('연결 후 상태: ' + conn.status);
       this.board = conn.getBoardVersion(); this.deviceId = conn.getDeviceId();
+      if(!this.autoMode && !device)StudioUSB.manualOnly(this.lease,false);
       this.setStatus('Connected');
     } catch (e) {
       if (attempt === this.attempt) await this.disconnect();
