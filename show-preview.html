@@ -5427,20 +5427,28 @@ function musFileNote(){        // 파일로 열었을 때(또는 오류 153): �
 }
 function musStop(){ MUS.generation=(MUS.generation||0)+1; MUS.usbStarted=false; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; MUS.active=false; MUS.vidOn=false; MUS.run=null; try{ if(MUS.ready&&MUS.yt)MUS.yt.pauseVideo(); }catch(e){} }
 function musCodeEnd(){ try{ return parseMotion($('#pText').value,Number($('#pDelay').value)||25).reduce((a,s)=>a+(s.t==='work'||s.t==='home'?Math.max(s.ms,30):(s.ms||0)),0)/1000; }catch(e){ return 0; } }       // 지금 코드가 끝나는 시간(초)
-function musArm(){             // «실행»을 누른 순간: 영상을 처음으로 돌리고(필요하면 조금 늦게) 재생, 로봇 시계를 영상에 묶는다
+function musArm(usb=false){             // «실행»을 누른 순간: 영상을 처음으로 돌리고(필요하면 조금 늦게) 재생, 로봇 시계를 영상에 묶는다
   const v=musVideo(); if(document.body.dataset.mode!=='code'||!v||!$('#musOn').checked||!MUS.ready||!/^https?:$/.test(location.protocol))return false;
   if(MUS.badId&&MUS.badId===v.id){ musMsg('이 영상은 여기서 재생할 수 없어요 — 음악 없이 로봇만 움직여요. 다른 예제 곡을 고르거나 새로고침(F5) 뒤 다시 해 봐요',true,true); return false; }      /* (공통검토 #182) */
   if((window.PLAYSPEED||1)!==1){ musSlow(); musMsg('느리게 볼 때는 음악 없이 로봇만 움직여요 — 위의 «1배로 바꾸기» 를 누르면 음악과 함께',true); if(typeof toast==='function')toast('🐢 느리게 보는 중이라 유튜브 음악은 나오지 않아요 — 1배로 바꾸면 음악과 함께'); return false; } if(typeof LAB!=='undefined'&&LAB.open)return false;
   const example=SONGS[Number($('#songSel').value.slice(1))];
   MUS.alignment=v.n===8&&$('#pDelay').value==='20'&&example&&[example.t,window.groupSongExample?.(example)].includes($('#pText').value)?MEDLEY_TIMING:null;
+  MUS.screenStart=usb?null:{id:v.id, prior:-1, generation:MUS.generation, retried:false};
   MUS.n=v.n; MUS.off=musUserOff(v.n)/1000; MUS.base=null; MUS.codeEnd=musCodeEnd(); MUS.endAdj=musEnd(v.n); MUS.rate=MUS.codeEnd>1?MUS.codeEnd/Math.max(1,MUS.codeEnd+MUS.endAdj):1; MUS.active=true; MUS.vidOn=false; MUS.run=null; MUS.kPaused=false; MUS.wall0=performance.now(); MUS.lastT=0; MUS.lastWall=MUS.wall0;
   try{ MUS.yt.seekTo(0,true); }catch(e){}
   (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[];      // 앞 실행의 타이머가 새 실행 음악을 끊었다 (공통검토 #118)
   const lead=Math.max(0,MUS.off); if(lead>0){ try{ MUS.yt.pauseVideo(); }catch(e){} MUS.armT.push(setTimeout(()=>{ if(MUS.active&&!(PH.run&&PH.paused))try{ MUS.yt.playVideo(); }catch(e){} },lead*1000)); } else { try{ MUS.yt.playVideo(); }catch(e){} }
   /* 4초 안에 안 시작되면 영상을 멈추고 로봇만 보냈다 — 광고·느린 망이면 영상이 영영 안 나왔다 (2026-12-05 연수).
      이제는 영상을 멈추지 않고 기다린다: 광고·불러오는 중이면 그대로, 저절로 시작이 막혔으면 유튜브 ▶ 를 누르라고 안내. 음악이 시작되면 로봇도 그때 같이 간다 */
-  const wait0=performance.now(); const chk=()=>{ if(!MUS.active||MUS.vidOn)return; let st=-1; try{ st=MUS.yt.getPlayerState(); }catch(e){}
+  const runGeneration=MUS.generation;
+  const wait0=performance.now(); const chk=()=>{ if(runGeneration!==MUS.generation||!MUS.active||MUS.vidOn)return; let st=-1; try{ st=MUS.yt.getPlayerState(); }catch(e){}
     if(performance.now()-wait0>60000){ stopMotion(); if(typeof PH!=='undefined'&&PH){ PH.run=null; PH.paused=false; } musStop(); musMsg('음악이 1분 동안 시작되지 않아 멈췄어요 — 인터넷 연결을 확인하고 다시 «실행»을 눌러요',true,true); return; }
+    const screen=MUS.screenStart;
+    if(st===5 && screen && !screen.retried && !document.hidden && !MUS.kPaused &&
+        !(typeof PH!=='undefined' && PH.run && PH.paused) && MUS.yt.getVideoData?.()?.video_id===screen.id){
+      screen.retried=true;
+      try{MUS.yt.playVideo();}catch(e){}
+    }
     if(st===1||st===3)musMsg('유튜브 준비 중(광고·불러오기) — 음악이 시작되면 로봇도 같이 시작해요');
     else musMsg('음악이 저절로 시작되지 않았어요 — 유튜브 창 가운데 ▶ 를 눌러 주세요. 음악이 나오면 로봇도 같이 움직여요',true);
     MUS.armT.push(setTimeout(chk,1000)); };
@@ -5459,6 +5467,19 @@ function musClock(){            // 코드 시간(초). 음악과 함께 재생 �
   if(typeof PH!=='undefined'&&PH.run){ if(!MUS.run)MUS.run=PH.run; else if(MUS.run!==PH.run){ musStop(); return null; } }       // 타임라인을 옮기는 등 다른 실행으로 바뀌면 음악 맞춤을 끈다
   let t=0,st=-1; try{ t=MUS.yt.getCurrentTime()||0; st=MUS.yt.getPlayerState(); }catch(e){ return null; }
   const now=performance.now();
+  // On song changes the player can still report the previous song's clock.
+  const screen=MUS.screenStart;
+  if(!MUS.vidOn && screen){
+    const waiting=()=>musAlignedCodeTime(Math.min((now-MUS.wall0)/1000,Math.max(0,MUS.off)));
+    if(screen.generation!==MUS.generation || st!==1 ||
+       (MUS.yt.getVideoData && MUS.yt.getVideoData()?.video_id!==screen.id)){
+      screen.prior=-1;
+      return waiting();
+    }
+    const advanced=screen.prior>=0 && t>screen.prior;
+    screen.prior=t;
+    if(t<3 && !advanced)return waiting();
+  }
   if(!MUS.vidOn&&st===1&&t>=3&&!(now-(MUS.reseek||0)<1500)){ MUS.reseek=now; try{ MUS.yt.seekTo(0,true); }catch(e){} }      /* 영상이 중간(3초 넘어)에서 재생되면 처음으로 다시 돌린다 — 로봇이 0초에 얼어 1분 뒤 멈췄다 (공통검토 #177) */
   if(!MUS.vidOn){ if(st===1&&t>0&&t<3){ MUS.vidOn=true; MUS.base=null; musMsg('음악에 맞춰 춤추는 중 ♪'); } else return musAlignedCodeTime(Math.min((now-MUS.wall0)/1000,Math.max(0,MUS.off))); }       // 영상이 처음부터 실제로 시작되기 전(광고·버퍼링·되감기 중): 앞서 시작하는 만큼만 가고 기다린다
   if(st===1){       // 재생 중: 유튜브가 알려 주는 시간은 띄엄띄엄 조금씩 늦게 온다 → «영상 0초였던 벽시계 시각(base)» 을 가장 덜 늦은 값으로 잡고, 그 뒤로는 벽시계로 매끄럽게 센다
@@ -5502,7 +5523,7 @@ window.waitMusicStart=async(v,alive)=>{
   while(valid() && performance.now()-start<60000){
     if(MUS.badId===v.id)break;
     if(MUS.ready&&MUS.cur===v.id){
-      if(!armed){armedAt=performance.now();if(!musArm())break;armed=true;}
+      if(!armed){armedAt=performance.now();if(!musArm(true))break;armed=true;}
       if(!MUS.active)break;
       const t=MUS.yt.getCurrentTime(), playing=MUS.yt.getPlayerState()===1;
       const id=MUS.yt.getVideoData?.()?.video_id;
@@ -6169,9 +6190,10 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 #musicCut p{margin:7px 0}
 </style>
 <script src="show-preview/music_cut.js?v=neo4dec15"></script>
-<script src="show-preview/perform_editor.js?v=audit1216"></script>
+<script src="show-preview/usb_owner.js?v=usb1217b"></script>
+<script src="show-preview/perform_editor.js?v=usb1217b"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
-<script src="show-preview/robot_ui.js?v=audit1216"></script>
+<script src="show-preview/robot_ui.js?v=usb1217b"></script>
 <script src="show-preview/connect_help.js?v=neo4dec15" defer></script>
 </body>
 </html>

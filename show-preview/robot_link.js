@@ -147,6 +147,7 @@ export class RobotLink {
   }
   emit(ev, d) { (this.handlers[ev] || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); }
   setStatus(s) { this.status = s; if (s === 'Disconnected' || s === 'Paused') {
+      if(!this.keepLease?.()) void this.dropLease();
       this.tok++; this.buf = ''; this.firmware = null; this.needsHello = false;
       this._finishTrace("USB 연결 끊김",true); this._flushWaits();
       const err = new Error('로봇 연결이 끊겼어요');
@@ -157,7 +158,7 @@ export class RobotLink {
   get ready() { return this.status === 'Connected'; }
   get usbDevice() { return this.conn?.getDevice(); }
 
-  async connect(device) {
+  async connect(device, transfer=false) {
     if (this.ready) return;
     if (this.conn) void this.disconnect();
     const attempt = ++this.attempt;
@@ -194,6 +195,20 @@ export class RobotLink {
         });
         conn.addEventListener('backgrounderror', e => this.conn === conn && this.emit('log', '백그라운드 오류: ' + (e.error && (e.error.message || e.error.code) || e.error)));
       }
+      const selected=this.conn;
+      if(this.lease) {
+        selected.usbDevice=await StudioUSB.reconnect(this.lease);
+        if(attempt!==this.attempt || selected!==this.conn)throw Error('연결을 취소했어요');
+      }
+      else {
+        const lease=await StudioUSB.acquire(selected,this.owner,this.autoMode,transfer,device);
+        if(attempt!==this.attempt || selected!==this.conn){
+          await StudioUSB.release(lease);
+          throw Error('연결을 취소했어요');
+        }
+        lease.device=selected.usbDevice;
+        this.lease=lease;
+      }
       this.conn.deviceSelectionMode = this.autoMode ? 'UseAnyAllowed' : 'AlwaysAsk';      // 자동 재연결일 때는 «이미 허용한 기기» 로 선택창 없이 잇는다
       const conn = this.conn;
       let timer;
@@ -216,6 +231,11 @@ export class RobotLink {
       throw e;
     }
   }
+  async dropLease() {
+    const lease = this.lease;
+    this.lease=null;
+    if(lease) await StudioUSB.release(lease);
+  }
   async disconnect() {
     this.attempt++;
     const conn = this.conn; this.conn = null;
@@ -223,8 +243,11 @@ export class RobotLink {
       conn.dispose();
       this.closing = conn.disconnect().catch(() => {});
     }
+    const lease = this.keepLease?.() ? null : this.lease;
+    if(lease)this.lease=null;
     this.setStatus('Disconnected');
     await this.closing;
+    if(lease)await StudioUSB.release(lease);
   }
 
   async reopen(device = this.usbDevice) {
