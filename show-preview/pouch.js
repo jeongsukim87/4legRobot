@@ -1397,10 +1397,10 @@
   };
   const pinOptions=document.createElement('details');
   pinOptions.style.cssText='flex-basis:100%;font-size:13px;padding:4px';
-  pinOptions.innerHTML='<summary style="cursor:pointer">연결 핀 · 기본 P1, P13</summary><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><button type="button">핀 설정 담기</button> <label>불빛 위치 <select><option value="">전체</option></select></label>';
+  pinOptions.innerHTML='<summary style="cursor:pointer">연결 핀 · 기본 P1, P2</summary><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><button type="button">핀 설정 담기</button> <label>불빛 위치 <select><option value="">전체</option></select></label>';
   const target=pinOptions.querySelector('select'), checks=NeoPalette.pins.map((pin,i)=>{
     const label=document.createElement('label');
-    label.innerHTML='<input type="checkbox" '+(i===0||i===3?'checked':'')+'>P'+pin+' '+['앞왼쪽','앞오른쪽','뒤왼쪽','뒤오른쪽'][i];
+    label.innerHTML='<input type="checkbox" '+(i<2?'checked':'')+'>P'+pin+' '+['앞왼쪽','앞오른쪽','뒤왼쪽','뒤오른쪽'][i];
     pinOptions.querySelector('div').append(label);
     const input=label.firstChild;
     input.onchange=()=>{if(!checks.some(x=>x.checked))input.checked=true;syncPins();};
