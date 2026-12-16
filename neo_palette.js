@@ -1,13 +1,31 @@
 (function () {
   'use strict';
-  const setup = 'let strip = neopixel.create(DigitalPin.P1, 8, NeoPixelMode.RGB)  // 앞다리 불빛 두 줄(P1·P2)이 같이 켜져요';
+  const pins=[1,2,8,13];
+  const bit=p=>pins.includes(p)?1<<pins.indexOf(p):0;
+  function command(raw){
+    const m=raw.split('//')[0].trim().match(/^neo\.(color|brightness|off|pins)\s*\(([^()]*)\)\s*;?$/);
+    if(!m)return null;
+    const parts=m[2].trim()?m[2].split(',').map(x=>x.trim()):[];
+    if(parts.some(v=>!/^\d+$/.test(v)||+v>255))return null;
+    const a=parts.map(Number);
+    if(m[1]==='pins'){
+      if(!a.length||a.some(p=>!bit(p))||new Set(a).size!==a.length)return null;
+      return {t:'bright',pins:a,mask:a.reduce((v,p)=>v|bit(p),0),ms:0};
+    }
+    const n={color:3,brightness:1,off:0}[m[1]];
+    if(a.length!==n && !(a.length===n+1&&bit(a[n])))return null;
+    const target=bit(a[n]);
+    return m[1]==='brightness'?{t:'bright',target,v:a[0],ms:0}:{t:'led',target,c:n?a.slice(0,3):[0,0,0],ms:0};
+  }
+  const packetLight=s=>s.mask?'J'+s.mask:(s.t==='led'?'C'+s.c.join(','):'B'+s.v)+(s.target?','+s.target:'');
+  const modernColor=/^(\s*neo\.color\s*\(\s*)(\d+)(\s*,\s*)(\d+)(\s*,\s*)(\d+)(\s*(?:,\s*\d+\s*)?\)\s*;?[ \t]*)(.*)$/;
   const colorLine = /^(\s*strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*)(\d+)(\s*,\s*)(\d+)(\s*,\s*)(\d+)(\s*\)\s*\)\s*;?[ \t]*)(.*)$/;
   const channels = hex => hex.match(/[\da-f]{2}/gi).map(pair => parseInt(pair, 16));
-  const colorCode = hex => 'strip.showColor(neopixel.rgb(' + channels(hex).join(', ') + '))  // ' + hex.toUpperCase();
+  const colorCode = hex => 'neo.color(' + channels(hex).join(', ') + ')  // ' + hex.toUpperCase();
   function apply(code, cursorLine, hex) {
     const lines = code.split('\n');
     let line = cursorLine;
-    const old = lines[line], rgb = channels(hex), match = old.match(colorLine);
+    const old = lines[line], rgb = channels(hex), match = old.match(modernColor)||old.match(colorLine);
     const tag = '#' + hex.replace('#','').toUpperCase();
     if (match) {
       const tail = match[8];
@@ -19,9 +37,7 @@
       if (code) lines.splice(++line,0,command);
       else lines[0] = command;
     }
-    const prepared = !/\bneopixel\.create\s*\(/.test(code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,''));
-    if (prepared) { lines.unshift(setup); line++; }
-    return {code:lines.join('\n'),line,prepared};
+    return {code:lines.join('\n'),line};
   }
   const colors=[
     ['빨강','#FF0000'],['주황','#FF8800'],['노랑','#FFDD00'],['초록','#00CC44'],
@@ -44,7 +60,7 @@
       button.append(dot);
       if(!dotsOnly)button.append(label);
       button.onclick=()=>choose(label,hex);
-      drag?.(button,hex);
+      drag?.(button,hex,label);
       swatches.append(button);
     }
     const custom=document.createElement('details');
@@ -61,7 +77,7 @@
     host.append(swatches);
   }
   const BRIGHT=20;
-  const brightCode=(v=BRIGHT)=>setup+'\nstrip.setBrightness('+v+')';
+  const brightCode=(v=BRIGHT)=>'neo.brightness('+v+')';
   const animations={
     blink:{label:'깜빡이기',id:1,interval:200,frames:6},
     wipe:{label:'차례로 켜기',id:2,interval:100,frames:8},
@@ -145,7 +161,7 @@
   function lastColor(source){
     const rows=source.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*/g,comment=>comment.replace(/[^\n]/g,' ')).split('\n');
     for(let i=rows.length-1;i>=0;i--){
-      const match=colorLine.exec(rows[i]);
+      const match=modernColor.exec(rows[i])||colorLine.exec(rows[i]);
       if(!match||match[8].trim())continue;
       const rgb=[+match[2],+match[4],+match[6]];
       if(rgb.every(value=>value<=255))return rgb;
@@ -175,6 +191,6 @@
     host.append(group);
     return group;
   }
-  globalThis.NeoPalette={apply,colors,pick,setup,brightCode,BRIGHT,animations,firmwareVersion,timingFirmwareVersion,glowFirmwareVersion,duringFirmwareVersion,duringMaxMs,readDone,doneCode,speeds,
+  globalThis.NeoPalette={command,pins,bit,packetLight,apply,colors,pick,brightCode,BRIGHT,animations,firmwareVersion,timingFirmwareVersion,glowFirmwareVersion,duringFirmwareVersion,duringMaxMs,readDone,doneCode,speeds,
     isCommand,hasTiming,playCode,read,packet,duration,frameIndex,frame,channels,lastColor,animationDetails,pickAnimations};
 })();

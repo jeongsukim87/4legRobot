@@ -95,7 +95,19 @@
     restore:restorePouch
   };
   let saveWarned = false;
-  const save = () => { setTimeout(followPose); try { bag.length ? WorkStorage.setItem(KEY, JSON.stringify(bag)) : WorkStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 브라우저 저장 공간이 부족해 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장»으로 남겨요.'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
+  function storeCards(key,cards){
+    try{WorkStorage.setItem(key,JSON.stringify(cards))}
+    catch(error){
+      if(error.name!=='QuotaExceededError'&&error.code!==22)throw error;
+      WorkStorage.setItem(key,JSON.stringify(cards,(k,v)=>k==='thumb'?undefined:v));
+      tst('저장 공간이 부족해 사진을 빼고 동작만 저장했어요.');
+    }
+  }
+  function syncPoseThumbs(card){
+    if(card?.thumb&&card.code)window.rememberPoseThumb?.(card.code,card.thumb);
+    card?.children?.forEach(syncPoseThumbs);
+  }
+  const save = () => { setTimeout(followPose); try { bag.length ? storeCards(KEY,bag) : WorkStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 브라우저 저장 공간이 부족해 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장»으로 남겨요.'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
   function updateSpeed(input, card) {
     const speed = input.value===""&&!input.validity.badInput?1:parseSp(input.value, null);
     if (speed === null) return false;
@@ -593,7 +605,7 @@
   const errText = es => { if (!es || !es.length) return ''; const e0 = es[0]; return e0.ln + '번째 줄: ' + e0.msg + (e0.fix ? ' → ' + e0.fix : '') + (es.length > 1 ? ' (외 ' + (es.length - 1) + '곳)' : ''); };
   function colorDots(code) {
     const body = code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
-    const matches = body.matchAll(/strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/g);
+    const matches = body.matchAll(/(?:neo\.color|strip\.showColor\s*\(\s*neopixel\.rgb)\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/g);
     const isMotion = /\bWork\s*\(|복귀\s*\(/.test(body);
     const colors = [];
     for (const match of matches) {
@@ -765,7 +777,7 @@
     if(!customDraft || canHold(customDraft,cards)) rememberPouch();
     change();
     orderPocketCards(pocketRoot(cards));
-    save();
+    if(pocketRoot(cards)===bag)save();
     if(redraw){paint();renderDraft();}
   }
   function pocketRoot(cards){
@@ -881,7 +893,7 @@
       };
       paintBadge();
       face.append(badge);
-      if(card.thumb){      /* 모션: Work 의 13번째 숫자(나눌 단계 — 클수록 천천히)만 고친다 */
+      if(card.thumb && /\bWork\s*\(/.test(card.code)){      /* 모션: Work 의 13번째 숫자(나눌 단계 — 클수록 천천히)만 고친다 */
         const steps=Number(card.code.match(/,\s*([\d.]+)\s*\)\s*;?\s*$/)?.[1]) || 10;
         const field=pocketNumber('단계',steps,{min:1,max:200,step:1},value=>editPocket(cards,()=>{
           card.code=card.code.replace(/,\s*[\d.]+(\s*\)\s*;?\s*)$/,', '+value+'$1'); card.orig=card.code;
@@ -1084,6 +1096,7 @@
   window.pouchInsertCard=insertPocket;
   window.makePouchCard=makeCard;
   function placeCard(card,target,inheritColor=false){
+    syncPoseThumbs(card);
     applyEdit();
     if(card.sp!==1 && card.n===1 && !card.children) return window.placeSpeedClip?.(card.name,card.code,card.sp,target);
     return window.placeOnCodeCanvas?.(compile([card],'','',true),card.name,target,inheritColor);
@@ -1379,12 +1392,39 @@
       { const v=window.freeLoopVar?.()||'i'; window.placeOnCodeCanvas?.('for (let '+v+' = 0; '+v+' < 1; '+v+'++) {\n}','반복'); }
       return;
     }
-    const copy=repeatTarget ? addFromPalette(repeatCard()) : insertPocket(repeatCard(),{cards:bag});
+    const copy=repeatTarget ? addFromPalette(repeatCard()) : insertPocket(repeatCard());
     pocketFaces.get(copy)?.closest('.pocketGroup')?.querySelector('.pcRepeatCount input')?.focus();
   };
-  const colorCard=(name,hex)=>makeCard('불빛 '+name,NeoPalette.apply('',0,hex).code);
+  const pinOptions=document.createElement('details');
+  pinOptions.style.cssText='flex-basis:100%;font-size:13px;padding:4px';
+  pinOptions.innerHTML='<summary style="cursor:pointer">연결 핀 · 기본 P1, P2</summary><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div><button type="button">핀 설정 담기</button> <label>불빛 위치 <select><option value="">전체</option></select></label>';
+  const target=pinOptions.querySelector('select'), checks=NeoPalette.pins.map((pin,i)=>{
+    const label=document.createElement('label');
+    label.innerHTML='<input type="checkbox" '+(i<2?'checked':'')+'>P'+pin+' '+['앞왼쪽','앞오른쪽','뒤왼쪽','뒤오른쪽'][i];
+    pinOptions.querySelector('div').append(label);
+    const input=label.firstChild;
+    input.onchange=()=>{if(!checks.some(x=>x.checked))input.checked=true;syncPins();};
+    return input;
+  });
+  function syncPins(){
+    const selected=NeoPalette.pins.filter((p,i)=>checks[i].checked);
+    const old=target.value;
+    target.replaceChildren(new Option('전체',''),...selected.map(p=>new Option('P'+p,p)));
+    if(selected.includes(+old))target.value=old;
+    pinOptions.querySelector('summary').textContent='연결 핀 · '+selected.map(p=>'P'+p).join(', ');
+    return selected;
+  }
+  syncPins();
+  pinOptions.querySelector('button').onclick=()=>{
+    const pins=syncPins();
+    addFromPalette(makeCard('연결 핀 '+pins.map(p=>'P'+p).join(' '),'neo.pins('+pins.join(', ')+')'));
+    window.previewPins?.(pins);
+  };
+  const aimed=code=>target.value?code.replace(')',', '+target.value+')'):code;
+  const atPin=()=>target.value?' P'+target.value:'';
+  const colorCard=(name,hex)=>makeCard('불빛 '+name+atPin(),aimed(NeoPalette.apply('',0,hex).code));
   NeoPalette.pick($('pouchColorSlot'),(name,hex)=>addFromPalette(colorCard(name,hex)),
-    (tile,hex)=>paletteTile(tile,()=>colorCard(tile.title,hex)),'담기',true);
+    (tile,hex,name)=>paletteTile(tile,()=>colorCard(name,hex)),'담기',true);
   function duringTile(host,track){
     const neo=track==='neo', name=neo?'✨ 깜빡이기 하는 동안':'🙂 두근두근 하는 동안';
     const card=()=>({...makeCard(name,neo?NeoPalette.playCode('blink',[255,221,0],'동안'):StudioMatrix.duringCode()),
@@ -1394,9 +1434,10 @@
   }
   const animationPanel=NeoPalette.pickAnimations($('pouchColorSlot'),(name,code)=>addFromPalette(makeCard(name,code),true),
     (tile,name,code)=>paletteTile(tile,()=>makeCard(name,code),true),host=>duringTile(host,"neo"));
-  { const brightCard=()=>makeCard('밝기',NeoPalette.brightCode()), b=document.createElement('button');      /* ☀ 밝기 블록 */
+  { const brightCard=()=>makeCard('밝기'+atPin(),aimed(NeoPalette.brightCode())), b=document.createElement('button');      /* ☀ 밝기 블록 */
     b.type='button'; b.className='pcBrightTile'; b.textContent='☀ 밝기'; b.title='불빛 밝기를 바꿔요 (0~255, 처음 '+NeoPalette.BRIGHT+')';
     paletteTile(b,brightCard).onclick=()=>addFromPalette(brightCard());
+    $('pouchColorSlot').append(pinOptions);
     animationPanel.append(b); }      // 처음에는 색만 보여 준다
   StudioMatrix.pick($('pouchMatrixBox'),(name,code)=>addFromPalette(makeCard(name,code)),
     (tile,code)=>paletteTile(tile,()=>{
@@ -1422,7 +1463,7 @@
     }
   }
   function storeMine(next){
-    try{WorkStorage.setItem(MY_KEY,JSON.stringify(next));}catch(_){tst('저장 공간을 확인해 주세요.');return false;}
+    try{storeCards(MY_KEY,next);}catch(_){tst('저장 공간을 확인해 주세요.');return false;}
     myBlocks=next;
     drawMyCards();
     return true;
@@ -1553,7 +1594,7 @@
   function addMotion(card){
     if(customDraft){const list=customDraft.children;editPocket(list,()=>list.push(card));draftItems.scrollTop=draftItems.scrollHeight;}
     else if(blockMode()){
-      window.rememberPoseThumb?.(card.code,card.thumb);
+      syncPoseThumbs(card);
       window.placeOnCodeCanvas(compile([card],'','',true),card.name,'end');
     }else{editPocket(bag,()=>bag.push(card));list.parentElement.scrollTop=list.parentElement.scrollHeight;}
     shownPose=curD.slice();

@@ -115,9 +115,9 @@
     } finally { tas.forEach(t => { t.readOnly = false; }); }
   };
 
-  // 단추: 맨 위 «안내» 옆 + 자료 탭
+  // 단추: 맨 위 «자랑» 뒤 + 자료 탭
   const tt = document.getElementById('bTabTour');
-  if (tt) { const b = document.createElement('button'); b.id = 'bFeedback'; b.type = 'button'; b.textContent = '💬 후기 보내기'; b.title = '좋았던 점이나 막힌 곳을 알려 주고 싶을 때 후기 창을 열어요.'; b.onclick = open; tt.after(b); }
+  if (tt) { const b = document.createElement('button'); b.id = 'bFeedback'; b.type = 'button'; b.textContent = '💬 후기 보내기'; b.title = '좋았던 점이나 막힌 곳을 알려 주고 싶을 때 후기 창을 열어요.'; b.onclick = open; tt.parentElement.append(b); }
   const lib = document.getElementById('libSec');
   if (lib) { const d = document.createElement('div'); d.className = 'rbNote'; d.innerHTML = '💬 써 보니 어땠나요? <button type="button" id="fbLibBtn">후기 보내기</button>'; d.querySelector('button').onclick = open; const sum = lib.querySelector('summary'); sum.after(d); }
   window.Feedback = { open };

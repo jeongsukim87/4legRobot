@@ -2,7 +2,7 @@
    · RobotLink: 연결 · 굽기 · 한 줄 명령 보내고 OK 받기 · 대기열 앞서 채우기 · RUN/END 보고 받기
    · 연습용 «가짜 로봇»(?mockrobot=1): 마이크로비트 없이 같은 약속(프로토콜)으로 움직이는 흉내 — 화면 시험용
    통신 약속은 설계_로봇실시간연결.md §5, 로봇 쪽은 로봇펌웨어/main.ts [7구역] */
-import { createUSBConnection } from './microbit-connection.js';
+import { createUSBConnection } from '../microbit-connection.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -75,7 +75,7 @@ class MockRobot {
       this.armed=p[1]==='0'?null:p[1];
       this.emit('ARMED,'+p[1]);
     }
-    else if (['W', 'P', 'C', 'B', 'H', 'M', 'N', 'R', 'U'].includes(c)) {
+    else if (['W', 'P', 'C', 'B', 'J', 'H', 'M', 'N', 'R', 'U'].includes(c)) {
       if(c==='U'){
         if(this.ver<26121009)return this.emit('ERR,CMD');
         if(!/^U,\d+,(?:L|S,\d+)$/.test(line)||num(3)>255)return this.emit('ERR,U,'+num(1));
@@ -148,7 +148,7 @@ export class RobotLink {
   emit(ev, d) { (this.handlers[ev] || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); }
   setStatus(s) { this.status = s; if (s === 'Disconnected' || s === 'Paused') {
       this.tok++; this.buf = ''; this.firmware = null; this.needsHello = false;
-      this._flushWaits();
+      this._finishTrace("USB 연결 끊김",true); this._flushWaits();
       const err = new Error('로봇 연결이 끊겼어요');
       for (const job of this.queue.splice(0)) job.reject(err);
       if (this.active) this.active.reject(err);
@@ -252,6 +252,7 @@ export class RobotLink {
     lines.map(l => l.trim()).filter(Boolean).forEach(l => this._onLine(l));
   }
   _onLine(line) {
+    if (this._progress(line) === false) return;
     this.emit('rx', line);
     const p = line.split(','), c = p[0];
     if (c === 'HI') {
@@ -321,7 +322,7 @@ export class RobotLink {
     return this._enqueue(async () => {
       if (!this.ready) throw new Error('로봇이 연결되어 있지 않아요');
       if (tok !== undefined && tok !== this.tok) return null;
-      const n = /^[WPCBHMNRU],/.test(text) ? Number(text.split(',')[1]) : 0;
+      const n = /^[WPCBJHMNRU],/.test(text) ? Number(text.split(',')[1]) : 0;
       if (ack && n === 0 && this.needsHello) {
         if (!await this._hello(1500)) throw new Error('로봇이 대답하지 않아요. 다시 연결해 주세요');
         this.needsHello = false;
@@ -331,6 +332,7 @@ export class RobotLink {
       let mine = null;      /* 자기 것만 지운다 — 앞 명령의 타이머가 다음 명령의 대기를 지웠다 (공통검토 #169) */
       if (ack) p = new Promise((res, rej) => { mine = { res, rej, n, armed:text.startsWith('ARM,')?text.split(',')[1]:null }; this.waitAck = mine; timer = setTimeout(() => { if (this.waitAck === mine) { this.waitAck = null; if (n === 0) this.needsHello = true; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
       if (p) p.catch(() => {});
+      this._traceTx(text);
       this.emit('tx', text);
       try { await this._write(text); } catch (e) { clearTimeout(timer); if (mine && this.waitAck === mine) this.waitAck = null; if (p) p.catch(() => {}); throw e; }
       if (!p) return null;
@@ -473,19 +475,122 @@ export class RobotLink {
 
   /* ---------- 프로그램 실행: 앞서 채우고 로봇 시계로 돈다 ---------- */
   _nextRun(ms) { return new Promise(res => { const f = () => { const i = this.waitRun.indexOf(f); if (i >= 0) this.waitRun.splice(i, 1); res(); }; this.waitRun.push(f); setTimeout(f, ms); }); }      /* 시간이 다 된 것은 목록에서 뺀다 (공통검토 #169) */
-  async runProgram(lines, { goAfter = 40, tok = ++this.tok, pace = null } = {}) {
-    if (tok !== this.tok) return false; this.free = this.limit; let started = false;
-    for (let i = 0; i < lines.length; i++) {
-      if (tok !== this.tok) return false;
-      while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
-      while (pace && started && !pace.room(lines[i])) { await this._nextRun(2000); if (tok !== this.tok) return false; }      /* 음악에 맞출 때는 조금만 앞서 보낸다 — 너무 앞서 보내면 밀린 것을 고칠 수 없다 */
-      await this.send(pace ? pace.line(lines[i]) : lines[i], true, 1500, tok);
-      if (tok !== this.tok) return false;
-      if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; started = true; }
+  // RUN means execution started. An OK only confirms receipt, never progress.
+  _finishTrace(reason, failed = false) {
+    const w = this.watch;
+    if (!w) return;
+    this.watch = null;
+    clearTimeout(w.timer);
+    const summary = reason + ' · 보낸 단계 ' + w.tx + ' · 수신 확인 ' + w.ack + ' · 시작 확인 ' + w.run;
+    // A command can be queued hundreds of messages before its RUN report.
+    const ids = [...w.times.keys()];
+    const at = w.run === '-' ? 0 : ids.indexOf(w.run);
+    const focus = ids.slice(Math.max(0, at - 10), at + 11).map(n => {
+      const step = w.steps.get(n);
+      return (n === w.run ? '▶ ' : '  ') + n + ' | ' + (step?.tx || '전송 기록 없음') +
+        ' | ' + (step?.ok || '수신 미확인') + ' | ' + (step?.run || '시작 미확인');
+    });
+    const text = [w.date, 'FW ' + w.version, summary,
+      '', w.run === '-' ? '[첫 단계부터 · 시작 보고 없음]' : '[마지막 시작 확인 단계 앞뒤 최대 10단계]',
+      '단계 | 전송 시도 | 수신 확인 | 시작 보고 (완료 여부는 알 수 없음)', ...focus,
+      '', '[마지막 시작 보고 전후 통신 각 10건]', ...w.around,
+      '', '[최근 통신 최대 120건]', ...w.rows].join('\n');
+    this.emit('trace', { date:w.date, failed, summary, text });
+  }
+  _armProgress(w, ms) {
+    clearTimeout(w.timer);
+    w.timer = null;
+    if (ms === Infinity) return; // U waits for a sensor without a fixed duration.
+    w.timer = setTimeout(() => {
+      if (this.watch !== w || this.tok !== w.tok) return;
+      this._finishTrace('USB 진행 응답 없음 · 정지 요청', true);
+      this.stop().catch(() => this.emit('error', 'USB 정지 요청 실패'));
+      this.emit('progressTimeout');
+    }, Math.min(2147483647, 10000 + Math.ceil(ms * 2)));
+  }
+  _traceTx(text) {
+    const w = this.watch;
+    if (!w || w.tok !== this.tok) return;
+    const [cmd, id, value] = text.split(',');
+    if (cmd === 'GO') this._armProgress(w, 0);
+    else if (/^[WPCBJHMNRU]$/.test(cmd)) {
+      w.tx = Number(id);
+      if (cmd === 'P') w.times.set(w.tx, Number(value));
+    } else if (cmd !== 'FIN') return;
+    const row = w.record('TX ' + cmd + ' ' + (id || ''));
+    if (id) w.steps.set(w.tx, { tx: row });
+  }
+  _progress(line) {
+    const w = this.watch;
+    if (!w || w.tok !== this.tok) return;
+    const [cmd, id, ms, free] = line.split(',');
+    if (cmd === 'RUN') {
+      // RUN numbers increase within one group. Stale reports must not rewind
+      // the screen clock, queue capacity or progress deadline.
+      if (!/^\d+$/.test(id) || !w.steps.has(Number(id)) || w.tx === '-' ||
+          Number(id) > w.tx || (w.run !== '-' && Number(id) <= w.run) ||
+          !/^\d+$/.test(ms) || !/^\d+$/.test(free)) {
+        w.record('ignored RUN ' + Number(id));
+        return false;
+      }
+      w.run = Number(id);
+      // Keep queued steps and the ten most recent predecessors, even across skipped IDs.
+      const position = w.positions.get(w.run);
+      for (const key of w.steps.keys()) {
+        if (w.positions.get(key) >= position - 10) break;
+        w.steps.delete(key);
+      }
+      w.around = w.rows.slice(-10);
+      w.follow = 11;
+      w.steps.get(w.run).run = w.record('RUN ' + id + ' robotMs=' + Number(ms) + ' free=' + Number(free));
+      this._armProgress(w, w.times.get(w.run) || 0);
+    } else if (cmd === 'OK' && Number(id) === w.tx) {
+      w.ack = Number(id);
+      w.steps.get(w.ack).ok = w.record('OK ' + w.ack + ' free=' + Number(ms));
+    } else if (['END','STOPPED','ERR','LATE'].includes(cmd)) {
+      w.record(cmd + (cmd === 'ERR' ? ' ' + String(id).replace(/[^A-Z]/g,'').slice(0,12) : ''));
+      if (cmd === 'LATE' && w.timer === null && w.times.get(w.run) === Infinity) this._armProgress(w, 0);
+      if (cmd === 'END' || cmd === 'STOPPED') this._finishTrace(cmd === 'STOPPED' ? '로봇 정지 신호' : '실행 완료', cmd === 'STOPPED');
     }
-    if (tok !== this.tok) return false;
-    if (!started) { await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; }
-    await this.send('FIN', true, 1500, tok); return tok === this.tok;
+  }
+  async runProgram(lines, { group, goAfter = 40, tok = ++this.tok, pace = null } = {}) {
+    if (tok !== this.tok) return false; this.free = this.limit; let started = false;
+    this._finishTrace('새 전송');
+    const times = new Map();
+    for (const line of lines) {
+      const [cmd, id] = line.split(',');
+      const estimate = group?.durations?.[id] ?? (cmd === 'W' ? Number(line.split(',')[14]) * 125 : 0);
+      times.set(Number(id), cmd === 'U' ? Infinity : estimate);
+    }
+    const start = performance.now();
+    const w = this.watch = {
+      steps: new Map(), positions: new Map([...times.keys()].map((id, i) => [id, i])), around: [], follow: 0,
+      tok, times, tx: '-', ack: '-', run: '-', rows: [], date: new Date().toISOString(),
+      version: this.firmware?.ver || '?',
+      record(row) {
+        const entry = Math.round(performance.now() - start) + 'ms ' + row;
+        if (this.follow > 0) { this.around.push(entry); this.follow--; }
+        this.rows.push(entry);
+        if (this.rows.length > 700) this.rows.shift();
+        return entry;
+      }
+    };
+    try {
+      for (let i = 0; i < lines.length; i++) {
+        if (tok !== this.tok) return false;
+        while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
+        while (pace && started && !pace.room(lines[i])) { await this._nextRun(2000); if (tok !== this.tok) return false; }      /* 음악에 맞출 때는 조금만 앞서 보낸다 — 너무 앞서 보내면 밀린 것을 고칠 수 없다 */
+        await this.send(pace ? pace.line(lines[i]) : lines[i], true, started ? 6000 : 1500, tok);      /* 로봇은 긴 동작(예: 앉았다 서기 1.5초) 중에는 USB 응답이 늦다 — 달리는 중에는 넉넉히 기다린다 */
+        if (tok !== this.tok) return false;
+        if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { if(pace?.beforeGo){const wait=pace.beforeGo;pace.beforeGo=null;await wait();if(tok!==this.tok)return false;} await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; started = true; }
+      }
+      if (tok !== this.tok) return false;
+      if (!started) { if(pace?.beforeGo){const wait=pace.beforeGo;pace.beforeGo=null;await wait();if(tok!==this.tok)return false;} await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; }
+      await this.send('FIN', true, 1500, tok); return tok === this.tok;
+    } catch (error) {
+      if (this.watch === w) this._finishTrace('USB 전송 실패 · ' + (error.message?.startsWith('로봇이 응답') ? '수신 확인 시간 초과' : '전송 중단'), true);
+      throw error;
+    }
   }
   async runTimedProgram(program, pace = null) {
     const tok = ++this.tok;
@@ -493,12 +598,12 @@ export class RobotLink {
       const group = program[i];
       if (tok !== this.tok) return false;
       await this.send('DELAY,' + group.delay, true, 1500, tok);
-      if (i === program.length - 1) return this.runProgram(group.lines, { tok, pace, goAfter: pace ? 16 : 40 });
+      if (i === program.length - 1) return this.runProgram(group.lines, { group, tok, pace, goAfter: pace?.goAfter ?? (pace ? 16 : 40) });
       // Firmware applies DELAY immediately. Wait for the previous queue to drain.
       let timer, wait;
       const drained = new Promise(resolve => { wait = this.finishTimedGroup = { tok, resolve }; });
       try {
-        if (!(await this.runProgram(group.lines, { tok, pace, goAfter: pace ? 16 : 40 }))) return false;
+        if (!(await this.runProgram(group.lines, { group, tok, pace, goAfter: pace?.goAfter ?? (pace ? 16 : 40) }))) return false;
         const timeout = new Promise(resolve => {
           if(!group.waits)timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
         });
@@ -512,5 +617,5 @@ export class RobotLink {
     }
     return false;
   }
-  async stop() { this.tok++; this.finishTimedGroup?.resolve(false); this.waitRun.splice(0).forEach(wake => wake()); if (this.ready) await this.send('STOP', false); }
+  async stop() { this._finishTrace('정지 요청'); this.tok++; this.finishTimedGroup?.resolve(false); this.waitRun.splice(0).forEach(wake => wake()); if (this.ready) await this.send('STOP', false); }
 }
