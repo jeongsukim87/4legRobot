@@ -463,9 +463,22 @@
     const res = await robotDo(key);
     if (res === 'empty') { say(josa(names.get(key) || key, '은', '는') + ' 아직 비어 있어요 — 코드 탭에서 코드를 담으면 움직여요'); sayLater(3000); }
   }
+  // 속도 단계를 한 칸 올린다(화면 로봇). 로봇이 연결돼 있으면 진짜 로봇의 단계도 같이 바꾼다
+  async function speedUp() {
+    spd = (spd + 1) % 3;
+    let tail = '';
+    const link = window.RobotUI?.connected?.() ? window.RobotUI.link : null;
+    if (link?.spd) {
+      const r = await link.spd(spd);
+      if (r === 'old') tail = ' · 로봇 프로그램이 예전 버전이라 화면만 바뀌었어요';
+      else if (Number.isInteger(r)) { spd = r; tail = ' · 로봇도 같아요'; }
+      else tail = ' · 로봇에는 전달하지 못했어요';
+    }
+    say('속도 ' + (spd + 1) + '단계 · ' + SPD[spd].nm + (tail || ' (화면 로봇)')); sayLater(3000);
+  }
   function fire(key) {
     if (!inCtrl() || running) return;
-    if (key === 'G') { spd = (spd + 1) % 3; say('속도 ' + (spd + 1) + '단계 · ' + SPD[spd].nm + ' (화면 로봇)'); sayLater(2500); return; }
+    if (key === 'G') { speedUp(); return; }
     tryLive();
     if (direct) buttons.get(key)?.click(); else screenRun(key);
   }
