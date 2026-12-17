@@ -406,6 +406,7 @@
   ovCss.textContent = `#ctOv{position:fixed;left:0;top:0;width:0;height:0;z-index:24;pointer-events:none;display:none}
 #ctOv .tag{position:absolute;transform:translate(-50%,0);white-space:nowrap;padding:3px 8px;border-radius:12px;background:#101626ee;border:1px solid #3a4a6e;color:#dbe4ff;font-size:12px;line-height:1.35;text-align:center}
 #ctOv .tag b{color:#ffd166}#ctOv .tag.a{border-color:#4f9cff}#ctOv .tag.b{border-color:#54debb}
+#ctOv .sub{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:12px;color:#8fa0c4;opacity:.8;text-shadow:0 1px 3px #000}
 #ctOv .ar{position:absolute;transform:translate(-50%,-50%);min-width:26px;padding:2px 5px;border-radius:9px;background:#10162699;border:1px solid #3a4a6e;color:#9fb4d8;font-size:12px;text-align:center;white-space:nowrap}
 #ctOv .ar.on{background:#4f9cff;color:#071427;border-color:#fff;font-weight:700}`;
   document.head.appendChild(ovCss);
@@ -419,6 +420,10 @@
     ov.style.display = 'block';
     const btn = drag?.btn || ovHover, parts = [];
     const tag = (n, cls, dx, html) => parts.push('<div class="tag '+cls+'" style="left:'+(pos[n].x+dx)+'px;top:'+(pos[n].y-92)+'px">'+html+'</div>');
+    if (!drag) {
+      const r = $('cv').getBoundingClientRect();
+      parts.push('<div class="sub" style="left:'+(r.left+r.width/2)+'px;top:'+(r.bottom-30)+'px">↑ 조종기를 직접 끌어 보세요 · 로봇을 연결하면 진짜 로봇이 움직여요</div>');
+    }
     if (!btn) {
       tag('A','a',-62,'<b>A</b> 누르고 끌기<br>→ 걷기 (8방향)');
       tag('B','b',62,'<b>B</b> 누르고 끌기 → 기능 A~D<br>연달아 누르기 → E·F·G');
