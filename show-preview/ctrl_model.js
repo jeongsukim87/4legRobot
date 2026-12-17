@@ -456,6 +456,21 @@
         return true;
       });
     },
+    /* 화면 좌표(x,y)가 조종기의 A 버튼 · B 버튼 · 몸통 중 어디인지 알려 준다 ('A' · 'B' · 'body' · null). 버튼은 작아서 주변 몇 픽셀까지 버튼으로 친다 */
+    part(x,y,buttonsOnly) {
+      if (!G.visible || !alive || !P.mb) return null;
+      const ui = P.mb.userData.ui, box = renderer.domElement.getBoundingClientRect();
+      if (ui) {
+        let best = null, bd = 30;
+        for (const [name, m] of [['A', ui.bxp], ['B', ui.bxn]]) {
+          if (!m) continue; const v = new THREE.Vector3(); m.getWorldPosition(v); v.project(camera); if (v.z >= 1) continue;
+          const d = Math.hypot(x - (box.left + (v.x + 1) / 2 * box.width), y - (box.top + (1 - v.y) / 2 * box.height));
+          if (d < bd) { bd = d; best = name; }
+        }
+        if (best) return best;
+      }
+      return buttonsOnly ? null : (API.control.hit(x, y) ? 'body' : null);
+    },
     show: ctShow, hide: ctHide, play: ctPlay, stop() { CT.tok++; CT.st.a = 0; CT.st.b = 0; CT.st.tx = 0; CT.st.ty = 0; try { ctApply(); } catch (_) { } }, led: ctShowLed, look: ctLook, glyph: ctGlyph,
     set(st) { Object.assign(CT.st, st); ctApply(); }, rest(ms) { return ctPlay([{ a: 0, b: 0, tx: 0, ty: 0, ms: ms || 250 }]); },
   };
