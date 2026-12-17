@@ -1,0 +1,438 @@
+/* ==========================================================================
+   🎮 조종 탭 — 번호(채널) 맞추기 · 조종기로 걷게 하기 · 기능 키를 3D 조종기로 보여 준다
+   · 3D 조종기(버튼 누름 · 기울임 · LED)는 조종기조립.js 의 CtrlAsm.control
+   · 로봇이 하는 동작은 코딩 탭의 «코드 칸»(저장해 둔 내 코드가 있으면 그것, 없으면 기본 동작)과 같다
+   · 번호 규칙(로봇펌웨어/main.ts · 조종기_코드.txt): 번호 0~50 (51개) · 실제 라디오 그룹 = 번호 × 4
+       홈페이지에서 고른 번호(team_no.js)가 hex 속 "TEAM=00" 자리에 들어가요. 켜자마자 LED 에 뜬 번호를 보고 둘 다 A+B 로 확정해요.
+       번호가 다르면 프로그램을 다시 넣어요. 다시 넣기 어려울 때만 버튼으로 고쳐요.
+       조종기 B 짧게 1번 +1 · B 빠르게 5번 이상 −1 / 로봇 A 한 번 −1 · B 한 번 +1. 0 에서 1 을 내리면 50 이에요.
+   ========================================================================== */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), CA = () => (window.CtrlAsm && CtrlAsm.control) || null;
+  const css = document.createElement('style');
+  css.textContent = `
+#side #ctPad button{flex:1;font-size:13px}
+#ctPad [aria-pressed=true]{background:#4f9cff;color:#071427}
+#ctPad #ctUsb[aria-pressed=true]{background:#54debb}
+#ctState{font-size:12px;margin:5px 7px;color:#bcd4ef}
+#side #ctDirs .mid{font-size:12px;color:#8fe9d6;background:none;border:0;opacity:1}
+#side #ctDirs button.playing,#side #ctFns button.playing{opacity:1;background:#21496a;box-shadow:inset 0 0 0 2px #54debb;transform:translateY(2px)}
+#side #ctFns.direct{grid-template-columns:repeat(2,1fr)}
+#side #ctFns button[hidden],#side #ctSec1[hidden],#side #ctSource[hidden]{display:none!important}
+#side #ctPad.direct ~ #ctNav{display:none!important}
+#main #ctSource{position:absolute;bottom:12px;left:12px;z-index:24;background:#05070bfa;border:1px solid #405877;border-radius:9px;width:min(445px,calc(100% - 24px));box-sizing:border-box;font-size:13px;color:#abc6ef;box-shadow:0 5px 16px #0005}
+#main #ctSource[hidden],body:not([data-mode=ctrl]) #ctSource{display:none!important}
+#ctSource summary{cursor:pointer;padding:7px 10px}
+#main #ctSource pre{margin:0;max-height:min(19vh,155px);border:0;border-top:1px solid #334362;border-radius:0 0 9px 9px}
+#ctSource pre{position:relative;background:#05070b;border:1px solid #334362;border-radius:7px;max-height:155px;overflow:auto;margin:5px 0;padding:5px 0;font:12px/1.55 Consolas,monospace;color:#a0e0ff;counter-reset:line}
+#ctSource pre span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 6px 0 34px;text-indent:-28px}
+#ctSource pre span:before{counter-increment:line;content:counter(line);display:inline-block;width:23px;margin-right:5px;text-align:right;color:#8192ab;text-indent:0}
+#ctSource pre .current{background:#16465d;color:white;box-shadow:inset 3px 0 #54debb}
+#side .ctTxt{margin:4px 6px;font-size:13px;line-height:1.55;color:#d6def5}
+#side .ctTip{margin:6px;padding:7px 9px;border-radius:8px;border-left:4px solid #ffd166;background:#2a2616;color:#ffe9a8;font-size:13px;line-height:1.55}
+#side .ctRow{display:flex;gap:8px;align-items:center;margin:6px;flex-wrap:wrap}#side .ctRow label{font-size:13px}#side .ctRow input{width:68px;padding:4px 6px;font-size:15px;text-align:center}
+#side .ctOut{margin:4px 6px 6px;padding:8px 9px;border-radius:8px;background:#171e2f;font-size:13px;line-height:1.6;color:#dbe4ff}
+#side .ctOut .big{font-size:16px;color:#ffd166}#side .ctOut .warn{color:#ffb084}
+#side .ctOut .step{display:block;margin:6px 0}#side .ctOut .step>b{display:block;white-space:nowrap;color:#9fd4ff;margin-bottom:1px}#side .ctOut .step>span{display:block}
+#side .ctNote{margin:5px 8px;font-size:12px;line-height:1.5;color:#9aa6c4}
+#side .ctList{margin:4px 8px 8px 24px;padding:0;font-size:13px;line-height:1.55;color:#d6def5}#side .ctList li{margin:4px 0}
+#side .ctDirs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px}
+#side .ctDirs button{padding:9px 0;font-size:20px;line-height:1.1}#side .ctDirs button small{display:block;font-size:11px;color:#9aa6c4;margin-top:2px}
+#side .ctDirs button.mid{visibility:hidden}
+#side .ctFns{display:grid;grid-template-columns:1fr;gap:6px;margin:6px}
+#side .ctFns button{text-align:left;padding:7px 9px;font-size:13px;line-height:1.4}#side .ctFns button b{color:#ffd166}#side .ctFns button small{display:block;color:#9aa6c4}
+#side .ctLedEx{display:inline-grid;grid-template-columns:repeat(5,13px);gap:3px;margin:4px 8px 8px;padding:6px;background:#111;border-radius:6px}
+#side .ctLedEx i{width:13px;height:13px;border-radius:3px;background:#3a0c0c}#side .ctLedEx i.on{background:#ff3b3b;box-shadow:0 0 6px #ff3b3b}
+#ctrlHud{display:none;position:absolute;left:50%;top:calc(var(--barB,56px) + 8px);transform:translateX(-50%);z-index:25;padding:7px 16px;border-radius:20px;background:#101626ee;border:1px solid #4f9cff;color:#fff;font-weight:700;font-size:15px;pointer-events:none;max-width:86%;text-align:center}
+`;
+  document.head.appendChild(css);
+  const main = $('main'), hud = document.createElement('div'); hud.id = 'ctrlHud'; if (main) main.appendChild(hud);
+  let sayT = 0; const say = t => { clearTimeout(sayT); hud.textContent = t || ''; hud.style.display = t ? 'block' : 'none'; };      // 새 자막이 나오면 앞 지우기 예약을 취소 (공통검토 #112)
+  const sayLater = ms => { clearTimeout(sayT); sayT = setTimeout(() => say(''), ms); };
+
+  /* ---------- 로봇이 하는 동작 (코드 칸 = 저장해 둔 내 코드, 없으면 기본 동작) ---------- */
+  const savedSlots = () => { try { return JSON.parse(WorkStorage.getItem('robot_slot_code') || '{}'); } catch (_) { return {}; } };
+  const codeOf = k => { const s = savedSlots()[k]; if (s != null && String(s).trim()) return s; return (typeof SLOTEX !== 'undefined' && SLOTEX[k]) || ''; };
+  let demoTok = 0, enterT = 0, shown = false;
+  const clearEnter = () => { if (enterT) { clearTimeout(enterT); enterT = 0; } };
+  const noCtrl = () => { try { if (typeof toast === 'function') toast('조종기 그림을 불러오지 못했어요. 새로고침해 보세요'); } catch (_) { } };
+  const needCtrl = () => { const c = CA(); if (!c) { noCtrl(); return null; } clearEnter(); if (!shown) { c.show(); shown = true; } return c; };
+  const stopMotionNow = () => { try { stopMotion(); } catch (_) { } try { if (typeof PH !== 'undefined' && PH && PH.run) { PH.run = null; PH.paused = false; } } catch (_) { } };
+  const robotStop = () => { demoTok++; stopMotionNow(); };      // 물리 실행(PH.run)은 stopMotion 으로 안 멈춰 탭을 떠나도 걸었다 (공통검토 #112)
+  async function robotDo(k, code = codeOf(k)) {
+    if (!code) return 'empty';
+    const tok = ++demoTok, dead = () => tok !== demoTok || !inCtrl();
+    try {
+      if (typeof ensureRobot === 'function' && !ensureRobot()) return 'err';
+      if (typeof lintBlock === 'function' && lintBlock(code)) return 'err';
+      const hasSteps = typeof parseMotion === 'function' ? parseMotion(code, 20).some(s => s.t === 'work' || s.t === 'home' || (s.t === 'pause' && s.ms > 0)) : true;
+      stopMotionNow();
+      const hasPh = typeof PH !== 'undefined' && PH;
+      if (hasPh && !PH.userOff && !PH.on) {
+        if (PH.starting) { try { await PH.starting; } catch (_) { } }
+        if (dead()) return 'cancel';
+        if (!PH.on && typeof phOn === 'function') { try { await phOn(true); } catch (_) { } }
+        if (dead()) return 'cancel';
+        await Promise.resolve();
+        if (dead()) return 'cancel';
+        stopMotionNow();
+      }
+      ensureFlat();
+      if (!hasPh || !PH.on) applyD(new Array(12).fill(0));
+      const startOnce = () => { const p = runMotion(code, 20); if (p && typeof p.catch === 'function') p.catch(() => { }); };
+      if (hasPh && !PH.userOff && PH.on) {
+        startOnce();
+        if (hasSteps && !PH.run) {      // busy 로 무시된 경우: 앞 동작을 멈추고 새 동작을 시작한다
+          stopMotionNow();
+          if (PH.starting) { try { await PH.starting; } catch (_) { } }
+          await new Promise(r => requestAnimationFrame(r));
+          if (dead()) return 'cancel';
+          stopMotionNow();
+          startOnce();
+          if (!PH.run && typeof phRun === 'function') phRun(code, 20);
+        }
+        return true;
+      }
+      const m0 = typeof motionTok === 'number' ? motionTok : null;
+      startOnce();
+      if (hasSteps && m0 !== null) {
+        if (hasPh && !PH.userOff && PH.starting) { try { await PH.starting; } catch (_) { } }
+        await Promise.resolve();
+        if (dead()) return 'cancel';
+        for (let i = 0; i < 4 && motionTok === m0 && !(hasPh && PH.run); i++) {      // busy 로 무시된 경우: 앞 동작을 멈추고 다음 프레임에 새 동작을 시작한다
+          stopMotionNow();
+          await new Promise(r => requestAnimationFrame(r));
+          if (dead()) return 'cancel';
+          const m1 = motionTok;
+          startOnce();
+          if (hasPh && !PH.userOff && PH.starting) { try { await PH.starting; } catch (_) { } }
+          await Promise.resolve();
+          if (dead()) return 'cancel';
+          if (motionTok !== m1 || (hasPh && PH.run)) break;
+        }
+      }
+      return true;
+    } catch (e) { return 'err'; }
+  }
+
+  /* ---------- ① 번호 ---------- */
+  let lastN = window.TeamNo ? window.TeamNo.get() : 5;
+  const mod27 = a => ((Math.floor(a) % 51) + 51) % 51;      // (이름은 그대로 — 번호는 0~50, 51개)
+  const att = () => { const el = $('ctAtt'); if (!el) return lastN; const raw = el.value.trim(); if (!raw) return lastN; const v = Number(raw); return Number.isFinite(v) && v >= 0 ? Math.floor(v) : lastN; };
+  const curNum = () => mod27(att());
+  const syncLed = n => { const c = CA(); if (c && inCtrl()) c.led('num:' + n); };
+  const josa = (w, a, b) => window.josa ? window.josa(w, a, b) : w + ('013678'.includes(String(w).replace(/[^0-9]+$/, '').slice(-1)) ? a : b);
+  function numOut() {
+    const a = att(), n = mod27(a), box = $('ctNumOut'); if (!box) return n;
+    let h = '<div class="big">우리 번호 = <b>' + n + '</b></div>';
+    if (a > 50) h += '<div class="ctNote">50 다음은 다시 0 이에요. ' + a + '번은 한 바퀴 돌아서 <b>' + n + '번</b>이 돼요.</div>';
+    h += '<div class="step"><b>1. LED 번호를 확인해요</b><span>프로그램에 넣은 번호는 켜자마자 떠요. 조종기와 로봇 둘 다 <b>' + n + '번</b>이 떠 있는지 봐요.</span></div>';
+    h += '<div class="step"><b>2. 번호가 다르면 다시 넣어요</b><span>위 <b>우리 번호</b>에서 번호를 골라요. <b>조립 → 마이크로비트 · 코드</b>에서 마이크로비트를 하나씩 연결하고 <b>🎮 조종기 프로그램 넣기</b> 또는 <b>🤖 로봇 프로그램 넣기</b>를 눌러요. 이미 넣은 기기에는 단추에 «다시 넣기»가 표시돼요.</span></div>';
+    h += '<div class="step"><b>3. 번호가 맞으면 확정해요</b><span>조종기와 로봇에서 각각 <b>A+B 를 같이 눌러요</b>. LED 에 ✓ 가 떠요.</span></div>';
+    const emergency = $('ctEmergencyNote');
+    if (emergency) emergency.textContent = 'LED 가 ' + n + '번이 되면 A+B 를 같이 눌러요. 8초 안에 확정하지 않으면 ↩ 표시가 뜨고 원래 번호로 돌아가요.';
+    box.innerHTML = h;
+    const ex = $('ctLedEx'); if (ex && CA()) { const rows = CA().glyph('num:' + n); ex.innerHTML = rows.map(r => r.split('').map(c => '<i class="' + (c === '#' ? 'on' : '') + '"></i>').join('')).join(''); }
+    return n;
+  }
+  function seqNumber(n, emergency) {
+    const start = emergency ? mod27(n + 1) : n;
+    const q = [{ a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + start, ms: 300, hold: 1500,
+      label: emergency ? '조종기에 ' + start + '번이 떠요. 우리 번호 ' + n + '번으로 고쳐요.' : '켜자마자 조종기와 로봇 LED 에 우리 번호 ' + n + '번이 떠요.' }];
+    if (emergency) {
+      for (let k = 1; k <= 5; k++) {
+        q.push({ b: 1, led: 'dots:' + (k - 1), ms: 110, label: k === 1 ? 'B 를 빠르게 5번 누르면 번호가 1 내려가요.' : null });
+        q.push({ b: 0, led: 'dots:' + k, ms: 110 });
+      }
+      q.push({ led: 'dots:5', ms: 300 });
+      q.push({ led: 'num:' + n, ms: 150, hold: 1000, label: start + '번에서 ' + n + '번으로 바뀌었어요.' });
+    }
+    q.push({ a: 1, b: 1, led: 'num:' + n, ms: 300, hold: 1100, label: '번호가 맞으면 조종기와 로봇에서 각각 A+B 를 같이 눌러요.' });
+    q.push({ a: 0, b: 0, led: 'ok', ms: 300, hold: 900, label: '✓ 가 뜨면 우리 번호 ' + n + '번으로 확정됐어요.' });
+    q.push({ led: 'num:' + n, ms: 300 });
+    return q;
+  }
+
+  /* ---------- ② 방향 ---------- */
+  const DIRS = [
+    { k: 'NW', ar: '↖', tx: -.85, ty: .85, slot: '5' }, { k: 'N', ar: '↑', tx: 0, ty: 1, slot: '1', nm: '앞으로' }, { k: 'NE', ar: '↗', tx: .85, ty: .85, slot: '6' },
+    { k: 'W', ar: '←', tx: -1, ty: 0, slot: '3', nm: '왼쪽으로' }, { k: 'mid' }, { k: 'E', ar: '→', tx: 1, ty: 0, slot: '4', nm: '오른쪽으로' },
+    { k: 'SW', ar: '↙', tx: -.85, ty: -.85, slot: '7' }, { k: 'S', ar: '↓', tx: 0, ty: -1, slot: '2', nm: '뒤로' }, { k: 'SE', ar: '↘', tx: .85, ty: -.85, slot: '8' },
+  ];
+  async function playDir(d) {
+    const c = needCtrl(); if (!c) return;
+    robotStop(); const tok = demoTok, n = curNum();
+    const ok = await c.play([
+      { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 250, label: '평평하게 들고 시작해요' },
+      { a: 1, led: 'blank', ms: 250, hold: 250, label: 'A 버튼을 눌러요' },
+      { a: 1, tx: d.tx, ty: d.ty, led: 'arr:' + d.k, ms: 600, label: d.nm ? 'A 를 누른 채 ' + d.ar + ' 로 기울이면 로봇이 ' + d.nm + ' 걸어요' : 'A 를 누른 채 ' + d.ar + ' 로 기울여요 (칸 ' + d.slot + ')' },
+    ], say);
+    if (!ok || tok !== demoTok || !inCtrl()) return;
+    const res = await robotDo(d.slot);
+    if (res === 'cancel' || !inCtrl()) return;
+    const moved = res === true;
+    if (res === 'empty') say(josa('칸 ' + d.slot, '은', '는') + ' 아직 비어 있어요 — 🤖 «내 코드를 로봇 동작 칸에 넣기» 에서 코드를 넣으면 움직여요');
+    if (!await c.play([{ a: 1, tx: d.tx, ty: d.ty, ms: 200, hold: moved ? 2200 : 1800 }], say)) return;
+    robotStop();      // 안내대로 A 에서 손을 떼는 단계에 로봇을 멈춘다
+    if (await c.play([{ a: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 500, hold: 300, label: 'A 에서 손을 떼고 평평하게 하면 멈춰요' }], say)) sayLater(1800);      /* 다른 단추로 취소된 시범은 새 자막을 지우지 않게 (공통검토 #175) */
+  }
+
+  /* ---------- ③ 기능 키 ---------- */
+  const FNS = [
+    { id: 'A', dir: DIRS[1], how: 'B + ↑ 기울이기', nm: '옆으로 비켜가기' }, { id: 'B', dir: DIRS[5], how: 'B + → 기울이기', nm: '장애물 넘어가기' },
+    { id: 'C', dir: DIRS[7], how: 'B + ↓ 기울이기', nm: '낮은 터널 통과하기' }, { id: 'D', dir: DIRS[3], how: 'B + ← 기울이기', nm: '높은 곳 잔해물 치우기' },
+    { id: 'E', taps: 2, how: 'B 짧게 2번', nm: '창작 · 1곡 모드' }, { id: 'F', taps: 3, how: 'B 짧게 3번', nm: '일어나 만세' }, { id: 'G', taps: 4, how: 'B 짧게 4번', nm: '속도 조절 (느림 → 빠름 → 더 빠름)' },
+  ];
+  async function playFn(f) {
+    const c = needCtrl(); if (!c) return;
+    robotStop(); const tok = demoTok, n = curNum(), L = 'let:' + f.id; let ok;
+    if (f.dir) {
+      ok = await c.play([
+        { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 250, label: '평평하게 들고 시작해요' },
+        { b: 1, led: 'blank', ms: 250, hold: 250, label: 'B 버튼을 눌러요 (기울이기 전에!)' },
+        { b: 1, tx: f.dir.tx, ty: f.dir.ty, led: 'blank', ms: 550, hold: 150, label: f.dir.ar + ' 로 기울여요' },
+        { b: 1, led: L, ms: 100, hold: 700, label: '글자 ' + f.id + ' 가 뜨면' },
+        { b: 0, led: 'play', ms: 250, hold: 300, label: 'B 를 떼면 기능 ' + f.id + ' 실행!' },
+      ], say);
+    } else {
+      const q = [{ a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 250, label: '평평하게 들고 시작해요' }];
+      for (let k = 1; k <= f.taps; k++) { q.push({ b: 1, led: 'dots:' + k, ms: 150, label: k === 1 ? 'B 를 짧게 ' + f.taps + '번 눌러요' : null }); q.push({ b: 0, led: 'dots:' + k, ms: 170 }); }
+      q.push({ b: 0, led: 'dots:' + f.taps, ms: 100, hold: 500, label: '잠깐 기다리면…' }); q.push({ led: L, ms: 100, hold: 900, label: '기능 ' + f.id + ' 실행!' });
+      ok = await c.play(q, say);
+    }
+    if (!ok || tok !== demoTok || !inCtrl()) return;
+    if (f.id === 'G') say('속도 조절: 누를 때마다 느림 → 빠름 → 더 빠름 → 처음으로 (로봇이 기본 자세로 한 번 돌아와요)');
+    else {
+      const res = await robotDo(f.id);
+      if (res === 'cancel' || !inCtrl()) return;
+      if (res === 'empty') say('기능 칸 ' + f.id + ' 는 비어 있어요 — ⌨ 코드 탭 «🤖 내 코드를 로봇 동작 칸에» 에서 코드를 넣으면 움직여요');      // (공통검토 #60)
+      else if (res === true && f.id === 'E') say('기능 E 실행! (로봇 몸통의 마이크로비트에서 A 를 빠르게 두 번 눌러도 돼요 — 조종기의 A 는 아니에요)');      // «A 빠르게 2번» 은 로봇 본체 기능이라 조종기 시범에서 뺐다 (공통검토 #16)
+    }
+    if (await c.play([{ ms: 1500 }, { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 400 }], null)) sayLater(1500);      /* (공통검토 #175) */
+  }
+
+  /* ---------- 화면 만들기 ---------- */
+  function build() {
+    const dv = $('ctDirs'); if (dv && !dv.children.length) DIRS.forEach(d => { const b = document.createElement('button'); b.type = 'button'; if (d.k === 'mid') { b.className = 'mid'; b.textContent = '·'; } else { b.innerHTML = d.ar + '<small>' + (d.nm || '칸 ' + d.slot) + '</small>'; b.title = 'A + ' + d.ar + ' 기울이기'; } dv.appendChild(b); });
+    const fv = $('ctFns'); if (fv && !fv.children.length) FNS.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>기능 ' + f.id + '</b> · ' + f.how + '<small>' + f.nm + '</small>'; fv.appendChild(b); });
+    const pn = $('ctPlayNum'), pe = $('ctPlayEmergency');
+    let playing = null;
+    function numberChanged(n) {
+      if (playing && playing.n !== n) {
+        CA()?.stop(); playing.button.textContent = playing.label; playing = null;
+        say('번호 시범을 멈췄어요. 지금 번호는 ' + n + '번이에요.'); sayLater(1800);
+      }
+      syncLed(n);
+    }
+    async function playNumber(button) {
+      const c = needCtrl(); if (!c) return;
+      if (playing?.button === button) {
+        c.stop(); c.led('num:' + curNum()); robotStop();
+        button.textContent = playing.label; playing = null;
+        say('번호 시범을 멈췄어요.'); sayLater(1800);
+        return;
+      }
+      robotStop();
+      if (playing) playing.button.textContent = playing.label;
+      const n = numOut(), demo = { button, n, label: button.textContent };
+      playing = demo; button.textContent = '■ 멈추기';
+      try { if (await c.play(seqNumber(n, button === pe), say)) sayLater(1800); }
+      finally { if (playing === demo) { playing = null; button.textContent = demo.label; } }
+    }
+    if (pn) pn.onclick = () => playNumber(pn);
+    if (pe) pe.onclick = () => playNumber(pe);
+    const ai = $('ctAtt');
+    if (ai) {
+      if (window.TeamNo) {
+        lastN = window.TeamNo.get(); ai.value = String(lastN);
+        window.TeamNo.onChange(n => { lastN = n; if (ai.value.trim() === '' || mod27(att()) !== n) { ai.value = String(n); numOut(); } numberChanged(n); });
+      } else { lastN = curNum(); }
+      // 숫자 칸의 기본 ▼가 0에서도 작동하도록 한 칸을 더 둔다.
+      ai.min = '-1';
+      // 숫자 단추를 누르는 동안만 경계를 넘긴다. 직접 쓴 51은 그대로 안내한다.
+      let stepping = false;
+      ai.addEventListener('pointerdown', e => { stepping = e.button === 0; });
+      const endStep = () => { stepping = false; };
+      window.addEventListener('pointerup', endStep, true);
+      window.addEventListener('pointercancel', endStep, true);
+      window.addEventListener('blur', endStep);
+      ai.addEventListener('keydown', e => {
+        endStep();
+        if ((e.key === 'ArrowDown' && ai.valueAsNumber === 0) || (e.key === 'ArrowUp' && ai.valueAsNumber === 50)) {
+          e.preventDefault();
+          ai.value = e.key === 'ArrowDown' ? '50' : '0';
+          ai.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+      ai.addEventListener('input', () => {
+        if (stepping && ai.value === '-1') ai.value = '50';
+        else if (stepping && ai.value === '51') ai.value = '0';
+        const raw = ai.value.trim(); if (!raw) return;      // 칸이 비어 있는 동안에는 TeamNo.set 을 하지 않는다
+        const v = Number(raw); if (!Number.isFinite(v) || v < 0) return;
+        const n = numOut(); lastN = n; numberChanged(n);
+        if (window.TeamNo) window.TeamNo.set(n);
+      });
+      ai.addEventListener('blur', () => {
+        const raw = ai.value.trim(), v = Number(raw);
+        if (!raw || !Number.isFinite(v) || v < 0) { const orig = window.TeamNo ? window.TeamNo.get() : lastN; ai.value = String(orig); const n = numOut(); lastN = n; syncLed(n); }
+      });
+    }
+    numOut();
+  }
+  const inCtrl = () => document.body.dataset.mode === 'ctrl';      // 새로고침 직후 0.3초 안에 다른 탭으로 가면 조종기가 그 탭에 남던 것 (공통검토 #140)
+  function onEnter(doShow) {
+    clearEnter();
+    if (!inCtrl() || direct) return;
+    const c = CA();
+    if (c) { if (doShow && !shown) c.show(); shown = true; c.led('num:' + curNum()); }
+    numOut();
+  }
+  function onLeave() { practice(); clearEnter(); shown = false; say(''); robotStop(); const c = CA(); if (c) try { c.stop(); } catch (_) { } }
+  let direct = null, running = null, monitor;
+  const status = text => { $('ctState').textContent = text; };
+  const buttons = new Map();
+  const names = new Map();
+  const valid = () => !!direct && inCtrl() && !document.hidden && RobotUI.connected() &&
+    RobotUI.link === direct.link && RobotUI.deviceId() === direct.id && direct.conn === direct.link.conn;
+  function source(key,code) {
+    const panel = $('ctSource'), pre = panel.querySelector('pre');
+    panel.hidden = false;
+    panel.querySelector('summary').textContent = names.get(key) + ' · 실행 코드';
+    pre.replaceChildren();
+    for (const text of String(code || '이 칸은 비어 있어요.').split(/\r?\n/)) {
+      const row = document.createElement('span');
+      row.textContent = text || ' ';
+      pre.appendChild(row);
+    }
+    pre.scrollTop = 0;
+    let current;
+    return n => {
+      if (!Number.isInteger(n)) return;
+      current?.classList.remove('current');
+      current = pre.children[n];
+      if (!current) return;
+      current.classList.add('current');
+      const y = current.offsetTop;
+      if (y < pre.scrollTop || y + current.offsetHeight > pre.scrollTop + pre.clientHeight)
+        pre.scrollTop = Math.max(0,y - pre.clientHeight / 2);
+    };
+  }
+  function paint() {
+    const usb = !!direct;
+    $('ctPad').classList.toggle('direct', usb);
+    $('ctUsb').setAttribute('aria-pressed',String(usb));
+    $('ctDemo').setAttribute('aria-pressed',String(!usb));
+    $('ctSec1').hidden = usb;
+    $('ctSec2').querySelector('summary').textContent = usb ? '방향 조종' : '🚶 ② 조종기로 걷게 하기';
+    $('ctSec3').querySelector('summary').textContent = usb ? '기능 키' : '⚡ ③ 기능 키 (특별한 동작)';
+    $('ctDirs').title = usb ? '한 번 누르면 동작 한 묶음을 실행해요.' : 'A를 누른 채 기울이면 그 방향으로 걸어요.';
+    const mid = $('ctDirs').querySelector('.mid');
+    mid.disabled = true;
+    mid.textContent = running ? '실행 중' : 'USB';
+    mid.style.visibility = usb ? 'visible' : 'hidden';
+    for (const [k,b] of buttons) {
+      b.disabled = !!running;
+      b.classList.toggle('playing',running?.key === k);
+      b.title = usb ? names.get(k) + ' 한 번 실행' : b.dataset.tip;
+    }
+    $('ctFns').classList.toggle('direct',usb);
+    for (const [i,f] of FNS.entries()) {
+      const b = $('ctFns').children[i];
+      b.hidden = usb && f.id === 'G';
+      b.querySelector('b').nextSibling.textContent = usb ? '' : ' · ' + f.how;
+      b.querySelector('small').textContent = usb && savedSlots()[f.id] ? '내 동작' : f.nm;
+    }
+  }
+  function practice(message) {
+    clearInterval(monitor);
+    const restore = direct && inCtrl();
+    direct = null;
+    if (running) RobotUI.padCancel();
+    if (restore) { robotStop(); onEnter(true); }
+    running = null;
+    $('ctSource').hidden = true;
+    paint();
+    status(message || '화면에서 조종기 사용법을 익혀요.');
+  }
+  function enable() {
+    if (!inCtrl() || direct) return;
+    if ($('coach')) return status('안내를 닫은 뒤 USB 직접 조종을 선택해 주세요.');
+    const why = window.RobotUI?.padReady?.();
+    if (why || !window.RobotUI?.connected()) return status(why || '먼저 로봇을 연결해 주세요.');
+    clearEnter(); robotStop(); CA()?.hide(); shown = false; say('');
+    direct = {link:RobotUI.link, conn:RobotUI.link.conn, id:RobotUI.deviceId()};
+    $('ctSec2').open = true;
+    $('ctSource').hidden = true;
+    status('버튼이나 방향키를 한 번 누르면 실제 로봇이 한 번 움직여요.');
+    paint();
+    monitor = setInterval(()=>{ if (!valid()) practice('연결을 확인하고 USB 직접 조종을 다시 선택해 주세요.'); },250);
+  }
+  function press(key, demo) {
+    if (!inCtrl() || running) return;
+    const code = codeOf(key);
+    if (!direct) return demo();
+    if (!valid()) return practice('로봇 연결을 확인해 주세요.');
+    const line = source(key,code);
+    if (!code) return status('빈 칸이에요. 코드 탭에서 동작을 담아 주세요.');
+    const session = direct;
+    const job = running = {
+      key, code, target:session.link, line,
+      valid:()=>running === job && session === direct && valid(),
+      screen:()=>{ if (job.valid()) robotDo(key,code); },
+      done:message=>{
+        if (running !== job) return;
+        running = null;
+        paint();
+        status(message);
+        if (!job.target.ready) practice('USB 연결이 끊어졌어요.');
+      }
+    };
+    paint();
+    status(names.get(key) + ' · 실행 중');
+    RobotUI.padPlay(job).catch(()=>{ if (job === running) practice('로봇 연결과 코드를 확인해 주세요.'); });
+  }
+  function bindPad() {
+    main.appendChild($('ctSource'));
+    window.addEventListener('studio:guide',()=>{if (direct) practice();});
+    for (const [i,d] of DIRS.entries()) {
+      if (!d.slot) continue;
+      const b = $('ctDirs').children[i];
+      b.dataset.tip = b.title;
+      names.set(d.slot,d.nm || '칸 ' + d.slot);
+      buttons.set(d.slot,b);
+      b.onclick = ()=>press(d.slot,()=>playDir(d));
+    }
+    for (const [i,f] of FNS.entries()) {
+      const b = $('ctFns').children[i];
+      names.set(f.id,'기능 ' + f.id);
+      buttons.set(f.id,b);
+      b.dataset.tip = b.title;
+      b.onclick = ()=>press(f.id,()=>playFn(f));
+    }
+    $('ctDemo').onclick = ()=>{ if (direct) practice(); };
+    $('ctUsb').onclick = enable;
+    const keys = {ArrowUp:'1',ArrowDown:'2',ArrowLeft:'3',ArrowRight:'4'};
+    window.addEventListener('keydown',e=>{
+      if (!direct || !inCtrl() || e.isComposing || e.ctrlKey || e.altKey || e.metaKey ||
+          e.target.closest?.('input,select,textarea,[contenteditable="true"]') ||
+          Array.from(document.querySelectorAll('dialog[open], [aria-modal="true"], #coach')).some(x=>x.getClientRects().length)) return;
+      const key = keys[e.code] || (/^Key[A-F]$/.test(e.code) && e.code.slice(3));
+      if (!key && !(e.code==='Enter' && e.target.closest?.('#ctDirs,#ctFns'))) return;
+      if (!key && !e.repeat) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (key && !e.repeat && !running) buttons.get(key).click();
+    },true);
+    const exit = ()=>{ if (direct) practice('조종을 다시 시작하려면 USB 직접 조종을 선택해 주세요.'); };
+    window.addEventListener('studio:usbGone',exit);
+    window.addEventListener('blur',exit);
+    window.addEventListener('pagehide',exit);
+    document.addEventListener('visibilitychange',()=>{if (document.hidden) exit();});
+    paint();
+  }
+
+  build(); bindPad();
+  let was = document.body.dataset.mode;
+  new MutationObserver(() => { const now = document.body.dataset.mode; if (now === was) return; if (now === 'ctrl') onEnter(false); else if (was === 'ctrl') onLeave(); was = now; }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+  if (was === 'ctrl') enterT = setTimeout(() => { enterT = 0; onEnter(true); }, 300);        // 이 탭에서 새로고침했을 때 (그전에 시범을 누르면 needCtrl 이 취소)
+})();

@@ -280,6 +280,8 @@
     }
   }
   function onGone() {
+    padFinish("USB 연결이 끊어졌어요.");
+    window.dispatchEvent(new Event("studio:usbGone"));
     stopLinkedPlayback();
     calPending = false; el('calAsk')?.close();
     runTok++;
@@ -1628,7 +1630,43 @@
     };
     target.runTimedProgram(program,pace).then(ok=>{if(!ok)fail();},fail);
   }
+  // Manual controls use the normal compiler and USB execution clock, without the
+  // code editor's stop/restart sequence. Hold the lock through END, not just FIN.
+  let padJob = null;
+  function padReady() {
+    if (!link?.ready || !info || checking) return '먼저 위에서 로봇을 연결해 주세요.';
+    if (calPending) return chooseCal;
+    if (busy || active || slotRun || checkBusy || writingFirmware || calInFlight || padJob)
+      return '진행 중인 작업이 끝나면 다시 눌러 주세요.';
+    return '';
+  }
+  function padFinish(message) {
+    const job = padJob;
+    if (!job) return;
+    padJob = null;
+    job.done(message);
+  }
+  function padCancel() {
+    if (!padJob) return;
+    runTok++;
+    if (active && padJob.target === link && link.ready) link.stop().catch(()=>{});
+    stopLinkedPlayback();
+    finishLocal();
+  }
+  async function padPlay(job) {
+    const reason = padReady();
+    if (reason || job.target !== link || !job.valid()) return job.done(reason || '연결을 다시 확인해 주세요.');
+    if (hasInputCommands(job.code)) return job.done('입력을 기다리는 동작은 코드 탭에서 실행해 주세요.');
+    padJob = job;
+    try {
+      if (!await beginRun({code:job.code, delay:20, screen:job.screen, pad:job}) && padJob === job)
+        padFinish('동작을 시작하지 못했어요. 코드와 연결을 확인해 주세요.');
+    } catch (e) {
+      if (padJob === job) { padCancel(); tst(e.message); }
+    }
+  }
   async function beginRun(opt) {
+    if (padJob && opt?.pad !== padJob) return false;
     if (calPending) { tst(chooseCal); return false; }
     if (busy) { tst('로봇이 다른 일(프로그램 넣기·시간 재기·공연)을 하고 있어요 — 끝난 뒤에 다시 눌러 주세요'); return false; }      // 같은 USB 로 STOP·CAL·W 를 끼워 보내 진행 중인 일을 망가뜨렸다 (공통검토 #197)
     const my = ++runTok;
@@ -1651,7 +1689,9 @@
     if (neoSteps.length&&!(Number(info?.ver)>=NeoPalette.firmwareVersion)) { warn(fwUpdateHint); return false; }
     if (parked) { try { await wake(); } catch (_) { } if (my !== runTok) return false; }      // 대기 중이면 먼저 깨운다 — «나 여기 있어요» 신호도 다시 켠다 (공통검토 #197)
     cancelLiveInput();
-    try { await link.stop(); await sleep(700); } catch (_) { }      // 지난번 실행이 남긴 줄(대기열)을 비운다 — 안 그러면 «ERR,FULL» 로 멈춘다
+    if (opt.pad) {
+      if (padJob !== opt.pad || !opt.pad.valid() || opt.pad.target !== link || active || slotRun || busy) return false;
+    } else try { await link.stop(); await sleep(700); } catch (_) { }      // 지난번 실행이 남긴 줄(대기열)을 비운다 — 안 그러면 «ERR,FULL» 로 멈춘다
     if (my !== runTok || !link || !link.ready) return false;
     const msgs = opt.code != null ? [] : precheck(code, steps); warn(''); if(msgs.length)tst(msgs[0]);
     const firstDelay = steps.find(s => s.delay != null)?.delay ?? delay;
@@ -1666,8 +1706,10 @@
     Tn=times; Fe=frames; nSteps=steps.length; AN={rep:[],delay};
     AN.delay = program.map(segment => segment.delay).filter((value, i, values) => values.indexOf(value) === i).join(' / ');
     if (longLines.length) { warn('이 줄은 글자가 너무 길어서 로봇에 보낼 수 없어요: ' + longLines.slice(0, 5).join(', ') + '번 (숫자를 정수로 써 보세요)'); return false; }
+    if (opt.pad) opt.pad.frames = frames;
     try { await applyCal(false); } catch (e) { warn('로봇이 응답하지 않아요: ' + String(e.message).replace(/</g, '&lt;')); return false; }       // 화면의 보정값 = 로봇이 쓸 값
     if (my !== runTok) return false;
+    if (opt.pad && (opt.pad !== padJob || !opt.pad.valid() || opt.pad.target !== link || slotRun || busy || active || calPending)) return false;
     active = true; anchor = null; pendingStart = true; lateCount = 0; stat('● 로봇에 보내는 중… (' + steps.length + '단계)', 'wait'); log('실행 시작: ' + steps.length + '단계, 예상 ' + t.toFixed(1) + '초, delay ' + delay);
     const target = link;
     SY = null;
@@ -1752,10 +1794,11 @@
     anchor = { n: r.n, t: performance.now() };
     stat('● 로봇 실행 중 ' + r.n + '/' + nSteps + (lateCount ? ' ⚠ 밀림 ' + lateCount + '번' : ''), 'ok');
     if (pendingStart && r.n >= 1) { pendingStart = false; if (startScreen) { const f = startScreen; startScreen = null; f(); } else { passthrough = true; try { el('pRun').click(); } finally { passthrough = false; } } }   // 로봇이 첫 단계를 시작하면 화면 로봇도 시작
+    if (padJob) padJob.line(padJob.frames?.[r.n]?.ln);
     if (SY) SY.run(r.n);
   }
-  function finishLocal() { cancelLiveInput(); active = false; anchor = null; pendingStart = false; if (info) connectedStat(); updateSteps(); }
-  function onFinish(msg) { if (!active && !pendingStart) return; if (SY && SY.n - SY.first >= 40) lsSet('robot_live_over', SY.over.toFixed(2)); finishLocal(); tst(msg); log(msg + (lateCount ? ' (밀림 ' + lateCount + '번)' : '')); }
+  function finishLocal(message) { padFinish(message || "동작이 중단됐어요."); cancelLiveInput(); active = false; anchor = null; pendingStart = false; if (info) connectedStat(); updateSteps(); }
+  function onFinish(msg) { if (!active && !pendingStart) return; if (SY && SY.n - SY.first >= 40) lsSet('robot_live_over', SY.over.toFixed(2)); finishLocal(msg); tst(msg); log(msg + (lateCount ? ' (밀림 ' + lateCount + '번)' : '')); }
   /* 화면 로봇이 따라가는 시계: 로봇이 «n번 단계 시작» 이라고 알려 준 시각 + 그 뒤 흐른 시간 */
   function clock() {
     if (!active || !anchor) return null; const a = Tn[anchor.n], b = Tn[anchor.n + 1], cut = (SY?.cut[anchor.n] || 0) / 1000, e = (performance.now() - anchor.t) / 1000 * (cut && b - a > cut ? (b - a) / (b - a - cut) : 1);      /* 줄이거나 늘린 단계는 화면도 그 빠르기로 */
@@ -2139,7 +2182,7 @@
     if (typeof window.runMotion === 'function' && typeof window.musKinematic === 'function') {      // 물리 모드가 꺼진 «단순 재생» 도 로봇 시계를 따라가게
       const rm = window.runMotion; window.runMotion = function (code, delay) { if (active && anchor && (typeof PH === 'undefined' || !PH.on)) return window.musKinematic(code, delay); return rm.apply(this, arguments); };
     }
-    window.RobotUI = { runConcert, supportsMatrix, duringSlotWarning, willTake: () => !passthrough && !!(link && link.ready && info && el('rbOn').checked), kind: () => { const ok = !!(link && link.ready); return ok && info ? { k: 'robot', fw: fwProbe || '', ver: fmtVer(info.ver) } : seenCtrl && !ok ? { k: 'ctrl' } : checking || (ok && busy) ? { k: 'checking' } : noResponse ? { k: 'noresponse' } : { k: '' }; }, slotQuery, wake: () => wake(), slotSum, deviceId: () => (link && link.deviceId) || '', slotDev: () => lsGet('robot_slot_dev', ''), startLatency: () => startLatencyFor(), setStartLatency: startLatency, prepE, fwState: () => fwSt, fwCheck, markFwCurrent: async () => { const r0 = await fetch('show-preview/robot_firmware.hex?' + Date.now()); lsSet(fwKey(), fwHash(await r0.text())); await fwCheck(); }, flashing: () => writingFirmware, stopRobot, runE, stopRunE: finishE, autoTest, measureSlot: o => { opt_skipConfirm = !!(o && o.noConfirm); return measureSlot().finally(() => { opt_skipConfirm = false; }); }, slotPut, slotInfo, connected: () => !!(link && link.ready && info), connect: () => connectClick(), resetTip: RESET_TIP, lastKind: () => lastKind,
+    window.RobotUI = { padReady, padPlay, padCancel, runConcert, supportsMatrix, duringSlotWarning, willTake: () => !passthrough && !!(link && link.ready && info && el('rbOn').checked), kind: () => { const ok = !!(link && link.ready); return ok && info ? { k: 'robot', fw: fwProbe || '', ver: fmtVer(info.ver) } : seenCtrl && !ok ? { k: 'ctrl' } : checking || (ok && busy) ? { k: 'checking' } : noResponse ? { k: 'noresponse' } : { k: '' }; }, slotQuery, wake: () => wake(), slotSum, deviceId: () => (link && link.deviceId) || '', slotDev: () => lsGet('robot_slot_dev', ''), startLatency: () => startLatencyFor(), setStartLatency: startLatency, prepE, fwState: () => fwSt, fwCheck, markFwCurrent: async () => { const r0 = await fetch('show-preview/robot_firmware.hex?' + Date.now()); lsSet(fwKey(), fwHash(await r0.text())); await fwCheck(); }, flashing: () => writingFirmware, stopRobot, runE, stopRunE: finishE, autoTest, measureSlot: o => { opt_skipConfirm = !!(o && o.noConfirm); return measureSlot().finally(() => { opt_skipConfirm = false; }); }, slotPut, slotInfo, connected: () => !!(link && link.ready && info), connect: () => connectClick(), resetTip: RESET_TIP, lastKind: () => lastKind,
       __sim: MOCK ? async (kind, dev) => { if (link && link.ready) await link.disconnect(); onGone(); seenCtrl = false; devEvent('gone'); await sleep(300); globalThis.__mockKind = kind; globalThis.__mockDev = dev || 'MOCK-0001'; devEvent('new'); await connectClick(true); } : undefined, /* 시험용(가짜 로봇): 마이크로비트를 바꿔 꽂은 흉내 */ flashPlain, calName: () => (el('calName') ? el('calName').value : ''), slotCompile, slotAllCompiled, srcEdit, buildHex, flashController, angHook, clock, pace: () => SY, active: () => active, get link() { return link; }, get cal() { return cal; }, beginRun };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

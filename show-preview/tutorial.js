@@ -88,6 +88,7 @@
   ];
 
   TOURS.ctrl = [
+    { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 조종 방법을 골라요</b><br>«조종기 연습»에서는 화면 로봇만 움직여요. 로봇을 USB로 연결하고 «USB 직접 조종»을 고르면 방향 버튼이나 방향키를 한 번 누를 때마다 실제 로봇이 한 번 움직여요. 검은 창에서 실행 중인 줄을 볼 수 있어요.' },
     { sel: '#ctSec1', mode: 'ctrl', txt: () => log(3, '현장 테스트', '직접 조종하며 ' + jo('«' + rname() + '»', '이', '가') + ' 잘 걷는지 시험해요.') + '<b>🔢 ① LED에 우리 번호가 뜨는지 봐요</b><br>켜자마자 프로그램에 넣은 번호가 떠요. 다르면 위 <b>우리 번호</b>를 고르고 <b>조립 → 마이크로비트 · 코드</b>에서 해당 기기에 프로그램을 다시 넣어요. 맞으면 조종기와 로봇에서 각각 <b>A+B</b> 를 같이 눌러요.<br><small>다시 넣기 어렵다면 «4. 비상 — 버튼으로 번호를 고쳐요»를 펼쳐요.</small>' },
     { sel: '#ctSec2', mode: 'ctrl', txt: '<b>🚶 ② 조종기로 걷게 하기</b><br><b>A 버튼을 누른 채</b> 조종기를 기울이면 그 방향으로 걸어요. 3D 조종기로 어느 방향으로 기울이는지 볼 수 있어요.' },
     { sel: '#ctSec3', mode: 'ctrl', txt: '<b>⚡ ③ 기능 키 (특별한 동작)</b><br>조종기의 B 버튼으로 특별한 동작(기능)을 불러요. 코드 탭에서 내 코드를 넣은 칸도 여기서 불러 쓸 수 있어요.' },
@@ -869,6 +870,7 @@ neo.color(0, 0, 0)`,
   const textEditor = () => $('#codeEditorModes [data-editor="text"]')?.getAttribute('aria-pressed') === 'true';
   const guideFor = tab => tab === 'code' && textEditor() ? 'pro' : tab;
   function start(name, at) {
+    window.dispatchEvent(new Event('studio:guide'));
     name = guideFor(name);
     if (!TOURS[name]) name = 'all';
     const reading = name === 'pro' && window.RobotMissions?.active?.();
