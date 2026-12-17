@@ -457,6 +457,12 @@
       });
     },
     /* 화면 좌표(x,y)가 조종기의 A 버튼 · B 버튼 · 몸통 중 어디인지 알려 준다 ('A' · 'B' · 'body' · null). 버튼은 작아서 주변 몇 픽셀까지 버튼으로 친다 */
+    buttons() {
+      if (!G.visible || !alive || !P.mb || !P.mb.userData.ui) return null;
+      const ui = P.mb.userData.ui, box = renderer.domElement.getBoundingClientRect(), out = {};
+      for (const [n, mesh] of [['A', ui.bxp], ['B', ui.bxn]]) { const v = new THREE.Vector3(); mesh.getWorldPosition(v); v.project(camera); out[n] = { x: box.left + (v.x + 1) / 2 * box.width, y: box.top + (1 - v.y) / 2 * box.height }; }
+      return out;
+    },
     part(x,y,buttonsOnly) {
       if (!G.visible || !alive || !P.mb) return null;
       const ui = P.mb.userData.ui, box = renderer.domElement.getBoundingClientRect();
