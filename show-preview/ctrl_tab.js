@@ -129,9 +129,7 @@
     const a = att(), n = mod27(a), box = $('ctNumOut'); if (!box) return n;
     let h = '<div class="big">우리 번호 = <b>' + n + '</b></div>';
     if (a > 50) h += '<div class="ctNote">50 다음은 다시 0 이에요. ' + a + '번은 한 바퀴 돌아서 <b>' + n + '번</b>이 돼요.</div>';
-    h += '<div class="step"><b>1. LED 번호를 확인해요</b><span>프로그램에 넣은 번호는 켜자마자 떠요. 조종기와 로봇 둘 다 <b>' + n + '번</b>이 떠 있는지 봐요.</span></div>';
-    h += '<div class="step"><b>2. 번호가 다르면 다시 넣어요</b><span>위 <b>우리 번호</b>에서 번호를 골라요. <b>조립 → 마이크로비트 · 코드</b>에서 마이크로비트를 하나씩 연결하고 <b>🎮 조종기 프로그램 넣기</b> 또는 <b>🤖 로봇 프로그램 넣기</b>를 눌러요. 이미 넣은 기기에는 단추에 «다시 넣기»가 표시돼요.</span></div>';
-    h += '<div class="step"><b>3. 번호가 맞으면 확정해요</b><span>조종기와 로봇에서 각각 <b>A+B 를 같이 눌러요</b>. LED 에 ✓ 가 떠요.</span></div>';
+    h += '<div class="ctNote">조종기·로봇 LED 에 <b>' + n + '번</b>이 떠야 해요. 다르면 <b>조립 → 마이크로비트 · 코드</b>에서 다시 넣고, 같으면 둘 다 <b>A+B</b> 를 같이 눌러요.</div>';
     const emergency = $('ctEmergencyNote');
     if (emergency) emergency.textContent = 'LED 가 ' + n + '번이 되면 A+B 를 같이 눌러요. 8초 안에 확정하지 않으면 ↩ 표시가 뜨고 원래 번호로 돌아가요.';
     box.innerHTML = h;
@@ -400,6 +398,38 @@
   }
   // Choose a direction relative to the grab point, then commit once on release.
   let drag = null;
+  /* 3D 조종기 위 안내: 버튼 옆 이름표 + 끌 때 방향 화살표 (화면 좌표는 3D 버튼 위치를 따라간다) */
+  const ov = document.createElement('div'); ov.id = 'ctOv'; if (main) main.appendChild(ov);
+  const ovCss = document.createElement('style');
+  ovCss.textContent = `#ctOv{position:fixed;left:0;top:0;width:0;height:0;z-index:24;pointer-events:none;display:none}
+#ctOv .tag{position:absolute;transform:translate(-50%,0);white-space:nowrap;padding:3px 8px;border-radius:12px;background:#101626ee;border:1px solid #3a4a6e;color:#dbe4ff;font-size:12px;line-height:1.35;text-align:center}
+#ctOv .tag b{color:#ffd166}#ctOv .tag.a{border-color:#4f9cff}#ctOv .tag.b{border-color:#54debb}
+#ctOv .ar{position:absolute;transform:translate(-50%,-50%);min-width:26px;padding:2px 5px;border-radius:9px;background:#10162699;border:1px solid #3a4a6e;color:#9fb4d8;font-size:12px;text-align:center;white-space:nowrap}
+#ctOv .ar.on{background:#4f9cff;color:#071427;border-color:#fff;font-weight:700}`;
+  document.head.appendChild(ovCss);
+  const RING = [['N','↑','앞',0,-1],['NE','↗','',.7,-.7],['E','→','오른',1,0],['SE','↘','',.7,.7],['S','↓','뒤',0,1],['SW','↙','',-.7,.7],['W','←','왼',-1,0],['NW','↖','',-.7,-.7]];
+  const FN4 = {N:'A',E:'B',S:'C',W:'D'};
+  let ovHover = null;
+  function ovDraw() {
+    requestAnimationFrame(ovDraw);
+    const pos = inCtrl() && !$('coach') ? CA()?.buttons?.() : null;
+    if (!pos) { ov.style.display = 'none'; return; }
+    ov.style.display = 'block';
+    const btn = drag?.btn || ovHover, parts = [];
+    const tag = (n, cls, dx, html) => parts.push('<div class="tag '+cls+'" style="left:'+(pos[n].x+dx)+'px;top:'+(pos[n].y-92)+'px">'+html+'</div>');
+    if (!btn) {
+      tag('A','a',-62,'<b>A</b> 누르고 끌기<br>→ 걷기 (8방향)');
+      tag('B','b',62,'<b>B</b> 누르고 끌기 → 기능 A~D<br>연달아 누르기 → E·F·G');
+    }
+    if (btn) for (const [k,ar,nm,dx,dy] of RING) {
+      if (btn === 'B' && !FN4[k]) continue;
+      const label = btn === 'A' ? ar + (nm ? ' ' + nm : '') : ar + ' ' + FN4[k];
+      parts.push('<div class="ar'+(drag?.dir?.k===k?' on':'')+'" style="left:'+(pos[btn].x+dx*66)+'px;top:'+(pos[btn].y+dy*66)+'px">'+label+'</div>');
+    }
+    const html = parts.join('');
+    if (ov._h !== html) { ov.innerHTML = html; ov._h = html; }
+  }
+  requestAnimationFrame(ovDraw);
   const ring = ['E','SE','S','SW','W','NW','N','NE'];
   function tilt(d, btn = 'A', led) {
     const c = CA();
@@ -410,6 +440,7 @@
   const CARD = {N:'A', E:'B', S:'C', W:'D'};      // B + 위·오른쪽·아래·왼쪽 = 기능 A·B·C·D (조종기 펌웨어와 같다)
   const TAPS = {2:'E', 3:'F', 4:'G'};            // B 짧게 2·3·4번 = 기능 E·F·G
   let tapN = 0, tapT = 0;
+  const act = a => window.dispatchEvent(new CustomEvent('ctrl:act', {detail: a}));
   // 로봇이 연결돼 있으면 모드를 고르지 않아도 바로 로봇까지 움직인다
   function tryLive() { if (!direct && inCtrl() && window.RobotUI?.connected?.()) enable(); }
   async function screenRun(key) {
@@ -427,7 +458,7 @@
     if (c) { c.set({a:0,b:1,tx:0,ty:0}); c.led('dots:' + tapN); setTimeout(()=>{ if (!drag) c.set({b:0}); },130); }
     say('B ' + tapN + '번');
     tapT = setTimeout(()=>{
-      const n = tapN; tapN = 0; tilt(null, 'A'); say('');
+      const n = tapN; tapN = 0; tilt(null, 'A'); say(''); act('B연타:' + n);
       if (TAPS[n]) return fire(TAPS[n]);
       say(n === 1 ? 'B 1번은 번호를 올리는 비상 버튼이에요 — 위 «우리 번호»에서 바꿔요' : 'B 를 5번 이상 빠르게 누르면 번호가 내려가요 — 위 «우리 번호»에서 바꿔요');
       sayLater(3500);
@@ -439,7 +470,7 @@
     drag = null;
     try { $('cv').releasePointerCapture(id); } catch (_) { }
     say('');
-    if (commit && dir) { tilt(null, 'A'); return fire(btn === 'A' ? dir.slot : CARD[dir.k]); }
+    if (commit && dir) { tilt(null, 'A'); act((btn === 'A' ? 'A끌기:' : 'B끌기:') + dir.k); return fire(btn === 'A' ? dir.slot : CARD[dir.k]); }
     if (commit && btn === 'B' && !moved) return tapB();
     tilt(null, 'A');
   }
@@ -478,7 +509,7 @@
     },true);
     canvas.addEventListener('pointermove',e=>{
       move(e);
-      if (!drag && inCtrl()) canvas.style.cursor = CA()?.part(e.clientX,e.clientY,true) ? 'grab' : '';
+      if (!drag && inCtrl()) { const p = CA()?.part(e.clientX,e.clientY,true); ovHover = p; canvas.style.cursor = p ? 'grab' : ''; }
     },true);
     canvas.addEventListener('pointerup',e=>{
       if (drag?.id!==e.pointerId) return;

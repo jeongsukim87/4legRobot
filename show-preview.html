@@ -816,9 +816,9 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <section id="ctPad" class="sbSec" data-mode="ctrl">
       <div id="ctState" role="status">A 를 누르고 끌면 걷기 · B 를 누르고 끌면 기능</div>
     </section>
-    <details id="ctSec1" class="sbSec" data-mode="ctrl">
+    <details id="ctSec1" class="sbSec" open data-mode="ctrl">
       <summary>🔢 우리 번호</summary>
-      <div class="ctTxt">조종기와 로봇은 <b>같은 번호(0~50)</b>여야 말이 통해요. 다른 모둠과 겹치면 안 돼요.</div>
+      <div class="ctTxt">조종기와 로봇의 번호(0~50)가 <b>같아야</b> 말이 통해요.</div>
       <div class="ctRow"><label for="ctAtt">우리 번호</label><input id="ctAtt" type="number" min="0" max="60" step="1" value="5"><button id="ctPlayNum" class="pri" type="button" title="3D 조종기의 LED 번호를 보고 A+B 로 확정하는 모습을 보여 줘요">▶ 3D로 시범 보기</button></div>
       <div id="ctNumOut" class="ctOut"></div>
       <details class="sbSub"><summary>4. 비상 — 버튼으로 번호를 고쳐요</summary>
@@ -6105,7 +6105,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   renderer.render(scene,camera);})();
 </script>
 <script src="조종기_data.js"></script>
-<script src="show-preview/ctrl_model.js?v=ctrlui1217"></script>
+<script src="show-preview/ctrl_model.js?v=ctrlui1217c"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=9"></script>
 <script>TeamNo.onChange(()=>{if(!RUNPOS.active&&!PH.run)StudioMatrix.cancel();}); StudioMatrix.cancel();</script>
@@ -6127,7 +6127,8 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/feedback.js?v=neo4dec15"></script>
 <script src="errors.js?v=9"></script>
 <script src="show-preview/studio_ui.js?v=neo4dec15"></script>
-<script src="show-preview/ctrl_tab.js?v=ctrlui1217b"></script>
+<script src="show-preview/ctrl_tab.js?v=ctrlui1217c"></script>
+<script src="show-preview/ctrl_mission.js?v=ctrlmis1217"></script>
 <script type="module" src="show_tab.js?v=13"></script>
  <style>
 #side #stageLine,body button#stageLine{font-size:11px!important;font-weight:400;line-height:1.2;color:#9eacc3;background:transparent;border:1px solid transparent;padding:0 3px;min-height:17px;height:17px;margin:0 auto;display:block}
