@@ -440,6 +440,7 @@
   const CARD = {N:'A', E:'B', S:'C', W:'D'};      // B + 위·오른쪽·아래·왼쪽 = 기능 A·B·C·D (조종기 펌웨어와 같다)
   const TAPS = {2:'E', 3:'F', 4:'G'};            // B 짧게 2·3·4번 = 기능 E·F·G
   let tapN = 0, tapT = 0;
+  const act = a => window.dispatchEvent(new CustomEvent('ctrl:act', {detail: a}));
   // 로봇이 연결돼 있으면 모드를 고르지 않아도 바로 로봇까지 움직인다
   function tryLive() { if (!direct && inCtrl() && window.RobotUI?.connected?.()) enable(); }
   async function screenRun(key) {
@@ -457,7 +458,7 @@
     if (c) { c.set({a:0,b:1,tx:0,ty:0}); c.led('dots:' + tapN); setTimeout(()=>{ if (!drag) c.set({b:0}); },130); }
     say('B ' + tapN + '번');
     tapT = setTimeout(()=>{
-      const n = tapN; tapN = 0; tilt(null, 'A'); say('');
+      const n = tapN; tapN = 0; tilt(null, 'A'); say(''); act('B연타:' + n);
       if (TAPS[n]) return fire(TAPS[n]);
       say(n === 1 ? 'B 1번은 번호를 올리는 비상 버튼이에요 — 위 «우리 번호»에서 바꿔요' : 'B 를 5번 이상 빠르게 누르면 번호가 내려가요 — 위 «우리 번호»에서 바꿔요');
       sayLater(3500);
@@ -469,7 +470,7 @@
     drag = null;
     try { $('cv').releasePointerCapture(id); } catch (_) { }
     say('');
-    if (commit && dir) { tilt(null, 'A'); return fire(btn === 'A' ? dir.slot : CARD[dir.k]); }
+    if (commit && dir) { tilt(null, 'A'); act((btn === 'A' ? 'A끌기:' : 'B끌기:') + dir.k); return fire(btn === 'A' ? dir.slot : CARD[dir.k]); }
     if (commit && btn === 'B' && !moved) return tapB();
     tilt(null, 'A');
   }
