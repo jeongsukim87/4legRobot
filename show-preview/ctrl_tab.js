@@ -280,6 +280,7 @@
     }
     numOut();
   }
+  const coachOpen = () => { const c = $('coach'); return !!c && c.getClientRects().length > 0; };      // 안내 창이 «있기만» 한 것과 «보이는 것» 은 다르다
   const inCtrl = () => document.body.dataset.mode === 'ctrl';      // 새로고침 직후 0.3초 안에 다른 탭으로 가면 조종기가 그 탭에 남던 것 (공통검토 #140)
   function onEnter(doShow) {
     clearEnter();
@@ -362,7 +363,7 @@
   }
   function enable() {
     if (!inCtrl() || direct) return;
-    if ($('coach')) return status('안내를 닫은 뒤 다시 끌어 주세요.');
+    if (coachOpen()) return status('안내를 닫은 뒤 다시 끌어 주세요.');
     const why = window.RobotUI?.padReady?.();
     if (why || !window.RobotUI?.connected()) return status(why || '먼저 로봇을 연결해 주세요.');
     clearEnter(); robotStop(); CA()?.stop(); if (!shown) onEnter(true); say('');
@@ -413,7 +414,7 @@
   let ovHover = null;
   function ovDraw() {
     requestAnimationFrame(ovDraw);
-    const pos = inCtrl() && !$('coach') ? CA()?.buttons?.() : null;
+    const pos = inCtrl() && !coachOpen() ? CA()?.buttons?.() : null;
     if (!pos) { ov.style.display = 'none'; return; }
     ov.style.display = 'block';
     const btn = drag?.btn || ovHover, parts = [];
