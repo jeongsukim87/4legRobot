@@ -61,7 +61,7 @@ class MockRobot {
       };
       this.slotTimer = setTimeout(advance, this.delay);
     }
-    else if (c === 'BOARD') { if (!this.running) this.limit = num(1) === 2 ? 200 : 30; this.emit('OK,0,' + this.free()); }
+    else if (c === 'BOARD') { if (!this.running) { this.limit = num(1) === 2 ? 200 : 30; this.q = []; } this.emit('OK,0,' + this.free()); }
     else if (c === 'CAL' || c === 'CALH') {
       if (p.length < 13) return this.emit('ERR,CAL');
       if (this.running && c === 'CALH') return this.emit('ERR,BUSY');
@@ -599,8 +599,8 @@ export class RobotLink {
       if (cmd === 'END' || cmd === 'STOPPED') this._finishTrace(cmd === 'STOPPED' ? '로봇 정지 신호' : '실행 완료', cmd === 'STOPPED');
     }
   }
-  async runProgram(lines, { group, goAfter = 40, tok = ++this.tok, pace = null } = {}) {
-    if (tok !== this.tok) return false; this.free = this.limit; let started = false;
+  async runProgram(lines, { group, queueFree, goAfter = 40, tok = ++this.tok, pace = null } = {}) {
+    if (tok !== this.tok) return false; let started = false;
     this._finishTrace('새 전송');
     const times = new Map();
     for (const line of lines) {
@@ -622,6 +622,23 @@ export class RobotLink {
       }
     };
     try {
+      // DELAY already reports the actual queue space. A prior USB session
+      // may have queued commands without ever reaching GO.
+      const available = queueFree === undefined
+        ? (await this.send('SLOTCHK', true, 1500, tok))?.free : queueFree;
+      if (tok !== this.tok || this.watch !== w) return false;
+      w.record('queue before start free=' + available + '/' + this.limit);
+      if (!Number.isInteger(available) || available < 0 || available > this.limit)
+        throw new Error('로봇의 대기열을 확인할 수 없어요. 다시 연결해 주세요.');
+      if (available !== this.limit) {
+        // BOARD resets only an idle queue. Never start on top of a running queue.
+        if (this.limit !== 200 || this.board === 'V1') throw new Error('로봇을 다시 연결해 주세요.');
+        const cleared = await this.send('BOARD,2', true, 3000, tok);
+        if (tok !== this.tok || this.watch !== w) return false;
+        w.record('queue after BOARD free=' + cleared?.free + '/' + this.limit);
+        if (cleared?.free !== this.limit || this.free !== this.limit)
+          throw new Error('로봇에 이전 동작이 남아 있어요. 멈춘 뒤 다시 눌러 주세요.');
+      }
       for (let i = 0; i < lines.length; i++) {
         if (tok !== this.tok) return false;
         while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
@@ -686,13 +703,15 @@ export class RobotLink {
     for (let i = 0; i < program.length; i++) {
       const group = program[i];
       if (tok !== this.tok) return false;
-      await this.send('DELAY,' + group.delay, true, 1500, tok);
-      if (i === program.length - 1) return this.runProgram(group.lines, { group, tok, pace, goAfter: pace?.goAfter ?? (pace ? 16 : 40) });
+      const delayAck = await this.send('DELAY,' + group.delay, true, 1500, tok);
+      if (tok !== this.tok) return false;
+      const queueFree = delayAck?.free;
+      if (i === program.length - 1) return this.runProgram(group.lines, { group, queueFree, tok, pace, goAfter: pace?.goAfter ?? (pace ? 16 : 40) });
       // Firmware applies DELAY immediately. Wait for the previous queue to drain.
       let timer, wait;
       const drained = new Promise(resolve => { wait = this.finishTimedGroup = { tok, resolve }; });
       try {
-        if (!(await this.runProgram(group.lines, { group, tok, pace, goAfter: pace?.goAfter ?? (pace ? 16 : 40) }))) return false;
+        if (!(await this.runProgram(group.lines, { group, queueFree, tok, pace, goAfter: pace?.goAfter ?? (pace ? 16 : 40) }))) return false;
         const timeout = new Promise(resolve => {
           if(!group.waits)timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
         });
