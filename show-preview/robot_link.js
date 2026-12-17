@@ -111,6 +111,10 @@ class MockRobot {
       const f = Math.sin(P), l = Math.sin(Rr), up = Math.cos(P) * Math.cos(Rr);
       this.emit('ACC,' + Math.round(-l * 1000 + n()) + ',' + Math.round(-f * 1000 + n()) + ',' + Math.round(-up * 1000 + n()));
     }
+    else if (c === 'SPD') {                    // 가짜 로봇의 속도 단계 (기능 G 와 같은 값)
+      const n = parseInt(p[1]); if (n >= 0 && n <= 2) { this.spdStep = n; this.delay = [20, 10, 5][n]; }
+      this.emit('SPD,' + (this.spdStep || 0));
+    }
     else this.emit('ERR,CMD');
   }
   next() {
@@ -143,6 +147,7 @@ export class RobotLink {
     const a = this.waitAck; this.waitAck = null; if (a) a.rej(new Error('로봇 연결이 끊겼어요'));
     const h = this.waitHello; this.waitHello = null; if (h) h(null);
     const c = this.waitAcc; this.waitAcc = null; if (c) c(null);
+    const sp = this.waitSpd; this.waitSpd = null; if (sp) sp(null);
     const w = this.waitRun; this.waitRun = []; w.forEach(f => f());
   }
   emit(ev, d) { (this.handlers[ev] || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); }
@@ -302,9 +307,12 @@ export class RobotLink {
         this.emit(c.toLowerCase(), null);
       }
       if (c !== 'LATE') { const w = this.waitRun; this.waitRun = []; w.forEach(f => f()); }
+    } else if (c === 'SPD') {
+      if (this.waitSpd) { const w = this.waitSpd; this.waitSpd = null; w(+p[1]); }
     } else if (c === 'ACC') {
       if (this.waitAcc) { const w = this.waitAcc; this.waitAcc = null; w({ x: +p[1], y: +p[2], z: +p[3] }); }
     } else if (c === 'ERR') {
+      if (this.waitSpd && p[1] === 'CMD') { const w = this.waitSpd; this.waitSpd = null; w('old'); return; }      // 속도 명령을 모르는 예전 로봇 프로그램
       if (this.waitAcc && p[1] === 'CMD') { const w = this.waitAcc; this.waitAcc = null; w('old'); return; }      // 예전 로봇 프로그램은 ACC 를 모른다
       if (this.waitAck) { const w = this.waitAck; this.waitAck = null; w.rej(new Error(line)); } else this.emit('error', line);
     }
@@ -376,6 +384,15 @@ export class RobotLink {
       await this._write('ACC'); return p;
     });
 
+  }
+
+  /* 로봇의 속도 단계(0 느림 · 1 빠름 · 2 더 빠름) 읽기/바꾸기: n 을 주면 바꾼다. 못 하면 null · 예전 로봇 프로그램이면 'old' */
+  spd(n, timeout = 900) {
+    return this._enqueue(async () => {
+      if (!this.ready) return null;
+      const p = new Promise(res => { this.waitSpd = res; setTimeout(() => { if (this.waitSpd === res) { this.waitSpd = null; res(null); } }, timeout); });
+      await this._write(Number.isInteger(n) ? 'SPD,' + n : 'SPD'); return p;
+    });
   }
 
   /* ---------- 확인 ---------- */
