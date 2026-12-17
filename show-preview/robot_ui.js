@@ -188,7 +188,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=queue1';
+  const RL_URL = './robot_link.js?v=pad2';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -497,7 +497,9 @@
     if(writingFirmware && reason!=='firmware')return;
     if(reason==='handoff' || reason==='firmware')autoAfter=Date.now()+3000;
     else if(link?.lease)StudioUSB.manualOnly(link.lease,true);
-    if(link)await link.disconnect();
+    const target = link;
+    if (padJob && padJob.target === target) await padCancel();
+    if(target && target === link)await target.disconnect();
     onGone(); log('연결 해제');
   }
   /* 한 번 «연결» 을 눌러 허용한 마이크로비트는 크롬이 기억해 둔다 — 선택창 없이 그 기기로 다시 이을 수 있다.
@@ -1649,9 +1651,10 @@
   function padCancel() {
     if (!padJob) return;
     runTok++;
-    if (active && padJob.target === link && link.ready) link.stop().catch(()=>{});
+    const sent = active && padJob.target === link && link.ready ? link.stop().catch(()=>{}) : null;
     stopLinkedPlayback();
     finishLocal();
+    return sent;
   }
   async function padPlay(job) {
     const reason = padReady();
@@ -1729,7 +1732,7 @@
       const video=musVideo();
       pace.beforeGo=()=>window.waitMusicStart(video,()=>my===runTok && target===link && target.ready && active && el('pText').value===code);
     }
-    target.runTimedProgram(program, pace).then(ok => { if (ok) log('모든 단계를 로봇에 보냈어요'); }).catch(e => {
+    target.runTimedProgram(program, pace, !!opt.pad).then(ok => { if (ok) log('모든 단계를 로봇에 보냈어요'); }).catch(e => {
       if (my !== runTok || target !== link) return;
       target.stop().catch(() => {});
       log('보내기 실패: ' + e.message); stopLinkedPlayback(); finishLocal();

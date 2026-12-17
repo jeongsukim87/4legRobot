@@ -21,10 +21,12 @@
 #side #ctFns.direct{grid-template-columns:repeat(2,1fr)}
 #side #ctFns button[hidden],#side #ctSec1[hidden],#side #ctSource[hidden]{display:none!important}
 #side #ctPad.direct ~ #ctNav{display:none!important}
-#main #ctSource{position:absolute;bottom:12px;left:12px;z-index:24;background:#05070bfa;border:1px solid #405877;border-radius:9px;width:min(445px,calc(100% - 24px));box-sizing:border-box;font-size:13px;color:#abc6ef;box-shadow:0 5px 16px #0005}
-#main #ctSource[hidden],body:not([data-mode=ctrl]) #ctSource{display:none!important}
-#ctSource summary{cursor:pointer;padding:7px 10px}
-#main #ctSource pre{margin:0;max-height:min(19vh,155px);border:0;border-top:1px solid #334362;border-radius:0 0 9px 9px}
+#side #ctSource{margin:6px;font-size:12px;color:#abc6ef}
+#side #ctPad.direct ~ #ctSec2 .sbSub,#side #ctPad.direct ~ #ctSec3 .sbSub{display:none}
+#side #ctPad.direct ~ #ctSec2 #ctDirs button{padding:4px 0;font-size:16px}
+#side #ctPad.direct ~ #ctSec2 #ctDirs{gap:3px}
+#side #ctPad.direct ~ #ctSec2 #ctDirs .mid{font-size:12px}
+#ctSource pre{margin:0;max-height:min(19vh,155px);border:0;border-top:1px solid #334362;border-radius:0 0 9px 9px}
 #ctSource pre{position:relative;background:#05070b;border:1px solid #334362;border-radius:7px;max-height:155px;overflow:auto;margin:5px 0;padding:5px 0;font:12px/1.55 Consolas,monospace;color:#a0e0ff;counter-reset:line}
 #ctSource pre span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 6px 0 34px;text-indent:-28px}
 #ctSource pre span:before{counter-increment:line;content:counter(line);display:inline-block;width:23px;margin-right:5px;text-align:right;color:#8192ab;text-indent:0}
@@ -298,6 +300,7 @@
   function source(key,code) {
     const panel = $('ctSource'), pre = panel.querySelector('pre');
     panel.hidden = false;
+    if (panel.open) requestAnimationFrame(()=>{if (!panel.hidden && direct && panel.getBoundingClientRect().top < innerHeight) panel.scrollIntoView({block:'nearest'});});
     panel.querySelector('summary').textContent = names.get(key) + ' · 실행 코드';
     pre.replaceChildren();
     for (const text of String(code || '이 칸은 비어 있어요.').split(/\r?\n/)) {
@@ -320,16 +323,17 @@
   }
   function paint() {
     const usb = !!direct;
+    if (usb) tilt(DIRS.find(d=>d.slot && d.slot===running?.key));
     $('ctPad').classList.toggle('direct', usb);
     $('ctUsb').setAttribute('aria-pressed',String(usb));
     $('ctDemo').setAttribute('aria-pressed',String(!usb));
     $('ctSec1').hidden = usb;
-    $('ctSec2').querySelector('summary').textContent = usb ? '방향 조종' : '🚶 ② 조종기로 걷게 하기';
+    $('ctSec2').querySelector('summary').textContent = usb ? '방향키' : '🚶 ② 조종기로 걷게 하기';
     $('ctSec3').querySelector('summary').textContent = usb ? '기능 키' : '⚡ ③ 기능 키 (특별한 동작)';
     $('ctDirs').title = usb ? '한 번 누르면 동작 한 묶음을 실행해요.' : 'A를 누른 채 기울이면 그 방향으로 걸어요.';
     const mid = $('ctDirs').querySelector('.mid');
     mid.disabled = true;
-    mid.textContent = running ? '실행 중' : 'USB';
+    mid.textContent = running ? '실행 중' : '준비';
     mid.style.visibility = usb ? 'visible' : 'hidden';
     for (const [k,b] of buttons) {
       b.disabled = !!running;
@@ -345,31 +349,37 @@
     }
   }
   function practice(message) {
+    drop(false);
     clearInterval(monitor);
     const restore = direct && inCtrl();
+    if (direct) {
+      $('ctSec3').open = direct.functions;
+      $('ctSec2').open = direct.directions;
+    }
     direct = null;
     if (running) RobotUI.padCancel();
-    if (restore) { robotStop(); onEnter(true); }
+    if (restore) { robotStop(); tilt(null); }
     running = null;
     $('ctSource').hidden = true;
     paint();
-    status(message || '화면에서 조종기 사용법을 익혀요.');
+    status(message || '화면에서만 연습해요.');
   }
   function enable() {
     if (!inCtrl() || direct) return;
-    if ($('coach')) return status('안내를 닫은 뒤 USB 직접 조종을 선택해 주세요.');
+    if ($('coach')) return status('안내를 닫은 뒤 화면 조종을 선택해 주세요.');
     const why = window.RobotUI?.padReady?.();
     if (why || !window.RobotUI?.connected()) return status(why || '먼저 로봇을 연결해 주세요.');
-    clearEnter(); robotStop(); CA()?.hide(); shown = false; say('');
-    direct = {link:RobotUI.link, conn:RobotUI.link.conn, id:RobotUI.deviceId()};
-    $('ctSec2').open = true;
+    clearEnter(); robotStop(); CA()?.stop(); if (!shown) onEnter(true); say('');
+    direct = {directions:$('ctSec2').open, functions:$('ctSec3').open,link:RobotUI.link, conn:RobotUI.link.conn, id:RobotUI.deviceId()};
+    $('ctSec2').open = false;
+    $('ctSec3').open = false;
     $('ctSource').hidden = true;
-    status('버튼이나 방향키를 한 번 누르면 실제 로봇이 한 번 움직여요.');
+    status('3D 조종기를 끌었다 놓으면 로봇이 움직여요.');
     paint();
-    monitor = setInterval(()=>{ if (!valid()) practice('연결을 확인하고 USB 직접 조종을 다시 선택해 주세요.'); },250);
+    monitor = setInterval(()=>{ if (!valid()) practice('연결을 확인하고 화면 조종을 다시 선택해 주세요.'); },250);
   }
   function press(key, demo) {
-    if (!inCtrl() || running) return;
+    if (!inCtrl() || running || drag) return;
     const code = codeOf(key);
     if (!direct) return demo();
     if (!valid()) return practice('로봇 연결을 확인해 주세요.');
@@ -392,8 +402,58 @@
     status(names.get(key) + ' · 실행 중');
     RobotUI.padPlay(job).catch(()=>{ if (job === running) practice('로봇 연결과 코드를 확인해 주세요.'); });
   }
+  // Choose a direction relative to the grab point, then commit once on release.
+  let drag = null;
+  const ring = ['E','SE','S','SW','W','NW','N','NE'];
+  function tilt(d) {
+    const c = CA();
+    if (!c) return;
+    c.set({a:d?1:0,b:0,tx:d?.tx || 0,ty:d?.ty || 0});
+    c.led(d ? 'arr:'+d.k : 'num:'+curNum());
+  }
+  function drop(commit) {
+    if (!drag) return;
+    const {id,dir} = drag;
+    drag = null;
+    $('cv').releasePointerCapture(id);
+    tilt(null);
+    say('');
+    if (commit && dir && valid() && !running) buttons.get(dir.slot).click();
+  }
+  function bindModel() {
+    $('ctSec2').before($('ctSource'));
+    const canvas = $('cv');
+    const move = e => {
+      if (!drag || drag.id !== e.pointerId) return;
+      e.stopImmediatePropagation();
+      const x=e.clientX-drag.x, y=e.clientY-drag.y;
+      const key = ring[(Math.round(Math.atan2(y,x)*4/Math.PI)+8)%8];
+      const d = Math.hypot(x,y)<24 ? null : DIRS.find(item=>item.k===key);
+      if (drag.dir===d) return;
+      drag.dir=d;
+      tilt(d);
+      say(d ? d.ar+' '+names.get(d.slot)+(codeOf(d.slot)?' · 놓으면 한 번 실행':' · 빈 칸') : '움직일 방향으로 끌어 보세요');
+    };
+    canvas.addEventListener('pointerdown',e=>{
+      if (!valid() || running || drag || !e.isPrimary || e.button!==0 || !CA()?.hit(e.clientX,e.clientY)) return;
+      e.preventDefault();e.stopImmediatePropagation();
+      canvas.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+      move(e);
+    },true);
+    canvas.addEventListener('pointermove',move,true);
+    canvas.addEventListener('pointerup',e=>{
+      if (drag?.id!==e.pointerId) return;
+      move(e);
+      const r=canvas.getBoundingClientRect();
+      drop(e.clientX>=r.left && e.clientX<r.right && e.clientY>=r.top && e.clientY<r.bottom);
+    },true);
+    for (const event of ['pointercancel','lostpointercapture'])
+      canvas.addEventListener(event,e=>{if(drag?.id===e.pointerId)drop(false);},true);
+  }
+
   function bindPad() {
-    main.appendChild($('ctSource'));
+    bindModel();
     window.addEventListener('studio:guide',()=>{if (direct) practice();});
     for (const [i,d] of DIRS.entries()) {
       if (!d.slot) continue;
@@ -414,6 +474,7 @@
     $('ctUsb').onclick = enable;
     const keys = {ArrowUp:'1',ArrowDown:'2',ArrowLeft:'3',ArrowRight:'4'};
     window.addEventListener('keydown',e=>{
+      if (drag && e.key==='Escape') { drop(false); return; }
       if (!direct || !inCtrl() || e.isComposing || e.ctrlKey || e.altKey || e.metaKey ||
           e.target.closest?.('input,select,textarea,[contenteditable="true"]') ||
           Array.from(document.querySelectorAll('dialog[open], [aria-modal="true"], #coach')).some(x=>x.getClientRects().length)) return;
@@ -423,7 +484,7 @@
       e.preventDefault(); e.stopImmediatePropagation();
       if (key && !e.repeat && !running) buttons.get(key).click();
     },true);
-    const exit = ()=>{ if (direct) practice('조종을 다시 시작하려면 USB 직접 조종을 선택해 주세요.'); };
+    const exit = ()=>{ if (direct) practice('조종을 다시 시작하려면 화면 조종을 선택해 주세요.'); };
     window.addEventListener('studio:usbGone',exit);
     window.addEventListener('blur',exit);
     window.addEventListener('pagehide',exit);

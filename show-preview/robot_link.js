@@ -599,7 +599,7 @@ export class RobotLink {
       if (cmd === 'END' || cmd === 'STOPPED') this._finishTrace(cmd === 'STOPPED' ? '로봇 정지 신호' : '실행 완료', cmd === 'STOPPED');
     }
   }
-  async runProgram(lines, { group, queueFree, goAfter = 40, tok = ++this.tok, pace = null } = {}) {
+  async runProgram(lines, { group, queueFree, drive = false, goAfter = 40, tok = ++this.tok, pace = null } = {}) {
     if (tok !== this.tok) return false; let started = false;
     this._finishTrace('새 전송');
     const times = new Map();
@@ -624,6 +624,7 @@ export class RobotLink {
     try {
       // DELAY already reports the actual queue space. A prior USB session
       // may have queued commands without ever reaching GO.
+      if (drive) w.record('manual control steps=' + lines.length + ' preload=3 ahead=8');
       const available = queueFree === undefined
         ? (await this.send('SLOTCHK', true, 1500, tok))?.free : queueFree;
       if (tok !== this.tok || this.watch !== w) return false;
@@ -642,6 +643,12 @@ export class RobotLink {
       for (let i = 0; i < lines.length; i++) {
         if (tok !== this.tok) return false;
         while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
+        // Manual control: three packets before GO. Follow actual RUN reports
+        // rather than filling the queue with the entire action on a single press.
+        while (drive && started && (w.run === '-' || i - w.positions.get(w.run) > 8)) {
+          await this._nextRun(1000);
+          if (tok !== this.tok || this.watch !== w) return false;
+        }
         while (pace && started && !pace.room(lines[i])) { await this._nextRun(2000); if (tok !== this.tok) return false; }      /* 음악에 맞출 때는 조금만 앞서 보낸다 — 너무 앞서 보내면 밀린 것을 고칠 수 없다 */
         // Avoid overlapping serial writes with a burst of NeoPixel updates.
         // Only defer if there is a backlog; never alter the robot's motion timings.
@@ -698,7 +705,7 @@ export class RobotLink {
       throw error;
     }
   }
-  async runTimedProgram(program, pace = null) {
+  async runTimedProgram(program, pace = null, drive = false) {
     const tok = ++this.tok;
     for (let i = 0; i < program.length; i++) {
       const group = program[i];
@@ -706,12 +713,12 @@ export class RobotLink {
       const delayAck = await this.send('DELAY,' + group.delay, true, 1500, tok);
       if (tok !== this.tok) return false;
       const queueFree = delayAck?.free;
-      if (i === program.length - 1) return this.runProgram(group.lines, { group, queueFree, tok, pace, goAfter: pace?.goAfter ?? (pace ? 16 : 40) });
+      if (i === program.length - 1) return this.runProgram(group.lines, { group, queueFree, tok, pace, drive, goAfter: drive ? 3 : pace?.goAfter ?? (pace ? 16 : 40) });
       // Firmware applies DELAY immediately. Wait for the previous queue to drain.
       let timer, wait;
       const drained = new Promise(resolve => { wait = this.finishTimedGroup = { tok, resolve }; });
       try {
-        if (!(await this.runProgram(group.lines, { group, queueFree, tok, pace, goAfter: pace?.goAfter ?? (pace ? 16 : 40) }))) return false;
+        if (!(await this.runProgram(group.lines, { group, queueFree, tok, pace, drive, goAfter: drive ? 3 : pace?.goAfter ?? (pace ? 16 : 40) }))) return false;
         const timeout = new Promise(resolve => {
           if(!group.waits)timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
         });
