@@ -105,17 +105,19 @@
 #ctMis .hint{margin:4px 0;padding:5px 8px;border-radius:8px;background:#2a2616;color:#ffe9a8}
 #ctMis .ok{color:#8fe9d6;font-weight:700}
 #ctMis .row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}#ctMis button{padding:4px 10px;font-size:12px}
+#ctMisBtn{white-space:nowrap}body:not([data-mode="ctrl"]) #ctMisBtn,body:not([data-mode="ctrl"]) #ctMis{display:none!important}
 #ctMisBtn.on{background:#4f9cff;color:#071427}`;
   document.head.appendChild(css);
   const box = document.createElement('div'); box.id = 'ctMis'; main.appendChild(box);
-  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'ctMisBtn';
-  btn.style.cssText = 'margin:6px 7px;width:calc(100% - 14px);padding:7px;font-size:13px'; pad.appendChild(btn);
+  // 다른 탭의 «🎯 미션» 처럼 맨 위 안내 줄에 둔다 (조종 탭에서만 보인다)
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'ctMisBtn'; btn.title = '3D 조종기를 끌어 보며 조종법을 익히는 미션이에요';
+  const tour = $('bTabTour'); if (tour) tour.parentElement.insertBefore(btn, tour.nextSibling); else pad.appendChild(btn);
   let cur = -1, got = new Set(), hintN = 0, finished = false;
   const label = m => ({ 'A끌기': 'A 끌기', 'B끌기': 'B 끌기', 'B연타': 'B 연타' }[m.split(':')[0]] || '번호 바꾸기');
   const DIRN = { N: '앞', S: '뒤', W: '왼쪽', E: '오른쪽', NE: '오른쪽 앞', NW: '왼쪽 앞', SE: '오른쪽 뒤', SW: '왼쪽 뒤' };
   const FNN = { N: '기능 A', E: '기능 B', S: '기능 C', W: '기능 D' };
   const nm = n => { const [k, v] = n.split(':'); return k === 'A끌기' ? 'A → ' + DIRN[v] : k === 'B끌기' ? 'B → ' + FNN[v] : k === 'B연타' ? 'B ' + v + '번 누르기' : '번호 바꾸기'; };
-  const refreshBtn = () => { btn.textContent = cur >= 0 ? '🎯 미션 닫기' : '🎯 조종 미션 (' + doneSet.size + '/' + MIS.length + ')'; btn.classList.toggle('on', cur >= 0); };
+  const refreshBtn = () => { btn.textContent = cur >= 0 ? '🎯 미션 닫기' : '🎯 미션 (' + doneSet.size + '/' + MIS.length + ')'; btn.classList.toggle('on', cur >= 0); };
   function draw() {
     refreshBtn();
     if (cur < 0) { box.style.display = 'none'; return; }
