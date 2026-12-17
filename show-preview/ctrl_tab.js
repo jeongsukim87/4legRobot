@@ -61,6 +61,8 @@
   const noCtrl = () => { try { if (typeof toast === 'function') toast('조종기 그림을 불러오지 못했어요. 새로고침해 보세요'); } catch (_) { } };
   const needCtrl = () => { const c = CA(); if (!c) { noCtrl(); return null; } clearEnter(); if (!shown) { c.show(); shown = true; } return c; };
   const stopMotionNow = () => { try { stopMotion(); } catch (_) { } try { if (typeof PH !== 'undefined' && PH && PH.run) { PH.run = null; PH.paused = false; } } catch (_) { } };
+  const SPD = [{ms:20,nm:'느림'},{ms:10,nm:'빠름'},{ms:5,nm:'더 빠름'}];
+  let spd = 0;
   const robotStop = () => { demoTok++; stopMotionNow(); };      // 물리 실행(PH.run)은 stopMotion 으로 안 멈춰 탭을 떠나도 걸었다 (공통검토 #112)
   async function robotDo(k, code = codeOf(k)) {
     if (!code) return 'empty';
@@ -68,7 +70,7 @@
     try {
       if (typeof ensureRobot === 'function' && !ensureRobot()) return 'err';
       if (typeof lintBlock === 'function' && lintBlock(code)) return 'err';
-      const hasSteps = typeof parseMotion === 'function' ? parseMotion(code, 20).some(s => s.t === 'work' || s.t === 'home' || (s.t === 'pause' && s.ms > 0)) : true;
+      const hasSteps = typeof parseMotion === 'function' ? parseMotion(code, SPD[spd].ms).some(s => s.t === 'work' || s.t === 'home' || (s.t === 'pause' && s.ms > 0)) : true;
       stopMotionNow();
       const hasPh = typeof PH !== 'undefined' && PH;
       if (hasPh && !PH.userOff && !PH.on) {
@@ -82,7 +84,7 @@
       }
       ensureFlat();
       if (!hasPh || !PH.on) applyD(new Array(12).fill(0));
-      const startOnce = () => { const p = runMotion(code, 20); if (p && typeof p.catch === 'function') p.catch(() => { }); };
+      const startOnce = () => { const p = runMotion(code, SPD[spd].ms); if (p && typeof p.catch === 'function') p.catch(() => { }); };
       if (hasPh && !PH.userOff && PH.on) {
         startOnce();
         if (hasSteps && !PH.run) {      // busy 로 무시된 경우: 앞 동작을 멈추고 새 동작을 시작한다
@@ -92,7 +94,7 @@
           if (dead()) return 'cancel';
           stopMotionNow();
           startOnce();
-          if (!PH.run && typeof phRun === 'function') phRun(code, 20);
+          if (!PH.run && typeof phRun === 'function') phRun(code, SPD[spd].ms);
         }
         return true;
       }
@@ -202,7 +204,7 @@
       ok = await c.play(q, say);
     }
     if (!ok || tok !== demoTok || !inCtrl()) return;
-    if (f.id === 'G') say('속도 조절: 누를 때마다 느림 → 빠름 → 더 빠름 → 처음으로 (로봇이 기본 자세로 한 번 돌아와요)');
+    if (f.id === 'G') { spd = (spd + 1) % 3; say('속도 ' + (spd + 1) + '단계 · ' + SPD[spd].nm); }
     else {
       const res = await robotDo(f.id);
       if (res === 'cancel' || !inCtrl()) return;
@@ -406,6 +408,8 @@
   ovCss.textContent = `#ctOv{position:fixed;left:0;top:0;width:0;height:0;z-index:24;pointer-events:none;display:none}
 #ctOv .tag{position:absolute;transform:translate(-50%,0);white-space:nowrap;padding:3px 8px;border-radius:12px;background:#101626ee;border:1px solid #3a4a6e;color:#dbe4ff;font-size:12px;line-height:1.35;text-align:center}
 #ctOv .tag b{color:#ffd166}#ctOv .tag.a{border-color:#4f9cff}#ctOv .tag.b{border-color:#54debb}
+#ctOv .spd{position:absolute;transform:translate(-100%,0);padding:4px 10px;border-radius:12px;background:#101626cc;border:1px solid #3a4a6e;color:#bcd4ef;font-size:12px;white-space:nowrap}
+#ctOv .spd i{font-style:normal;letter-spacing:2px;color:#ffd166}
 #ctOv .sub{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:12px;color:#8fa0c4;opacity:.8;text-shadow:0 1px 3px #000}
 #ctOv .ar{position:absolute;transform:translate(-50%,-50%);min-width:26px;padding:2px 5px;border-radius:9px;background:#10162699;border:1px solid #3a4a6e;color:#9fb4d8;font-size:12px;text-align:center;white-space:nowrap}
 #ctOv .ar.on{background:#4f9cff;color:#071427;border-color:#fff;font-weight:700}`;
@@ -420,6 +424,10 @@
     ov.style.display = 'block';
     const btn = drag?.btn || ovHover, parts = [];
     const tag = (n, cls, dx, html) => parts.push('<div class="tag '+cls+'" style="left:'+(pos[n].x+dx)+'px;top:'+(pos[n].y-92)+'px">'+html+'</div>');
+    {
+      const r = $('cv').getBoundingClientRect();
+      parts.push('<div class="spd" title="B 를 짧게 4번 누르면 바뀌어요" style="left:'+(r.right-14)+'px;top:'+(r.top+56)+'px">속도 <i>'+'●'.repeat(spd+1)+'○'.repeat(2-spd)+'</i> '+SPD[spd].nm+'</div>');
+    }
     if (!drag) {
       const r = $('cv').getBoundingClientRect();
       parts.push('<div class="sub" style="left:'+(r.left+r.width/2)+'px;top:'+(r.bottom-30)+'px">↑ 조종기를 직접 끌어 보세요 · 로봇을 연결하면 진짜 로봇이 움직여요</div>');
@@ -457,7 +465,7 @@
   }
   function fire(key) {
     if (!inCtrl() || running) return;
-    if (key === 'G') { say('G 는 속도 조절이에요 — 실제 조종기에서 B 를 짧게 4번 누르면 느림 → 빠름 → 더 빠름으로 바뀌어요'); sayLater(4500); return; }
+    if (key === 'G') { spd = (spd + 1) % 3; say('속도 ' + (spd + 1) + '단계 · ' + SPD[spd].nm + ' (화면 로봇)'); sayLater(2500); return; }
     tryLive();
     if (direct) buttons.get(key)?.click(); else screenRun(key);
   }
