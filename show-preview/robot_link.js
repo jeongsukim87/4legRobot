@@ -358,7 +358,11 @@ export class RobotLink {
       if (p) p.catch(() => {});
       this._traceTx(text);
       this.emit('tx', text);
-      try { await this._write(text); } catch (e) { clearTimeout(timer); if (mine && this.waitAck === mine) this.waitAck = null; if (p) p.catch(() => {}); throw e; }
+      const trace = n > 0 && this.watch?.tok === tok ? this.watch : null;
+      try {
+        await this._write(text);
+        if (trace && trace === this.watch) trace.record('USB write complete ' + n + ' bytes=' + (text.length + 1));
+      } catch (e) { clearTimeout(timer); if (mine && this.waitAck === mine) this.waitAck = null; if (p) p.catch(() => {}); throw e; }
       if (!p) return null;
       try { return await p; } finally { clearTimeout(timer); }
     }, text === 'STOP');
@@ -622,6 +626,21 @@ export class RobotLink {
         if (tok !== this.tok) return false;
         while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
         while (pace && started && !pace.room(lines[i])) { await this._nextRun(2000); if (tok !== this.tok) return false; }      /* 음악에 맞출 때는 조금만 앞서 보낸다 — 너무 앞서 보내면 밀린 것을 고칠 수 없다 */
+        // Avoid overlapping serial writes with a burst of NeoPixel updates.
+        // Only defer if there is a backlog; never alter the robot's motion timings.
+        if (started && w.run !== '-' && this.limit - this.free >= 8) {
+          const pos = w.positions.get(w.run);
+          const shortPause = lines[pos].startsWith('P,') && w.times.get(w.run) <= 100;
+          if (lines[pos].startsWith('C,') || (shortPause && lines[pos + 1]?.startsWith('C,'))) {
+            const until = performance.now() + 150;
+            w.record('LED guard at ' + w.run);
+            while (this.limit - this.free >= 8 && performance.now() < until &&
+                   (w.positions.get(w.run) === pos || lines[w.positions.get(w.run)]?.startsWith('C,'))) {
+              await this._nextRun(Math.max(1, until - performance.now()));
+              if (tok !== this.tok || this.watch !== w) return false;
+            }
+          }
+        }
         const packet = pace ? pace.line(lines[i]) : lines[i];
         const id = Number(packet.split(',')[1]);
         w.checkable = started && times.size === lines.length && this.firmware?.ver >= 26121604 ? id : null;
