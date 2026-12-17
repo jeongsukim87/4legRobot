@@ -289,10 +289,14 @@
     const c = CA();
     if (c) { if (doShow && !shown) c.show(); shown = true; c.led('num:' + curNum()); }
     numOut();
+    status(hint());
   }
   function onLeave() { practice(); clearEnter(); shown = false; say(''); robotStop(); const c = CA(); if (c) try { c.stop(); } catch (_) { } }
   let direct = null, running = null, monitor;
   const status = text => { $('ctState').textContent = text; };
+  const hintTexts = new Set();
+  const hint = () => { const t = hintText(); hintTexts.add(t); return t; };
+  const hintText = () => 'A 를 누르고 끌면 걷기 · B 를 누르고 끌면 기능 · B 를 연달아 누르면 기능 E·F·G' + (window.RobotUI?.connected?.() ? ' · 로봇도 같이 움직여요' : ' · 로봇을 연결하면 로봇도 같이 움직여요');
   const buttons = new Map();
   const names = new Map();
   const valid = () => !!direct && inCtrl() && !document.hidden && RobotUI.connected() &&
@@ -324,12 +328,6 @@
   function paint() {
     const usb = !!direct;
     if (usb) tilt(DIRS.find(d=>d.slot && d.slot===running?.key));
-    $('ctPad').classList.toggle('direct', usb);
-    $('ctUsb').setAttribute('aria-pressed',String(usb));
-    $('ctDemo').setAttribute('aria-pressed',String(!usb));
-    $('ctSec1').hidden = usb;
-    $('ctSec2').querySelector('summary').textContent = usb ? '방향키' : '🚶 ② 조종기로 걷게 하기';
-    $('ctSec3').querySelector('summary').textContent = usb ? '기능 키' : '⚡ ③ 기능 키 (특별한 동작)';
     $('ctDirs').title = usb ? '한 번 누르면 동작 한 묶음을 실행해요.' : 'A를 누른 채 기울이면 그 방향으로 걸어요.';
     const mid = $('ctDirs').querySelector('.mid');
     mid.disabled = true;
@@ -362,21 +360,19 @@
     running = null;
     $('ctSource').hidden = true;
     paint();
-    status(message || '화면에서만 연습해요.');
+    status(message || hint());
   }
   function enable() {
     if (!inCtrl() || direct) return;
-    if ($('coach')) return status('안내를 닫은 뒤 화면 조종을 선택해 주세요.');
+    if ($('coach')) return status('안내를 닫은 뒤 다시 끌어 주세요.');
     const why = window.RobotUI?.padReady?.();
     if (why || !window.RobotUI?.connected()) return status(why || '먼저 로봇을 연결해 주세요.');
     clearEnter(); robotStop(); CA()?.stop(); if (!shown) onEnter(true); say('');
     direct = {directions:$('ctSec2').open, functions:$('ctSec3').open,link:RobotUI.link, conn:RobotUI.link.conn, id:RobotUI.deviceId()};
-    $('ctSec2').open = false;
-    $('ctSec3').open = false;
     $('ctSource').hidden = true;
-    status('3D 조종기를 끌었다 놓으면 로봇이 움직여요.');
+    status(hint());
     paint();
-    monitor = setInterval(()=>{ if (!valid()) practice('연결을 확인하고 화면 조종을 다시 선택해 주세요.'); },250);
+    monitor = setInterval(()=>{ if (!valid()) practice('USB 연결이 바뀌어 화면에서만 움직여요. 다시 끌면 이어져요.'); },250);
   }
   function press(key, demo) {
     if (!inCtrl() || running || drag) return;
@@ -405,20 +401,47 @@
   // Choose a direction relative to the grab point, then commit once on release.
   let drag = null;
   const ring = ['E','SE','S','SW','W','NW','N','NE'];
-  function tilt(d) {
+  function tilt(d, btn = 'A', led) {
     const c = CA();
     if (!c) return;
-    c.set({a:d?1:0,b:0,tx:d?.tx || 0,ty:d?.ty || 0});
-    c.led(d ? 'arr:'+d.k : 'num:'+curNum());
+    c.set({a:d && btn==='A'?1:0,b:btn==='B'?1:0,tx:d?.tx || 0,ty:d?.ty || 0});
+    c.led(led || (d && btn==='A' ? 'arr:'+d.k : btn==='B' ? 'blank' : 'num:'+curNum()));
+  }
+  const CARD = {N:'A', E:'B', S:'C', W:'D'};      // B + 위·오른쪽·아래·왼쪽 = 기능 A·B·C·D (조종기 펌웨어와 같다)
+  const TAPS = {2:'E', 3:'F', 4:'G'};            // B 짧게 2·3·4번 = 기능 E·F·G
+  let tapN = 0, tapT = 0;
+  // 로봇이 연결돼 있으면 모드를 고르지 않아도 바로 로봇까지 움직인다
+  function tryLive() { if (!direct && inCtrl() && window.RobotUI?.connected?.()) enable(); }
+  async function screenRun(key) {
+    const res = await robotDo(key);
+    if (res === 'empty') { say(josa(names.get(key) || key, '은', '는') + ' 아직 비어 있어요 — 코드 탭에서 코드를 담으면 움직여요'); sayLater(3000); }
+  }
+  function fire(key) {
+    if (!inCtrl() || running) return;
+    if (key === 'G') { say('G 는 속도 조절이에요 — 실제 조종기에서 B 를 짧게 4번 누르면 느림 → 빠름 → 더 빠름으로 바뀌어요'); sayLater(4500); return; }
+    tryLive();
+    if (direct) buttons.get(key)?.click(); else screenRun(key);
+  }
+  function tapB() {
+    const c = CA(); tapN++; clearTimeout(tapT);
+    if (c) { c.set({a:0,b:1,tx:0,ty:0}); c.led('dots:' + tapN); setTimeout(()=>{ if (!drag) c.set({b:0}); },130); }
+    say('B ' + tapN + '번');
+    tapT = setTimeout(()=>{
+      const n = tapN; tapN = 0; tilt(null, 'A'); say('');
+      if (TAPS[n]) return fire(TAPS[n]);
+      say(n === 1 ? 'B 1번은 번호를 올리는 비상 버튼이에요 — 위 «우리 번호»에서 바꿔요' : 'B 를 5번 이상 빠르게 누르면 번호가 내려가요 — 위 «우리 번호»에서 바꿔요');
+      sayLater(3500);
+    },650);
   }
   function drop(commit) {
     if (!drag) return;
-    const {id,dir} = drag;
+    const {id,dir,btn,moved} = drag;
     drag = null;
-    $('cv').releasePointerCapture(id);
-    tilt(null);
+    try { $('cv').releasePointerCapture(id); } catch (_) { }
     say('');
-    if (commit && dir && valid() && !running) buttons.get(dir.slot).click();
+    if (commit && dir) { tilt(null, 'A'); return fire(btn === 'A' ? dir.slot : CARD[dir.k]); }
+    if (commit && btn === 'B' && !moved) return tapB();
+    tilt(null, 'A');
   }
   function bindModel() {
     $('ctSec2').before($('ctSource'));
@@ -426,22 +449,37 @@
     const move = e => {
       if (!drag || drag.id !== e.pointerId) return;
       e.stopImmediatePropagation();
-      const x=e.clientX-drag.x, y=e.clientY-drag.y;
+      const x=e.clientX-drag.x, y=e.clientY-drag.y, far = Math.hypot(x,y) >= 24;
+      if (far) drag.moved = true;
       const key = ring[(Math.round(Math.atan2(y,x)*4/Math.PI)+8)%8];
-      const d = Math.hypot(x,y)<24 ? null : DIRS.find(item=>item.k===key);
-      if (drag.dir===d) return;
-      drag.dir=d;
-      tilt(d);
-      say(d ? d.ar+' '+names.get(d.slot)+(codeOf(d.slot)?' · 놓으면 한 번 실행':' · 빈 칸') : '움직일 방향으로 끌어 보세요');
+      let d = far ? DIRS.find(item=>item.k===key) : null;
+      if (d && drag.btn === 'B' && !CARD[d.k]) d = null;      // B 는 위·아래·좌·우만 (대각선은 취소 — 실제 조종기와 같다)
+      if (drag.dir===d && drag.far===far) return;
+      drag.dir = d; drag.far = far;
+      if (drag.btn === 'A') {
+        tilt(d, 'A');
+        say(d ? d.ar+' '+names.get(d.slot)+(codeOf(d.slot)?' · 놓으면 실행':' · 빈 칸') : '걷고 싶은 방향으로 끌어 보세요');
+      } else {
+        tilt(d, 'B', d ? 'let:'+CARD[d.k] : 'blank');
+        say(d ? '기능 '+CARD[d.k]+' · 놓으면 실행' : (far ? '위·아래·왼쪽·오른쪽으로만 끌어요 (대각선은 취소)' : '기능을 고르려면 끌어 보세요 · 짧게 누르면 연타 횟수가 세져요'));
+      }
     };
     canvas.addEventListener('pointerdown',e=>{
-      if (!valid() || running || drag || !e.isPrimary || e.button!==0 || !CA()?.hit(e.clientX,e.clientY)) return;
+      if (!inCtrl() || running || drag || !e.isPrimary || e.button!==0) return;
+      const btn = CA()?.part(e.clientX,e.clientY,true);
+      if (btn !== 'A' && btn !== 'B') return;      // 버튼이 아닌 곳은 화면 돌리기에 맡긴다
       e.preventDefault();e.stopImmediatePropagation();
+      tryLive();
+      if (btn === 'B' && tapN) { clearTimeout(tapT); }      // 연타 중이면 시간을 다시 잰다
       canvas.setPointerCapture(e.pointerId);
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,btn,dir:null,moved:false,far:false};
+      if (btn === 'B') CA().set({a:0,b:1}); else CA().set({a:1,b:0});
       move(e);
     },true);
-    canvas.addEventListener('pointermove',move,true);
+    canvas.addEventListener('pointermove',e=>{
+      move(e);
+      if (!drag && inCtrl()) canvas.style.cursor = CA()?.part(e.clientX,e.clientY,true) ? 'grab' : '';
+    },true);
     canvas.addEventListener('pointerup',e=>{
       if (drag?.id!==e.pointerId) return;
       move(e);
@@ -470,8 +508,6 @@
       b.dataset.tip = b.title;
       b.onclick = ()=>press(f.id,()=>playFn(f));
     }
-    $('ctDemo').onclick = ()=>{ if (direct) practice(); };
-    $('ctUsb').onclick = enable;
     const keys = {ArrowUp:'1',ArrowDown:'2',ArrowLeft:'3',ArrowRight:'4'};
     window.addEventListener('keydown',e=>{
       if (drag && e.key==='Escape') { drop(false); return; }
@@ -484,7 +520,7 @@
       e.preventDefault(); e.stopImmediatePropagation();
       if (key && !e.repeat && !running) buttons.get(key).click();
     },true);
-    const exit = ()=>{ if (direct) practice('조종을 다시 시작하려면 화면 조종을 선택해 주세요.'); };
+    const exit = ()=>{ if (direct) practice(); };
     window.addEventListener('studio:usbGone',exit);
     window.addEventListener('blur',exit);
     window.addEventListener('pagehide',exit);
@@ -492,6 +528,7 @@
     paint();
   }
 
+  setInterval(() => { if (inCtrl() && !drag && !running && hintTexts.has($('ctState').textContent)) { const t = hint(); if ($('ctState').textContent !== t) status(t); } }, 1000);
   build(); bindPad();
   let was = document.body.dataset.mode;
   new MutationObserver(() => { const now = document.body.dataset.mode; if (now === was) return; if (now === 'ctrl') onEnter(false); else if (was === 'ctrl') onLeave(); was = now; }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
