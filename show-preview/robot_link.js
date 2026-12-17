@@ -538,7 +538,7 @@ export class RobotLink {
     const [cmd, id, value] = text.split(',');
     if (cmd === 'GO') this._armProgress(w, 0);
     else if (/^[WPCBJHMNRU]$/.test(cmd)) {
-      w.tx = Number(id);
+      w.tx = Number(id); w.sentAt = performance.now();
       if (cmd === 'P') w.times.set(w.tx, Number(value));
     } else if (cmd !== 'FIN') return;
     const row = w.record('TX ' + cmd + ' ' + (id || ''));
@@ -558,8 +558,26 @@ export class RobotLink {
         return false;
       }
       w.run = Number(id);
+      w.runFree = Number(free);
       // Keep queued steps and the ten most recent predecessors, even across skipped IDs.
       const position = w.positions.get(w.run);
+      const pending = this.waitAck;
+      if (pending && pending.n === w.tx && w.tx > 0) {
+        if (w.run === w.tx) {
+          // RUN proves receipt even if the OK frame was lost. Never repeat a relative move.
+          w.record('RUN confirms ' + w.tx);
+          w.ack = w.tx;
+          this.waitAck = null;
+          pending.res({ n:w.tx, free:Number(free) });
+        } else if (w.checkable === w.tx && performance.now() - w.sentAt >= 350 &&
+                   this.limit - Number(free) === w.positions.get(w.tx) - position - 1 &&
+                   Number(free) < this.limit) {
+          // One step short while older steps are still queued. Verify via a FIFO read first.
+          w.record('queue check ' + w.tx + ' after ' + w.run);
+          this.waitAck = null;
+          pending.res({ checkQueue:true });
+        }
+      }
       for (const key of w.steps.keys()) {
         if (w.positions.get(key) >= position - 10) break;
         w.steps.delete(key);
@@ -604,7 +622,35 @@ export class RobotLink {
         if (tok !== this.tok) return false;
         while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
         while (pace && started && !pace.room(lines[i])) { await this._nextRun(2000); if (tok !== this.tok) return false; }      /* 음악에 맞출 때는 조금만 앞서 보낸다 — 너무 앞서 보내면 밀린 것을 고칠 수 없다 */
-        await this.send(pace ? pace.line(lines[i]) : lines[i], true, started ? 6000 : 1500, tok);      /* 로봇은 긴 동작(예: 앉았다 서기 1.5초) 중에는 USB 응답이 늦다 — 달리는 중에는 넉넉히 기다린다 */
+        const packet = pace ? pace.line(lines[i]) : lines[i];
+        const id = Number(packet.split(',')[1]);
+        w.checkable = started && times.size === lines.length && this.firmware?.ver >= 26121604 ? id : null;
+        const reply = await this.send(packet, true, started ? 6000 : 1500, tok);
+        w.checkable = null;
+        if (reply?.checkQueue && tok === this.tok && this.watch === w) {
+          // SLOTCHK reads the saved slot without playing it. OK,0 also reports queue space.
+          const probe = await this.send('SLOTCHK', true, 1500, tok);
+          if (tok !== this.tok || this.watch !== w) return false;
+          if (w.ack !== id && w.run !== id) {
+            // Only a new RUN after the read barrier gives an atomic ID + free count.
+            // If a RUN was dropped, a free count alone could cause duplicate motion.
+            const before = w.run;
+            if (Number.isInteger(probe?.free) && probe.free >= 0 && probe.free < this.limit)
+              await this._nextRun(3000);
+            if (tok !== this.tok || this.watch !== w) return false;
+            const ahead = i - w.positions.get(w.run);
+            const queued = this.limit - w.runFree;
+            if (w.ack === id || w.run === id || (before !== w.run && queued === ahead && ahead > 0)) {
+              w.record('queue confirms ' + id);
+              w.ack = id;
+            } else if (before !== w.run && queued === ahead - 1 && queued > 0) {
+              w.record('retry missing ' + id + ' queued=' + queued);
+              await this.send(packet, true, 6000, tok);
+            } else {
+              throw new Error('로봇의 실행 순서를 확인할 수 없어 멈췄어요.');
+            }
+          }
+        }      /* 로봇은 긴 동작(예: 앉았다 서기 1.5초) 중에는 USB 응답이 늦다 — 달리는 중에는 넉넉히 기다린다 */
         if (tok !== this.tok) return false;
         if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { if(pace?.beforeGo){const wait=pace.beforeGo;pace.beforeGo=null;await wait();if(tok!==this.tok)return false;} await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; started = true; }
       }
