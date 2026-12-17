@@ -301,7 +301,7 @@
     RobotUI.link === direct.link && RobotUI.deviceId() === direct.id && direct.conn === direct.link.conn;
   function source(key,code) {
     const panel = $('ctSource'), pre = panel.querySelector('pre');
-    panel.hidden = false;
+    panel.hidden = true;      // 이 단계에서는 코드를 보여 주지 않는다 — 동작 이름만 알려 준다
     if (panel.open) requestAnimationFrame(()=>{if (!panel.hidden && direct && panel.getBoundingClientRect().top < innerHeight) panel.scrollIntoView({block:'nearest'});});
     panel.querySelector('summary').textContent = names.get(key) + ' · 실행 코드';
     pre.replaceChildren();
@@ -394,6 +394,7 @@
     };
     paint();
     status(names.get(key) + ' · 실행 중');
+    say(names.get(key) + ' · 실행 중'); sayLater(3000);
     RobotUI.padPlay(job).catch(()=>{ if (job === running) practice('로봇 연결과 코드를 확인해 주세요.'); });
   }
   // Choose a direction relative to the grab point, then commit once on release.
@@ -444,6 +445,7 @@
   // 로봇이 연결돼 있으면 모드를 고르지 않아도 바로 로봇까지 움직인다
   function tryLive() { if (!direct && inCtrl() && window.RobotUI?.connected?.()) enable(); }
   async function screenRun(key) {
+    say(names.get(key) + ' · 실행 중'); sayLater(3000);
     const res = await robotDo(key);
     if (res === 'empty') { say(josa(names.get(key) || key, '은', '는') + ' 아직 비어 있어요 — 코드 탭에서 코드를 담으면 움직여요'); sayLater(3000); }
   }
@@ -492,7 +494,7 @@
         say(d ? d.ar+' '+names.get(d.slot)+(codeOf(d.slot)?' · 놓으면 실행':' · 빈 칸') : '걷고 싶은 방향으로 끌어 보세요');
       } else {
         tilt(d, 'B', d ? 'let:'+CARD[d.k] : 'blank');
-        say(d ? '기능 '+CARD[d.k]+' · 놓으면 실행' : (far ? '위·아래·왼쪽·오른쪽으로만 끌어요 (대각선은 취소)' : '기능을 고르려면 끌어 보세요 · 짧게 누르면 연타 횟수가 세져요'));
+        say(d ? names.get(CARD[d.k])+' · 놓으면 실행' : (far ? '위·아래·왼쪽·오른쪽으로만 끌어요 (대각선은 취소)' : '기능을 고르려면 끌어 보세요 · 짧게 누르면 연타 횟수가 세져요'));
       }
     };
     canvas.addEventListener('pointerdown',e=>{
@@ -528,13 +530,13 @@
       if (!d.slot) continue;
       const b = $('ctDirs').children[i];
       b.dataset.tip = b.title;
-      names.set(d.slot,d.nm || '칸 ' + d.slot);
+      names.set(d.slot,d.nm ? d.nm + ' 걷기' : '비스듬히 걷기');
       buttons.set(d.slot,b);
       b.onclick = ()=>press(d.slot,()=>playDir(d));
     }
     for (const [i,f] of FNS.entries()) {
       const b = $('ctFns').children[i];
-      names.set(f.id,'기능 ' + f.id);
+      names.set(f.id,'기능 ' + f.id + ' · ' + f.nm);
       buttons.set(f.id,b);
       b.dataset.tip = b.title;
       b.onclick = ()=>press(f.id,()=>playFn(f));
