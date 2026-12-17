@@ -1130,7 +1130,7 @@ neo.color(0, 204, 68)`,
     const guideName = { pro_pose:'poseCode', pro_pouch:'joinCode', pro_debug:'fixCode', pro_during:'signalCode' }[cur.id];
     const g = pro ? (guideName ? [guideName, 0] : ['pro', cur.guide]) : GUIDE[cur.id] || ['code', 0];
     if (!done && hintAt && window.coachStart) act('guide', '❓ 안내', '이 미션에 맞는 사용 안내를 다시 봐요', () => window.coachStart(g[0], g[1]));
-    if (cur.start && undoCode === null) act('reset', '↺ 처음 코드', '이 미션의 시작 코드로 되돌려요', () => {
+    if (cur.start && undoCode === null && ta.value !== cur.start()) act('reset', '↺ 처음 코드', '이 미션의 시작 코드로 되돌려요', () => {
       const initial = cur.start(), same = ta.value === initial;
       if (!same) { undoCode = ta.value; setCode(initial); keep(cur.id, ta.value); }
       lastWhy = '';
@@ -1287,6 +1287,7 @@ neo.color(0, 204, 68)`,
       const d = doneSet(); d.add(cur.id); const nh = nohintSet(); if (!hintAt) nh.add(cur.id);
       save({ done: [...d], nohint: [...nh] }); lastWhy = '';
       draw('🎉 미션 ' + cur.no + ' 성공! +' + earned(cur) + '점' + (hintAt ? '' : ' (힌트 없이 +' + PT.nohint + ' 포함)'));
+      const chap = CH.find(c => c.missions.includes(cur)); if (chap && chap.missions.every(m => d.has(m.id))) setTimeout(() => window.MissionCard?.cheer(chap.name), 350);      // 장을 모두 끝내면 조용한 축하 (조종·공연 미션과 같은 연출)
       return;      // 덤 과제는 다음 실행부터 — 성공한 실행으로 덤까지 한꺼번에 받지 않게
     }
     if (!bonusSet().has(cur.id) && cur.bonusCheck?.(ta.value, run)) {
