@@ -87,7 +87,7 @@
   TOURS.ctrl = [
     { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 3D 조종기 읽는 법</b><br><b>A 를 누르고 끌면</b> 걷기, <b>B 를 누르고 끌면</b> 기능 A~D, <b>B 를 연달아 누르면</b> 기능 E·F·G 예요. 놓는 순간 실행돼요.<br><small>로봇을 연결하면 진짜 로봇도 같이 움직여요 · 버튼이 아닌 곳을 끌면 화면이 돌아가요</small>' },
     { sel: '#cv', mode: 'ctrl', center: true, w: 380, example: 'floor', txt: '<b>🟢 바닥에 그려지는 선과 점</b><br>물리 모드를 켜면 로봇 아래에 나타나요. 위 그림이 하나씩 보여 줘요.' },
-    { sel: '#ctSec1', mode: 'ctrl', txt: () => log(3, '현장 테스트', '직접 조종하며 ' + jo('«' + rname() + '»', '이', '가') + ' 잘 걷는지 시험해요.') + '<b>🔢 우리 번호가 같아야 말이 통해요</b><br>조종기와 로봇의 LED 번호가 같아야 명령이 전해져요. 번호가 다르면 <b>조립 → 마이크로비트 · 코드</b>에서 프로그램을 다시 넣고, 같으면 둘 다 <b>A+B</b> 로 확정해요.<br><small>다시 넣기 어려우면 «4. 비상 — 버튼으로 번호를 고쳐요»가 있어요.</small>' },
+    { sel: '#ctSec1', mode: 'ctrl', example: 'number', txt: () => log(3, '현장 테스트', '직접 조종하며 ' + jo('«' + rname() + '»', '이', '가') + ' 잘 걷는지 시험해요.') + '<b>🔢 우리 번호가 같아야 말이 통해요</b><br>다르면 <b>조립</b> 탭에서 프로그램을 다시 넣어요. <small>급할 땐 «4. 비상»에서 버튼으로 고쳐요.</small>' },
     { sel: '#ctSec2', mode: 'ctrl', open: ['#ctSec2'], txt: '<b>🚶 걷기 칸</b><br>방향 칸을 눌러도 실행돼요. 3D 조종기의 A 를 누르고 끄는 것과 같아요.' },
     { sel: '#ctSec3', mode: 'ctrl', open: ['#ctSec3'], txt: '<b>⚡ 기능 칸</b><br>B 를 누르고 끌거나 연달아 누르는 것과 같아요. 코드 탭에서 내 코드를 넣은 칸도 불러 써요.' },
     { sel: '#ctSec4', mode: 'ctrl', open: ['#ctSec4'], txt: '<b>🛠 ④ 안 움직일 때</b><br>번호가 맞는지, 마이크로비트와 배터리가 연결됐는지 차례로 확인하는 곳이에요.' },
@@ -638,6 +638,38 @@
         await wait(1550);
       }
     }
+    // 조종 탭: 조종기와 로봇의 «우리 번호» 가 같아야 명령이 전해지는 모습
+    async function numberDemo(){
+      const br=rect(box), W=360, H=200;
+      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
+      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const pn=part('tourFloor',left,top);
+      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      const dev=(x,name,cls)=>'<g transform="translate('+x+',34)"><rect width="100" height="84" rx="12" fill="#222c44" stroke="#5a6f9c" stroke-width="2"/>'
+        +'<rect x="14" y="12" width="72" height="42" rx="6" fill="#0a0f1c"/><text class="'+cls+'" x="50" y="46" text-anchor="middle" fill="#ff4d5e" font-size="34" font-weight="800" font-family="ui-monospace,Consolas,monospace">5</text>'
+        +'<circle class="'+cls+'A" cx="26" cy="68" r="8" fill="#39465f"/><circle class="'+cls+'B" cx="74" cy="68" r="8" fill="#39465f"/>'
+        +'<text x="50" y="106" text-anchor="middle" fill="#cfe0ff" font-size="14" font-weight="700">'+name+'</text></g>';
+      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
+        +dev(20,'🎮 조종기','nc')+dev(240,'🤖 로봇','nr')
+        +'<g class="msg" opacity="0"><line x1="124" y1="76" x2="236" y2="76" stroke="#5cc8ff" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round"/><polygon points="236,68 252,76 236,84" fill="#5cc8ff"/></g>'
+        +'<g class="no" opacity="0"><text x="180" y="86" text-anchor="middle" font-size="40" fill="#ff5a5f" font-weight="800">✕</text></g>'
+        +'<g class="ok" opacity="0"><text x="180" y="62" text-anchor="middle" font-size="26" fill="#4ade80" font-weight="800">✓</text></g>'
+        +'<rect x="0" y="166" width="'+W+'" height="34" fill="#0b1222cc"/><text class="cap" x="'+(W/2)+'" y="188" text-anchor="middle" fill="#fff" font-size="15" font-weight="700"></text></svg>';
+      const q=c=>pn.querySelector(c), nc=q('.nc'), nr=q('.nr'), cap=q('.cap'), msg=q('.msg'), no=q('.no'), ok=q('.ok');
+      const set=(el,o)=>el.setAttribute('opacity',o), say=t=>{cap.textContent=t};
+      const press=async el=>{el.setAttribute('fill','#ffd166');await wait(350);el.setAttribute('fill','#39465f')};
+      while(!signal.aborted){
+        nc.textContent='5';nr.textContent='3';[msg,no,ok].forEach(e=>set(e,0));
+        say('조종기 5번, 로봇 3번 — 번호가 달라요');await wait(1600);
+        set(msg,1);await wait(700);set(no,1);say('다르면 명령이 전해지지 않아요');await wait(1800);
+        set(msg,0);set(no,0);say('로봇 번호를 5번으로 맞춰요');
+        for(const v of ['4','5']){nr.textContent=v;await wait(650)}
+        await wait(500);say('둘 다 A+B 를 눌러 확정해요');
+        await Promise.all([press(q('.ncA')),press(q('.ncB')),press(q('.nrA')),press(q('.nrB'))]);
+        await wait(500);
+        say('번호가 같으면 말이 통해요!');set(msg,1);set(ok,1);await wait(2600);
+      }
+    }
     // 조종 탭: 바닥에 그려지는 선·점(안정 영역·무게중심·미끄러짐·이동선)을 위에서 본 그림으로 차례로 보여 준다
     async function floorDemo(){
       const br=rect(box), W=360, H=200;
@@ -727,7 +759,7 @@
       }
     }
     {      // «애니메이션 줄이기» 설정이어도 시범은 보여 준다 — 안내가 시범 없이 글만 나오면 어떤 동작인지 알기 어렵다
-      if(kind==='floor')floorDemo();else if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
+      if(kind==='number')numberDemo();else if(kind==='floor')floorDemo();else if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
     const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
