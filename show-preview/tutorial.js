@@ -89,10 +89,9 @@
   ];
 
   TOURS.ctrl = [
-    { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 3D 조종기</b><br>A를 끌면 걷고 B를 끌면 기능 A~D를 써요. B를 연달아 누르면 기능 E·F·G를 써요.<br><small>손을 떼면 실행돼요.</small>' },
+    { sel: '#cv', mode: 'ctrl', txt: '<span id="ctTourModel">3D 조종기로 로봇을 조종해요. 진짜 로봇을 연결하면 같은 조작으로 진짜 로봇도 움직여요.</span>' },
     { sel: '#ctSec1', mode: 'ctrl', example: 'number', txt: () => log(3, '현장 테스트', '') + '<b>🔢 번호 맞추기</b><br>조종기와 로봇 번호가 같아야 해요. 다르면 조립 탭에서 프로그램을 다시 넣어요.' },
-    { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 진짜 조종기로 해 봐요</b><br>로봇과 조종기 번호를 맞추고 움직여 봐요. «화면에서 눌러 보기»로 연습할 수도 있어요.' },
-    { sel: '#ctSec2', also: ['#ctSec3'], mode: 'ctrl', open: ['#ctSec2', '#ctSec3'], w: 380, txt: '<b>🖱 화면에서 눌러 보기</b><br>조종기가 없을 땐 화면의 단추를 눌러 봐요. USB로 연결한 로봇도 함께 움직여요.' },
+    { sel: '#ctDirs', mode: 'ctrl', open: ['#ctSec2', '#ctSec3'], w: 380, txt: '<span id="ctTourGrid">3D 조종기뿐 아니라 이 버튼을 직접 눌러도 조종할 수 있어요. 점선 칸은 내가 채우는 빈 칸이에요.</span>' },
     { sel: '#ctSec4', mode: 'ctrl', open: ['#ctSec4'], example: 'trouble', txt: '<b>🛠 ④ 안 움직일 때</b><br>위에서부터 하나씩 확인해요.' },
     { sel: '#ctMisBtn', mode: 'ctrl', last: true, w: 330, txt: '<b>설명은 여기까지예요</b><br>이제 위쪽 <b>🎯 미션</b>에서 조종기를 직접 끌어 봐요. 다 해 보면 <b>⌨ 코드</b>에서 내 코드로 로봇을 움직여요.' }
   ];
@@ -119,6 +118,15 @@
     return () => row.remove();
   }
   function showExample(box,kind,sample) {
+    if(kind==='showTimeline'){
+      const strip=box.querySelector('.tourTimeline');
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)return ()=>{};
+      const animations=[strip.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],650)];
+      Array.from(strip.children).forEach((cell,i)=>{
+        animations.push(cell.animate([{opacity:0},{opacity:1}],{duration:300,delay:650+i*250,fill:'backwards'}));
+      });
+      return ()=>animations.forEach(a=>a.cancel());
+    }
     if (kind === 'homePose') return homePoseDemo(box);
     const layer=document.createElement('div'); layer.dataset.demo=kind;
     layer.className='tourMotion'; layer.inert=true;
@@ -1042,12 +1050,24 @@ neo.color(0, 0, 0)`,
     {sel:'#shSecMusic',mode:'show',open:['#shSecMusic'],
       txt:'<b>공연할 음악을 골라요</b><br>«음악 파일»이나 «연습곡»에서 곡을 골라요. 유튜브에서 곡의 일부만 쓰려면 다음으로 넘어가요.',
       go:{label:'음악 파일',click:'#edFileBtn'}},
-    {sel:'#ytChoose',mode:'show',open:['#shSecMusic'],last:true,
+    {sel:'#ytChoose',mode:'show',open:['#shSecMusic'],
       txt:'<b>유튜브 구간 고르기</b><br>영상 주소를 붙여 넣고 시작과 끝에서 각각 «현재 위치로»를 눌러요. 최대 3분까지 골라 «불러오기»를 눌러요.',
       go:{label:'▶ YouTube 불러오기',click:'#ytChoose'}}
   ];
   function showTour(){
-    if(!hasSong())return musicChoice;
+    if(!hasSong())return [
+      ...musicChoice,
+      {sel:'#practiceSong',mode:'show',open:['#shSecMusic'],pulse:true,
+        txt:'<b>🥁 연습 박자 불러오기</b><br>곡이 없어도 «연습곡 → 박자만 30초»로 연습할 수 있어요.'},
+      {sel:'#shSecEd',mode:'show',open:['#shSecEd'],
+        txt:'<b>구간과 클립이란?</b><br>노래를 짧은 구간으로 나누고, 구간마다 클립(동작 코드)을 넣어요.'},
+      {sel:'#shSecEd',mode:'show',open:['#shSecEd'],
+        txt:'<b>왜 나눌까요?</b><br>구간마다 동작을 만들어 이어 붙이면 노래에 딱 맞는 안무가 돼요.'},
+      {sel:'#shSecMusic',mode:'show',example:'showTimeline',last:true,
+        txt:'<b>음악을 불러오면 시간표가 생겨요.</b><br>한 칸이 한 구간이에요.'+
+          '<div class="tourTimeline" style="display:flex;background:#233e65;border-radius:6px;overflow:hidden;margin-top:8px">'+
+          ['걷기','점프','인사'].map(label=>'<span style="flex:1;text-align:center;padding:6px;background:#21655f;color:white;border:1px solid #a2efe0">'+label+'</span>').join('')+'</div>'}
+    ];
     const video=videoSong();
     const steps=TOURS.show.filter(step=>!video || !['#shSecSend','#shTimeDet','#shSecMulti'].includes(step.sel));
     if(video){
@@ -1061,12 +1081,24 @@ neo.color(0, 0, 0)`,
     if(steps.some(step=>step.sel==='#edRepeat')){
       const after=steps.findIndex(step=>step.sel==='#edRepeat')+1;
       steps.splice(after,0,{sel:'#shTl',mode:'show',example:'showSlow',txt:'<b>천천히 듣기</b><br>재생을 멈추고 ¾배나 ½배로 들어 봐요. 코드는 그대로예요.'+(video?'<br>영상에서 지원하는 속도만 선택할 수 있어요.':'')});
-      if($('#edFitLength') && !$('#edFitLength').hidden)steps.splice(after+1,0,{
-        sel:'#fitPanel',mode:'show',open:['#edFitLength'],example:'showFit',
-        txt:'<b>«구간에 맞추기»</b><br>쉬는 시간만 바꾸려면 «쉬기만», 동작 속도만 바꾸려면 «속도만»을 골라요. «함께»는 둘 다 바꿔요.'});
+      const fit=$('#edFitLength');
+      const timing=[
+        {sel:'#edOffM1',mode:'show',open:['#shSecEd','#edOffHere'],pulse:true,
+          also:['#edOffM2','#edOffP2','#edOffP1','#edOffHere'],
+          txt:'<b>클립 시작 미세 조정</b><br>−를 누르면 조금 일찍, +를 누르면 조금 늦게 시작해요.'}
+      ];
+      if(fit && !fit.hidden)timing.push(
+        {sel:'#edFitLength',mode:'show',pulse:true,
+          txt:'<b>⏱ 구간에 맞추기</b><br>여기를 눌러 동작 길이를 구간에 맞춰요.'},
+        {sel:'#fitPanel',mode:'show',open:['#edFitLength'],example:'showFit',
+          txt:'<b>어떻게 맞출까요?</b><br>«쉬기만»은 쉬는 시간, «속도만»은 동작 속도를 바꿔요. «함께»는 둘 다 바꿔요.'});
+      else timing.push({sel:'#shTl',mode:'show',
+        txt:'<b>⏱ 구간에 맞추기</b><br>구간에 먼저 동작을 넣으면 나타나요.'});
+      steps.splice(after+1,0,...timing);
     }
     const play=steps.findIndex(step=>step.sel==='#edPlay');
-    steps.splice(play,1,
+    const rehearsal=steps.findIndex(step=>step.sel==='#shMisBtn');
+    steps.splice(play>=0?play:(rehearsal>=0?rehearsal:steps.length),play>=0?1:0,
       {sel:'#edRobotOn',mode:'show',ring:'label',example:'showUsb',
         txt:'<b>USB로 한 대와 공연하기</b><br>USB로 로봇을 꽂고 «연결»을 눌러요. «④ 로봇에 공연코드 넣기»를 누른 뒤 «연결된 로봇도 함께»를 켜요.'},
       {sel:'#edPlay',mode:'show',example:'showStart',w:360,
@@ -1074,7 +1106,7 @@ neo.color(0, 0, 0)`,
           (video?'<br><small>영상이 최대 2초 먼저 나올 수 있어요.</small>':'')},
       {sel:'#edDelay',mode:'show',open:['#shSecSend','#shTimeDet'],example:'showSync',
         txt:'<b>로봇 출발 시간을 맞춰요</b><br>첫 동작부터 늦으면 «0.1초 먼저», 빠르면 «0.1초 늦게»를 눌러요.'},
-      {sel:'#edPhys',mode:'show',example:'showPhysics',last:!video,
+      {sel:'#edPhys',mode:'show',example:'showPhysics',
         txt:'<b>로봇이 균형을 잘 잡나요?</b><br>재생을 멈추고 «물리 모드»를 켜요. 화면에서 발이 미끄러지거나 몸이 기우는지 살펴봐요.'});
     if(video){
       steps.push({sel:'#galSend',mode:'show',txt:'<b>친구들과 공연 나누기</b><br>반 링크로 들어가 «📤 자랑»에서 이름을 적고 «작품 보내기»를 눌러요.<br><small>선생님 승인이 필요할 수 있어요.</small>'},
