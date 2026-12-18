@@ -13,7 +13,8 @@
 .mCard.win{border-color:#3fbf7a;background:#173528ee}.mCard .top{display:flex;align-items:center;gap:6px}.mCard .top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mCard .top button{padding:1px 7px}.mCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}
 .mCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}.mCard .story.who{display:flex;gap:7px;align-items:flex-start}.mCard .story .pxFace{width:36px;height:36px;border-width:1px}
-.mCard .goal{font-weight:700;color:#fff}.mCard .need{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 2px}
+.mCard .goal{font-weight:700;color:#fff}
+.mBadge{font-size:11px;font-weight:700;color:#e9fff3;background:#1f6b45;border:1px solid #3fbf7a;border-radius:9px;padding:0 6px;flex:none;white-space:nowrap}.mPick .row b .mBadge{margin-left:5px}.mCard .need{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 2px}
 .mCard .need span{padding:1px 8px;border-radius:10px;background:#1b2540;border:1px solid #3a4a6e;font-size:12px;color:#cfe0ff}.mCard .need span.ok{background:#16603f;border-color:#54debb;color:#fff}
 .mCard .hint{margin-top:5px;font-size:12px;color:#bfe3ff}.mCard .acts{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
 .mCard .acts button{padding:3px 6px;font-size:11.5px;white-space:nowrap;flex:none}.mCard .acts .list{margin-left:auto}.mCard.fold .body{display:none}
@@ -63,7 +64,7 @@
       pick.innerHTML = '<h4>🕷 ' + (o.heading || '미션') + ' · ' + nDone() + ' / ' + core().length + ' 완료</h4>';
       chapters.forEach((c, ci) => {
         const all = c.list.every(m => doneSet.has(m.id)), row = document.createElement('div'); row.className = 'row';
-        row.innerHTML = '<b>' + (all ? '🏅 ' : '') + (c.optional ? '★ ' : '') + c.name + '</b>';
+        row.innerHTML = '<b>' + (all ? '🏅 ' : '') + (c.optional ? '★ ' : '') + c.name.replace(/</g, '&lt;') + (c.list.every(m => m.badge) ? ' <span class="mBadge">' + c.list[0].badge + '</span>' : '') + '</b>';
         const chips = document.createElement('div'); chips.className = 'chips';
         c.list.forEach(m => { const b = document.createElement('button'); b.type = 'button'; b.textContent = String(MIS.indexOf(m) + 1); b.title = m.title; if (doneSet.has(m.id)) b.classList.add('done'); if (MIS.indexOf(m) === cur) b.classList.add('cur'); b.onclick = () => { closePick(); start(MIS.indexOf(m)); }; chips.appendChild(b); });
         row.appendChild(chips); pick.appendChild(row);
@@ -79,7 +80,8 @@
       card.style.display = 'block'; card.className = 'mCard' + (finished ? ' win' : '') + (fold ? ' fold' : '');
       card.textContent = '';
       const top = document.createElement('div'); top.className = 'top';
-      top.innerHTML = '<span>' + (finished ? '✅' : '🎯') + '</span><b></b><span class="learn"></span>';
+      top.innerHTML = '<span>' + (finished ? '✅' : '🎯') + '</span><b></b><span class="learn"></span>' + (m.badge ? '<span class="mBadge"></span>' : '');
+      if (m.badge) top.querySelector('.mBadge').textContent = m.badge;
       top.querySelector('b').textContent = (cur + 1) + '. ' + m.title; top.querySelector('.learn').textContent = m.chapter + (m.optional ? ' · 선택' : '');
       const f = document.createElement('button'); f.type = 'button'; f.textContent = fold ? '▾' : '▴'; f.title = '접기/펴기'; f.onclick = () => { card.classList.toggle('fold'); draw(); };
       const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '미션 닫기 (🎯 미션에서 다시 열 수 있어요)'; x.onclick = () => start(-1);
