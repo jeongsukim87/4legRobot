@@ -19,6 +19,7 @@
 #ctState{font-size:12.5px;line-height:1.65;white-space:pre-line;margin:3px 8px 6px;color:#bcd4ef}
 #side #ctNav{display:grid!important;grid-template-columns:repeat(4,1fr);gap:5px;overflow:visible}#side #ctNav button{width:100%;min-width:0;padding:5px 2px;white-space:nowrap;text-align:center}#side #ctNav[style*="display: none"]{display:none!important}
 #side #ctDirs .mid{font-size:12px;color:#8fe9d6;background:none;border:0;opacity:1}
+#side #ctDirs button.diag{border-style:dashed;opacity:.8}#side #ctDirs button.diag small{color:#8fb8ff}
 #side #ctDirs button.playing,#side #ctFns button.playing{opacity:1;background:#21496a;box-shadow:inset 0 0 0 2px #54debb;transform:translateY(2px)}
 #side #ctFns.direct{grid-template-columns:repeat(2,1fr)}
 #side #ctFns button[hidden],#side #ctSec1[hidden],#side #ctSource[hidden]{display:none!important}
@@ -218,7 +219,7 @@
 
   /* ---------- 화면 만들기 ---------- */
   function build() {
-    const dv = $('ctDirs'); if (dv && !dv.children.length) DIRS.forEach(d => { const b = document.createElement('button'); b.type = 'button'; if (d.k === 'mid') { b.className = 'mid'; b.textContent = '·'; } else { b.innerHTML = d.ar + '<small>' + (d.nm || '칸 ' + d.slot) + '</small>'; b.title = 'A + ' + d.ar + ' 기울이기'; } dv.appendChild(b); });
+    const dv = $('ctDirs'); if (dv && !dv.children.length) DIRS.forEach(d => { const b = document.createElement('button'); b.type = 'button'; if (d.k === 'mid') { b.className = 'mid'; b.textContent = '·'; } else { b.innerHTML = d.ar + '<small>' + (d.nm || '내 동작') + '</small>'; b.title = 'A + ' + d.ar + ' 기울이기' + (d.nm ? '' : ' — 비어 있는 칸이에요. 코드 탭에서 내 코드를 넣으면 실행돼요 (칸 ' + d.slot + ')'); if (!d.nm) b.classList.add('diag'); } dv.appendChild(b); });
     const fv = $('ctFns'); if (fv && !fv.children.length) FNS.forEach(f => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>기능 ' + f.id + '</b> · ' + f.how + '<small>' + f.nm + '</small>'; fv.appendChild(b); });
     const pn = $('ctPlayNum'), pe = $('ctPlayEmergency');
     let playing = null;
