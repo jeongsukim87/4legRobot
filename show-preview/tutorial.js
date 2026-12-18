@@ -57,7 +57,7 @@
   const gallerySetupLink = '<a href="gallery-setup/index.html" target="_blank" rel="noopener">설치 파일과 배포 안내 열기</a>';
 
   TOURS.all = [
-    { sel: '#cv', center: true, w: 430, onShow: bindId, txt: () => say('dr', '<b>🚨 스피봇 연구소에 온 걸 환영해요!</b><br>좁은 틈에 들어갈 네 발 구조 로봇을 만들어요.') + idForm() + '<small>왼쪽 위 «🕷 내 로봇»에서 이름과 임무를 바꿀 수 있어요.</small>' + teacherGalleryButton },
+    { sel: '#cv', center: true, w: 430, onShow: bindId, txt: () => say('dr', '<b>🚨 스피봇 연구소에 온 걸 환영해요!</b><br>지진으로 무너진 건물엔 사람이 들어갈 수 없어요. 좁은 틈과 잔해를 넘어 <b>사람을 구하는 네 발 로봇</b>을 만들어요!') + idForm() + '<small>왼쪽 위 «🕷 내 로봇»에서 이름과 임무를 바꿀 수 있어요.</small>' + teacherGalleryButton },
     { sel: '#cv', center: true, w: 400, example: 'layout', txt: '<b>🗺 화면은 네 곳이에요</b><br>탭 · 왼쪽 도구 · 가운데 3D 로봇 · 위쪽 줄(안내·미션·자랑)이에요.' },
     { sel: '#modeTabs', w: 360, txt: () => say('dr', '<b>개발 순서</b><br>🔧 조립 → 🎯 보정 → 🎮 조종 → ⌨ 코드 → 🎭 공연 순서예요.<br><small>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 써요.</small>') },
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB로 꽂고 «연결»을 눌러요. 로봇이 없어도 화면에서 연습할 수 있어요.' },
