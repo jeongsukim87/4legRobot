@@ -8,20 +8,20 @@
 <script src="show-preview/neo_palette.js?v=neo4dec15"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>🕷️ 스피봇</title>
+<title>🕷️ 4Leg Spider Robot Studio</title>
 <meta name="description" content="4족 보행 로봇을 조립하고, 자세를 맞추고, 조종·코딩·공연까지 해 보는 웹 학습 도구예요. 초등 고학년부터 고등학생까지 쓸 수 있어요.">
 <meta name="theme-color" content="#161a22">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="생각대로 메이커">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="스피봇 — 4Leg Spider Robot Studio">
+<meta property="og:title" content="4Leg Spider Robot Studio">
 <meta property="og:description" content="4족 보행 로봇을 만들고, 맞추고, 움직이고, 공연까지 한 곳에서! 조립 · 보정 · 조종 · 코딩 · 공연">
 <meta property="og:url" content="https://jeongsukim87.github.io/4legRobot/">
 <meta property="og:image" content="https://jeongsukim87.github.io/4legRobot/og_image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="스피봇 — 4Leg Spider Robot Studio">
+<meta name="twitter:title" content="4Leg Spider Robot Studio">
 <meta name="twitter:description" content="4족 보행 로봇을 만들고, 맞추고, 움직이고, 공연까지 한 곳에서!">
 <meta name="twitter:image" content="https://jeongsukim87.github.io/4legRobot/og_image.png">
 <style>
@@ -354,8 +354,7 @@ body #pouchBox .pcVisualCard .pcRow>*{min-width:0}.pcVisualCard .pcClipFace>stro
 #labBox .labFastLb{display:block;margin:4px 0;font-size:12px}
 #labBox .labLegRow{gap:6px}#labBox .labLegN{width:58px;font-size:12px}#labBox .labMini{padding:0 6px;font-size:11px;margin-left:4px}
 #side .sbTitle{margin:2px 0 10px;padding:10px 10px 8px;border-radius:12px;background:linear-gradient(135deg,#1c2a52 0%,#2b1f4d 55%,#16384a 100%);border:1px solid #3d5aa8;box-shadow:0 2px 10px rgba(0,0,0,.35);text-align:center}
-#side .sbTitle .tt{display:block;font-weight:600;font-size:15px;letter-spacing:.2px;background:linear-gradient(90deg,#8fd3ff,#c4a8ff 55%,#ffd27a);-webkit-background-clip:text;background-clip:text;color:transparent}
-#side .sbTitle .tt b{font-weight:900;font-size:1.12em;-webkit-text-stroke:.5px #b9c4ff}
+#side .sbTitle .tt{display:block;font-weight:800;font-size:15px;letter-spacing:.2px;background:linear-gradient(90deg,#8fd3ff,#c4a8ff 55%,#ffd27a);-webkit-background-clip:text;background-clip:text;color:transparent}
 #side .sbTitle small{display:block;margin-top:4px;font-size:12px;color:#a9b8dd}
 #side .sbBig{width:100%;padding:8px;margin:2px 0 6px;font-size:13px}
 #side .sbSec{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:8px 0;background:#1a1f2b}
@@ -723,7 +722,7 @@ body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼
 <script>/* 저장해 둔 왼쪽 창 너비를 그리기 전에 바로 적용 — 넓게 그려졌다가 좁아지던 깜빡임 없애기 */
 try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)document.getElementById('app').style.setProperty('--sw',Math.round(Math.max(170,Math.min(v,innerWidth-350)))+'px'); }catch(_){}</script>
   <div id="side">
-    <div class="sbTitle"><span class="tt" title="스피봇 = Spider + roBOT">🕷️ 4Leg <b class="bSpi">Spi</b>der Ro<b class="bBot">bot</b> Studio 🤖</span><small>스피봇 · 🔧 조립 · 🎯 보정 · ⌨ 코드 · 🔬 실험</small></div>
+    <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코드 · 🔬 실험</small></div>
     <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코드 탭 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코드 탭 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코드</button><button type="button" data-m="show" title="음악에 맞춰 로봇 동작을 만들고 공연해요">🎭 공연</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리">📁 자료</button></div>
 <template id="cnGuide"><button id="cnGuideBtn" type="button" aria-label="로봇 연결 도움말">?</button></template>
     <template id="cnPractice"><button type="button" data-screen-practice>🖥 화면 로봇으로 연습하기</button></template>
@@ -1126,8 +1125,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="pvBox" role="dialog" aria-modal="true" aria-label="개인정보 처리방침">
         <div class="pvHead"><b>개인정보 처리방침</b><button id="pvX" aria-label="닫기">✕</button></div>
         <div class="pvBody">
-<h2>스피봇(4Leg Spider Robot Studio) 개인정보 처리방침</h2>
-<p>스피봇(4Leg Spider Robot Studio, 이하 «본 프로그램»)는 학생들이 12관절 사족보행 로봇의 서보모터 각도 변화, 관절 간 상호작용, 자세 변화 등을 탐색할 수 있도록 제작된 웹 기반 교육용 프로그램입니다. 본 프로그램은 이용자의 개인정보 보호를 중요하게 생각하며, 다음과 같이 개인정보 처리방침을 안내합니다.</p>
+<h2>4Leg Spider Robot Studio 개인정보 처리방침</h2>
+<p>4Leg Spider Robot Studio(이하 «본 프로그램»)는 학생들이 12관절 사족보행 로봇의 서보모터 각도 변화, 관절 간 상호작용, 자세 변화 등을 탐색할 수 있도록 제작된 웹 기반 교육용 프로그램입니다. 본 프로그램은 이용자의 개인정보 보호를 중요하게 생각하며, 다음과 같이 개인정보 처리방침을 안내합니다.</p>
 <section>
 <h3>1. 총칙</h3>
 <p>본 프로그램은 회원가입과 로그인 없이 사용합니다. 이름, 학번, 이메일, 연락처 등 개인을 알아볼 수 있는 정보를 요구하지 않습니다.</p>
@@ -6138,20 +6137,20 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=neo4dec15"></script>
-<script src="show-preview/tutorial.js?v=ico1218"></script>
+<script src="show-preview/tutorial.js?v=spi1218"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="show-preview/pouch.js?v=lbl1218"></script>
 <script src="show-preview/code_blocks.js?v=md3_1218"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
 <script src="show-preview/gallery.js?v=help1218"></script>
- <script src="show-preview/missions.js?v=brag1218"></script>
+ <script src="show-preview/missions.js?v=spi1218"></script>
 <script src="show-preview/feedback.js?v=fbpos1218"></script>
 <script src="errors.js?v=9"></script>
 <script src="show-preview/studio_ui.js?v=neo4dec15"></script>
 <script src="show-preview/ctrl_tab.js?v=dir1218"></script>
 <script src="show-preview/mission_card.js?v=chr1218"></script>
-<script src="show-preview/ctrl_mission.js?v=ab1218"></script>
-<script src="show-preview/cal_mission.js?v=nosh1218"></script>
+<script src="show-preview/ctrl_mission.js?v=spi1218"></script>
+<script src="show-preview/cal_mission.js?v=spi1218"></script>
 <script type="module" src="show_tab.js?v=13"></script>
  <style>
 #side #stageLine,body button#stageLine{font-size:11px!important;font-weight:400;line-height:1.2;color:#9eacc3;background:transparent;border:1px solid transparent;padding:0 3px;min-height:17px;height:17px;margin:0 auto;display:block}
@@ -6222,7 +6221,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 <script src="show-preview/music_cut.js?v=neo4dec15"></script>
 <script src="show-preview/usb_owner.js?v=usb329a"></script>
 <script src="show-preview/perform_editor.js?v=smis1217"></script>
-<script src="show-preview/show_mission.js?v=cstut1218"></script>
+<script src="show-preview/show_mission.js?v=spi1218"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
 <script src="show-preview/robot_ui.js?v=slot1218"></script>
 <script src="show-preview/connect_help.js?v=neo4dec15" defer></script>
