@@ -103,6 +103,11 @@
 
   const hasColor = code => /\bstrip\.showColor\s*\(/.test(code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,''));
   let addedBar = false;
+  /* 동작 사전 코드를 가져올 때: 네오픽셀 단추를 «직접» 켜 둔 때만 색 줄(strip.showColor)을 같이 넣는다.
+     꺼 두었으면 색 줄만 빼고 움직임만 넣는다. (미리보기가 잠깐 켠 것은 켠 걸로 치지 않는다) */
+  const neoOn = () => { const b = document.getElementById('bNeo'); return !!b && b.classList.contains('on') && !addedBar; };
+  const dictCode = (code, keep = neoOn()) => keep ? code : String(code).split('\n').filter(l => !/^\s*strip\s*\.\s*showColor\b/.test(l)).join('\n');
+  window.dictCode = code => dictCode(code);
   function restoreBar() {
     const b = document.getElementById('bNeo');
     if (addedBar && b.classList.contains('on')) b.click();
@@ -411,7 +416,7 @@
       edit(item);
       return;
     }
-    window.pouchAdd(item.name, source === 'dict' ? window.firstExampleHint?.(item.code) ?? item.code : item.code);
+    window.pouchAdd(item.name, source === 'dict' ? window.firstExampleHint?.(dictCode(item.code)) ?? dictCode(item.code) : item.code);
     if (source === 'dict' || source === 'world' || !item.id) return;
     const key = room.ban + '|' + item.id;
     async function sendOnce() {
@@ -450,10 +455,11 @@
   }
 
   function edit(item) {
+    const keepColor = neoOn();      // 미리보기를 멈추기(restoreBar) 전에 «내가 켠 것인지» 본다
     if(source==='dict'&&dictInsert){
       const insert=dictInsert;
       closeGallery(false);
-      insert(item);
+      insert({...item, code: dictCode(item.code, keepColor)});
       return;
     }
     stopGalleryPreview();
@@ -465,7 +471,7 @@
     const input = document.getElementById('pText');
     const previous = input.value;
     if (source === 'dict') {
-      const code = window.firstExampleHint?.(item.code) ?? item.code;
+      const dcode = dictCode(item.code, keepColor), code = window.firstExampleHint?.(dcode) ?? dcode;
       input.value = '// ▼ ' + item.name.replace(/\s+/g, ' ') + '\n' + code + '\n// ▲';
     } else input.value = item.code;
     input.dispatchEvent(new Event('input', {bubbles:true}));
