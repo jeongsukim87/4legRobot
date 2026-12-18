@@ -26,24 +26,57 @@
 .mPick .tip{color:#8fa0c4;font-size:11.5px;margin-top:6px}
 .mReset{position:fixed;z-index:70;width:250px;background:#17213a;border:1px solid #a05050;border-radius:10px;padding:9px 10px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
 .mReset b{display:block;margin-bottom:4px;color:#ffb0b0}.mReset .row{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}.mReset .danger{background:#7a2626;border-color:#c05050;color:#fff}
-#mcCheer{position:fixed;left:18px;top:14px;transform-origin:left top;z-index:99990;pointer-events:none;text-align:left;font-weight:800;color:#fff;text-shadow:0 2px 12px #000c;animation:mcPop 1.9s ease both}
+#mcCheer{position:fixed;right:16px;top:56px;transform-origin:right top;z-index:99990;pointer-events:none;text-align:left;font-weight:800;color:#fff;text-shadow:0 2px 12px #000c;animation:mcPop 1.9s ease both}
 #mcCheer .big{font-size:32px}#mcCheer .sm{font-size:15px;margin-top:4px;color:#ffe08a}
-#mcCheer i{position:absolute;left:30px;top:24px;font-style:normal;font-size:22px;animation:mcFly 1.7s ease-out both}
 @keyframes mcPop{0%{opacity:0;transform:translateY(-10px) scale(.7)}15%{opacity:1;transform:scale(1.06)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-8px) scale(1)}}
-@keyframes mcFly{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
-@media (prefers-reduced-motion:reduce){#mcCheer{animation:mcFade 1.9s ease both}#mcCheer i{display:none}@keyframes mcFade{0%,100%{opacity:0}15%,80%{opacity:1}}}`;
+@media (prefers-reduced-motion:reduce){#mcCheer{animation:mcFade 1.9s ease both}@keyframes mcFade{0%,100%{opacity:0}15%,80%{opacity:1}}}`;
   document.head.appendChild(css);
 
   /* 장 클리어 축하 — 소리 없이 1~2초 */
-  function cheer(chapterName) {
+  function flyStars(card, score) {
+    if (!score?.offsetWidth || !card?.offsetWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const a = card.getBoundingClientRect(), b = score.getBoundingClientRect();
+    const x = b.left + 21, y = b.top + b.height / 2;
+    const dx = a.right - 24 - x, dy = a.top + 32 - y;
+    for (let i = 0; i < 4; i++) {
+      const star = document.createElement('span');
+      star.textContent = '⭐';
+      star.setAttribute('aria-hidden', 'true');
+      star.style.cssText = 'position:fixed;pointer-events:none;z-index:99991;font-size:20px;line-height:20px;left:' + (x-10) + 'px;top:' + (y-10) + 'px';
+      document.body.append(star);
+      const frames = Array.from({length: 17}, (_, j) => {
+        const t = j / 16, u = 1 - t;
+        return {transform: 'translate(' + (dx*u) + 'px,' + (dy*u - (100+i*42)*u*t) + 'px) scale(' + (0.6 + 0.6*Math.sin(Math.PI*t)) + ')'};
+      });
+      const flight = star.animate(frames, {duration: 580, delay: i*45, fill: 'both'});
+      flight.oncancel = () => star.remove();
+      flight.onfinish = () => {
+        star.remove();
+        if (i === 3 && score.offsetWidth) score.animate({scale: ['1','1.2','1']}, 260);
+      };
+    }
+  }
+
+  function cheer(chapterName, card, score) {
     document.getElementById('mcCheer')?.remove();
     const d = document.createElement('div'); d.id = 'mcCheer'; d.setAttribute('role', 'status');
     d.innerHTML = '<div class="big">🎉 야호!</div><div class="sm">' + String(chapterName).replace(/</g, '&lt;') + ' 클리어 🏅</div>';
-    const em = ['🎉', '✨', '⭐', '🎊', '🕷'];
-    for (let i = 0; i < 14; i++) { const p = document.createElement('i'); const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 90; p.textContent = em[i % em.length]; p.style.setProperty('--dx', Math.cos(a) * r + 'px'); p.style.setProperty('--dy', Math.sin(a) * r - 40 + 'px'); p.style.animationDelay = (Math.random() * .15) + 's'; d.appendChild(p); }
-    const mr = document.getElementById('main')?.getBoundingClientRect();      // 3D 화면의 왼쪽 위 (옆 패널을 가리지 않게)
-    if (mr) { d.style.left = Math.round(mr.left + 16) + 'px'; d.style.top = Math.round(mr.top + 56) + 'px'; }
-    document.body.appendChild(d); setTimeout(() => d.remove(), 2000);
+    document.body.append(d);
+    const place = () => {
+      const mr = main.getBoundingClientRect();
+      d.style.right = (innerWidth - mr.right + 16) + 'px';
+      let top = mr.top + 56;
+      const obstacles = [...document.querySelectorAll('#main > button, .mCard, #msnCard, #msnBoard')]
+        .map(el => el.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+      for (const r of obstacles) {
+        if (r.width && r.right > mr.right - d.offsetWidth - 24 && r.top < top + d.offsetHeight + 6) top = Math.max(top, r.bottom + 12);
+      }
+      d.style.top = top + 'px';
+    };
+    place();
+    flyStars(card, score);
+    const timer = setInterval(() => d.isConnected ? place() : clearInterval(timer), 100);
+    setTimeout(() => { clearInterval(timer); d.remove(); }, 2000);
   }
 
   function create(o) {
@@ -117,9 +150,9 @@
       if (cur < 0 || finished) return;
       let changed = false; arr.forEach((v, i) => { if (v && !got[i]) { got[i] = true; changed = true; } });
       if (got.length && got.every(Boolean)) {
-        finished = true; const m = MIS[cur]; doneSet.add(m.id); save(); changed = true;
+        finished = true; const m = MIS[cur], fresh = !doneSet.has(m.id); doneSet.add(m.id); save(); changed = true;
         const c = chapters.find(x => x.name === m.chapter);
-        if (c && c.list.every(x => doneSet.has(x.id))) setTimeout(() => cheer(c.name), 350);
+        if (fresh) cheer(c?.list.every(x => doneSet.has(x.id)) ? c.name : m.title);
       }
       if (changed) draw();
     }
@@ -137,7 +170,7 @@
     card.addEventListener('contextmenu', askReset); btn.addEventListener('contextmenu', askReset);
     document.addEventListener('pointerdown', e => { if (rs && !rs.contains(e.target)) closeReset(); }, true);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReset(); });
-    btn.addEventListener('click', () => { if (cur >= 0) return start(-1); const first = MIS.findIndex(m => !doneSet.has(m.id) && !m.optional); start(first < 0 ? 0 : first); });
+    btn.addEventListener('click', () => { if (cur >= 0) return start(-1); const first = MIS.findIndex(m => !doneSet.has(m.id)); start(first < 0 ? 0 : first); });
     document.addEventListener('pointerdown', e => { if (pick && !pick.contains(e.target) && e.target !== btn && !e.target.closest?.('.mCard .list')) closePick(); }, true);
     new MutationObserver(() => { if (document.body.dataset.mode !== o.mode && cur >= 0) start(-1); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
     refreshBtn();
