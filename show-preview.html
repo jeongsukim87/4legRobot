@@ -6163,6 +6163,14 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 #ytRange div:not(.ytFrame){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0}
 #ytRange input:not([type=checkbox]){flex:1;min-width:80px;width:100px;padding:7px}
 #ytRange strong{flex:1} #ytRange label{min-width:36px}
+#ytGo{display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 10px;border:1px solid #53719d;border-radius:8px;background:#1d2b47;color:#eef5ff;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+#ytGo:is(:hover,:focus-visible){background:#25324a;border-color:#8fb4e8}
+#ytGo:focus-visible,#ytRange .ytNudge button:focus-visible{outline:2px solid #8fb4e8;outline-offset:2px}
+#ytRange .ytNudge{display:inline-flex;gap:3px;flex:none}
+#ytRange .ytNudge button{width:34px;padding:6px 0;font-weight:700}
+#ytRange .ytStepRow{margin-top:0}
+#ytRange .ytStepRow small{color:#9fb3d3;font-size:12px;flex-basis:100%}
+#ytRange .ytStepRow select{padding:5px 6px;background:#25324a;color:#eef5ff;border:1px solid #53719d;border-radius:6px}
 #ytNotice,#ytStatus{color:#94d3ff;font-size:14px;margin:6px 0}
 .ytFrame{width:100%;aspect-ratio:16/9;min-height:200px;background:#090e18}
 .ytFrame:empty{display:none}
@@ -6171,14 +6179,15 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 </style>
 <dialog id="ytRange" aria-labelledby="ytHeading">
 <div><strong id="ytHeading">YouTube 공연 구간 고르기</strong><button aria-label="닫기" onclick="this.closest('dialog').close()">×</button></div>
-<div><input id="ytUrl" aria-label="유튜브 주소" placeholder="유튜브 영상 주소 붙여넣기"><button id="ytOpen" class="pri">열기</button></div>
+<div><a id="ytGo" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="유튜브 새 창으로 열기" title="유튜브를 새 창으로 열어요 — 곡을 찾아 주소를 복사해 오세요"><svg viewBox="0 0 28 20" width="26" height="18" aria-hidden="true" focusable="false"><rect width="28" height="20" rx="5" fill="#f00"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>YouTube<span aria-hidden="true"> ↗</span></a><input id="ytUrl" aria-label="유튜브 주소" placeholder="유튜브 영상 주소 붙여넣기"><button id="ytOpen" class="pri">열기</button></div>
 <div id="ytPreview" class="ytFrame"></div>
-<div><label for="ytIn">시작</label><input id="ytIn" value="0:00.00"><button id="ytMarkIn">현재 위치로</button></div>
-<div><label for="ytOut">끝</label><input id="ytOut" placeholder="분:초"><button id="ytMarkOut">현재 위치로</button></div>
+<div><label for="ytIn">시작</label><input id="ytIn" value="0:00.00"><span class="ytNudge"><button type="button" data-yt="In" data-d="-1" aria-label="시작 한 칸 앞으로" title="시작 한 칸 앞으로 (입력칸에서 ↓ 키)">−</button><button type="button" data-yt="In" data-d="1" aria-label="시작 한 칸 뒤로" title="시작 한 칸 뒤로 (입력칸에서 ↑ 키)">+</button></span><button id="ytMarkIn">현재 위치로</button></div>
+<div><label for="ytOut">끝</label><input id="ytOut" placeholder="분:초"><span class="ytNudge"><button type="button" data-yt="Out" data-d="-1" aria-label="끝 한 칸 앞으로" title="끝 한 칸 앞으로 (입력칸에서 ↓ 키)">−</button><button type="button" data-yt="Out" data-d="1" aria-label="끝 한 칸 뒤로" title="끝 한 칸 뒤로 (입력칸에서 ↑ 키)">+</button></span><button id="ytMarkOut">현재 위치로</button></div>
+<div class="ytStepRow"><label for="ytStep">− + 한 칸</label><select id="ytStep" aria-label="미세 조정 간격"><option value="1">1초</option><option value="0.1" selected>0.1초</option><option value="0.02">0.02초 (아주 세밀하게)</option></select><small>시작·끝 입력칸에서 ↑ ↓ 키로도 움직여요. 움직이면 그 자리 화면이 보여요.</small></div>
 <p role="status" id="ytNotice"></p>
 <div><button disabled id="ytListen">▶ 구간 듣기</button><label><input type="checkbox" id="ytLoop"> 반복</label><button style="margin-left:auto" id="ytApply" class="pri" disabled>불러오기</button></div>
 </dialog>
-<script src="show-preview/show_video.js?v=neo4dec15"></script>
+<script src="show-preview/show_video.js?v=yt1219"></script>
 <style>
 #edCut[hidden],#shSecMulti:has(#multiNotice:not([hidden]))>:not(summary):not(#multiNotice){display:none!important}
 #multiNotice{font-size:13px;color:#ffd380;line-height:1.55;padding:8px}
