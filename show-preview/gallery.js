@@ -741,7 +741,7 @@
     const visible = source === 'dict' ? artworks : kind!=='galMotion'? rows.filter(item=>unpack(item.code)) : artworks.filter(item=>!item.code.startsWith(signature)).filter(item => category.value === '전체' || item.cat === category.value);
     if (source !== 'dict') visible.sort((a, b) => (source !== 'world' && sort.selectedIndex === 1 ? b.bags - a.bags : 0)
       || (new Date(b.t).getTime() || 0) - (new Date(a.t).getTime() || 0));
-    if (source!=='dict' && kind!=='galMotion')status.textContent=visible.length?'가져오면 내 공연으로 복사돼요.':kind==='galDevice'?'공연 탭에서 📤 공연 자랑 → 이 기기에 저장을 눌러 보세요.':'아직 공유한 공연이 없어요.';else if (artworks.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
+    if (source!=='dict' && kind!=='galMotion')status.textContent=visible.length?'가져오면 내 공연으로 복사돼요.':kind==='galDevice'?'공연 탭에서 📤 자랑 → 이 기기에 저장을 눌러 보세요.':'아직 공유한 공연이 없어요.';else if (artworks.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
     const size = shownSize = gallerySize(), totalPages = Math.max(1, Math.ceil(visible.length / size));
     pageIndex = Math.min(pageIndex, totalPages - 1);
     pager.hidden = !visible.length;
@@ -1075,7 +1075,7 @@
   const open = document.createElement('button');
   open.id = 'galSend';
   open.type = 'button';
-  open.textContent = '📤 코드 자랑';
+  open.textContent = '📤 자랑';
   open.title = '내 동작을 반 갤러리에 올리기';
   document.getElementById('bTabTour').after(open);
   const dialog = document.createElement('dialog');
@@ -1119,7 +1119,7 @@
   let team,sharingShow=false;
   const showMode=()=>document.body.dataset.mode==='show';
   function updateSend(){
-    open.textContent=showMode()?'📤 공연 자랑':'📤 코드 자랑';
+    open.textContent=showMode()?'📤 자랑':'📤 자랑';
     open.title=showMode()?'유튜브 구간과 공연 코드 공유':'내 동작을 반 갤러리에 올리기';
   }
   new MutationObserver(updateSend).observe(document.body,{attributes:true,attributeFilter:['data-mode']});updateSend();
