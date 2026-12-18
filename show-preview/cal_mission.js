@@ -12,9 +12,6 @@
     { id: 'wiz', badge: '로봇 필요', chapter: '로봇 연결하고 맞추기', title: '순서대로 맞춰 보기', story: '연구소 선배가 말해요. «허리, 허벅지, 무릎 순서로 하나씩 맞추면 돼.»',
       goal: '«▶ 순서대로 보정하기»를 누르고 안내를 따라 끝까지 가 봐요.',
       checks: ['보정 시작', '끝까지 마치기'], hints: ['«순서대로 보정하기» 단추를 눌러요. 안 보이면 로봇을 먼저 연결해요.', '화면 안내대로 값을 맞추고 «다음»을 끝까지 눌러요. 로봇 이름이 적혀 있어야 마무리돼요.'], done: '다리 12개를 한 번 훑었어요.' },
-    { id: 'num', badge: '로봇 필요', chapter: '로봇 연결하고 맞추기', title: '3° 바꿨다 되돌리기', story: '왼쪽 앞다리가 아직 살짝 떠 있어요. 숫자를 바꿔 다리가 따라 움직이는지 볼까요?',
-      goal: '서보 값 하나를 3° 이상 바꿔 보고, 다시 원래 값으로 돌려놔요.',
-      checks: ['3° 이상 바꾸기', '원래 값으로 되돌리기'], hints: ['«🔢 숫자로 맞추기 (눌러서 펼치기)»를 열고 +5 단추를 눌러요.', '−5 단추를 누르거나 숫자를 직접 고쳐 원래 값으로 맞춰요. 로봇 다리가 바로 따라 움직여요.'], done: '숫자 하나가 다리 각도 1°예요. 바꿨다가 되돌릴 수 있어요.' },
     { id: 'save', chapter: '저장하고 굽기', title: '저장하고 다시 불러오기', story: '잘 맞춘 값을 잃어버리면 아까워요. 이름을 붙여 두었다가 다시 꺼내 봐요.',
       goal: '로봇 이름(예: 1모둠)으로 값을 저장하고, 목록에서 다시 불러와 봐요.',
       checks: ['이름 붙여 저장', '목록에서 불러오기'], hints: ['«로봇 이름» 칸에 이름을 적고 «✔ 이 로봇 값 저장»을 눌러요.', '«저장한 자세 관리»의 목록에서 이름을 고르고 «불러오기»를 눌러요.'], done: '이제 목록에서 언제든 불러올 수 있어요.' },
@@ -33,7 +30,6 @@
   const CHECK = {
     link: () => [connected(), !!progOk()],
     wiz: () => [!!flags.wiz, !!flags.wiz && flags.wizShown && $('calWiz')?.style.display === 'none'],
-    num: () => { const c = calNow(), c0 = snap.c; if (!c || !c0) return [false, false]; const far = c.some((v, k) => Math.abs(v - c0[k]) >= 3); if (far) flags.moved = true; return [!!flags.moved, !!flags.moved && c.every((v, k) => v === c0[k])]; },
     save: () => { const n = $('calName')?.value.trim(); const ok = !!n && ls('robot_cal_saved') !== snap.s && ls('robot_cal_saved').includes(JSON.stringify(n).slice(0, -1)); if (ok) flags.saved = true; return [!!flags.saved, !!flags.saved && !!flags.load]; },
     burn: () => [!!flags.burn, /로봇에 저장했어요/.test($('calSaveMsg')?.textContent || '')],
     share: () => [!!flags.copy, /12개 값을 채웠어요/.test($('calPasteMsg')?.textContent || '')],
