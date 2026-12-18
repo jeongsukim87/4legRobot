@@ -86,7 +86,7 @@
 
   TOURS.ctrl = [
     { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 3D 조종기 읽는 법</b><br><b>A 를 누르고 끌면</b> 걷기, <b>B 를 누르고 끌면</b> 기능 A~D, <b>B 를 연달아 누르면</b> 기능 E·F·G 예요. 놓는 순간 실행돼요.<br><small>로봇을 연결하면 진짜 로봇도 같이 움직여요 · 버튼이 아닌 곳을 끌면 화면이 돌아가요</small>' },
-    { sel: '#cv', mode: 'ctrl', center: true, w: 380, txt: '<b>🟢 바닥에 그려지는 선과 점</b><br>물리 모드가 켜져 있으면 로봇 아래에 이런 것들이 보여요.<br>• <b>초록 선(도형)</b>: 발이 땅에 닿은 곳을 이은 «안정 영역». 몸의 중심이 이 안에 있어야 안 넘어져요. 위험하면 노랑·빨강으로 바뀌어요.<br>• <b>큰 점</b>: 몸의 중심(무게중심)이 바닥에 비친 그림자<br>• <b>발의 작은 점</b>: 초록 = 안 미끄러져요, 노랑·빨강 = 미끄러져요<br>• <b>하늘색 선</b>: 로봇이 지나간 길(이동선)' },
+    { sel: '#cv', mode: 'ctrl', center: true, w: 380, example: 'floor', txt: '<b>🟢 바닥에 그려지는 선과 점</b><br>물리 모드를 켜면 로봇 아래에 나타나요. 위 그림이 하나씩 보여 줘요.' },
     { sel: '#ctSec1', mode: 'ctrl', txt: () => log(3, '현장 테스트', '직접 조종하며 ' + jo('«' + rname() + '»', '이', '가') + ' 잘 걷는지 시험해요.') + '<b>🔢 우리 번호가 같아야 말이 통해요</b><br>조종기와 로봇의 LED 번호가 같아야 명령이 전해져요. 번호가 다르면 <b>조립 → 마이크로비트 · 코드</b>에서 프로그램을 다시 넣고, 같으면 둘 다 <b>A+B</b> 로 확정해요.<br><small>다시 넣기 어려우면 «4. 비상 — 버튼으로 번호를 고쳐요»가 있어요.</small>' },
     { sel: '#ctSec2', mode: 'ctrl', open: ['#ctSec2'], txt: '<b>🚶 걷기 칸</b><br>방향 칸을 눌러도 실행돼요. 3D 조종기의 A 를 누르고 끄는 것과 같아요.' },
     { sel: '#ctSec3', mode: 'ctrl', open: ['#ctSec3'], txt: '<b>⚡ 기능 칸</b><br>B 를 누르고 끌거나 연달아 누르는 것과 같아요. 코드 탭에서 내 코드를 넣은 칸도 불러 써요.' },
@@ -638,6 +638,56 @@
         await wait(1550);
       }
     }
+    // 조종 탭: 바닥에 그려지는 선·점(안정 영역·무게중심·미끄러짐·이동선)을 위에서 본 그림으로 차례로 보여 준다
+    async function floorDemo(){
+      const br=rect(box), W=360, H=200;
+      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
+      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const pn=part('tourFloor',left,top);
+      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      let grid='';for(let g=0;g<=W;g+=30)grid+='<line x1="'+g+'" y1="0" x2="'+g+'" y2="'+H+'"/>';for(let g=0;g<=H;g+=30)grid+='<line x1="0" y1="'+g+'" x2="'+W+'" y2="'+g+'"/>';
+      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block"><g stroke="#243250" stroke-width="1">'+grid+'</g>'
+        +'<polyline class="tr" fill="none" stroke="#5cc8ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="" opacity="0"/>'
+        +'<g class="rb"><rect x="-30" y="-24" width="60" height="48" rx="10" fill="#2b4a86" opacity=".85"/>'
+        +'<polygon class="pg" points="" fill="#4ade8030" stroke="#4ade80" stroke-width="3" opacity="0"/>'
+        +'<circle class="f0" r="6" fill="#4ade80" opacity="0"/><circle class="f1" r="6" fill="#4ade80" opacity="0"/><circle class="f2" r="6" fill="#4ade80" opacity="0"/><circle class="f3" r="6" fill="#4ade80" opacity="0"/>'
+        +'<circle class="cg" r="10" fill="#ffe08a" stroke="#fff" stroke-width="2" opacity="0"/></g>'
+        +'<rect x="0" y="166" width="'+W+'" height="34" fill="#0b1222cc"/><text class="cap" x="'+(W/2)+'" y="188" text-anchor="middle" fill="#fff" font-size="15" font-weight="700"></text></svg>';
+      const q=c=>pn.querySelector(c), rb=q('.rb'), pg=q('.pg'), cg=q('.cg'), tr=q('.tr'), cap=q('.cap');
+      const F=[[-62,-34],[62,-34],[-62,34],[62,34]].map((v,k)=>({v,e:q('.f'+k)}));
+      F.forEach(f=>{f.e.setAttribute('cx',f.v[0]);f.e.setAttribute('cy',f.v[1])});
+      pg.setAttribute('points',[0,1,3,2].map(k=>F[k].v.join(',')).join(' '));
+      const GREEN='#4ade80',YEL='#ffd166',RED='#ff5a5f';
+      const tint=c=>{pg.setAttribute('stroke',c);pg.setAttribute('fill',c+'30')};
+      const at=(tx)=>rb.setAttribute('transform','translate('+tx+',90)');
+      const dot=(x,y)=>{cg.setAttribute('cx',x);cg.setAttribute('cy',y)};
+      const say=t=>{cap.textContent=t};
+      const tween=async(ms,fn)=>{const n=Math.max(2,Math.round(ms/40));for(let k=1;k<=n&&!signal.aborted;k++){const f=k/n;fn(f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2);await wait(ms/n)}};
+      const lerp=(a,b,t)=>a+(b-a)*t;
+      while(!signal.aborted){
+        at(180);tint(GREEN);dot(0,0);tr.setAttribute('opacity','0');tr.setAttribute('points','');
+        pg.setAttribute('opacity','0');cg.setAttribute('opacity','0');F.forEach(f=>{f.e.setAttribute('opacity','0');f.e.setAttribute('fill',GREEN)});
+        say('① 발이 땅에 닿은 곳');
+        for(const f of F){f.e.setAttribute('opacity','1');await wait(280)}
+        await wait(300);say('초록 도형 = 안전 구역');pg.setAttribute('opacity','1');await wait(1700);
+        say('② 큰 점 = 몸의 중심');cg.setAttribute('opacity','1');
+        await tween(900,t=>dot(lerp(0,34,t),lerp(0,10,t)));await tween(1000,t=>dot(lerp(34,-30,t),lerp(10,-12,t)));await tween(700,t=>dot(lerp(-30,0,t),lerp(-12,0,t)));
+        say('도형 안에 있으면 안전해요');await wait(1300);
+        say('도형 밖으로 나가면 위험!');
+        await tween(1900,t=>{dot(lerp(0,8,t),lerp(0,-62,t));const d=Math.abs(lerp(0,-62,t));tint(d>38?RED:d>26?YEL:GREEN)});
+        await wait(900);
+        await tween(800,t=>{dot(lerp(8,0,t),lerp(-62,0,t));const d=Math.abs(lerp(-62,0,t));tint(d>38?RED:d>26?YEL:GREEN)});tint(GREEN);
+        say('③ 발의 작은 점이 빨강 = 미끄러져요');
+        for(let r=0;r<3&&!signal.aborted;r++){F[1].e.setAttribute('fill',RED);F[1].e.setAttribute('r','9');await wait(380);F[1].e.setAttribute('fill',YEL);F[1].e.setAttribute('r','7');await wait(260)}
+        F[1].e.setAttribute('fill',RED);F[1].e.setAttribute('r','9');await wait(900);
+        F[1].e.setAttribute('fill',GREEN);F[1].e.setAttribute('r','6');await wait(500);
+        say('④ 하늘색 선 = 로봇이 지나온 길');
+        await tween(600,t=>at(lerp(180,70,t)));
+        const pts=[];tr.setAttribute('opacity','1');
+        await tween(2600,t=>{const x=lerp(70,290,t),y=90+Math.sin(t*6.5)*14;at(x);pts.push(x.toFixed(1)+','+y.toFixed(1));tr.setAttribute('points',pts.join(' '));rb.setAttribute('transform','translate('+x+','+y+')');});
+        await wait(1500);
+      }
+    }
     // 보정 탭: 화면 로봇의 다리를 좌우로 끌어 서보 값이 바뀌는 모습 (실제 값은 건드리지 않는다)
     async function calDragDemo(){
       const cv=$('#cv'); if(!cv)return;
@@ -677,7 +727,7 @@
       }
     }
     {      // «애니메이션 줄이기» 설정이어도 시범은 보여 준다 — 안내가 시범 없이 글만 나오면 어떤 동작인지 알기 어렵다
-      if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
+      if(kind==='floor')floorDemo();else if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
     const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
