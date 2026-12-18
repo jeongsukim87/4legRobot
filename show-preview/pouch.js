@@ -429,7 +429,7 @@
     + '#pouchBox .pcErrMark{color:#ff8a80;font-size:13px;cursor:pointer;line-height:1}'
     /* 창: 3D 화면 오른쪽에 떠 있는 메모장 — 제목 줄을 끌어 옮기고, ─ 접기 · ✕ 닫기, 오른쪽 아래 모서리로 크기 바꾸기 (2026-12-06 선생님) */
     + '#pouchBox{position:absolute;top:56px;left:8px;z-index:25;width:390px;container-type:inline-size;min-width:min(220px,calc(100% - 12px));max-width:calc(100% - 12px);display:none;flex-direction:column;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 8px 26px #000b;font-size:12.5px;color:#e8ecf5;max-height:var(--pcMaxHeight,calc(100% - 64px))}'
-    + 'body[data-mode="code"] #pouchBox:not(.off),body[data-mode="show"] #pouchBox:not(.off){display:flex}'
+    + 'body:is([data-mode="code"],[data-mode="lab"]) #pouchBox:not(.off),body[data-mode="show"] #pouchBox:not(.off){display:flex}'
     + '#main:not(.dictPaired)>#pouchBox:not([style*="left:"]){max-width:min(44%,calc(100% - 16px))}'
     + 'body.codeCanvasAvailable #main:not(.dictPaired)>#pouchBox:not([style*="left:"]){max-width:min(72%,calc(100% - 16px))}'
     + '#pouchBox .pcBar{display:flex;flex-shrink:0;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:linear-gradient(#2a3658,#1f2944);border-bottom:1px solid #3a4a78;border-radius:10px 10px 0 0;cursor:grab;user-select:none;touch-action:none;font-weight:700;color:#cfe0ff}'
@@ -1649,7 +1649,7 @@
     return { filled: !!bag.length, repeat: bag.some(card => Array.isArray(card.children)),
       inserted: !!source && ('\n'+input+'\n').includes('\n'+source+'\n') };
   };
-  window.hasPocketPreview = () => document.body.dataset.mode === 'code' && bag.length > 0 && !$('pText').value.trim();
+  window.hasPocketPreview = () => ['code','lab'].includes(document.body.dataset.mode) && bag.length > 0 && !$('pText').value.trim();
   $('pouchPlay').onclick = previewPocket;
   function clearPouch() { if (!bag.length) return; if (!confirm('주머니의 카드 ' + bag.length + '개를 모두 뺄까요?\n(입력창의 코드는 그대로예요)')) return; rememberPouch(); cancelEdit(); openI = -1; bag = []; save(); paint(); tray.focus({preventScroll:true}); tst('주머니를 비웠어요'); }
   function copyCard({card}){
@@ -1696,7 +1696,7 @@
   }
   function put(mode,cards=bag,place=null) {
     applyEdit(); const ta = $('pText'); if (!ta || !cards.length) return; if (ta.readOnly) { roMsg(); return; }
-    const prev=ta.value, codeTab=['code','show'].includes(document.body.dataset.mode);
+    const prev=ta.value, codeTab=['code','lab','show'].includes(document.body.dataset.mode);
     let next, caret;
     if(mode==='cursor' && place){
       const rows=prev.split('\n'), added=compile(cards,'','',codeTab).split('\n');
@@ -1761,7 +1761,7 @@
   // 학생이 직접 조작하는 순간 안내 포인터는 제어를 넘긴다.
   async function walkHint(origin,active){
     const ta=$('pText'), before=ta.value;
-    const ready=()=>active() && document.body.dataset.mode==='code' &&
+    const ready=()=>active() && ['code','lab'].includes(document.body.dataset.mode) &&
       !document.body.classList.contains('codeCanvasAvailable') && !ta.readOnly &&
       ta.value===before && !repeatTarget && draftPanel.hidden && !editP;
     if(!ready()){tst('카드 편집을 마친 뒤 «시범 다시 보기»를 눌러요.');return;}

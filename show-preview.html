@@ -31,7 +31,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 #app{--sw:min(50vw,clamp(380px,23vw,440px));display:grid;grid-template-columns:var(--sw) 6px minmax(0,1fr);height:100%}
 #app.bigSide #pText{height:clamp(270px,57dvh,760px)}
 #codeModeRow{display:none;padding:5px 8px 0}
-body[data-mode=code] #codeModeRow:has(#codeEditorModes:not([hidden])){display:block}
+body:is([data-mode=code],[data-mode=lab]) #codeModeRow:has(#codeEditorModes:not([hidden])){display:block}
 #pouchBox.min #codeModeRow{display:none!important}
 #codeModeRow #codeEditorModes{margin:0;gap:0;flex-wrap:nowrap;background:#10192a;border:1px solid #3a4a6a;border-radius:999px;padding:2px}
 #codeModeRow #codeEditorModes button{flex:1;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;border-color:transparent;background:transparent;color:#aab7d6}
@@ -93,7 +93,7 @@ body[data-mode=code] #codeModeRow:has(#codeEditorModes:not([hidden])){display:bl
 .pcWork>#codeBlocks .codeBlockFace{flex:1 1 auto;min-width:0;max-width:100%}.pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pcWork>#codeBlocks .codeBlock>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .repeatCountField input{width:52px;text-align:center}.pcWork>#codeBlocks .clipSpeed{font-size:0;gap:0}.pcWork>#codeBlocks .clipSpeed input{font-size:12px;width:54px}.pcWork>#codeBlocks .codeBlockItems>.codeBlock[data-kind="repeat"]{width:100%}.pcWork>#codeBlocks .codeBlockRow button,.pcWork>#codeBlocks .repeatCountField{white-space:nowrap;flex:0 0 auto}.pcWork>#codeBlocks .codeBlockRow .clipRepeatToggle{margin-inline-start:auto}.codeBlock[data-kind="repeat"]>.codeBlockRow .codeBlockBadge{display:none}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
 #pouchBox .pcUndo{display:none}body.codeCanvasAvailable #pouchBox .pcUndo{display:inline-flex}      /* 블록 화면에서만 되돌리기·다시 하기 */
 body.codeCanvasAvailable #pouchBox{width:min(400px,42%);height:min(680px,calc(100% - 70px))}
-body.codeCanvasAvailable[data-mode=code] #pouchBox:not(.min):not([style*="height"])>.pcBody:not([style*="height"]){flex:1 1 0;height:auto;min-height:0}      /* 창 아래 빈 공간 없이 블록 칸이 창 높이를 채운다 (사용자가 끌어 키운 높이는 인라인이라 그대로) */
+body.codeCanvasAvailable:is([data-mode=code],[data-mode=lab]) #pouchBox:not(.min):not([style*="height"])>.pcBody:not([style*="height"]){flex:1 1 0;height:auto;min-height:0}      /* 창 아래 빈 공간 없이 블록 칸이 창 높이를 채운다 (사용자가 끌어 키운 높이는 인라인이라 그대로) */
 body.codeCanvasAvailable #pouchBox.min{height:auto}      /* ─ 로 접으면 제목 줄만 (2026-12-10 선생님: 접어도 빈 창이 그대로 남던 것) */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .pcWork>#codeBlocks:not(.movingClip) .clipSlotButton{display:none}.pcWork>#codeBlocks:not(.movingClip) .codeClipSlot{min-height:6px}.pcWork>#codeBlocks .codeClipSlot.topSlot:last-child{display:none}      /* 블록 창에서는 ＋ 없이 왼쪽 목록에서 고른다 (옮기기 중에만 자리 단추가 나온다) */
@@ -668,7 +668,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 #layoutSideToggle{display:none}
 #touchLegs[hidden]{display:none!important}
 #compactPouch:not(:has(#pouchBox)),#compactTools>#compactPhysics:not(:has(#pPhBox[style*="display: block"])){display:none}
-body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
+body:not([data-mode="code"]):not([data-mode="show"]):not([data-mode="lab"]) #compactPouch{display:none}
 #compactTools{margin:6px 0}
 #compactPouch #pouchBox,#compactTools #pPhBox{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;transform:none!important;margin:5px 0}
 #compactTools #pPhBox #pPhScroll{display:block;max-height:none!important;overflow:visible}
@@ -771,11 +771,12 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="sbRunNear"><button id="pRun2" class="runBtn" type="button" title="입력창의 코드를 처음 자세부터 실행합니다 (입력창에서 Ctrl+Enter 도 돼요) — 3D 화면 아래 재생 막대와 같아요">▶ 실행</button><button id="pStop2" type="button" title="실행을 끝냅니다">■ 중지</button><button id="exUndo" type="button" hidden title="예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다">↶ 되돌리기</button><div id="runMsg" class="runMsg"></div></div>
       <div class="runInfoRow"><div id="runInfo" class="runInfo">움직임 0개 · 쉬는 시간 0초 · 예상 시간 0초</div><span id="sumBadge" class="sumBadge" hidden></span></div>
       <div id="lintBox" class="rbWarn" style="display:none"></div>
-      <div class="sbOutBox" id="sbOutBox">
-        <div class="sbOutHead" title="3D 화면에서 다리를 마우스로 끌면 여기에 코드가 생겨요">다리를 끌어 만든 Work</div>
+      <details class="sbOutBox" id="sbOutBox">
+        <summary class="sbOutHead" style="cursor:pointer" title="3D 화면에서 다리를 마우스로 끌면 여기에 코드가 생겨요">다리를 끌어 만든 Work</summary>
+        <small>3D 로봇의 다리를 끌면 그 자세가 Work 코드로 만들어져요. 마음에 들면 «입력창에 한 줄 넣기»를 눌러요.</small>
         <input type="text" id="outWork" readonly placeholder="화면 로봇의 다리를 끌면 여기에 코드가 나와요">
         <div class="sbRow2"><button id="bCopyWork">자세 코드 복사</button><button id="bAppendWork" class="sbBlue" disabled>입력창에 한 줄 넣기</button></div>
-      </div>
+      </details>
       <div class="sbRow sbOpt"><label>진짜 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label><button type="button" id="bToShow" title="지금 코드를 공연 탭 시간표 맨 끝에 새 구간으로 넣어요 (기존 공연은 그대로, 이 코드도 그대로 남아요)">🎭 공연에 쓰기</button></div>
       <details id="exBox" class="sbSub sbEx"><summary title="노래에 맞춘 춤 코드를 불러와요 — 음악도 같이 켤 수 있어요">🎵 춤 예제 코드</summary><div class="sbExIn">
         <select id="songSel" class="sbFull"><option value="">춤 예제 코드 불러오기...</option></select>
@@ -4122,7 +4123,7 @@ cv.addEventListener('pointerdown',e=>{
   POSE.drag={m}; const before=curD.slice();
   orbit.enabled=false;
   e.preventDefault(); cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);
-  const mv=ev=>{ if(!POSE.drag)return; setMotorD(m,Math.round((D0+G.move(ev.clientX,ev.clientY))*10)/10); poseOutput(); angRefresh(false); };
+  const mv=ev=>{ if(!POSE.drag)return; setMotorD(m,Math.round((D0+G.move(ev.clientX,ev.clientY))*10)/10); poseOutput(); if($('#outWork').value)$('#sbOutBox').open=true; angRefresh(false); };
   const up=()=>{ POSE.drag=null; groundRelease(); orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); poseUndoOn=true; if(curD.some((v,i)=>v!==before[i])){ poseHist.push(before); if(poseHist.length>60)poseHist.shift(); poseRedo.length=0; } };      /* 움직이지 않은 클릭은 기록하지 않는다 (GPT 검토) */
   addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up);      // 터치가 취소되면 끌기가 영영 안 풀렸다 (공통검토 #108)
 });
@@ -5734,7 +5735,7 @@ function dockCompactTools(){
   const compact = compactScreen.matches;
   const paired=$('#main').classList.contains('dictPaired');
   const pocketButton = $('#pouchDock');
-  if (compact && /^(code|show)$/.test(document.body.dataset.mode) && pocketButton) {      // 공연 탭도 단추 옆에 하나만 (공통검토 #260-5)
+  if (compact && /^(code|show|lab)$/.test(document.body.dataset.mode) && pocketButton) {      // 공연 탭도 단추 옆에 하나만 (공통검토 #260-5)
     const toolRow = pocketButton.closest('.codeEditorTools') || pocketButton; if (toolRow.nextElementSibling !== compactPouch) toolRow.after(compactPouch);      /* 주머니 단추가 «크게 보기» 와 한 줄에 있어서 그 줄 아래에 편다 */
   } else if (compactPouch.parentElement !== compactTools) compactTools.prepend(compactPouch);
   const pouchParent = compact && !paired ? compactPouch : $('#main');
@@ -6148,8 +6149,8 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
  <script src="show-preview/work_backup.js?v=neo4dec15"></script>
 <script src="show-preview/tutorial.js?v=p1b1219"></script>
 <script src="show-preview/motion_dict.js?v=neo1218"></script>
-<script src="show-preview/pouch.js?v=p1b1219"></script>
-<script src="show-preview/code_blocks.js?v=p1b1219"></script>
+<script src="show-preview/pouch.js?v=p2g1219"></script>
+<script src="show-preview/code_blocks.js?v=p2g1219"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
 <script src="show-preview/gallery.js?v=p1b1219"></script>
  <script src="show-preview/missions.js?v=p1bd1219"></script>
@@ -6159,6 +6160,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/ctrl_tab.js?v=p1b1219"></script>
 <script src="show-preview/mission_card.js?v=p1bd1219"></script>
 <script src="show-preview/ctrl_mission.js?v=spi1218"></script>
+<script src="show-preview/lab_mission.js?v=p2g1219"></script>
 <script src="show-preview/cal_mission.js?v=spi1218"></script>
 <script type="module" src="show_tab.js?v=13"></script>
  <style>
