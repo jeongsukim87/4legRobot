@@ -9,9 +9,6 @@
     { id: 'why', chapter: '로봇 없이 살펴보기', title: '왜 맞출까요?', story: '로봇이 비틀거리며 서 있어요. 왜 그럴까요?',
       goal: '«📖 안내 — 왜 맞출까요?»를 열어 네 가지 이유를 읽어 봐요.',
       checks: ['안내 열어 보기'], hints: ['왼쪽 위 «📖 안내 — 왜 맞출까요?»를 눌러요.', '무게중심 · 발 높이 · 다리 길이·각도 · 시뮬레이션 = 진짜 로봇, 네 가지가 있어요.'], done: '시작 자세가 맞아야 걸음도 맞아요.' },
-    { id: 'bar', chapter: '로봇 없이 살펴보기', title: '막대 읽는 법', story: '연구소 벽에 각도 막대가 걸려 있어요. 어떻게 읽을까요?',
-      goal: '«🔢 숫자로 맞추기»를 열고 «막대 보는 법»을 읽어 봐요.',
-      checks: ['숫자 맞추기 열어 보기'], hints: ['«🔢 숫자로 맞추기 (눌러서 펼치기)»를 눌러요.', '흰 표시 = 지금 각도, 초록 = 코드가 쓰는 범위, 빨강 = 0~180° 밖이에요.'], done: '막대 하나가 서보가 움직이는 길(0°~180°)이에요.' },
     { id: 'link', chapter: '로봇 연결하고 맞추기', title: '로봇 깨우기', story: '새 로봇 «거미봇»이 연구소에 도착했어요. 먼저 컴퓨터와 이야기가 통해야 해요.',
       goal: '마이크로비트를 USB로 연결하고, 로봇 프로그램이 들어 있는지 확인해요. (로봇이 없으면 위쪽 «안내»로 순서만 살펴봐요)',
       checks: ['USB 연결', '로봇 프로그램 확인'], hints: ['«🔌 로봇 연결»을 누르고 «BBC micro:bit»를 골라요.', '프로그램이 없다고 나오면 «⬇ 로봇 프로그램 넣기»를 눌러요. 몇 초 걸려요.'], done: '연결됐고 프로그램도 있어요! 이제 다리를 맞출 차례예요.' },
@@ -38,7 +35,6 @@
   const CHECK = {
     link: () => [connected(), !!progOk()],
     why: () => [!!flags.why],
-    bar: () => [!!flags.bar],
     wiz: () => [!!flags.wiz, !!flags.wiz && flags.wizShown && $('calWiz')?.style.display === 'none'],
     num: () => [ls('robot_cal_working') !== snap.w],
     save: () => { const n = $('calName')?.value.trim(); return [!!n, !!n && ls('robot_cal_saved') !== snap.s && /"/.test(ls('robot_cal_saved')) && ls('robot_cal_saved').includes(JSON.stringify(n).slice(0, -1))]; },
@@ -53,7 +49,6 @@
   document.addEventListener('click', e => {
     if (mc.current() < 0) return; const t = e.target;
     if (t.closest?.('#whySec summary')) flags.why = true;
-    if (t.closest?.('#calNumBox summary')) flags.bar = true;
     if (t.closest?.('#calWizBtn')) flags.wiz = true;
     if (t.closest?.('#calSaveRobot')) flags.burn = true;
     if (t.closest?.('#calCopyNums')) flags.copy = true;
