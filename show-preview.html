@@ -589,6 +589,7 @@ body.devmode .nodev{display:none}
 .linkedCode mark{display:block;width:max-content;min-width:100%;padding:0 6px;box-sizing:border-box}
 #pHl .linkedLine{display:inline-block;min-width:100%;vertical-align:top}
 #pHl .linkedLine .hC{color:#cfdeef}
+#pHl .pErr{text-decoration:underline wavy #ff5c5c}
 #side textarea#pText::placeholder{color:#6b7591}
 #side textarea#pText::selection{background:#3b82f666;color:transparent}
 #side #segClip{z-index:2}
@@ -4190,7 +4191,9 @@ $('#lintBox').addEventListener('click', event=>{
   if(item) selectCodeLine($('#pText').value,Number(item.dataset.lintLine)-1);
 });
 function paintLint(code,delay){
-  const b=$('#lintBox'); if(!b)return; const L=lintMotion(code,delay); if(!L.length){ b.style.display='none'; b.innerHTML=''; return; }
+  const b=$('#lintBox'); if(!b)return; const L=lintMotion(code,delay);
+  window.markCodeErrors?.(code,L);
+  if(!L.length){ b.style.display='none'; b.innerHTML=''; return; }
   const sorted=L.sort((a,b)=>(a.level==='error'?0:1)-(b.level==='error'?0:1)||a.ln-b.ln), errs=sorted.filter(x=>x.level==='error').length, show=errs?sorted:sorted.slice(0,3);
   if(!document.body.classList.contains('codeCanvasAvailable')){
     b.style.display=''; b.classList.remove('lintNote');
@@ -5816,7 +5819,42 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
     gut.style.left=(ta.offsetLeft+ta.clientLeft)+'px'; gut.style.top=(ta.offsetTop+ta.clientTop)+'px'; gut.style.width=gw+'px'; gut.style.height=ta.clientHeight+'px'; gut.scrollTop=ta.scrollTop; };
   const render=()=>{ const v=ta.value; if(v===last)return; last=v; const L=v.split('\n'), w=Math.max(2,String(L.length).length)*7+16;
     if(w!==gw){ gw=w; ta.style.paddingLeft=w+'px'; pre.style.paddingLeft=w+'px'; if(typeof positionSegMarks==='function')positionSegMarks(); }
-    pre.innerHTML=L.map((line,i)=>linked && i>=linked.first && i<=linked.last ? '<span class="linkedLine">'+paint(line)+'</span>' : paint(line)).join('\n')+'\n '; gut.textContent=L.map((_,i)=>i+1).join('\n')+'\n\n '; fit(); };
+    ta.removeAttribute('title');
+    pre.innerHTML=L.map((line,i)=>linked && i>=linked.first && i<=linked.last ? '<span class="linkedLine">'+paint(line)+'</span>' : '<span>'+paint(line)+'</span>').join('\n')+'\n ';
+    gut.textContent=L.map((_,i)=>i+1).join('\n')+'\n\n '; fit();
+    if(v===checked)applyErrors();
+  };
+  let checked=null;
+  const errors=new Map();
+  function applyErrors(){
+    for(const [ln,msg] of errors){
+      const row=pre.children[ln-1];
+      if(row){ row.classList.add('pErr'); row.title=msg; }
+    }
+  }
+  window.markCodeErrors=(code,issues)=>{
+    if(code!==ta.value)return;
+    render();
+    for(const row of pre.querySelectorAll('.pErr')){
+      row.classList.remove('pErr'); row.removeAttribute('title');
+    }
+    ta.removeAttribute('title'); checked=code; errors.clear();
+    for(const x of issues)if(x.level==='error'&&!errors.has(x.ln))errors.set(x.ln,x.msg);
+    applyErrors();
+  };
+  // 투명한 입력칸이 마우스 이벤트를 받으므로 밑줄 위치의 설명을 옮긴다.
+  const clearHint=()=>ta.removeAttribute('title');
+  ta.addEventListener('mousemove',e=>{
+    if(!errors.size || checked!==ta.value)return clearHint();
+    const y=e.clientY-pre.getBoundingClientRect().top+pre.scrollTop-parseFloat(getComputedStyle(pre).paddingTop);
+    const index=Math.floor(y/parseFloat(getComputedStyle(pre).lineHeight));
+    const row=errors.has(index+1) && pre.children[index];
+    const rect=row && row.getBoundingClientRect();
+    if(!rect || e.clientX<rect.left || e.clientX>=rect.right)clearHint();
+    else if(ta.title!==row.title)ta.title=row.title;
+  });
+  ta.addEventListener('mouseleave',clearHint);
+  ta.addEventListener('scroll',clearHint);
   const unlink=()=>{if(linked){ linked=null; last=null; render(); }};
   window.markMotorValues=(motor,rows)=>{
     if(!pre.querySelector('.motorFocus') && motor===null)return;
@@ -5858,8 +5896,8 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
   ta.addEventListener('input',unlink);
   ta.addEventListener('input',render); ta.addEventListener('scroll',()=>{ pre.scrollTop=ta.scrollTop; pre.scrollLeft=ta.scrollLeft; gut.scrollTop=ta.scrollTop; });
   if(window.ResizeObserver)new ResizeObserver(fit).observe(ta); addEventListener('resize',fit);
-  setInterval(()=>{ render(); if(pre.scrollLeft!==ta.scrollLeft)pre.scrollLeft=ta.scrollLeft; if(pre.scrollTop!==ta.scrollTop){ pre.scrollTop=ta.scrollTop; gut.scrollTop=ta.scrollTop; } },250);      // 코드가 input 이벤트 없이 바뀌는 곳도 따라간다
-  render(); })();
+  setInterval(()=>{ if(last!==ta.value)window.markCodeErrors(ta.value,lintErrors(ta.value)); if(pre.scrollLeft!==ta.scrollLeft)pre.scrollLeft=ta.scrollLeft; if(pre.scrollTop!==ta.scrollTop){ pre.scrollTop=ta.scrollTop; gut.scrollTop=ta.scrollTop; } },250);      // 코드가 input 이벤트 없이 바뀌는 곳도 따라간다
+  render(); window.markCodeErrors(ta.value,lintErrors(ta.value)); })();
 
 /* 🎓 튜토리얼은 tutorial.js (전체 안내 + 탭별 안내) */
 
