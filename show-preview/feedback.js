@@ -24,7 +24,7 @@
   const back = document.createElement('div'); back.id = 'fbBack';
   back.innerHTML = '<div id="fbBox" role="dialog" aria-modal="true" aria-label="후기 보내기">'
     + '<h3>💬 후기 보내기</h3>'
-    + '<div class="fbNote">이름·학교·학생 정보는 적지 마세요 — 개발에 그대로 쓰여요 🙏</div>'
+    + '<div class="fbNote">이름·학교·반은 쓰지 말고, 로봇이 어떻게 움직였는지만 알려 주세요 🙏<br><small>예) 앞으로 걷기를 눌렀는데 뒤로 가요</small></div><div id="fbCtx" class="fbNote" style="color:#9ad0ff" hidden></div>'
     + '<label for="fbGood">👍 좋았던 점</label><textarea id="fbGood" maxlength="2000" placeholder="예: 보정 따라 하기가 쉬웠어요"></textarea>'
     + '<label for="fbFix">🛠 고쳤으면 하는 점 / 막혔던 곳</label><textarea id="fbFix" maxlength="2000" placeholder="예: 공연 탭에서 ▶ 를 눌러도 로봇이 안 움직였어요"></textarea>'
     + '<label>⭐ 별점 <small style="font-weight:400;color:#9aa6c0">(안 골라도 돼요)</small></label><div id="fbStars"></div>'
@@ -55,7 +55,10 @@
     if (hasSchool($('fbGood').value) || hasSchool($('fbFix').value)) msg('학교·반 이름은 빼 주세요', 'warn');
     else if ($('fbMsg').className === 'warn') msg('');
   }
-  function open() {
+  let ctx = '';
+  function open(c) {
+    ctx = typeof c === 'string' ? c : '';      // 막힌 미션 이름 — 사람 정보가 아니라 같이 보낸다
+    const cx = $('fbCtx'); cx.hidden = !ctx; cx.textContent = ctx ? '📍 ' + ctx + ' — 같이 보내요' : '';
     clearTimeout(closeT); closeT = 0;      // 방금 보낸 뒤 1.4초 안에 다시 열면 저절로 닫히던 것 (공통검토 #127)
     opener = document.activeElement;      // 닫으면 여기로 초점을 돌려준다 (공통검토 #123)
     if (sending) {
@@ -91,7 +94,7 @@
     try { const prev = JSON.parse(sessionStorage.getItem(SENT) || 'null'); if (prev && prev.h === sig && prev.len === len && Date.now() - prev.t < 60000) { msg('방금 같은 내용을 이미 보냈어요', 'bad'); return; } } catch (e) { }
     const body = new URLSearchParams();
     body.set(F.good, g); body.set(F.fix, f); if (star) body.set(F.star, String(star));
-    body.set(F.tab, TABS[document.body.dataset.mode] || document.body.dataset.mode || ''); body.set(F.ver, ver());
+    body.set(F.tab, (TABS[document.body.dataset.mode] || document.body.dataset.mode || '') + (ctx ? ' · ' + ctx : '')); body.set(F.ver, ver());
     if (navigator.onLine === false) { msg('인터넷이 끊겨 있어요 — 적은 글은 남아 있으니 연결된 뒤 다시 눌러요', 'bad'); return; }      // (공통검토 #124)
     const btn = $('fbSend'), tas = [$('fbGood'), $('fbFix')];
     sending = true; clearTimeout(coolT); coolT = 0; btn.disabled = true; tas.forEach(t => { t.readOnly = true; }); msg('보내는 중이에요');      // 보내는 동안 더 쓴 글이 지워지지 않게 잠근다 (공통검토 #127)
@@ -117,8 +120,15 @@
 
   // 단추: 맨 위 «자랑» 뒤 + 자료 탭
   const tt = document.getElementById('bTabTour');
-  if (tt) { const b = document.createElement('button'); b.id = 'bFeedback'; b.type = 'button'; b.textContent = '💬 후기 보내기'; b.title = '좋았던 점이나 막힌 곳을 알려 주고 싶을 때 후기 창을 열어요.'; b.onclick = open; tt.parentElement.append(b); }
+  if (tt) { const b = document.createElement('button'); b.id = 'bFeedback'; b.type = 'button'; b.textContent = '💬 후기 보내기'; b.title = '좋았던 점이나 막힌 곳을 알려 주고 싶을 때 후기 창을 열어요.'; b.onclick = () => open(); const ft = document.querySelector('#side .sbFoot .ft'); if (ft) { b.className = 'sbBig'; ft.before(b); } else tt.parentElement.append(b); }
   const lib = document.getElementById('libSec');
-  if (lib) { const d = document.createElement('div'); d.className = 'rbNote'; d.innerHTML = '💬 써 보니 어땠나요? <button type="button" id="fbLibBtn">후기 보내기</button>'; d.querySelector('button').onclick = open; const sum = lib.querySelector('summary'); sum.after(d); }
-  window.Feedback = { open };
+  if (lib) { const d = document.createElement('div'); d.className = 'rbNote'; d.innerHTML = '💬 써 보니 어땠나요? <button type="button" id="fbLibBtn">후기 보내기</button>'; d.querySelector('button').onclick = () => open(); const sum = lib.querySelector('summary'); sum.after(d); }
+    // 미션 카드: 힌트를 다 본 뒤 한 번만 보이는 작은 링크 (팝업 아님). 눌러 열면 그 미션 이름이 같이 붙는다.
+  const askedStuck = new Set();
+  window.Feedback = { open, stuckBtn(id, title) {
+    if (askedStuck.has(id)) return null;
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '💬 막힌 곳 알려주기'; b.title = '아직 어려운가요? 어디서 막혔는지 알려 주면 고칠 때 써요.';
+    b.onclick = () => { askedStuck.add(id); b.remove(); open('미션 «' + title + '»'); };
+    return b;
+  } };
 })();

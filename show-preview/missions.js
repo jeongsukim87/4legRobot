@@ -1133,6 +1133,7 @@ neo.color(0, 204, 68)`,
           if(level===1 && cur && card)demonstrate(done);
         });
     }
+    if(!done && level>=2){ const sb=window.Feedback?.stuckBtn?.('code:'+cur.id,cur.title); if(sb)acts.append(sb); }
     if(!bdone && level===2)act('demo','👆 시범 다시 보기','두 번째 힌트의 위치를 다시 짚어 줘요.',()=>{draw();demonstrate(done);});
     const guideName = { pro_pose:'poseCode', pro_pouch:'joinCode', pro_debug:'fixCode', pro_during:'signalCode' }[cur.id];
     const g = pro ? (guideName ? [guideName, 0] : ['pro', cur.guide]) : GUIDE[cur.id] || ['code', 0];

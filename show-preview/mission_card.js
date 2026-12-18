@@ -98,6 +98,7 @@
       const acts = document.createElement('div'); acts.className = 'acts';
       const act = (cls, label, title, fn) => { const b = document.createElement('button'); b.type = 'button'; if (cls) b.className = cls; b.textContent = label; b.title = title; b.onclick = fn; acts.append(b); return b; };
       if (!finished && hintN < m.hints.length) act('', '💡 힌트 ' + (hintN + 1) + '/' + m.hints.length, '힌트를 봐도 괜찮아요. 완료 표시는 똑같아요.', () => { hintN++; draw(); });
+      if (!finished && hintN >= m.hints.length) { const sb = window.Feedback?.stuckBtn?.(o.key + ':' + m.id, m.title); if (sb) acts.append(sb); }
       const prev = MIS[cur - 1];      // 코드 탭 미션과 같이: ◀ 이전 · 건너뛰기/다음 미션 ▶ · ☰ 목록
       if (prev) act('', '◀ 이전 ' + cur, cur + '. ' + prev.title, () => start(cur - 1));
       if (next) act(finished ? 'pri' : '', (finished ? '다음 미션 ▶ ' : '건너뛰기 ▶ ') + (cur + 2), (cur + 2) + '. ' + next.title, () => start(cur + 1));
