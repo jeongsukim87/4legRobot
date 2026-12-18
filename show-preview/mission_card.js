@@ -26,10 +26,10 @@
 .mPick .tip{color:#8fa0c4;font-size:11.5px;margin-top:6px}
 .mReset{position:fixed;z-index:70;width:250px;background:#17213a;border:1px solid #a05050;border-radius:10px;padding:9px 10px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
 .mReset b{display:block;margin-bottom:4px;color:#ffb0b0}.mReset .row{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}.mReset .danger{background:#7a2626;border-color:#c05050;color:#fff}
-#mcCheer{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:99990;pointer-events:none;text-align:center;font-weight:800;color:#fff;text-shadow:0 2px 12px #000c;animation:mcPop 1.9s ease both}
-#mcCheer .big{font-size:40px}#mcCheer .sm{font-size:15px;margin-top:4px;color:#ffe08a}
-#mcCheer i{position:absolute;left:50%;top:50%;font-style:normal;font-size:22px;animation:mcFly 1.7s ease-out both}
-@keyframes mcPop{0%{opacity:0;transform:translate(-50%,-40%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-58%) scale(1)}}
+#mcCheer{position:fixed;left:18px;top:14px;transform-origin:left top;z-index:99990;pointer-events:none;text-align:left;font-weight:800;color:#fff;text-shadow:0 2px 12px #000c;animation:mcPop 1.9s ease both}
+#mcCheer .big{font-size:32px}#mcCheer .sm{font-size:15px;margin-top:4px;color:#ffe08a}
+#mcCheer i{position:absolute;left:30px;top:24px;font-style:normal;font-size:22px;animation:mcFly 1.7s ease-out both}
+@keyframes mcPop{0%{opacity:0;transform:translateY(-10px) scale(.7)}15%{opacity:1;transform:scale(1.06)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-8px) scale(1)}}
 @keyframes mcFly{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 @media (prefers-reduced-motion:reduce){#mcCheer{animation:mcFade 1.9s ease both}#mcCheer i{display:none}@keyframes mcFade{0%,100%{opacity:0}15%,80%{opacity:1}}}`;
   document.head.appendChild(css);
@@ -41,6 +41,8 @@
     d.innerHTML = '<div class="big">🎉 야호!</div><div class="sm">' + String(chapterName).replace(/</g, '&lt;') + ' 클리어 🏅</div>';
     const em = ['🎉', '✨', '⭐', '🎊', '🕷'];
     for (let i = 0; i < 14; i++) { const p = document.createElement('i'); const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 90; p.textContent = em[i % em.length]; p.style.setProperty('--dx', Math.cos(a) * r + 'px'); p.style.setProperty('--dy', Math.sin(a) * r - 40 + 'px'); p.style.animationDelay = (Math.random() * .15) + 's'; d.appendChild(p); }
+    const mr = document.getElementById('main')?.getBoundingClientRect();      // 3D 화면의 왼쪽 위 (옆 패널을 가리지 않게)
+    if (mr) { d.style.left = Math.round(mr.left + 16) + 'px'; d.style.top = Math.round(mr.top + 56) + 'px'; }
     document.body.appendChild(d); setTimeout(() => d.remove(), 2000);
   }
 
