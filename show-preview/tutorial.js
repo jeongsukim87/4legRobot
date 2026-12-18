@@ -109,6 +109,7 @@
     pointer.className='tourPointer';
     pointer.innerHTML='<svg width="27" height="32" viewBox="0 0 27 32"><path d="M2 2L23 18L14 19L19 28L14 30L9 21L2 27Z" fill="white" stroke="#102240" stroke-width="2"/></svg>';
     const hidePointer=['type','insert','error','play'].includes(kind);
+    pointer.hidden=true;      // 시범이 움직이기 전에는 숨겨 둔다 — «애니메이션 줄이기» 설정이면 시범이 안 돌아서 커서가 왼쪽 위 구석에 계속 떠 있었다
     if(!hidePointer)layer.append(pointer);
     const abort=new AbortController(), signal=abort.signal;
     let timer, previous;
