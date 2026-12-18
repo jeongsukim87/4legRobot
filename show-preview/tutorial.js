@@ -1122,7 +1122,7 @@ neo.color(0, 0, 0)`,
     { sel: '#edRepeat', mode: 'show', example:'showLoop', txt: '<b>🔁 구간 반복</b><br>고른 구간을 계속 들려줘요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고 빠르면 늘려요.' },
     { sel: '#shSecSave', mode: 'show', example:'showSave', open: ['#shSecSave'], txt: '<b>💾 공연 저장하기</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요. 곡도 파일에 담으려면 «음원도 함께 저장»을 켜고 위쪽 «💾 저장»을 눌러요.' },
     {sel:'#shSecSend',mode:'show',open:['#shSecSend'],example:'showSend',txt:'<b>공연 준비</b><br>«로봇에 공연코드 넣기»로 안무를 먼저 저장해요. 재생하면 로봇이 음악에 맞춰 스스로 움직여요.'},
-    { sel: '#shSecMulti', mode: 'show', example:'showMulti', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 공연</b><br>로봇마다 공연 코드를 넣고, 조종용 마이크로비트를 노트북에 꽂아요.<br><small>같은 번호에서 A+B → V가 뜨면 «공연 시작»<br>손으로 시작할 때는 B 를 2번 눌러요.</small>' },
+    { sel: '#shSecMulti', mode: 'show', example:'showMulti', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 공연</b><br>로봇마다 같은 공연 코드를 넣어요.<br>조종기를 노트북에 꽂고 로봇과 번호가 같은지 봐요.<br>B를 2번 눌러 함께 출발해요.' },
     { sel: '#shMisBtn', mode: 'show', last: true, w: 350, txt: '<b>마지막 리허설</b><br>위쪽 «🎯 미션»에서 안무를 만들어요. «구간 반복»을 끄고 «⏮»와 «▶ 재생»을 차례로 눌러 전체를 확인해요.' }
   ];
 
