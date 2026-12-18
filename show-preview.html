@@ -782,9 +782,9 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
           <optgroup label="기본 걷기 (조종기 A + 기울이기)"><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></optgroup>
           <optgroup label="빈 칸 (조종기 A 를 누르고 대각선으로 기울이면 실행)"><option value="5"></option><option value="6"></option><option value="7"></option><option value="8"></option></optgroup>
           <optgroup label="기능 키 (조종기 B 로 불러요)"><option value="A"></option><option value="B"></option><option value="C"></option><option value="D"></option><option value="E"></option><option value="F"></option><option value="G" disabled></option></optgroup></select></div>
-        <div class="sbRow"><button id="slotSave" type="button" disabled title="입력창의 코드를 이 칸에 담아 둬요 (이 브라우저에 보관 · «내 작업» 파일에도 들어가요)">💾 칸에 담기</button><button id="slotLoad" type="button" disabled title="이 칸에 담아 둔 코드(없으면 기본 동작 코드)를 입력창으로 꺼내요">📄 칸에서 꺼내기</button></div>
-        <div class="sbRow"><button id="slotSend" type="button" class="pri" disabled title="저장해 둔 모든 칸을 로봇에 저장해요 (로봇 연결 필요 · 전원을 껐다 켜도 남아요)">🤖 로봇에 넣기</button><button id="slotDef" type="button" disabled title="이 칸의 저장을 지워요 («🤖 로봇에 넣기» 를 하면 로봇도 기본 동작으로)">↺ 기본으로</button></div>
-        <details class="sbSub"><summary>파일로 받기</summary><div class="sbRow"><button id="slotHexCurrent" type="button" title="USB 로 넣을 수 없을 때, 지금 코드를 담은 로봇 프로그램 파일(.hex)을 받아요">📥 지금 코드로 .hex 받기</button></div></details>
+        <div class="sbRow"><button id="slotSave" type="button" disabled title="입력창의 코드를 이 칸에 담아 둬요 (이 브라우저에 보관 · «내 작업» 파일에도 들어가요)">⬇ 칸에 담기</button><button id="slotLoad" type="button" disabled title="이 칸에 담아 둔 코드(없으면 기본 동작 코드)를 입력창으로 꺼내요">⬆ 칸에서 꺼내기</button></div>
+        <div class="sbRow"><button id="slotSend" type="button" class="pri sbFull" disabled title="저장해 둔 모든 칸을 로봇에 저장해요 (로봇 연결 필요 · 전원을 껐다 켜도 남아요)">🤖 로봇에 넣기</button></div>
+        <details class="sbSub"><summary>더 보기</summary><div class="sbRow"><button id="slotDef" type="button" disabled title="이 칸에 담아 둔 코드를 지우고 기본 동작으로 되돌려요 (로봇도 기본으로 하려면 «🤖 로봇에 넣기» 를 다시 눌러요)">↺ 이 칸 비우기 (기본 동작으로)</button></div><div class="sbRow"><button id="slotHexCurrent" type="button" title="USB 로 넣을 수 없을 때, 지금 코드를 담은 로봇 프로그램 파일(.hex)을 받아요">📥 지금 코드로 .hex 받기</button></div></details>
         <div id="slotHexStatus" class="rbNote" role="status"></div>
         <div class="sbRow dev"><button id="slotHex" type="button" title="내 코드가 들어 있는 로봇 프로그램(hex)을 파일로 저장해요 — MakeCode 에서 열면 내 코드가 보여요">📥 프로그램 파일(.hex)로 저장 (MakeCode 에서 열기)</button></div>
         <div id="slotMsg" class="rbNote"></div>
@@ -6223,7 +6223,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 <script src="show-preview/perform_editor.js?v=smis1217"></script>
 <script src="show-preview/show_mission.js?v=cstut1218"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
-<script src="show-preview/robot_ui.js?v=spd1217"></script>
+<script src="show-preview/robot_ui.js?v=slot1218"></script>
 <script src="show-preview/connect_help.js?v=neo4dec15" defer></script>
 </body>
 </html>
