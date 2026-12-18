@@ -80,7 +80,7 @@
     { sel: '#calFollow', mode: 'robot', ring: 'label', example: 'calDrag', w: 360, txt: '<b>🦿 다리를 끌어서 맞춰요</b><br>화면 로봇의 허리·허벅지·무릎을 <b>좌우로 끌면</b> 진짜 로봇의 그 서보가 움직여요. 이 칸을 켜면 화면 로봇도 같이 움직여서 방향을 눈으로 볼 수 있어요.<br><small>Shift + 끌기 = 아주 조금씩</small>' },
     { sel: '#calSaved', mode: 'robot', txt: '<b>💾 «저장»과 🤖 «굽기»는 달라요</b><br><b>저장</b>은 이 컴퓨터의 목록에 이름으로 남기는 거예요.<br><b>굽기</b>는 로봇 안에 기록해서 전원을 껐다 켜도 이 자세로 시작해요.' },
     { sel: '#calShare', mode: 'robot', open: ['#calShare'], txt: '<b>🔁 값은 주고받을 수 있어요</b><br>친구가 보낸 값 12개를 붙여넣거나, 내 값 12개를 복사해 보낼 수 있어요.' },
-    { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (선택)</b><br>평평한 바닥에서 «화면에 수평계 보이기»를 켜면 몸통이 <b>±3° 안</b>인지 알려 줘요.' },
+    { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (참고용)</b><br>평평한 바닥에서 «화면에 수평계 보이기»를 켜면 몸통이 <b>±3° 안</b>인지 알려 줘요.' },
     { sel: '#calMisBtn', mode: 'robot', last: true, w: 330, txt: '<b>설명은 여기까지예요</b><br>이제 위쪽 <b>🎯 미션</b>에서 직접 해 봐요. 다 맞춘 뒤에는 <b>🎮 조종</b>이나 <b>⌨ 코드</b>로 가서 로봇을 움직여요.' }
   ];
 
