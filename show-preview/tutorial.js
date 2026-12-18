@@ -1062,11 +1062,11 @@ neo.color(0, 0, 0)`,
     { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 음악에 어울리는 동작</b><br>음악을 들으며 로봇이 어떻게 움직일지 떠올려요. 북소리에 맞춰 한 걸음씩 걷는 건 어때요?' },
     { sel: '#tlScroll', mode: 'show', example:'showSplit', txt: '<b>✂ 구간과 클립</b><br>음악이 바뀌는 곳에서 오른쪽 클릭으로 «여기서 구간 나누기»를 골라요. 구간에 넣는 로봇 동작을 클립이라고 해요.' },
     { sel: '#shTl', mode: 'show', example:'showSelect', txt: '<b>시간표 읽는 법</b><br>가로는 시간이고 한 칸이 한 구간이에요. 구간을 고르고 «▶ 재생»을 누르면 그곳부터 들려요.' },
-    { sel: '#pText', mode: 'show', w: 390, example:'showPause', blockTxt: '<b>동작 사이의 쉬기</b><br><code>basic.pause(500)</code>에서 500을 1000으로 바꿔요. 다음 동작이 0.5초 늦게 시작돼요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>빈 구간에서 코드 주머니에 «앉았다 서기», «쉬기», «이동 → 앞으로 걷기»을 담고 «입력창에 넣기»를 눌러요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
+    { sel: '#pText', mode: 'show', w: 390, example:'showPause', blockTxt: '<b>동작 사이의 쉬기</b><br><code>basic.pause(500)</code>에서 500을 1000으로 바꿔요. 다음 동작이 0.5초 늦게 시작돼요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>코드 주머니의 «쉬기»를 «입력창에 넣기»로 넣어요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
     { sel: '#edRepeat', mode: 'show', example:'showLoop', txt: '<b>🔁 구간 반복</b><br>고른 구간을 계속 들려줘요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고 빠르면 늘려요.' },
     { sel: '#shSecSave', mode: 'show', example:'showSave', open: ['#shSecSave'], txt: '<b>💾 공연 저장하기</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요. 곡도 파일에 담으려면 «음원도 함께 저장»을 켜고 위쪽 «💾 저장»을 눌러요.' },
     {sel:'#shSecSend',mode:'show',open:['#shSecSend'],example:'showSend',txt:'<b>공연 준비</b><br>«로봇에 공연코드 넣기»로 안무를 먼저 저장해요. 재생하면 로봇이 음악에 맞춰 스스로 움직여요.'},
-    { sel: '#shSecMulti', mode: 'show', example:'showMulti', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 공연</b><br>로봇마다 보정값과 공연 코드를 저장해요. 조종용 마이크로비트를 노트북에 꽂아요.<br><small>같은 번호에서 A+B를 눌러 V가 뜨면 «공연 시작»을 눌러요.</small>' },
+    { sel: '#shSecMulti', mode: 'show', example:'showMulti', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 공연</b><br>로봇마다 공연 코드를 넣고, 조종용 마이크로비트를 노트북에 꽂아요.<br><small>같은 번호에서 A+B → V가 뜨면 «공연 시작»</small>' },
     { sel: '#shMisBtn', mode: 'show', last: true, w: 350, txt: '<b>마지막 리허설</b><br>위쪽 «🎯 미션»에서 안무를 만들어요. «구간 반복»을 끄고 «⏮»와 «▶ 재생»을 차례로 눌러 전체를 확인해요.' }
   ];
 
