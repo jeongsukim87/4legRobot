@@ -90,7 +90,7 @@
     { sel: '#ctSec1', mode: 'ctrl', example: 'number', txt: () => log(3, '현장 테스트', '직접 조종하며 ' + jo('«' + rname() + '»', '이', '가') + ' 잘 걷는지 시험해요.') + '<b>🔢 우리 번호가 같아야 말이 통해요</b><br>다르면 <b>조립</b> 탭에서 프로그램을 다시 넣어요. <small>급할 땐 «4. 비상»에서 버튼으로 고쳐요.</small>' },
     { sel: '#ctSec2', mode: 'ctrl', open: ['#ctSec2'], txt: '<b>🚶 걷기 칸</b><br>방향 칸을 눌러도 실행돼요. 3D 조종기의 A 를 누르고 끄는 것과 같아요.' },
     { sel: '#ctSec3', mode: 'ctrl', open: ['#ctSec3'], txt: '<b>⚡ 기능 칸</b><br>B 를 누르고 끌거나 연달아 누르는 것과 같아요. 코드 탭에서 내 코드를 넣은 칸도 불러 써요.' },
-    { sel: '#ctSec4', mode: 'ctrl', open: ['#ctSec4'], txt: '<b>🛠 ④ 안 움직일 때</b><br>번호가 맞는지, 마이크로비트와 배터리가 연결됐는지 차례로 확인하는 곳이에요.' },
+    { sel: '#ctSec4', mode: 'ctrl', open: ['#ctSec4'], example: 'trouble', txt: '<b>🛠 ④ 안 움직일 때</b><br>위에서부터 하나씩 확인해요.' },
     { sel: '#ctMisBtn', mode: 'ctrl', last: true, w: 330, txt: '<b>설명은 여기까지예요</b><br>이제 위쪽 <b>🎯 미션</b>에서 조종기를 직접 끌어 봐요. 다 해 보면 <b>⌨ 코드</b>에서 내 코드로 로봇을 움직여요.' }
   ];
 
@@ -638,6 +638,33 @@
         await wait(1550);
       }
     }
+    // 조종 탭: «안 움직일 때» 확인 순서(번호·A+B·건전지·USB)를 위에서부터 하나씩 확인하는 모습
+    async function troubleDemo(){
+      const br=rect(box), W=360, H=200;
+      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
+      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const pn=part('tourFloor',left,top);
+      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      const rows=[['🔢','LED 에 같은 번호'],['🅰🅱','A+B 로 확정 ✓'],['🔋','건전지는 새것'],['🔌','USB 는 끊기']];
+      let g='';rows.forEach((r,i)=>{const y=14+i*38;
+        g+='<g transform="translate(0,'+y+')"><rect x="14" y="0" width="332" height="32" rx="8" fill="#1d2944"/><text x="30" y="22" font-size="18">'+r[0]+'</text>'
+         +'<text x="76" y="22" fill="#e6eeff" font-size="15" font-weight="700">'+r[1]+'</text>'
+         +'<circle class="st'+i+'" cx="322" cy="16" r="11" fill="#39465f"/><text class="mk'+i+'" x="322" y="22" text-anchor="middle" font-size="16" font-weight="800" fill="#fff"></text></g>';});
+      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'+g
+        +'<rect x="0" y="166" width="'+W+'" height="34" fill="#0b1222cc"/><text class="cap" x="'+(W/2)+'" y="188" text-anchor="middle" fill="#fff" font-size="15" font-weight="700"></text></svg>';
+      const q=c=>pn.querySelector(c), cap=q('.cap');
+      const mark=(i,col,t)=>{q('.st'+i).setAttribute('fill',col);q('.mk'+i).textContent=t};
+      while(!signal.aborted){
+        rows.forEach((_,i)=>mark(i,'#39465f',''));
+        cap.textContent='위에서부터 하나씩 확인해요';await wait(900);
+        for(let i=0;i<rows.length&&!signal.aborted;i++){
+          mark(i,'#ffd166','…');await wait(700);
+          if(i===0){mark(i,'#ff5a5f','✕');cap.textContent='번호가 다르면 프로그램을 다시 넣어요';await wait(1500);mark(i,'#ffd166','…');await wait(500);cap.textContent='위에서부터 하나씩 확인해요';}
+          mark(i,'#4ade80','✓');await wait(500);
+        }
+        cap.textContent='모두 ✓ 이면 움직여요!';await wait(2200);
+      }
+    }
     // 처음 안내: 마우스로 3D 화면을 돌리고·옮기고·확대하는 모습
     async function mouse3dDemo(){
       const br=rect(box), W=360, H=200;
@@ -807,7 +834,7 @@
       }
     }
     {      // «애니메이션 줄이기» 설정이어도 시범은 보여 준다 — 안내가 시범 없이 글만 나오면 어떤 동작인지 알기 어렵다
-      if(kind==='mouse3d')mouse3dDemo();else if(kind==='number')numberDemo();else if(kind==='floor')floorDemo();else if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
+      if(kind==='trouble')troubleDemo();else if(kind==='mouse3d')mouse3dDemo();else if(kind==='number')numberDemo();else if(kind==='floor')floorDemo();else if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
     const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
