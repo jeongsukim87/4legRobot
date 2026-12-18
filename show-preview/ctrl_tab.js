@@ -414,6 +414,8 @@
 #ctOv .spd i{font-style:normal;letter-spacing:2px;color:#ffd166}
 #ctOv .sub{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:12px;color:#8fa0c4;opacity:.8;text-shadow:0 1px 3px #000}
 #ctOv .ar{position:absolute;transform:translate(-50%,-50%);min-width:26px;padding:2px 5px;border-radius:9px;background:#10162699;border:1px solid #3a4a6e;color:#9fb4d8;font-size:12px;text-align:center;white-space:nowrap}
+#ctOv .abBtn{position:absolute;transform:translate(-50%,0);pointer-events:auto;cursor:pointer;padding:5px 16px;border-radius:14px;background:#ffd166;border:2px solid #fff;color:#241a00;font-size:14px;font-weight:800;animation:ctAB 1.1s ease-in-out infinite}
+@keyframes ctAB{50%{box-shadow:0 0 14px 4px #ffd166bb;transform:translate(-50%,0) scale(1.06)}}
 #ctOv .ar.on{background:#4f9cff;color:#071427;border-color:#fff;font-weight:700}`;
   document.head.appendChild(ovCss);
   const RING = [['N','↑','앞',0,-1],['NE','↗','',.7,-.7],['E','→','오른',1,0],['SE','↘','',.7,.7],['S','↓','뒤',0,1],['SW','↙','',-.7,.7],['W','←','왼',-1,0],['NW','↖','',-.7,-.7]];
@@ -434,6 +436,7 @@
       const r = $('cv').getBoundingClientRect();
       parts.push('<div class="sub" style="left:'+(r.left+r.width/2)+'px;top:'+(r.bottom-30)+'px">↑ 조종기를 직접 끌어 보세요 · 로봇을 연결하면 진짜 로봇이 움직여요</div>');
     }
+    if (document.body.dataset.ctAB) parts.push('<button type="button" class="abBtn" style="left:'+pos.B.x+'px;top:'+(pos.B.y+30)+'px">A+B</button>');      // «우리 번호 맞추기» 미션에서만: 번호가 맞으면 A+B 로 확정
     if (!btn) {
       tag('A','a',-62,'<b>A</b> 누르고 끌기<br>→ 걷기 (8방향)');
       tag('B','b',62,'<b>B</b> 누르고 끌기 → 기능 A~D<br>연달아 누르기 → E·F·G');
@@ -447,6 +450,7 @@
     if (ov._h !== html) { ov.innerHTML = html; ov._h = html; }
   }
   requestAnimationFrame(ovDraw);
+  ov.addEventListener('click', e => { if (!e.target.closest('.abBtn')) return; const c = CA(); if (c) { c.set({a:1,b:1,tx:0,ty:0}); c.led('num:' + curNum()); setTimeout(() => c.set({a:0,b:0}), 400); } say('A+B 를 같이 눌렀어요 — 번호 ' + curNum() + '번 확정!'); sayLater(3000); act('A+B누르기'); });
   const ring = ['E','SE','S','SW','W','NW','N','NE'];
   function tilt(d, btn = 'A', led) {
     const c = CA();
