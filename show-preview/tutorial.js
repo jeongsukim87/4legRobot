@@ -67,8 +67,8 @@
 
   TOURS.asm = [
     { sel: '#bManC', also: ['#bMan'], pulse: true, mode: 'asm', txt: () => log(1, '로봇 탄생', '') + '<b>🔧 ① 조립 설명서</b><br>«▶ 조립 설명서»를 눌러 단계마다 3D 로 봐요.' },
-    { sel: '#hwSec', mode: 'asm', txt: '<b>🔌 ② 프로그램 넣기</b><br>마이크로비트를 <b>하나만</b> 꽂고 «연결» → 우리 번호 → «프로그램 넣기». 조종기용과 로봇용은 따로 넣어요.' },
-    { sel: '#hwSec .teamSel', mode: 'asm', w: 340, txt: '<b>📡 ③ 우리 번호</b><br>넣기 <b>전에</b> 골라요. 조종기와 로봇은 <b>같은 번호</b>예요.' },
+    { sel: '#hwSec .teamSel', mode: 'asm', w: 340, txt: '<b>📡 ② 우리 번호 고르기</b><br>조종기와 로봇은 <b>같은 번호</b>로 맞춰요. 프로그램을 넣기 <b>전에</b> 골라요.' },
+    { sel: '#hwFlashCtrl', also: ['#hwFlashRobot'], pulse: true, mode: 'asm', txt: '<b>🔌 ③ 프로그램 넣기</b><br>마이크로비트를 <b>하나만</b> 꽂아 연결했다면 이 단추를 눌러요. 조종기용과 로봇용은 <b>따로</b> 넣어요.' },
     { sel: '#cnBox', mode: 'asm', txt: '<b>🔌 연결은 여기서</b><br>모든 탭 맨 위에 있어요. 한 번 연결하면 다음부터는 저절로 돼요.' },
     { sel: tabBtn('robot'), mode: 'asm', last: true, w: 320, go: { label: '▶ 로봇 조립 설명서 열기', click: '#bMan' }, txt: '<b>다음은 🎯 보정</b><br>로봇이 완성되고 프로그램을 넣었다면, 보정 탭에서 기본 자세를 화면과 똑같이 맞춰요.' }
   ];
