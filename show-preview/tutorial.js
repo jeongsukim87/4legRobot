@@ -63,7 +63,7 @@
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB로 꽂고 «연결»을 눌러요. 로봇이 없어도 화면에서 연습할 수 있어요.' },
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 저장하기</b><br>«💾 저장»으로 파일을 만들고 다음에 «📂 열기»로 이어 가요.<br><small>⚠ 브라우저 기록을 지우면 작업이 사라질 수 있어요.</small>' },
     { sel: '#cv', center: true, w: 410, example: 'mouse3d', txt: '<b>🖱 3D 화면 조작</b><br>오른쪽 버튼을 누르고 끌면 화면이 돌아가요. 휠을 굴리면 커지거나 작아져요.<br><small>휠을 누르고 끌면 화면이 옮겨져요.</small>' },
-    { sel: '#pPhys', mode: 'code', always: true, w: 380, example: 'floor', txt: '<b>⚙ 물리 모드</b><br>켜면 중력과 마찰이 계산돼서 로봇이 넘어지거나 미끄러질 수 있어요. 바닥에는 위 그림 같은 선과 점이 그려져요.' },
+    { sel: '#pPhys', mode: 'code', always: true, w: 380, example: 'floor', txt: '<b>⚙ 물리 모드</b><br>켜면 중력과 마찰이 계산돼서 3D로봇이 실제 로봇처럼 넘어지거나 미끄러질 수 있어요. 바닥에는 아래 그림 같은 선과 점이 그려져요.' },
     { sel: '#bTabTour', mode: 'asm', last: true, w: 340, go: { label: '🔧 로봇 만들러 가기', run: () => start('asm') }, txt: () => say('dr', '<b>막히면 이 단추를 눌러요 💡</b><br>지금 탭에서 할 일을 순서대로 알려 줘요.<br>자, 이제 ' + jo('«' + rname() + '»', '을', '를') + ' 만들러 가 볼까요?') }
   ];
 
@@ -908,7 +908,8 @@
     }
     const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();timers.forEach(clearTimeout);timers.clear();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
-    const interrupt=e=>{if((e.type==='input'&&e.target===$('#pText'))||(e.isTrusted&&!box.contains(e.target)))stop()};
+    const keepOnTouch=['mouse3d','layout','number','trouble'].includes(kind);      // 그림 칸만 쓰는 시범은 학생이 화면을 직접 만져 봐도 계속 보여 준다 (3D 돌려 보며 따라 하기)
+    const interrupt=e=>{if(keepOnTouch&&!(e.type==='input'&&e.target===$('#pText')))return;if((e.type==='input'&&e.target===$('#pText'))||(e.isTrusted&&!box.contains(e.target)))stop()};
     for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,interrupt,{capture:true,signal});
     return stop;
   }
