@@ -1,6 +1,6 @@
 /* 🎓 튜토리얼 — «전체 안내» 1개 + «탭별 안내» 8개(조립·보정·조종·코딩·공연·갤러리·실험·자료)
    · 단계: { sel: 가리킬 요소(CSS 선택자), mode: 먼저 이동할 탭, open: 펼칠 상자(선택자 배열), txt: 말풍선 글, center / w / last / demo / skipIfHidden }
-   · 3D 화면 위쪽 줄의 «🎓 전체 안내» · «❓ (탭) 안내» 단추로 시작하고, 처음 들어간 탭에는 «💡 처음이세요?» 알림이 한 번 떠요.
+   · 3D 화면 위쪽 줄의 «🧭 전체 안내» · «(탭) 안내» 단추로 시작하고, 처음 들어간 탭에는 «💡 처음이세요?» 알림이 한 번 떠요.
    · 가리킬 요소가 숨어 있거나 없으면 그 단계만 건너뛴다(안내 전체가 끝나지 않는다). */
 (function () {
   'use strict';
@@ -63,7 +63,7 @@
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 — 꼭 저장해 두세요!</b><br>끝나기 전에 <b>«💾 저장»</b>으로 파일을 만들고, 다음에는 «📂 열기»로 이어 써요.<br>⚠ 브라우저에만 두면 다른 브라우저·기록 지우기·컴퓨터 초기화 때 사라져요.' },
     { sel: '#cv', center: true, w: 410, example: 'mouse3d', txt: '<b>🖱 3D 화면 조작</b><br><b>마우스</b> 오른쪽 버튼 끌기 = 돌리기 · 휠 누르고 끌기 = 옮기기 · 휠 굴리기 = 확대·축소<br><b>태블릿</b> 한 손가락 = 돌리기 · 두 손가락 = 확대·축소·옮기기' },
     { sel: '#pPhys', mode: 'code', w: 380, example: 'floor', txt: '<b>⚙ 물리 모드</b><br>켜면 중력과 마찰이 계산돼서 로봇이 넘어지거나 미끄러질 수 있어요. 바닥에는 위 그림 같은 선과 점이 그려져요.' },
-    { sel: '#bTabTour', mode: 'asm', last: true, w: 340, go: { label: '🔧 로봇 만들러 가기', run: () => start('asm') }, txt: () => say('dr', '<b>막히면 이 단추를 눌러요 ❓</b><br>지금 탭에서 할 일을 순서대로 알려 줘요.<br>자, 이제 ' + jo('«' + rname() + '»', '을', '를') + ' 만들러 가 볼까요?') }
+    { sel: '#bTabTour', mode: 'asm', last: true, w: 340, go: { label: '🔧 로봇 만들러 가기', run: () => start('asm') }, txt: () => say('dr', '<b>막히면 이 단추를 눌러요 💡</b><br>지금 탭에서 할 일을 순서대로 알려 줘요.<br>자, 이제 ' + jo('«' + rname() + '»', '을', '를') + ' 만들러 가 볼까요?') }
   ];
 
   TOURS.asm = [
@@ -1345,7 +1345,8 @@ neo.color(0, 0, 0)`,
   /* ---------------- 단추 · 알림 ---------------- */
   const curTab = () => (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode || 'asm';
   function paintBanner() {
-    const m = curTab(), b = $('#tutBanner'), tb = $('#bTabTour'); if (tb) tb.textContent = '❓ ' + (guideFor(m) === 'pro' ? '자바스크립트' : m === 'code' ? '블록코드' : TABS[m] || '이 탭') + ' 안내';
+    const m = curTab(), b = $('#tutBanner'), tb = $('#bTabTour'); if (tb) { const g = guideFor(m) === 'pro' ? 'pro' : m, IC = { asm: '🔧', robot: '🎚', ctrl: '🕹', code: '🧩', pro: '{ }', show: '🎬', gallery: '🖼', lab: '🧪', lib: '📚' };      /* 탭마다 다른 그림 — 조립 렌치·보정 조절판·조종 조이스틱·블록 퍼즐·공연 클래퍼·실험 플라스크 */
+      tb.textContent = (IC[g] || '💡') + ' ' + (g === 'pro' ? '자바스크립트' : m === 'code' ? '블록코드' : TABS[m] || '이 탭') + ' 안내'; }
     if (!b) return; const show = !getSeen(guideFor(m)) && getSeen('all') && !$('#coach') && TOURS[m];      /* getSeen 은 늘 참/거짓이라 «!== undefined» 가 늘 참이었다 → 전체 안내를 본 뒤에만 (공통검토 #38) */
     const wb = $('#wkBox'); if (wb && wb.nextElementSibling !== b) wb.after(b);      // 저장 줄(💾)과 «다른 이름으로 · 새 작업» 줄 사이에 끼지 않게 그 아래로 (#38)
     b.style.display = show ? 'block' : 'none'; if (show) b.querySelector('b').textContent = guideFor(m) === 'pro' ? '블록으로 만든 동작을 자바스크립트로 읽어 볼까요?' : m === 'code' ? '블록으로 코드를 만들어 볼까요?' : TABS[m] + ' 탭이 처음이세요?';
