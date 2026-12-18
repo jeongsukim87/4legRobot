@@ -347,11 +347,11 @@
     }
   }
   try { if (WorkStorage.getItem('robot_code_editor') === 'text') view = 'text'; } catch (_) {}
-  const supportsBlocks=()=>['code','show'].includes(document.body.dataset.mode);
+  const supportsBlocks=()=>['code','lab','show'].includes(document.body.dataset.mode);
   const visible=()=>supportsBlocks()&&view==='blocks'&&!text.readOnly;
   let editedScope;
   function syncEditorScope(){
-    const mode=document.body.dataset.mode, key=mode==='show'?'show:'+text.dataset.studioClip:mode;
+    const mode=document.body.dataset.mode, key=mode==='show'?'show:'+text.dataset.studioClip:mode==='lab'?'code':mode;
     if(editedScope===key)return;
     editedScope=key;
     draft=null;
@@ -1349,12 +1349,12 @@
     if(!fromPocket&&!supportsBlocks())return;
     const inText=target===text&&textHistory&&text.value===draft;
     if(!inText&&target.closest('input,textarea,select,[contenteditable]'))return;
-    if(!inText&&!fromPocket&&document.body.dataset.mode!=='code')return;      // 코드 탭이면 3D 화면·왼쪽 칸을 누른 뒤에도 된다 (글 입력칸 안은 그 칸의 되돌리기)
+    if(!inText&&!fromPocket&&!['code','lab'].includes(document.body.dataset.mode))return;      // 코드 탭이면 3D 화면·왼쪽 칸을 누른 뒤에도 된다 (글 입력칸 안은 그 칸의 되돌리기)
     if(restoreClip(fromPocket,redo))event.preventDefault();
   });
   window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply),true);
   function selectedBlock(target){
-    if(!visible()||document.body.dataset.mode!=='code'||document.querySelector('#pouchBox.editingMine'))return null;
+    if(!visible()||!['code','lab'].includes(document.body.dataset.mode)||document.querySelector('#pouchBox.editingMine'))return null;
     if(!(area.contains(target)||target===document.body))return null;
     if(target.closest?.('input,textarea,select,[contenteditable]'))return null;
     return target.closest?.('.codeBlock')||(activeBlock?.isConnected?activeBlock:null);
