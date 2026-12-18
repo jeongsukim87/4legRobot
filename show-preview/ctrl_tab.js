@@ -177,7 +177,7 @@
     const res = await robotDo(d.slot);
     if (res === 'cancel' || !inCtrl()) return;
     const moved = res === true;
-    if (res === 'empty') say(josa('칸 ' + d.slot, '은', '는') + ' 아직 비어 있어요 — 🤖 «내 코드를 로봇 동작 칸에 넣기» 에서 코드를 넣으면 움직여요');
+    if (res === 'empty') say(josa('칸 ' + d.slot, '은', '는') + ' 아직 비어 있어요 — 🤖 «내 코드를 진짜 로봇에 넣기» 에서 코드를 넣으면 움직여요');
     if (!await c.play([{ a: 1, tx: d.tx, ty: d.ty, ms: 200, hold: moved ? 2200 : 1800 }], say)) return;
     robotStop();      // 안내대로 A 에서 손을 떼는 단계에 로봇을 멈춘다
     if (await c.play([{ a: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 500, hold: 300, label: 'A 에서 손을 떼고 평평하게 하면 멈춰요' }], say)) sayLater(1800);      /* 다른 단추로 취소된 시범은 새 자막을 지우지 않게 (공통검토 #175) */
@@ -211,7 +211,7 @@
     else {
       const res = await robotDo(f.id);
       if (res === 'cancel' || !inCtrl()) return;
-      if (res === 'empty') say('기능 칸 ' + f.id + ' 는 비어 있어요 — ⌨ 코드 탭 «🤖 내 코드를 로봇 동작 칸에» 에서 코드를 넣으면 움직여요');      // (공통검토 #60)
+      if (res === 'empty') say('기능 칸 ' + f.id + ' 는 비어 있어요 — ⌨ 코드 탭 «🤖 내 코드를 진짜 로봇에 넣기» 에서 코드를 넣으면 움직여요');      // (공통검토 #60)
       else if (res === true && f.id === 'E') say('기능 E 실행! (로봇 몸통의 마이크로비트에서 A 를 빠르게 두 번 눌러도 돼요 — 조종기의 A 는 아니에요)');      // «A 빠르게 2번» 은 로봇 본체 기능이라 조종기 시범에서 뺐다 (공통검토 #16)
     }
     if (await c.play([{ ms: 1500 }, { a: 0, b: 0, tx: 0, ty: 0, led: 'num:' + n, ms: 400 }], null)) sayLater(1500);      /* (공통검토 #175) */

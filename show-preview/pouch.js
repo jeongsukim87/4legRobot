@@ -489,7 +489,7 @@
     + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리보기</button><button type="button" id="pouchPut" class="sbBlue" title="«입력창에 넣기» — 입력창 맨 뒤나 커서 위치에 주머니 코드를 넣어요">📥 넣기</button><button type="button" id="pouchMore" aria-expanded="false" aria-controls="pouchLoadRow" title="더 보기 — 입력창 코드를 블록으로 담기">···</button></div></section>'
     + '<section id="pocketCustomDraft" aria-label="내 블록 고치기" hidden><div class="pcMineHead"><span aria-hidden="true">✏️</span><input id="pocketName" maxlength="40" required aria-label="내 블록 이름"><b>고치는 중</b></div>'
     + '<div id="pocketDraftItems" class="pcList" tabindex="-1"></div><div class="pcDraftRow"><button type="button" id="pocketTryBlock" title="내 블록을 저장하기 전에 화면 로봇으로 움직임을 확인해요">▶ 미리 보기</button><button type="button" id="pocketSaveBlock" class="sbBlue" title="고친 내용을 내 블록에 저장해요">💾 저장</button><button type="button" id="pocketCancelBlock">취소</button></div></section>'
-    + '<div class="pcPoseRow"><button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 블록이 되어 맨 뒤에 붙어요">📸 자세 담기</button><button type="button" id="pocketAddHome" title="마지막 자세가 기본 자세와 다르면 돌아오는 동작을 맨 뒤에 담아요">↺ 복귀 담기</button></div>'
+    + '<div class="pcPoseRow"><button type="button" id="pocketAddPose" title="자세 담기 = 지금 화면 자세를 코드에 담아요. 기본 자세 담기 = 모든 관절이 기본 자세로 돌아오는 동작을 담아요. (위의 «↺ 기본 자세»는 화면 로봇만 되돌려요.)">📸 자세 담기</button><button type="button" id="pocketAddHome" title="자세 담기 = 지금 화면 자세를 코드에 담아요. 기본 자세 담기 = 모든 관절이 기본 자세로 돌아오는 동작을 담아요. (위의 «↺ 기본 자세»는 화면 로봇만 되돌려요.)">↺ 기본 자세 담기</button></div>'
     + '</div></div></div>'
     + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
     + '<div class="pcResize" title="오른쪽이나 아래로 끌어서 창을 넓혀요"></div>';

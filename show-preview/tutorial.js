@@ -63,12 +63,14 @@
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB로 꽂고 «연결»을 눌러요. 로봇이 없어도 화면에서 연습할 수 있어요.' },
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 저장하기</b><br>«💾 저장»으로 파일을 만들고 다음에 «📂 열기»로 이어 가요.<br><small>⚠ 브라우저 기록을 지우면 작업이 사라질 수 있어요.</small>' },
     { sel: '#cv', center: true, w: 410, example: 'mouse3d', txt: '<b>🖱 3D 화면 조작</b><br>오른쪽 버튼을 누르고 끌면 화면이 돌아가요. 휠을 굴리면 커지거나 작아져요.<br><small>휠을 누르고 끌면 화면이 옮겨져요.</small>' },
+    { sel: '#cv', center: true, w: 400, example: 'homePose', txt: '<b>기본 자세가 출발점</b><br>로봇은 어떤 동작을 하고 나면 기본 자세로 돌아와야 다음 동작을 할 수 있어요. 그래서 동작 사이에 «기본 자세»가 필요해요.' },
     { sel: '#pPhys', mode: 'code', always: true, w: 380, example: 'floor', txt: '<b>⚙ 물리 모드</b><br>켜면 중력과 마찰이 계산돼서 3D로봇이 실제 로봇처럼 넘어지거나 미끄러질 수 있어요. 바닥에는 아래 그림 같은 선과 점이 그려져요.' },
+    { sel: '#bFeedback', always: true, txt: '<b>💬 후기 보내기</b><br>여러분의 후기가 더 좋은 로봇 스튜디오를 만들어요.' },
     { sel: '#bTabTour', mode: 'asm', last: true, w: 340, go: { label: '🔧 로봇 만들러 가기', run: () => start('asm') }, txt: () => say('dr', '<b>막히면 이 단추를 눌러요 💡</b><br>지금 탭에서 할 일을 순서대로 알려 줘요.<br>자, 이제 ' + jo('«' + rname() + '»', '을', '를') + ' 만들러 가 볼까요?') }
   ];
 
   TOURS.asm = [
-    { sel: '#bManC', also: ['#bMan'], pulse: true, mode: 'asm', txt: () => log(1, '로봇 탄생', '') + '<b>🔧 ① 조립 설명서</b><br>«▶ 조종기 조립 설명서»나 «▶ 로봇 조립 설명서»를 눌러 단계마다 3D로 보고 직접 조립해 봐요.' },
+    { sel: '#bManC', also: ['#bMan'], pulse: true, mode: 'asm', txt: () => log(1, '로봇 탄생', '') + '<b>🔧 ① 조립 설명서</b><br>«▶ 조종기 조립 설명서»나 «▶ 로봇 조립 설명서»를 눌러요. 언제든 다시 3D로 보고 조립할 수 있어요. 직접 조립해 봐요.' },
     { sel: '#hwSec .teamSel', mode: 'asm', w: 340, txt: '<b>📡 ② 우리 번호 고르기</b><br>조종기와 로봇은 <b>같은 번호</b>로 맞춰요. 프로그램을 넣기 <b>전에</b> 골라요.<br>⚠ 옆 모둠과는 다른 번호로 골라요.' },
     { sel: '#hwFlashCtrl', also: ['#hwFlashRobot'], pulse: true, mode: 'asm', txt: '<b>🔌 ③ 프로그램 넣기</b><br>마이크로비트를 <b>하나만</b> 꽂아 연결했다면 이 단추를 눌러요. 조종기용과 로봇용은 <b>따로</b> 넣어요.' },
     { sel: '#cnBox', mode: 'asm', txt: '<b>🔌 연결은 여기서</b><br>모든 탭 맨 위에 있어요. 한 번 연결하면 다음부터는 저절로 돼요.' },
@@ -79,8 +81,8 @@
     { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '') + '<b>📖 왜 맞출까요?</b><br>' + jo('«' + rname() + '»', '이', '가') + ' 똑바로 서도록, 실제 로봇과 화면 로봇의 기본 자세를 같게 맞춰요.' },
     { sel: '#cnBox', mode: 'robot', txt: '<b>🔌 로봇 연결 확인</b><br>USB로 연결하면 화면에서 바꾼 값이 로봇에 전해져요. «로봇 연결됨»이 보이는지 확인해요.' },
     { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>⬇ 로봇 프로그램은 «알아듣는 귀»예요</b><br>로봇 안에 이 프로그램이 있어야 컴퓨터의 명령을 알아들어요. 처음 한 번만 넣으면 돼요.' },
-    { sel: '#calFollow', mode: 'robot', ring: 'label', example: 'calDrag', w: 360, txt: '<b>🦿 다리 맞추기</b><br>화면에서 허리·허벅지·무릎을 좌우로 끌면 실제 로봇이 움직여요. 이 칸을 켜면 화면 로봇도 함께 움직여요.' },
-    { sel: '#calSaved', mode: 'robot', txt: '<b>💾 «저장»과 🤖 «로봇에 굽기»</b><br>«저장»은 이 컴퓨터에 자세를 남겨요. «로봇에 굽기»를 하면 로봇을 다시 켜도 이 자세로 시작해요.' },
+    { sel: '#calFollow', mode: 'robot', ring: 'label', example: 'calDrag', w: 360, txt: '<b>🦿 다리 맞추기</b><br>허리·허벅지·무릎을 움직이고 싶은 방향으로 끌어 봐요. 연결한 진짜 로봇이 움직여요. 이 칸을 켜면 화면 로봇도 함께 움직여요.' },
+    { sel: '#calSaved', mode: 'robot', txt: '<b>💾 «저장»과 🤖 «로봇에 굽기»</b><br>«저장»은 이 컴퓨터에 자세를 남겨요. 다음에 불러올 수 있어요. «로봇에 굽기»를 하면 로봇을 다시 켜도 이 자세로 시작해요.' },
     { sel: '#calShare', mode: 'robot', open: ['#calShare'], txt: '<b>🔁 값은 주고받을 수 있어요</b><br>친구가 보낸 값 12개를 붙여 넣거나, 내 값 12개를 복사해 보낼 수 있어요.' },
     { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (참고용)</b><br>평평한 바닥에서 «화면에 수평계 보이기»를 켜면 몸통이 <b>±3° 안</b>인지 알려 줘요.' },
     { sel: '#calMisBtn', mode: 'robot', last: true, w: 330, txt: '<b>설명은 여기까지예요</b><br>이제 위쪽 <b>🎯 미션</b>에서 직접 해 봐요. 다 맞춘 뒤에는 <b>🎮 조종</b>이나 <b>⌨ 코드</b>로 가서 로봇을 움직여요.' }
@@ -101,7 +103,23 @@
     el.innerHTML=window.paintStudioCode(source);
     return el;
   }
+  function homePoseDemo(box) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:5px;text-align:center;margin-top:10px;font-size:13px';
+    for (const label of ['기본 자세', '동작', '기본 자세']) {
+      if (row.childElementCount) row.append('→');
+      const cell = document.createElement('div');
+      cell.style.cssText = 'flex:1;background:#203654;color:white;border-radius:8px;padding:5px 0';
+      cell.innerHTML = '<svg viewBox="0 0 60 36" height="36" style="display:block;margin:auto" aria-hidden="true"><path stroke="#ffd166" stroke-width="4" stroke-linecap="round" fill="none" d="' +
+        (label === '동작' ? 'M6 32L17 14L43 24L54 32M22 16L27 32M38 22L49 7' : 'M6 32L17 14H43L54 32M21 14L24 32M39 14L36 32') +
+        '"/></svg>' + label;
+      row.append(cell);
+    }
+    box.querySelector('.cTxt').append(row);
+    return () => row.remove();
+  }
   function showExample(box,kind,sample) {
+    if (kind === 'homePose') return homePoseDemo(box);
     const layer=document.createElement('div'); layer.dataset.demo=kind;
     layer.className='tourMotion'; layer.inert=true;
     layer.setAttribute('aria-hidden','true');
@@ -333,7 +351,7 @@
         bad.style.borderBottom='2px solid #ff8877';
         const err=part('tourGhost',a.left+3,a.bottom+4,'오류 2번째 줄 · 닫는 괄호가 빠졌어요');
         err.style.color='#ffd28b';
-        await wait(950);await press(err);
+        await wait(950);
         bad.style.background='#315889';await wait(700);
         const caret=document.createElement('span');
         caret.textContent='▏';bad.append(caret);
@@ -635,7 +653,7 @@
         else if(kind==='play')await playback();
         else if(kind==='pose'){
           await dragFoot();await press($('#pocketAddPose'));block(y,'내 자세');
-          await wait(600);await press($('#pocketAddHome'));block(y+43,'복귀');
+          await wait(600);await press($('#pocketAddHome'));block(y+43,'기본 자세 담기');
 
         } else return;
         await wait(1550);
@@ -862,15 +880,15 @@
       }
     }
     // 보정 탭: 화면 로봇의 다리를 좌우로 끌어 서보 값이 바뀌는 모습 (실제 값은 건드리지 않는다)
-    async function calDragDemo(){
+    async function calDragDemo(joint=0){
       const cv=$('#cv'); if(!cv)return;
       const cr=rect(cv);
-      let x=cr.left+cr.width*.55, y=cr.top+cr.height*.45, nm='허벅지', base=70, idx=-1;
+      let x=cr.left+cr.width*.55, y=cr.top+cr.height*.45, nm=['허리','허벅지','무릎'][joint], base=70, idx=-1;
       let D0=null;
       try{ D0=curD.slice(); }catch(e){}
       try{
-        const it=items.find(i=>i.obj.visible&&legTagOf(i.name)&&/윗다리/.test(i.name));
-        if(it){ try{ idx=JAXES[legTagOf(it.name)].m[1]; }catch(e){}const c=new THREE.Box3().setFromObject(it.obj).getCenter(new THREE.Vector3()).project(camera);
+        const it=items.find(i=>i.obj.visible&&legTagOf(i.name)&&legGroup(i.name)===joint);
+        if(it){ try{ idx=JAXES[legTagOf(it.name)].m[joint]; }catch(e){}const c=new THREE.Box3().setFromObject(it.obj).getCenter(new THREE.Vector3()).project(camera);
           x=cr.left+(c.x+1)/2*cr.width; y=cr.top+(1-c.y)/2*cr.height;}
       }catch(e){}
       const dot=part('tourGhost',x-14,y-14);
@@ -886,12 +904,12 @@
         const n=Math.max(2,Math.round(ms/60));
         for(let k=1;k<=n&&!signal.aborted;k++){
           const f=k/n,e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
-          dot.style.transform='translateX('+(from+(to-from)*e)+'px)';
-          tag.style.transform='translateX('+(from+(to-from)*e)+'px)';
+          dot.style.transform=(joint===0?'translateX(':'translateY(')+(from+(to-from)*e)+'px)';
+          tag.style.transform=(joint===0?'translateX(':'translateY(')+(from+(to-from)*e)+'px)';
           const v=v0+(v1-v0)*e; show(Math.round(v)); pose(v); await wait(ms/n);
         }
       };
-      while(!signal.aborted){
+      if(!signal.aborted){
         dot.style.transform='';tag.style.transform='';show(base);
         dot.style.opacity='1';tag.style.opacity='1';
         await wait(600);
@@ -903,6 +921,9 @@
         await slide(70,0,base+6,base,800); await wait(500);
         dot.style.opacity='0';tag.style.opacity='0';restore();
         await wait(900);
+        dot.remove(); tag.remove();
+        signal.removeEventListener('abort',restore);
+        if(!signal.aborted) calDragDemo((joint+1)%3);
       }
     }
     {      // «애니메이션 줄이기» 설정이어도 시범은 보여 준다 — 안내가 시범 없이 글만 나오면 어떤 동작인지 알기 어렵다
@@ -924,7 +945,7 @@
     { example:textMode?'returnCode':'zero', snippet:textMode?'Work(0,0,0,0,60,0,0,0,0,0,0,0,10)\nWork(0,0,0,0,-60,0,0,0,0,0,0,0,10)':null, sel: textMode?'#pText':'.runInfoRow', mode: 'code', w: 375,
       txt: '<b>기본 자세로 돌아가려면?</b><br>모터마다 움직인 각도를 더하면 0이 돼야 해요.' +
         '<br>M5가 +60° 움직였다면 −60°만큼 움직여요.' +
-        (textMode ? '<small>한 번에 돌아가려면 복귀()를 써요.</small>' : '<small>«복귀 담기»로 복귀 동작을 넣어요.</small>') }
+        (textMode ? '<small>한 번에 돌아가려면 복귀()를 써요.</small>' : '<small>자세 담기 = 지금 화면 자세를 코드에 담아요. 기본 자세 담기 = 모든 관절이 기본 자세로 돌아오는 동작을 담아요. (위의 «↺ 기본 자세»는 화면 로봇만 되돌려요.)</small>') }
   ];
 
   TOURS.code = [
@@ -941,7 +962,7 @@
     }),
     { sel: '#codeBlockList', mode: 'code', pouch: true, example:"edit",
       txt: '<b>블록 하나가 동작 하나예요</b><br>로봇은 위에서 아래로 움직여요. «🎯 미션»에서 블록 순서 바꾸기와 복제를 연습해요.' },
-    { sel:'#slotBox', mode:'code', open:['#slotDet'], txt:'<b>내 코드를 로봇에 넣기</b><br>동작 칸을 고르고 «칸에 담기»로 컴퓨터에 저장해요. «로봇에 넣기»로 저장한 모든 칸을 보내요.' },
+    { sel:'#slotBox', mode:'code', open:['#slotDet'], txt:'<b>내 코드를 진짜 로봇에 넣기</b><br>동작 칸을 고르고 «칸에 담기»로 컴퓨터에 저장해요. «로봇에 넣기»로 저장한 모든 칸을 진짜 로봇에 보내요.' },
     { example:'play', sel: '#pRun', mode: 'code', txt: '<b>실행과 일시정지</b><br>«실행»을 누르면 맨 위 블록부터 시작해요. «일시정지»로 멈춘 뒤 «계속»을 누르면 이어서 움직여요.' },
     { sel: '#codeEditorModes [data-editor="text"]', mode: 'code',
       txt: () => '<b>글자로도 고칠 수 있어요</b>' +
@@ -953,11 +974,11 @@
 
   const canEdit = ta => document.body.dataset.mode === 'code' && ta && !ta.readOnly && !ta.disabled;
   TOURS.fixCode = [{ sel:'#pText', mode:'code', w:390,
-    txt:'<b>오류가 난 줄 고치기</b><br>입력창 아래 오류를 눌러 그 줄을 찾아요. 괄호 <code>( )</code>와 중괄호 <code>{ }</code>가 짝이 맞는지 보고 고친 뒤 다시 실행해요.' }];
+    txt:'<b>오류가 난 줄 고치기</b><br>오류가 있으면 입력창 아래에 알려 줘요. 괄호 <code>( )</code>와 중괄호 <code>{ }</code>가 짝이 맞는지 보고 고친 뒤 다시 실행해요.' }];
   TOURS.signalCode = [{ sel:'#pText', mode:'code', w:390,
     txt:'<b>«하는 동안» 블록</b><br><code>neo.play</code>로 경광등을 켜고 그 아래에 동작을 넣어요. 동작이 끝나면 <code>neo.done("끄기")</code>로 꺼요.' }];
   TOURS.poseCode = [{ sel: '#pocketAddPose', pulse: true, also: ['#pocketAddHome'], mode: 'code', pouch: true, w: 400,
-    txt: '<b>내가 만든 자세와 복귀()</b><br>화면 로봇의 네 발끝을 바깥으로 끌어요. «자세 담기» 뒤에 «복귀 담기»를 누르면 <code>복귀()</code>가 붙어요.' }];
+    txt: '<b>내가 만든 자세와 복귀()</b><br>화면 로봇의 네 발끝을 바깥으로 끌어요. «자세 담기» 뒤에 «기본 자세 담기»를 누르면 <code>복귀()</code>가 붙어요.' }];
   TOURS.joinCode = [{ sel: '#pouchBox', mode: 'code', pouch: true, w: 400,
     txt: () => {
       const state = window.pouchGuideState?.();
@@ -1010,9 +1031,9 @@ neo.color(0, 0, 0)`,
           '입력창이 비어 있으면 바로 들어가요.';
         return '<b>주머니에서 입력창으로</b><br>' + (intro ? intro + '<br>' : '') + insert;
       } },
-    { sel:'#slotBox', mode:'code', open:['#slotDet'], txt:'<b>내 코드를 로봇에 넣기</b><br>동작 칸을 고르고 «칸에 담기»로 컴퓨터에 저장해요. «로봇에 넣기»로 저장한 모든 칸을 보내요.' },
+    { sel:'#slotBox', mode:'code', open:['#slotDet'], txt:'<b>내 코드를 진짜 로봇에 넣기</b><br>동작 칸을 고르고 «칸에 담기»로 컴퓨터에 저장해요. «로봇에 넣기»로 저장한 모든 칸을 진짜 로봇에 보내요.' },
     { example: "error", sel: '#pRun', mode: 'code', last: true, w: 395,
-      txt: '<b>오류를 고치고 실행하기</b><br>입력창 아래 «오류 2번째 줄»을 눌러요. 500 뒤에 빠진 <code>)</code>를 넣고 «실행»을 눌러요.' }
+      txt: '<b>오류를 고치고 실행하기</b><br>오류가 있으면 입력창 아래에 알려 줘요. 예시에서는 500 뒤에 <code>)</code>가 빠졌어요.' }
   ];
 
   const videoSong = () => $('#ytLive')?.hidden === false;

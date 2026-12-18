@@ -776,19 +776,19 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <input type="text" id="outWork" readonly placeholder="화면 로봇의 다리를 끌면 여기에 코드가 나와요">
         <div class="sbRow2"><button id="bCopyWork">자세 코드 복사</button><button id="bAppendWork" class="sbBlue" disabled>입력창에 한 줄 넣기</button></div>
       </div>
-      <div class="sbRow sbOpt"><label>실제 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label><button type="button" id="bToShow" title="지금 코드를 공연 탭 시간표 맨 끝에 새 구간으로 넣어요 (기존 공연은 그대로, 이 코드도 그대로 남아요)">🎭 공연에 쓰기</button></div>
+      <div class="sbRow sbOpt"><label>진짜 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label><button type="button" id="bToShow" title="지금 코드를 공연 탭 시간표 맨 끝에 새 구간으로 넣어요 (기존 공연은 그대로, 이 코드도 그대로 남아요)">🎭 공연에 쓰기</button></div>
       <details id="exBox" class="sbSub sbEx"><summary title="노래에 맞춘 춤 코드를 불러와요 — 음악도 같이 켤 수 있어요">🎵 춤 예제 코드</summary><div class="sbExIn">
         <select id="songSel" class="sbFull"><option value="">춤 예제 코드 불러오기...</option></select>
       </div></details>
-      <details id="slotDet" class="sbSub sbEx"><summary title="입력창에 만든 코드를 로봇의 동작 칸(1~8·A~F)에 넣어요 — 코드를 만들고 실행해 본 뒤에 쓰는 기능이에요">🤖 내 코드를 로봇 동작 칸에 넣기</summary>
+      <details id="slotDet" class="sbSub sbEx"><summary title="입력창에 만든 코드를 진짜 로봇의 동작 칸(1~8·A~G)에 넣어요 — 코드를 만들고 실행해 본 뒤에 쓰는 기능이에요">🤖 내 코드를 진짜 로봇에 넣기</summary>
       <div class="slotBox" id="slotBox">
         <div class="sbRow"><select id="slotSel" class="sbFull"><option value="">칸 고르기…</option>
           <optgroup label="기본 걷기 (조종기 A + 기울이기)"><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></optgroup>
           <optgroup label="빈 칸 (조종기 A 를 누르고 대각선으로 기울이면 실행)"><option value="5"></option><option value="6"></option><option value="7"></option><option value="8"></option></optgroup>
           <optgroup label="기능 키 (조종기 B 로 불러요)"><option value="A"></option><option value="B"></option><option value="C"></option><option value="D"></option><option value="E"></option><option value="F"></option><option value="G" disabled></option></optgroup></select></div>
         <div class="sbRow"><button id="slotSave" type="button" disabled title="입력창의 코드를 이 칸에 담아 둬요 (이 브라우저에 보관 · «내 작업» 파일에도 들어가요)">⬇ 칸에 담기</button><button id="slotLoad" type="button" disabled title="이 칸에 담아 둔 코드(없으면 기본 동작 코드)를 입력창으로 꺼내요">⬆ 칸에서 꺼내기</button></div>
-        <div class="sbRow"><button id="slotSend" type="button" class="pri sbFull" disabled title="저장해 둔 모든 칸을 로봇에 저장해요 (로봇 연결 필요 · 전원을 껐다 켜도 남아요)">🤖 로봇에 넣기</button></div>
-        <details class="sbSub"><summary>더 보기</summary><div class="sbRow"><button id="slotDef" type="button" disabled title="이 칸에 담아 둔 코드를 지우고 기본 동작으로 되돌려요 (로봇도 기본으로 하려면 «🤖 로봇에 넣기» 를 다시 눌러요)">↺ 이 칸 비우기 (기본 동작으로)</button></div><div class="sbRow"><button id="slotHexCurrent" type="button" title="USB 로 넣을 수 없을 때, 지금 코드를 담은 로봇 프로그램 파일(.hex)을 받아요">📥 지금 코드로 .hex 받기</button></div></details>
+        <div class="sbRow"><button id="slotSend" type="button" class="pri sbFull" disabled title="«로봇에 넣기»로 저장한 모든 칸을 진짜 로봇에 보내요">🤖 로봇에 넣기</button></div>
+        <details class="sbSub"><summary>더 보기</summary><div class="sbRow"><button id="slotDef" type="button" disabled title="이 칸에 담아 둔 코드를 지우고 기본 동작으로 되돌려요 (진짜 로봇도 기본으로 하려면 «🤖 로봇에 넣기» 를 다시 눌러요)">↺ 이 칸 비우기 (기본 동작으로)</button></div><div class="sbRow"><button id="slotHexCurrent" type="button" title="USB 로 넣을 수 없을 때, 지금 코드를 담은 로봇 프로그램 파일(.hex)을 받아요">📥 지금 코드로 .hex 받기</button></div></details>
         <div id="slotHexStatus" class="rbNote" role="status"></div>
         <div class="sbRow dev"><button id="slotHex" type="button" title="내 코드가 들어 있는 로봇 프로그램(hex)을 파일로 저장해요 — MakeCode 에서 열면 내 코드가 보여요">📥 프로그램 파일(.hex)로 저장 (MakeCode 에서 열기)</button></div>
         <div id="slotMsg" class="rbNote"></div>
@@ -803,6 +803,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </div>
       <details id="toolsDet" class="sbSub sbTools"><summary title="GIF 저장 · 보정 Work 추가">🛠 도구</summary><div class="sbToolsIn">
         <div class="sbRow3 toolRow"><button id="bGif" disabled title="코드를 처음부터 끝까지 돌려 움직이는 GIF 로 저장합니다">GIF 저장</button><button id="pAddFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 끝에 붙입니다">보정 Work 추가</button></div>
+        <details class="gifHelp"><summary>GIF 저장이 뭐예요?</summary>지금 화면 로봇의 움직임을 움직이는 그림(GIF)으로 저장해요.<br>자랑하거나 설명 자료로 쓸 수 있어요.</details>
         <div class="sbRow dev"><button id="bGifSeg" title="입력창의 하늘색 점선(모든 모터 합이 0이 되는 지점)마다 나눠서 구간별 GIF 여러 개로 저장합니다">GIF 0 지점 구간별 내보내기</button><label class="sbOpt" title="0 지점으로 나누되, 조각이 이 시간보다 짧으면 다음 조각과 합칩니다" style="white-space:nowrap">최소 <input id="gifMin" type="number" min="0" max="60" step="1" value="8" style="width:42px">초</label></div>
         <div id="neoRow" class="sbRow sbOpt"><label title="켜면 3D 로봇의 앞다리 막대 2개를 달아, 코드의 strip.showColor(...) 색이 화면에서 켜져요. 끄면 막대만 빠지고 코드는 그대로예요 (막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요)"><input type="checkbox" id="neoCode"> 💡 네오픽셀 막대 보기 (3D)</label></div>
       <details class="sbSub"><summary id="sumTitle">모터별 분석 자세히</summary>
@@ -1313,7 +1314,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <div id="pLoadBox" style="display:none;position:absolute;right:12px;top:150px;z-index:23;width:380px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:10px 12px;font-size:12px"></div>
     <div id="pStabBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;font-size:13px;background:#171c28dd;border:1px solid #3a4560;border-radius:10px;padding:6px 12px;pointer-events:none"></div>
     <div id="pPhBox" style="display:none;position:absolute;right:8px;top:64px;z-index:22;width:288px;max-width:44%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
-    <div id="playBar" class="playBar"><div class="pbMain"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행해요">▶ 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 가요">⏸ 일시정지</button><button id="pStop" title="실행을 끝내요">■ 중지</button></div><div class="pbTools"><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div></div><div class="pbStats"><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div><span id="pbTarget"></span></div></div>
+    <div id="playBar" class="playBar"><div class="pbMain"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행해요">▶ 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 가요">⏸ 일시정지</button><button id="pStop" title="실행을 끝내요">■ 중지</button></div><div class="pbTools"><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (진짜 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div></div><div class="pbStats"><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div><span id="pbTarget"></span></div></div>
     <div id="info"><h4 id="iname">부품을 클릭하세요</h4><div id="ibody"></div></div>
   </div>
 </div>
@@ -4028,7 +4029,7 @@ window.captureMotion=from=>{      /* 내 블록 «📸 지금 자세 담기»: �
   POSE.base=curD.slice(); angRefresh(true); poseOutput();
   return {code,thumb};
 };
-window.screenPose=D=>{      /* 화면 로봇을 이 자세로 세운다 — 물리 모드나 실행 중이면 끄고. 전에는 물리 모드에서 «복귀 담기» 를 눌러도 로봇이 그대로였다 (2026-12-10 선생님) */
+window.screenPose=D=>{      /* 화면 로봇을 이 자세로 세운다 — 물리 모드나 실행 중이면 끄고. 전에는 물리 모드에서 «기본 자세 담기» 를 눌러도 로봇이 그대로였다 (2026-12-10 선생님) */
   if(!ensureRobot())return false; if(typeof PH!=='undefined'){ if(PH.on)phOff(true); PH.at=null; }
   RUNPOS.active=false; stopMotion(); ensureFlat(); applyD(D?D.slice():new Array(12).fill(0)); POSE.base=null; POSE.insertW=null; angRefresh(true); poseOutput(); return true; };
 window.captureHome=from=>{ if(!window.screenPose())return null; POSE.base=from.slice(); const m=window.captureMotion(); return m&&{code:'복귀()',thumb:m.thumb}; };      // 앞 모션을 지워도 늘 기본 자세로 (상대 Work 대신 복귀(), Codex 전체 검토 #5)      /* 내 블록 «↺ 기본 자세로»: 화면 로봇을 기본 자세로 돌려 놓고 그 움직임을 모션 한 칸으로 담는다 (이미 기본 자세면 null) */
@@ -4452,7 +4453,7 @@ window.syncSideInert=()=>{ const app=$('#app'), side=$('#side'); if(!app||!side)
   songSel:'예제 곡의 로봇 코드를 입력창에 불러옵니다. 유튜브 음악과 함께 재생할 수 있어요',
   bCopyWork:'다리를 끌어 만든 코드를 다른 곳에 붙여 넣을 때 복사해요',
   bAppendWork:'다리를 끌어 만든 자세를 코드에 쓸 때 입력창에 한 줄 넣어요',
-  pDelay:'실제 로봇(마이크로비트)의 delay 값과 맞춥니다. 클수록 동작이 느려져요',
+  pDelay:'진짜 로봇(마이크로비트)의 delay 값과 맞춥니다. 클수록 동작이 느려져요',
   pRun:'입력창의 코드를 처음 자세부터 실행해요',
   pPause:'실행을 잠깐 멈추거나 다시 이어 가요. 멈춘 자세에서 다리를 끌어 Work 를 만들 수도 있어요',
   pStop:'실행을 끝내요',
@@ -6145,17 +6146,17 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=neo4dec15"></script>
-<script src="show-preview/tutorial.js?v=p1ac1219"></script>
+<script src="show-preview/tutorial.js?v=p1b1219"></script>
 <script src="show-preview/motion_dict.js?v=neo1218"></script>
-<script src="show-preview/pouch.js?v=agy1218"></script>
-<script src="show-preview/code_blocks.js?v=md3_1218"></script>
+<script src="show-preview/pouch.js?v=p1b1219"></script>
+<script src="show-preview/code_blocks.js?v=p1b1219"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
-<script src="show-preview/gallery.js?v=gt1219"></script>
- <script src="show-preview/missions.js?v=spi1218"></script>
+<script src="show-preview/gallery.js?v=p1b1219"></script>
+ <script src="show-preview/missions.js?v=p1b1219"></script>
 <script src="show-preview/feedback.js?v=fbpos1218"></script>
 <script src="errors.js?v=9"></script>
 <script src="show-preview/studio_ui.js?v=p1c1219"></script>
-<script src="show-preview/ctrl_tab.js?v=ctab1218"></script>
+<script src="show-preview/ctrl_tab.js?v=p1b1219"></script>
 <script src="show-preview/mission_card.js?v=p1a1219"></script>
 <script src="show-preview/ctrl_mission.js?v=spi1218"></script>
 <script src="show-preview/cal_mission.js?v=spi1218"></script>
@@ -6240,7 +6241,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 <script src="show-preview/perform_editor.js?v=smis1217"></script>
 <script src="show-preview/show_mission.js?v=p1a1219"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
-<script src="show-preview/robot_ui.js?v=slot1218"></script>
+<script src="show-preview/robot_ui.js?v=p1b1219"></script>
 <script src="show-preview/connect_help.js?v=neo4dec15" defer></script>
 </body>
 </html>

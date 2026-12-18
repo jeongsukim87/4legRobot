@@ -437,10 +437,10 @@ matrix.showIcon("spider")`,
         extra: ({ before }) => before.some((s,i)=>rest(500)(s) && before.slice(0,i).some(lit) && before.slice(0,i).some(t=>t.key==='spider')) }),
       proMission({ id: 'pro_pose', title: '낮은 틈 통과하기', learn: '자세 담기', guide: 6,
         story: '다리를 옆으로 벌려 몸을 낮췄다가 다시 일어나요.',
-        goal: '① 화면 로봇의 네 발끝을 하나씩 바깥으로 끌어 다리를 벌려요.\n② 코드 주머니에서 «자세 담기» → «복귀 담기»\n③ «입력창에 넣기» → «뒤에 붙이기»\n④ «실행»을 눌러요.',
+        goal: '① 화면 로봇의 네 발끝을 하나씩 바깥으로 끌어 다리를 벌려요.\n② 코드 주머니에서 «자세 담기» → «기본 자세 담기»\n③ «입력창에 넣기» → «뒤에 붙이기»\n④ «실행»을 눌러요.',
         start: () => `// 놀란 표정이에요. 이 줄 아래의 코드는 그대로 두세요.
 matrix.showIcon("surprised")`,
-        hints: ["네 발끝을 하나씩 바깥으로 끌어 봐요. 몸이 낮아졌을 때 «자세 담기»로 그 자세를 기억시켜요.","자세를 담은 뒤 «복귀 담기»를 눌러요. 놀란 표정 다음에 모션과 복귀가 이어지게 해요."],
+        hints: ["네 발끝을 하나씩 바깥으로 끌어 봐요. 몸이 낮아졌을 때 «자세 담기»로 그 자세를 기억시켜요.","자세를 담은 뒤 «기본 자세 담기»를 눌러요. 놀란 표정 다음에 모션과 복귀가 이어지게 해요."],
         pass: ({ code, steps, home }) => {
           // 자세 담기가 만든 모션 안의 실제 Work를 찾는다. 이전 걷기나 빈 카드만으로는 통과하지 않는다.
           const rows = noBlockCmt(code).split('\n');
@@ -537,7 +537,7 @@ neo.color(0, 204, 68)`,
   const MISSION_TILES = '#pouchBasicMotions > button[data-block-category="미션"]';
   const GLOW_MAP = {
     '입력창에 넣기': ['#pouchPut', ...POUCH],
-    '복귀 담기': ['#pocketAddHome', ...POUCH],
+    '기본 자세 담기': ['#pocketAddHome', ...POUCH],
     '«반복»': REPEAT,
     '▶ 실행': RUN,
     '순서를 바꾸고 실행': RUN,
@@ -568,7 +568,7 @@ neo.color(0, 204, 68)`,
     '장애물 넘어가기': [MISSION_TILES + ':first-child', MISSION_BLOCKS, ...TOOLBOX],
     '장애물 연속 넘기': [MISSION_TILES + ':nth-child(2)', MISSION_BLOCKS, ...TOOLBOX],
     '📥 입력창에 넣기': ['#pouchPut', ...POUCH],
-    '↺ 복귀 담기': ['#pocketAddHome', ...POUCH],
+    '↺ 기본 자세 담기': ['#pocketAddHome', ...POUCH],
     '입력창에 한 줄 넣기': ['#bAppendWork'],
     '자세 담기': ['#pocketAddPose', ...POUCH],
     '로고를 누르면 이어서': ['#pouchInputBox button[aria-label="👆 로고를 누르면 이어서"]', ...INPUT],
