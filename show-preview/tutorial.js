@@ -828,7 +828,7 @@ Work(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 10)`,
 Work(0, 0, 0, 0, -60, 0, 0, 0, 0, 0, 0, 0, 10)
 basic.pause(500)
 Work(0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 10)`,
-      txt: '<b>Work의 숫자 13개는 무슨 뜻일까요?</b><br>괄호 안의 값을 <b>인자</b>라고 해요. 앞 12개는 M1부터 M12까지 각 모터가 움직일 각도예요. 0은 그대로예요.<br>예시의 다섯째 값 −60과 60은 M5를 반대 방향으로 움직여요. 마지막 10은 동작을 10단계로 나눈다는 뜻이에요. 같은 각도라면 단계가 많을수록 느려져요. 예시의 첫 동작을 2배로 바꾸면 마지막 숫자가 10에서 5로 줄어요.' },
+      txt: '<b>Work의 숫자 13개</b><br>앞 12개는 모터 M1~M12가 움직일 <b>각도</b>예요 (0 = 그대로). 마지막 숫자는 <b>단계 수</b>라서 클수록 느려져요.<br>예시의 다섯째 −60 → 60은 M5를 반대로 움직여요.' },
     ...angleGuide(true),
     { example: "loop", sel: '#pText', mode: 'code', w: 420, focusLine: 0, snippet: `for (let r = 0; r < 4; r++) {
   Work(0, 0, 0, 0, -30, 0, 0, 0, 0, 0, 0, 0, 10)
@@ -857,9 +857,9 @@ neo.color(0, 0, 0)`,
     { get example(){return !window.pouchGuideState?.().inserted ? 'insert' : null}, sel: '#pText', mode: 'code', pouch: true, w: 405,
       txt: () => {
         const state = window.pouchGuideState?.();
-        const intro = state?.inserted ? '' : '주머니의 «입력창에 넣기»로 블록을 자바스크립트로 옮겨요.';
-        const insert = state?.inserted ? '담은 코드가 입력창에 이미 있어요. 다시 붙이면 같은 동작이 더 생겨요.' :
-          $('#pText').value.trim() ? '«뒤에 붙이기»는 맨 끝에, «커서 위치에 넣기»는 클릭한 빈 줄에 넣어요. 명령 중간을 클릭하면 그 줄 아래에 들어가요.' :
+        const intro = state?.inserted ? '' : '주머니의 «넣기»로 블록을 코드로 옮겨요.';
+        const insert = state?.inserted ? '이미 입력창에 있어요. 또 넣으면 같은 동작이 하나 더 생겨요.' :
+          $('#pText').value.trim() ? '«뒤에 붙이기»는 맨 끝에, «커서 위치에 넣기»는 클릭한 줄 아래에 넣어요.' :
           '입력창이 비어 있으면 바로 들어가요.';
         return '<b>주머니에서 입력창으로</b><br>' + (intro ? intro + '<br>' : '') + insert;
       } },
