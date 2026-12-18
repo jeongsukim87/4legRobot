@@ -1340,7 +1340,7 @@ neo.color(0, 204, 68)`,
     ALL = numbered(CH);
     KEY = pro ? 'robot_pro_missions' : 'robot_missions';
     CKEY = pro ? 'robot_pro_mission_code' : 'robot_mission_code';
-    btn.textContent = pro ? '🎯 코드 미션' : '🎯 미션';
+    btn.textContent = '🎯 미션';      // 탭마다 «미션» 하나로 — 위쪽 줄이 길어지지 않게 (2026-12-18)
   }
   // 예전 저장 자료는 위에서 항상 블록 쪽으로 옮긴 뒤 화면을 선택한다.
   selectEditor(document.querySelector('#codeEditorModes [data-editor="text"]')?.getAttribute('aria-pressed') === 'true');
