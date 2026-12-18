@@ -391,15 +391,17 @@
       const actions=$('#pouchTrayActions'), area=rect(actions);
       const bar=part('tourActions',area.width?area.left:b.left+8,0);
       Object.assign(bar.style,{display:'flex',gap:'4px',position:'absolute',width:(area.width||b.width-16)+'px'});
+      let putCopy;
       for(const original of actions.querySelectorAll('button')){
         const copy=original.cloneNode(true), css=getComputedStyle(original);
         copy.removeAttribute('id');copy.removeAttribute('title');copy.disabled=false;
         for(const attr of ['padding','font','backgroundColor','border','borderRadius','color','lineHeight','whiteSpace'])copy.style[attr]=css[attr];
         Object.assign(copy.style,{flex:'1',minWidth:'0',boxSizing:'border-box',opacity:1});
+        if(original.id==='pouchPut')putCopy=copy;
         bar.append(copy);
       }
       bar.style.top=(area.height?area.top:b.bottom-rect(bar).height-6)+'px';
-      const trigger=bar.lastElementChild;
+      const trigger=putCopy||bar.lastElementChild;
       const filled=!!ta.value.trim();
       const start='Work(0,0,0,0,60,0,0,0,0,0,0,0,10)';
       const src=part('tourTyping',a.left+6,a.top+6);
@@ -1067,7 +1069,7 @@ neo.color(0, 0, 0)`,
     { sel: '#edRepeat', mode: 'show', example:'showLoop', txt: '<b>🔁 구간 반복</b><br>고른 구간을 계속 들려줘요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고 빠르면 늘려요.' },
     { sel: '#shSecSave', mode: 'show', example:'showSave', open: ['#shSecSave'], txt: '<b>💾 공연 저장하기</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요. 곡도 파일에 담으려면 «음원도 함께 저장»을 켜고 위쪽 «💾 저장»을 눌러요.' },
     {sel:'#shSecSend',mode:'show',open:['#shSecSend'],example:'showSend',txt:'<b>공연 준비</b><br>«로봇에 공연코드 넣기»로 안무를 먼저 저장해요. 재생하면 로봇이 음악에 맞춰 스스로 움직여요.'},
-    { sel: '#shSecMulti', mode: 'show', example:'showMulti', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 공연</b><br>로봇마다 공연 코드를 넣고, 조종용 마이크로비트를 노트북에 꽂아요.<br><small>같은 번호에서 A+B → V가 뜨면 «공연 시작»</small>' },
+    { sel: '#shSecMulti', mode: 'show', example:'showMulti', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 공연</b><br>로봇마다 공연 코드를 넣고, 조종용 마이크로비트를 노트북에 꽂아요.<br><small>같은 번호에서 A+B → V가 뜨면 «공연 시작»<br>손으로 시작할 때는 B 를 2번 눌러요.</small>' },
     { sel: '#shMisBtn', mode: 'show', last: true, w: 350, txt: '<b>마지막 리허설</b><br>위쪽 «🎯 미션»에서 안무를 만들어요. «구간 반복»을 끄고 «⏮»와 «▶ 재생»을 차례로 눌러 전체를 확인해요.' }
   ];
 
@@ -1088,7 +1090,12 @@ neo.color(0, 0, 0)`,
   ];
 
   TOURS.lib = [
-    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조종기·로봇 프로그램(.hex), 조립 영상, 동작 사전을 모아 두었어요.' + teacherGalleryButton }
+    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조립 영상과 프로그램(.hex)을 받아요.<br>우리 모둠 조종기의 신호를 받도록 모둠 번호가 든 프로그램을 로봇에 넣어요.' + teacherGalleryButton },
+    { sel: '#libList a[data-team-hex="show-preview/robot_firmware.hex"]', mode: 'lib', txt: '<b>로봇 프로그램 (.hex)</b>을 눌러 받아요.<br>로봇용 마이크로비트를 USB로 연결하고 받은 파일을 MICROBIT 드라이브에 끌어다 놓아요.' },
+    { sel: '#libHexTeam', mode: 'lib', txt: '<b>모둠 번호를 확인해요.</b><br>번호가 바뀌면 조종기와 로봇 프로그램을 다시 받아 각각 넣어요.' },
+    ...(navigator.serviceWorker && window.isSecureContext ? [
+      { sel: '#libOffline', mode: 'lib', txt: '<b>📶 인터넷 없이 쓰게 담아 두기</b><br>인터넷이 될 때 눌러 화면 파일을 이 브라우저에 담아 둬요.<br>다운로드 폴더에는 파일이 생기지 않아요.' }
+    ] : [])
   ];
 
   TOURS.teacherGallery = [

@@ -1,7 +1,7 @@
 /* 🎯 공연 미션 — «축하 공연» 이야기를 따라 공연 탭을 익힌다 (시나리오: 안티그래비티 초안, 판정 연결: 클로드 · 2026-12-17)
    · 카드·단추·장 클리어 축하는 공통 mission_card.js 가 맡는다. 점수 없이 완료 ✓ 와 장 배지만 센다.
    · 4장(진짜 로봇)은 선택이라 n/N 에 넣지 않는다.
-   · perform_editor.js 가 보내는 'show:event'(split·edge·merge·offset·play·lintblock·save·bscore)와 ShowCtl.view() 를 읽기만 한다. */
+   · perform_editor.js 가 보내는 'show:event'(split·edge·merge·offset·play·save)와 ShowCtl.view() 를 읽기만 한다. */
 (function () {
   if (!window.MissionCard || !document.getElementById('main')) return;
   const MIS = [
@@ -84,16 +84,17 @@
  },
  {
   "id": "fit",
+  "note": "먼저 동작을 넣으면 시간표 위에 «⏱ 구간에 맞추기»가 나타나요",
   "chapter": "안무 채우기",
   "title": "구간에 딱 맞추기",
-  "story": "동작이 너무 길면 다음 구간으로 넘치고, 너무 짧으면 스피봇이 중간에 멈춰 서요. 맞춤 상자를 보면서 구간 길이에 딱 맞는 안무를 완성해요.",
-  "goal": "동작을 조절해 맞춤 상자에 ✓ 맞아요가 나오게 만들어요.",
+  "story": "동작이 너무 길면 다음 구간으로 넘치고, 너무 짧으면 스피봇이 중간에 멈춰 서요. «⏱ 구간에 맞추기»를 보면서 구간 길이에 딱 맞는 안무를 완성해요.",
+  "goal": "동작을 조절해 «⏱ 구간에 맞추기»에 ✓ 맞아요가 나오게 만들어요.",
   "checks": [
-   "맞춤 상자 ✓ 맞아요"
+   "«⏱ 구간에 맞추기» ✓ 맞아요"
   ],
   "hints": [
-   "맞춤 상자에 시간이 넘는지 남는지 확인하면서 동작을 줄이거나 늘려 봐요.",
-   "맞춤 상자에 몇 초 넘어요가 뜨면 동작을 줄이고 몇 초 남아요가 뜨면 동작을 더 넣어 ✓ 맞아요가 되게 맞춰요."
+   "«⏱ 구간에 맞추기»에서 시간이 넘는지 남는지 확인하면서 동작을 줄이거나 늘려 봐요.",
+   "«⏱ 구간에 맞추기»에 몇 초 넘어요가 뜨면 동작을 줄이고 몇 초 남아요가 뜨면 동작을 더 넣어 ✓ 맞아요가 되게 맞춰요."
   ],
   "done": "안무 길이가 구간에 딱 들어맞았으니, 이제 한 구간을 느리게 반복하며 꼼꼼히 살펴봐요!"
  },
@@ -144,22 +145,6 @@
   "done": "두 구간이 자연스럽게 이어지는 멋진 춤이 완성됐으니, 이제 3장 리허설에서 실수 없이 점검해 봐요!"
  },
  {
-  "id": "fix",
-  "chapter": "리허설",
-  "title": "막힌 코드 고치기",
-  "story": "리허설에서는 공연 중 코드가 막혔을 때 침착하게 고치는 연습도 필요해요. 공연에서 쓸 수 없는 로고 누르기나 소리 기다리기 블록을 일부러 넣어 보고, 막힌 알림이 뜨면 직접 지워 고쳐 봐요.",
-  "goal": "입력 블록을 넣어 막힌 코드 알림을 본 뒤 지워서 다시 재생해요.",
-  "checks": [
-   "막힌 코드 알림 보기",
-   "고쳐서 다시 재생하기"
-  ],
-  "hints": [
-   "먼저 로고 누르기나 소리 기다리기 블록을 넣어 재생해 본 뒤, 알려 주는 곳을 지워 봐요.",
-   "코드 주머니에서 로고 누르기나 소리 기다리기 블록을 넣고 ▶ 재생 단추를 눌러 막힌 알림을 확인한 뒤, 그 블록을 지우고 다시 ▶ 재생 단추를 눌러요."
-  ],
-  "done": "막힌 코드를 척척 찾아 고쳐 냈으니, 이제 정성껏 만든 작품을 목록에 안전하게 저장해 둬요!"
- },
- {
   "id": "save",
   "chapter": "리허설",
   "title": "내 작품 저장하기",
@@ -172,22 +157,7 @@
    "작품 이름을 먼저 적은 뒤 압정 모양의 저장 단추를 눌러 봐요.",
    "작업 이름 칸에 공연 작품 이름을 적고 📌 목록에 저장 단추를 눌러 목록에 저장해요."
   ],
-  "done": "소중한 공연 작품이 안전하게 저장됐으니, 이제 무대 시작 신호에 맞춰 B를 누르는 연습을 해 봐요!"
- },
- {
-  "id": "bpractice",
-  "chapter": "리허설",
-  "title": "B 누르기 연습",
-  "story": "무대 조명이 켜지는 순간 음악과 스피봇이 한꺼번에 출발해야 공연이 빛나요. 숫자 세기에 딱 맞춰 B를 누르는 연습으로 감독의 호흡을 맞춰 봐요.",
-  "goal": "🎯 B 누르기 연습 단추를 누르고 안내에 맞춰 B를 눌러 봐요.",
-  "checks": [
-   "B 누르기 연습하기"
-  ],
-  "hints": [
-   "과녁 모양의 B 누르기 연습 단추를 누르고 숫자를 끝까지 지켜봐요.",
-   "🎯 B 누르기 연습 단추를 누른 뒤 3, 2, 1, 0 지금 B! 신호에 딱 맞춰 B를 눌러요."
-  ],
-  "done": "리허설까지 완벽하게 마쳤으니, 진짜 스피봇이 있다면 4장 진짜 무대에도 도전해 봐요!"
+  "done": "작품을 저장했어요! 로봇이 있다면 4장 진짜 무대에도 도전해 봐요!"
  },
  {
   "id": "robot",
@@ -232,24 +202,77 @@
     edge: (v, f) => [f.edge],
     merge: (v, f) => [f.merge],
     first: (v, f) => [!!v.secs[0]?.has, !!v.secs[0]?.has && f.playAfterFirst],
-    fit: v => [v.secs.some(s => s.has && s.fit)],
-    repeat: v => [v.repeat, v.rate < 1],
+    fit: (v, f) => [v.secs.some((s, i) => s.has && s.fit && f.changed.has(i))],
+    repeat: (v, f) => [v.repeat && f.edRepeat, v.rate === .5 && f.edHalf],
     offset: (v, f) => [f.offset],
-    second: v => [v.secs.filter(s => s.has).length >= 2],
-    fix: (v, f) => [f.lintblock, f.lintblock && f.playAfterLint],
+    second: (v, f) => [v.secs[0]?.has && v.secs[1]?.has && f.secondEdited],
     save: (v, f) => [f.save],
-    bpractice: (v, f) => [f.bscore],
     robot: (v, f) => [f.robot],
     concert: (v, f) => [f.concert],
   };
-  let flags = {}, timer = 0;
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes missionGlow { to { box-shadow:0 0 10px 3px #ffd166 } }
+    body.missionFit #edFitLength summary span, body.missionOffset button[id^="edOff"] {
+      outline:2px solid #ffd166; animation:missionGlow .8s ease-in-out infinite alternate;
+    }
+    body:has(#shTl:not(.noSong) #edFitLength:not([hidden])) #shMis .missionNote { display:none }
+    @media (prefers-reduced-motion:reduce) {
+      body.missionFit #edFitLength summary span, body.missionOffset button[id^="edOff"] { animation:none }
+    }`;
+  document.head.appendChild(style);
+  let flags = {}, timer = 0, previous;
+  function stop() {
+    clearInterval(timer);
+    document.body.classList.remove('missionFit', 'missionOffset');
+  }
+  function begin(i) {
+    stop();
+    flags = {};
+    const id = MIS[i].id;
+    if (id === 'fit') document.body.classList.add('missionFit');
+    if (id === 'offset') {
+      const panel = document.getElementById('edOffHere')?.closest('details');
+      if (panel) panel.open = true;
+      document.body.classList.add('missionOffset');
+    }
+    previous = window.ShowCtl?.snapshot()?.secs;
+    timer = setInterval(evaluate, 600);
+    evaluate();
+  }
   const mc = MissionCard.create({ mode: 'show', key: 'show_mission_done', btnId: 'shMisBtn', cardId: 'shMis', heading: '공연 미션', missions: MIS,
     title: '축하 공연을 준비하며 공연 탭 사용법을 익히는 미션이에요',
-    onStart: () => { flags = {}; clearInterval(timer); timer = setInterval(evaluate, 600); evaluate(); }, onStop: () => clearInterval(timer) });
-  function evaluate() { const i = mc.current(); if (i < 0 || mc.finished()) return; const v = view(); if (v) mc.update(CHECK[MIS[i].id](v, flags)); }
+    onStart: begin, onStop: stop });
+  function evaluate() {
+    const i = mc.current();
+    if (i < 0 || mc.finished()) return;
+    const v = view();
+    if (!v) return;
+    const id = MIS[i].id;
+    if (id === 'fit' || id === 'second') {
+      const secs = window.ShowCtl.snapshot().secs;
+      const before = previous || secs;
+      flags.changed = new Set();
+      secs.forEach((sec, j) => {
+        if (['code', 'start', 'end', 'off'].some(k => sec[k] !== before[j]?.[k])) flags.changed.add(j);
+      });
+      if (secs[1]?.code !== before[1]?.code && v.secs[1]?.has) flags.secondEdited = true;
+      previous = secs;
+    }
+    mc.update(CHECK[id](v, flags));
+    if (mc.finished()) stop();
+  }
+  document.addEventListener('click', e => {
+    if (MIS[mc.current()]?.id !== 'repeat' || mc.finished()) return;
+    const id = e.target.closest('button')?.id;
+    if (id === 'edRepeat' || id === 'edHalf') {
+      flags[id] = true;
+      evaluate();
+    }
+  });
   window.addEventListener('show:event', e => {
     if (mc.current() < 0 || mc.finished()) return; const d = e.detail || {}, v = view(); if (!v) return;
-    if (d.type === 'play') { flags.play = true; if (v.secs[0]?.has) flags.playAfterFirst = true; if (flags.lintblock) flags.playAfterLint = true; if (d.robot) flags.robot = true; if (d.concert) flags.concert = true; }
+    if (d.type === 'play') { flags.play = true; if (v.secs[0]?.has) flags.playAfterFirst = true; if (d.robot) flags.robot = true; if (d.concert) flags.concert = true; }
     else flags[d.type] = true;
     setTimeout(evaluate, 0);
   });
