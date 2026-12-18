@@ -3,6 +3,9 @@
   const text = document.getElementById('pText'), sourceBox = text?.closest('.taWrap');
   const panel = document.getElementById('codeBlocks'), modes = document.getElementById('codeEditorModes');
   if (!sourceBox || !panel || !modes) return;
+  // 블록 ↔ 자바스크립트 단추: 마이크로비트 MakeCode 처럼 3D 화면 위쪽(맨 윗줄 바로 아래)에 따로 둔다 — 옆 패널 안에 묻혀 눈에 안 띄던 것 (2026-12-18 선생님)
+  const main = document.getElementById('main');
+  if (main) { const row = document.createElement('div'); row.id = 'codeModeRow'; row.append(modes); main.append(row); }
 
   const waitStyles = document.createElement('style');
   waitStyles.textContent = '#codeBlocks .clipWaitPresets{display:none;gap:3px}'
