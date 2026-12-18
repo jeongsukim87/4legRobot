@@ -385,10 +385,11 @@
         const group = songs.find(group => String(group.no) === song.value);
         if (!group) return;
         group.items.forEach((clip,index)=>{
-          clips.append(makeTile({name:danceName(group,clip,index),label:window.motionClipName(clip,index),code:clip.code}));
+          clips.append(makeTile({name:danceName(group,clip,index),label:window.motionClipName(clip,index),code:window.dictCode?.(clip.code) ?? clip.code}));
         });
       }
       song.onchange = showClips;
+      document.getElementById('bNeo')?.addEventListener('click', () => setTimeout(() => { if (clips.isConnected) showClips(); }, 0));      // 네오픽셀을 켜고 끄면 색 줄이 들어갈지도 바뀐다
       parent.append(song, clips);
       showClips();
     }
