@@ -68,7 +68,7 @@
   ];
 
   TOURS.asm = [
-    { sel: '#bManC', also: ['#bMan'], pulse: true, mode: 'asm', txt: () => log(1, '로봇 탄생', '') + '<b>🔧 ① 조립 설명서</b><br>«▶ 조립 설명서»를 눌러 단계마다 3D 로 봐요.' },
+    { sel: '#bManC', also: ['#bMan'], pulse: true, mode: 'asm', txt: () => log(1, '로봇 탄생', '') + '<b>🔧 ① 조립 설명서</b><br>«▶ 조종기 조립 설명서»나 «▶ 로봇 조립 설명서»를 눌러 단계마다 3D로 봐요.' },
     { sel: '#hwSec .teamSel', mode: 'asm', w: 340, txt: '<b>📡 ② 우리 번호 고르기</b><br>조종기와 로봇은 <b>같은 번호</b>로 맞춰요. 프로그램을 넣기 <b>전에</b> 골라요.' },
     { sel: '#hwFlashCtrl', also: ['#hwFlashRobot'], pulse: true, mode: 'asm', txt: '<b>🔌 ③ 프로그램 넣기</b><br>마이크로비트를 <b>하나만</b> 꽂아 연결했다면 이 단추를 눌러요. 조종기용과 로봇용은 <b>따로</b> 넣어요.' },
     { sel: '#cnBox', mode: 'asm', txt: '<b>🔌 연결은 여기서</b><br>모든 탭 맨 위에 있어요. 한 번 연결하면 다음부터는 저절로 돼요.' },
@@ -80,8 +80,8 @@
     { sel: '#cnBox', mode: 'robot', txt: '<b>🔌 로봇 연결 확인</b><br>USB로 연결하면 화면에서 바꾼 값이 로봇에 전해져요. «로봇 연결됨»이 보이는지 확인해요.' },
     { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>⬇ 로봇 프로그램은 «알아듣는 귀»예요</b><br>로봇 안에 이 프로그램이 있어야 컴퓨터의 명령을 알아들어요. 처음 한 번만 넣으면 돼요.' },
     { sel: '#calFollow', mode: 'robot', ring: 'label', example: 'calDrag', w: 360, txt: '<b>🦿 다리 맞추기</b><br>화면에서 허리·허벅지·무릎을 좌우로 끌면 실제 로봇이 움직여요. 이 칸을 켜면 화면 로봇도 함께 움직여요.' },
-    { sel: '#calSaved', mode: 'robot', txt: '<b>💾 «저장»과 🤖 «굽기»</b><br>«저장»은 이 컴퓨터에 자세를 남겨요. «굽기»를 하면 로봇을 다시 켜도 이 자세로 시작해요.' },
-    { sel: '#calShare', mode: 'robot', open: ['#calShare'], txt: '<b>🔁 값은 주고받을 수 있어요</b><br>친구가 보낸 값 12개를 붙여넣거나, 내 값 12개를 복사해 보낼 수 있어요.' },
+    { sel: '#calSaved', mode: 'robot', txt: '<b>💾 «저장»과 🤖 «로봇에 굽기»</b><br>«저장»은 이 컴퓨터에 자세를 남겨요. «로봇에 굽기»를 하면 로봇을 다시 켜도 이 자세로 시작해요.' },
+    { sel: '#calShare', mode: 'robot', open: ['#calShare'], txt: '<b>🔁 값은 주고받을 수 있어요</b><br>친구가 보낸 값 12개를 붙여 넣거나, 내 값 12개를 복사해 보낼 수 있어요.' },
     { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (참고용)</b><br>평평한 바닥에서 «화면에 수평계 보이기»를 켜면 몸통이 <b>±3° 안</b>인지 알려 줘요.' },
     { sel: '#calMisBtn', mode: 'robot', last: true, w: 330, txt: '<b>설명은 여기까지예요</b><br>이제 위쪽 <b>🎯 미션</b>에서 직접 해 봐요. 다 맞춘 뒤에는 <b>🎮 조종</b>이나 <b>⌨ 코드</b>로 가서 로봇을 움직여요.' }
   ];
@@ -1032,7 +1032,7 @@ neo.color(0, 0, 0)`,
       steps[0]={sel:'#ytChoose',mode:'show',open:['#shSecMusic'],
         txt:'<b>공연의 시작점</b><br>영상에서 고른 시작점이 시간표의 0초예요. «YouTube 구간 변경»에서 시작과 끝을 다시 정해요.'};
       steps[steps.findIndex(step=>step.sel==='#shSecSave')]={sel:'#shSecSave',mode:'show',open:['#shSecSave'],
-        txt:'<b>공연 저장하기</b><br>«저장»을 누르면 영상 주소와 구간, 동작 코드가 남아요. 다음에 음악을 들으려면 인터넷이 필요해요.'};
+        txt:'<b>공연 저장하기</b><br>«📌 목록에 저장»을 누르면 영상 주소와 구간, 동작 코드가 남아요. 다음에 음악을 들으려면 인터넷이 필요해요.'};
     }
     if(steps.some(step=>step.sel==='#edRepeat')){
       const after=steps.findIndex(step=>step.sel==='#edRepeat')+1;
@@ -1053,7 +1053,7 @@ neo.color(0, 0, 0)`,
       {sel:'#edPhys',mode:'show',example:'showPhysics',last:!video,
         txt:'<b>로봇이 균형을 잘 잡나요?</b><br>재생을 멈추고 «물리 모드»를 켜요. 화면에서 발이 미끄러지거나 몸이 기우는지 살펴봐요.'});
     if(video){
-      steps.push({sel:'#galSend',mode:'show',txt:'<b>친구들과 공연 나누기</b><br>반 링크로 들어가 «공연 자랑»에서 이름을 적고 «작품 보내기»를 눌러요.<br><small>선생님 승인이 필요할 수 있어요.</small>'},
+      steps.push({sel:'#galSend',mode:'show',txt:'<b>친구들과 공연 나누기</b><br>반 링크로 들어가 «📤 자랑»에서 이름을 적고 «작품 보내기»를 눌러요.<br><small>선생님 승인이 필요할 수 있어요.</small>'},
         {sel:tabBtn('gallery'),mode:'show',last:true,txt:'<b>친구의 공연 바꿔 보기</b><br>«갤러리 → 우리 반 → 공연»에서 «가져와서 편집»을 눌러요. 복사본을 바꿔도 원래 작품은 그대로예요.'});
     }
     return steps;
@@ -1062,7 +1062,7 @@ neo.color(0, 0, 0)`,
     { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 음악에 어울리는 동작</b><br>음악을 들으며 로봇이 어떻게 움직일지 떠올려요. 북소리에 맞춰 한 걸음씩 걷는 건 어때요?' },
     { sel: '#tlScroll', mode: 'show', example:'showSplit', txt: '<b>✂ 구간과 클립</b><br>음악이 바뀌는 곳에서 오른쪽 클릭으로 «여기서 구간 나누기»를 골라요. 구간에 넣는 로봇 동작을 클립이라고 해요.' },
     { sel: '#shTl', mode: 'show', example:'showSelect', txt: '<b>시간표 읽는 법</b><br>가로는 시간이고 한 칸이 한 구간이에요. 구간을 고르고 «▶ 재생»을 누르면 그곳부터 들려요.' },
-    { sel: '#pText', mode: 'show', w: 390, example:'showPause', blockTxt: '<b>동작 사이의 쉬기</b><br><code>basic.pause(500)</code>에서 500을 1000으로 바꿔요. 다음 동작이 0.5초 늦게 시작돼요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>코드 주머니의 «쉬기»를 «입력창에 넣기»로 넣어요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
+    { sel: '#pText', mode: 'show', w: 390, example:'showPause', blockTxt: '<b>동작 사이의 쉬기</b><br>«쉬기» 블록의 500을 1000으로 바꿔요. 다음 동작이 0.5초 늦게 시작돼요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>코드 주머니의 «쉬기»를 «📥 넣기»로 넣어요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
     { sel: '#edRepeat', mode: 'show', example:'showLoop', txt: '<b>🔁 구간 반복</b><br>고른 구간을 계속 들려줘요. 동작이 박자보다 늦으면 바로 앞의 쉬기를 줄이고 빠르면 늘려요.' },
     { sel: '#shSecSave', mode: 'show', example:'showSave', open: ['#shSecSave'], txt: '<b>💾 공연 저장하기</b><br>이름을 붙여 저장하면 다음에 불러올 수 있어요. 곡도 파일에 담으려면 «음원도 함께 저장»을 켜고 위쪽 «💾 저장»을 눌러요.' },
     {sel:'#shSecSend',mode:'show',open:['#shSecSend'],example:'showSend',txt:'<b>공연 준비</b><br>«로봇에 공연코드 넣기»로 안무를 먼저 저장해요. 재생하면 로봇이 음악에 맞춰 스스로 움직여요.'},
@@ -1075,7 +1075,7 @@ neo.color(0, 0, 0)`,
     {sel:'#galKinds',mode:'gallery',txt:'<b>동작과 공연</b><br>«동작»은 로봇의 움직임이고 «공연»은 유튜브 구간과 동작 코드예요. 이 브라우저에 저장한 공연은 «이 기기 공연»에서 찾아요.'},
     {sel:'#galMotion',mode:'gallery',txt:'<b>동작을 코드 주머니에 담아요</b><br>«동작»에서 그림을 누르면 움직임을 볼 수 있어요. 원하는 동작은 «담기»로 코드 주머니에 모아요.'},
     {sel:'#galShow',mode:'gallery',txt:'<b>공연 복사하기</b><br>«공연»에서 «가져와서 편집»을 눌러요. 시간표에서 한 구간의 동작을 바꿔도 친구의 원래 공연은 그대로예요.'},
-    {sel:tabBtn('show'),mode:'gallery',last:true,txt:'<b>반에 작품 보내기</b><br>동작은 «코드 → 자랑», 유튜브 공연은 «공연 → 공연 자랑»에서 보내요.<br><small>선생님 승인이 필요할 수 있어요.</small>'}
+    {sel:tabBtn('show'),mode:'gallery',last:true,txt:'<b>반에 작품 보내기</b><br>동작은 «코드 → 자랑», 유튜브 공연은 «공연 → 📤 자랑»에서 보내요.<br><small>선생님 승인이 필요할 수 있어요.</small>'}
   ];
 
   TOURS.lab = [
