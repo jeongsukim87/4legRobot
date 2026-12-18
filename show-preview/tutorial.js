@@ -114,7 +114,7 @@
     pointer.hidden=true;      // 시범이 움직이기 전에는 숨겨 둔다 — «애니메이션 줄이기» 설정이면 시범이 안 돌아서 커서가 왼쪽 위 구석에 계속 떠 있었다
     if(!hidePointer)layer.append(pointer);
     const abort=new AbortController(), signal=abort.signal;
-    let timer, previous;
+    let timer, previous; const timers = new Set();      /* 시범이 여러 개 겹쳐 돌아도 «끝내기» 때 타이머를 전부 지운다 */
     function reset(){
       clearTimeout(timer);
       if(hidePointer)layer.replaceChildren();else layer.replaceChildren(pointer);
@@ -194,7 +194,7 @@
       step=(step+1)%lines.length;
       if(!signal.aborted)timer=setTimeout(highlight,kind==='wait'?1000:1650);
     }
-    const wait=ms=>new Promise(resolve=>{if(!signal.aborted)timer=setTimeout(resolve,ms)});
+    const wait=ms=>new Promise(resolve=>{if(signal.aborted)return;const t=setTimeout(()=>{timers.delete(t);resolve()},ms);timers.add(t);timer=t});
     // 시범 포인터만 이동한다. 편집기와 실행 버튼에는 이벤트를 전달하지 않는다.
     const press=async el=>{
       if(hidePointer){
@@ -906,7 +906,7 @@
     {      // «애니메이션 줄이기» 설정이어도 시범은 보여 준다 — 안내가 시범 없이 글만 나오면 어떤 동작인지 알기 어렵다
       if(kind==='loop')loopDemo();else if(kind==='rgb')rgbDemo();if(kind==='layout')layoutDemo();else if(kind==='trouble')troubleDemo();else if(kind==='mouse3d')mouse3dDemo();else if(kind==='number')numberDemo();else if(kind==='floor')floorDemo();else if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
-    const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
+    const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();timers.forEach(clearTimeout);timers.clear();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
     const interrupt=e=>{if((e.type==='input'&&e.target===$('#pText'))||(e.isTrusted&&!box.contains(e.target)))stop()};
     for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,interrupt,{capture:true,signal});

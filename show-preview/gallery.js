@@ -108,6 +108,7 @@
   const neoOn = () => { const b = document.getElementById('bNeo'); return !!b && b.classList.contains('on') && !addedBar; };
   const dictCode = (code, keep = neoOn()) => keep ? code : String(code).split('\n').filter(l => !/^\s*strip\s*\.\s*showColor\b/.test(l)).join('\n');
   window.dictCode = code => dictCode(code);
+  document.getElementById('bNeo')?.addEventListener('click', e => { if (e.isTrusted) addedBar = false; });      // 사용자가 직접 누르면 «미리보기가 켠 것»이 아니라 «내가 켠/끈 것»
   function restoreBar() {
     const b = document.getElementById('bNeo');
     if (addedBar && b.classList.contains('on')) b.click();

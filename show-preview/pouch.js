@@ -389,7 +389,8 @@
         });
       }
       song.onchange = showClips;
-      document.getElementById('bNeo')?.addEventListener('click', () => setTimeout(() => { if (clips.isConnected) showClips(); }, 0));      // 네오픽셀을 켜고 끄면 색 줄이 들어갈지도 바뀐다
+      window.__clipNeoRefresh = () => { if (clips.isConnected) showClips(); };      // 네오픽셀을 켜고 끄면 색 줄이 들어갈지도 바뀐다 (리스너는 한 번만 달고, 지금 열린 목록만 다시 그린다)
+      if (!window.__clipNeoBound) { window.__clipNeoBound = true; document.getElementById('bNeo')?.addEventListener('click', () => setTimeout(() => window.__clipNeoRefresh?.(), 0)); }
       parent.append(song, clips);
       showClips();
     }
