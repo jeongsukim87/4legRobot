@@ -15,7 +15,9 @@
 #side #ctPad button{flex:1;font-size:13px}
 #ctPad [aria-pressed=true]{background:#4f9cff;color:#071427}
 #ctPad #ctUsb[aria-pressed=true]{background:#54debb}
-#ctState{font-size:12px;margin:5px 7px;color:#bcd4ef}
+#ctPad .ctHead{font-size:13px;font-weight:800;color:#dbe8ff;margin:6px 8px 0}
+#ctState{font-size:12.5px;line-height:1.65;white-space:pre-line;margin:3px 8px 6px;color:#bcd4ef}
+#side #ctNav{display:grid!important;grid-template-columns:repeat(4,1fr);gap:5px;overflow:visible}#side #ctNav button{width:100%;min-width:0;padding:5px 2px;white-space:nowrap;text-align:center}#side #ctNav[style*="display: none"]{display:none!important}
 #side #ctDirs .mid{font-size:12px;color:#8fe9d6;background:none;border:0;opacity:1}
 #side #ctDirs button.playing,#side #ctFns button.playing{opacity:1;background:#21496a;box-shadow:inset 0 0 0 2px #54debb;transform:translateY(2px)}
 #side #ctFns.direct{grid-template-columns:repeat(2,1fr)}
@@ -297,7 +299,7 @@
   const status = text => { $('ctState').textContent = text; };
   const hintTexts = new Set();
   const hint = () => { const t = hintText(); hintTexts.add(t); return t; };
-  const hintText = () => 'A 를 누르고 끌면 걷기 · B 를 누르고 끌면 기능 · B 를 연달아 누르면 기능 E·F·G' + (window.RobotUI?.connected?.() ? ' · 로봇도 같이 움직여요' : ' · 로봇을 연결하면 로봇도 같이 움직여요');
+  const hintText = () => '• A 를 누르고 끌기 → 걷기\n• B 를 누르고 끌기 → 기능 A~D\n• B 를 연달아 누르기 → 기능 E·F·G\n• ' + (window.RobotUI?.connected?.() ? '로봇도 같이 움직여요' : '로봇을 연결하면 진짜 로봇도 같이 움직여요');
   const buttons = new Map();
   const names = new Map();
   const valid = () => !!direct && inCtrl() && !document.hidden && RobotUI.connected() &&
