@@ -23,6 +23,8 @@
 .mPick .row b{flex:none;width:96px;color:#9fb3da;font-weight:600;font-size:12px}.mPick .chips{display:flex;flex-wrap:wrap;gap:4px}
 .mPick .chips button{min-width:30px;padding:3px 7px;border-radius:14px;font-size:12px}.mPick .chips button.done{background:#1f5a3a;border-color:#3fbf7a}.mPick .chips button.cur{outline:2px solid #ffd166}
 .mPick .tip{color:#8fa0c4;font-size:11.5px;margin-top:6px}
+.mReset{position:fixed;z-index:70;width:250px;background:#17213a;border:1px solid #a05050;border-radius:10px;padding:9px 10px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
+.mReset b{display:block;margin-bottom:4px;color:#ffb0b0}.mReset .row{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}.mReset .danger{background:#7a2626;border-color:#c05050;color:#fff}
 #mcCheer{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:99990;pointer-events:none;text-align:center;font-weight:800;color:#fff;text-shadow:0 2px 12px #000c;animation:mcPop 1.9s ease both}
 #mcCheer .big{font-size:40px}#mcCheer .sm{font-size:15px;margin-top:4px;color:#ffe08a}
 #mcCheer i{position:absolute;left:50%;top:50%;font-style:normal;font-size:22px;animation:mcFly 1.7s ease-out both}
@@ -49,7 +51,7 @@
     const hide = 'body:not([data-mode="' + o.mode + '"]) #' + o.btnId + ',body:not([data-mode="' + o.mode + '"]) #' + o.cardId + '{display:none!important}';
     const st = document.createElement('style'); st.textContent = hide; document.head.appendChild(st);
     const card = document.createElement('div'); card.id = o.cardId; card.className = 'mCard'; card.setAttribute('aria-live', 'polite'); main.appendChild(card);
-    const btn = document.createElement('button'); btn.type = 'button'; btn.id = o.btnId; btn.className = 'mBtn'; btn.title = o.title || '이야기를 따라 미션을 풀며 익혀요. 아무 미션이나 골라 시작할 수 있어요.';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.id = o.btnId; btn.className = 'mBtn'; btn.title = (o.title || '이야기를 따라 미션을 풀며 익혀요. 아무 미션이나 골라 시작할 수 있어요.') + ' (오른쪽 클릭: 기록 초기화)';
     const tour = $('bTabTour'); if (tour) tour.parentElement.insertBefore(btn, tour.nextSibling); else main.appendChild(btn);
     let cur = -1, got = [], hintN = 0, finished = false, pick = null;
     const nDone = () => core().filter(m => doneSet.has(m.id)).length;
@@ -112,6 +114,20 @@
       }
       if (changed) draw();
     }
+    /* 오른쪽 클릭 → 미션 초기화 (완료 기록 지우기). 카드와 🎯 단추 둘 다에서 열린다 */
+    let rs = null; const closeReset = () => { rs?.remove(); rs = null; };
+    function askReset(e) {
+      e.preventDefault(); closeReset(); closePick();
+      rs = document.createElement('div'); rs.className = 'mReset'; rs.setAttribute('role', 'dialog'); rs.setAttribute('aria-label', '미션 초기화');
+      rs.innerHTML = '<b>↺ 미션 초기화</b>' + (o.heading || '미션') + ' 완료 기록 ' + doneSet.size + '개를 지우고 처음부터 다시 해요.<div class="row"><button type="button" class="no">취소</button><button type="button" class="danger yes">↺ 초기화</button></div>';
+      document.body.appendChild(rs);
+      rs.style.left = Math.max(8, Math.min(innerWidth - 258, e.clientX)) + 'px'; rs.style.top = Math.max(8, Math.min(innerHeight - rs.offsetHeight - 8, e.clientY)) + 'px';
+      rs.querySelector('.no').onclick = closeReset;
+      rs.querySelector('.yes').onclick = () => { doneSet.clear(); save(); closeReset(); if (cur >= 0) start(cur); else refreshBtn(); };
+    }
+    card.addEventListener('contextmenu', askReset); btn.addEventListener('contextmenu', askReset);
+    document.addEventListener('pointerdown', e => { if (rs && !rs.contains(e.target)) closeReset(); }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReset(); });
     btn.addEventListener('click', () => { if (cur >= 0) return start(-1); const first = MIS.findIndex(m => !doneSet.has(m.id) && !m.optional); start(first < 0 ? 0 : first); });
     document.addEventListener('pointerdown', e => { if (pick && !pick.contains(e.target) && e.target !== btn && !e.target.closest?.('.mCard .list')) closePick(); }, true);
     new MutationObserver(() => { if (document.body.dataset.mode !== o.mode && cur >= 0) start(-1); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });

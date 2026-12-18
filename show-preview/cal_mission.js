@@ -6,21 +6,18 @@
   const $ = id => document.getElementById(id);
   if (!window.MissionCard || !$('calSec')) return;
   const MIS = [
-    { id: 'why', chapter: '로봇 연결하고 맞추기', title: '왜 맞출까요?', story: '로봇이 비틀거리며 서 있어요. 왜 그럴까요?',
-      goal: '«📖 안내 — 왜 맞출까요?»를 열어 네 가지 이유를 읽어 봐요.',
-      checks: ['안내 열어 보기'], hints: ['왼쪽 위 «📖 안내 — 왜 맞출까요?»를 눌러요.', '무게중심 · 발 높이 · 다리 길이·각도 · 시뮬레이션 = 진짜 로봇, 네 가지가 있어요.'], done: '시작 자세가 맞아야 걸음도 맞아요.' },
     { id: 'link', chapter: '로봇 연결하고 맞추기', title: '로봇 깨우기', story: '새 로봇 «거미봇»이 연구소에 도착했어요. 먼저 컴퓨터와 이야기가 통해야 해요.',
       goal: '마이크로비트를 USB로 연결하고, 로봇 프로그램이 들어 있는지 확인해요. (로봇이 없으면 위쪽 «안내»로 순서만 살펴봐요)',
       checks: ['USB 연결', '로봇 프로그램 확인'], hints: ['«🔌 로봇 연결»을 누르고 «BBC micro:bit»를 골라요.', '프로그램이 없다고 나오면 «⬇ 로봇 프로그램 넣기»를 눌러요. 몇 초 걸려요.'], done: '연결됐고 프로그램도 있어요! 이제 다리를 맞출 차례예요.' },
     { id: 'wiz', chapter: '로봇 연결하고 맞추기', title: '순서대로 맞춰 보기', story: '연구소 선배가 말해요. «허리, 허벅지, 무릎 순서로 하나씩 맞추면 돼.»',
       goal: '«▶ 순서대로 보정하기»를 누르고 안내를 따라 끝까지 가 봐요.',
       checks: ['보정 시작', '끝까지 마치기'], hints: ['«순서대로 보정하기» 단추를 눌러요. 안 보이면 로봇을 먼저 연결해요.', '화면 안내대로 값을 맞추고 «다음»을 끝까지 눌러요. 로봇 이름이 적혀 있어야 마무리돼요.'], done: '다리 12개를 한 번 훑었어요.' },
-    { id: 'num', chapter: '로봇 연결하고 맞추기', title: '숫자로 고치기', story: '왼쪽 앞다리가 아직 살짝 떠 있어요. 숫자를 조금만 바꿔 볼까요?',
-      goal: '«🔢 숫자로 맞추기»를 열어 −1 / +1 단추나 숫자로 서보 값을 바꿔 봐요.',
-      checks: ['값 바꾸기'], hints: ['«🔢 숫자로 맞추기 (눌러서 펼치기)»를 눌러요.', '−5 −1 +1 +5 단추를 눌러 보세요. 로봇 다리가 바로 따라 움직여요.'], done: '숫자 하나가 다리 각도 1°예요.' },
-    { id: 'save', chapter: '저장하고 굽기', title: '이름 붙여 저장', story: '잘 맞춘 값을 잃어버리면 아까워요. 이름을 붙여 둬요.',
-      goal: '로봇 이름(예: 1모둠)을 적고 «✔ 이 로봇 값 저장»을 눌러요.',
-      checks: ['이름 쓰기', '저장하기'], hints: ['«로봇 이름» 칸에 이름을 적어요.', '이름 옆의 저장 단추를 눌러요. 아래 «저장한 자세 관리»에 이름이 생겨요.'], done: '이제 목록에서 언제든 불러올 수 있어요.' },
+    { id: 'num', chapter: '로봇 연결하고 맞추기', title: '3° 바꿨다 되돌리기', story: '왼쪽 앞다리가 아직 살짝 떠 있어요. 숫자를 바꿔 다리가 따라 움직이는지 볼까요?',
+      goal: '서보 값 하나를 3° 이상 바꿔 보고, 다시 원래 값으로 돌려놔요.',
+      checks: ['3° 이상 바꾸기', '원래 값으로 되돌리기'], hints: ['«🔢 숫자로 맞추기 (눌러서 펼치기)»를 열고 +5 단추를 눌러요.', '−5 단추를 누르거나 숫자를 직접 고쳐 원래 값으로 맞춰요. 로봇 다리가 바로 따라 움직여요.'], done: '숫자 하나가 다리 각도 1°예요. 바꿨다가 되돌릴 수 있어요.' },
+    { id: 'save', chapter: '저장하고 굽기', title: '저장하고 다시 불러오기', story: '잘 맞춘 값을 잃어버리면 아까워요. 이름을 붙여 두었다가 다시 꺼내 봐요.',
+      goal: '로봇 이름(예: 1모둠)으로 값을 저장하고, 목록에서 다시 불러와 봐요.',
+      checks: ['이름 붙여 저장', '목록에서 불러오기'], hints: ['«로봇 이름» 칸에 이름을 적고 «✔ 이 로봇 값 저장»을 눌러요.', '«저장한 자세 관리»의 목록에서 이름을 고르고 «불러오기»를 눌러요.'], done: '이제 목록에서 언제든 불러올 수 있어요.' },
     { id: 'burn', chapter: '저장하고 굽기', title: '로봇에 굽기', story: '전원을 껐다 켜도 이 자세로 서게 하고 싶어요.',
       goal: '«🤖 로봇에 굽기»를 눌러 기본 자세를 로봇 안에 넣어요. (몇 초 걸려요. 끝날 때까지 USB를 빼지 마요)',
       checks: ['굽기 누르기', '✅ 저장 성공'], hints: ['로봇이 연결돼 있어야 눌려요.', '«✅ 로봇에 저장했어요!»가 나올 때까지 기다려요.'], done: '로봇이 이 자세를 기억했어요!' },
@@ -30,25 +27,25 @@
   ];
   let flags = {}, snap = {}, timer = 0;
   const ls = k => { try { return (window.WorkStorage ? WorkStorage.storage(k) : localStorage).getItem(k) || ''; } catch (_) { return ''; } };      // robot_ui.js 와 같은 저장소에서 읽는다
+  const calNow = () => { try { const w = JSON.parse(ls('robot_cal_working')); return Array.isArray(w?.cal) ? w.cal.map(Number) : null; } catch (_) { return null; } };
   const connected = () => !/연결되지 않음|미연결/.test($('rbStatus')?.textContent || '미연결');
   const progOk = () => $('rbSteps')?.querySelector('li')?.classList.contains('done');
   const CHECK = {
     link: () => [connected(), !!progOk()],
-    why: () => [!!flags.why],
     wiz: () => [!!flags.wiz, !!flags.wiz && flags.wizShown && $('calWiz')?.style.display === 'none'],
-    num: () => [ls('robot_cal_working') !== snap.w],
-    save: () => { const n = $('calName')?.value.trim(); return [!!n, !!n && ls('robot_cal_saved') !== snap.s && /"/.test(ls('robot_cal_saved')) && ls('robot_cal_saved').includes(JSON.stringify(n).slice(0, -1))]; },
+    num: () => { const c = calNow(), c0 = snap.c; if (!c || !c0) return [false, false]; const far = c.some((v, k) => Math.abs(v - c0[k]) >= 3); if (far) flags.moved = true; return [!!flags.moved, !!flags.moved && c.every((v, k) => v === c0[k])]; },
+    save: () => { const n = $('calName')?.value.trim(); const ok = !!n && ls('robot_cal_saved') !== snap.s && ls('robot_cal_saved').includes(JSON.stringify(n).slice(0, -1)); if (ok) flags.saved = true; return [!!flags.saved, !!flags.saved && !!flags.load]; },
     burn: () => [!!flags.burn, /로봇에 저장했어요/.test($('calSaveMsg')?.textContent || '')],
     share: () => [!!flags.copy, /12개 값을 채웠어요/.test($('calPasteMsg')?.textContent || '')],
   };
   const mc = MissionCard.create({ mode: 'robot', key: 'cal_mission_done', btnId: 'calMisBtn', cardId: 'calMis', heading: '보정 미션', missions: MIS,
     title: '로봇을 연결하고 기본 자세를 맞춰 저장·굽기까지 익히는 미션이에요',
-    onStart: () => { flags = {}; snap = { w: ls('robot_cal_working'), s: ls('robot_cal_saved') }; clearInterval(timer); timer = setInterval(evaluate, 500); evaluate(); },
+    onStart: () => { flags = {}; snap = { w: ls('robot_cal_working'), s: ls('robot_cal_saved'), c: calNow() }; clearInterval(timer); timer = setInterval(evaluate, 500); evaluate(); },
     onStop: () => clearInterval(timer) });
   function evaluate() { const i = mc.current(); if (i < 0 || mc.finished()) return; if ($('calWiz')?.style.display === 'block' || $('calWiz')?.style.display === '') flags.wizShown = flags.wizShown || $('calWiz')?.offsetParent !== null; mc.update(CHECK[MIS[i].id]()); }
   document.addEventListener('click', e => {
     if (mc.current() < 0) return; const t = e.target;
-    if (t.closest?.('#whySec summary')) flags.why = true;
+    if (t.closest?.('#calLoad')) flags.load = true;
     if (t.closest?.('#calWizBtn')) flags.wiz = true;
     if (t.closest?.('#calSaveRobot')) flags.burn = true;
     if (t.closest?.('#calCopyNums')) flags.copy = true;
