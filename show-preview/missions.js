@@ -241,10 +241,10 @@
         bonus: '로고를 누르거나 큰 소리가 나면 임무를 시작하게 만들어 봐요.', bonusCheck: (c,r) => window.countMissionBlocks(c)>=4 && inputResponded(c,r) },
       { id: 'share', title: '대원들에게 자랑 (선택)', learn: '자랑하기',
         story: '여러분이 만든 축하 춤이나 임무를 다른 대원들에게도 보여 줘요.',
-        get goal() { return window.hasClassGallery?.() ? '친구에게 보여 줄 작품을 골라 «📤 코드 자랑»으로 반 갤러리에 보내요.' : '반 링크 없이 연습 중이에요. «미션 완료»를 눌러 내가 해결한 미션을 확인해요.'; },
+        get goal() { return window.hasClassGallery?.() ? '친구에게 보여 줄 작품을 골라 «📤 자랑»으로 반 갤러리에 보내요.' : '반 링크 없이 연습 중이에요. «미션 완료»를 눌러 내가 해결한 미션을 확인해요.'; },
         start: null,
-        check: () => ok(sentCount() > sent0, '«📤 코드 자랑»을 눌러 보내요'),
-        get hints() { return window.hasClassGallery?.() ? ['작품을 한 번 실행해 동작을 확인해요.', '위쪽 «코드 자랑»을 눌러 보낼 작품을 확인한 뒤 제출해요.'] : ['작품 공유는 선택이에요. 지금은 보내지 않아도 돼요.', '카드 아래 «미션 완료»를 누르면 결과가 보여요.']; },
+        check: () => ok(sentCount() > sent0, '«📤 자랑»을 눌러 보내요'),
+        get hints() { return window.hasClassGallery?.() ? ['작품을 한 번 실행해 동작을 확인해요.', '위쪽 «자랑»을 눌러 보낼 작품을 확인한 뒤 제출해요.'] : ['작품 공유는 선택이에요. 지금은 보내지 않아도 돼요.', '카드 아래 «미션 완료»를 누르면 결과가 보여요.']; },
         bonus: '작품을 하나 더 만들어 한 번 더 자랑해 봐요.', bonusCheck: () => sentCount() >= sent0 + (shareDone0 ? 1 : 2) }      // 이미 성공해 둔 뒤 다시 열었으면 한 번만 더
     ] }
   ];
@@ -580,8 +580,8 @@ neo.color(0, 204, 68)`,
     '반복·불빛·표정': [REPEAT, LIGHTS, MATRIX],
     '내가 정한 임무': ['#stageLine', '#layoutSideToggle[aria-expanded="false"]'],
     '내 블록으로 저장': ['.codeClearMenu[aria-label="코드 주머니 메뉴"] > button:first-child:not(:disabled)'],
-    '📤 코드 자랑': ['#galSend'],
-    '«코드 자랑»': ['#galSend'],
+    '📤 자랑': ['#galSend'],
+    '«자랑»': ['#galSend'],
     '자랑해 봐요': ['#galSend']
   };
 
@@ -845,7 +845,7 @@ neo.color(0, 204, 68)`,
   ],
   "share": [
     "두 번째 작품에서 달라진 부분을 확인해요.",
-    "새 작품을 실행해 본 뒤 반 링크가 있을 때만 «코드 자랑»에서 직접 보내요."
+    "새 작품을 실행해 본 뒤 반 링크가 있을 때만 «자랑»에서 직접 보내요."
   ]
 };
   // 시범은 실제 컨트롤을 따라가되 작업 변경이나 실행·제출은 학생이 한다.
