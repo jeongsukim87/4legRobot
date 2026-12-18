@@ -33,7 +33,7 @@
   const home = /^[ \t]*(?:await[ \t]+)?복귀\s*\(\s*\)[ \t]*;?[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
   const stripInitializer = /^\s*(?:(?:let|const|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^()\n]+\)\s*;?\s*(?:\/\/[^\n]*)?$/;
   const isLightSetup = node => node.kind === 'text' && stripInitializer.test(node.raw.trim());
-  const kinds = { matrix:'표정·LED', neoanim:'불빛', work: '동작', pause: '쉬기', light: '불빛', bright: '밝기', home: '복귀', repeat: '반복' };
+  const kinds = { matrix:'표정·LED', neoanim:'불빛', work: '동작', pause: '쉬기', light: '불빛', bright: '밝기', home: '기본 자세 담기', repeat: '반복' };
   const emptyRepeat = 'for (let i = 0; i < 1; i++) {\n}';
   function readCall(line, input) {
     const command=line.replace(/\/\/.*$/m,'').trim();
@@ -1417,7 +1417,7 @@
   function saveBlock(position){
     const name=blockName(position.node);
     window.saveCodeAsMine(pocketCards([position.node],text.value),
-      position.node.kind!=='bundle'||window.robotClipLibrary.has(name)||/^(동작( \d+)?|반복|쉬기|복귀|표정·LED|불빛.*)$/.test(name)?'':name);
+      position.node.kind!=='bundle'||window.robotClipLibrary.has(name)||/^(동작( \d+)?|반복|쉬기|복귀|기본 자세 담기|표정·LED|불빛.*)$/.test(name)?'':name);
   }
   function blockCode(node){
     const setup=text.value.split('\n').find(line=>stripInitializer.test(line));

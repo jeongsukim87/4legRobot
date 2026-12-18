@@ -437,10 +437,10 @@ matrix.showIcon("spider")`,
         extra: ({ before }) => before.some((s,i)=>rest(500)(s) && before.slice(0,i).some(lit) && before.slice(0,i).some(t=>t.key==='spider')) }),
       proMission({ id: 'pro_pose', title: '낮은 틈 통과하기', learn: '자세 담기', guide: 6,
         story: '다리를 옆으로 벌려 몸을 낮췄다가 다시 일어나요.',
-        goal: '① 화면 로봇의 네 발끝을 하나씩 바깥으로 끌어 다리를 벌려요.\n② 코드 주머니에서 «자세 담기» → «복귀 담기»\n③ «입력창에 넣기» → «뒤에 붙이기»\n④ «실행»을 눌러요.',
+        goal: '① 화면 로봇의 네 발끝을 하나씩 바깥으로 끌어 다리를 벌려요.\n② 코드 주머니에서 «자세 담기» → «기본 자세 담기»\n③ «입력창에 넣기» → «뒤에 붙이기»\n④ «실행»을 눌러요.',
         start: () => `// 놀란 표정이에요. 이 줄 아래의 코드는 그대로 두세요.
 matrix.showIcon("surprised")`,
-        hints: ["네 발끝을 하나씩 바깥으로 끌어 봐요. 몸이 낮아졌을 때 «자세 담기»로 그 자세를 기억시켜요.","자세를 담은 뒤 «복귀 담기»를 눌러요. 놀란 표정 다음에 모션과 복귀가 이어지게 해요."],
+        hints: ["네 발끝을 하나씩 바깥으로 끌어 봐요. 몸이 낮아졌을 때 «자세 담기»로 그 자세를 기억시켜요.","자세를 담은 뒤 «기본 자세 담기»를 눌러요. 놀란 표정 다음에 모션과 복귀가 이어지게 해요."],
         pass: ({ code, steps, home }) => {
           // 자세 담기가 만든 모션 안의 실제 Work를 찾는다. 이전 걷기나 빈 카드만으로는 통과하지 않는다.
           const rows = noBlockCmt(code).split('\n');
@@ -537,7 +537,7 @@ neo.color(0, 204, 68)`,
   const MISSION_TILES = '#pouchBasicMotions > button[data-block-category="미션"]';
   const GLOW_MAP = {
     '입력창에 넣기': ['#pouchPut', ...POUCH],
-    '복귀 담기': ['#pocketAddHome', ...POUCH],
+    '기본 자세 담기': ['#pocketAddHome', ...POUCH],
     '«반복»': REPEAT,
     '▶ 실행': RUN,
     '순서를 바꾸고 실행': RUN,
@@ -568,7 +568,7 @@ neo.color(0, 204, 68)`,
     '장애물 넘어가기': [MISSION_TILES + ':first-child', MISSION_BLOCKS, ...TOOLBOX],
     '장애물 연속 넘기': [MISSION_TILES + ':nth-child(2)', MISSION_BLOCKS, ...TOOLBOX],
     '📥 입력창에 넣기': ['#pouchPut', ...POUCH],
-    '↺ 복귀 담기': ['#pocketAddHome', ...POUCH],
+    '↺ 기본 자세 담기': ['#pocketAddHome', ...POUCH],
     '입력창에 한 줄 넣기': ['#bAppendWork'],
     '자세 담기': ['#pocketAddPose', ...POUCH],
     '로고를 누르면 이어서': ['#pouchInputBox button[aria-label="👆 로고를 누르면 이어서"]', ...INPUT],
@@ -617,11 +617,11 @@ neo.color(0, 204, 68)`,
 @keyframes msnGlowPulse{50%{box-shadow:0 0 0 5px #ffd16633,0 0 22px 8px #ffd166cc;outline-offset:4px}}
 @media (prefers-reduced-motion:reduce){.msnLead,.msnGlow{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.msnLead{box-shadow:0 0 0 3px #ffd166!important}}
-#msnBoard{position:fixed;z-index:65;width:270px;background:#17213a;border:1px solid #806a2a;border-radius:10px;padding:9px 11px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
+#msnBoard{position:fixed;z-index:65;width:min(320px,96vw);box-sizing:border-box;background:#17213a;border:1px solid #806a2a;border-radius:10px;padding:9px 11px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
 #msnBoard h4{margin:0 0 2px;font-size:18px;color:#ffe08a}#msnBoard .sum{color:#a9b8d8;margin-bottom:6px}
-#msnBoard .ch{display:grid;grid-template-columns:92px 1fr 46px;align-items:center;gap:6px;margin:3px 0}#msnBoard .nm{color:#cfe0ff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msnBoard .ch{display:grid;grid-template-columns:minmax(0,118px) 1fr 62px;align-items:center;gap:6px;margin:3px 0}#msnBoard .nm{text-align:left;color:#cfe0ff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #msnBoard .bar{height:8px;border-radius:5px;background:#26324f;overflow:hidden}#msnBoard .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#ffb347)}
-#msnBoard .pt{text-align:right;font-size:11px;color:#ffe08a}#msnBoard .go{width:100%;margin-top:8px;padding:5px;font-size:12px}#msnBoard .tip{color:#96a5c9;font-size:11px;margin-top:6px}#msnScore.up{transform:scale(1.18);box-shadow:0 0 14px #ffd16699}
+#msnBoard .pt{font-variant-numeric:tabular-nums;text-align:right;font-size:11px;color:#ffe08a}#msnBoard .go{width:100%;margin-top:8px;padding:5px;font-size:12px}#msnBoard .tip{color:#96a5c9;font-size:11px;margin-top:6px}#msnScore.up{transform:scale(1.18);box-shadow:0 0 14px #ffd16699}
 #msnReset{position:fixed;z-index:70;width:250px;background:#17213a;border:1px solid #a05050;border-radius:10px;padding:9px 10px;font-size:12.5px;color:#d7def0;box-shadow:0 10px 30px #000a}
 #msnReset b{display:block;margin-bottom:4px;color:#ffb0b0}#msnReset .row{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}#msnReset .danger{background:#7a2626;border-color:#c05050;color:#fff}
 #msnPick{position:fixed;z-index:60;width:min(320px,92vw);max-height:min(70vh,520px);overflow:auto;background:#17213a;border:1px solid #3b4d7a;border-radius:10px;padding:8px 10px;box-shadow:0 10px 30px #000a;font-size:13px}
@@ -703,7 +703,18 @@ neo.color(0, 204, 68)`,
   function closePick() { pick?.remove(); pick = null; document.removeEventListener('pointerdown', outside, true); }
   let anchor = btn;
   function outside(e) { if (pick && !pick.contains(e.target) && !anchor.contains(e.target)) closePick(); }
-  btn.onclick = () => openPick(btn);
+  function closeMission() {
+    if (!switchBag('_free')) return;
+    stash(); cur = null; undoCode = null; keep('_active', null); draw();
+    const free = codes()._free;
+    if (typeof free === 'string' && free !== ta.value) { setCode(free); toast?.('미션 전에 쓰던 코드로 돌아왔어요'); }
+  }
+  btn.onclick = () => {
+    closePick();
+    closeBoard();
+    if (cur) return closeMission();
+    window.RobotMissions.next();
+  };
   function openPick(from) {
     if (pick) { const same = anchor === from; closePick(); if (same) return; }
     anchor = from;
@@ -1092,12 +1103,7 @@ neo.color(0, 204, 68)`,
     const fold = document.createElement('button'); fold.type = 'button'; fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; fold.title = '접기/펴기';
     fold.onclick = () => { card.classList.toggle('fold'); fold.textContent = card.classList.contains('fold') ? '▾' : '▴'; place(); refreshGlow(); };
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '미션 닫기 (🎯 미션에서 다시 열 수 있어요)';
-    x.onclick = () => {
-      if (!switchBag('_free')) return;
-      stash(); cur = null; undoCode = null; keep('_active', null); draw();
-      const free = codes()._free;
-      if (typeof free === 'string' && free !== ta.value) { setCode(free); toast?.('미션 전에 쓰던 코드로 돌아왔어요'); }
-    };
+    x.onclick = closeMission;
     top.append(fold, x); card.append(top);
     const body = document.createElement('div'); body.className = 'body';
     glowText = '';
@@ -1196,7 +1202,7 @@ neo.color(0, 204, 68)`,
     const to = total(), n = doneSet().size;
     score.hidden = !cur && !n;
     score.dataset.n = n + '/' + ALL.length;
-    if (shown === null || shown === to) { shown = to; score.textContent = '⭐ ' + to + '점'; return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || shown === null || shown === to) { shown = to; score.textContent = '⭐ ' + to + '점'; return; }
     cancelAnimationFrame(anim); const from = shown, t0 = performance.now(), dur = Math.min(1500, 300 + Math.abs(to - from) * 40);
     score.classList.add('up');
     const step = t => { const k = Math.min(1, (t - t0) / dur), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
@@ -1295,12 +1301,14 @@ neo.color(0, 204, 68)`,
       const d = doneSet(); d.add(cur.id); const nh = nohintSet(); if (!hintAt) nh.add(cur.id);
       save({ done: [...d], nohint: [...nh] }); lastWhy = '';
       draw('🎉 미션 ' + cur.no + ' 성공! +' + earned(cur) + '점' + (hintAt ? '' : ' (힌트 없이 +' + PT.nohint + ' 포함)'));
-      const chap = CH.find(c => c.missions.includes(cur)); if (chap && chap.missions.every(m => d.has(m.id))) setTimeout(() => window.MissionCard?.cheer(chap.name), 350);      // 장을 모두 끝내면 조용한 축하 (조종·공연 미션과 같은 연출)
+      const chap = CH.find(c => c.missions.includes(cur));
+      window.MissionCard?.cheer(chap?.missions.every(m => d.has(m.id)) ? chap.name : '미션 ' + cur.no, card, score);
       return;      // 덤 과제는 다음 실행부터 — 성공한 실행으로 덤까지 한꺼번에 받지 않게
     }
     if (!bonusSet().has(cur.id) && cur.bonusCheck?.(ta.value, run)) {
       const b = bonusSet(); b.add(cur.id); save({ bonus: [...b] });
       draw('🌟 덤 과제 성공! +' + bonusPts(cur) + '점');
+      window.MissionCard?.cheer('덤 과제', card, score);
     }
   }
 

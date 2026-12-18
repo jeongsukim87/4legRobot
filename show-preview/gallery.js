@@ -257,6 +257,8 @@
   panel.id = 'galPanel';
   panel.dataset.mode = 'gallery';
   panel.innerHTML = '<button class="galOpenBtn" title="친구의 작품을 눌러 크게 봐요">🖼 갤러리 창 열기</button>';
+  const gifHelp = document.querySelector('#toolsDet .gifHelp');
+  if (gifHelp) panel.append(gifHelp.cloneNode(true));
   const win = document.createElement('section');
   win.id = 'galWin';
   win.hidden = true;
