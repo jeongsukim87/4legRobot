@@ -75,7 +75,7 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     }catch{if(key===token)msg.textContent=unavailable;}
   }
   $('ytChoose').onclick=()=>{
-    stop(); dialog.showModal(); msg.textContent='유튜브 주소를 붙여 넣으면 영상이 열려요.';
+    stop(); dialog.showModal(); msg.textContent='유튜브에서 곡을 찾아 주소를 복사한 뒤, 위 칸에 붙여 넣으세요.';
     if(active){$('ytUrl').value='https://youtu.be/'+active.id;openVideo(active);}
     else if(videoId($('ytUrl').value))openVideo();
   };
@@ -84,7 +84,7 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     closeDemo();
     const value=$('ytUrl').value.trim();
     if(!videoId(value)){
-      msg.textContent=value?'유튜브 영상 주소를 끝까지 입력해 주세요.':'유튜브 주소를 붙여 넣으면 영상이 열려요.';
+      msg.textContent=value?'유튜브 영상 주소를 끝까지 입력해 주세요.':'유튜브에서 곡을 찾아 주소를 복사한 뒤, 위 칸에 붙여 넣으세요.';
       return;
     }
     msg.textContent='영상을 준비하고 있어요…';
@@ -95,6 +95,18 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     $('yt'+k).oninput=()=>{preview=false;feedback();};
     $('ytMark'+k).onclick=()=>{if(ready){preview=false;$('yt'+k).value=fmt(demo.getCurrentTime());feedback();}};
   }
+  // 미세 조정 — 시작·끝을 정한 간격만큼 앞뒤로 밀고, 영상이 열려 있으면 그 자리로 가서 멈춘다 (프리미어처럼 한 칸씩 확인)
+  const stepSize=()=>Number($('ytStep')?.value)||0.1;
+  function nudge(k,dir){
+    const cur=seconds($('yt'+k).value);
+    const base=Number.isFinite(cur)?cur:(ready?demo.getCurrentTime():0);
+    let t=Math.max(0,Math.round((base+dir*stepSize())*100)/100);
+    const dur=ready&&demo.getDuration?demo.getDuration():0; if(dur>0)t=Math.min(t,dur);
+    $('yt'+k).value=fmt(t); preview=false; feedback();
+    if(ready){try{demo.seekTo(t,true);demo.pauseVideo();}catch(_){}}
+  }
+  document.querySelectorAll('#ytRange [data-yt]').forEach(b=>{b.onclick=()=>nudge(b.dataset.yt,+b.dataset.d);});
+  for(const k of ['In','Out'])$('yt'+k).addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();nudge(k,e.key==='ArrowUp'?1:-1);}});
   $('ytListen').onclick=()=>{const v=range();if(v){preview=true;previewStart=v.start;demo.seekTo(v.start,true);demo.playVideo();}};
   $('ytApply').onclick=()=>{
     const v=range(); if(!v)return;
