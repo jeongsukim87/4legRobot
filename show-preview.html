@@ -864,15 +864,18 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <details id="ctSec4" class="sbSec" data-mode="ctrl">
       <summary>🛠 안 움직일 때</summary>
       <ol class="ctList">
-        <li>조종기와 로봇을 켜고 <b>둘 다 LED에 우리 번호가 뜨는지</b> 확인해요.</li>
-        <li>번호가 다르면 위 <b>우리 번호</b>를 고르고 <b>조립 → 마이크로비트 · 코드</b>에서 해당 기기의 프로그램을 다시 넣어요.</li>
-        <li>번호가 맞으면 <b>조종기와 로봇에서 각각 A+B 를 같이 눌러</b> ✓ 표시를 확인해요.</li>
-        <li>프로그램을 다시 넣기 어렵다면 위의 <b>4. 비상 — 버튼으로 번호를 고쳐요</b>를 펼쳐요.</li>
-        <li>로봇이 <b>로봇 스튜디오에 USB 로 연결된 채</b>면 조종기를 못 들어요. 맨 위 «끊기» 후 15초쯤 기다리거나 로봇 전원을 껐다 켜요.</li>
-        <li>같은 번호를 쓰는 <b>다른 모둠</b>이 있으면 서로 섞여요. 선생님과 정한 번호를 골라 조종기와 로봇에 다시 넣어요.</li>
-        <li>건전지가 약하면 움직임이 이상해져요. 새 건전지로 바꿔 봐요.</li>
-        <li>조종기를 <b>평평한 상태에서 시작</b>하고, 기울일 때는 천천히 충분히 기울여요.</li>
+        <li>🔢 조종기와 로봇의 <b>LED에 같은 번호</b>가 떠요?</li>
+        <li>🅰🅱 각각 <b>A+B</b> 를 같이 눌러 ✓ 가 떠요?</li>
+        <li>🔋 <b>건전지</b>가 약하지 않아요?</li>
+        <li>🔌 로봇이 <b>USB 에 연결</b>돼 있으면 «끊기» 후 15초 기다려요.</li>
       </ol>
+      <details class="sbSub"><summary>더 보기</summary>
+        <ol class="ctList">
+          <li>번호가 다르면 위 <b>우리 번호</b>를 고르고 <b>조립 → 마이크로비트 · 코드</b>에서 프로그램을 다시 넣어요. 어렵다면 위의 <b>4. 비상</b>을 펼쳐요.</li>
+          <li>같은 번호를 쓰는 <b>다른 모둠</b>이 있으면 섞여요. 선생님과 정한 번호로 다시 넣어요.</li>
+          <li>조종기는 <b>평평한 상태에서 시작</b>하고, 기울일 때는 천천히 충분히 기울여요.</li>
+        </ol>
+      </details>
     </details>
     <details id="shSecMusic" class="sbSec" open data-mode="show">
       <summary><span id="musicName">🎵 ① 음악</span><button type="button" id="edCut" hidden>✂ 음악 편집</button></summary>
@@ -6134,7 +6137,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=neo4dec15"></script>
-<script src="show-preview/tutorial.js?v=phys1218"></script>
+<script src="show-preview/tutorial.js?v=trbl1218"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="show-preview/pouch.js?v=lbl1218"></script>
 <script src="show-preview/code_blocks.js?v=md3_1218"></script>
