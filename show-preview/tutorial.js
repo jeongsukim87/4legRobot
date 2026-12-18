@@ -57,11 +57,11 @@
   const gallerySetupLink = '<a href="gallery-setup/index.html" target="_blank" rel="noopener">설치 파일과 배포 안내 열기</a>';
 
   TOURS.all = [
-    { sel: '#cv', center: true, w: 430, onShow: bindId, txt: () => say('dr', '<b>🚨 거미봇 연구소에 온 걸 환영해요!</b><br>지진으로 무너진 건물에는 사람이 들어갈 수 없어요. 좁은 틈과 잔해를 넘어 다닐 <b>네 발 구조 로봇</b>이 필요해요.<br>오늘부터 여러분은 <b>신입 로봇 엔지니어</b>예요!') + idForm() + '<small>이름과 임무는 나중에 왼쪽 위 «🕷 내 로봇» 줄을 눌러 바꿀 수 있어요</small>' + teacherGalleryButton },
+    { sel: '#cv', center: true, w: 430, onShow: bindId, txt: () => say('dr', '<b>🚨 거미봇 연구소에 온 걸 환영해요!</b><br>무너진 건물의 좁은 틈으로 들어갈 <b>네 발 구조 로봇</b>이 필요해요.<br>오늘부터 여러분은 <b>신입 로봇 엔지니어</b>예요!') + idForm() + '<small>이름과 임무는 나중에 왼쪽 위 «🕷 내 로봇» 줄을 눌러 바꿀 수 있어요</small>' + teacherGalleryButton },
     { sel: '#modeTabs', w: 360, txt: () => say('dr', '<b>개발은 이 순서로 해요</b><br>🔧 조립 <small>로봇 탄생</small> → 🎯 보정 <small>첫 시운전</small> → 🎮 조종 <small>현장 테스트</small> → ⌨ 코드 <small>실전 출동</small> → 🎭 공연 <small>완성 발표회</small><br>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 써요.') },
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB 로 꽂고 «연결» — <b>처음 한 번만</b> 누르면 돼요.<br><small>로봇이 없어도 화면 로봇으로 연습할 수 있어요</small>' },
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 — 꼭 저장해 두세요!</b><br>끝나기 전에 <b>«💾 저장»</b>으로 파일을 만들고, 다음에는 «📂 열기»로 이어 써요.<br>⚠ 브라우저에만 두면 다른 브라우저·기록 지우기·컴퓨터 초기화 때 사라져요.' },
-    { sel: '#cv', center: true, w: 410, txt: '<b>🖱 3D 화면 조작</b><br><b>마우스</b> 오른쪽 버튼으로 끌면 화면이 돌아가요. 휠을 누른 채 끌면 옮겨지고, 휠을 굴리면 확대·축소돼요.<br><b>태블릿</b> 한 손가락으로 끌면 화면이 돌아가요. 두 손가락을 모으거나 벌려 확대·축소하고, 두 손가락을 함께 움직여 화면을 옮겨요.' },
+    { sel: '#cv', center: true, w: 410, txt: '<b>🖱 3D 화면 조작</b><br><b>마우스</b> 오른쪽 버튼 끌기 = 돌리기 · 휠 누르고 끌기 = 옮기기 · 휠 굴리기 = 확대·축소<br><b>태블릿</b> 한 손가락 = 돌리기 · 두 손가락 = 확대·축소·옮기기' },
     { sel: '#bTabTour', mode: 'asm', last: true, w: 340, go: { label: '🔧 로봇 만들러 가기', run: () => start('asm') }, txt: () => say('dr', '<b>막히면 이 단추를 눌러요 ❓</b><br>지금 탭에서 할 일을 순서대로 알려 줘요.<br>자, 이제 ' + jo('«' + rname() + '»', '을', '를') + ' 만들러 가 볼까요?') }
   ];
 
