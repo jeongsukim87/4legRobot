@@ -177,20 +177,67 @@
   "optional": true
  },
  {
+  "id": "showSend",
+  "badge": "로봇 필요",
+  "chapter": "진짜 무대",
+  "title": "로봇마다 공연 코드 넣기",
+  "story": "광장에 모인 로봇들에게 같은 춤을 알려 줘요.",
+  "goal": "클립에 동작을 넣고 «로봇에 공연코드 넣기»를 눌러요.",
+  "checks": [
+   "공연 코드 보내기"
+  ],
+  "hints": [
+   "로봇을 한 대씩 연결해 같은 코드를 보내요."
+  ],
+  "done": "한 대에 넣었어요! 나머지 로봇에도 넣어 주세요.",
+  "optional": true
+ },
+ {
+  "id": "multiGuide",
+  "badge": "로봇 필요",
+  "chapter": "진짜 무대",
+  "title": "여러 대 공연을 3D로 보기",
+  "story": "로봇들이 어떻게 함께 움직일까요?",
+  "goal": "«여러 대 공연»을 펼치고 «여러 대 공연 방법 보기»를 눌러요.",
+  "checks": [
+   "3D 안내 열기"
+  ],
+  "hints": [
+   "안내 그림과 설명을 끝까지 봐요."
+  ],
+  "done": "이제 조종기를 준비해요!",
+  "optional": true
+ },
+ {
+  "id": "multiTeam",
+  "badge": "로봇 필요",
+  "chapter": "진짜 무대",
+  "title": "조종기와 번호 맞추기",
+  "story": "같은 번호의 로봇들이 신호를 받아요.",
+  "goal": "조종기를 노트북에 꽂고 공연 번호가 같은지 봐요.",
+  "checks": [
+   "조종기 연결과 번호 일치"
+  ],
+  "hints": [
+   "«조종기 연결»을 눌러요. 번호가 다르면 «조종기에 넣기»를 눌러요."
+  ],
+  "done": "번호가 같아요! 이제 출발해요.",
+  "optional": true
+ },
+ {
   "id": "concert",
   "badge": "로봇 필요",
   "chapter": "진짜 무대",
-  "title": "광장 합동 공연",
-  "story": "드디어 마을 광장에 사람들이 모이고 스피봇 구조대의 감사 축하 합동 공연이 시작돼요. 공연 조종기를 연결해 번호를 맞추고 신호를 보내 신나는 무대를 열어 봐요.",
-  "goal": "공연 조종기를 연결해 같은 번호로 맞춘 뒤 공연 시작으로 합동 공연을 해요.",
+  "title": "여러 대 함께 출발하기",
+  "story": "광장 축하 공연이 시작돼요!",
+  "goal": "조종기의 B를 2번 눌러 함께 출발해요.",
   "checks": [
-   "공연 조종기로 합동 공연"
+   "공연 시작 또는 로봇과 재생"
   ],
   "hints": [
-   "공연 조종기 마이크로비트를 연결하고 스피봇과 번호가 같은지 확인해 봐요.",
-   "공연 조종기 마이크로비트를 연결해 로봇과 같은 번호로 맞춘 뒤 공연 시작을 눌러 합동 공연을 펼쳐요."
+   "화면에서는 «공연 시작»을 눌러요. 로봇을 연결해 함께 재생해도 돼요."
   ],
-  "done": "마을 광장의 감사 축하 공연을 대성공으로 마쳤으니, 이제 감독님만의 새로운 음악과 안무도 자유롭게 만들어 봐요!",
+  "done": "축하 공연을 마쳤어요!",
   "optional": true
  }
 ];
@@ -208,7 +255,10 @@
     second: (v, f) => [v.secs[0]?.has && v.secs[1]?.has && f.secondEdited],
     save: (v, f) => [f.save],
     robot: (v, f) => [f.robot],
-    concert: (v, f) => [f.concert],
+    showSend: (v, f) => [f.showSent],
+    multiGuide: (v, f) => [f.guide],
+    multiTeam: v => [v.teamMatched],
+    concert: (v, f) => [f.groupStart || f.robot],
   };
   const style = document.createElement('style');
   style.textContent = `
@@ -263,6 +313,10 @@
     if (mc.finished()) stop();
   }
   document.addEventListener('click', e => {
+    if (MIS[mc.current()]?.id === 'multiGuide' && e.target.closest('#shSecMulti[open] #mGuideBtn')) {
+      flags.guide = true;
+      evaluate();
+    }
     if (MIS[mc.current()]?.id !== 'repeat' || mc.finished()) return;
     const id = e.target.closest('button')?.id;
     if (id === 'edRepeat' || id === 'edHalf') {
@@ -272,7 +326,7 @@
   });
   window.addEventListener('show:event', e => {
     if (mc.current() < 0 || mc.finished()) return; const d = e.detail || {}, v = view(); if (!v) return;
-    if (d.type === 'play') { flags.play = true; if (v.secs[0]?.has) flags.playAfterFirst = true; if (d.robot) flags.robot = true; if (d.concert) flags.concert = true; }
+    if (d.type === 'play') { flags.play = true; if (v.secs[0]?.has) flags.playAfterFirst = true; if (d.robot) flags.robot = true; }
     else flags[d.type] = true;
     setTimeout(evaluate, 0);
   });
