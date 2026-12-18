@@ -76,7 +76,7 @@
   ];
 
   TOURS.robot = [
-    { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '' + jo('«' + rname() + '»', '이', '가') + ' 네 발로 똑바로 서도록 관절을 맞춰요.') + '<b>📖 왜 맞출까요?</b><br>실제 로봇과 화면 로봇의 기본 자세가 같아야 정확히 움직여요.' },
+    { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '') + '<b>📖 왜 맞출까요?</b><br>' + jo('«' + rname() + '»', '이', '가') + ' 똑바로 서도록, 실제 로봇과 화면 로봇의 기본 자세를 같게 맞춰요.' },
     { sel: '#cnBox', mode: 'robot', txt: '<b>🔌 로봇 연결 확인</b><br>USB로 연결하면 화면에서 바꾼 값이 로봇에 전해져요. «로봇 연결됨»이 보이는지 확인해요.' },
     { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>⬇ 로봇 프로그램은 «알아듣는 귀»예요</b><br>로봇 안에 이 프로그램이 있어야 컴퓨터의 명령을 알아들어요. 처음 한 번만 넣으면 돼요.' },
     { sel: '#calFollow', mode: 'robot', ring: 'label', example: 'calDrag', w: 360, txt: '<b>🦿 다리 맞추기</b><br>화면에서 허리·허벅지·무릎을 좌우로 끌면 실제 로봇이 움직여요. 이 칸을 켜면 화면 로봇도 함께 움직여요.' },
@@ -88,7 +88,7 @@
 
   TOURS.ctrl = [
     { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 3D 조종기</b><br>A를 끌면 걷고 B를 끌면 기능 A~D를 써요. B를 연달아 누르면 기능 E·F·G를 써요.<br><small>손을 떼면 실행돼요.</small>' },
-    { sel: '#ctSec1', mode: 'ctrl', example: 'number', txt: () => log(3, '현장 테스트', '직접 조종하며 ' + jo('«' + rname() + '»', '이', '가') + ' 잘 걷는지 시험해요.') + '<b>🔢 번호 맞추기</b><br>로봇과 조종기 번호가 다르면 조립 탭에서 프로그램을 다시 넣어요.' },
+    { sel: '#ctSec1', mode: 'ctrl', example: 'number', txt: () => log(3, '현장 테스트', '') + '<b>🔢 번호 맞추기</b><br>조종기와 로봇 번호가 같아야 해요. 다르면 조립 탭에서 프로그램을 다시 넣어요.' },
     { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 진짜 조종기로 해 봐요</b><br>로봇과 조종기 번호를 맞추고 움직여 봐요. «화면에서 눌러 보기»로 연습할 수도 있어요.' },
     { sel: '#ctSec2', also: ['#ctSec3'], mode: 'ctrl', open: ['#ctSec2', '#ctSec3'], w: 380, txt: '<b>🖱 화면에서 눌러 보기</b><br>조종기가 없을 땐 화면의 단추를 눌러 봐요. USB로 연결한 로봇도 함께 움직여요.' },
     { sel: '#ctSec4', mode: 'ctrl', open: ['#ctSec4'], example: 'trouble', txt: '<b>🛠 ④ 안 움직일 때</b><br>위에서부터 하나씩 확인해요.' },
