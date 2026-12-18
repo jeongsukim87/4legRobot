@@ -688,7 +688,8 @@
       pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
       const dev=(x,name,cls)=>'<g transform="translate('+x+',34)"><rect width="100" height="84" rx="12" fill="#222c44" stroke="#5a6f9c" stroke-width="2"/>'
         +'<rect x="14" y="12" width="72" height="42" rx="6" fill="#0a0f1c"/><text class="'+cls+'" x="50" y="46" text-anchor="middle" fill="#ff4d5e" font-size="34" font-weight="800" font-family="ui-monospace,Consolas,monospace">5</text>'
-        +'<circle class="'+cls+'A" cx="26" cy="68" r="8" fill="#39465f"/><circle class="'+cls+'B" cx="74" cy="68" r="8" fill="#39465f"/>'
+        +'<circle class="'+cls+'A" cx="26" cy="68" r="10" fill="#39465f"/><circle class="'+cls+'B" cx="74" cy="68" r="10" fill="#39465f"/>'
+        +'<g font-size="13" font-weight="800" text-anchor="middle" fill="#fff" stroke="#0b1222" stroke-width="3" paint-order="stroke" font-family="system-ui,sans-serif"><text x="26" y="73">A</text><text x="74" y="73">B</text></g>'
         +'<text x="50" y="106" text-anchor="middle" fill="#cfe0ff" font-size="14" font-weight="700">'+name+'</text></g>';
       pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
         +dev(20,'🎮 조종기','nc')+dev(240,'🤖 로봇','nr')
