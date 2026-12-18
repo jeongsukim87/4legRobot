@@ -224,6 +224,7 @@
     const pn = $('ctPlayNum'), pe = $('ctPlayEmergency');
     let playing = null;
     function numberChanged(n) {
+      if (pending != null || tapN) { resetNumber(); act('복귀'); }
       if (playing && playing.n !== n) {
         CA()?.stop(); playing.button.textContent = playing.label; playing = null;
         say('번호 시범을 멈췄어요. 지금 번호는 ' + n + '번이에요.'); sayLater(1800);
@@ -295,7 +296,7 @@
     numOut();
     status(hint());
   }
-  function onLeave() { practice(); clearEnter(); shown = false; say(''); robotStop(); const c = CA(); if (c) try { c.stop(); } catch (_) { } }
+  function onLeave() { resetNumber(); practice(); clearEnter(); shown = false; say(''); robotStop(); const c = CA(); if (c) try { c.stop(); } catch (_) { } }
   let direct = null, running = null, monitor;
   const status = text => { $('ctState').textContent = text; };
   const hintTexts = new Set();
@@ -381,6 +382,16 @@
   function press(key, demo) {
     if (!inCtrl() || running || drag) return;
     const code = codeOf(key);
+    if (buttons.get(key)?.classList.contains('diag')) {
+      if (!code) {
+        const msg = '아직 코드가 없어요. 내 동작을 저장하면 이 칸이 채워져요.';
+        if (typeof toast === 'function') toast(msg);
+        else { say(msg); sayLater(3000); }
+        act('대각선');
+        return;
+      }
+      if (!direct || valid()) act('대각선');
+    }
     if (!direct) return demo();
     if (!valid()) return practice('로봇 연결을 확인해 주세요.');
     const line = source(key,code);
@@ -409,6 +420,13 @@
   const ov = document.createElement('div'); ov.id = 'ctOv'; if (main) main.appendChild(ov);
   const ovCss = document.createElement('style');
   ovCss.textContent = `#ctOv{position:fixed;left:0;top:0;width:0;height:0;z-index:24;pointer-events:none;display:none}
+@keyframes ctGlow{50%{box-shadow:0 0 16px 6px #ffd166}}
+@keyframes ctFlow{to{stroke-dashoffset:-90}}
+#ctOv .ctGlow{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;border:3px solid gold;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+#ctOv .ctGlow,body:has(#ctTourGrid) #side #ctDirs .diag:not(.filled){animation:ctGlow 1s infinite}
+#ctOv line{animation:ctFlow 1.5s linear infinite}}
+@media(prefers-reduced-motion:reduce){#ctOv svg{display:none}}
 #ctOv .tag{position:absolute;transform:translate(-50%,0);white-space:nowrap;padding:3px 8px;border-radius:12px;background:#101626ee;border:1px solid #3a4a6e;color:#dbe4ff;font-size:12px;line-height:1.35;text-align:center}
 #ctOv .tag b{color:#ffd166}#ctOv .tag.a{border-color:#4f9cff}#ctOv .tag.b{border-color:#54debb}
 #ctOv .spd{position:absolute;transform:translate(-100%,0);padding:4px 10px;border-radius:12px;background:#101626cc;border:1px solid #3a4a6e;color:#bcd4ef;font-size:12px;white-space:nowrap}
@@ -416,7 +434,7 @@
 #ctOv .sub{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:12px;color:#8fa0c4;opacity:.8;text-shadow:0 1px 3px #000}
 #ctOv .ar{position:absolute;transform:translate(-50%,-50%);min-width:26px;padding:2px 5px;border-radius:9px;background:#10162699;border:1px solid #3a4a6e;color:#9fb4d8;font-size:12px;text-align:center;white-space:nowrap}
 #ctOv .abBtn{position:absolute;transform:translate(-50%,0);pointer-events:auto;cursor:pointer;padding:5px 16px;border-radius:14px;background:#ffd166;border:2px solid #fff;color:#241a00;font-size:14px;font-weight:800;animation:ctAB 1.1s ease-in-out infinite}
-@keyframes ctAB{50%{box-shadow:0 0 14px 4px #ffd166bb;transform:translate(-50%,0) scale(1.06)}}
+@keyframes ctAB{50%{box-shadow:0 0 14px 4px #ffd166bb}}
 #ctOv .ar.on{background:#4f9cff;color:#071427;border-color:#fff;font-weight:700}`;
   document.head.appendChild(ovCss);
   const RING = [['N','↑','앞',0,-1],['NE','↗','',.7,-.7],['E','→','오른',1,0],['SE','↘','',.7,.7],['S','↓','뒤',0,1],['SW','↙','',-.7,.7],['W','←','왼',-1,0],['NW','↖','',-.7,-.7]];
@@ -424,9 +442,25 @@
   let ovHover = null;
   function ovDraw() {
     requestAnimationFrame(ovDraw);
-    const pos = inCtrl() && !coachOpen() ? CA()?.buttons?.() : null;
-    if (!pos) { ov.style.display = 'none'; return; }
+    const tour = $('ctTourModel');
+    if ($('ctTourGrid') && !ov._grid) {
+      for (const [key, button] of buttons) {
+        if (button.classList.contains('diag')) button.classList.toggle('filled', !!codeOf(key));
+      }
+    }
+    ov._grid = !!$('ctTourGrid');
+    const pos = inCtrl() && (tour || !coachOpen()) ? CA()?.buttons?.() : null;
+    if (!pos) { if (ov._tour) { ov.replaceChildren(); ov._h = ''; ov._tour = false; } ov.style.display = 'none'; return; }
     ov.style.display = 'block';
+    ov._tour = !!tour;
+    if (tour) {
+      const r = $('cv').getBoundingClientRect();
+      const x = (pos.A.x + pos.B.x)/2, y = (pos.A.y + pos.B.y)/2;
+      const html = [pos.A,pos.B].map(p => '<i class="ctGlow" style="left:'+p.x+'px;top:'+p.y+'px"></i>').join('') +
+        '<svg style="position:fixed;inset:0;width:100%;height:100%"><line stroke="#ffd166" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 14" x1="'+x+'" y1="'+y+'" x2="'+(r.left+r.width*.5)+'" y2="'+(r.top+r.height*.37)+'"/></svg>';
+      if (ov._h !== html) { ov.innerHTML = html; ov._h = html; }
+      return;
+    }
     const btn = drag?.btn || ovHover, parts = [];
     const tag = (n, cls, dx, html) => parts.push('<div class="tag '+cls+'" style="left:'+(pos[n].x+dx)+'px;top:'+(pos[n].y-92)+'px">'+html+'</div>');
     {
@@ -437,7 +471,7 @@
       const r = $('cv').getBoundingClientRect();
       parts.push('<div class="sub" style="left:'+(r.left+r.width/2)+'px;top:'+(r.bottom-30)+'px">↑ 조종기를 직접 끌어 보세요 · 로봇을 연결하면 진짜 로봇이 움직여요</div>');
     }
-    if (document.body.dataset.ctAB) parts.push('<button type="button" class="abBtn" style="left:'+pos.B.x+'px;top:'+(pos.B.y+30)+'px">A+B</button>');      // «우리 번호 맞추기» 미션에서만: 번호가 맞으면 A+B 로 확정
+    if (pending != null && !tapN) parts.push('<button type="button" class="abBtn" style="left:'+pos.B.x+'px;top:'+(pos.B.y+30)+'px">A+B</button>');
     if (!btn) {
       tag('A','a',-62,'<b>A</b> 누르고 끌기<br>→ 걷기 (4방향)');
       tag('B','b',62,'<b>B</b> 누르고 끌기 → 기능 A~D<br>연달아 누르기 → E·F·G');
@@ -451,7 +485,13 @@
     if (ov._h !== html) { ov.innerHTML = html; ov._h = html; }
   }
   requestAnimationFrame(ovDraw);
-  ov.addEventListener('click', e => { if (!e.target.closest('.abBtn')) return; const c = CA(); if (c) { c.set({a:1,b:1,tx:0,ty:0}); c.led('num:' + curNum()); setTimeout(() => c.set({a:0,b:0}), 400); } say('A+B 를 같이 눌렀어요 — 번호 ' + curNum() + '번 확정!'); sayLater(3000); act('A+B누르기'); });
+  ov.addEventListener('click', e => { if (!e.target.closest('.abBtn') || pending == null || tapN) return;
+    const n = pending;
+    resetNumber();
+    act('확정');
+    $('ctAtt').value = String(n);
+    $('ctAtt').dispatchEvent(new Event('input', { bubbles:true }));
+    const c = CA(); if (c) { c.set({a:1,b:1,tx:0,ty:0}); c.led('num:' + curNum()); setTimeout(() => c.set({a:0,b:0}), 400); } say('A+B 를 같이 눌렀어요 — 번호 ' + curNum() + '번 확정!'); sayLater(3000); });
   const ring = ['E','SE','S','SW','W','NW','N','NE'];
   function tilt(d, btn = 'A', led) {
     const c = CA();
@@ -489,15 +529,37 @@
     tryLive();
     if (direct) buttons.get(key)?.click(); else screenRun(key);
   }
+  let pending = null, expiry = 0;
+  function resetNumber() {
+    clearTimeout(expiry);
+    clearTimeout(tapT);
+    pending = null;
+    tapN = 0;
+    syncLed(curNum());
+  }
+  window.addEventListener('ctrl:resetNumber', resetNumber);
+  function changeNumber(delta) {
+    pending = mod27((pending ?? curNum()) + delta);
+    clearTimeout(expiry);
+    syncLed(pending);
+    say('임시 번호 ' + pending + '번 · 8초 안에 A+B로 확정해요.');
+    expiry = setTimeout(() => {
+      resetNumber();
+      act('복귀');
+      say('↩ 원래 번호 ' + curNum() + '번으로 돌아왔어요.');
+      sayLater(2500);
+    }, 8000);
+    act(delta > 0 ? '+1' : '-1');
+  }
   function tapB() {
-    const c = CA(); tapN++; clearTimeout(tapT);
+    const c = CA(); tapN++;
     if (c) { c.set({a:0,b:1,tx:0,ty:0}); c.led('dots:' + tapN); setTimeout(()=>{ if (!drag) c.set({b:0}); },130); }
     say('B ' + tapN + '번');
+    if (tapN > 1) return;
     tapT = setTimeout(()=>{
       const n = tapN; tapN = 0; tilt(null, 'A'); say(''); act('B연타:' + n);
       if (TAPS[n]) return fire(TAPS[n]);
-      say(n === 1 ? 'B 1번은 번호를 올리는 비상 버튼이에요 — 위 «우리 번호»에서 바꿔요' : 'B 를 5번 이상 빠르게 누르면 번호가 내려가요 — 위 «우리 번호»에서 바꿔요');
-      sayLater(3500);
+      changeNumber(n === 1 ? 1 : -1);
     },650);
   }
   function drop(commit) {
@@ -537,7 +599,6 @@
       if (btn !== 'A' && btn !== 'B') return;      // 버튼이 아닌 곳은 화면 돌리기에 맡긴다
       e.preventDefault();e.stopImmediatePropagation();
       tryLive();
-      if (btn === 'B' && tapN) { clearTimeout(tapT); }      // 연타 중이면 시간을 다시 잰다
       canvas.setPointerCapture(e.pointerId);
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,btn,dir:null,moved:false,far:false};
       if (btn === 'B') CA().set({a:0,b:1}); else CA().set({a:1,b:0});

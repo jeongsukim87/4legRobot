@@ -104,7 +104,7 @@
         c.list.forEach(m => { const b = document.createElement('button'); b.type = 'button'; b.textContent = String(MIS.indexOf(m) + 1); b.title = m.title; if (doneSet.has(m.id)) b.classList.add('done'); if (MIS.indexOf(m) === cur) b.classList.add('cur'); b.onclick = () => { closePick(); start(MIS.indexOf(m)); }; chips.appendChild(b); });
         row.appendChild(chips); pick.appendChild(row);
       });
-      const tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = '아무 미션이나 골라도 돼요. 힌트를 써도 괜찮아요.' + (chapters.some(c => c.optional) ? ' ★ 는 진짜 로봇이 있을 때 하는 보너스예요.' : ''); pick.appendChild(tip);
+      const tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = '아무 미션이나 골라도 돼요. 힌트를 써도 괜찮아요.' + (chapters.some(c => c.optional) ? (o.optionalTip || ' ★ 는 진짜 로봇이 있을 때 하는 보너스예요.') : ''); pick.appendChild(tip);
       document.body.appendChild(pick);
       const r = btn.getBoundingClientRect(); pick.style.left = Math.max(8, Math.min(innerWidth - pick.offsetWidth - 8, r.left)) + 'px'; pick.style.top = (r.bottom + 6) + 'px';
     }

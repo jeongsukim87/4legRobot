@@ -89,10 +89,9 @@
   ];
 
   TOURS.ctrl = [
-    { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 3D 조종기</b><br>A를 끌면 걷고 B를 끌면 기능 A~D를 써요. B를 연달아 누르면 기능 E·F·G를 써요.<br><small>손을 떼면 실행돼요.</small>' },
+    { sel: '#cv', mode: 'ctrl', txt: '<span id="ctTourModel">3D 조종기로 로봇을 조종해요. 진짜 로봇을 연결하면 같은 조작으로 진짜 로봇도 움직여요.</span>' },
     { sel: '#ctSec1', mode: 'ctrl', example: 'number', txt: () => log(3, '현장 테스트', '') + '<b>🔢 번호 맞추기</b><br>조종기와 로봇 번호가 같아야 해요. 다르면 조립 탭에서 프로그램을 다시 넣어요.' },
-    { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 진짜 조종기로 해 봐요</b><br>로봇과 조종기 번호를 맞추고 움직여 봐요. «화면에서 눌러 보기»로 연습할 수도 있어요.' },
-    { sel: '#ctSec2', also: ['#ctSec3'], mode: 'ctrl', open: ['#ctSec2', '#ctSec3'], w: 380, txt: '<b>🖱 화면에서 눌러 보기</b><br>조종기가 없을 땐 화면의 단추를 눌러 봐요. USB로 연결한 로봇도 함께 움직여요.' },
+    { sel: '#ctDirs', mode: 'ctrl', open: ['#ctSec2', '#ctSec3'], w: 380, txt: '<span id="ctTourGrid">3D 조종기뿐 아니라 이 버튼을 직접 눌러도 조종할 수 있어요. 점선 칸은 내가 채우는 빈 칸이에요.</span>' },
     { sel: '#ctSec4', mode: 'ctrl', open: ['#ctSec4'], example: 'trouble', txt: '<b>🛠 ④ 안 움직일 때</b><br>위에서부터 하나씩 확인해요.' },
     { sel: '#ctMisBtn', mode: 'ctrl', last: true, w: 330, txt: '<b>설명은 여기까지예요</b><br>이제 위쪽 <b>🎯 미션</b>에서 조종기를 직접 끌어 봐요. 다 해 보면 <b>⌨ 코드</b>에서 내 코드로 로봇을 움직여요.' }
   ];

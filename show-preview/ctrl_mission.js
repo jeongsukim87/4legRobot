@@ -84,29 +84,49 @@
   ]
  },
  {
-  "id": "number",
-  "title": "우리 번호 맞추기",
-  "story": "이제 실제 스피봇과 함께 출동할 마지막 준비예요. 조종기와 로봇은 0부터 50 사이에서 같은 «우리 번호»여야 서로 말이 통해요.",
-  "goal": "① «우리 번호» 칸에서 숫자를 바꿔요. ② 3D 조종기의 B 버튼 아래에 뜬 «A+B»를 눌러 번호를 확정해요.",
-  "hints": [
-   "화면에서 «우리 번호»가 적힌 숫자 칸을 찾아 0부터 50 사이의 다른 숫자로 바꿔 보세요.",
-   "번호를 바꾸면 3D 조종기 B 버튼 아래에 노란 «A+B» 단추가 나타나요. 실제 조종기와 로봇도 불빛 번호가 같으면 A+B를 같이 눌러 확정해요."
-  ],
-  "done": "모든 조종 훈련을 훌륭하게 마쳤으니 이제 실제 스피봇의 불빛 번호를 맞춰 구조 현장에 출동해 봐요.",
-  "chapter": "우리 번호",
-  "checks": [
-   "번호 바꾸기",
-   "A+B 눌러 확정"
-  ]
+  id: 'blank', optional: true, chapter: '내 동작', title: '빈 칸 체험',
+  story: '점선 칸에는 내 동작을 넣을 수 있어요.',
+  goal: '«눌러 보기»에서 대각선 칸을 눌러 보세요.',
+  hints: ['↖, ↗, ↙, ↘ 중 하나를 눌러요.', '이미 동작이 있으면 실행해도 돼요.'],
+  checks: ['대각선 칸 누르기'], done: '이제 우리 번호를 맞춰 봐요.'
+ },
+ {
+  id: 'number', chapter: '우리 번호', title: '우리 번호 맞추기',
+  story: '번호는 0부터 50까지예요. 50 다음은 0이에요.',
+  goal: '번호가 바뀔 때마다 8초 안에 다음 단계를 해요.',
+  hints: ['B를 한 번 누르고 번호가 바뀌면 빠르게 다섯 번 눌러요.', '다시 한 번 눌러 번호가 오르면 A+B로 확정해요.'],
+  checks: ['B 1번 → 번호 +1', 'B 5번 → 번호 −1', 'B 1번 → 번호 +1', 'A+B → 확정'],
+  done: '번호를 확정했어요!'
  }
 ];
-  const NEED = { step: ['A끌기:N'], dodge: ['A끌기:W', 'A끌기:E'], slant: ['A끌기:NE', 'A끌기:NW'], skill: ['B끌기:N', 'B끌기:E'], signal: ['B연타:2', 'B연타:3'], number: ['번호바꾸기', 'A+B누르기'] };
-  const st = document.createElement('style'); st.textContent = 'body:has(#ctMis[style*="block"]) #ctrlHud{top:218px!important}'; document.head.appendChild(st);      // 미션 카드가 열려 있으면 동작 이름 안내는 카드 아래로
-  let seen = new Set();
+  const NEED = { step: ['A끌기:N'], dodge: ['A끌기:W', 'A끌기:E'], slant: ['A끌기:NE', 'A끌기:NW'], skill: ['B끌기:N', 'B끌기:E'], signal: ['B연타:2', 'B연타:3'], blank: ['대각선'], number: ['+1', '-1', '+1', '확정'] };
+  const seen = new Set();
+  let step = 0;
   const mc = MissionCard.create({ mode: 'ctrl', key: 'ctrl_mission_done', btnId: 'ctMisBtn', cardId: 'ctMis', heading: '조종 미션', missions: MIS,
-    title: '3D 조종기를 끌어 보며 조종법을 익히는 미션이에요', onStart: () => { seen = new Set(); syncAB(); }, onStop: () => syncAB() });
-  const syncAB = () => { const i = mc.current(); if (i >= 0 && MIS[i].id === 'number' && seen.has('번호바꾸기') && !seen.has('A+B누르기')) document.body.dataset.ctAB = '1'; else delete document.body.dataset.ctAB; };      // B 버튼 아래 «A+B» 는 이 미션에서 번호를 바꾼 뒤에만
-  const check = () => { const i = mc.current(); syncAB(); if (i < 0) return; mc.update(NEED[MIS[i].id].map(n => seen.has(n))); };
-  window.addEventListener('ctrl:act', e => { seen.add(e.detail); check(); });
-  const att = document.getElementById('ctAtt'); ['input', 'change'].forEach(ev => att?.addEventListener(ev, () => { seen.add('번호바꾸기'); check(); }));
+    title: '3D 조종기로 연습해요', optionalTip: ' ★ 는 선택 미션이에요.',
+    onStart(i) {
+      if (MIS[i].id === 'blank') document.getElementById('ctSec2').open = true;
+      seen.clear();
+      step = 0;
+      if (MIS[i].id === 'number') window.dispatchEvent(new Event('ctrl:resetNumber'));
+    }
+  });
+  const card = document.getElementById('ctMis'), hud = document.getElementById('ctrlHud');
+  new ResizeObserver(() => {
+    card.style.top = Math.max(56, hud.offsetTop + hud.offsetHeight + 8) + 'px';
+  }).observe(hud);
+  window.addEventListener('ctrl:act', e => {
+    const i = mc.current();
+    if (i < 0 || mc.finished()) return;
+    const id = MIS[i].id, need = NEED[id];
+    if (id === 'number') {
+      if (!need.includes(e.detail) && e.detail !== '복귀') return;
+      if (need[step] !== e.detail) return mc.start(i);
+      step++;
+      mc.update(need.map((_, j) => j < step));
+    } else {
+      seen.add(e.detail);
+      mc.update(need.map(n => seen.has(n)));
+    }
+  });
 })();
