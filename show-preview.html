@@ -1021,9 +1021,9 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </details>
     </details>
     <details id="lvlSec" class="sbSec" data-mode="robot">
-      <summary>⚖ 수평 확인 (선택 · 마지막 점검)</summary>
+      <summary>⚖ 수평 확인 (참고용)</summary>
       <div class="sbRow" style="padding:0 6px"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="lvlOn" checked> 화면에 수평계 보이기</label></div>
-      <div id="lvlStat" class="rbNote">마지막 점검(선택)이에요. 로봇을 연결하면 몸통이 <b>±3° 안</b>인지 알려 줘요. 네 발이 모두 닿고 눈으로 똑바르면 충분해요.</div>
+      <div id="lvlStat" class="rbNote">참고용이에요. 로봇을 연결하면 몸통이 <b>±3° 안</b>인지 알려 줘요. 네 발이 모두 닿고 눈으로 똑바르면 충분해요.</div>
       <details class="sbSub"><summary>🧑‍🏫 선생님 설정 · 방향 알려주기 · 영점</summary>
       <div class="sbRow"><button id="lvlMapBtn" type="button" title="마이크로비트가 몸통에 어느 방향으로 붙어 있는지 알려 주는 단계예요 (한 번만 하면 돼요)">🧭 방향 알려주기 (앞쪽 들어 올리기)</button></div>
       <div id="lvlMapMsg" class="rbNote"></div>
@@ -1033,7 +1033,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </details>
       </details>
     </details>
-    <details id="camSec" class="sbSec" data-mode="robot">
+    <details id="camSec" class="sbSec dev" data-mode="robot">
       <summary>📷 카메라 겹쳐 보기</summary>
       <div class="rbNote">진짜 로봇을 카메라로 비추면 <b>화면 속 3D 로봇</b>이 영상 위에 겹쳐 보여요. 두 모양이 겹치도록 맞춰 보세요.</div>
       <div id="camMsg" class="rbWarn" style="display:none"></div>
@@ -6136,7 +6136,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=neo4dec15"></script>
-<script src="show-preview/tutorial.js?v=leg1218"></script>
+<script src="show-preview/tutorial.js?v=lvl1218"></script>
 <script src="motion_dict.js?v=4"></script>
 <script src="show-preview/pouch.js?v=lbl1218"></script>
 <script src="show-preview/code_blocks.js?v=md3_1218"></script>
