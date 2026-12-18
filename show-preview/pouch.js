@@ -528,7 +528,7 @@
     dock.textContent = '👝 코드 주머니' + (bag.length && !document.body.classList.contains('codeCanvasAvailable') ? ' (' + bag.length + ')' : '');
     dock.setAttribute('aria-expanded', String(isOpen));
   };
-  { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h) { body.style.height = s.h + 'px'; box.style.height = 'auto'; } if (s.min) box.classList.add('min'); if (s.off !== false) box.classList.add('off'); dock.classList.toggle('on', s.off === false); }
+  { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h && s.h >= 240) { body.style.height = s.h + 'px'; box.style.height = 'auto'; }      /* 너무 작게 저장된 높이는 무시한다 — 창이 한 줄만 남던 것 */ if (s.min) box.classList.add('min'); if (s.off !== false) box.classList.add('off'); dock.classList.toggle('on', s.off === false); }
   function revealPouch() {
     showPouch();
     if (box.parentElement.matches('details')) box.scrollIntoView({block:'nearest'});
