@@ -5,8 +5,10 @@
   if (!sourceBox || !panel || !modes) return;
   // 블록 ↔ 자바스크립트 단추: 마이크로비트 MakeCode 처럼 3D 화면 위쪽(맨 윗줄 바로 아래)에 따로 둔다 — 옆 패널 안에 묻혀 눈에 안 띄던 것 (2026-12-18 선생님)
   const main = document.getElementById('main');
-  const barGrp = document.getElementById('bTour')?.closest('.grp');
-  if (main) { const row = document.createElement('div'); row.id = 'codeModeRow'; row.className = 'grp'; row.append(modes); if (barGrp) barGrp.before(row); else main.append(row); }
+  // → 코드 주머니 창 맨 위(제목줄 바로 아래)로 (2026-12-18 선생님: 편집기와 같은 자리에서 바로 바꾸게)
+  const row = document.createElement('div'); row.id = 'codeModeRow'; row.append(modes);
+  const dock = () => { const box = document.getElementById('pouchBox'), bar = box?.querySelector(':scope > .pcBar'); if (!bar) return false; if (row.parentElement !== box || row.previousElementSibling !== bar) bar.after(row); return true; };
+  if (!dock()) { const pb = document.getElementById('pouchBox') || main || document.body; new MutationObserver((_, ob) => { if (dock()) ob.disconnect(); }).observe(pb, { childList: true, subtree: true }); }
 
   const waitStyles = document.createElement('style');
   waitStyles.textContent = '#codeBlocks .clipWaitPresets{display:none;gap:3px}'
