@@ -66,7 +66,7 @@
       const mr = main.getBoundingClientRect();
       d.style.right = (innerWidth - mr.right + 16) + 'px';
       let top = mr.top + 56;
-      const obstacles = [...document.querySelectorAll('#main > button, .mCard, #msnCard, #msnBoard')]
+      const obstacles = [...document.querySelectorAll('#main > button, .mCard, #msnCard, #msnBoard, #pPhBox')]
         .map(el => el.getBoundingClientRect()).sort((a, b) => a.top - b.top);
       for (const r of obstacles) {
         if (r.width && r.right > mr.right - d.offsetWidth - 24 && r.top < top + d.offsetHeight + 6) top = Math.max(top, r.bottom + 12);
