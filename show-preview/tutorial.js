@@ -664,6 +664,51 @@
         lit(0);cap.textContent='';await wait(500);
       }
     }
+    // 자바스크립트 안내: for 반복 — r 이 0,1,2,3 으로 늘어나며 한 번씩 돈다
+    async function loopDemo(){
+      const br=rect(box), W=360, H=200;
+      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
+      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const pn=part('tourFloor',left,top);
+      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      let slots='';for(let i=0;i<4;i++)slots+='<g transform="translate('+(34+i*78)+',100)"><rect class="sl'+i+'" width="64" height="44" rx="10" fill="#1d2944" stroke="#3b4d78" stroke-width="2"/><text class="sn'+i+'" x="32" y="29" text-anchor="middle" font-size="16" font-weight="800" fill="#6b7ba0">'+(i+1)+'번째</text></g>';
+      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
+        +'<text x="'+(W/2)+'" y="30" text-anchor="middle" fill="#cfe0ff" font-size="14" font-family="monospace">for (let r = 0; r &lt; 4; r++)</text>'
+        +'<rect x="125" y="42" width="110" height="38" rx="10" fill="#27324d" stroke="#6e86b8" stroke-width="2"/><text class="rv" x="'+(W/2)+'" y="68" text-anchor="middle" fill="#ffd166" font-size="22" font-weight="800">r = 0</text>'
+        +slots
+        +'<rect x="0" y="166" width="'+W+'" height="34" fill="#0b1222cc"/><text class="cap" x="'+(W/2)+'" y="188" text-anchor="middle" fill="#fff" font-size="15" font-weight="700"></text></svg>';
+      const q=c=>pn.querySelector(c), cap=q('.cap'), rv=q('.rv');
+      while(!signal.aborted){
+        for(let i=0;i<4;i++){q('.sl'+i).setAttribute('fill','#1d2944');q('.sl'+i).setAttribute('stroke','#3b4d78');q('.sn'+i).setAttribute('fill','#6b7ba0')}
+        rv.textContent='r = 0';cap.textContent='r 이 0 부터 시작해요';await wait(1200);
+        for(let r=0;r<4&&!signal.aborted;r++){
+          rv.textContent='r = '+r;cap.textContent='4보다 작아요 → { } 안을 실행!';
+          q('.sl'+r).setAttribute('fill','#215a3c');q('.sl'+r).setAttribute('stroke','#4ade80');q('.sn'+r).setAttribute('fill','#eafff2');
+          await wait(1100);
+          if(r<3){cap.textContent='r++ → 1 이 더해져요';await wait(700)}
+        }
+        rv.textContent='r = 4';cap.textContent='4는 4보다 작지 않아요 → 끝! (총 4번)';await wait(2000);
+      }
+    }
+    // 자바스크립트 안내: neo.color 세 숫자가 빨강·초록·파랑 밝기
+    async function rgbDemo(){
+      const br=rect(box), W=360, H=200;
+      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
+      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const pn=part('tourFloor',left,top);
+      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      const bars=[['빨강','#ff5a5f'],['초록','#4ade80'],['파랑','#5aa8ff']].map((b,i)=>'<g transform="translate(18,'+(46+i*34)+')"><text x="0" y="14" fill="#cfe0ff" font-size="13" font-weight="700">'+b[0]+'</text><rect x="46" y="2" width="150" height="16" rx="8" fill="#1d2944"/><rect class="b'+i+'" x="46" y="2" width="0" height="16" rx="8" fill="'+b[1]+'"/></g>').join('');
+      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
+        +'<text class="code" x="'+(W/2)+'" y="30" text-anchor="middle" fill="#cfe0ff" font-size="14" font-family="monospace"></text>'
+        +bars+'<circle class="sw" cx="290" cy="92" r="40" fill="#0b1222" stroke="#6e86b8" stroke-width="3"/>'
+        +'<rect x="0" y="166" width="'+W+'" height="34" fill="#0b1222cc"/><text class="cap" x="'+(W/2)+'" y="188" text-anchor="middle" fill="#fff" font-size="15" font-weight="700"></text></svg>';
+      const q=c=>pn.querySelector(c), cap=q('.cap');
+      const set=(r,g,b,t)=>{[r,g,b].forEach((v,i)=>q('.b'+i).setAttribute('width',String(150*v/255)));q('.sw').setAttribute('fill','rgb('+r+','+g+','+b+')');q('.code').textContent='neo.color('+r+', '+g+', '+b+')';cap.textContent=t};
+      const list=[[255,0,0,'빨강만 켜면 빨간 불'],[0,255,0,'초록만 켜면 초록 불'],[0,0,255,'파랑만 켜면 파란 불'],[0,200,255,'섞으면 하늘색이에요'],[255,255,255,'모두 255 면 하양'],[0,0,0,'모두 0 이면 꺼져요']];
+      while(!signal.aborted){
+        for(const x of list){if(signal.aborted)break;set(...x);await wait(1500)}
+      }
+    }
     async function troubleDemo(){
       const br=rect(box), W=360, H=200;
       let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
@@ -859,7 +904,7 @@
       }
     }
     {      // «애니메이션 줄이기» 설정이어도 시범은 보여 준다 — 안내가 시범 없이 글만 나오면 어떤 동작인지 알기 어렵다
-      if(kind==='layout')layoutDemo();else if(kind==='trouble')troubleDemo();else if(kind==='mouse3d')mouse3dDemo();else if(kind==='number')numberDemo();else if(kind==='floor')floorDemo();else if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
+      if(kind==='loop')loopDemo();else if(kind==='rgb')rgbDemo();if(kind==='layout')layoutDemo();else if(kind==='trouble')troubleDemo();else if(kind==='mouse3d')mouse3dDemo();else if(kind==='number')numberDemo();else if(kind==='floor')floorDemo();else if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
     const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
