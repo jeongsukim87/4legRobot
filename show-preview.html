@@ -408,8 +408,8 @@ button.sm{padding:1px 7px}
 @keyframes phFlash{0%,100%{box-shadow:0 0 0 0 #ffd27a00}50%{box-shadow:0 0 0 4px #ffd27acc;background:#5a4410}}#pPhOff.flash{animation:phFlash .6s 4}
 #pPhBox{transition:transform .28s ease}
 #pPhScroll{overflow-y:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:6px}
-#pPhBox.hide{transform:translateX(calc(-100% - 18px))}
-.phTab{position:absolute;right:-30px;top:12px;width:30px;height:64px;padding:0;border-radius:0 10px 10px 0;background:#171c28ee;border:1px solid #3a4560;border-left:0;color:#cfe0ff;font-size:15px;cursor:pointer}
+#pPhBox.hide{transform:translateX(calc(100% + 8px))}
+.phTab{position:absolute;left:-30px;top:12px;width:30px;height:64px;padding:0;border-radius:10px 0 0 10px;background:#171c28ee;border:1px solid #3a4560;border-right:0;color:#cfe0ff;font-size:15px;cursor:pointer}
 .phTab:hover{background:#243553}
 #pPhBox.hide .phTab{height:auto;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0}.phTab .phTabS{writing-mode:vertical-rl;font-size:13px;font-weight:700;letter-spacing:1px}
 #shTimeDet{position:relative}
@@ -420,7 +420,9 @@ button.sm{padding:1px 7px}
 #shTimePanel input[type=number]{width:76px}
 #shTimePanel{max-height:45vh;overflow:auto}
 #cv{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--dock,0px));display:block;touch-action:none}
-#bar{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#bar,#libGuide{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+body:not([data-mode="lib"]) #libGuide{display:none}
+#libGuide{font-size:14px;line-height:1.5;word-break:keep-all}
 #bar>*{pointer-events:auto}
 #viewOptions{position:relative;z-index:19}
 #viewOptions summary{display:grid;place-items:center;min-width:34px;min-height:32px;cursor:pointer;list-style:none;border:1px solid #415578;border-radius:7px;background:#263348;font-size:19px;line-height:1}
@@ -1228,6 +1230,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </aside>
     </div>
     <canvas id="cv"></canvas>
+    <div id="libGuide"><div class="grp">📁 자료 — 모둠 번호가 들어간 로봇 프로그램(.hex)과 여러 자료를 받아요. 왼쪽 목록에서 골라요.</div></div>
     <div id="bar">
       <button id="layoutSideToggle" type="button" aria-controls="side" aria-expanded="true">옆 패널 접기</button>
       <button id="touchLegs" type="button" title="손가락으로 다리를 끌어 자세를 바꿀 때 켜요" aria-pressed="false" hidden>다리 움직이기</button>
@@ -1309,7 +1312,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </div>
     <div id="pLoadBox" style="display:none;position:absolute;right:12px;top:150px;z-index:23;width:380px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:10px 12px;font-size:12px"></div>
     <div id="pStabBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;font-size:13px;background:#171c28dd;border:1px solid #3a4560;border-radius:10px;padding:6px 12px;pointer-events:none"></div>
-    <div id="pPhBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;width:330px;max-width:60%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
+    <div id="pPhBox" style="display:none;position:absolute;right:8px;top:64px;z-index:22;width:288px;max-width:44%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
     <div id="playBar" class="playBar"><div class="pbMain"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행해요">▶ 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 가요">⏸ 일시정지</button><button id="pStop" title="실행을 끝내요">■ 중지</button></div><div class="pbTools"><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div></div><div class="pbStats"><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div><span id="pbTarget"></span></div></div>
     <div id="info"><h4 id="iname">부품을 클릭하세요</h4><div id="ibody"></div></div>
   </div>
@@ -3822,7 +3825,7 @@ async function phOn_(silent, requestedMotion){
     +'<div id="pPhDet"><div style="display:flex;gap:12px;flex-wrap:wrap;margin:2px 0 6px;font-size:12px">'+ck('pPhTrail','이동 자국 보기',o.trail)+ck('pPhSlip','발 미끄러짐 표시',o.slip)+'</div>'
     +'<canvas id="pPhChart" width="306" height="96" style="width:100%;border-radius:6px"></canvas><div style="font-size:12px;line-height:1.75;color:#b8c3de;margin-top:3px"><span style="white-space:nowrap"><b style="color:#e8ecf5">━</b> 무게중심 높이</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff9a3c">━</b> 기울기</span> &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">━</b> 지지 여유</span> &nbsp;<span style="white-space:nowrap"><b style="color:#c0392b">▬</b> 몸통이 바닥에 닿음</span><br>발 색 &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">●</b> 붙어 있음</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ffcf6a">●</b> 조금 미끄러짐</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff6a5a">●</b> 많이 미끄러짐</span></div></div><div id="pPhSum"></div></div>';
   $('#pPhTrail').parentElement.title='몸통이 지나간 길을 바닥에 선으로 남겨요'; $('#pPhSlip').parentElement.title='발이 미끄러지면 발 색을 노랑·빨강으로 바꿔 보여 줘요';
-  box.insertAdjacentHTML('beforeend','<button id="pPhTab" class="phTab" title="물리 모드 접기">◀</button>');   // 화면을 가릴 때: 옆으로 쓱 접고, 다시 누르면 나온다
+  box.insertAdjacentHTML('beforeend','<button id="pPhTab" class="phTab" title="물리 모드 접기">▶</button>');   // 화면을 가릴 때: 옆으로 쓱 접고, 다시 누르면 나온다
   { const tab=$('#pPhTab'), setHide=(h,keep)=>{ PH.hidePanel=h; box.classList.toggle('hide',h); tab.title=h?'물리 모드 펼치기':'물리 모드 접기'; phTabPaint(); if(keep)try{ WorkStorage.setItem('robot_phHide',h?'1':'0'); }catch(_){} };
     if(PH.hidePanel==null){ let v=null; try{ v=WorkStorage.getItem('robot_phHide'); }catch(_){}      /* 처음 한 번만 펼쳐 보여 주고, 그다음부터는 접힌 채로 — 접기·펼치기를 누르면 그대로 기억 (2026-12-06 선생님: 볼 때마다 닫아 버린다) */
       PH.hidePanel=v==='1'; if(v==null)try{ WorkStorage.setItem('robot_phHide','1'); }catch(_){} }
@@ -3835,11 +3838,13 @@ async function phOn_(silent, requestedMotion){
   return activatedMotion;
 }
 /* 접힌 탭에도 «서 있음 / 넘어짐» 을 세로 글씨로 — 펼치지 않아도 결과를 본다 */
-function phTabPaint(col){ const tab=$('#pPhTab'); if(!tab)return; if(!PH.hidePanel){ if(tab.textContent!=='◀')tab.textContent='◀'; delete tab.dataset.k; return; }
+function phTabPaint(col){ const tab=$('#pPhTab'); if(!tab)return; if(!PH.hidePanel){ if(tab.textContent!=='▶')tab.textContent='▶'; delete tab.dataset.k; return; }
   const st=PH.state||'', c=col||(st==='넘어짐'?'#ff6a5a':/안정|서 있음/.test(st)?'#7dff9a':'#ffd166'), k=st+'|'+c; if(tab.dataset.k===k)return; tab.dataset.k=k;
-  tab.innerHTML='<span style="color:'+(st?(c==='#c0392b'?'#ff6a5a':c==='#2f7d4f'?'#7dff9a':c==='#c8a21a'?'#ffd166':c):'inherit')+'">▶</span>'; tab.title='물리 모드 펼치기'+(st?' — 지금: '+st:''); }      // 접힌 띠에는 화살표만(글씨 없이) — 상태는 화살표 색과 마우스를 올렸을 때 글로 (2026-12-06 선생님)
+  tab.innerHTML='<span style="color:'+(st?(c==='#c0392b'?'#ff6a5a':c==='#2f7d4f'?'#7dff9a':c==='#c8a21a'?'#ffd166':c):'inherit')+'">◀</span>'; tab.title='물리 모드 펼치기'+(st?' — 지금: '+st:''); }      // 접힌 띠에는 화살표만(글씨 없이) — 상태는 화살표 색과 마우스를 올렸을 때 글로 (2026-12-06 선생님)
 function phFitBox(){ const box=$('#pPhBox'), sc=$('#pPhScroll'), main=$('#main'); if(!box||!sc||!main||box.style.display==='none')return;      // 노트북처럼 화면이 낮으면 창이 아래로 잘린다 → 화면 안에 맞추고 넘치는 만큼만 창 안에서 스크롤
   if(box.closest('#compactTools'))return;
+  const bar=$('#bar');
+  box.style.top=(bar.offsetTop+bar.offsetHeight+8)+'px';
   const dk=parseFloat(getComputedStyle(main).getPropertyValue('--dock'))||0, pb=$('#playBar'), pbH=pb&&pb.offsetParent?pb.offsetHeight+18:0;      // 아래 부하 창·재생 막대 위에서 멈춘다
   sc.style.maxHeight=Math.max(120,main.clientHeight-dk-pbH-box.offsetTop-28)+'px'; }
 setInterval(phFitBox,700);
@@ -6140,7 +6145,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=neo4dec15"></script>
-<script src="show-preview/tutorial.js?v=a31218"></script>
+<script src="show-preview/tutorial.js?v=p1c1219"></script>
 <script src="show-preview/motion_dict.js?v=neo1218"></script>
 <script src="show-preview/pouch.js?v=agy1218"></script>
 <script src="show-preview/code_blocks.js?v=md3_1218"></script>
@@ -6149,7 +6154,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
  <script src="show-preview/missions.js?v=spi1218"></script>
 <script src="show-preview/feedback.js?v=fbpos1218"></script>
 <script src="errors.js?v=9"></script>
-<script src="show-preview/studio_ui.js?v=neo4dec15"></script>
+<script src="show-preview/studio_ui.js?v=p1c1219"></script>
 <script src="show-preview/ctrl_tab.js?v=ctab1218"></script>
 <script src="show-preview/mission_card.js?v=chr1218"></script>
 <script src="show-preview/ctrl_mission.js?v=spi1218"></script>

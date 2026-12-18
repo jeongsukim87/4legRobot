@@ -1088,7 +1088,12 @@ neo.color(0, 0, 0)`,
   ];
 
   TOURS.lib = [
-    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조종기·로봇 프로그램(.hex), 조립 영상, 동작 사전을 모아 두었어요.' + teacherGalleryButton }
+    { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조립 영상과 프로그램(.hex)을 받아요.<br>우리 모둠 조종기의 신호를 받도록 모둠 번호가 든 프로그램을 로봇에 넣어요.' + teacherGalleryButton },
+    { sel: '#libList a[data-team-hex="show-preview/robot_firmware.hex"]', mode: 'lib', txt: '<b>로봇 프로그램 (.hex)</b>을 눌러 받아요.<br>로봇용 마이크로비트를 USB로 연결하고 받은 파일을 MICROBIT 드라이브에 끌어다 놓아요.' },
+    { sel: '#libHexTeam', mode: 'lib', txt: '<b>모둠 번호를 확인해요.</b><br>번호가 바뀌면 조종기와 로봇 프로그램을 다시 받아 각각 넣어요.' },
+    ...(navigator.serviceWorker && window.isSecureContext ? [
+      { sel: '#libOffline', mode: 'lib', txt: '<b>📶 인터넷 없이 쓰게 담아 두기</b><br>인터넷이 될 때 눌러 화면 파일을 이 브라우저에 담아 둬요.<br>다운로드 폴더에는 파일이 생기지 않아요.' }
+    ] : [])
   ];
 
   TOURS.teacherGallery = [
