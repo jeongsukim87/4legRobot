@@ -30,11 +30,11 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.45 "Malgun Gothic",system-ui,sans-serif}
 #app{--sw:min(50vw,clamp(380px,23vw,440px));display:grid;grid-template-columns:var(--sw) 6px minmax(0,1fr);height:100%}
 #app.bigSide #pText{height:clamp(270px,57dvh,760px)}
-#codeModeRow{display:none;padding:6px 8px 2px}
+#codeModeRow{display:none;padding:5px 8px 0}
 body[data-mode=code] #codeModeRow:has(#codeEditorModes:not([hidden])){display:block}
 #pouchBox.min #codeModeRow{display:none!important}
-#codeModeRow #codeEditorModes{margin:0;gap:0;flex-wrap:nowrap;background:#10192a;border:1px solid #3a4a6a;border-radius:999px;padding:3px}
-#codeModeRow #codeEditorModes button{flex:1;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:700;border-color:transparent;background:transparent;color:#aab7d6}
+#codeModeRow #codeEditorModes{margin:0;gap:0;flex-wrap:nowrap;background:#10192a;border:1px solid #3a4a6a;border-radius:999px;padding:2px}
+#codeModeRow #codeEditorModes button{flex:1;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;border-color:transparent;background:transparent;color:#aab7d6}
 #codeModeRow #codeEditorModes button[aria-pressed=true]{background:#2f6fe0;color:#fff}
 #codeEditorModes[hidden],#codeBlocks[hidden],.blockSourceHidden{display:none!important}
 #codeEditorModes{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:4px 0}
@@ -89,6 +89,7 @@ body[data-mode=code] #codeModeRow:has(#codeEditorModes:not([hidden])){display:bl
 .pcWork>#codeBlocks .codeBlockFace{flex:1 1 auto;min-width:0;max-width:100%}.pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pcWork>#codeBlocks .codeBlock>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .repeatCountField input{width:52px;text-align:center}.pcWork>#codeBlocks .clipSpeed{font-size:0;gap:0}.pcWork>#codeBlocks .clipSpeed input{font-size:12px;width:54px}.pcWork>#codeBlocks .codeBlockItems>.codeBlock[data-kind="repeat"]{width:100%}.pcWork>#codeBlocks .codeBlockRow button,.pcWork>#codeBlocks .repeatCountField{white-space:nowrap;flex:0 0 auto}.pcWork>#codeBlocks .codeBlockRow .clipRepeatToggle{margin-inline-start:auto}.codeBlock[data-kind="repeat"]>.codeBlockRow .codeBlockBadge{display:none}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
 #pouchBox .pcUndo{display:none}body.codeCanvasAvailable #pouchBox .pcUndo{display:inline-flex}      /* 블록 화면에서만 되돌리기·다시 하기 */
 body.codeCanvasAvailable #pouchBox{width:min(400px,42%);height:min(680px,calc(100% - 70px))}
+body.codeCanvasAvailable[data-mode=code] #pouchBox:not(.min)>.pcBody{flex:1 1 0;height:auto;min-height:0}      /* 창 아래 빈 공간 없이 블록 칸이 창 높이를 채운다 (사용자가 끌어 키운 높이는 인라인이라 그대로) */
 body.codeCanvasAvailable #pouchBox.min{height:auto}      /* ─ 로 접으면 제목 줄만 (2026-12-10 선생님: 접어도 빈 창이 그대로 남던 것) */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .pcWork>#codeBlocks:not(.movingClip) .clipSlotButton{display:none}.pcWork>#codeBlocks:not(.movingClip) .codeClipSlot{min-height:6px}.pcWork>#codeBlocks .codeClipSlot.topSlot:last-child{display:none}      /* 블록 창에서는 ＋ 없이 왼쪽 목록에서 고른다 (옮기기 중에만 자리 단추가 나온다) */
@@ -751,8 +752,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <button id="edClipNext" type="button" aria-controls="pText" title="다음 구간의 코드를 보거나 고칠 때 그 구간으로 이동해요" aria-label="다음 구간">»</button>
       </div>
       <div id="codeEditorModes" role="group" aria-label="코드 편집 모드" hidden>
-        <button type="button" data-editor="blocks" aria-controls="codeBlocks" aria-pressed="true">블록</button>
-        <button type="button" data-editor="text" aria-controls="pText" aria-pressed="false">자바스크립트</button>
+        <button type="button" data-editor="blocks" aria-controls="codeBlocks" aria-pressed="true">🧩 블록</button>
+        <button type="button" data-editor="text" aria-controls="pText" aria-pressed="false">💻 자바스크립트</button>
       </div>
       <div id="codeBlocks" hidden>
         <div id="codeBlockList"></div>
@@ -6133,7 +6134,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
  <script src="show-preview/work_backup.js?v=neo4dec15"></script>
 <script src="show-preview/tutorial.js?v=ov1218"></script>
 <script src="motion_dict.js?v=4"></script>
-<script src="show-preview/pouch.js?v=pin1216b"></script>
+<script src="show-preview/pouch.js?v=gap1218"></script>
 <script src="show-preview/code_blocks.js?v=md3_1218"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
 <script src="show-preview/gallery.js?v=brag1218"></script>
