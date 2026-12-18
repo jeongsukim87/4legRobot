@@ -66,7 +66,7 @@
   ];
 
   TOURS.asm = [
-    { sel: '#manBox', mode: 'asm', txt: () => log(1, '로봇 탄생', '') + '<b>🔧 ① 조립 설명서</b><br>«▶ 조립 설명서»를 눌러 단계마다 3D 로 봐요.' },
+    { sel: '#bManC', also: ['#bMan'], pulse: true, mode: 'asm', txt: () => log(1, '로봇 탄생', '') + '<b>🔧 ① 조립 설명서</b><br>«▶ 조립 설명서»를 눌러 단계마다 3D 로 봐요.' },
     { sel: '#hwSec', mode: 'asm', txt: '<b>🔌 ② 프로그램 넣기</b><br>마이크로비트를 <b>하나만</b> 꽂고 «연결» → 우리 번호 → «프로그램 넣기». 조종기용과 로봇용은 따로 넣어요.' },
     { sel: '#hwSec .teamSel', mode: 'asm', w: 340, txt: '<b>📡 ③ 우리 번호</b><br>넣기 <b>전에</b> 골라요. 조종기와 로봇은 <b>같은 번호</b>예요.' },
     { sel: '#cnBox', mode: 'asm', txt: '<b>🔌 연결은 여기서</b><br>모든 탭 맨 위에 있어요. 한 번 연결하면 다음부터는 저절로 돼요.' },
@@ -1050,7 +1050,7 @@ neo.color(0, 0, 0)`,
         if (r.top < bar.top || last.bottom > bar.bottom) rail.scrollTop += r.top - bar.top - (bar.height-(last.bottom-r.top))/2;
       }
       if (S.pulse) ringEl.classList.add('coachPulse');
-      if (!S.center) ringEl.classList.add('coachRing'); (S.also || []).forEach(s => { const e2 = $(s); if (e2) e2.classList.add('coachRing'); });
+      if (!S.center) ringEl.classList.add('coachRing'); (S.also || []).forEach(s => { const e2 = $(s); if (e2) { e2.classList.add('coachRing'); if (S.pulse) e2.classList.add('coachPulse'); } });
       const val = t => typeof t === 'function' ? t() : t;
       box.innerHTML = '<div class="cTxt">' + val(el.id === 'codeBlocks' ? S.blockTxt : S.txt) + (S.go ? '<div><button type="button" class="cGo">' + S.go.label + '</button></div>' : '') + '</div><div class="cBtn"><span>' + nNow + ' / ' + nTot + '</span><button type="button" class="cSkip">건너뛰기</button>' + (hasPrev ? '<button type="button" class="cPrev">◀ 이전</button>' : '') + '<button type="button" class="pri cNext">' + (hasNext ? '다음 ▶' : '끝내기') + '</button></div>';
       if(S.example==='range'||S.example==='zero'){
