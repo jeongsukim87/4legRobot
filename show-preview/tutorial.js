@@ -88,8 +88,8 @@
   TOURS.ctrl = [
     { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 3D 조종기 읽는 법</b><br><b>A 를 누르고 끌면</b> 걷기, <b>B 를 누르고 끌면</b> 기능 A~D, <b>B 를 연달아 누르면</b> 기능 E·F·G 예요. 놓는 순간 실행돼요.<br><small>로봇을 연결하면 진짜 로봇도 같이 움직여요 · 버튼이 아닌 곳을 끌면 화면이 돌아가요</small>' },
     { sel: '#ctSec1', mode: 'ctrl', example: 'number', txt: () => log(3, '현장 테스트', '직접 조종하며 ' + jo('«' + rname() + '»', '이', '가') + ' 잘 걷는지 시험해요.') + '<b>🔢 우리 번호가 같아야 말이 통해요</b><br>다르면 <b>조립</b> 탭에서 프로그램을 다시 넣어요. <small>급할 땐 «4. 비상»에서 버튼으로 고쳐요.</small>' },
-    { sel: '#ctSec2', mode: 'ctrl', open: ['#ctSec2'], txt: '<b>🚶 걷기 칸</b><br>방향 칸을 눌러도 실행돼요. 3D 조종기의 A 를 누르고 끄는 것과 같아요.' },
-    { sel: '#ctSec3', mode: 'ctrl', open: ['#ctSec3'], txt: '<b>⚡ 기능 칸</b><br>B 를 누르고 끌거나 연달아 누르는 것과 같아요. 코드 탭에서 내 코드를 넣은 칸도 불러 써요.' },
+    { sel: '#ctPad', mode: 'ctrl', txt: '<b>🎮 진짜 조종기로 해 봐요</b><br>진짜 조종기를 들고 <b>컴퓨터에서 떨어져서</b> 로봇을 움직여 봐요. 번호만 같으면 돼요.<br><small>수업의 진짜 목표는 이거예요 · 아래 «화면에서 눌러 보기»는 연습·점검용이에요</small>' },
+    { sel: '#ctSec2', also: ['#ctSec3'], mode: 'ctrl', open: ['#ctSec2', '#ctSec3'], w: 380, txt: '<b>🖱 화면에서 눌러 보기</b><br>조종기가 없을 때나 점검할 때 눌러 봐요. 로봇을 <b>USB 로 연결하면 진짜 로봇도 같이</b> 움직여요.<br><small>점선 칸(↖ ↗ ↙ ↘)은 비어 있어요 · 내 코드를 넣어 나만의 동작으로 쓸 수 있어요</small>' },
     { sel: '#ctSec4', mode: 'ctrl', open: ['#ctSec4'], example: 'trouble', txt: '<b>🛠 ④ 안 움직일 때</b><br>위에서부터 하나씩 확인해요.' },
     { sel: '#ctMisBtn', mode: 'ctrl', last: true, w: 330, txt: '<b>설명은 여기까지예요</b><br>이제 위쪽 <b>🎯 미션</b>에서 조종기를 직접 끌어 봐요. 다 해 보면 <b>⌨ 코드</b>에서 내 코드로 로봇을 움직여요.' }
   ];
