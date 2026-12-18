@@ -1,7 +1,7 @@
 /* 🎯 보정 미션 — 로봇을 연결하고 기본 자세를 맞춰 저장·굽기까지 익힌다 (2026-12-18)
    · 카드·단추·장 클리어 축하는 공통 mission_card.js 가 맡는다. 여기서는 «무엇이 되면 성공인가» 만 안다.
    · robot_ui.js 는 건드리지 않는다 — 화면(DOM)과 저장 값(localStorage)을 읽기만 한다.
-   · 첫 미션(왜 맞출까요?)은 로봇 없이도 되고, 나머지는 로봇이 필요하다. 마지막 장은 선택. */
+   · 첫 미션(왜 맞출까요?)은 로봇 없이도 되고, 나머지는 로봇이 필요하다. */
 (function () {
   const $ = id => document.getElementById(id);
   if (!window.MissionCard || !$('calSec')) return;
@@ -17,10 +17,7 @@
       checks: ['이름 붙여 저장', '목록에서 불러오기'], hints: ['«로봇 이름» 칸에 이름을 적고 «✔ 이 로봇 값 저장»을 눌러요.', '«저장한 자세 관리»의 목록에서 이름을 고르고 «불러오기»를 눌러요.'], done: '이제 목록에서 언제든 불러올 수 있어요.' },
     { id: 'burn', badge: '로봇 필요', chapter: '저장하고 굽기', title: '로봇에 굽기', story: '전원을 껐다 켜도 이 자세로 서게 하고 싶어요.',
       goal: '«🤖 로봇에 굽기»를 눌러 기본 자세를 로봇 안에 넣어요. (몇 초 걸려요. 끝날 때까지 USB를 빼지 마요)',
-      checks: ['굽기 누르기', '✅ 저장 성공'], hints: ['로봇이 연결돼 있어야 눌려요.', '«✅ 로봇에 저장했어요!»가 나올 때까지 기다려요.'], done: '로봇이 이 자세를 기억했어요!' },
-    { id: 'share', chapter: '친구와 나누기', optional: true, title: '친구 값 주고받기', story: '옆 모둠 로봇은 값이 잘 맞는대요. 나눠 받아 볼까요?',
-      goal: '«🔁 다른 로봇 값 가져오기 · 보내기»에서 «값 12개 복사»를 눌러 보고, 친구 값을 붙여넣어 «가져오기»를 눌러 봐요.',
-      checks: ['값 12개 복사', '값 가져오기'], hints: ['«🔁 다른 로봇 값 가져오기 · 보내기»를 펼쳐요.', '복사한 값을 붙여넣는 칸에 넣고 가져오기 단추를 눌러요. (같은 값을 붙여넣어도 돼요)'], done: '나눠 쓰면 보정이 빨라져요.' },
+      checks: ['굽기 누르기', '✅ 저장 성공'], hints: ['로봇이 연결돼 있어야 눌려요.', '«✅ 로봇에 저장했어요!»가 나올 때까지 기다려요.'], done: '로봇이 이 자세를 기억했어요!' }
   ];
   let flags = {}, snap = {}, timer = 0;
   const ls = k => { try { return (window.WorkStorage ? WorkStorage.storage(k) : localStorage).getItem(k) || ''; } catch (_) { return ''; } };      // robot_ui.js 와 같은 저장소에서 읽는다
@@ -32,7 +29,6 @@
     wiz: () => [!!flags.wiz, !!flags.wiz && flags.wizShown && $('calWiz')?.style.display === 'none'],
     save: () => { const n = $('calName')?.value.trim(); const ok = !!n && ls('robot_cal_saved') !== snap.s && ls('robot_cal_saved').includes(JSON.stringify(n).slice(0, -1)); if (ok) flags.saved = true; return [!!flags.saved, !!flags.saved && !!flags.load]; },
     burn: () => [!!flags.burn, /로봇에 저장했어요/.test($('calSaveMsg')?.textContent || '')],
-    share: () => [!!flags.copy, /12개 값을 채웠어요/.test($('calPasteMsg')?.textContent || '')],
   };
   const mc = MissionCard.create({ mode: 'robot', key: 'cal_mission_done', btnId: 'calMisBtn', cardId: 'calMis', heading: '보정 미션', missions: MIS,
     title: '로봇을 연결하고 기본 자세를 맞춰 저장·굽기까지 익히는 미션이에요',
@@ -44,7 +40,6 @@
     if (t.closest?.('#calLoad')) flags.load = true;
     if (t.closest?.('#calWizBtn')) flags.wiz = true;
     if (t.closest?.('#calSaveRobot')) flags.burn = true;
-    if (t.closest?.('#calCopyNums')) flags.copy = true;
     setTimeout(evaluate, 150);
   }, true);
 })();
