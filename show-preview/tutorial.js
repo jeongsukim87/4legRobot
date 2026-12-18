@@ -940,6 +940,7 @@ neo.color(0, 0, 0)`,
       stopExample?.(); stopExample=null; clearExample(); closeTourPanel?.(); closeTourPanel=null;
 
       removeEventListener('studio:editor-change', onEditorChange);
+      removeEventListener('click', onTabClick, true);
       busy = false; curPlace = null;
       removeEventListener('resize', onMove);
       if (sideEl) sideEl.removeEventListener('scroll', onMove);
@@ -951,6 +952,9 @@ neo.color(0, 0, 0)`,
     };
     const onEditorChange = () => finish(false);
     addEventListener('studio:editor-change', onEditorChange);
+    /* 탭별 안내는 선생님·학생이 위쪽 탭을 직접 눌러 다른 탭으로 가면 끝낸다 (전체 안내는 단계가 탭을 옮기니 제외) */
+    const onTabClick = e => { const b = e.target.closest?.('#modeTabs button[data-m]'); if (b && name !== 'all' && b.dataset.m !== curTab()) finish(false); };
+    if (name !== 'all') addEventListener('click', onTabClick, true);
     activeEnd = cleanup;
     const finish = done => {
       const ae = document.activeElement, back = !ae || ae === document.body || box.contains(ae);
