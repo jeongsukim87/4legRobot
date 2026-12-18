@@ -61,7 +61,7 @@
     { sel: '#modeTabs', w: 360, txt: () => say('dr', '<b>개발은 이 순서로 해요</b><br>🔧 조립 <small>로봇 탄생</small> → 🎯 보정 <small>첫 시운전</small> → 🎮 조종 <small>현장 테스트</small> → ⌨ 코드 <small>실전 출동</small> → 🎭 공연 <small>완성 발표회</small><br>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 써요.') },
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB 로 꽂고 «연결» — <b>처음 한 번만</b> 누르면 돼요.<br><small>로봇이 없어도 화면 로봇으로 연습할 수 있어요</small>' },
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 — 꼭 저장해 두세요!</b><br>끝나기 전에 <b>«💾 저장»</b>으로 파일을 만들고, 다음에는 «📂 열기»로 이어 써요.<br>⚠ 브라우저에만 두면 다른 브라우저·기록 지우기·컴퓨터 초기화 때 사라져요.' },
-    { sel: '#cv', center: true, w: 410, txt: '<b>🖱 3D 화면 조작</b><br><b>마우스</b> 오른쪽 버튼 끌기 = 돌리기 · 휠 누르고 끌기 = 옮기기 · 휠 굴리기 = 확대·축소<br><b>태블릿</b> 한 손가락 = 돌리기 · 두 손가락 = 확대·축소·옮기기' },
+    { sel: '#cv', center: true, w: 410, example: 'mouse3d', txt: '<b>🖱 3D 화면 조작</b><br><b>마우스</b> 오른쪽 버튼 끌기 = 돌리기 · 휠 누르고 끌기 = 옮기기 · 휠 굴리기 = 확대·축소<br><b>태블릿</b> 한 손가락 = 돌리기 · 두 손가락 = 확대·축소·옮기기' },
     { sel: '#bTabTour', mode: 'asm', last: true, w: 340, go: { label: '🔧 로봇 만들러 가기', run: () => start('asm') }, txt: () => say('dr', '<b>막히면 이 단추를 눌러요 ❓</b><br>지금 탭에서 할 일을 순서대로 알려 줘요.<br>자, 이제 ' + jo('«' + rname() + '»', '을', '를') + ' 만들러 가 볼까요?') }
   ];
 
@@ -638,6 +638,47 @@
         await wait(1550);
       }
     }
+    // 처음 안내: 마우스로 3D 화면을 돌리고·옮기고·확대하는 모습
+    async function mouse3dDemo(){
+      const br=rect(box), W=360, H=200;
+      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
+      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const pn=part('tourFloor',left,top);
+      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      let grid='';for(let g=0;g<=W;g+=30)grid+='<line x1="'+g+'" y1="0" x2="'+g+'" y2="'+H+'"/>';for(let g=0;g<=H;g+=30)grid+='<line x1="0" y1="'+g+'" x2="'+W+'" y2="'+g+'"/>';
+      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
+        +'<g stroke="#1f2b45" stroke-width="1">'+grid+'</g>'
+        // 마우스
+        +'<g transform="translate(40,28)"><rect width="76" height="112" rx="36" fill="#27324d" stroke="#6e86b8" stroke-width="2"/>'
+        +'<path class="bl" d="M2 40 V36 A36 36 0 0 1 36 2 V44 Z" fill="#33415f"/><path class="br" d="M74 40 V36 A36 36 0 0 0 40 2 V44 Z" fill="#33415f"/>'
+        +'<rect class="bw" x="33" y="12" width="10" height="26" rx="5" fill="#33415f" stroke="#6e86b8" stroke-width="1.5"/>'
+        +'<line x1="2" y1="44" x2="74" y2="44" stroke="#6e86b8" stroke-width="1.5"/></g>'
+        // 3D 화면
+        +'<rect x="150" y="22" width="190" height="130" rx="10" fill="#0d1424" stroke="#3b4d78" stroke-width="2"/>'
+        +'<g class="ob"><g transform="translate(245,87)"><rect x="-26" y="-14" width="52" height="28" rx="7" fill="#2b4a86"/>'
+        +'<g stroke="#9fb7e6" stroke-width="5" stroke-linecap="round"><line x1="-24" y1="-12" x2="-38" y2="-24"/><line x1="24" y1="-12" x2="38" y2="-24"/><line x1="-24" y1="12" x2="-38" y2="24"/><line x1="24" y1="12" x2="38" y2="24"/></g></g></g>'
+        +'<g class="ar" opacity="0"><path d="M170 50 A80 40 0 0 1 320 50" fill="none" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/><polygon points="320,42 322,58 308,52" fill="#ffd166"/></g>'
+        +'<rect x="0" y="166" width="'+W+'" height="34" fill="#0b1222cc"/><text class="cap" x="'+(W/2)+'" y="188" text-anchor="middle" fill="#fff" font-size="15" font-weight="700"></text></svg>';
+      const q=c=>pn.querySelector(c), ob=q('.ob'), cap=q('.cap'), ar=q('.ar');
+      const hot=(el,on)=>el.setAttribute('fill',on?'#ffd166':'#33415f');
+      const say=t=>{cap.textContent=t}, lerp=(a,b,t)=>a+(b-a)*t;
+      const tween=async(ms,fn)=>{const n=Math.max(2,Math.round(ms/40));for(let k=1;k<=n&&!signal.aborted;k++){const f=k/n;fn(f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2);await wait(ms/n)}};
+      const view=(rot,dx,dy,sc)=>ob.setAttribute('transform','translate('+(245+dx)+','+(87+dy)+') rotate('+rot+') scale('+sc+') translate(-245,-87)');
+      const bl=q('.bl'), br_=q('.br'), bw=q('.bw');
+      while(!signal.aborted){
+        view(0,0,0,1);[bl,br_,bw].forEach(e=>hot(e,false));ar.setAttribute('opacity','0');
+        say('오른쪽 버튼을 누르고 끌면 돌아가요');hot(br_,true);ar.setAttribute('opacity','1');
+        await wait(500);await tween(1500,t=>view(lerp(0,55,t),0,0,1));await tween(1200,t=>view(lerp(55,-30,t),0,0,1));await tween(700,t=>view(lerp(-30,0,t),0,0,1));
+        hot(br_,false);ar.setAttribute('opacity','0');await wait(500);
+        say('휠을 누르고 끌면 옮겨져요');hot(bw,true);
+        await wait(400);await tween(1200,t=>view(0,lerp(0,40,t),lerp(0,-14,t),1));await tween(1400,t=>view(0,lerp(40,-40,t),lerp(-14,14,t),1));await tween(700,t=>view(0,lerp(-40,0,t),lerp(14,0,t),1));
+        hot(bw,false);await wait(500);
+        say('휠을 굴리면 커지고 작아져요');
+        for(let r=0;r<2&&!signal.aborted;r++){hot(bw,true);await tween(700,t=>view(0,0,0,lerp(1,1.6,t)));hot(bw,false);await wait(250);hot(bw,true);await tween(900,t=>view(0,0,0,lerp(1.6,.6,t)));hot(bw,false);await wait(250);}
+        await tween(500,t=>view(0,0,0,lerp(.6,1,t)));
+        await wait(900);
+      }
+    }
     // 조종 탭: 조종기와 로봇의 «우리 번호» 가 같아야 명령이 전해지는 모습
     async function numberDemo(){
       const br=rect(box), W=360, H=200;
@@ -765,7 +806,7 @@
       }
     }
     {      // «애니메이션 줄이기» 설정이어도 시범은 보여 준다 — 안내가 시범 없이 글만 나오면 어떤 동작인지 알기 어렵다
-      if(kind==='number')numberDemo();else if(kind==='floor')floorDemo();else if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
+      if(kind==='mouse3d')mouse3dDemo();else if(kind==='number')numberDemo();else if(kind==='floor')floorDemo();else if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
     const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
