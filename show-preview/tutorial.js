@@ -74,7 +74,7 @@
   ];
 
   TOURS.robot = [
-    { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '갓 태어난 ' + jo('«' + rname() + '»', '이', '가') + ' 네 발로 똑바로 서도록 관절을 맞춰요.') + '<b>📖 왜 맞출까요?</b><br>진짜 로봇의 <b>기본 자세</b>가 화면의 로봇과 똑같아야 동작이 정확해요. 이유(무게중심·발 높이·각도)가 여기에 짧게 적혀 있어요.' },
+    { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '갓 태어난 ' + jo('«' + rname() + '»', '이', '가') + ' 네 발로 똑바로 서도록 관절을 맞춰요.') + '<b>📖 왜 맞출까요?</b><br>진짜 로봇의 <b>기본 자세</b>가 화면의 로봇과 똑같아야 동작이 정확해요.' },
     { sel: '#cnBox', mode: 'robot', txt: '<b>🔌 연결은 컴퓨터와 로봇의 대화길이에요</b><br>USB로 이어야 화면에서 바꾼 값이 로봇에 전해져요. 연결이 되면 «로봇 연결됨»이 보여요.' },
     { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>⬇ 로봇 프로그램은 «알아듣는 귀»예요</b><br>로봇 안에 이 프로그램이 있어야 컴퓨터의 명령을 알아들어요. 처음 한 번만 넣으면 돼요.' },
     { sel: '#calFollow', mode: 'robot', ring: 'label', example: 'calDrag', w: 360, txt: '<b>🦿 다리를 끌어서 맞춰요</b><br>화면 로봇의 허리·허벅지·무릎을 <b>좌우로 끌면</b> 진짜 로봇의 그 서보가 움직여요. 이 칸을 켜면 화면 로봇도 같이 움직여서 방향을 눈으로 볼 수 있어요.<br><small>Shift + 끌기 = 아주 조금씩</small>' },
@@ -724,10 +724,12 @@
     async function calDragDemo(){
       const cv=$('#cv'); if(!cv)return;
       const cr=rect(cv);
-      let x=cr.left+cr.width*.55, y=cr.top+cr.height*.45, nm='허벅지', base=70;
+      let x=cr.left+cr.width*.55, y=cr.top+cr.height*.45, nm='허벅지', base=70, idx=-1;
+      let D0=null;
+      try{ D0=curD.slice(); }catch(e){}
       try{
         const it=items.find(i=>i.obj.visible&&legTagOf(i.name)&&/윗다리/.test(i.name));
-        if(it){const c=new THREE.Box3().setFromObject(it.obj).getCenter(new THREE.Vector3()).project(camera);
+        if(it){ try{ idx=JAXES[legTagOf(it.name)].m[1]; }catch(e){}const c=new THREE.Box3().setFromObject(it.obj).getCenter(new THREE.Vector3()).project(camera);
           x=cr.left+(c.x+1)/2*cr.width; y=cr.top+(1-c.y)/2*cr.height;}
       }catch(e){}
       const dot=part('tourGhost',x-14,y-14);
@@ -735,13 +737,17 @@
       const tag=part('tourGhost',x+26,y-52,'');
       tag.style.opacity='0';
       const show=v=>{tag.textContent=nm+' 서보 · '+v+'°'};
+      // 화면 로봇의 다리도 실제로 같이 움직인다 (끝나면 원래 자세로)
+      const pose=v=>{ if(idx<0||!D0)return; try{ const D=D0.slice(); D[idx]=D0[idx]+(v-base)*2.4; applyD(D); }catch(e){} };
+      const restore=()=>{ if(D0){ try{ applyD(D0); }catch(e){} } };
+      signal.addEventListener('abort',restore,{once:true});
       const slide=async(from,to,v0,v1,ms)=>{
         const n=Math.max(2,Math.round(ms/60));
         for(let k=1;k<=n&&!signal.aborted;k++){
           const f=k/n,e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
           dot.style.transform='translateX('+(from+(to-from)*e)+'px)';
           tag.style.transform='translateX('+(from+(to-from)*e)+'px)';
-          show(Math.round(v0+(v1-v0)*e)); await wait(ms/n);
+          const v=v0+(v1-v0)*e; show(Math.round(v)); pose(v); await wait(ms/n);
         }
       };
       while(!signal.aborted){
@@ -754,7 +760,7 @@
         await slide(0,-70,base,base-6,900); await wait(350);
         await slide(-70,70,base-6,base+6,1300); await wait(350);
         await slide(70,0,base+6,base,800); await wait(500);
-        dot.style.opacity='0';tag.style.opacity='0';
+        dot.style.opacity='0';tag.style.opacity='0';restore();
         await wait(900);
       }
     }
