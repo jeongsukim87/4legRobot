@@ -126,6 +126,7 @@
       const to='translate('+x+'px,'+y+'px)';
       pointer.style.transform=to;
       if(previous) pointer.animate([{transform:previous},{transform:to}],{duration,easing:'ease-in-out'});
+      else pointer.animate([{opacity:0},{opacity:1}],{duration:350,easing:'ease-out'});      // 반복이 다시 시작할 때 커서가 허공에서 갑자기 튀어나오지 않고 서서히 나타나게
       previous=to;
     }
     function tap(){
