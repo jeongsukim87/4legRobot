@@ -54,7 +54,8 @@
     #galBar,#galWin .galRow {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
     #galBar {padding:6px 10px;background:#293853;cursor:grab;touch-action:none;user-select:none}
     #galBar strong {margin-right:auto}
-    #galBack,#galWin.fold #galBar strong,#galWin.fold #galFold,#galWin.fold #galHelp,#galWin.fold #galHelpBox {display:none}
+    #galBack,#galWin.fold #galBar strong,#galWin.fold #galFold,#galWin.fold #galHelp,#galWin.fold #galTour,#galWin.fold #galHelpBox {display:none}
+    #galTour{white-space:nowrap;font-size:12px;padding:3px 9px}
     #galHelp{min-width:26px;border-radius:50%;font-weight:700}
     #galHelpBox{margin:0;padding:8px 12px;background:#1f2b42;border-bottom:1px solid #3a4a6a;font-size:13px;line-height:1.5;color:#e6edf8}
     #galHelpBox ol{margin:4px 0 4px 18px;padding:0}
@@ -261,7 +262,7 @@
   win.hidden = true;
   win.setAttribute('aria-label','갤러리');
   win.innerHTML = `<header id="galBar"><strong>🖼 갤러리</strong><button id="galBack">🖼 갤러리로 돌아가기</button>
-    <button id="galHelp" type="button" aria-label="그림이 안 움직일 때" aria-expanded="false" title="카드 그림이 움직이지 않을 때 어떻게 하는지 알려 줘요">?</button><button id="galFold" aria-label="접기" title="3D 화면을 넓게 보고 싶을 때 갤러리 창을 접어요.">▁</button><button id="galExit" aria-label="닫기" title="갤러리 보기를 마쳤을 때 창을 닫아요.">✕</button></header>
+    <button id="galTour" type="button" title="갤러리 쓰는 법을 차근차근 알려 줘요">🖼 갤러리 안내</button><button id="galHelp" type="button" aria-label="그림이 안 움직일 때" aria-expanded="false" title="카드 그림이 움직이지 않을 때 어떻게 하는지 알려 줘요">?</button><button id="galFold" aria-label="접기" title="3D 화면을 넓게 보고 싶을 때 갤러리 창을 접어요.">▁</button><button id="galExit" aria-label="닫기" title="갤러리 보기를 마쳤을 때 창을 닫아요.">✕</button></header>
     <div id="galHelpBox" hidden><b>카드 그림이 안 움직여요</b><br>컴퓨터의 «애니메이션 효과»가 꺼져 있을 때 그래요. 잘못하신 게 아닙니다.<ol><li>키보드에서 <b>Windows 키 + I</b> (설정)</li><li><b>접근성</b> → <b>시각 효과</b></li><li><b>애니메이션 효과</b>를 <b>켬</b>으로</li><li>이 화면에서 <b>Ctrl+F5</b></li></ol><small>맥은 «손쉬운 사용 → 디스플레이 → 동작 줄이기»를 꺼요.</small></div>
     <div id="galBody"><div class="galRow" id="galTabs"><button id="galClass">🧑‍🤝‍🧑 우리 반</button><button id="galSchool">🏫 우리 학교</button><button id="galWorld">🌏 모두의 갤러리</button><button id="galDict">📚 동작 사전</button></div>
     <div id="galKinds" class="galRow"><button id="galMotion">🤖 동작</button><button id="galShow">🎭 공연</button><button id="galDevice">이 기기 공연</button></div><p id="galHint">선생님이 준 우리 반 링크로 한 번 열면 우리 반과 우리 학교 작품도 보여요</p>
@@ -1018,6 +1019,7 @@
   }).observe(win);
   new ResizeObserver(fit).observe(win.parentElement);
   win.querySelector('#galFold').onclick = () => fold(true);
+  win.querySelector('#galTour').onclick = e => { e.stopPropagation(); window.coachStart?.('gallery'); };      // 갤러리 안내 — 왼쪽 «🖼 갤러리 안내» 와 같은 안내를 동작 사전 창에서도 바로 연다
   { const hb = win.querySelector('#galHelp'), box = win.querySelector('#galHelpBox'); hb.onclick = e => { e.stopPropagation(); box.hidden = !box.hidden; hb.setAttribute('aria-expanded', String(!box.hidden)); }; }
   const openGallery = panel.querySelector('button');
   win.querySelector('#galBack').onclick = () => {
