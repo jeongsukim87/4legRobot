@@ -609,8 +609,11 @@
           move(x+w-20,y+80);await wait(350);
           if(kind==='copy'){
             await rightClick(first);
-            const choice=part('tourGhost',x+w*.28,y+40,'복제하기');
-            await wait(400);aim(choice);await wait(710);tap();choice.remove();
+            const menu=part('tourChoices',x+w*.28,y+40);
+            menu.style.cssText+=';flex-direction:column;flex-wrap:nowrap;gap:3px;width:150px;padding:6px';
+            let choice;
+            ['동작 바꾸기','내 블록으로 저장','복사','복제하기','붙여넣기','모두 지우기'].forEach(n=>{const it=document.createElement('span');it.textContent=n;menu.append(it);if(n==='복제하기')choice=it});
+            await wait(500);aim(choice);await wait(710);choice.style.outline='2px solid #ffda76';choice.style.background='#664917';tap();await wait(350);menu.remove();
             block(y+44,'앞으로 걷기');
             await wait(800);await rightClick(first);
             const save=label(first,'내 블록으로 저장');await press(save);save.remove();
@@ -635,7 +638,7 @@
         await wait(1550);
       }
     }
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    {      // «애니메이션 줄이기» 설정이어도 시범은 보여 준다 — 안내가 시범 없이 글만 나오면 어떤 동작인지 알기 어렵다
       if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
     const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
@@ -1097,7 +1100,7 @@ neo.color(0, 0, 0)`,
           run.onclick=()=>{stopExample?.();$('#pRun').click()};
           box.querySelector('.cTxt').append(document.createElement('br'),run);
         }
-        if(!edits.has(k)&&(!matchMedia('(prefers-reduced-motion: reduce)').matches||demo)){
+        if(!edits.has(k)){
           sample=document.createElement('pre');
           sample.className='editorTourSample';
           sample.setAttribute('aria-hidden','true');
@@ -1105,7 +1108,7 @@ neo.color(0, 0, 0)`,
             const mark=document.createElement('mark');
             paintExample(mark,line);sample.append(mark);
           });
-          if(!['args','returnCode','rangeCode'].includes(S.example)||matchMedia('(prefers-reduced-motion: reduce)').matches)ta.parentElement.append(sample);
+          if(!['args','returnCode','rangeCode'].includes(S.example))ta.parentElement.append(sample);
         }
       }
       if (S.onShow) S.onShow(box);
