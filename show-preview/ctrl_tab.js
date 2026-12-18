@@ -438,7 +438,7 @@
     }
     if (document.body.dataset.ctAB) parts.push('<button type="button" class="abBtn" style="left:'+pos.B.x+'px;top:'+(pos.B.y+30)+'px">A+B</button>');      // «우리 번호 맞추기» 미션에서만: 번호가 맞으면 A+B 로 확정
     if (!btn) {
-      tag('A','a',-62,'<b>A</b> 누르고 끌기<br>→ 걷기 (8방향)');
+      tag('A','a',-62,'<b>A</b> 누르고 끌기<br>→ 걷기 (4방향)');
       tag('B','b',62,'<b>B</b> 누르고 끌기 → 기능 A~D<br>연달아 누르기 → E·F·G');
     }
     if (btn) for (const [k,ar,nm,dx,dy] of RING) {
