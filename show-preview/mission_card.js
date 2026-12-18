@@ -11,7 +11,7 @@
   css.textContent = `
 .mCard{position:absolute;z-index:30;top:56px;left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 24px));background:#17213aee;border:1px solid #4a63a0;border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px #0008;display:none}
 .mCard.win{border-color:#3fbf7a;background:#173528ee}.mCard .top{display:flex;align-items:center;gap:6px}.mCard .top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mCard .top button{padding:1px 7px}.mCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}
+.mCard .top button{padding:1px 7px}.mCard .meta{display:flex;gap:6px;margin-top:4px}.mCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}
 .mCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}.mCard .story.who{display:flex;gap:7px;align-items:flex-start}.mCard .story .pxFace{width:36px;height:36px;border-width:1px}
 .mCard .goal{font-weight:700;color:#fff}
 .mBadge{font-size:11px;font-weight:700;color:#e9fff3;background:#1f6b45;border:1px solid #3fbf7a;border-radius:9px;padding:0 6px;flex:none;white-space:nowrap}.mPick .row b .mBadge{margin-left:5px}.mCard .need{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 2px}
@@ -49,7 +49,7 @@
   function create(o) {
     const MIS = o.missions, core = () => MIS.filter(m => !m.optional);
     const load = () => { try { return JSON.parse(localStorage.getItem(o.key) || '[]'); } catch (_) { return []; } };
-    const doneSet = new Set(load()), save = () => { try { localStorage.setItem(o.key, JSON.stringify([...doneSet])); } catch (_) { } };
+    const doneSet = new Set(load().filter(id => MIS.some(m => m.id === id))), save = () => { try { localStorage.setItem(o.key, JSON.stringify([...doneSet])); } catch (_) { } };
     const chapters = []; MIS.forEach(m => { let c = chapters.find(x => x.name === m.chapter); if (!c) chapters.push(c = { name: m.chapter, list: [], optional: !!m.optional }); c.list.push(m); });
     const hide = 'body:not([data-mode="' + o.mode + '"]) #' + o.btnId + ',body:not([data-mode="' + o.mode + '"]) #' + o.cardId + '{display:none!important}';
     const st = document.createElement('style'); st.textContent = hide; document.head.appendChild(st);
@@ -82,18 +82,22 @@
       card.style.display = 'block'; card.className = 'mCard' + (finished ? ' win' : '') + (fold ? ' fold' : '');
       card.textContent = '';
       const top = document.createElement('div'); top.className = 'top';
-      top.innerHTML = '<span>' + (finished ? '✅' : '🎯') + '</span><b></b><span class="learn"></span>' + (m.badge ? '<span class="mBadge"></span>' : '');
-      if (m.badge) top.querySelector('.mBadge').textContent = m.badge;
-      top.querySelector('b').textContent = (cur + 1) + '. ' + m.title; top.querySelector('.learn').textContent = m.chapter + (m.optional ? ' · 선택' : '');
+      top.innerHTML = '<span>' + (finished ? '✅' : '🎯') + '</span><b></b>';
+      const meta = document.createElement('div'); meta.className = 'meta';
+      meta.innerHTML = '<span class="learn"></span>' + (m.badge ? '<span class="mBadge"></span>' : '');
+      if (m.badge) meta.querySelector('.mBadge').textContent = m.badge;
+      top.querySelector('b').textContent = (cur + 1) + '. ' + m.title; meta.querySelector('.learn').textContent = m.chapter + (m.optional ? ' · 선택' : '');
       const f = document.createElement('button'); f.type = 'button'; f.textContent = fold ? '▾' : '▴'; f.title = '접기/펴기'; f.onclick = () => { card.classList.toggle('fold'); draw(); };
       const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '미션 닫기 (🎯 미션에서 다시 열 수 있어요)'; x.onclick = () => start(-1);
       top.append(f, x); card.append(top);
       const body = document.createElement('div'); body.className = 'body';
       const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; body.append(d); return d; };
+      body.append(meta);
       const sd = add('story', m.story); if (window.PixelFace) { sd.insertAdjacentHTML('afterbegin', window.PixelFace('dr')); sd.classList.add('who'); }
       if (finished) add('goal', '🎉 성공! ' + m.done);
       else {
         add('goal', m.goal);
+        if (m.note) add('missionNote', m.note);
         const need = document.createElement('div'); need.className = 'need'; m.checks.forEach((c, i) => { const s = document.createElement('span'); if (got[i]) s.className = 'ok'; s.textContent = (got[i] ? '✓ ' : '') + c; need.append(s); }); body.append(need);
         m.hints.slice(0, hintN).forEach((h, i) => add('hint', '💡 ' + (i + 1) + '단계 · ' + h));
       }
@@ -104,7 +108,7 @@
       const prev = MIS[cur - 1];      // 코드 탭 미션과 같이: ◀ 이전 · 건너뛰기/다음 미션 ▶ · ☰ 목록
       if (prev) act('', '◀ 이전 ' + cur, cur + '. ' + prev.title, () => start(cur - 1));
       if (next) act(finished ? 'pri' : '', (finished ? '다음 미션 ▶ ' : '건너뛰기 ▶ ') + (cur + 2), (cur + 2) + '. ' + next.title, () => start(cur + 1));
-      else if (finished) act('pri', '✓ 마치기', '미션을 닫아요', () => start(-1));
+      if (finished) act(next ? '' : 'pri', '✔ 미션 끝내기', '미션을 닫아요', () => start(-1));
       act('list', '☰ 목록', '다른 미션 고르기', openPick);
       body.append(acts); card.append(body);
     }
@@ -128,7 +132,7 @@
       document.body.appendChild(rs);
       rs.style.left = Math.max(8, Math.min(innerWidth - 258, e.clientX)) + 'px'; rs.style.top = Math.max(8, Math.min(innerHeight - rs.offsetHeight - 8, e.clientY)) + 'px';
       rs.querySelector('.no').onclick = closeReset;
-      rs.querySelector('.yes').onclick = () => { doneSet.clear(); save(); closeReset(); if (cur >= 0) start(cur); else refreshBtn(); };
+      rs.querySelector('.yes').onclick = () => { doneSet.clear(); save(); closeReset(); start(0); };
     }
     card.addEventListener('contextmenu', askReset); btn.addEventListener('contextmenu', askReset);
     document.addEventListener('pointerdown', e => { if (rs && !rs.contains(e.target)) closeReset(); }, true);
