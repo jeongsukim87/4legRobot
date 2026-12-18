@@ -572,6 +572,7 @@
           ctx.fillStyle = 'white'; ctx.fillRect(8,161,54,11);
           ctx.fillStyle = job.color; ctx.fillRect(9,162,52,9);
         }
+        picture.score = job.angles.reduce((a,v) => a + Math.abs(v), 0);      // 가장 많이 움직인 모습을 첫 그림으로 쓰려고
         job.pictures.push(picture);
         drawn++;
       }
@@ -592,7 +593,7 @@
 
   function pickVisibleBake() {
     let bestCard = null, bestView = null, bestTop = Infinity;
-    const animated = reducedMotion.matches ? null : list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
+    const animated = list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
     for (const card of onscreen) {
       const view = cards.get(card);
       if (!view || baked.has(view.key)) continue;
@@ -605,6 +606,10 @@
   function schedule() {
     if (!frame && onscreen.size && !document.hidden && !win.hidden && !win.classList.contains('fold'))
       frame = requestAnimationFrame(tick);
+  }
+  function posterIndex(pictures) {
+    if (pictures.poster == null) { let best = 0; pictures.forEach((c,i) => { if ((c.score||0) > (pictures[best].score||0)) best = i; }); pictures.poster = best; }
+    return pictures.poster;
   }
   function tick(now) {
     frame = 0;
@@ -633,7 +638,7 @@
         bakeTimer = setTimeout(() => { bakeTimer = 0; schedule(); }, busy ? 60 : 0);
       }
     }
-    const animated = reducedMotion.matches ? null : list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
+    const animated = list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
     for (const card of onscreen) {
       const view = cards.get(card);
       if (!view) continue;
@@ -644,7 +649,7 @@
         view.last = -1;
         continue;
       }
-      const index = card === animated ? Math.floor(now/125) % pictures.length : 0;
+      const index = card === animated ? Math.floor(now/125) % pictures.length : posterIndex(pictures);      /* «애니메이션 줄이기» 가 켜진 컴퓨터에서도 올려 보면 움직이게, 평소 그림은 가장 많이 움직인 모습 */
       if (index === view.last) continue;
       view.last = index;
       if (!view.canvas) {
