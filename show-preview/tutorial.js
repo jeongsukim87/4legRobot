@@ -77,8 +77,7 @@
     { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '갓 태어난 ' + jo('«' + rname() + '»', '이', '가') + ' 네 발로 똑바로 서도록 관절을 맞춰요.') + '<b>📖 왜 맞출까요?</b><br>진짜 로봇의 <b>기본 자세</b>가 화면의 로봇과 똑같아야 동작이 정확해요. 이유(무게중심·발 높이·각도)가 여기에 짧게 적혀 있어요.' },
     { sel: '#cnBox', mode: 'robot', txt: '<b>🔌 연결은 컴퓨터와 로봇의 대화길이에요</b><br>USB로 이어야 화면에서 바꾼 값이 로봇에 전해져요. 연결이 되면 «로봇 연결됨»이 보여요.' },
     { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>⬇ 로봇 프로그램은 «알아듣는 귀»예요</b><br>로봇 안에 이 프로그램이 있어야 컴퓨터의 명령을 알아들어요. 처음 한 번만 넣으면 돼요.' },
-    { sel: '#calNumBox', mode: 'robot', open: ['#calNumBox'], txt: '<b>🔢 서보 12개, 숫자 12개</b><br>다리마다 <b>허리·허벅지·무릎</b> 서보가 있어서 모두 12개예요. 숫자 하나가 각도 1°예요.<br><small>막대: 흰 표시 = 지금 각도 · 초록 = 코드가 쓰는 범위 · 빨강 = 0~180° 밖이라 끝에서 멈춰요</small>' },
-    { sel: '#calFollow', mode: 'robot', ring: 'label', txt: '<b>🔄 화면 로봇이 같이 움직이는 이유</b><br>켜면 <b>화면 로봇도 같이 움직여서</b> 방향을 눈으로 확인할 수 있어요. 끄면 화면 로봇은 기본 자세로 가만히 있어서 진짜 로봇과 비교하기 좋아요.<br><small>Shift + 끌기 = 아주 조금씩</small>' },
+    { sel: '#calFollow', mode: 'robot', ring: 'label', example: 'calDrag', w: 360, txt: '<b>🦿 다리를 끌어서 맞춰요</b><br>화면 로봇의 허리·허벅지·무릎을 <b>좌우로 끌면</b> 진짜 로봇의 그 서보가 움직여요. 이 칸을 켜면 화면 로봇도 같이 움직여서 방향을 눈으로 볼 수 있어요.<br><small>Shift + 끌기 = 아주 조금씩</small>' },
     { sel: '#calSaved', mode: 'robot', txt: '<b>💾 «저장»과 🤖 «굽기»는 달라요</b><br><b>저장</b>은 이 컴퓨터의 목록에 이름으로 남기는 거예요.<br><b>굽기</b>는 로봇 안에 기록해서 전원을 껐다 켜도 이 자세로 시작해요.' },
     { sel: '#calShare', mode: 'robot', open: ['#calShare'], txt: '<b>🔁 값은 주고받을 수 있어요</b><br>친구가 보낸 값 12개를 붙여넣거나, 내 값 12개를 복사해 보낼 수 있어요.' },
     { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (선택)</b><br>평평한 바닥에서 «화면에 수평계 보이기»를 켜면 몸통이 <b>±3° 안</b>인지 알려 줘요.' },
@@ -638,8 +637,46 @@
         await wait(1550);
       }
     }
+    // 보정 탭: 화면 로봇의 다리를 좌우로 끌어 서보 값이 바뀌는 모습 (실제 값은 건드리지 않는다)
+    async function calDragDemo(){
+      const cv=$('#cv'); if(!cv)return;
+      const cr=rect(cv);
+      let x=cr.left+cr.width*.55, y=cr.top+cr.height*.45, nm='허벅지', base=70;
+      try{
+        const it=items.find(i=>i.obj.visible&&legTagOf(i.name)&&/윗다리/.test(i.name));
+        if(it){const c=new THREE.Box3().setFromObject(it.obj).getCenter(new THREE.Vector3()).project(camera);
+          x=cr.left+(c.x+1)/2*cr.width; y=cr.top+(1-c.y)/2*cr.height;}
+      }catch(e){}
+      const dot=part('tourGhost',x-14,y-14);
+      dot.style.cssText+=';width:28px;height:28px;padding:0;border-radius:50%;border:3px solid #ffd166;background:#ffd16655;box-shadow:0 0 12px #ffd166aa;opacity:0';
+      const tag=part('tourGhost',x+26,y-52,'');
+      tag.style.opacity='0';
+      const show=v=>{tag.textContent=nm+' 서보 · '+v+'°'};
+      const slide=async(from,to,v0,v1,ms)=>{
+        const n=Math.max(2,Math.round(ms/60));
+        for(let k=1;k<=n&&!signal.aborted;k++){
+          const f=k/n,e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
+          dot.style.transform='translateX('+(from+(to-from)*e)+'px)';
+          tag.style.transform='translateX('+(from+(to-from)*e)+'px)';
+          show(Math.round(v0+(v1-v0)*e)); await wait(ms/n);
+        }
+      };
+      while(!signal.aborted){
+        dot.style.transform='';tag.style.transform='';show(base);
+        dot.style.opacity='1';tag.style.opacity='1';
+        await wait(600);
+        const ring=part('tourClick',x-13,y-13);
+        ring.animate([{transform:'scale(.3)',opacity:1},{transform:'scale(1.7)',opacity:0}],{duration:450}).onfinish=()=>ring.remove();
+        await wait(400);
+        await slide(0,-70,base,base-6,900); await wait(350);
+        await slide(-70,70,base-6,base+6,1300); await wait(350);
+        await slide(70,0,base+6,base,800); await wait(500);
+        dot.style.opacity='0';tag.style.opacity='0';
+        await wait(900);
+      }
+    }
     {      // «애니메이션 줄이기» 설정이어도 시범은 보여 준다 — 안내가 시범 없이 글만 나오면 어떤 동작인지 알기 어렵다
-      if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
+      if(kind==='calDrag')calDragDemo();else if(kind.startsWith('show'))showRehearsal();else if(['args','returnCode','rangeCode'].includes(kind))motorDemo();else if(lines)highlight();else run();
     }
     const stop=()=>{$('#pText').closest('.taWrap').classList.remove('tourSimulating');abort.abort();reset();sheet?.remove();sample?.remove();layer.remove();};
     // 실제 입력을 시작하면 시범이 학생 작업을 가리지 않게 즉시 치운다.
