@@ -672,20 +672,13 @@
       return {sel,also,mode:'code',pouch:true,category:true,txt:'<b>'+title+'</b><br>'+body};
     }),
     { sel: '#codeBlockList', mode: 'code', pouch: true, example:"edit",
-      txt: '<b>블록 편집</b><br>«쉬기»를 두 동작 사이로 끌면 파란 선이 보여요. 그때 놓으면 순서가 바뀌어요.<br>«앞으로 걷기»의 1배를 눌러 0.5를 입력하면 절반 속도로 걸어요. «쉬기»의 ×를 누르면 쉬기만 사라져요.' },
-    { example: "copy", sel: '#codeBlockList', mode: 'code', pouch: true,
-      txt: '<b>블록의 오른쪽 클릭 메뉴</b><br>«복제하기»는 같은 블록을 하나 더 만들어요. «내 블록으로 저장»은 이름을 붙여 다른 곳에서도 쓸 수 있게 해요.' },
-    { example: "undo", sel: '#pouchUndo', also: ['#pouchRedo'], mode: 'code', pouch: true,
-      txt: '<b>되돌리기와 다시 하기</b><br>↶ 또는 Ctrl+Z로 방금 한 편집을 되돌려요. ↷ 또는 Ctrl+Shift+Z로 다시 적용해요.' },
-    { example: "pose", sel: '#pocketAddPose', mode: 'code', pouch: true, pulse: true,
-      txt: '<b>자세 담기</b><br>3D 로봇의 다리를 끌어 만든 자세를 새 블록으로 저장해요. «복귀 담기»는 기본 자세로 돌아오는 동작을 추가해요.' },
-    ...angleGuide(false),
+      txt: '<b>블록은 위에서 아래로 실행돼요</b><br>블록 하나가 로봇의 동작 하나예요. 순서를 바꾸거나 복제하고, 자세를 담는 연습은 <b>🎯 미션</b>에서 직접 해 봐요.' },
     { sel:'#slotBox', mode:'code', open:['#slotDet'], txt:'<b>내 코드를 로봇에 넣으려면?</b><br>동작 칸을 고르고 «칸에 담기»를 누르면 이 컴퓨터에 저장돼요. «로봇에 넣기»를 누르면 저장한 모든 칸이 로봇으로 전송돼요.' },
     { example:'play', sel: '#pRun', mode: 'code', txt: '<b>실행과 일시정지</b><br>«실행»을 누르면 맨 위 블록부터 시작해요. 움직이는 중에 «다시 실행»을 누르면 처음부터 움직여요.<br>«일시정지»로 멈춘 뒤에는 «계속»으로 이어 가거나 «처음부터 실행»으로 다시 시작해요.' },
     { sel: '#codeEditorModes [data-editor="text"]', mode: 'code',
       txt: () => (plain() ? '<b>동작을 더 세밀하게 바꾸려면?</b>' : '<b>거미봇이 앞다리를 조금 더 높이 든다면?</b>') +
         '<br>«자바스크립트»를 누르면 블록으로 만든 코드를 글자로 고칠 수 있어요. 다리를 드는 각도와 멈추는 시간을 조금씩 바꿔 나만의 동작을 만들 수 있죠.' +
-        '<br><b>블록이 익숙해지면 텍스트코드에도 도전해 보세요!</b>' +
+        '<br><b>블록이 익숙해지면 자바스크립트에도 도전해 보세요!</b>' +
         (window.RobotMissions?.active?.() ? '<br><small>미션 중에 전환하면 자유 작업으로 돌아가요.</small>' : '') },
     { sel: '#msnBtn', mode: 'code', last: true, pulse: true,
       txt: () => plain() ? '<b>미션에 도전해요!</b><br>위쪽 «🎯 미션»에서 문제를 하나씩 해결하며 블록 사용법을 익혀요.' : '<b>거미봇 구조대에 합류해요!</b><br>어두운 복도를 밝히고 길을 막은 잔해를 넘어가요. 위쪽 «🎯 미션»에서 구조 임무를 하나씩 해결하며 블록 사용법을 익혀요.' }
@@ -744,7 +737,7 @@ neo.color(0, 0, 0)`,
     { get example(){return !window.pouchGuideState?.().inserted ? 'insert' : null}, sel: '#pText', mode: 'code', pouch: true, w: 405,
       txt: () => {
         const state = window.pouchGuideState?.();
-        const intro = state?.inserted ? '' : '주머니의 «입력창에 넣기»로 블록을 텍스트코드로 옮겨요.';
+        const intro = state?.inserted ? '' : '주머니의 «입력창에 넣기»로 블록을 자바스크립트로 옮겨요.';
         const insert = state?.inserted ? '담은 코드가 입력창에 이미 있어요. 다시 붙이면 같은 동작이 더 생겨요.' :
           $('#pText').value.trim() ? '«뒤에 붙이기»는 맨 끝에, «커서 위치에 넣기»는 클릭한 빈 줄에 넣어요. 명령 중간을 클릭하면 그 줄 아래에 들어가요.' :
           '입력창이 비어 있으면 바로 들어가요.';
@@ -1158,7 +1151,7 @@ neo.color(0, 0, 0)`,
   /* ---------------- 단추 · 알림 ---------------- */
   const curTab = () => (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode || 'asm';
   function paintBanner() {
-    const m = curTab(), b = $('#tutBanner'), tb = $('#bTabTour'); if (tb) tb.textContent = '❓ ' + (guideFor(m) === 'pro' ? '텍스트코드' : m === 'code' ? '블록코드' : TABS[m] || '이 탭') + ' 안내';
+    const m = curTab(), b = $('#tutBanner'), tb = $('#bTabTour'); if (tb) tb.textContent = '❓ ' + (guideFor(m) === 'pro' ? '자바스크립트' : m === 'code' ? '블록코드' : TABS[m] || '이 탭') + ' 안내';
     if (!b) return; const show = !getSeen(guideFor(m)) && getSeen('all') && !$('#coach') && TOURS[m];      /* getSeen 은 늘 참/거짓이라 «!== undefined» 가 늘 참이었다 → 전체 안내를 본 뒤에만 (공통검토 #38) */
     const wb = $('#wkBox'); if (wb && wb.nextElementSibling !== b) wb.after(b);      // 저장 줄(💾)과 «다른 이름으로 · 새 작업» 줄 사이에 끼지 않게 그 아래로 (#38)
     b.style.display = show ? 'block' : 'none'; if (show) b.querySelector('b').textContent = guideFor(m) === 'pro' ? '블록으로 만든 동작을 자바스크립트로 읽어 볼까요?' : m === 'code' ? '블록으로 코드를 만들어 볼까요?' : TABS[m] + ' 탭이 처음이세요?';
