@@ -1,4 +1,4 @@
-/* 🎯 코딩 미션 — «무너진 건물에서 사람을 구하는 거미봇» 이야기를 따라 블록 기능을 하나씩 익힌다 (2026-12-11 선생님)
+/* 🎯 코딩 미션 — «무너진 건물에서 사람을 구하는 스피봇» 이야기를 따라 블록 기능을 하나씩 익힌다 (2026-12-11 선생님)
    · 어느 미션이든 골라서 시작할 수 있다(건너뛰기). 고르면 시작 코드가 블록으로 들어오고, ▶ 실행이 끝나면 저절로 채점한다.
    · 고르는 곳은 작은 팝업 하나, 진행 중인 미션은 3D 화면 위의 얇은 카드 하나(접을 수 있음).
    · 진행 상황은 작업별로 보관한다. */
@@ -35,7 +35,7 @@
   }
   const has = (code, re) => re.test(bare(code));
   const ok = (cond, why) => cond ? null : why;
-  const ME = () => window.RobotIdentity?.name?.() || '거미봇', MIS2 = () => window.RobotIdentity?.mission?.() || '';
+  const ME = () => window.RobotIdentity?.name?.() || '스피봇', MIS2 = () => window.RobotIdentity?.mission?.() || '';
   const mustKeep = (c, name) => ok(motions(c).includes(name), '«' + name + '»는 지우지 말고 그대로 둬요 (↺ 처음 코드로 되살릴 수 있어요)');
   // 블록 이름만 남아 있거나 반복 횟수가 0인 동작은 실행 순서에 포함하지 않는다.
   const realPause=s=>s.t==='pause'&&!s.neoWait&&!s.displayWait&&!s.neoTail;
@@ -113,29 +113,29 @@
   // check(code, run) → null(성공) 또는 아직인 이유. run = {done, logo, sound} — 이번 실행에서 끝까지 갔는지·입력 단추를 눌렀는지
   const BLOCKS = [
     { name: '출동 준비', missions: [
-      { id: 'wake', title: '거미봇 깨우기', learn: '실행',
+      { id: 'wake', title: '스피봇 깨우기', learn: '실행',
         get story() { return '«' + ME() + '»의 첫 출동! 건물이 무너졌다는 신고가 들어왔어요. 로봇을 깨워요.'; },
-        goal: '▶ 실행을 눌러 거미봇이 인사를 끝까지 하는지 보세요.',
+        goal: '▶ 실행을 눌러 스피봇이 인사를 끝까지 하는지 보세요.',
         start: () => M('손인사 1'),
         check: (c, r) => ok(playedBlocks(c).some(greeting), '손인사 블록이 있어야 해요.') || ok(r.done, '▶ 실행을 눌러 끝까지 봐요'),
         hints: ['로봇 아래에 있는 파란 단추를 찾아요.', '«표현»의 손인사가 있는지 보고 아래쪽 «실행»을 눌러요. 동작이 끝날 때까지 기다려요.'],
         bonus: '손인사 2를 넣어 다시 실행해 봐요.', bonusCheck: (c, r) => playedBlocks(c).some(b=>b.name==='손인사 2') && r.done },
       { id: 'order', title: '순서 바로잡기', learn: '순서',
-        story: '거미봇이 대원들에게 먼저 인사하고 출발해야 하는데, 순서가 뒤죽박죽이에요.',
+        story: '스피봇이 대원들에게 먼저 인사하고 출발해야 하는데, 순서가 뒤죽박죽이에요.',
         goal: '손인사가 맨 먼저 오도록 블록 순서를 바꾸고 실행하세요.',
         start: () => lines(M('앉았다 서기'), M('앞으로 걷기'), M('손인사 1')),
         check: (c,r) => { const m=playedBlocks(c); return ok(m.some(walked) && m.some(b=>b.name==='앉았다 서기'), '걷기와 앉았다 서기도 남겨요.') || ok(greeting(m[0]),'손인사 블록을 맨 위로 끌어 올려요.') || ok(r.done,'바꾼 뒤 실행해요.'); },
         hints: ['블록을 마우스로 잡고 위로 끌어요.', '손인사를 맨 위에 놓아요. «앞으로 걷기»와 «앉았다 서기»도 그 아래에 있어야 해요.'],
         bonus: '인사는 맨 앞에 두고, «앉았다 서기»를 맨 마지막으로 보내 실행해 봐요.', bonusCheck: (c, r) => { const m = playedBlocks(c).map(b=>b.name).filter(Boolean); return m.includes('앞으로 걷기') && m[0]?.startsWith('손인사') && m[m.length - 1] === '앉았다 서기' && r.done; } },
       { id: 'dup', title: '대원 복제', learn: '복제',
-        story: '현장이 넓어서 거미봇이 같은 걸음을 한 번 더 해야 해요. 블록을 처음부터 또 만들 필요는 없어요.',
+        story: '현장이 넓어서 스피봇이 같은 걸음을 한 번 더 해야 해요. 블록을 처음부터 또 만들 필요는 없어요.',
         goal: '«앞으로 걷기» 블록을 오른쪽 클릭해 «복제하기»로 하나 더 만들고, 실행하세요.',
         start: () => M('앞으로 걷기'),
         check: (c, r) => ok(playedBlocks(c).filter(walked).length >= 2, '앞으로 걷기가 두 번 나오게 «복제하기»를 써요.') || ok(r.done, '▶ 실행해요'),
         hints: ['«앞으로 걷기» 블록 위에서 마우스 오른쪽 버튼을 눌러요.', '메뉴에서 «복제하기»를 고르면 같은 블록이 하나 더 생겨요. 잘못 만들었다면 위쪽 ↶ 되돌리기가 있어요.'],
         bonus: '복제한 블록의 숫자를 0.5배로 바꿔 한 걸음은 천천히 걷게 해 봐요.', bonusCheck: (c, r) => playedBlocks(c).filter(walked).length >= 2 && r.done },
       { id: 'rest', title: '숨 고르기', learn: '쉬기',
-        story: '걷고 나서 바로 돌면 거미봇이 비틀거려요. 잠깐 숨을 골라야 해요.',
+        story: '걷고 나서 바로 돌면 스피봇이 비틀거려요. 잠깐 숨을 골라야 해요.',
         goal: '앞으로 걸은 뒤 2초 이상 멈췄다가 왼쪽으로 돌아요.',
         start: () => lines(M('앞으로 걷기'), P(500), M('왼쪽 돌기')),
         check: (c,r) => ok(restBetween(c), '앞으로 걷기와 왼쪽 돌기 사이에 2초 이상 쉬어야 해요.') || ok(r.done,'▶ 실행해요'),
@@ -158,7 +158,7 @@
         hints: ['주머니의 🔁 반복을 눌러 반복 블록을 넣어요.', '앞으로 걷기를 반복 블록 안으로 끌어 넣고, 횟수를 3으로 바꿔요. 실행하면 블록에 «1/3» «2/3»이 보여요.'],
         bonus: '반복 안에 쉬기 블록도 넣어 걸음 사이에 쉬게 해 봐요.', bonusCheck: (c, r) => walksInLoop(c,3,true) && r.done },
       { id: 'during', title: '길 밝히며 걷기', learn: '하는 동안',
-        story: '걷는 동안 반짝이는 불빛이 있으면 사람들이 거미봇을 알아볼 수 있어요.',
+        story: '걷는 동안 반짝이는 불빛이 있으면 사람들이 스피봇을 알아볼 수 있어요.',
         goal: '«불빛»에서 반짝이는 불빛을 골라요. «하는 동안» 칸에 «앞으로 걷기»를 넣어요.',
         start: () => lines(M('앞으로 걷기'), M('왼쪽 돌기')),
         check: (c,r) => ok(walkDuring(c,'neo'),'불빛의 «하는 동안» 안에 앞으로 걷기를 넣어요.') || ok(r.done,'▶ 실행해요'),
@@ -174,7 +174,7 @@
         hints: ['주머니의 🎯 미션 분류를 열어요.', '«장애물 넘어가기»를 눌러 넣고, 잔해물 치우기 아래에 있는지 봐요.'],
         bonus: '«장애물 넘어가기»를 «장애물 연속 넘기»로 바꿔 실행해 봐요.', bonusCheck: (c,r) => clears(c,'장애물 연속 넘기') && r.done },
       { id: 'pose', title: '나만의 자세', learn: '자세 담기',
-        story: '좁은 틈을 지나려면 거미봇이 몸을 낮춰야 해요.',
+        story: '좁은 틈을 지나려면 스피봇이 몸을 낮춰야 해요.',
         goal: '«앞으로 걷기»는 그대로 두고, 3D 화면의 로봇 다리를 끌어 자세를 만든 뒤 «자세 담기»로 걷기 뒤에 넣고 실행하세요.',
         start: () => M('앞으로 걷기'),
         check: (c, r) => mustKeep(c, '앞으로 걷기') || ok(poseCount(c) >= 1, '다리를 끌어 자세를 만들고 «자세 담기»를 눌러요') || ok(r.done, '▶ 실행해요'),
@@ -194,14 +194,14 @@
         hints: ['주머니의 🙂 표정·LED를 열어요.', '아이콘에서 웃음이나 하트를 누르고, 손인사 위로 옮겨요.'],
         bonus: '🙂 표정·LED의 LED 패턴으로 나만의 그림을 그려 봐요.', bonusCheck: (c, r) => playedBlocks(c).some(greeting) && parseMotion(c,25).some(s=>face(s) && s.action==='showLeds') && r.done },
       { id: 'logo', title: '구조 신호', learn: '입력',
-        story: '안쪽에 또 다른 사람이 있대요! 구조 대원이 신호를 줄 때까지 거미봇은 기다려야 해요.',
+        story: '안쪽에 또 다른 사람이 있대요! 구조 대원이 신호를 줄 때까지 스피봇은 기다려야 해요.',
         goal: '«앞으로 걷기»는 그대로 두고, 그 앞에 «👆 로고를 누르면 이어서»를 넣어 실행 중 로고 단추로 출발시키세요.',
         start: () => M('앞으로 걷기'),
         check: (c, r) => mustKeep(c, '앞으로 걷기') || ok(logoWalk(c), '걷기 앞에 «로고를 누르면 이어서»를 넣어요') || ok(r.logo, '실행 중 화면의 «👆 로고 눌러 보기» 단추를 눌러요') || ok(r.done, '끝까지 실행해요'),
         hints: ['주머니의 👂 입력에서 «👆 로고를 누르면 이어서»를 골라요.', '로고 블록을 «앞으로 걷기» 위로 끌어 올려요. «실행»을 누르고 아래 막대에 «로고 눌러 보기»가 뜨면 눌러요.'],
         bonus: '걷고 나서 한 번 더 신호를 기다리게 «로고를 누르면 이어서»를 하나 더 넣어 봐요.', bonusCheck: (c, r) => logoWalk(c,true) && r.done },
       { id: 'sound', title: '도와주세요!', learn: '입력 반복',
-        story: '무너진 벽 너머에서 소리가 들려요. 소리가 날 때마다 거미봇이 대답해야 해요.',
+        story: '무너진 벽 너머에서 소리가 들려요. 소리가 날 때마다 스피봇이 대답해야 해요.',
         goal: '«👏 큰 소리가 날 때마다» 안에 손인사를 넣고, 실행 중 소리 단추를 눌러 보세요.',
         start: () => M('손인사 1'),
         check: (c,r) => ok(soundActions(c).length,'«큰 소리가 날 때마다» 안에 손인사를 넣어요.') || ok(r.sound,'실행 중 «👏 큰 소리 내 보기»를 눌러요.'),
@@ -209,9 +209,9 @@
         bonus: '«큰 소리가 날 때마다» 안에 표정 블록도 넣어, 소리가 날 때 얼굴도 함께 나오게 해요.', bonusCheck: (c,r) => r.sound && soundActions(c).some(h=>h.steps.some(face)) }
     ] },
     { name: '고장 수리', missions: [
-      { id: 'bug0', title: '🐞 멈춘 거미봇', learn: '고치기',
-        story: '잔해에 부딪힌 뒤 거미봇이 움직이지 않아요! 코드 어딘가가 잘못됐어요.',
-        goal: '반복 블록의 횟수를 고쳐 거미봇이 다시 앞으로 걷게 하세요.',
+      { id: 'bug0', title: '🐞 멈춘 스피봇', learn: '고치기',
+        story: '잔해에 부딪힌 뒤 스피봇이 움직이지 않아요! 코드 어딘가가 잘못됐어요.',
+        goal: '반복 블록의 횟수를 고쳐 스피봇이 다시 앞으로 걷게 하세요.',
         start: () => R(0, M('앞으로 걷기')),
         check: (c,r) => ok(walksInLoop(c,1),'반복 안에 앞으로 걷기를 넣고 횟수를 1 이상으로 바꿔요.') || ok(r.done,'▶ 실행해요'),
         hints: ['«앞으로 걷기»를 감싼 반복 블록이 있는지 확인해요.', '반복 옆 숫자가 0이면 건너뛰어요. 1 이상으로 바꾸고 실행해요.'],
@@ -226,7 +226,7 @@
     ] },
     { name: '구조 완료', missions: [
       { id: 'party', title: '구조 성공!', learn: '모아 쓰기',
-        story: '모두 무사히 구했어요! 거미봇의 축하 춤을 만들어요.',
+        story: '모두 무사히 구했어요! 스피봇의 축하 춤을 만들어요.',
         goal: '동작을 2번 이상 반복하고 불빛과 표정을 넣어 축하 춤을 만들고 실행하세요. («일어나 만세»는 바꿔도 돼요)',
         start: () => M('일어나 만세'),
         check: (c,r) => partyCheck(c) || ok(r.done,'▶ 실행해요'),
@@ -385,7 +385,7 @@ Work(-20, -40, 0, 20, 40, 0, 20, 40, 0, -20, -40, 0, 8)`,
         bonusHints: ["처음 불빛을 켠 줄은 남겨 두고, 마지막 Work 아래에서 색을 한 번 더 정해요.","neo.color의 세 숫자는 빨강, 초록, 파랑 순서예요. 노랑은 (255, 220, 0)으로 만들어요."],
         extra: ({ steps }) => steps.slice(steps.findLastIndex(moves) + 1).findLast(s => s.t === 'led')?.c.join() === '255,220,0' }),
       proMission({ id: 'pro_home', title: '다리 바로 세우기', learn: '복귀', guide: 6,
-        story: '문턱을 살핀 거미봇이 앞오른 다리를 든 채 멈췄어요.',
+        story: '문턱을 살핀 스피봇이 앞오른 다리를 든 채 멈췄어요.',
         goal: '들었던 앞다리를 내려요. 입력창 아래 «모든 모터 합계 0 👍»이 보이면 실행해요.',
         start: () => `// 앞오른 다리를 들어 문턱을 살펴요
 Work(0, 0, 0, 0, -60, 0, 0, 0, 0, 0, 0, 0, 10)
@@ -643,7 +643,7 @@ neo.color(0, 204, 68)`,
 
   const btn = document.createElement('button');
   btn.id = 'msnBtn'; btn.type = 'button'; btn.textContent = '🎯 미션';
-  btn.title = '거미봇 구조 이야기를 따라 미션을 풀며 코딩을 익혀요. 아무 미션이나 골라 시작할 수 있어요.';
+  btn.title = '스피봇 구조 이야기를 따라 미션을 풀며 코딩을 익혀요. 아무 미션이나 골라 시작할 수 있어요.';
   bar.insertBefore(btn, $('bTabTour').nextSibling);
 
   let baseH = 0, undoCode = null, pick = null, card = null, cur = null, hintAt = 0, run = { done: false, logo: false, sound: false }, lastWhy = '';
@@ -710,7 +710,7 @@ neo.color(0, 204, 68)`,
     const done = doneSet();
     pick = document.createElement('div'); pick.id = 'msnPick'; pick.setAttribute('role', 'dialog'); pick.setAttribute('aria-label', '미션 고르기');
     const bon = bonusSet();
-    pick.innerHTML = '<h4>🕷 ' + (pro ? '지하 대피소 구조대' : '거미봇 구조대') + ' · ' + done.size + ' / ' + ALL.length + ' 완료 · ⭐ ' + total() + '점</h4>';
+    pick.innerHTML = '<h4>🕷 ' + (pro ? '지하 대피소 구조대' : '스피봇 구조대') + ' · ' + done.size + ' / ' + ALL.length + ' 완료 · ⭐ ' + total() + '점</h4>';
     CH.forEach((ch, ci) => {
       const row = document.createElement('div'); row.className = 'row';
       row.innerHTML = '<b>' + (ci + 1) + '. ' + ch.name + '</b>';

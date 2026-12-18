@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   if (!window.MissionCard || !$('calSec')) return;
   const MIS = [
-    { id: 'link', badge: '로봇 필요', chapter: '로봇 연결하고 맞추기', title: '로봇 깨우기', story: '새 로봇 «거미봇»이 연구소에 도착했어요. 먼저 컴퓨터와 이야기가 통해야 해요.',
+    { id: 'link', badge: '로봇 필요', chapter: '로봇 연결하고 맞추기', title: '로봇 깨우기', story: '새 로봇 «스피봇»이 연구소에 도착했어요. 먼저 컴퓨터와 이야기가 통해야 해요.',
       goal: '마이크로비트를 USB로 연결하고, 로봇 프로그램이 들어 있는지 확인해요.',
       checks: ['USB 연결', '로봇 프로그램 확인'], hints: ['«🔌 로봇 연결»을 누르고 «BBC micro:bit»를 골라요.', '프로그램이 없다고 나오면 «⬇ 로봇 프로그램 넣기»를 눌러요. 몇 초 걸려요.'], done: '연결됐고 프로그램도 있어요! 이제 다리를 맞출 차례예요.' },
     { id: 'wiz', badge: '로봇 필요', chapter: '로봇 연결하고 맞추기', title: '순서대로 맞춰 보기', story: '연구소 선배가 말해요. «허리, 허벅지, 무릎 순서로 하나씩 맞추면 돼.»',
