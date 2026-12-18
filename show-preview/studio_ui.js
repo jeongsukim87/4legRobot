@@ -211,10 +211,24 @@
     const prepare = document.createElement('button');
     const status = document.createElement('p');
     prepare.type = 'button';
-    prepare.textContent = '오프라인 준비';
+    prepare.id = 'libOffline';
+    prepare.textContent = '📶 인터넷 없이 쓰게 담아 두기';
     status.setAttribute('role', 'status');
-    offlineSection.append(prepare, status);
-    const readyText = '오프라인 준비 완료 · 인터넷 없이 코딩, 시뮬레이션, 작업 파일 저장을 할 수 있어요.';
+    const feedback = $('fbLibBtn');
+    const actions = feedback?.parentElement || document.createElement('div');
+    if (!feedback) offlineSection.append(actions);
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+    if (feedback) {
+      feedback.style.flex = '1 0 auto';
+      row.append(feedback);
+    }
+    prepare.style.cssText = 'flex:1 0 auto;max-width:100%;white-space:normal';
+    row.append(prepare);
+    const note = document.createElement('small');
+    note.textContent = '학교 인터넷이 불안할 때를 위해 화면 파일을 이 브라우저에 미리 담아 둬요. 바탕화면이나 다운로드 폴더에는 아무것도 생기지 않아요. 처음 한 번은 인터넷이 필요해요.';
+    actions.replaceChildren(row, note, status);
+    const readyText = '담아 두었어요 ✓ 인터넷 없이도 코딩·시뮬레이션·작업 파일 저장을 할 수 있어요.';
     const offlineRoot = new URL('./', document.baseURI);
     const cacheName = 'robot-studio-offline-v1:' + offlineRoot.pathname;
     async function hasOfflineFiles(matchCurrent = true) {
@@ -258,7 +272,7 @@
     }).catch(() => {});
     prepare.onclick = async () => {
       prepare.disabled = true;
-      status.textContent = '오프라인에서 쓸 파일을 준비하고 있어요… (인터넷이 느리면 몇 분 걸려요)';
+      status.textContent = '담고 있어요… (인터넷이 느리면 몇 분 걸려요)';
       try {
         const registration = await serviceWorkers.register(workerUrl);
         /* 처음 설치 중이면 그 설치가 곧 파일 받기다 — update() 를 부르면 설치가 끝날 때까지 붙잡혔다가
@@ -297,11 +311,11 @@
         }
         await waitForControl();
         if (!(await hasOfflineFiles(false))) throw new Error('Offline files unavailable');
-        status.textContent = await hasOfflineFiles() ? readyText : '최신 파일의 오프라인 준비가 끝났어요. 새로고침하면 최신 화면을 열 수 있어요.';
+        status.textContent = await hasOfflineFiles() ? readyText : readyText + ' 새로고침하면 최신 화면을 열 수 있어요.';
       } catch (error) {
         // 서비스워커가 화면을 제어하고 지금 화면의 파일이 다 저장돼 있으면 준비는 된 것
         if (isControlled() && await hasOfflineFiles().catch(() => false)) status.textContent = readyText;
-        else status.textContent = '오프라인 준비를 마치지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
+        else status.textContent = '다 담지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
       } finally {
         prepare.disabled = false;
       }
