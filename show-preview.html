@@ -782,7 +782,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <div class="sbRow2"><button id="bCopyWork">자세 코드 복사</button><button id="bAppendWork" class="sbBlue" disabled>입력창에 한 줄 넣기</button></div>
       </details>
       <div class="sbRow sbOpt"><label>진짜 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label><button type="button" id="bToShow" title="지금 코드를 공연 탭 시간표 맨 끝에 새 구간으로 넣어요 (기존 공연은 그대로, 이 코드도 그대로 남아요)">🎭 공연에 쓰기</button></div>
-      <details id="exBox" class="sbSub sbEx"><summary title="노래에 맞춘 춤 코드를 불러와요 — 음악도 같이 켤 수 있어요">🎵 춤 예제 코드</summary><div class="sbExIn">
+      <details id="exBox" hidden open><summary hidden>🎵 춤 예제</summary><div class="sbExIn">
+        곡 전체 코드를 불러와요 (지금 입력창 코드는 바뀌어요). 곡의 한 조각만 붙이려면 «안무»를 써요.
         <select id="songSel" class="sbFull"><option value="">춤 예제 코드 불러오기...</option></select>
       </div></details>
       <details id="slotDet" class="sbSub sbEx"><summary title="입력창에 만든 코드를 진짜 로봇의 동작 칸(1~8·A~G)에 넣어요 — 코드를 만들고 실행해 본 뒤에 쓰는 기능이에요">🤖 내 코드를 진짜 로봇에 넣기</summary>
@@ -6190,14 +6191,14 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
  <script src="show-preview/work_backup.js?v=neo4dec15"></script>
 <script src="show-preview/tutorial.js?v=p3h1219"></script>
 <script src="show-preview/motion_dict.js?v=neo1218"></script>
-<script src="show-preview/pouch.js?v=p2g1219"></script>
+<script src="show-preview/pouch.js?v=ex1_1219"></script>
 <script src="show-preview/code_blocks.js?v=p2g1219"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
 <script src="show-preview/gallery.js?v=p1b1219"></script>
  <script src="show-preview/missions.js?v=fx4_1219"></script>
 <script src="show-preview/feedback.js?v=fbpos1218"></script>
 <script src="errors.js?v=9"></script>
-<script src="show-preview/studio_ui.js?v=p1c1219"></script>
+<script src="show-preview/studio_ui.js?v=ex1_1219"></script>
 <script src="show-preview/ctrl_tab.js?v=fx2_1219"></script>
 <script src="show-preview/mission_card.js?v=fx2_1219"></script>
 <script src="show-preview/ctrl_mission.js?v=p2m1219"></script>

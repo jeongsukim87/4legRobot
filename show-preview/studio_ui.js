@@ -41,7 +41,7 @@
     'body:is([data-mode="ctrl"],[data-mode="robot"],[data-mode="gallery"]) :is(#pPhBox,#pPhys,#slotCard){display:none!important}',
     '#ctNav{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px;position:sticky;top:calc(var(--sbTopH,150px) - 4px);z-index:25;padding:4px 0;background:var(--panel,#11161f);overflow-x:auto;scrollbar-width:thin}#ctNav button{min-height:28px;flex:0 0 auto;padding:4px 7px;font-size:12px;border-radius:14px;white-space:nowrap}',
     '@keyframes wkFlash{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px #ffd37a;background:#5a4a1c}}#wkSave.wkFlash{animation:wkFlash .7s ease-in-out 2}',      // 처음 열 때 «💾 저장» 을 한 번 반짝 (공통검토 #68)
-    'body[data-mode="lab"] #pcode #slotDet,body[data-mode="lab"] #pcode #exBox,body[data-mode="lab"] #pcode #pouchDock,body[data-mode="lab"] #pcode #musBox,body[data-mode="lab"] #pcode #toolsDet,body[data-mode="lab"] #pcode .sbFileBox{display:none!important}',      // 실험실은 코드 입력창만 — 칸·예시·도구는 코딩 탭에서 (공통검토 #69)
+    'body[data-mode="lab"] #pcode #slotDet,body[data-mode="lab"] [aria-controls="exBox"],body[data-mode="lab"] #exBox,body[data-mode="lab"] #pcode #pouchDock,body[data-mode="lab"] #pcode #musBox,body[data-mode="lab"] #pcode #toolsDet,body[data-mode="lab"] #pcode .sbFileBox{display:none!important}',      // 실험실은 코드 입력창만 — 칸·예시·도구는 코딩 탭에서 (공통검토 #69)
     '#side .ctFns{grid-template-columns:1fr 1fr!important}#side .ctFns button{padding:6px 7px!important;font-size:12.5px!important}',      // 기능 키 A~G 를 2칸으로 (공통검토 #69)
     '#side button small.btnSub{display:block;font-size:11px;font-weight:400;opacity:.85;margin-top:1px;white-space:normal}',
     '#hwSec .hwRow>b,#hwSec .hwRow>label,#mCtrlCode label{white-space:nowrap}#side .teamSel{min-width:64px}',      // 조립 탭 «코드 넣기»·«1 번» 이 글자 중간에서 꺾이지 않게 (공통검토 #73)
@@ -50,7 +50,7 @@
     '#libList .libPack{margin:6px 0}#libList .libPack>summary{cursor:pointer;padding:5px 6px;font-weight:700;color:#cfe0ff}',
     '#calWiz .sbRow:last-child{position:sticky;bottom:0;z-index:25;padding:6px 4px;background:#141b2e;border-top:1px solid #2f3b5c}',      // 보정 안내의 이전/다음은 스크롤해도 아래에 붙어 있다
     '#pPhOff{display:none!important}',      // 물리 끄기는 사이드바(실험 탭)·위쪽 줄(다른 탭)의 단추 한 곳에서만
-    '#exBox[open] .sbExIn{max-height:24vh;overflow:auto}',      // 예시 목록이 길어도 코딩창을 아래로 밀어내지 않는다
+    '#exBox .sbExIn{white-space:normal;line-height:1.5;padding:6px}#exBox #songSel{display:block;width:100%;min-width:0;margin-top:6px}',
 
     '@media (max-height:700px){#side .sbTitle{display:none}}'
   ].join('\n');
@@ -134,9 +134,6 @@
 
   /* 2) 코딩 탭 */
   function codeTab() {
-    const ex = $('exBox'), ta = $('pText'); if (!ex || !ta || ex.dataset.moved) return;
-    const wrap = ta.parentElement; if (!wrap) return;
-    wrap.before(ex); ex.dataset.moved = '1';
     const bar = $('playBar');
     if (bar && !$('pbTarget')) { const s = document.createElement('span'); s.id = 'pbTarget'; bar.appendChild(s); }
   }
@@ -171,12 +168,11 @@
     const burn = $('calSaveRobot'); if (burn && !burn.querySelector('small')) { burn.innerHTML = '🤖 로봇에 굽기<small class="btnSub">전원을 꺼도 유지</small>'; }      // 아래 한 줄은 늘 보이게 (공통검토 #73)
   }
 
-  /* 6) 예시를 고르면 목록을 접고 코딩창이 바로 보이게 */
+  /* 6) 예시를 고르면 코딩창이 바로 보이게 */
   function exFlow() {
     const ex = $('exBox'), ta = $('pText'); if (!ex || !ta || ex.dataset.flow) return; ex.dataset.flow = '1';
     $('songSel')?.addEventListener('change', event => {
       if(!event.currentTarget.value)return;
-      ex.open=false;
       goTo(document.body.classList.contains('codeCanvasAvailable')?$('codeBlocks'):ta.parentElement);
     });
   }

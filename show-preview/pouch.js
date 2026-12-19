@@ -327,10 +327,10 @@
   const extraMotions = {'옆으로 비켜가기':SLOTEX.A, '장애물 연속 넘기':SLOTEX.B, '창작 예시':SLOTEX.E};
   const categories=Object.keys(motionCategories);
   const paletteCategories=[...categories,'불빛','표정·LED','쉬기','반복','입력','내 블록','동작 사전'];
-  const categoryColors={이동:'#79b7ff', 자세:'#69e2d0', 표현:'#ffa8d9', 묘기:'#ffd174', 안무:'#b9a8ff', 미션:'#e2e984',
+  const categoryColors={이동:'#79b7ff', 자세:'#69e2d0', 표현:'#ffa8d9', 묘기:'#ffd174', 안무:'#b9a8ff', '춤 예제':'#b9a8ff', 미션:'#e2e984',
     불빛:'#ff967e', 쉬기:'#c1cadb', 반복:'#87e889', '표정·LED':'#f5a3ff', 입력:'#7fdac7', '내 블록':'#83d6ff', '동작 사전':'#ddbd9a'};
   const categoryIcons={
-    이동:'👣', 자세:'🧍', 표현:'👋', 묘기:'🤸', 안무:'🎵', 미션:'🎯',
+    이동:'👣', 자세:'🧍', 표현:'👋', 묘기:'🤸', 안무:'🎵', '춤 예제':'🎵', 미션:'🎯',
     불빛:'💡', 쉬기:'⏸️', 반복:'🔁', '표정·LED':'🙂', 입력:'👂', '내 블록':'🧩', '동작 사전':'📚'
   };
   function decorateCategoryButton(button,category){
@@ -658,7 +658,16 @@
     expandCategories(open);
     if(!open){ repeatTarget=null; showTool(); paint(); }
   };
+  const exampleButton = document.createElement('button');
+  exampleButton.type = 'button';
+  exampleButton.textContent = '춤 예제';
+  exampleButton.title = '안무=곡의 한 조각 · 춤 예제=곡 전체';
+  exampleButton.setAttribute('aria-controls','exBox');
+  exampleButton.setAttribute('aria-expanded','false');
+  decorateCategoryButton(exampleButton,'춤 예제');
+  options.append($('exBox'));
   const tools = [
+    [exampleButton, $('exBox')],
     [$('pouchShowColor'), $('pouchColorSlot')],
     [$('pouchMatrixTool'), $('pouchMatrixBox')],
     [$('pouchInputTool'), $('pouchInputBox')],
@@ -1362,6 +1371,10 @@
       choices.firstElementChild?.focus();
     };
     motionCategoriesBar.insertBefore(control,$('pouchShowColor'));
+    if (category === '안무') {
+      control.title = exampleButton.title;
+      control.after(exampleButton);
+    }
   }
   const paletteIds={'불빛':'pouchShowColor','쉬기':'pouchShowWait','반복':'repeatTool','표정·LED':'pouchMatrixTool','입력':'pouchInputTool',
     '내 블록':'pouchMyBlocks','동작 사전':'pouchDictionary'};
@@ -1374,7 +1387,7 @@
   for(const [control,drawer] of tools) control.onclick=()=>{
     const open=drawer.hidden;
     showTool(open?drawer:null,control);
-    if(open) drawer.querySelector('input,button')?.focus();
+    if(open) drawer.querySelector('input,button,select')?.focus();
   };
   for(const input of motionInputs){
     const make=()=>{
