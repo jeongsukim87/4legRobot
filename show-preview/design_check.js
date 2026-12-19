@@ -27,9 +27,11 @@ const DesignCheck=(()=>{
     const shoulder=Math.max(...w.points.filter(a=>a[0]===w.max[0]).map(a=>a[1]));
     return {lip,shoulder};
   }
-  function template(m){
-    const {win:w,z,top}=m,[x,y]=w.min,[u,v]=w.max;
-    const {lip,shoulder}=profile(w);
+  function template(m,inset=0){
+    const w=m.win,z=m.z+inset,top=m.top-inset;
+    const [x,y]=w.min.map(n=>n+inset),[u,v]=w.max.map(n=>n-inset);
+    const profileData=profile(w),shoulder=profileData.shoulder-inset;
+    const lip=profileData.lip.map(n=>n+Math.sign(w.center[0]-n)*inset);
     // 가운데 턱까지 한 덩어리로 만들기 위해 가운데에서 삼각형을 펼친다.
     const ring=[[x,y],[u,y],[u,shoulder],[Math.max(...lip),shoulder],[Math.max(...lip),v],
       [Math.min(...lip),v],[Math.min(...lip),shoulder],[x,shoulder]];
@@ -40,7 +42,7 @@ const DesignCheck=(()=>{
         ...a,z,...b,z,...b,top,...a,z,...b,top,...a,top);
     }
     for(const h of holes(m))out.push(...prism(Array.from({length:64},(_,i)=>{
-      const a=i*Math.PI/32,r=h.size[0]/2;
+      const a=i*Math.PI/32,r=h.size[0]/2-inset;
       return [h.center[0]+r*Math.cos(a),h.center[1]+r*Math.sin(a)];
     }),z,top));
     return new Float32Array(out);
@@ -56,7 +58,8 @@ const DesignCheck=(()=>{
     if(r.some(x=>x<.5||x>2))return '⚠️ 너무 크거나 작아요';
     return r.some(x=>Math.abs(x-1)>.05)?'⚠️ 날 길이/높이가 달라요':'크기 좋아요 ✅';
   }
-  function pieces(p){
+  function pieces(p,split=false){
+    if(p.checkPieces)return p.checkPieces();
     if(p.connectedShells)return {count:1};
     const seen=new Map(),parent=Int32Array.from({length:p.length/9},(_,i)=>i);
     function root(i){
@@ -74,6 +77,7 @@ const DesignCheck=(()=>{
       const a=groups.get(k);
       for(let j=0;j<9;j++)a.push(p[i+j]);
     }
+    if(split)return Array.from(groups.values(),a=>new Float32Array(a));
     let small;
     for(const a of groups.values()){
       const b=G.bounds(a);
@@ -101,7 +105,7 @@ const DesignCheck=(()=>{
 
   function inspect(m,p){
     const screws=holes(m),errors=[0,0,0,0],bolt=[[0,0],[0,0]];
-    const bad=[false,false,false],w=m.win;
+    const bad=p.blocked?.slice()||[false,false,false],w=m.win;
     const {lip,shoulder}=profile(w);
     const half=(Math.max(...lip)-Math.min(...lip))/2,step=w.max[1]-shoulder;
     // 0.4 mm 간격에 더해 얇은 막의 위아래도 자른다.

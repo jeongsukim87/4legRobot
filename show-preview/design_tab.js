@@ -21,7 +21,6 @@
   `;
   document.head.append(style);
   panel.innerHTML=`
-    <article><h3>어떤 발끝을 만들까요?</h3>도마뱀의 돌기, 고양이의 발톱, 개구리의 넓은 발을 떠올려 보세요.<label>내 가설<textarea id="goalD" style="width:100%" placeholder="발끝을 뾰족하게 하면 덜 미끄러질 것이다"></textarea></label></article>
     <article><h3>기본 파일 받기</h3>
       <button data-file="base">⬇ 아랫다리 편집용 기본 모델 (.stl)</button>
       <button data-file="G">⬇ 거미다리 원형 (참고용 .stl)</button>
@@ -43,11 +42,6 @@
       화면을 끌어 돌리고 휠로 확대해요.<br>
       <button id="resetD">위에서 보기</button> <button id="sideD">옆에서 보기</button>
       <button id="zoomInD">확대</button> <button id="zoomOutD">축소</button></details>
-      <fieldset disabled><legend>내 모양 맞추기</legend>
-      ${['X','Y','Z'].map(a=>`<label>${a} 이동 <span>0 mm</span><input type="range" min="-100" max="100" step=".1" value="0"></label>`).join('')}
-      <button id="turnD">180° 돌리기</button> <button id="flipD">좌우 뒤집기</button> <button id="alignD">다시 맞추기</button></fieldset>
-      <label><input type="checkbox" id="saveD" checked> 지금 맞춘 위치로 저장 (끄면 자동 정렬만)</label>
-      <button disabled id="mirrorD">내 모양의 거울 짝 받기</button>
     </article>
     <article><h3>점검</h3>
       <button disabled id="checkD">점검하기</button>
@@ -81,13 +75,7 @@
     download('lowerleg_'+k,k==='base'?bytes:k==='holes'?
       G.write(C.template(mount),false,'4Leg Spider Robot Studio hole template'):G.write(original,k==='H'));
   };
-  function current(adjust=true){
-    if(drawn)return drawn;
-    return C.transform(mine.geometry.attributes.position.array,adjust?mine.scale.toArray():[1,1,1],
-      adjust?mine.position.toArray():offset);
-  }
-  find('#mirrorD').onclick=()=>download('my_leg_mirror',G.write(
-    C.mirror(current(find('#saveD').checked),mount.origin[0]),false,'Mirrored by 4Leg Spider Robot Studio'));
+  function current(){return drawn;}
   find('#checkD').onclick=()=>{
     const p=current(),s=C.stats(p),parts=C.pieces(p);
     const lines=C.inspect(mount,p).map(({values,blocked,signal},i)=>
@@ -111,7 +99,7 @@
   }
   const refs=[C.stats(C.transform(original,[1,1,1],G.align(base,original))),C.stats(base)];
   function compare(){
-    const data=mine?[...refs,C.stats(current())]:refs;
+    const data=drawn?[...refs,C.stats(current())]:refs;
     const names=['원형 G','기본','내 것'];
     const relative=(x,y)=>fmt(x)+'<br>'+(x>=y?'+':'')+fmt(100*(x/y-1))+'%';
     const row=(title,fn)=>'<tr><th>'+title+'</th>'+data.map((s,i)=>'<td>'+fn(s,i)+'</td>').join('')+'</tr>';
@@ -178,20 +166,18 @@
   }
   const ref=model(original,0x959ca8,0), blue=model(base,0x238cff,1);
   ref.position.set(...G.align(base,original));
-  let mine, drawn, offset, serial=0;
+  let drawn, offset, serial=0;
   function update(){
     blue.visible=find('#blueD').checked;
     ref.visible=find('#shadowG').checked;
     plane.constant=+find('#cutD').value;
     find('#cutValue').textContent=plane.constant>box.max[2]?'전체':plane.constant+' mm';
-    for(const mesh of [ref,blue,mine]) if(mesh){
+    if(plane.constant>box.max[2])plane.constant=1e6;
+    for(const mesh of [ref,blue,...(world.userData.edit||[])]) if(mesh){
       mesh.material.opacity=(1-find('#alphaD').value/100)*(mesh===ref ? .55 : 1);
       mesh.material.wireframe=find('#wireD').checked;
     }
-    if(mine&&!drawn) panel.querySelectorAll('fieldset input').forEach((r,j)=>{
-      r.previousElementSibling.textContent=r.value+' mm';
-      mine.position.setComponent(j,offset[j]+Number(r.value));
-    });
+
   }
   panel.oninput=update;
   panel.addEventListener('keydown',e=>{
@@ -215,33 +201,17 @@
     find('#infoD').textContent=label+' · 삼각형 '+(p.length/9).toLocaleString()+'개\n크기 '+dims(size)+' mm\n부피 '+G.volume(p).toFixed(1)+' mm³'+(p===base?'':'\n기본과 차이 '+dims(size.map((x,i)=>x-box.size[i]))+' mm');
   }
   info(base,'기본');
-  const sliders=panel.querySelectorAll('fieldset input');
-  function align(){
-    mine.scale.set(1,1,1);
-    sliders.forEach(r=>r.value=0);
-    update();changed();
-  }
-  sliders.forEach(r=>r.oninput=()=>{update();changed();});
-  find('#alignD').onclick=align;
-  find('#turnD').onclick=()=>{mine.scale.x*=-1; mine.scale.y*=-1;changed();};
-  find('#flipD').onclick=()=>{mine.scale.x*=-1;changed();};
-  function disposeMine(){
-    if(mine){world.remove(mine);mine.geometry.dispose();mine.material.dispose();mine=null;}
-  }
   function setDrawing(p){
     serial++;
-    disposeMine();
     drawn=p;
-    if(p)mine=model(p,0xff781c,2);
-    find('fieldset').disabled=find('#mirrorD').disabled=true;
     find('#checkD').disabled=!p;
-    update();changed();
+    changed();
   }
   const editor=DesignDraw(panel,view,base,setDrawing,kind=>{
     const p=current(),x=mount.origin[0];
     const mesh=kind==='plate'?DesignGen.join(DesignGen.arrange(p,x)):kind==='mirror'?C.mirror(p,x):p;
     download(kind==='stl'?'my_leg':'my_leg_'+kind,G.write(mesh,false,'Designed with 4Leg Spider Robot Studio'));
-  });
+  },{world,cam,controls,model,update,combined:current});
   const F=DesignFit, btn=id=>find('[data-dz="'+id+'"]');
   const stock={G:original,H:new Float32Array(decode(window.PARTS.find(p=>p.id==='H').data).buffer)};
   const shapes=()=>{
@@ -252,6 +222,7 @@
   badge.dataset.dz='restore-leg';
   badge.textContent='🦿 내 다리 적용 중 — 되돌리기';
   badge.style.cssText='position:absolute;bottom:84px;right:12px;z-index:12;background:#854210;border-radius:8px;padding:6px 10px;color:white;white-space:nowrap';
+  badge.title=badge.textContent;badge.setAttribute('aria-label',badge.title);
   view.parentNode.append(badge);
   const result=find('#fitResult');
   let job=0;
@@ -262,9 +233,10 @@
   }
   function sync(dirty=false){
     badge.hidden=!fittedLegs;
-    btn('apply-leg').disabled=!mine&&!fittedLegs;
-    btn('fit').disabled=!mine;
-    btn('refit').hidden=!(dirty&&mine&&fittedLegs);
+    btn('apply-leg').disabled=!drawn&&!fittedLegs;
+    btn('fit').disabled=!drawn;
+    btn('refit').hidden=!(dirty&&drawn&&fittedLegs);
+    if(!btn('refit').hidden)result.textContent='설계가 바뀌었어요. 다시 끼우기를 눌러 주세요.';
     const b=btn('apply-leg');
     b.title=b.textContent=fittedLegs?'원래 다리로 되돌리기':'내 다리로 바꾸기';
     b.setAttribute('aria-label',b.title);
@@ -290,7 +262,7 @@
     return true;
   }
   function applyLeg(){
-    if(!mine)return false;
+    if(!drawn)return false;
     const next={};
     for(const [id,p] of Object.entries(shapes())){
       const g=new THREE.BufferGeometry();
@@ -306,7 +278,7 @@
   badge.onclick=restoreLeg;
   btn('apply-leg').onclick=()=>fittedLegs?restoreLeg():applyLeg();
   btn('refit').onclick=applyLeg;
-  btn('edit-leg').onclick=()=>DesignTab.goStep(2);
+  btn('edit-leg').onclick=()=>DesignTab.goStep(1);
   for(const [id,mode] of [['walk','code'],['dance','show'],['walk-compare','lab']])
     btn(id).onclick=()=>setMode(mode,true);
 
@@ -346,7 +318,7 @@
   }
   async function fit(){
     cancel();
-    if(!mine)return;
+    if(!drawn)return;
     const token=job;
     btn('cancel-fit').hidden=false;
     try{
@@ -409,15 +381,8 @@
       info(p,'내 모양');
       find('#infoD').textContent+='\n'+C.sizeWarning(base,p)+(m?'':'\n자동으로 못 맞췄어요, 직접 맞춰 주세요');
       offset=m?mount.origin:G.anchor(base,null);
-      find('#mirrorD').disabled=find('#checkD').disabled=false;
       for(let i=0;i<p.length;i++) p[i]-=a[i%3];
-      disposeMine();
-      drawn=null;
-      mine=model(p,0xff781c,2);
-      mine.position.set(...offset);
-      find('fieldset').disabled=false;
-      align();
-      editor.uploaded();
+      editor.uploaded(C.transform(p,[1,1,1],offset));
     }catch(e){find('#infoD').textContent=e.message;}
   }
   find('input[type=file]').onchange=e=>{load(e.target.files[0]); e.target.value='';};
