@@ -10,7 +10,7 @@
   let userEdited = false, replacing = false, leavingSeat = false, busy = false, conflict = false;
   let edit = 0, publishedEdit = -1, pending = 0, queue = Promise.resolve();
   for (const type of ['input', 'change', 'click']) addEventListener(type, event => {
-    if (event.isTrusted && !event.target.closest?.('#modeTabs,#wkBox')) userEdited = true;
+    if (event.isTrusted && !event.target.closest?.('#modeTabs,#libTab,#designPanel,#wkBox')) userEdited = true;
   }, true);
   function say(message) {
     const node = $('wkNote');

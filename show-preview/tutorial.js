@@ -5,11 +5,11 @@
 (function () {
   'use strict';
   const $ = s => document.querySelector(s);
-  const TABS = { asm: '조립', robot: '보정', ctrl: '조종', code: '코드', show: '공연', gallery: '갤러리', lab: '실험', lib: '자료' };
+  const TABS = { asm: '조립', robot: '보정', ctrl: '조종', code: '코드', show: '공연', gallery: '갤러리', lab: '실험', design: '설계', lib: '자료' };
   const seenKey = n => 'robot_tut_' + n;
   const getSeen = n => { try { if (localStorage.getItem(seenKey(n)) === '1') return true; return n === 'all' && localStorage.getItem('robot_coach') === '1'; } catch (e) { return false; } };
   const setSeen = n => { try { localStorage.setItem(seenKey(n), '1'); } catch (e) { } };
-  const tabBtn = m => '#modeTabs button[data-m="' + m + '"]';
+  const tabBtn = m => m==='lib' && document.getElementById('libTab') ? '#libTab' : '#modeTabs button[data-m="' + m + '"]';
 
   /* ---------------- 등장인물(도트 그림) · 내 로봇 ---------------- */
   const PAL = { p: '#2b2140', P: '#6b54a8', o: '#1a1420', h: '#e3e6ee', H: '#8a90a0', s: '#f6c9a3', S: '#d99c78', c: '#f19a8a', g: '#2a3346', e: '#5ef0ff', k: '#1b2230', m: '#a8463a',
@@ -1142,6 +1142,10 @@ neo.color(0, 0, 0)`,
     { sel: '#pcode', mode: 'lab', txt: '<b>분석할 코드</b><br>분석하는 코드는 이 입력창의 코드예요. 코드를 고치고 다시 분석하면 어떻게 달라지는지 비교할 수 있어요.' }
   ];
 
+  if ($('#libTab')) TOURS.all.splice(TOURS.all.findIndex(s=>s.sel==='#bFeedback'),0,{sel:'#libTab',always:true,txt:'<b>📁 자료</b><br>조립 영상과 프로그램은 여기서 받아요.'});
+  if ($('#designPanel') && window.DESIGN_TAB_OFF!==true) TOURS.design = [
+    {sel:'#designPanel',mode:'design',txt:'기본 파일을 받아 틴커캐드에서 다리 모양을 바꿔요. 만든 STL을 열어 파란색과 주황색 구멍이 맞는지 보세요.'}
+  ];
   TOURS.lib = [
     { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조립 영상과 프로그램(.hex)을 받아요.<br>우리 모둠 조종기의 신호를 받도록 모둠 번호가 든 프로그램을 로봇에 넣어요.' + teacherGalleryButton },
     { sel: '#libList a[data-team-hex="show-preview/robot_firmware.hex"]', mode: 'lib', txt: '<b>로봇 프로그램 (.hex)</b>을 눌러 받아요.<br>로봇용 마이크로비트를 USB로 연결하고 받은 파일을 MICROBIT 드라이브에 끌어다 놓아요.' },
@@ -1275,7 +1279,7 @@ neo.color(0, 0, 0)`,
     const onEditorChange = () => finish(false);
     addEventListener('studio:editor-change', onEditorChange);
     /* 탭별 안내는 선생님·학생이 위쪽 탭을 직접 눌러 다른 탭으로 가면 끝낸다 (전체 안내는 단계가 탭을 옮기니 제외) */
-    const onTabClick = e => { const b = e.target.closest?.('#modeTabs button[data-m]'); if (b && name !== 'all' && b.dataset.m !== curTab()) finish(false); };
+    const onTabClick = e => { const b = e.target.closest?.('#modeTabs button[data-m],#libTab'); if (b && name !== 'all' && b.dataset.m !== curTab()) finish(false); };
     if (name !== 'all') addEventListener('click', onTabClick, true);
     activeEnd = cleanup;
     const finish = done => {
@@ -1497,7 +1501,7 @@ neo.color(0, 0, 0)`,
     /* 자료 탭은 위쪽 줄(❓ 안내 단추)을 숨겨서, 배너를 닫으면 안내를 다시 열 곳이 없었다 (공통검토 #139) */
     const ls = $('#libSec'); if (ls && !$('#libTourBtn')) { const d = document.createElement('div'); d.className = 'rbNote'; d.innerHTML = '❓ 이 탭 쓰는 법 다시 보기 <button type="button" id="libTourBtn">❓ 자료 안내</button>'; d.querySelector('button').onclick = () => start('lib'); const sm = ls.querySelector('summary'); if (sm) sm.after(d); else ls.prepend(d); }
     addEventListener('studio:editor-change', paintBanner);
-    if (tabs) tabs.addEventListener('click', () => setTimeout(paintBanner, 120));
+    for (const button of [tabs, $('#libTab')]) button?.addEventListener('click', () => setTimeout(paintBanner, 120));
     setInterval(() => { paintBanner(); paintIdLine(); }, 800); paintBanner(); paintIdLine();
     if (!getSeen('all')) setTimeout(() => { if (!activeBox) start('all'); }, 1200);      // 그사이 직접 연 안내가 있으면 덮어쓰지 않는다 (공통검토 #38)
   }

@@ -120,7 +120,7 @@
 
   // 단추: 맨 위 «자랑» 뒤 + 자료 탭
   const tt = document.getElementById('bTabTour');
-  if (tt) { const b = document.createElement('button'); b.id = 'bFeedback'; b.type = 'button'; b.textContent = '💬 후기 보내기'; b.title = '좋았던 점이나 막힌 곳을 알려 주고 싶을 때 후기 창을 열어요.'; b.onclick = () => open(); const ft = document.querySelector('#side .sbFoot .ft'); if (ft) { b.className = 'sbBig'; ft.before(b); } else tt.parentElement.append(b); }
+  if (tt) { const b = document.createElement('button'); b.id = 'bFeedback'; b.type = 'button'; b.textContent = '💬 후기 보내기'; b.title = '좋았던 점이나 막힌 곳을 알려 주고 싶을 때 후기 창을 열어요.'; b.onclick = () => open(); const ft = document.querySelector('#side .sbFoot .ft'); if (ft) { b.className = 'sbBig'; (document.getElementById('footActions')||ft).before(b); if(document.getElementById('footActions')) document.getElementById('footActions').prepend(b); } else tt.parentElement.append(b); }
   const lib = document.getElementById('libSec');
   if (lib) { const d = document.createElement('div'); d.className = 'rbNote'; d.innerHTML = '💬 써 보니 어땠나요? <button type="button" id="fbLibBtn">후기 보내기</button>'; d.querySelector('button').onclick = () => open(); const sum = lib.querySelector('summary'); sum.after(d); }
     // 미션 카드: 힌트를 다 본 뒤 한 번만 보이는 작은 링크 (팝업 아님). 눌러 열면 그 미션 이름이 같이 붙는다.
