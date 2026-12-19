@@ -711,6 +711,11 @@
     }
     positionOptions();
   }
+  // 춤 예제를 고르면(코드가 들어간 뒤) 곡 고르는 창은 저절로 닫는다
+  $('songSel')?.addEventListener('change', event => {
+    if (!event.currentTarget.value) return;
+    setTimeout(() => { if (!$('exBox').hidden) { showTool(); exampleButton.focus({ preventScroll: true }); } }, 150);
+  });
   box.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || (!repeatTarget && !event.target.closest('.pcToolbox,#pouchOptions,#pouchMyDrawer'))) return;
     if (repeatTarget) {
