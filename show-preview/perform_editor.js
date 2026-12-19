@@ -1397,7 +1397,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     setPlay(false); mTok = tok;
     await mPrep(); for (let k = 3; k >= 1; k--) { if (!alive()) return; hud('⏱ ' + k); mMsg('조종기 B 를 짧게 2번 누를 준비… ' + k); await sleepMs(mBeat); }
     if (!alive()) { hud(''); return; }
-    hud('0 — 지금 B 를 2번 눌러요!'); mUnpause(); rebase(); await auPlay(); mMsg('▶ 음악을 시작했어요. 조종기 B 를 짧게 2번 눌렀다면 로봇들이 함께 움직여요.'); setTimeout(() => { if (tok === mTok) hud(''); }, 1500);
+    hud('0 — 지금 B 를 2번 눌러요!'); mUnpause(); rebase(); await auPlay(); emitShow('groupStart'); mMsg('▶ 음악을 시작했어요. 조종기 B 를 짧게 2번 눌렀다면 로봇들이 함께 움직여요.'); setTimeout(() => { if (tok === mTok) hud(''); }, 1500);
   }
   function initBPractice() {
     const launch = document.createElement('button'), dlg = document.createElement('dialog');
