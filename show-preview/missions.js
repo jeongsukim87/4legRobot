@@ -56,6 +56,22 @@
     }
     return result;
   }
+  // 같은 블록 이름끼리 움직임(숫자·속도)이 서로 다른 게 있는지 — 복제한 걸음을 0.5배로 바꿨는지 본다
+  function walkVaries(c) {
+    const labels=[], stack=[];
+    c.split('\n').forEach((row,i)=>{
+      const head=row.match(/^\s*\/\/ ▼ (.+?)\s*$/);
+      if(head) stack.push({name:head[1], i}); else if(/^\s*\/\/ ▲/.test(row)) stack.pop();
+      labels[i]=stack.at(-1);
+    });
+    const sigs=new Map();
+    for(const s of parseMotion(c,25)) {
+      const b=labels[s.ln];
+      if(!b || b.name!=='앞으로 걷기' || !(s.t==='work' && s.d?.some(v=>v!==0))) continue;
+      sigs.set(b.i,(sigs.get(b.i)||'')+JSON.stringify([s.d,s.sp])+';');
+    }
+    return new Set(sigs.values()).size>=2;
+  }
   const greeting = b => b.name?.startsWith('손인사');
   const walked = b => b.name==='앞으로 걷기';
   const poseCount = c => {
@@ -133,7 +149,7 @@
         start: () => M('앞으로 걷기'),
         check: (c, r) => ok(playedBlocks(c).filter(walked).length >= 2, '앞으로 걷기가 두 번 나오게 «복제하기»를 써요.') || ok(r.done, '▶ 실행해요'),
         hints: ['«앞으로 걷기» 블록 위에서 마우스 오른쪽 버튼을 눌러요.', '메뉴에서 «복제하기»를 고르면 같은 블록이 하나 더 생겨요. 잘못 만들었다면 위쪽 ↶ 되돌리기가 있어요.'],
-        bonus: '복제한 블록의 숫자를 0.5배로 바꿔 한 걸음은 천천히 걷게 해 봐요.', bonusCheck: (c, r) => playedBlocks(c).filter(walked).length >= 2 && r.done },
+        bonus: '복제한 블록의 숫자를 0.5배로 바꿔 한 걸음은 천천히 걷게 해 봐요.', bonusCheck: (c, r) => playedBlocks(c).filter(walked).length >= 2 && walkVaries(c) && r.done },
       { id: 'rest', title: '숨 고르기', learn: '쉬기',
         story: '걷고 나서 바로 돌면 스피봇이 비틀거려요. 잠깐 숨을 골라야 해요.',
         goal: '앞으로 걸은 뒤 2초 이상 멈췄다가 왼쪽으로 돌아요.',
@@ -1212,7 +1228,8 @@ neo.color(0, 204, 68)`,
   }
   // 점수판: 목록(🎯 미션·☰ 목록)과 겹치지 않게 «얼마나 모았나»만 보여 준다 (2026-12-11 선생님: 같은 창이 세 군데서 뜸)
   let board = null;
-  const closeBoard = () => { board?.remove(); board = null; };
+  let boardOff = null, menuOff = null;
+  const closeBoard = () => { board?.remove(); board = null; if (boardOff) { document.removeEventListener('pointerdown', boardOff, true); boardOff = null; } };
   score.onclick = () => {
     if (board) return closeBoard();
     closePick(); closeMenu?.();
@@ -1243,10 +1260,10 @@ neo.color(0, 204, 68)`,
     document.body.append(board);
     const r = (score.hidden ? btn : score).getBoundingClientRect();
     board.style.left = Math.max(6, r.right - board.offsetWidth) + 'px'; board.style.top = (r.bottom + 6) + 'px';
-    setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!board?.contains(ev.target) && ev.target !== score) { closeBoard(); document.removeEventListener('pointerdown', off, true); } }, true));
+    setTimeout(() => { if (!board) return; boardOff = ev => { if (!board?.contains(ev.target) && ev.target !== score) closeBoard(); }; document.addEventListener('pointerdown', boardOff, true); });
   };
   let menu = null;
-  const closeMenu = () => { menu?.remove(); menu = null; };
+  const closeMenu = () => { menu?.remove(); menu = null; if (menuOff) { document.removeEventListener('pointerdown', menuOff, true); menuOff = null; } };
   score.addEventListener('contextmenu', e => {
     e.preventDefault(); closeMenu(); closePick(); closeBoard();
     menu = document.createElement('div'); menu.id = 'msnReset'; menu.setAttribute('role', 'dialog');
@@ -1265,7 +1282,7 @@ neo.color(0, 204, 68)`,
     document.body.append(menu);
     const r = score.getBoundingClientRect();
     menu.style.left = Math.max(6, r.right - menu.offsetWidth) + 'px'; menu.style.top = (r.bottom + 6) + 'px';
-    setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!menu?.contains(ev.target)) { closeMenu(); document.removeEventListener('pointerdown', off, true); } }, true));
+    setTimeout(() => { if (!menu) return; menuOff = ev => { if (!menu?.contains(ev.target)) closeMenu(); }; document.addEventListener('pointerdown', menuOff, true); });
   });
 
   function placeScore() {      // 위 도구 줄과 겹치면 그 아래로
@@ -1396,6 +1413,9 @@ neo.color(0, 204, 68)`,
       else el.classList.remove('msnLead');
     });
   }, 500);
+
+  // 탭을 옮기면(마우스든 키보드든) 열려 있던 미션 목록·점수판·초기화 창을 닫는다
+  new MutationObserver(() => { closePick(); closeBoard(); closeMenu(); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
 
   function resetForNewWork() {
     // 작업 저장소는 새 작업을 연 시점에 이미 비워졌어요.
