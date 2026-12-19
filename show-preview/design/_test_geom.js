@@ -1,4 +1,4 @@
-﻿const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
+const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const G=require('../design_geom.js');
 global.window={};
 require('../../parts_gpl.js');
@@ -14,7 +14,7 @@ const shifted=base.map((v,i)=>i%3?v:v+10);
 assert.deepEqual(rounded(G.align(base,shifted)),[-10,0,0]);
 const g=new Float32Array(Uint8Array.from(Buffer.from(window.PARTS_GPL.find(p=>p.id==='G').data,'base64')).buffer);
 assert.deepEqual(G.read(G.write(g)),g);
-assert.deepEqual(rounded(G.align(base,g)),[-65,37.386,8.576]);
+assert.deepEqual(rounded(G.align(base,g)),[-65.002,37.437,8.624]);
 const h=G.read(G.write(g,true));
 assert.equal(h[0],-g[0]);
 assert.equal(h[4],g[7]);

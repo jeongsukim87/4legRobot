@@ -1,0 +1,140 @@
+const DesignCheck=(()=>{
+  const GOOD=.3, WARN=.6;
+  const G=typeof module==='undefined'?DesignGeom:require('./design_geom');
+  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  function holes(m){
+    return m.loops.filter(l=>l.size[0]>1&&l.size[0]<4&&l.size[1]<4&&
+      Math.abs(l.center[0]-m.origin[0])<4).sort((a,b)=>a.center[1]-b.center[1]);
+  }
+  function transform(p,scale,shift){
+    const q=p.map((x,i)=>x*scale[i%3]+shift[i%3]);
+    if(scale[0]*scale[1]<0)for(let i=0;i<q.length;i+=9)
+      for(let j=i+3;j<i+6;j++) [q[j],q[j+3]]=[q[j+3],q[j]];
+    return q;
+  }
+  const mirror=(p,x)=>transform(p,[-1,1,1],[2*x,0,0]);
+  function prism(points,z,t){
+    const out=[],n=points.length;
+    for(let i=0;i<n;i++){
+      const a=points[i],b=points[(i+1)%n];
+      out.push(...a,z,...b,z,...b,t,...a,z,...b,t,...a,t);
+      if(i&&i<n-1)out.push(...points[0],z,...b,z,...a,z,...points[0],t,...a,t,...b,t);
+    }
+    return out;
+  }
+  function profile(w){
+    const lip=w.points.filter(a=>a[1]===w.max[1]).map(a=>a[0]);
+    const shoulder=Math.max(...w.points.filter(a=>a[0]===w.max[0]).map(a=>a[1]));
+    return {lip,shoulder};
+  }
+  function template(m){
+    const {win:w,z,top}=m,[x,y]=w.min,[u,v]=w.max;
+    const {lip,shoulder}=profile(w);
+    // 가운데 턱까지 한 덩어리로 만들기 위해 가운데에서 삼각형을 펼친다.
+    const ring=[[x,y],[u,y],[u,shoulder],[Math.max(...lip),shoulder],[Math.max(...lip),v],
+      [Math.min(...lip),v],[Math.min(...lip),shoulder],[x,shoulder]];
+    const out=[];
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length],c=w.center.slice(0,2);
+      out.push(...c,z,...b,z,...a,z,...c,top,...a,top,...b,top,
+        ...a,z,...b,z,...b,top,...a,z,...b,top,...a,top);
+    }
+    for(const h of holes(m))out.push(...prism(Array.from({length:64},(_,i)=>{
+      const a=i*Math.PI/32,r=h.size[0]/2;
+      return [h.center[0]+r*Math.cos(a),h.center[1]+r*Math.sin(a)];
+    }),z,top));
+    return new Float32Array(out);
+  }
+  function sizeWarning(base,p){
+    const b=G.bounds(base).size,r=G.bounds(p).size.map((x,i)=>x/b[i]);
+    const score=f=>r.reduce((s,x)=>s+Math.abs(Math.log(x*f)),0);
+    const f=[1,25.4,1/25.4,10,.1,1000,.001].sort((a,b)=>score(a)-score(b))[0];
+    if(score(f)<.6&&f!==1){
+      const n=Math.max(f,1/f);
+      return '⚠️ 단위가 '+(n===25.4?'inch':n===10?'cm':'m')+' 같아요('+n+'배). 지금 '+(f>1?'작아요':'커요');
+    }
+    if(r.some(x=>x<.5||x>2))return '⚠️ 너무 크거나 작아요';
+    return r.some(x=>Math.abs(x-1)>.05)?'⚠️ 날 길이/높이가 달라요':'크기 좋아요 ✅';
+  }
+  function pieces(p){
+    const seen=new Map(),parent=Int32Array.from({length:p.length/9},(_,i)=>i);
+    function root(i){
+      while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}
+      return i;
+    }
+    for(let i=0;i<p.length;i+=3){
+      const k=[0,1,2].map(j=>Math.round(p[i+j]*1000)).join(),t=Math.floor(i/9);
+      if(seen.has(k))parent[root(t)]=root(seen.get(k));else seen.set(k,t);
+    }
+    const groups=new Map();
+    for(let i=0;i<p.length;i+=9){
+      const k=root(i/9);
+      if(!groups.has(k))groups.set(k,[]);
+      const a=groups.get(k);
+      for(let j=0;j<9;j++)a.push(p[i+j]);
+    }
+    let small;
+    for(const a of groups.values()){
+      const b=G.bounds(a);
+      if(!small||Math.hypot(...b.size)<Math.hypot(...small.size))small=b;
+    }
+    return {count:groups.size,small};
+  }
+  function stats(p){
+    const {size,min}=G.bounds(p),moment=[0,0,0];
+    let sum=0,area=0,down=0;
+    for(let i=0;i<p.length;i+=9){
+      const [x,y,z,a,b,c,l,m,n]=p.subarray(i,i+9);
+      const v=x*(b*n-c*m)+y*(c*l-a*n)+z*(a*m-b*l);
+      sum+=v;
+      moment[0]+=v*(x+a+l);moment[1]+=v*(y+b+m);moment[2]+=v*(z+c+n);
+      const nz=(a-x)*(m-y)-(b-y)*(l-x);
+      const s=Math.hypot((b-y)*(n-z)-(c-z)*(m-y),(c-z)*(l-x)-(a-x)*(n-z),nz);
+      area+=s;if(-nz>s*Math.SQRT1_2)down+=s;
+    }
+    const volume=Math.abs(sum/6);
+    return {size,volume,weight:volume*.00124,center:moment.map(x=>sum?x/(4*sum):NaN),
+      fits:Math.floor(250/size[0])*Math.floor(250/size[1])>=4,over:100*down/area,
+      prints:[1,3].map(d=>G.section(p,min[1]+d,1))};
+  }
+
+  function inspect(m,p){
+    const screws=holes(m),errors=[0,0,0,0],bolt=[[0,0],[0,0]];
+    const bad=[false,false,false],w=m.win;
+    const {lip,shoulder}=profile(w);
+    const half=(Math.max(...lip)-Math.min(...lip))/2,step=w.max[1]-shoulder;
+    // 0.4 mm 간격에 더해 얇은 막의 위아래도 자른다.
+    const cuts=new Set([m.z+.01,m.top-.01]);
+    for(let z=m.z+.2;z<m.top;z+=.4)cuts.add(z);
+    for(let i=0;i<p.length;i+=9){
+      const z=p[i+2];
+      if(z>m.z&&z<m.top&&z===p[i+5]&&z===p[i+8]&&cuts.size<80){
+        cuts.add(z-.0001);cuts.add(z+.0001);
+      }
+    }
+    for(const z of cuts){
+      const {loops,edges}=G.section(p,z),l=G.opening(loops);
+      if(!l)bad[0]=true;
+      else for(let j=0;j<4;j++){
+        const k=j<2?'min':'max';
+        errors[j]=Math.max(errors[j],Math.abs(w[k][j%2]-l[k][j%2]));
+      }
+      screws.forEach((s,i)=>{
+        const h=loops.find(a=>a.size[0]<5&&a.size[1]<5&&distance(s.center,a.center)<2);
+        if(!h){bad[i+1]=true;return;}
+        bolt[i][0]=Math.max(bolt[i][0],distance(s.center,h.center));
+        bolt[i][1]=Math.max(bolt[i][1],...h.size.slice(0,2).map(d=>Math.abs(s.size[0]-d)));
+        if(h.points.some(a=>distance(a,h.center)<Math.min(...h.size.slice(0,2))/2-.1))bad[i+1]=true;
+      });
+      if(l&&edges.some(([a,b])=>[a,b,[(a[0]+b[0])/2,(a[1]+b[1])/2]].some(([x,y])=>
+        x>l.min[0]+.02&&x<l.max[0]-.02&&y>l.min[1]+.02&&
+        y<l.max[1]-(Math.abs(x-l.center[0])<half-.02 ? .02 : step+.02))))bad[0]=true;
+    }
+    return [errors,...bolt].map((values,i)=>{
+      const max=Math.max(...values);
+      return {values,blocked:bad[i],signal:bad[i]||max>WARN+1e-5?'❌':max>GOOD+1e-5?'⚠️':'✅'};
+    });
+  }
+  return {inspect,stats,pieces,sizeWarning,mirror,transform,template,prism,holes};
+})();
+if(typeof module!=='undefined')module.exports=DesignCheck;
