@@ -123,7 +123,9 @@
     const scale=Math.min(...data.map(s=>Math.min(130/s.size[0],76/s.size[2])));
     panel.querySelectorAll('#tableD canvas').forEach((c,i)=>drawPrint(c,data[i%data.length].prints[Math.floor(i/data.length)],scale));
   }
+  let onShapeChange=()=>{};
   function changed(){
+    onShapeChange();
     find('#reportD').textContent='';
     compare();
   }
@@ -240,6 +242,162 @@
     const mesh=kind==='plate'?DesignGen.join(DesignGen.arrange(p,x)):kind==='mirror'?C.mirror(p,x):p;
     download(kind==='stl'?'my_leg':'my_leg_'+kind,G.write(mesh,false,'Designed with 4Leg Spider Robot Studio'));
   });
+  const F=DesignFit, btn=id=>find('[data-dz="'+id+'"]');
+  const stock={G:original,H:new Float32Array(decode(window.PARTS.find(p=>p.id==='H').data).buffer)};
+  const shapes=()=>{
+    const p=current();
+    return {G:F.place(p,base,stock.G),H:F.place(p,base,stock.H,true)};
+  };
+  const badge=document.createElement('button');
+  badge.dataset.dz='restore-leg';
+  badge.textContent='🦿 내 다리 적용 중 — 되돌리기';
+  badge.style.cssText='position:absolute;bottom:84px;right:12px;z-index:12;background:#854210;border-radius:8px;padding:6px 10px;color:white;white-space:nowrap';
+  view.parentNode.append(badge);
+  const result=find('#fitResult');
+  let job=0;
+  function cancel(){
+    job++;
+    btn('cancel-fit').hidden=true;
+    result.textContent='';
+  }
+  function sync(dirty=false){
+    badge.hidden=!fittedLegs;
+    btn('apply-leg').disabled=!mine&&!fittedLegs;
+    btn('fit').disabled=!mine;
+    btn('refit').hidden=!(dirty&&mine&&fittedLegs);
+    const b=btn('apply-leg');
+    b.title=b.textContent=fittedLegs?'원래 다리로 되돌리기':'내 다리로 바꾸기';
+    b.setAttribute('aria-label',b.title);
+    b.setAttribute('aria-pressed',!!fittedLegs);
+  }
+  function swap(next){
+    const old=fittedLegs;
+    fittedLegs=next;
+    for(const it of items){
+      if(!/^P_[GH]$/.test(it.key))continue;
+      const part=studioPart(it.key.slice(2));
+      it.obj.children[0].geometry=stlGeo(part);
+      it.obj.children[1].geometry=part._e;
+    }
+    if(old)for(const part of Object.values(old)){part._g.dispose();part._e.dispose();}
+    sync();
+    phAnTok++;
+    pcStop(); PC.run=null; PC.snaps=[]; showCache=null; PH.at=null;
+    ldM=null;
+    if(PH.on)phReset(true);
+    else if(groundOn&&items.every(it=>it._flat)&&MODE.cur!=='asm')applyD(curD);
+    if(ldOv?.visible)ldOverlayOn();
+    return true;
+  }
+  function applyLeg(){
+    if(!mine)return false;
+    const next={};
+    for(const [id,p] of Object.entries(shapes())){
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.BufferAttribute(p,3));
+      g.computeVertexNormals();
+      const edges=p.length<450000?new THREE.EdgesGeometry(g,35):new THREE.BufferGeometry();
+      g.userData.shared=edges.userData.shared=true;
+      next[id]={id,vol:G.volume(p),_g:g,_e:edges};
+    }
+    return swap(next);
+  }
+  function restoreLeg(){return fittedLegs?swap(null):true;}
+  badge.onclick=restoreLeg;
+  btn('apply-leg').onclick=()=>fittedLegs?restoreLeg():applyLeg();
+  btn('refit').onclick=applyLeg;
+  btn('edit-leg').onclick=()=>DesignTab.goStep(2);
+  for(const [id,mode] of [['walk','code'],['dance','show'],['walk-compare','lab']])
+    btn(id).onclick=()=>setMode(mode,true);
+
+  // Sample obstacle surfaces once, then move samples into each leg's local frame.
+  function samples(geo){
+    const p=geo.attributes.position, idx=geo.index?.array, n=idx?.length||p.count;
+    const out=[], stride=3*Math.max(1,Math.ceil(n/6000));
+    const v=i=>new THREE.Vector3().fromBufferAttribute(p,idx?idx[i]:i);
+    for(let i=0;i+2<n;i+=stride){
+      const a=v(i),b=v(i+1),c=v(i+2);
+      const steps=Math.min(12,Math.ceil(Math.max(a.distanceTo(b),a.distanceTo(c),b.distanceTo(c))/3))||1;
+      for(let j=0;j<=steps;j++)for(let k=0;k<=steps-j;k++){
+        const u=j/steps,w=k/steps,r=1-u-w;
+        out.push(a.x*r+b.x*u+c.x*w,a.y*r+b.y*u+c.y*w,a.z*r+b.z*u+c.z*w);
+      }
+    }
+    return new Float32Array(out);
+  }
+  function fitScene(parts){
+    ensureFlat();
+    const meshes=[],cache=new Map();
+    for(const it of items){
+      const tag=legTagOf(it.name),group=legGroup(it.name);
+      const flat=new THREE.Matrix4().compose(it._flat.p,it._flat.q,it.obj.scale);
+      it.obj.updateWorldMatrix(true,true);
+      const inv=it.obj.matrixWorld.clone().invert();
+      it.obj.traverse(c=>{
+        if(!c.isMesh||c.userData.labVis||c.userData.bar||!c.geometry.attributes.position)return;
+        const id=c===it.obj.children[0]&&/^P_[GH]$/.test(it.key)?it.key[2]:null;
+        const key=id||c.geometry;
+        if(!cache.has(key))cache.set(key,samples(id?{attributes:{position:new THREE.BufferAttribute(parts[id],3)}}:c.geometry));
+        const local=flat.clone().multiply(inv).multiply(c.matrixWorld);
+        meshes.push({id,tag,group,local,points:cache.get(key)});
+      });
+    }
+    return meshes;
+  }
+  async function fit(){
+    cancel();
+    if(!mine)return;
+    const token=job;
+    btn('cancel-fit').hidden=false;
+    try{
+      const parts=shapes(), meshes=fitScene(parts),legs=meshes.filter(x=>x.id&&x.tag);
+      if(LEGTAGS.some(t=>!legs.some(x=>x.tag===t)||!jointPoints(t)))throw Error('조립 탭에서 네 다리를 먼저 완성해 주세요.');
+      const solids={},refs={};
+      for(const id of ['G','H']){
+        solids[id]=F.solid(parts[id]); refs[id]=F.solid(stock[id]);
+      }
+      let pose=Array(12).fill(0);
+      const frames=[pose];
+      for(const s of ldSteps(MACROS['앞으로 걷기'])){
+        const end=pose.map((x,i)=>x+s.d[i]);
+        frames.push(pose.map((x,i)=>(x+end[i])/2),end);
+        pose=end;
+      }
+      let standing='',height='',count=0,worst=0;
+      const hit=new Set();
+      for(const [i,d] of frames.entries()){
+        result.textContent='걷기 점검 중 '+i+' / '+(frames.length-1);
+        await new Promise(requestAnimationFrame);
+        if(token!==job)return;
+        const fk=phFK(d),tags=new Set();
+        for(const x of meshes)x.world=x.tag?fk[x.tag].G[x.group].clone().multiply(x.local):x.local;
+        for(const leg of legs){
+          const inv=leg.world.clone().invert();
+          for(const other of meshes){
+            if(leg===other)continue;
+            const mat=inv.clone().multiply(other.world);
+            const depth=F.overlap(other.points,mat.elements,solids[leg.id],refs[leg.id]);
+            if(depth){tags.add(leg.tag);worst=Math.max(worst,depth);}
+          }
+        }
+        if(i===0){
+          standing=tags.size?'❌ 서 있을 때 겹쳐요 · '+[...tags].join(', '):'✅ 서 있을 때 새 겹침을 찾지 못했어요.';
+          const low=(t,p)=>Math.min(...legs.filter(x=>x.tag===t).map(x=>F.bottom(p[x.id],x.world.elements)));
+          const z=LEGTAGS.map(t=>low(t,parts)),diff=z.map((v,k)=>v-low(LEGTAGS[k],stock));
+          const gap=Math.max(...z)-Math.min(...z);
+          height=(gap>1?'⚠️':'✅')+' 네 발 높이 차이 '+fmt(gap)+' mm'+(gap>1?' · 몸이 기울 수 있어요':'')+'\n원래 발끝보다 '+diff.map((v,k)=>LEGTAGS[k]+' '+fmt(Math.abs(v))+' mm '+(v<0?'낮음':'높음')).join(', ');
+        }else if(tags.size){count++;tags.forEach(t=>hit.add(t));}
+      }
+      result.textContent=[standing,(count?'❌':'✅')+' 걸을 때 '+count+'/'+(frames.length-1)+'장 겹침 '+[...hit].join(', '),'가장 깊이 겹친 곳 약 '+fmt(worst)+' mm',height].join('\n');
+      return {count,worst,standing,height};
+    }catch(e){result.textContent='⚠️ '+e.message;}
+    finally{if(job===token)btn('cancel-fit').hidden=true;}
+  }
+  btn('fit').onclick=fit;
+  btn('cancel-fit').onclick=cancel;
+  Object.assign(DesignTab,{applyLeg,restoreLeg,fit});
+  onShapeChange=()=>{cancel();sync(true);};
+  cancel();sync();
   async function load(file){
     if(!file)return;
     const id=++serial;
