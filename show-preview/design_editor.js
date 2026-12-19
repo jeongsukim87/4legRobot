@@ -1,0 +1,319 @@
+function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,upload}){
+ const {world,cam,controls,model,combined,update}=scene,T=THREE,G=DesignGeom;
+ const desk=document.createElement('section'),mini=document.createElement('div');
+ desk.id='dzDesk';mini.id='dzMini';
+ desk.className=mini.className='dzOverlay';
+ view.after(desk,mini);
+ desk.innerHTML=`<style>
+ #dzDesk,#dzMini{position:absolute;z-index:9;color:#eef6ff;background:#172538;border:1px solid #476281;border-radius:12px;box-shadow:0 8px 28px #0006;font:14px/1.6 sans-serif}
+ #dzMini{top:10px;left:10px;padding:4px}
+ #dzDesk{right:12px;top:60px;width:310px;height:640px;max-width:98%;max-height:92%;min-width:min(260px,96%);resize:both;overflow:hidden;display:flex;flex-direction:column}
+ #dzDesk.fold{height:auto!important;resize:none}
+ #dzDesk.fold .inside,#dzDesk [hidden]{display:none!important}
+ #dzDesk .inside{overflow:auto;padding:10px}
+ #dzDesk header{background:#254265;cursor:move;touch-action:none;padding:6px 10px;display:flex;align-items:center;justify-content:space-between}
+ #dzDesk button,#dzMini button{padding:6px;margin:2px;height:auto;white-space:normal}
+ #dzDesk button[aria-pressed=true]{background:#126ba2;outline:1px solid cyan}
+ #dzDesk input[type=number]{width:62px}
+ #dzDesk label{display:block;margin:4px 0}
+ #dzDesk h3{margin:10px 0 3px;font-size:14px;color:#9ad9ff}
+ #dzDesk .drawer{display:grid;grid-template-columns:repeat(3,1fr)}
+ @media(max-width:900px){#main #dzDesk{inset:auto 0 0!important;width:100%!important;max-width:100%;max-height:42%;resize:none}}
+ </style><header>📐 설계 도구</header><div class="inside"><div class="bar"></div>
+ <div class="normal"><h3>기본 도형</h3><div class="drawer"></div><div class="actions"></div>
+ <h3>내 도형</h3>🔒 보호 구역 · 고정<div class="list"></div><div class="props"></div></div></div>`;
+ const get=s=>desk.querySelector(s),head=get('header'),bar=get('.bar'),normal=get('.normal');
+ get('.inside').append(tools);
+ const small=matchMedia('(max-width:900px)'),parent=view.parentElement;
+ let state={};
+ try{state=JSON.parse(localStorage.dzWindow||'{}');}catch{}
+ function remember(){
+   try{localStorage.dzWindow=JSON.stringify(state);}catch{}
+ }
+ function place(x,y){
+   desk.style.left=Math.max(0,Math.min(x,parent.clientWidth-desk.offsetWidth))+'px';
+   desk.style.top=Math.max(0,Math.min(y,parent.clientHeight-desk.offsetHeight))+'px';
+ }
+ function fit(){
+   if(!desk.offsetWidth||small.matches)return;
+   if(state.x!=null)place(state.x,state.y);
+   if(!state.fold){state.w=desk.offsetWidth;state.h=desk.offsetHeight;remember();}
+ }
+ if(state.w){desk.style.width=state.w+'px';desk.style.height=state.h+'px';}
+ new ResizeObserver(fit).observe(desk);
+ new ResizeObserver(fit).observe(parent);
+ head.onpointerdown=e=>{
+   if(small.matches||e.target!==head)return;
+   const x=e.clientX-desk.offsetLeft,y=e.clientY-desk.offsetTop;
+   head.setPointerCapture(e.pointerId);
+   head.onpointermove=e=>{place(e.clientX-x,e.clientY-y);state.x=desk.offsetLeft;state.y=desk.offsetTop;};
+   head.onlostpointercapture=()=>{head.onpointermove=null;remember();};
+ };
+ function button(el,text,fn,title=text,id){
+   const b=document.createElement('button');
+   b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);
+   if(id)b.dataset.dz=id;
+   b.onclick=fn;el.append(b);return b;
+ }
+ function fold(){
+   desk.classList.toggle('fold',!!state.fold);
+   foldButton.textContent=state.fold?'펼치기':'접기';remember();
+ }
+ const foldButton=button(head,'접기',()=>{state.fold=!state.fold;fold();},'도구 창 접기 또는 펼치기');
+ fold();
+ const chosen=o=>d.selection.includes(o.id)&&!o.locked&&!o.hidden;
+ const selected=()=>d.objects.filter(chosen);
+ const movable=()=>selected().filter(o=>o.type!=='blade');
+ const tip=()=>d.objects[0].params.points.reduce((a,b)=>a[1]<b[1]?a:b);
+ const bounds=o=>G.bounds(DesignGen.join(DesignShapes.shells(o)));
+ function select(o,shift){
+   d.selection=!o?[]:!shift?[o.id]:chosen(o)?d.selection.filter(id=>id!==o.id):[...d.selection,o.id];
+   history.select();render(parts);
+ }
+ function duplicate(mirror){
+   const copies=movable().map(o=>{
+     const c=DesignDoc.copy({...d,objects:[o]}).objects[0];
+     c.id=DesignDoc.object(o.type).id;c.name+=' 복사';
+     if(mirror){c.pos[0]=2*mount.origin[0]-o.pos[0];c.mirror=!o.mirror;}
+     else c.pos[0]+=d.snap;
+     return c;
+   });
+   if(copies.length){d.objects.push(...copies);d.selection=copies.map(o=>o.id);refresh();}
+ }
+ function remove(){
+   if(!movable().length)return;
+   d.objects=d.objects.filter(o=>!chosen(o)||o.type==='blade');d.selection=[];refresh();
+ }
+ const sets=[mini,bar].map(el=>[
+   button(el,'↶',()=>restore(false),'되돌리기 Ctrl+Z','undo'),
+   button(el,'↷',()=>restore(true),'다시 하기 Ctrl+Shift+Z','redo'),
+   button(el,'복제',()=>duplicate(false),'복제 Ctrl+D','duplicate'),
+   button(el,'삭제',remove,'삭제 Delete','delete')]);
+ function buttons(){
+   for(const [u,r,c,x] of sets){
+     u.disabled=!history.past.length;r.disabled=!history.future.length;
+     c.disabled=x.disabled=!movable().length||!tools.hidden;
+   }
+ }
+ const drawer=get('.drawer'),actions=get('.actions');
+ for(const type of ['box','cyl','sphere','cone','wedge','ribs']){
+   button(drawer,DesignDoc.names[type],()=>{
+     const [x,y]=tip(),rib=type==='ribs';
+     const o=DesignDoc.object(type,[x+1.5,y+3,0],rib?[6,1,2]:[5,5,4],rib?{count:3,spacing:2}:{});
+     d.objects.push(o);d.selection=[o.id];refresh();
+   },DesignDoc.names[type]+' 추가',type);
+ }
+ button(actions,'📂 STL 가져오기',upload);
+ button(actions,'좌우 거울 복제',()=>duplicate(true));
+ for(const [name,k] of [['가운데 맞추기',0],['날 끝 맞추기',1],['바닥에 붙이기',2]]){
+   button(actions,name,()=>{
+     for(const o of movable())o.pos[k]+=k===0?mount.origin[0]-bounds(o).center[0]:(k===1?tip()[1]:0)-bounds(o).min[k];
+     refresh();
+   });
+ }
+ const snap=document.createElement('select');
+ for(const n of [.1,.5,1,5])snap.add(new Option(n+' mm',n));
+ snap.setAttribute('aria-label','스냅 간격');actions.append(' 스냅 ',snap,document.createElement('br'));
+ snap.onchange=()=>{d.snap=+snap.value;refresh();};
+ function look(dir){
+   const b=combined()?G.bounds(combined()):null;
+   if(!b)return;
+   controls.target.set(...b.center);
+   cam.position.copy(controls.target).add(dir.clone().normalize().multiplyScalar(300));
+   controls.update();cam.updateMatrixWorld();
+   const span=[0,1].map(i=>new T.Vector3().setFromMatrixColumn(cam.matrixWorld,i).toArray()
+     .reduce((s,v,k)=>s+Math.abs(v)*b.size[k],0));
+   cam.zoom=.84*Math.min(2*cam.right/span[0],2*cam.top/span[1]);cam.updateProjectionMatrix();
+ }
+ for(const [name,dir] of [['위에서 보기',[0,0,1]],['옆에서 보기',[1,0,0]],['앞에서 보기',[0,-1,.00001]],['3D',[1,-1,1]],['모두 보기',null]])
+   button(actions,name,()=>look(dir?new T.Vector3(...dir):cam.position.clone().sub(controls.target)));
+ function properties(){
+   const list=get('.list'),props=get('.props');
+   list.replaceChildren();props.replaceChildren();snap.value=d.snap;
+   for(const o of d.objects){
+     const row=document.createElement('div');list.append(row);
+     const b=button(row,(chosen(o)?'✓ ':'')+o.name,e=>select(o,e.shiftKey));
+     b.disabled=!!(o.hidden||o.locked);b.setAttribute('aria-pressed',chosen(o));
+     for(const [key,icon,title] of [['hidden',o.hidden?'숨김':'👁','보이기 또는 숨기기'],['locked',o.locked?'🔒':'🔓','잠금 또는 풀기']])
+       button(row,icon,()=>{o[key]=!o[key];d.selection=d.selection.filter(id=>id!==o.id);refresh();},o.name+' '+title);
+   }
+   const o=selected().at(-1);
+   if(!o)return;
+   const label=document.createElement('h3');label.textContent='■ '+o.name;label.style.color='#ffb55c';props.append(label);
+   function field(el,name,value,set,type='number'){
+     const input=document.createElement('input');input.type=type;input.value=value;input.step='any';
+     input.setAttribute('aria-label',name);el.append(input);
+     input.onkeydown=e=>{if(e.key==='Enter')input.blur();};
+     input.onchange=()=>{
+       if(type==='text')set(input.value.trim()||o.name);
+       else if(input.value&&Math.abs(+input.value)<=10000)set(+input.value);
+       refresh();
+     };
+   }
+   props.append('이름 ');field(props,'이름',o.name,v=>o.name=v,'text');
+   const meshes=parts.filter(p=>p.o===o).map(p=>p.mesh);
+   if(meshes.length){
+     const dims=document.createElement('div');
+     dims.textContent='전체 크기 '+G.bounds(DesignGen.join(meshes)).size.map(n=>n.toFixed(1)).join(' × ')+' mm';
+     props.append(dims);
+   }
+   if(o.type==='blade'){button(props,'윤곽 고치기',()=>toggle.click());return;}
+   for(const [key,title] of [['pos','위치 mm'],['size','크기 mm'],['rot','회전 °']]){
+     if(o.type==='stl'&&key!=='pos')continue;
+     const row=document.createElement('div');props.append(row);row.append(title,document.createElement('br'));
+     o[key].forEach((v,k)=>{
+       const axis='XYZ'[k];row.append(axis);
+       field(row,title+axis,+v.toFixed(3),n=>o[key][k]=key==='size'?Math.max(.1,n):n);
+     });
+   }
+   if(o.type==='stl'){
+     button(props,'180° 돌리기',()=>{o.rot[2]=(o.rot[2]+180)%360;refresh();});
+     button(props,'좌우 뒤집기',()=>{o.mirror=!o.mirror;refresh();});
+     button(props,'다시 맞추기',()=>{o.pos=o.params.origin.slice();o.rot=[0,0,0];o.mirror=false;refresh();});
+   }
+   if(o.params.vertices)return;
+   if(o.type==='sphere')button(props,o.params.half?'구로 바꾸기':'반구로 바꾸기',()=>{o.params.half=!o.params.half;refresh();});
+   if(o.type==='ribs'){
+     props.append('개수');field(props,'개수',o.params.count,n=>o.params.count=Math.max(1,Math.min(30,Math.round(n))));
+     props.append('간격 mm');field(props,'간격',o.params.spacing,n=>o.params.spacing=Math.max(.1,n));
+   }
+ }
+ const grid=new T.Group(),overlay=new T.Group();
+ world.add(grid,overlay);
+ function line(group,coords,color,dashed=false){
+   const material=dashed?new T.LineDashedMaterial({color,dashSize:1,gapSize:.6,depthTest:false}):new T.LineBasicMaterial({color});
+   const path=new T.Line(new T.BufferGeometry().setFromPoints(coords.map(a=>new T.Vector3(...a))),material);
+   if(dashed){path.computeLineDistances();path.renderOrder=10;material.transparent=true;}
+   group.add(path);
+ }
+ for(let i=-100;i<=100;i+=5){
+   const color=i%25?0x22354c:0x395774;
+   line(grid,[[-165,i,0],[35,i,0]],color);
+   line(grid,[[i-65,-100,0],[i-65,100,0]],color);
+   if(i%25===0){
+     const c=document.createElement('canvas');c.width=160;c.height=48;
+     const ctx=c.getContext('2d');ctx.fillStyle='#aed9fa';ctx.font='34px sans-serif';ctx.fillText(i+' mm',2,36);
+     const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));
+     sprite.position.set(-86,i,.1);sprite.scale.set(11,3.3,1);grid.add(sprite);
+   }
+ }
+ for(const loop of [mount.win,...DesignCheck.holes(mount)])
+   line(grid,[...loop.points,loop.points[0]].map(([x,y])=>[x,y,mount.top+.1]),0xff4242,true);
+ let active=false,flat=false,parts=[],hits=[],handles=[];
+ function show(on,outline){
+   active=on;flat=outline;desk.hidden=mini.hidden=!on;
+   normal.hidden=outline;
+   if(outline&&state.fold){state.fold=false;fold();}
+   grid.visible=on&&!outline;overlay.visible=!outline;
+   buttons();fit();
+ }
+ function render(next,preview=false){
+   parts=next;
+
+   overlay.children.slice().forEach(m=>{overlay.remove(m);m.geometry.dispose();m.material.dispose();});
+   hits=[];handles=[];world.userData.edit=[];
+   for(const {mesh,o,bad} of parts){
+     const color=!o?0xadb7c5:bad?0xff2339:chosen(o)?0xffc462:[0xff8524,0xffa240,0xf76b23][d.objects.indexOf(o)%3];
+     const m=model(mesh,color,2);overlay.add(m);world.userData.edit.push(m);
+     if(!o||o.locked)continue;
+     m.userData.object=o;hits.push(m);
+   }
+   update();
+   for(const o of selected()){
+     const meshes=parts.filter(p=>p.o===o).map(p=>p.mesh);
+     if(!meshes.length)continue;
+     const b=G.bounds(DesignGen.join(meshes));
+     const editable=o.type!=='blade'&&o.type!=='stl';
+     const size=editable?o.size.slice():b.size;
+     if(o.type==='ribs'&&!o.params.vertices)size[1]+=(o.params.count-1)*o.params.spacing;
+     const frame=new T.Group();
+     frame.position.set(...(editable?o.pos:b.center));
+     if(editable){
+       frame.rotation.set(...o.rot.map(a=>a*Math.PI/180),'ZYX');
+       if(o.mirror)frame.scale.x=-1;
+     }
+     const box=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(...size)),new T.LineBasicMaterial({color:0x69f6ff}));
+     box.applyMatrix4((frame.updateMatrix(),frame.matrix));
+     overlay.add(box);
+     if(o.type==='blade'||o.type==='stl')continue;
+     const r=Math.min(1.2,.65/cam.zoom,Math.max(.2,Math.min(...b.size)*.19));
+     for(let i=0;i<=8;i++){
+       const sign=i===8?[0,0,1]:[1,2,4].map(bit=>i&bit?1:-1);
+       const h=new T.Mesh(new T.BoxGeometry(2*r,2*r,2*r),new T.MeshBasicMaterial({color:i===8?0x59faff:0xffffff,depthTest:false,transparent:true}));
+       h.renderOrder=12;h.position.set(...size.map((v,k)=>i===8?(k===0?v/2+3*r:k===2?v/2:0):sign[k]*v/2)).applyMatrix4(frame.matrix);
+       h.userData={object:o,sign,height:i===8};handles.push(h);overlay.add(h);
+     }
+   }
+   if(!preview){properties();buttons();}
+ }
+ const ray=new T.Raycaster();
+ function pointer(e){
+   const r=view.getBoundingClientRect();
+   cam.updateMatrixWorld();overlay.updateMatrixWorld(true);
+   ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},cam);
+   return ray.ray.origin.clone();
+ }
+ let drag;
+ view.addEventListener('pointerdown',e=>{
+   if(!active||flat||e.button||drag)return;
+   const start=pointer(e);
+   const h=ray.intersectObjects(handles,false)[0]?.object;
+   const o=(h||ray.intersectObjects(hits,false)[0]?.object)?.userData.object;
+   if(!o){select(null);return;}
+   e.stopImmediatePropagation();view.setPointerCapture(e.pointerId);
+   if(!h&&(e.shiftKey||!chosen(o)))select(o,e.shiftKey);
+
+   if(!chosen(o)||o.type==='blade')return;
+   drag={id:e.pointerId,start,h:h?.userData,alt:e.altKey,x:e.clientX,y:e.clientY,
+     objects:(h?[o]:movable()).map(obj=>[obj,{pos:obj.pos.slice(),size:obj.size.slice(),rot:obj.rot.slice()}])};
+ },true);
+ view.addEventListener('dblclick',e=>{
+   if(!active||flat)return;
+   pointer(e);
+   if(ray.intersectObjects(hits,false)[0]?.object.userData.object.type==='blade')toggle.click();
+ });
+ view.addEventListener('pointermove',e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   const {start,h,alt,x,y,objects}=drag;
+   const movement=pointer(e).sub(start);
+   const round=n=>Math.round(n/d.snap)*d.snap;
+   for(const [o,initial] of objects){
+     if(h){
+       // Convert the screen displacement to the object's local axes.
+       const rotation=new T.Quaternion().setFromEuler(new T.Euler(...o.rot.map(a=>a*Math.PI/180),'ZYX'));
+       const local=movement.clone();
+       if(o.mirror)local.x*=-1;
+       const delta=local.applyQuaternion(rotation.clone().invert()).toArray();
+       if(h.height)delta[2]=(y-e.clientY)*2*cam.top/(cam.zoom*view.clientHeight);
+       o.size=initial.size.map((v,k)=>Math.max(.1,v+round(delta[k]*h.sign[k])));
+       const shift=new T.Vector3(...o.size.map((v,k)=>h.sign[k]*(v-initial.size[k])/2)).applyQuaternion(rotation);
+       if(o.mirror)shift.x*=-1;
+       o.pos=initial.pos.map((v,k)=>v+shift.getComponent(k));
+     }else if(alt&&o.type!=='stl')o.rot[2]=initial.rot[2]+e.clientX-x;
+     else o.pos=initial.pos.map((v,k)=>v+round(movement.getComponent(k)));
+   }
+   drag.moved=true;refresh(true);
+ },true);
+ view.addEventListener('lostpointercapture',e=>{
+   if(drag?.id!==e.pointerId)return;
+   const moved=drag.moved;drag=null;if(moved)refresh();
+ });
+ window.addEventListener('keydown',e=>{
+   if(document.body.dataset.mode!=='design'||drag||e.defaultPrevented||e.isComposing||
+     e.target.isContentEditable||e.target.closest?.('input,textarea,select,dialog,#pouch')||document.querySelector('dialog[open]'))return;
+   const key=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
+   const delta={arrowleft:[0,-1],arrowright:[0,1],arrowup:[1,1],arrowdown:[1,-1],pageup:[2,1],pagedown:[2,-1]}[key];
+   let action;
+   if(ctrl&&['z','y'].includes(key))action=()=>restore(key==='y'||e.shiftKey);
+   else if(active&&!flat){
+     if(ctrl&&key==='d')action=()=>duplicate(false);
+     else if(!ctrl&&key==='delete')action=remove;
+     else if(!ctrl&&delta&&movable().length)action=()=>{
+       for(const o of movable())o.pos[delta[0]]+=delta[1]*(e.shiftKey?.1:d.snap);
+       refresh();
+     };
+   }
+   if(action){e.preventDefault();e.stopImmediatePropagation();action();}
+ },true);
+ return {show,render,buttons};
+}
