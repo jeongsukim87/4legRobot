@@ -57,6 +57,7 @@ const DesignCheck=(()=>{
     return r.some(x=>Math.abs(x-1)>.05)?'⚠️ 날 길이/높이가 달라요':'크기 좋아요 ✅';
   }
   function pieces(p){
+    if(p.connectedShells)return {count:1};
     const seen=new Map(),parent=Int32Array.from({length:p.length/9},(_,i)=>i);
     function root(i){
       while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}
@@ -94,7 +95,7 @@ const DesignCheck=(()=>{
     }
     const volume=Math.abs(sum/6);
     return {size,volume,weight:volume*.00124,center:moment.map(x=>sum?x/(4*sum):NaN),
-      fits:Math.floor(250/size[0])*Math.floor(250/size[1])>=4,over:100*down/area,
+      fits:[1,2,4].some(n=>n*(size[0]+5)<=255&&4/n*(size[1]+5)<=255),over:100*down/area,
       prints:[1,3].map(d=>G.section(p,min[1]+d,1))};
   }
 
