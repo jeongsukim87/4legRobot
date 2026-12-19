@@ -21,43 +21,43 @@
   `;
   document.head.append(style);
   panel.innerHTML=`
-    <article><h3>1 · 아이디어</h3>어떤 발끝이 잘 걸을까요? 바꾸고 싶은 모양을 그려 보세요.</article>
-    <article><h3>2 · 기본 파일 받기</h3>
+    <article><h3>어떤 발끝을 만들까요?</h3>도마뱀의 돌기, 고양이의 발톱, 개구리의 넓은 발을 떠올려 보세요.<label>내 가설<textarea id="goalD" style="width:100%" placeholder="발끝을 뾰족하게 하면 덜 미끄러질 것이다"></textarea></label></article>
+    <article><h3>기본 파일 받기</h3>
       <button data-file="base">⬇ 아랫다리 편집용 기본 모델 (.stl)</button>
       <button data-file="G">⬇ 거미다리 원형 (참고용 .stl)</button>
       <button data-file="H">⬇ 거울 짝 H (참고용 .stl)</button>
       <button data-file="holes">⬇ 구멍 틀 (.stl)</button>
       틴커캐드에서 틀을 ‘구멍’으로 바꾸고 모양을 겹쳐 그룹으로 묶어요.
     </article>
-    <article><h3>3 · 틴커캐드</h3>
+    <article><h3>틴커캐드</h3>
       <a href="https://www.tinkercad.com/" target="_blank" rel="noopener noreferrer">틴커캐드 열기 ↗</a> → 새 디자인 → 가져오기에서 lowerleg_base.stl을 골라요. mm, 100%로 열고 모터가 들어갈 창과 나사 구멍은 그대로 두세요. 발끝을 바꾼 뒤 내보내기에서 STL을 골라요.</article>
-    <article><h3>4 · 내 STL 겹쳐 보기</h3>
+    <article><h3>내 STL 겹쳐 보기</h3>
       <span style="color:#84c4ff">파랑 · 기본</span>　<span style="color:#ffb775">주황 · 내 모양</span><br>
       파일은 이 컴퓨터에서만 열어요. 어디에도 보내지 않아요.
       <label>여기나 3D 화면에 끌어 놓기 (20MB 이하)<input type="file" accept=".stl"></label>
-      <output aria-live="polite"></output>
-      <label><input id="shadowG" type="checkbox" checked> 회색 · 참고 그림자</label>
+      <output id="infoD" aria-live="polite"></output>
+      <details id="settingsD"><summary>3D 보기 설정</summary><label><input type="checkbox" id="blueD"> 파랑 · 기본</label><label><input id="shadowG" type="checkbox" checked> 회색 · 참고 그림자</label>
       <label><input id="wireD" type="checkbox"> 선으로 보기</label>
       <label>투명도 <input id="alphaD" type="range" min="0" max="95" value="45"></label>
       <label>단면 높이 <span id="cutValue"></span><input id="cutD" type="range" min="0" max="17.3" step=".1" value="17.3"></label>
       화면을 끌어 돌리고 휠로 확대해요.<br>
       <button id="resetD">위에서 보기</button> <button id="sideD">옆에서 보기</button>
-      <button id="zoomInD">확대</button> <button id="zoomOutD">축소</button>
+      <button id="zoomInD">확대</button> <button id="zoomOutD">축소</button></details>
       <fieldset disabled><legend>내 모양 맞추기</legend>
       ${['X','Y','Z'].map(a=>`<label>${a} 이동 <span>0 mm</span><input type="range" min="-100" max="100" step=".1" value="0"></label>`).join('')}
       <button id="turnD">180° 돌리기</button> <button id="flipD">좌우 뒤집기</button> <button id="alignD">다시 맞추기</button></fieldset>
       <label><input type="checkbox" id="saveD" checked> 지금 맞춘 위치로 저장 (끄면 자동 정렬만)</label>
       <button disabled id="mirrorD">내 모양의 거울 짝 받기</button>
     </article>
-    <article><h3>5 · 점검</h3>
+    <article><h3>점검</h3>
       <button disabled id="checkD">점검하기</button>
       <output aria-live="polite" id="reportD"></output>
       참고용입니다. 최종 확인은 출력물을 끼워 보는 것!</article>
-    <article><h3>6 · 비교하고 생각하기</h3>
+    <article><h3>비교하고 생각하기</h3>
       <b>내 발도장</b> · 발끝에서 1 mm와 3 mm 안쪽을 잘랐어요. 바닥에 닿는 모양이에요. 넓다고 덜 미끄러지는 건 아니에요 — 실험으로 확인해요.
       <div style="overflow:auto"><table id="tableD" style="width:100%;table-layout:fixed;min-width:290px;text-align:center;font-size:12px"></table></div>
       길이와 무게의 %는 원형 대비예요.<hr>
-      <b>마찰 실험 기록기</b> · 경사판을 천천히 기울여 로봇(또는 다리 조각)이 미끄러지기 시작한 각도를 적어요. 이건 경사판 실험으로만 알 수 있어요. 사이트가 예측하지 않아요.
+    </article><article><b>마찰 실험 기록기</b> · 경사판을 천천히 기울여 로봇(또는 다리 조각)이 미끄러지기 시작한 각도를 적어요. 이건 경사판 실험으로만 알 수 있어요. 사이트가 예측하지 않아요.
       <div id="frictionD">${['원형','내 것'].map(name=>`<div class="angleD">${name}
         ${[1,2,3].map(i=>`<input type="number" autocomplete="off" aria-label="${name} ${i}회 각도" min="0" max="90" step="any" style="width:23%">`).join('')}°
         <output></output><div style="background:#72ceff;height:7px;width:0"></div></div>`).join('')}</div>
@@ -82,6 +82,7 @@
       G.write(C.template(mount),false,'4Leg Spider Robot Studio hole template'):G.write(original,k==='H'));
   };
   function current(adjust=true){
+    if(drawn)return drawn;
     return C.transform(mine.geometry.attributes.position.array,adjust?mine.scale.toArray():[1,1,1],
       adjust?mine.position.toArray():offset);
   }
@@ -175,8 +176,9 @@
   }
   const ref=model(original,0x959ca8,0), blue=model(base,0x238cff,1);
   ref.position.set(...G.align(base,original));
-  let mine, offset, serial=0;
+  let mine, drawn, offset, serial=0;
   function update(){
+    blue.visible=find('#blueD').checked;
     ref.visible=find('#shadowG').checked;
     plane.constant=+find('#cutD').value;
     find('#cutValue').textContent=plane.constant>box.max[2]?'전체':plane.constant+' mm';
@@ -184,7 +186,7 @@
       mesh.material.opacity=(1-find('#alphaD').value/100)*(mesh===ref ? .55 : 1);
       mesh.material.wireframe=find('#wireD').checked;
     }
-    if(mine) panel.querySelectorAll('fieldset input').forEach((r,j)=>{
+    if(mine&&!drawn) panel.querySelectorAll('fieldset input').forEach((r,j)=>{
       r.previousElementSibling.textContent=r.value+' mm';
       mine.position.setComponent(j,offset[j]+Number(r.value));
     });
@@ -208,7 +210,7 @@
   function info(p,label){
     const size=G.bounds(p).size;
     const dims=v=>v.map(x=>x.toFixed(1)).join(' × ');
-    find('output').textContent=label+' · 삼각형 '+(p.length/9).toLocaleString()+'개\n크기 '+dims(size)+' mm\n부피 '+G.volume(p).toFixed(1)+' mm³'+(p===base?'':'\n기본과 차이 '+dims(size.map((x,i)=>x-box.size[i]))+' mm');
+    find('#infoD').textContent=label+' · 삼각형 '+(p.length/9).toLocaleString()+'개\n크기 '+dims(size)+' mm\n부피 '+G.volume(p).toFixed(1)+' mm³'+(p===base?'':'\n기본과 차이 '+dims(size.map((x,i)=>x-box.size[i]))+' mm');
   }
   info(base,'기본');
   const sliders=panel.querySelectorAll('fieldset input');
@@ -221,6 +223,23 @@
   find('#alignD').onclick=align;
   find('#turnD').onclick=()=>{mine.scale.x*=-1; mine.scale.y*=-1;changed();};
   find('#flipD').onclick=()=>{mine.scale.x*=-1;changed();};
+  function disposeMine(){
+    if(mine){world.remove(mine);mine.geometry.dispose();mine.material.dispose();mine=null;}
+  }
+  function setDrawing(p){
+    serial++;
+    disposeMine();
+    drawn=p;
+    if(p)mine=model(p,0xff781c,2);
+    find('fieldset').disabled=find('#mirrorD').disabled=true;
+    find('#checkD').disabled=!p;
+    update();changed();
+  }
+  const editor=DesignDraw(panel,view,base,setDrawing,kind=>{
+    const p=current(),x=mount.origin[0];
+    const mesh=kind==='plate'?DesignGen.join(DesignGen.arrange(p,x)):kind==='mirror'?C.mirror(p,x):p;
+    download(kind==='stl'?'my_leg':'my_leg_'+kind,G.write(mesh,false,'Designed with 4Leg Spider Robot Studio'));
+  });
   async function load(file){
     if(!file)return;
     const id=++serial;
@@ -230,16 +249,18 @@
       if(id!==serial)return;
       const p=G.read(buf), m=G.mount(p), a=G.anchor(p,m||null);
       info(p,'내 모양');
-      find('output').textContent+='\n'+C.sizeWarning(base,p)+(m?'':'\n자동으로 못 맞췄어요, 직접 맞춰 주세요');
+      find('#infoD').textContent+='\n'+C.sizeWarning(base,p)+(m?'':'\n자동으로 못 맞췄어요, 직접 맞춰 주세요');
       offset=m?mount.origin:G.anchor(base,null);
       find('#mirrorD').disabled=find('#checkD').disabled=false;
       for(let i=0;i<p.length;i++) p[i]-=a[i%3];
-      if(mine){ world.remove(mine); mine.geometry.dispose(); mine.material.dispose(); }
+      disposeMine();
+      drawn=null;
       mine=model(p,0xff781c,2);
       mine.position.set(...offset);
       find('fieldset').disabled=false;
       align();
-    }catch(e){find('output').textContent=e.message;}
+      editor.uploaded();
+    }catch(e){find('#infoD').textContent=e.message;}
   }
   find('input[type=file]').onchange=e=>{load(e.target.files[0]); e.target.value='';};
   for(const el of [panel,view]){

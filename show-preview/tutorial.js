@@ -1144,7 +1144,7 @@ neo.color(0, 0, 0)`,
 
   if ($('#libTab')) TOURS.all.splice(TOURS.all.findIndex(s=>s.sel==='#bFeedback'),0,{sel:'#libTab',always:true,txt:'<b>📁 자료</b><br>조립 영상과 프로그램은 여기서 받아요.'});
   if ($('#designPanel') && window.DESIGN_TAB_OFF!==true) TOURS.design = [
-    {sel:'#designPanel',mode:'design',txt:'기본 파일을 받아 틴커캐드에서 다리 모양을 바꿔요. 만든 STL을 열어 파란색과 주황색 구멍이 맞는지 보세요.'}
+    {sel:'#designPanel',mode:'design',txt:'목표를 정하고 점을 움직여 발끝을 그려요. 점검한 뒤 STL을 받아 보세요.'}
   ];
   TOURS.lib = [
     { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조립 영상과 프로그램(.hex)을 받아요.<br>우리 모둠 조종기의 신호를 받도록 모둠 번호가 든 프로그램을 로봇에 넣어요.' + teacherGalleryButton },
