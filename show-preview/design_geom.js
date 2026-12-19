@@ -1,4 +1,4 @@
-﻿const DesignGeom = (() => {
+const DesignGeom = (() => {
   const maxBytes = 20 * 1024 * 1024, limit = 500000;
   function count(n) {
     if (n > limit) throw Error('삼각형이 50만 개를 넘어요.');
@@ -38,9 +38,9 @@
     if(!p.every(Number.isFinite)) throw Error('좌표를 읽을 수 없어요.');
     return p;
   }
-  function write(p, mirror=false) {
+  function write(p, mirror=false,header='Derived from regishsu Spider robot (GPL) — 4Leg Spider Robot Studio') {
     const buf=new ArrayBuffer(84+p.length/9*50), d=new DataView(buf);
-    new Uint8Array(buf).set(new TextEncoder().encode('Derived from regishsu Spider robot (GPL) — 4Leg Spider Robot Studio'));
+    new Uint8Array(buf).set(new TextEncoder().encode(header).subarray(0,80));
     d.setUint32(80,p.length/9,true);
     for(let i=0,o=84;i<p.length;i+=9,o+=50){
       const v=Array.from(p.subarray(i,i+9));
@@ -70,8 +70,61 @@
     }
     return Math.abs(sum/6);
   }
-  // G → base ≈ (-65, +37.386, +8.576) mm. 날은 두 모델 모두 -Y 쪽으로 뻗는다.
-  function anchor(p){
+  // 삼각형의 두 교점을 같은 감김 방향으로 이어 단면을 만든다.
+  function section(p,h,axis=2){
+    const edges=[], next=new Map(), key=a=>a.map(x=>Math.round(x*1e5)).join();
+    let area=0;
+    for(let i=0;i<p.length;i+=9){
+      let a,b;
+      for(let j=0;j<9;j+=3){
+        const u=i+j,v=i+(j+3)%9,l=p[u+axis],r=p[v+axis];
+        if((l>h)===(r>h))continue;
+        const point=[0,3-axis].map(k=>p[u+k]+(p[v+k]-p[u+k])*(h-l)/(r-l));
+        if(l>h)a=point;else b=point;
+      }
+      if(!a)continue;
+      area+=(a[0]*b[1]-a[1]*b[0])/2;
+      if(key(a)===key(b))continue;
+      edges.push([a,b]); next.set(key(a),b);
+    }
+    const loops=[];
+    for(const [start] of edges){
+      let a=start,points=[];
+      while(next.has(key(a))){
+        points.push(a);
+        const k=key(a);a=next.get(k);next.delete(k);
+      }
+      if(points.length<3||key(a)!==key(start))continue;
+      const box=bounds(points.flatMap(([x,y])=>[x,y,h]));
+      loops.push({...box,points});
+    }
+    return {loops,edges,area:Math.abs(area)};
+  }
+  // 기본판 z=0~4.5 단면에서 계산한 외접 범위(mm)
+  // 창 x=-71.503~-58.498 y=52.748~77.203 (어깨 y=76.253)
+  // 나사 중심 (-64.9505,50.4505), (-64.9505,78.5505), 지름 2.105
+  function opening(loops){
+    return loops.find(l=>l.size[0]>9&&l.size[0]<17&&l.size[1]>19&&l.size[1]<30&&
+      l.points.every(([x,y])=>Math.min(x-l.min[0],l.max[0]-x,y-l.min[1],l.max[1]-y)<1.6));
+  }
+  function mount(p){
+    const planes=new Map();
+    for(let i=0;i<p.length;i+=9){
+      const z=p[i+2];
+      if(z!==p[i+5]||z!==p[i+8])continue;
+      const area=Math.abs((p[i+3]-p[i])*(p[i+7]-p[i+1])-(p[i+4]-p[i+1])*(p[i+6]-p[i]));
+      planes.set(z,(planes.get(z)||0)+area);
+    }
+    const levels=[...planes].sort((a,b)=>b[1]-a[1]).slice(0,10);
+    for(const [z] of levels){
+      const top=levels.find(([t])=>t-z>3&&t-z<6);
+      if(!top)continue;
+      const {loops}=section(p,(z+top[0])/2),win=opening(loops);
+      if(win)return {win,loops,z,top:top[0],origin:[...win.center.slice(0,2),z]};
+    }
+  }
+  function anchor(p,m=mount(p)){
+    if(m)return m.origin;
     const z=bounds(p).max[2], [x,y]=bounds(p,z-.01).center;
     return [x,y,z];
   }
@@ -79,6 +132,6 @@
     const a=anchor(p);
     return anchor(base).map((x,j)=>x-a[j]);
   }
-  return {read,write,bounds,volume,align,anchor,maxBytes};
+  return {read,write,bounds,volume,align,anchor,maxBytes,section,mount,opening};
 })();
 if(typeof module!=='undefined') module.exports=DesignGeom;
