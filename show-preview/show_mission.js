@@ -249,7 +249,7 @@
     edge: (v, f) => [f.edge],
     merge: (v, f) => [f.merge],
     first: (v, f) => [!!v.secs[0]?.has, !!v.secs[0]?.has && f.playAfterFirst],
-    fit: (v, f) => [v.secs.some((s, i) => s.has && s.fit && f.changed.has(i))],
+    fit: (v, f) => [v.secs.some((s, i) => s.has && s.fit && (f.play || f.changed.has(i)))],
     repeat: (v, f) => [v.repeat && f.edRepeat, v.rate === .5 && f.edHalf],
     offset: (v, f) => [f.offset],
     second: (v, f) => [v.secs[0]?.has && v.secs[1]?.has && f.secondEdited],

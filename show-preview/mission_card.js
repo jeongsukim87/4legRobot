@@ -33,7 +33,7 @@
   document.head.appendChild(css);
 
   /* 장 클리어 축하 — 소리 없이 1~2초 */
-  function flyStars(card, score) {
+  function flyStars(card, score, flights) {
     if (!score?.offsetWidth || !card?.offsetWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const a = card.getBoundingClientRect(), b = score.getBoundingClientRect();
     const x = b.left + 21, y = b.top + b.height / 2;
@@ -49,6 +49,7 @@
         return {transform: 'translate(' + (dx*u) + 'px,' + (dy*u - (100+i*42)*u*t) + 'px) scale(' + (0.6 + 0.6*Math.sin(Math.PI*t)) + ')'};
       });
       const flight = star.animate(frames, {duration: 580, delay: i*45, fill: 'both'});
+      flights.push(flight);
       flight.oncancel = () => star.remove();
       flight.onfinish = () => {
         star.remove();
@@ -57,8 +58,9 @@
     }
   }
 
+  let stopCheer;
   function cheer(chapterName, card, score) {
-    document.getElementById('mcCheer')?.remove();
+    stopCheer?.();
     const d = document.createElement('div'); d.id = 'mcCheer'; d.setAttribute('role', 'status');
     d.innerHTML = '<div class="big">🎉 야호!</div><div class="sm">' + String(chapterName).replace(/</g, '&lt;') + ' 클리어 🏅</div>';
     document.body.append(d);
@@ -74,9 +76,28 @@
       d.style.top = top + 'px';
     };
     place();
-    flyStars(card, score);
-    const timer = setInterval(() => d.isConnected ? place() : clearInterval(timer), 100);
-    setTimeout(() => { clearInterval(timer); d.remove(); }, 2000);
+    const flights = [];
+    flyStars(card, score, flights);
+    const timer = setInterval(place, 100);
+    const cleanup = () => {
+      observer.disconnect();
+      clearInterval(timer);
+      clearTimeout(end);
+      for (const flight of flights) {
+        flight.onfinish = null;
+        flight.effect.target.remove();
+        flight.cancel();
+      }
+      d.remove();
+      stopCheer = null;
+    };
+    const mode = document.body.dataset.mode;
+    const observer = new MutationObserver(() => {
+      if (document.body.dataset.mode !== mode) cleanup();
+    });
+    observer.observe(document.body, {attributes: true, attributeFilter: ['data-mode']});
+    const end = setTimeout(cleanup, 2000);
+    stopCheer = cleanup;
   }
 
   function create(o) {

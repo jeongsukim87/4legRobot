@@ -497,7 +497,7 @@
     const c = CA();
     if (!c) return;
     c.set({a:d && btn==='A'?1:0,b:btn==='B'?1:0,tx:d?.tx || 0,ty:d?.ty || 0});
-    c.led(led || (d && btn==='A' ? 'arr:'+d.k : btn==='B' ? 'blank' : 'num:'+curNum()));
+    c.led(led || (d && btn==='A' ? 'arr:'+d.k : btn==='B' ? 'blank' : 'num:'+(pending ?? curNum())));
   }
   const CARD = {N:'A', E:'B', S:'C', W:'D'};      // B + 위·오른쪽·아래·왼쪽 = 기능 A·B·C·D (조종기 펌웨어와 같다)
   const TAPS = {2:'E', 3:'F', 4:'G'};            // B 짧게 2·3·4번 = 기능 E·F·G
@@ -555,12 +555,12 @@
     const c = CA(); tapN++;
     if (c) { c.set({a:0,b:1,tx:0,ty:0}); c.led('dots:' + tapN); setTimeout(()=>{ if (!drag) c.set({b:0}); },130); }
     say('B ' + tapN + '번');
-    if (tapN > 1) return;
+    clearTimeout(tapT);
     tapT = setTimeout(()=>{
       const n = tapN; tapN = 0; tilt(null, 'A'); say(''); act('B연타:' + n);
       if (TAPS[n]) return fire(TAPS[n]);
       changeNumber(n === 1 ? 1 : -1);
-    },650);
+    },400);
   }
   function drop(commit) {
     if (!drag) return;
