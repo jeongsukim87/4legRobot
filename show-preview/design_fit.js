@@ -1,0 +1,62 @@
+const DesignFit=(()=>{
+  const G=typeof module==='undefined'?DesignGeom:require('./design_geom');
+  const C=typeof module==='undefined'?DesignCheck:require('./design_check');
+  function place(p,base,stock,h=false){
+    // Assembly H faces the other way along Y. Keep the servo seat at its own origin.
+    const scale=[1,h?-1:1,1], shift=G.align(base,stock).map(x=>-x);
+    if(h)shift[1]+=2*G.anchor(base)[1];
+    return C.transform(p,scale,shift);
+  }
+  function bottom(p,m){
+    let z=Infinity;
+    for(let i=0;i<p.length;i+=3)z=Math.min(z,m[2]*p[i]+m[6]*p[i+1]+m[10]*p[i+2]+m[14]);
+    return z;
+  }
+  // Rasterize triangle intersections with vertical rays in leg-local millimetres.
+  function solid(p){
+    const {min,size}=G.bounds(p), step=Math.max(1,...size.map(x=>x/300));
+    const cols=new Map(), key=(x,y)=>x+512*y;
+    for(let i=0;i<p.length;i+=9){
+      const x=p[i],y=p[i+1],u=p[i+3]-x,v=p[i+4]-y,s=p[i+6]-x,t=p[i+7]-y,d=u*t-v*s;
+      if(Math.abs(d)<1e-9)continue;
+      const a=(x-min[0])/step-.501,b=(y-min[1])/step-.503;
+      for(let j=Math.ceil(a+Math.min(0,u,s)/step);j<=a+Math.max(0,u,s)/step;j++){
+        for(let k=Math.ceil(b+Math.min(0,v,t)/step);k<=b+Math.max(0,v,t)/step;k++){
+          const r=step*((j-a)*t-(k-b)*s)/d,q=step*((k-b)*u-(j-a)*v)/d;
+          if(r<0||q<0||r+q>1)continue;
+          const id=key(j,k);
+          if(!cols.has(id))cols.set(id,[]);
+          cols.get(id).push(p[i+2]+r*(p[i+5]-p[i+2])+q*(p[i+8]-p[i+2]));
+        }
+      }
+    }
+    for(const zs of cols.values())zs.sort((a,b)=>a-b);
+    function inside(x,y,z){
+      if(x<0||x>300||y<0||y>300)return 0;
+      const zs=cols.get(key(x,y));
+      if(zs)for(let i=1;i<zs.length;i+=2)if(z>zs[i-1]&&z<zs[i])return Math.min(z-zs[i-1],zs[i]-z);
+      return 0;
+    }
+    return (x,y,z)=>{
+      const a=(x-min[0])/step,b=(y-min[1])/step,j=Math.floor(a),k=Math.floor(b);
+      let depth=inside(j,k,z);
+      for(const sign of [-1,1])for(let n=1;(n-1)*step<depth;n++){
+        if(!inside(j+n*sign,k,z))depth=Math.min(depth,(n-.5+sign*(.5-a+j))*step);
+        if(!inside(j,k+n*sign,z))depth=Math.min(depth,(n-.5+sign*(.5-b+k))*step);
+      }
+      return depth;
+    };
+  }
+  function overlap(points,m,solid,stock=()=>0){
+    let max=0;
+    for(let i=0;i<points.length;i+=3){
+      const x=points[i],y=points[i+1],z=points[i+2];
+      const a=m[0]*x+m[4]*y+m[8]*z+m[12],b=m[1]*x+m[5]*y+m[9]*z+m[13],c=m[2]*x+m[6]*y+m[10]*z+m[14];
+      const d=solid(a,b,c);
+      if(d>Math.max(.8,max)&&d>stock(a,b,c)+.8)max=d;
+    }
+    return max;
+  }
+  return {place,bottom,solid,overlap};
+})();
+if(typeof module!=='undefined')module.exports=DesignFit;

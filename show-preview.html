@@ -1420,7 +1420,12 @@ function stlGeo(p){
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(u.buffer),3));
   g.computeVertexNormals(); p._g=g; p._e=new THREE.EdgesGeometry(g,35); g.userData.shared=p._e.userData.shared=true; return g;      // 같은 부품끼리 함께 쓰는 모양 — 부품 하나를 지울 때 버리면 안 된다 (disposeTree 가 건너뛴다)
 }
+let fittedLegs=null;
+function studioPart(id){
+  return fittedLegs?.[id] || PARTS.find(p=>p.id===id);
+}
 function makeStl(p,i){
+  p=fittedLegs?.[p.id]||p;
   const g=new THREE.Group();
   const m=new THREE.Mesh(stlGeo(p),mat(PALETTE[i%PALETTE.length]));
   const l=new THREE.LineSegments(p._e,new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.28}));
@@ -3189,12 +3194,12 @@ async function ldWith(fn){                 // 보던 자세·바닥 설정을 �
 function ldModel(){
   applyD(new Array(12).fill(0));
   const TAGS=Object.keys(JAXES);
-  const volOf=l=>{const p=PARTS.find(p=>p.id===l); return p?p.vol/1000:0;};
+  const volOf=l=>{const p=studioPart(l); return p?p.vol/1000:0;};
   const massOf=it=>{ const n=it.name; if(it.key&&it.key.startsWith('P_')) return volOf(it.key.slice(2)); if(/^S /.test(n)) return 13.4; if(/^T /.test(n)) return 0.6; if(/^V /.test(n)) return 0.2; if(/^U /.test(n)) return 0.15; if(/^P /.test(n)) return 15; if(/^Q /.test(n)) return 8; if(/^N /.test(n)) return 3.5; if(/^R /.test(n)) return 33; return 0; };
   const info=items.map(it=>{ it.obj.updateMatrixWorld(true); const c=meshBox(it.obj).getCenter(new THREE.Vector3()); return {it,m:massOf(it),loc:c.applyMatrix4(new THREE.Matrix4().copy(it.obj.matrixWorld).invert())}; });
   const W=info.reduce((a,x)=>a+x.m,0), wc=x=>x.loc.clone().applyMatrix4(x.it.obj.matrixWorld);
   const foot={}; TAGS.forEach(tag=>{ const it=items.find(i=>/^[GH] /.test(i.name)&&i.name.includes(tag)); const vs=[]; it.obj.traverse(c=>{if(c.isMesh&&c.geometry){const pos=c.geometry.attributes.position; for(let k=0;k<pos.count;k++)vs.push(new THREE.Vector3().fromBufferAttribute(pos,k).applyMatrix4(c.matrixWorld));}});
-    const lo=Math.min(...vs.map(v=>v.z)), pts=vs.filter(v=>v.z<lo+1), p=pts.reduce((a,v)=>a.add(v),new THREE.Vector3()).divideScalar(pts.length); foot[tag]={it,loc:p.applyMatrix4(new THREE.Matrix4().copy(it.obj.matrixWorld).invert())}; });
+    const lo=vs.reduce((z,v)=>Math.min(z,v.z),Infinity), pts=vs.filter(v=>v.z<lo+1), p=pts.reduce((a,v)=>a.add(v),new THREE.Vector3()).divideScalar(pts.length); foot[tag]={it,loc:p.applyMatrix4(new THREE.Matrix4().copy(it.obj.matrixWorld).invert())}; });
   const footW=t=>foot[t].loc.clone().applyMatrix4(foot[t].it.obj.matrixWorld);
   const legInfo={}; TAGS.forEach(t=>{ legInfo[t]=[0,1,2].map(j=>info.filter(x=>legTagOf(x.it.name)===t&&legGroup(x.it.name)>=j)); });
   const shaft={}; TAGS.forEach(t=>{ const sh=items.find(i=>i.name==='S '+t[0]+' '+t.slice(1)+' 서보'); sh.obj.updateMatrixWorld(true); shaft[t]=new THREE.Vector3(5.4,0,0).applyMatrix4(sh.obj.matrixWorld); });
@@ -3465,7 +3470,7 @@ function phFK(D){            // 다리별 덩어리 변환행렬 (applyD 와 같
     const M=[0,1,2].map(j=>jointMatrix(P[j],J.axis[j],simAngle(J.m[j],D)-simAngle(J.m[j],D_REF)));
     out[tag]={G:[M[0],M[0].clone().multiply(M[1]),M[0].clone().multiply(M[1]).multiply(M[2])],P,J}; }); return out;
 }
-const phMass=it=>{ const n=it.name; if(it.key&&it.key.startsWith('P_')){ const p=PARTS.find(p=>p.id===it.key.slice(2)); return p?p.vol/1000:0; } if(/^S /.test(n)) return 13.4; if(/^T /.test(n)) return 0.6; if(/^V /.test(n)) return 0.2; if(/^U /.test(n)) return 0.15; if(/^P /.test(n)) return 15; if(/^Q /.test(n)) return 8; if(/^N /.test(n)) return 3.5; if(/^R /.test(n)) return 33; return 0; };
+const phMass=it=>{ const n=it.name; if(it.key&&it.key.startsWith('P_')){ const p=studioPart(it.key.slice(2)); return p?p.vol/1000:0; } if(/^S /.test(n)) return 13.4; if(/^T /.test(n)) return 0.6; if(/^V /.test(n)) return 0.2; if(/^U /.test(n)) return 0.15; if(/^P /.test(n)) return 15; if(/^Q /.test(n)) return 8; if(/^N /.test(n)) return 3.5; if(/^R /.test(n)) return 33; return 0; };
 function phStats(list,isBody){        // 덩어리의 무게·무게중심·관성(상자 근사) — 단위 cm·g
   let M=0; const C=new THREE.Vector3(); const rec=list.map(it=>{ it.obj.updateMatrixWorld(true); const b=meshBox(it.obj), c=b.getCenter(new THREE.Vector3()).multiplyScalar(.1), s=b.getSize(new THREE.Vector3()).multiplyScalar(.1), m=phMass(it)*PH.massK; M+=m; C.addScaledVector(c,m); return {it,m,c,s,b}; });
   let ext=null; if(isBody&&PH.cargo.m>0){ const C0=C.clone().divideScalar(Math.max(M,1e-3)), cc=C0.clone().add(new THREE.Vector3(PH.cargo.x/10,(PH.cargo.y||0)/10,3)); ext={m:PH.cargo.m,c:cc,s:new THREE.Vector3(3,3,2)}; M+=ext.m; C.addScaledVector(cc,ext.m); PH.cargo.pos=cc.clone(); }   // 짐: 몸통 위 3cm, 앞뒤로 x mm
@@ -3475,7 +3480,7 @@ function phStats(list,isBody){        // 덩어리의 무게·무게중심·관�
 }
 function phHullPts(it,C,maxPts){   // 아랫다리 모양의 점들(조립 자세, 덩어리 무게중심 기준, cm): 가장 낮은 점들 + 고르게 뽑은 점들
   const all=[]; it.obj.updateMatrixWorld(true); it.obj.traverse(c=>{ if(c.isMesh&&c.geometry&&!c.userData.bar){ const pos=c.geometry.attributes.position; for(let k=0;k<pos.count;k++)all.push(new THREE.Vector3().fromBufferAttribute(pos,k).applyMatrix4(c.matrixWorld).multiplyScalar(.1).sub(C)); } });
-  const lo=Math.min(...all.map(v=>v.z)), tip=all.filter(v=>v.z<lo+0.15), step=Math.max(1,Math.ceil(all.length/(maxPts||200))), pts=[];
+  const lo=all.reduce((z,v)=>Math.min(z,v.z),Infinity), tip=all.filter(v=>v.z<lo+0.15), step=Math.max(1,Math.ceil(all.length/(maxPts||200))), pts=[];
   tip.slice(0,12).forEach(v=>pts.push(v.x,v.y,v.z)); all.forEach((v,i)=>{ if(i%step===0)pts.push(v.x,v.y,v.z); });
   return new Float32Array(pts);
 }
@@ -6214,8 +6219,9 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/design_data.js?v=dz1_1219"></script>
 <script src="show-preview/design_check.js?v=dz3_1220"></script>
 <script src="show-preview/design_gen.js?v=dz3_1220"></script>
-<script src="show-preview/design_draw.js?v=dz3_1220"></script>
-<script src="show-preview/design_tab.js?v=dz3_1220"></script>
+<script src="show-preview/design_draw.js?v=dz4_1220"></script>
+<script src="show-preview/design_fit.js?v=dz4_1220"></script>
+<script src="show-preview/design_tab.js?v=dz4_1220"></script>
 <script src="show-preview/ctrl_tab.js?v=fx2_1219"></script>
 <script src="show-preview/mission_card.js?v=fx2_1219"></script>
 <script src="show-preview/ctrl_mission.js?v=p2m1219"></script>

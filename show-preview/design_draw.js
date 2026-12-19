@@ -45,7 +45,19 @@
  $('#checkD').dataset.dz='check';
  stages[3].innerHTML=`<article><h3>출력</h3>${button('stl','내 다리 STL 받기')} ${button('mirror','거울 짝 STL 받기')} ${button('plate','한 판에 4개(왼쪽 2·오른쪽 2) 배치 STL 받기')}
  <output id="fitD"></output>PLA를 쓰고 선생님 안내에 따라 설정해요. 미리 보기에서 겹친 곳이 합쳐졌는지 확인해요. 바닥에 도장이 있거나 공중에 뜬 곳은 서포트가 필요할 수 있어요.</article>`;
- stages[4].innerHTML='<article>서보를 창에 끼우고 나사 2개로 고정해요. 천천히 움직여 보세요. 헐렁하거나 빡빡하면 ③ 점검으로 돌아가요.</article><article aria-disabled="true" style="opacity:.65">다음 업데이트에서 시뮬레이터에 끼워 걷기</article>';
+ stages[4].innerHTML=`<article><h3>네 다리에 내 모양 끼우기</h3>
+ <button type="button" style="width:100%;font-size:16px;padding:12px;background:#185f95" data-dz="apply-leg">내 다리로 바꾸기</button>
+ ${button('refit','다시 끼우기')}<br>새로고침하면 원래 다리로 돌아가요.
+ </article><article><h3>부딪히나 볼까요?</h3>
+ ${button('fit','서기와 걷기 점검')} ${button('cancel-fit','취소')}
+ <output id="fitResult" aria-live="polite"></output>
+ 원래도 맞닿는 곳을 빼고 약 1 mm 간격으로 살펴봐요. 작은 부분은 놓칠 수 있어요.
+ 시뮬레이션은 참고용이에요. 진짜 끼워 보는 건 출력한 뒤에 해요.</article>
+ <article><h3>원래 다리 vs 내 다리</h3>
+ ${button('walk','걷기 보기')} ${button('dance','춤 보기')}<br>
+ 실험 탭에서 물리 모드로 직접 걸어 보세요. 같은 ‘앞으로 걷기’로 거리와 방향, 미끄러짐을 비교해요.<br>
+ ${button('walk-compare','물리 실험')}<hr>
+ 헐렁/빡빡하거나 부딪히면 ② 설계로 돌아가 고쳐요. ${button('edit-leg','② 로 가기')}</article>`;
  stages[5].innerHTML='<article>내 가설 <p id="recallD"></p><label>가설이 맞았나요? <select id="resultD"><option value="">선택</option><option>맞음</option><option>아님</option><option>잘 모르겠음</option></select></label><label>이유 <input id="whyD"></label></article>';
  stages[5].append(cards[6]);
  panel.append(settings);
