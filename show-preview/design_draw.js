@@ -93,8 +93,17 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    try{localStorage.setItem(key,JSON.stringify(d));$('#saveNote').textContent='이 컴퓨터에만 저장돼요';}
    catch{$('#saveNote').textContent='⚠ 저장하지 못했어요. 파일 크기와 브라우저 저장 공간을 확인해 주세요.';}
  }
- function goStep(n){
+ const hasHoles=()=>d.objects.some(o=>o.hole&&!o.hidden);
+ let ticket=0;
+ async function goStep(n){
    if(!Number.isInteger(n)||n<1||n>names.length)return;
+   const token=++ticket;
+   if(hasHoles()&&n!==1&&step===1){
+     $('#warnD').textContent='구멍 계산 중…';
+     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+     if(token!==ticket)return false;
+   }
+   const rebuild=hasHoles()&&(n===1||step===1);
    step=n;
    stages.forEach((el,i)=>{
      el.hidden=i+1!==n;
@@ -111,6 +120,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    toggle.textContent=flat?'3D로 돌아가기':'윤곽 고치기';label(toggle);
    settings.hidden=flat;
    desk.show(n===1,flat);
+   if(rebuild)refresh();
    window.DesignTab?.syncMode?.();
    paint();
  }
@@ -134,10 +144,10 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    $('#toolsD').querySelectorAll('input[type=range]').forEach(r=>r.previousElementSibling.textContent=r.value);
    let result;
    try{
-     result=DesignShapes.build(d,gen,mount);
+     result=DesignShapes.build(d,gen,mount,step===1);
      $('#warnD').textContent=result.mesh.intrusion?'❌ 보호 구역을 침범했어요. STL을 받기 전에 창과 나사 구멍을 확인하세요.':'';
    }catch(e){$('#warnD').textContent='⚠ '+e.message;}
-   if(!live&&drag===null){setDrawing(result?.mesh);output(!!result&&!result.mesh.intrusion);}
+   if(!live&&drag===null){const pending=step===1&&hasHoles();setDrawing(pending?undefined:result?.mesh);output(!pending&&!!result&&!result.mesh.intrusion);}
    if(drag===null&&!live){history.commit();save();}
    desk.render(result?.parts||[],live);paint();
  }
@@ -153,7 +163,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    restore(redo){history.restore(redo);init();if(d.objects[0].locked)flat=false;goStep(step);},
    upload:btn('import-model').onclick});
  $('#memoD').onchange=e=>{d.memo=e.target.value;history.commit();save();desk.buttons();};
- btn('inspect').onclick=()=>{goStep(2);if(!$('#checkD').disabled)$('#checkD').click();};
+ btn('inspect').onclick=async()=>{if(await goStep(2)===false)return;if(!$('#checkD').disabled)$('#checkD').click();};
  btn('clear').onclick=()=>{
    if(!confirm('설계와 메모를 처음부터 다시 할까요?'))return;
    Object.assign(d,DesignDoc.create(gen));flat=false;init();goStep(1);

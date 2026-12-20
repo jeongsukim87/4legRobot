@@ -122,10 +122,10 @@ const DesignShapes=(()=>{
    const bounds=groups.map(g=>G.bounds(D.join(g)));
    return {count:groups.length,small:bounds.sort((a,b)=>Math.hypot(...a.size)-Math.hypot(...b.size))[0]};
  }
- function build(doc,gen,mount){
+ function build(doc,gen,mount,preview=false){
    const [blade,...others]=doc.objects;
    const [block,plate]=gen.build({points:blade.params.points,thickness:doc.thickness}).shells;
-   const parts=[{mesh:block},...blade.hidden?[]:[{o:blade,mesh:plate}]];
+   let parts=[{mesh:block},...blade.hidden?[]:[{o:blade,mesh:plate}]];
    // Keep a small clearance so touching the opening wall does not block it.
    const zones=C.pieces(C.template(mount,.03),true);
    const blocked=zones.map(()=>false);
@@ -134,10 +134,33 @@ const DesignShapes=(()=>{
      conflicts.forEach((v,i)=>{if(v)blocked[i]=true;});
      parts.push({o,mesh,bad:conflicts.includes(true)});
    }
+   const holes=parts.filter(p=>p.o?.hole);
+   if(holes.length&&!preview){
+     if(holes.some(p=>p.bad))throw Error('보호 구역은 뚫을 수 없어요');
+     const solids=parts.slice(1).filter(p=>!p.o.hole);
+     if(new Set(holes.map(p=>p.o)).size>8||solids.reduce((n,p)=>n+p.mesh.length/9,0)>30000)
+       throw Error('도형이 너무 복잡해서 구멍을 뚫지 못했어요');
+     const csg=typeof module==='undefined'?DesignCSG:require('./design_csg');
+     parts=[parts[0]];
+     for(const p of solids){
+       let mesh=p.mesh;
+       for(const h of holes){
+         if(!mesh.length)break;
+         const a=G.bounds(mesh),b=G.bounds(h.mesh);
+         if(a.min.some((v,k)=>v>=b.max[k]||a.max[k]<=b.min[k]))continue;
+         try{mesh=csg.subtract(mesh,h.mesh);}
+         catch(error){
+           if(error instanceof RangeError)throw Error('도형이 너무 복잡해서 구멍을 뚫지 못했어요');
+           throw error;
+         }
+       }
+       if(mesh.length)parts.push({...p,mesh});
+     }
+   }
    const list=parts.map(a=>a.mesh),mesh=D.join(list);
    mesh.intrusion=parts.some(a=>a.bad);
    mesh.blocked=blocked;
-   mesh.checkPieces=()=>pieces(parts.flatMap(p=>p.o?.type==='stl'?C.pieces(p.mesh,true):[p.mesh]));
+   mesh.checkPieces=()=>pieces(parts.flatMap(p=>(p.o?.type==='stl'||holes.length&&p.o)?C.pieces(p.mesh,true):[p.mesh]));
    return {mesh,parts};
  }
  return {shells,build,touches};
