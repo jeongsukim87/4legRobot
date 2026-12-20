@@ -6,7 +6,6 @@
     #designPanel{font-size:14px;color:#eaf1ff;line-height:1.6}
     #designPanel article{padding:12px;background:#182236;border:1px solid #384960;border-radius:12px;margin-bottom:9px}
     #designPanel h3{font-size:15px;color:#aad5ff;margin:0 0 5px}
-    #designPanel button{padding:7px;margin:3px 0;white-space:normal;height:auto}
     #designPanel [data-file],#designPanel input[type=file]{width:100%}
     #designPanel label{display:block;margin:6px 0}
     #designPanel input[type=range]{width:100%;vertical-align:middle}
@@ -22,10 +21,10 @@
   document.head.append(style);
   panel.innerHTML=`
     <article><h3>기본 파일 받기</h3>
-      <button data-file="base">⬇ 아랫다리 편집용 기본 모델 (.stl)</button>
+      <div class="dzRow"><button data-file="base">⬇ 아랫다리 편집용 기본 모델 (.stl)</button>
       <button data-file="G">⬇ 거미다리 원형 (참고용 .stl)</button>
       <button data-file="H">⬇ 거울 짝 H (참고용 .stl)</button>
-      <button data-file="holes">⬇ 구멍 틀 (.stl)</button>
+      <button data-file="holes">⬇ 구멍 틀 (.stl)</button></div>
       틴커캐드에서 틀을 ‘구멍’으로 바꾸고 모양을 겹쳐 그룹으로 묶어요.
     </article>
     <article><h3>틴커캐드</h3>
@@ -39,23 +38,19 @@
       <label><input id="wireD" type="checkbox"> 선으로 보기</label>
       <label>투명도 <input id="alphaD" type="range" min="0" max="95" value="45"></label>
       <label>단면 높이 <span id="cutValue"></span><input id="cutD" type="range" min="0" max="17.3" step=".1" value="17.3"></label>
-      오른쪽 버튼을 누른 채 끌면 시점이 돌아가고, 휠로 확대해요 (휠 누르고 끌면 옮겨져요).<br>
+      오른쪽 버튼을 누른 채 끌면 시점이 돌아가고, 휠로 확대해요 (휠 누르고 끌면 옮겨져요).<div class="dzRow">
       <button id="resetD">위에서 보기</button> <button id="sideD">옆에서 보기</button>
-      <button id="zoomInD">확대</button> <button id="zoomOutD">축소</button></details>
+      <button id="zoomInD">확대</button> <button id="zoomOutD">축소</button></div></details>
     </article>
     <article><h3>점검</h3>
-      <button disabled id="checkD">점검하기</button>
+      <div class="dzRow"><button disabled id="checkD">점검하기</button></div>
       <output aria-live="polite" id="reportD"></output>
       참고용입니다. 최종 확인은 출력물을 끼워 보는 것!</article>
     <article><h3>비교하고 생각하기</h3>
       <b>내 발도장</b> · 발끝에서 1 mm와 3 mm 안쪽을 잘랐어요. 바닥에 닿는 모양이에요. 넓다고 덜 미끄러지는 건 아니에요 — 실험으로 확인해요.
       <div style="overflow:auto"><table id="tableD" style="width:100%;table-layout:fixed;min-width:290px;text-align:center;font-size:12px"></table></div>
-      길이와 무게의 %는 원형 대비예요.<hr>
-    </article><article><b>마찰 실험 기록기</b> · 경사판을 천천히 기울여 로봇(또는 다리 조각)이 미끄러지기 시작한 각도를 적어요. 이건 경사판 실험으로만 알 수 있어요. 사이트가 예측하지 않아요.
-      <div id="frictionD">${['원형','내 것'].map(name=>`<div class="angleD">${name}
-        ${[1,2,3].map(i=>`<input type="number" autocomplete="off" aria-label="${name} ${i}회 각도" min="0" max="90" step="any" style="width:23%">`).join('')}°
-        <output></output><div style="background:#72ceff;height:7px;width:0"></div></div>`).join('')}</div>
-      <output id="deltaD" aria-live="polite"></output>출력해서 끼워 보세요.</article>`;
+      길이와 무게의 %는 원형 대비예요.
+    </article>`;
   panel.querySelectorAll('button').forEach(b=>{b.type='button'; b.title=b.textContent; b.setAttribute('aria-label',b.title);});
   const G=DesignGeom, decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   const bytes=decode(window.DESIGN_BASE), base=G.read(bytes.buffer);
@@ -117,21 +112,6 @@
     find('#reportD').textContent='';
     compare();
   }
-  find('#frictionD').oninput=()=>{
-    const rows=[...panel.querySelectorAll('.angleD')];
-    const values=rows.map(row=>{
-      const inputs=[...row.querySelectorAll('input')];
-      const ok=inputs.every(r=>r.value!==''&&r.validity.valid);
-      const avg=inputs.reduce((s,r)=>s+Number(r.value),0)/3;
-      const mu=avg===90?Infinity:Math.tan(avg*Math.PI/180);
-      row.querySelector('output').textContent=ok?'평균 '+fmt(avg)+'° · 정지마찰계수 ≈ '+fmt(mu):'0~90°로 세 번 적어 주세요';
-      return ok&&Number.isFinite(mu)?mu:null;
-    });
-    rows.forEach((r,i)=>r.querySelector('div').style.width=100*values[i]/(Math.max(...values)||1)+'%');
-    const [a,b]=values;
-    find('#deltaD').textContent=values.includes(null)||!a?'비율을 계산할 수 없어요':a===b?'두 값이 같아요':
-      '내 것이 원형보다 '+fmt(Math.abs(b/a-1)*100)+'% '+(b>a?'높아요':'낮아요');
-  };
   const view=document.createElement('div');
   view.id='dzView';
   document.getElementById('main').append(view);
@@ -222,7 +202,7 @@
   const badge=document.createElement('button');
   badge.dataset.dz='restore-leg';
   badge.textContent='🦿 내 다리 적용 중 — 되돌리기';
-  badge.style.cssText='position:absolute;bottom:84px;right:12px;z-index:12;background:#854210;border-radius:8px;padding:6px 10px;color:white;white-space:nowrap';
+  badge.style.cssText='position:absolute;bottom:84px;right:12px;z-index:12;background:#854210;color:white;white-space:nowrap';
   badge.title=badge.textContent;badge.setAttribute('aria-label',badge.title);
   view.parentNode.append(badge);
   const result=find('#fitResult');

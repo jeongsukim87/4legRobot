@@ -12,12 +12,11 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  #dzDesk.fold .inside,#dzDesk [hidden]{display:none!important}
  #dzDesk .inside{overflow:auto;padding:10px}
  #dzDesk header{background:#254265;cursor:move;touch-action:none;padding:6px 10px;display:flex;align-items:center;justify-content:space-between}
- #dzDesk button,#dzMini button{padding:6px;margin:2px;height:auto;white-space:normal}
  #dzDesk button[aria-pressed=true]{background:#126ba2;outline:1px solid cyan}
  #dzDesk input[type=number]{width:62px}
  #dzDesk label{display:block;margin:4px 0}
  #dzDesk h3{margin:10px 0 3px;font-size:14px;color:#9ad9ff}
- #dzDesk .drawer{display:grid;grid-template-columns:repeat(3,1fr)}
+ #dzDesk .drawer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
  @media(max-width:900px){#main #dzDesk{inset:auto 0 0!important;width:100%!important;max-width:100%;max-height:42%;resize:none}}
  </style><header>📐 설계 도구</header><div class="inside"><div class="bar"></div>
  <div class="normal"><h3>기본 도형</h3><div class="drawer"></div><div class="actions"></div>
@@ -103,7 +102,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      d.objects.push(o);d.selection=[o.id];refresh();
    },DesignDoc.names[type]+' 추가',type);
  }
- button(actions,'📂 STL · OBJ 가져오기',upload);
+ button(actions,'📂 STL · OBJ 가져오기',upload).className='dzPrimary';
  button(actions,'좌우 거울 복제',()=>duplicate(true));
  for(const [name,k] of [['가운데 맞추기',0],['날 끝 맞추기',1],['바닥에 붙이기',2]]){
    button(actions,name,()=>{
@@ -113,7 +112,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  }
  const snap=document.createElement('select');
  for(const n of [.1,.5,1,5])snap.add(new Option(n+' mm',n));
- snap.setAttribute('aria-label','스냅 간격');actions.append(' 스냅 ',snap,document.createElement('br'));
+ snap.setAttribute('aria-label','스냅 간격');
+ const snapLabel=document.createElement('label');snapLabel.append('스냅 ',snap);actions.append(snapLabel);
  snap.onchange=()=>{d.snap=+snap.value;refresh();};
  function look(dir){
    const b=combined()?G.bounds(combined()):null;
@@ -167,9 +167,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      });
    }
    if(o.type==='stl'){
-     button(props,'180° 돌리기',()=>{o.rot[2]=(o.rot[2]+180)%360;refresh();});
-     button(props,'좌우 뒤집기',()=>{o.mirror=!o.mirror;refresh();});
-     button(props,'다시 맞추기',()=>{o.pos=o.params.origin.slice();o.rot=[0,0,0];o.mirror=false;refresh();});
+     const transforms=document.createElement('div');transforms.className='dzRow';props.append(transforms);
+     button(transforms,'180° 돌리기',()=>{o.rot[2]=(o.rot[2]+180)%360;refresh();});
+     button(transforms,'좌우 뒤집기',()=>{o.mirror=!o.mirror;refresh();});
+     button(transforms,'다시 맞추기',()=>{o.pos=o.params.origin.slice();o.rot=[0,0,0];o.mirror=false;refresh();});
    }
    if(o.params.vertices)return;
    if(o.type==='sphere')button(props,o.params.half?'구로 바꾸기':'반구로 바꾸기',()=>{o.params.half=!o.params.half;refresh();});
