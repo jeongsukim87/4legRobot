@@ -40,6 +40,8 @@
       <label>여기나 3D 화면에 끌어 놓기 (20MB 이하)<input type="file" accept=".stl,.obj"></label>
       <output id="infoD" aria-live="polite"></output>
       <details id="settingsD"><summary>3D 보기 설정</summary><label><input type="checkbox" id="blueD"> 파랑 · 기본</label><label><input id="shadowG" type="checkbox" checked> 회색 · 참고 그림자</label>
+      <label><input type="checkbox" data-dz="show-servo" checked> 서보 보기</label>
+      <label><input type="checkbox" data-dz="show-servo-back" checked> 서보 뒷부품 보기</label>
       <label><input id="wireD" type="checkbox"> 선으로 보기</label>
       <label>투명도 <input id="alphaD" type="range" min="0" max="95" value="45"></label>
       <label>단면 높이 <span id="cutValue"></span><input id="cutD" type="range" min="0" max="17.3" step=".1" value="17.3"></label>
@@ -85,6 +87,7 @@
       (s.fits?'✅ 4개 한 판 OK':'❌ 4개 한 판 안 돼요')+' (250 × 250 mm, 날을 눕혀 계산)',
       'PLA 무게 '+fmt(s.weight)+' g (꽉 찼을 때 최대치)',
       '아래로 45° 넘게 기운 면 '+fmt(s.over)+'% · 지금 방향에서 −Z가 아래예요. 서포트가 필요할 수 있어요.');
+    if(p.servoBlocked)lines.unshift(servoWarning);
     find('#reportD').textContent=lines.join('\n');
   };
   function drawPrint(canvas,cut,scale){
@@ -153,7 +156,39 @@
   const ref=model(original,0x959ca8,0), blue=model(base,0x238cff,1);
   ref.position.set(...G.align(base,original));
   let drawn, offset, serial=0;
+  const servoWarning='❌ 서보가 들어갈 길에 도형이 걸려요';
+  const assembly=C.servoParts(mount,new Float32Array(decode(window.PARTS.find(p=>p.id==='L').data).buffer));
+  const servo=new THREE.Group(),backPlate=new THREE.Group();
+  world.add(servo,backPlate);
+  const cube=new THREE.BoxGeometry(),round=new THREE.CylinderGeometry(.5,.5,1,32);
+  round.rotateX(Math.PI/2);
+  const red=new THREE.MeshBasicMaterial({color:0xff001c,transparent:true,opacity:.52,
+    depthWrite:false,depthTest:false,clippingPlanes:[plane]});
+  function guide(part,warning=false){
+    const geometry=part.mesh?new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(part.mesh,3)):
+      part.round?round:cube;
+    if(part.mesh)geometry.computeVertexNormals();
+    const obj=new THREE.Mesh(geometry,warning?red:new THREE.MeshLambertMaterial({
+      color:part.back?0xff942e:part.screw?0x003542:0x20e2cf,transparent:true,
+      opacity:part.screw ? .8 : .32,depthWrite:false,clippingPlanes:[plane]}));
+    if(!part.mesh){obj.position.set(...part.center);obj.scale.set(...part.size);}
+    obj.renderOrder=warning?8:part.screw?4:3;
+    obj.raycast=()=>{};
+    (part.back?backPlate:servo).add(obj);
+    return obj;
+  }
+  assembly.forEach(p=>guide(p));
+  let marks=[];
+  function checkServo(result){
+    for(const mark of marks)mark.parent.remove(mark);
+    const hits=C.servoHits(result?.parts||[],assembly);
+    marks=hits.map(hit=>guide(hit,true));
+    if(result)result.mesh.servoBlocked=!!hits.length;
+    return hits.length?servoWarning:'';
+  }
   function update(){
+    servo.visible=find('[data-dz="show-servo"]').checked;
+    backPlate.visible=find('[data-dz="show-servo-back"]').checked;
     blue.visible=find('#blueD').checked;
     ref.visible=find('#shadowG').checked;
     plane.constant=+find('#cutD').value;
@@ -203,7 +238,7 @@
     const p=current(),x=mount.origin[0];
     const mesh=kind==='plate'?DesignGen.join(DesignGen.arrange(p,x)):kind==='mirror'?C.mirror(p,x):p;
     download(kind==='stl'?'my_leg':'my_leg_'+kind,G.write(mesh,false,'Designed with 4Leg Spider Robot Studio'));
-  },{world,cam,controls,model,update,combined:current});
+  },{world,cam,controls,model,update,checkServo,combined:current});
   const F=DesignFit, btn=id=>find('[data-dz="'+id+'"]');
   const stock={G:original,H:new Float32Array(decode(window.PARTS.find(p=>p.id==='H').data).buffer)};
   const shapes=()=>{
