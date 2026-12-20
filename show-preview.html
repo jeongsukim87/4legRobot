@@ -1298,6 +1298,14 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <button id="bIo" class="pri" title="조립 상태를 다른 컴퓨터와 주고받을 때 복사하거나 불러오는 창을 열어요">조립 상태 복사·불러오기</button>
         <button id="bShot">그림 저장</button>
       </div>
+      <div class="grp" id="dzFitBar" hidden>
+        <button id="dzCompare">내 다리 ⇄ 원래 다리</button>
+        <button id="dzAgain">다시 끼우기</button>
+        <button id="dzCheck">서기·걷기 점검</button>
+        <button id="dzApply">전체 적용</button>
+        <span role="status"></span>
+      </div>
+      <button id="dzLegSwitch" type="button" hidden title="내 다리 ⇄ 원래 다리">🦿 내 다리 ⇄ 원래 다리</button>
       <div class="grp" id="neoGrp"><button id="bNeo" type="button" title="3D 로봇의 앞다리 막대 2개를 달거나 떼요. 달면 코드의 strip.showColor(...) 색이 화면에서 켜져요. 코드는 그대로예요 — 막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요">💡 네오픽셀</button></div>
       <details id="viewOptions">
         <summary aria-label="3D 보기 설정" title="3D 보기 설정">⋯</summary>
@@ -5806,6 +5814,7 @@ function setMode(m,save){
   const ta=$('#pText'), toShow=m==='show'&&prevM!=='show', fromShow=prevM==='show'&&m!=='show';
   if(toShow&&ta){ try{ if(window.__flushDraft)window.__flushDraft(); }catch(e){} CODEDRAFT.v=ta.value; }      // 공연 탭으로 갈 때 코딩 초안을 맡겨 두고
   document.body.dataset.mode=m;
+  window.DesignTab?.syncMode?.();
   dockCompactTools();
   if($('#app').classList.contains('bigSide'))codeFocusView(m==='code'||m==='show');
   refreshTouchTools();
@@ -6207,7 +6216,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   orbit.update();
   if(typeof clipTick==='function')clipTick();
   if(!PERF.shouldDraw(now))return;
-  if(document.body.dataset.mode==='design' && window.drawDesign) window.drawDesign(renderer);
+  if(document.body.dataset.mode==='design' && window.drawDesign) window.drawDesign(renderer,scene,camera);
   else renderer.render(scene,camera);})();
 </script>
 <script src="조종기_data.js"></script>
@@ -6240,9 +6249,9 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/design_doc.js?v=dz5_1220"></script>
 <script src="show-preview/design_shapes.js?v=dz5_1220"></script>
 <script src="show-preview/design_editor.js?v=dz8_1220"></script>
-<script src="show-preview/design_draw.js?v=dz8_1220"></script>
+<script src="show-preview/design_draw.js?v=dz9_1220"></script>
 <script src="show-preview/design_fit.js?v=dz4_1220"></script>
-<script src="show-preview/design_tab.js?v=dz8_1220"></script>
+<script src="show-preview/design_tab.js?v=dz9_1220"></script>
 <script src="show-preview/ctrl_tab.js?v=fx2_1219"></script>
 <script src="show-preview/mission_card.js?v=fx2_1219"></script>
 <script src="show-preview/ctrl_mission.js?v=p2m1219"></script>
