@@ -48,13 +48,15 @@ const DesignCheck=(()=>{
     return new Float32Array(out);
   }
   function sizeWarning(base,p){
-    const b=G.bounds(base).size,r=G.bounds(p).size.map((x,i)=>x/b[i]);
+    const b=G.bounds(base).size,size=G.bounds(p).size,r=size.map((x,i)=>x/b[i]);
     const score=f=>r.reduce((s,x)=>s+Math.abs(Math.log(x*f)),0);
     const f=[1,25.4,1/25.4,10,.1,1000,.001].sort((a,b)=>score(a)-score(b))[0];
     if(score(f)<.6&&f!==1){
       const n=Math.max(f,1/f);
       return '⚠️ 단위가 '+(n===25.4?'inch':n===10?'cm':'m')+' 같아요('+n+'배). 지금 '+(f>1?'작아요':'커요');
     }
+    const longest=Math.max(...size);
+    if(longest<1||longest>1000)return "⚠️ 가장 긴 변이 1 mm 미만이거나 1000 mm를 넘어요. 내보내기 단위가 mm인지 확인해 주세요.";
     if(r.some(x=>x<.5||x>2))return '⚠️ 너무 크거나 작아요';
     return r.some(x=>Math.abs(x-1)>.05)?'⚠️ 날 길이/높이가 달라요':'크기 좋아요 ✅';
   }

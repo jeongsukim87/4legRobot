@@ -38,6 +38,41 @@ const DesignGeom = (() => {
     if(!p.every(Number.isFinite)) throw Error('좌표를 읽을 수 없어요.');
     return p;
   }
+  function readObj(text) {
+    if(new TextEncoder().encode(text).length>maxBytes) throw Error('20MB 이하의 파일을 골라 주세요.');
+    const vertices=[], values=[];
+    function bad(){throw Error('OBJ 파일의 꼭짓점과 면을 확인해 주세요.');}
+    function index(token){
+      const raw=token.split('/')[0];
+      if(!/^[+-]?\d+$/.test(raw)) bad();
+      const n=Number(raw), i=n<0?vertices.length+3*n:3*(n-1);
+      if(i<0||i>=vertices.length) bad();
+      return i;
+    }
+    for(const line of text.matchAll(/[^\r\n]+/g)){
+      const fields=line[0].split('#',1)[0].trim().split(/\s+/);
+      if(fields[0]==='v'){
+        if(fields.length<4) bad();
+        for(let j=1;j<=3;j++){
+          const v=Math.fround(Number(fields[j]));
+          if(!Number.isFinite(v)) bad();
+          vertices.push(v);
+        }
+      }else if(fields[0]==='f'){
+        if(fields.length<4) bad();
+        count(values.length/9+fields.length-3);
+        const first=index(fields[1]);
+        let prev=index(fields[2]);
+        for(let j=3;j<fields.length;j++){
+          const next=index(fields[j]);
+          for(const i of [first,prev,next]) values.push(vertices[i],vertices[i+1],vertices[i+2]);
+          prev=next;
+        }
+      }
+    }
+    count(values.length/9);
+    return new Float32Array(values);
+  }
   function write(p, mirror=false,header='Derived from regishsu Spider robot (GPL) — 4Leg Spider Robot Studio') {
     const buf=new ArrayBuffer(84+p.length/9*50), d=new DataView(buf);
     new Uint8Array(buf).set(new TextEncoder().encode(header).subarray(0,80));
@@ -132,6 +167,6 @@ const DesignGeom = (() => {
     const a=anchor(p);
     return anchor(base).map((x,j)=>x-a[j]);
   }
-  return {read,write,bounds,volume,align,anchor,maxBytes,section,mount,opening};
+  return {read,readObj,write,bounds,volume,align,anchor,maxBytes,section,mount,opening};
 })();
 if(typeof module!=='undefined') module.exports=DesignGeom;

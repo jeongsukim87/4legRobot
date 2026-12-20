@@ -103,7 +103,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      d.objects.push(o);d.selection=[o.id];refresh();
    },DesignDoc.names[type]+' 추가',type);
  }
- button(actions,'📂 STL 가져오기',upload);
+ button(actions,'📂 STL · OBJ 가져오기',upload);
  button(actions,'좌우 거울 복제',()=>duplicate(true));
  for(const [name,k] of [['가운데 맞추기',0],['날 끝 맞추기',1],['바닥에 붙이기',2]]){
    button(actions,name,()=>{
