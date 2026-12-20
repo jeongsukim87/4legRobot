@@ -7,6 +7,7 @@ function designGroup(items,clear,id){
 if(typeof module!=='undefined')module.exports=designGroup;
 function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,upload}){
  const {world,cam,controls,model,update}=scene,T=THREE,G=DesignGeom;
+ let builtZoom=0;
  const desk=document.createElement('section'),mini=document.createElement('div');
  desk.id='dzDesk';mini.id='dzMini';
  desk.className=mini.className='dzOverlay';
@@ -405,13 +406,13 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      box.applyMatrix4((frame.updateMatrix(),frame.matrix));
      overlay.add(box);
      if(!editable)continue;
-     const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)); // 화면에서 늘 같은 크기(약 7px)
+     const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)); builtZoom=cam.zoom; // 화면에서 늘 같은 크기(약 7px)
      const [x,y]=o.pos,mm=clearance(o),orange=0xff8c18;
-     const lift=new T.Mesh(new T.ConeGeometry(4.2*r,12*r,24),   // 틴커캐드처럼 도형 위에 떠 있는 뿔 모양 화살표(끝이 위)
+     const lift=new T.Mesh(new T.ConeGeometry(2.8*r,8*r,24),   // 틴커캐드처럼 도형 위에 떠 있는 뿔 모양 화살표(끝이 위)
        new T.MeshBasicMaterial({color:orange,depthTest:false,transparent:true}));
      lift.rotation.x=Math.PI/2;
-     lift.position.set(x,y,b.max[2]+17*r);
-     line(overlay,[[x,y,b.max[2]],[x,y,b.max[2]+11*r]],orange,false);   // 도형 위에서 화살표까지 짧은 줄기
+     lift.position.set(x,y,b.max[2]+13*r);
+     line(overlay,[[x,y,b.max[2]],[x,y,b.max[2]+9*r]],orange,false);   // 도형 위에서 화살표까지 짧은 줄기
      lift.renderOrder=13;lift.userData={object:o,lift:true};
      handles.push(lift);overlay.add(lift);
      if(mm>.05){
@@ -445,7 +446,11 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    const down=Math.abs(v.z)>.93;
    handles.forEach(h=>{if(h.userData.height||h.userData.lift)h.visible=!down;});
  }
- controls.addEventListener('change',topHide);
+ controls.addEventListener('change',()=>{
+   topHide();
+   // 확대·축소하면 손잡이·화살표를 지금 배율에 맞게 다시 만든다(안 그러면 확대할 때 커져 버린다)
+   if(builtZoom&&!drag&&Math.abs(cam.zoom/builtZoom-1)>.03)render(parts);
+ });
  function pointer(e){
    const r=view.getBoundingClientRect();
    cam.updateMatrixWorld();overlay.updateMatrixWorld(true);
