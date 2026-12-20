@@ -383,9 +383,9 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  const grid=new T.Group(),overlay=new T.Group();
  world.add(grid,overlay);
  const board=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshBasicMaterial({
-   color:0x208cff,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false,
+   color:0xff2fd0,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false,
    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
- const lattice=new T.GridHelper(100,20,0x006aff,0x409aff);
+ const lattice=new T.GridHelper(100,20,0xff00b8,0xff7be5);
  lattice.rotation.x=Math.PI/2;lattice.position.z=.02;
  lattice.material.transparent=true;lattice.material.opacity=.6;
  board.add(lattice);board.visible=false;grid.add(board);
