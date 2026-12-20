@@ -486,15 +486,48 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      if(items.every(p=>!p.locked&&p.type!=='blade'&&p.type!=='stl')){
        const turning=drag?.h?.axis&&drag.h.object.id===o.id;
        const center=turning?drag.h.center:new T.Vector3(...o.pos);
-       const radius=turning?drag.h.radius:Math.hypot(...size)/2+6*r;
+       const radius=turning?drag.h.radius:Math.max(10*r,Math.hypot(...size)/2+6*r);
        [0xff4545,0x24d66b,0x398aff].forEach((color,k)=>{
+         if(drag?.h?.axis&&(!turning||drag.h.k!==k))return;
          const axis=new T.Vector3().setComponent(k,1);
-         const ring=new T.Mesh(new T.TorusGeometry(radius,.58*r,8,96),
-           new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false}));
+         const span=turning?2*Math.PI:Math.PI/3;
+         const paint=()=>new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false});
+         const ring=new T.Mesh(new T.TorusGeometry(radius,.19*r,8,turning?96:24,span),paint());
          ring.position.copy(center);
-         ring.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);
-         ring.renderOrder=10;ring.userData={object:o,axis,center,radius,k};
-         overlay.add(ring);handles.push(ring);
+         const base=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),axis);
+         ring.quaternion.copy(base);
+         ring.renderOrder=10;overlay.add(ring);
+         if(turning)return;
+         // 선보다 넓게 잡히도록 투명한 호만 선택 검사에 넣는다.
+         const hit=new T.Mesh(new T.TorusGeometry(radius,2.4*r,8,24,span),
+           new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}));
+         hit.position.copy(center);
+         const tips=[0,span].map(()=>{
+           const tip=new T.Mesh(new T.ConeGeometry(1.1*r,2.8*r,16),paint());
+           tip.renderOrder=11;overlay.add(tip);return tip;
+         });
+         hit.userData={object:o,axis,center,radius,k};
+         hit.placeArc=(v,used)=>{
+           const point=a=>new T.Vector3(Math.cos(a),Math.sin(a),0).applyQuaternion(base).multiplyScalar(radius).add(center);
+           // 화면에 투영한 호와 손잡이 사이의 최소 거리가 가장 큰 방향을 고른다.
+           let best=-Infinity,start=0,samples;
+           for(let i=0;i<24;i++){
+             const a=i*Math.PI/12;
+             const pts=Array.from({length:9},(_,j)=>point(a+j*span/8).projectOnPlane(v));
+             let gap=radius;
+             for(const p of pts)for(const q of used)gap=Math.min(gap,p.distanceTo(q));
+             const score=gap+.4*pts[0].distanceTo(pts[8]);
+             if(score>best){best=score;start=a;samples=pts;}
+           }
+           used.push(...samples);
+           ring.quaternion.copy(base);ring.rotateZ(start);hit.quaternion.copy(ring.quaternion);
+           tips.forEach((tip,i)=>{
+             const a=start+i*span;
+             tip.position.copy(point(a));
+             tip.quaternion.copy(base);tip.rotateZ(a+(i?0:Math.PI));
+           });
+         };
+         overlay.add(hit);handles.push(hit);
        });
      }
      if(mm>.05){
@@ -527,6 +560,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    const v=cam.position.clone().sub(controls.target).normalize();
    const down=Math.abs(v.z)>.93;
    handles.forEach(h=>{if(h.userData.height||h.userData.lift)h.visible=!down;});
+   const used=handles.filter(h=>h.visible&&!h.placeArc).map(h=>h.position.clone().projectOnPlane(v));
+   handles.forEach(h=>h.placeArc?.(v,used));
  }
  controls.addEventListener('change',()=>{
    topHide();
@@ -584,7 +619,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    if(!chosen(o)||o.type==='blade')return;
    drag={id:e.pointerId,start,grabZ,grab:hit&&!h?planePoint(e,grabZ):null,h:h?.userData,alt:e.altKey,x:e.clientX,y:e.clientY,
      objects:(h?members(o):movable()).map(obj=>[obj,{spacing:obj.params.spacing,pos:obj.pos.slice(),size:obj.size.slice(),rot:obj.rot.slice()}])};
-   if(drag.h?.axis){drag.last=ringVector(drag.h);drag.angle=0;}
+   if(drag.h?.axis){drag.last=ringVector(drag.h);drag.angle=0;render(parts,true);}
  },true);
  view.addEventListener('dblclick',e=>{
    if(!active||flat)return;
@@ -668,7 +703,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  view.addEventListener('lostpointercapture',e=>{
    if(drag?.id!==e.pointerId)return;
    angleLabel.hidden=true;
-   const moved=drag.moved;drag=null;if(moved)refresh();
+   const moved=drag.moved,turning=drag.h?.axis;
+   drag=null;if(moved)refresh();else if(turning)render(parts,true);
  });
  window.addEventListener('keydown',e=>{
    if(document.body.dataset.mode!=='design'||drag||e.defaultPrevented||e.isComposing||
