@@ -61,13 +61,38 @@ const DesignGeom = (() => {
       }else if(fields[0]==='f'){
         if(fields.length<4) bad();
         count(values.length/9+fields.length-3);
-        const first=index(fields[1]);
-        let prev=index(fields[2]);
-        for(let j=3;j<fields.length;j++){
-          const next=index(fields[j]);
-          for(const i of [first,prev,next]) values.push(vertices[i],vertices[i+1],vertices[i+2]);
-          prev=next;
+        const face=fields.slice(1).map(index);
+        const emit=(a,b,c)=>{
+          for(const i of [a,b,c])values.push(vertices[i],vertices[i+1],vertices[i+2]);
+        };
+        if(face.length>3){
+          // Signed projected areas are the components of the face normal.
+          const normal=[0,1,2].map(k=>{
+            const x=(k+1)%3,y=(k+2)%3;
+            return face.reduce((sum,a,i)=>{
+              const b=face[(i+1)%face.length];
+              return sum+vertices[a+x]*vertices[b+y]-vertices[b+x]*vertices[a+y];
+            },0);
+          });
+          const axis=normal.map(Math.abs).indexOf(Math.max(...normal.map(Math.abs)));
+          const x=(axis+1)%3,y=(axis+2)%3,sign=Math.sign(normal[axis]);
+          const turn=(a,b,c)=>sign*((vertices[b+x]-vertices[a+x])*(vertices[c+y]-vertices[a+y])
+            -(vertices[b+y]-vertices[a+y])*(vertices[c+x]-vertices[a+x]));
+          const prev=i=>face[(i+face.length-1)%face.length],next=i=>face[(i+1)%face.length];
+          if(face.some((b,i)=>turn(prev(i),b,next(i))<0)){
+            while(face.length>3){
+              const ear=face.findIndex((b,i)=>{
+                const a=prev(i),c=next(i);
+                return turn(a,b,c)>0&&!face.some(p=>p!==a&&p!==b&&p!==c&&
+                  turn(a,b,p)>=0&&turn(b,c,p)>=0&&turn(c,a,p)>=0);
+              });
+              if(ear<0)bad();
+              emit(prev(ear),face[ear],next(ear));
+              face.splice(ear,1);
+            }
+          }
         }
+        for(let i=2;i<face.length;i++)emit(face[0],face[i-1],face[i]);
       }
     }
     count(values.length/9);

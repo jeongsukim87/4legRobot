@@ -87,20 +87,47 @@ const DesignCheck=(()=>{
     }
     return {count:groups.size,small};
   }
+  // Sum only material left after removing all earlier solids.
+  function material(p){
+    const parts=p.solids;
+    if(!parts||parts.length<2)return [p];
+    const boxes=parts.map(a=>G.bounds(a)),out=[];
+    const deadline=performance.now()+60;
+    try{
+      for(let i=0;i<parts.length;i++){
+        let mesh=parts[i];
+        const a=boxes[i];
+        for(let j=0;j<i&&mesh.length;j++){
+          const b=boxes[j];
+          if(a.min.some((v,k)=>v>=b.max[k]||a.max[k]<=b.min[k]))continue;
+          if(mesh.length+parts[j].length>3500*9||performance.now()>deadline)return null;
+          const csg=typeof module==='undefined'?DesignCSG:require('./design_csg');
+          mesh=csg.subtract(mesh,parts[j]);
+          if(performance.now()>deadline)return null;
+        }
+        out.push(mesh);
+      }
+      return out;
+    }catch{return null;}
+  }
   function stats(p){
+    const solids=material(p);
     const {size,min}=G.bounds(p),moment=[0,0,0];
     let sum=0,area=0,down=0;
-    for(let i=0;i<p.length;i+=9){
-      const [x,y,z,a,b,c,l,m,n]=p.subarray(i,i+9);
+    for(const mesh of solids||[p])for(let i=0;i<mesh.length;i+=9){
+      const [x,y,z,a,b,c,l,m,n]=mesh.subarray(i,i+9);
       const v=x*(b*n-c*m)+y*(c*l-a*n)+z*(a*m-b*l);
       sum+=v;
       moment[0]+=v*(x+a+l);moment[1]+=v*(y+b+m);moment[2]+=v*(z+c+n);
+    }
+    for(let i=0;i<p.length;i+=9){
+      const [x,y,z,a,b,c,l,m,n]=p.subarray(i,i+9);
       const nz=(a-x)*(m-y)-(b-y)*(l-x);
       const s=Math.hypot((b-y)*(n-z)-(c-z)*(m-y),(c-z)*(l-x)-(a-x)*(n-z),nz);
       area+=s;if(-nz>s*Math.SQRT1_2)down+=s;
     }
     const volume=Math.abs(sum/6);
-    return {size,volume,weight:volume*.00124,center:moment.map(x=>sum?x/(4*sum):NaN),
+    return {approximate:!solids,size,volume,weight:volume*.00124,center:moment.map(x=>sum?x/(4*sum):NaN),
       fits:[1,2,4].some(n=>n*(size[0]+5)<=255&&4/n*(size[1]+5)<=255),over:100*down/area,
       prints:[1,3].map(d=>G.section(p,min[1]+d,1))};
   }
@@ -161,7 +188,36 @@ const DesignCheck=(()=>{
       i%3===1?y+5.4+plate[i-1]-boss[0]:z+12.9+v-bounds.min[2]);
     return [...parts,{...G.bounds(mesh),mesh,back:true}];
   }
+  // Clip each candidate triangle against the six box planes.
+  function intersectsBox(mesh,lo,hi){
+    triangles:for(let i=0;i<mesh.length;i+=9){
+      for(let k=0;k<3;k++){
+        const j=i+k;
+        if(Math.max(mesh[j],mesh[j+3],mesh[j+6])<lo[k]||
+           Math.min(mesh[j],mesh[j+3],mesh[j+6])>hi[k])continue triangles;
+      }
+      let poly=[0,3,6].map(j=>mesh.subarray(i+j,i+j+3));
+      for(let k=0;k<3;k++)for(const sign of [1,-1]){
+        const limit=sign>0?lo[k]:hi[k],out=[];
+        let a=poly[poly.length-1];
+        for(const b of poly){
+          const inside=sign*(b[k]-limit)>=0;
+          if(inside!==(sign*(a[k]-limit)>=0)){
+            const t=(limit-a[k])/(b[k]-a[k]);
+            out.push([0,1,2].map(d=>a[d]+t*(b[d]-a[d])));
+          }
+          if(inside)out.push(b);
+          a=b;
+        }
+        if(!out.length)continue triangles;
+        poly=out;
+      }
+      return true;
+    }
+    return false;
+  }
   function servoHits(parts,assembly){
+    const coarse=parts.reduce((n,p)=>n+p.mesh.length,0)>50000*9;
     const hits=[];
     for(const {o,mesh} of parts){
       if(!o||o.hole||o.hidden||!mesh.length)continue;
@@ -171,7 +227,7 @@ const DesignCheck=(()=>{
         // Sweep the servo from below and the rear plate from above.
         const lo=center.map((v,i)=>i===2&&!back?b.min[i]:Math.max(b.min[i],v-size[i]/2));
         const hi=center.map((v,i)=>i===2&&back?b.max[i]:Math.min(b.max[i],v+size[i]/2));
-        if(hi.every((v,i)=>v>lo[i]+1e-5))
+        if(hi.every((v,i)=>v>lo[i]+1e-5)&&(coarse||intersectsBox(mesh,lo,hi)))
           hits.push({back,center:hi.map((v,i)=>(v+lo[i])/2),size:hi.map((v,i)=>v-lo[i])});
       }
     }

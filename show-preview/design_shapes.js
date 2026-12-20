@@ -81,6 +81,16 @@ const DesignShapes=(()=>{
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  function hit(a,b){
    const v=(p,i)=>p.subarray(i,i+3);
+   // Index the longest axis. Assign each pair to its first shared bin.
+   const {min,size}=G.bounds(a),axis=size.indexOf(Math.max(...size));
+   const n=Math.min(64,Math.max(1,Math.ceil(Math.sqrt(a.length/9))));
+   const bin=x=>Math.max(0,Math.min(n-1,Math.floor((x-min[axis])/(size[axis]||1)*n)));
+   const bins=Array.from({length:n},()=>[]),first=new Uint8Array(a.length/9);
+   for(let j=0;j<a.length;j+=9){
+     const l=j+axis,start=bin(Math.min(a[l],a[l+3],a[l+6])),end=bin(Math.max(a[l],a[l+3],a[l+6]));
+     first[j/9]=start;
+     for(let k=start;k<=end;k++)bins[k].push(j);
+   }
    let crossings=0;
    for(let i=0;i<b.length;i+=9){
      const t=v(b,i),u=sub(v(b,i+3),t),w=sub(v(b,i+6),t),normal=cross(u,w);
@@ -94,7 +104,9 @@ const DesignShapes=(()=>{
      if(Number.isFinite(distance)&&distance>0)crossings++;
      const lo=[0,1,2].map(k=>Math.min(b[i+k],b[i+k+3],b[i+k+6]));
      const hi=[0,1,2].map(k=>Math.max(b[i+k],b[i+k+3],b[i+k+6]));
-     triangles:for(let j=0;j<a.length;j+=9){
+     const start=bin(lo[axis]),end=bin(hi[axis]);
+     for(let cell=start;cell<=end;cell++)triangles:for(const j of bins[cell]){
+       if(cell>start&&first[j/9]<cell)continue;
        for(let k=0;k<3;k++){
          const l=j+k;
          if(Math.min(a[l],a[l+3],a[l+6])>hi[k]||Math.max(a[l],a[l+3],a[l+6])<lo[k])continue triangles;
