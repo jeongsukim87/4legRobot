@@ -1,3 +1,10 @@
+function designGroup(items,clear,id){
+ const list=items.filter(o=>o.type!=='blade');
+ if(!clear&&list.length<2)return;
+ for(const p of list)if(clear)delete p.group;else p.group=id;
+ return list.map(p=>p.id);
+}
+if(typeof module!=='undefined')module.exports=designGroup;
 function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,upload}){
  const {world,cam,controls,model,update}=scene,T=THREE,G=DesignGeom;
  const desk=document.createElement('section'),mini=document.createElement('div');
@@ -73,10 +80,9 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  const members=o=>o.group?d.objects.filter(p=>p.group===o.group):[o];
  const leaders=list=>list.filter(o=>members(o)[0]===o);
  function group(clear){
-   const list=movable(),id=DesignDoc.object('group').id;
-   if(flat||!clear&&list.length<2)return;
-   for(const p of list)if(clear)delete p.group;else p.group=id;
-   d.selection=list.map(p=>p.id);refresh();
+   if(flat)return;
+   const ids=designGroup(selected(),clear,DesignDoc.object('group').id);
+   if(ids){d.selection=ids;refresh();}
  }
  function select(o,shift){
    const ids=o?members(o).map(p=>p.id):[];
@@ -110,6 +116,13 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    button(el,'그룹',()=>group(false),'그룹 Ctrl+G'),
    button(el,'그룹 풀기',()=>group(true),'그룹 풀기 Ctrl+Shift+G')]);
  function buttons(){
+   const count=d.objects.filter(o=>o.hidden).length;
+   counter.textContent='숨긴 도형 '+count+'개';
+   hideButton.disabled=!selected().length;
+   reveal.disabled=!count;
+   pick.setAttribute('aria-pressed',picking);
+   pick.textContent=picking?'면 또는 바닥 클릭 (취소)':'작업 평면';
+   attachButton.disabled=!movable().length||movable().some(o=>members(o).some(p=>!chosen(p)));
    for(const [u,r,c,x,g,a] of sets){
      g.disabled=flat||movable().length<2;a.disabled=flat||!movable().some(o=>o.group);
      u.disabled=!history.past.length;r.disabled=!history.future.length;
@@ -117,6 +130,31 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    }
  }
  const drawer=get('.drawer'),actions=get('.actions');
+ let plane=null,picking=false;
+ function hide(){
+   if(!selected().length)return;
+   for(const o of selected().flatMap(members))o.hidden=true;
+   d.selection=[];refresh();
+ }
+ function showAll(){
+   if(!d.objects.some(o=>o.hidden))return;
+   for(const o of d.objects)if(o.hidden)o.hidden=false;
+   refresh();
+ }
+ const hideButton=button(actions,'숨기기(H)',hide,undefined,'hide');
+ const reveal=button(actions,'모두 보이기(Alt+H)',showAll,undefined,'show-all');
+ const counter=document.createElement('span');actions.append(counter);
+ const pick=button(actions,'작업 평면',()=>{picking=!picking;buttons();},undefined,'workplane');
+ function place(items,center=false){
+   const target=plane||{point:new T.Vector3(),normal:new T.Vector3(0,0,1)};
+   DesignPlane.attach(items,target,center).forEach((pose,i)=>Object.assign(items[i],pose));
+ }
+ function placeNew(o){if(plane)place([o],true);}
+ const attachButton=button(actions,'선택한 도형을 작업 평면에 붙이기',()=>{
+   for(const o of leaders(movable()))place(members(o));
+   refresh();
+ },undefined,'to-workplane');
+ button(actions,'작업 평면 해제(바닥으로)',()=>setPlane(null),undefined,'reset-workplane');
  const cube='<path d="M3 9l13-6 13 6v14l-13 7-13-7Z"/><path class="light" d="M3 9l13-6 13 6-13 7Z"/><path class="shade" d="M16 16l13-7v14l-13 7Z"/>';
  const relief=path=>`<path class="shade" transform="translate(0 3)" d="${path}"/><path d="${path}" stroke="#a2f4ff" stroke-width=".8"/>`;
  const SHAPE_ICONS={
@@ -136,6 +174,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    const tile=button(drawer,DesignDoc.names[type],()=>{
      const [x,y]=tip(),rib=type==='ribs';
      const o=DesignDoc.object(type,[x+1.5,y+3,0],DesignDoc.decorations[type]?[12,12,3]:rib?[6,1,2]:[5,5,4],rib?{count:3,spacing:2}:{});
+     placeNew(o);
      o.hole=hole.checked;d.objects.push(o);d.selection=[o.id];refresh();
    },DesignDoc.names[type]+' 추가',type);
    if(SHAPE_ICONS[type])tile.innerHTML=`<svg viewBox="0 0 32 32" aria-hidden="true">${SHAPE_ICONS[type]}</svg>`;
@@ -179,11 +218,16 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    function rowFor(o,header){
      const items=header?members(o):[o],open=expanded.has(o.group);
      const row=document.createElement('div');list.append(row);
+     if(o.hidden)row.style.opacity='.5';
      if(header)button(row,open?'▾':'▸',()=>{if(open)expanded.delete(o.group);else expanded.add(o.group);properties();});
      const b=button(row,(chosen(o)?'✓ ':'')+(items.some(p=>p.hole)?'⊖ 구멍 ':'')+(header?'그룹 '+items.length+'개':o.name),e=>select(o,e.shiftKey));
      b.disabled=!!(o.hidden||o.locked);b.setAttribute('aria-pressed',chosen(o));
      for(const [key,icon,title] of [['hidden',o.hidden?'숨김':'👁','보이기 또는 숨기기'],['locked',o.locked?'🔒':'🔓','잠금 또는 풀기']])
-       button(row,icon,()=>{const value=!o[key];for(const p of items)p[key]=value;d.selection=d.selection.filter(id=>!items.some(p=>p.id===id));refresh();},o.name+' '+title);
+       button(row,icon,()=>{
+         const targets=key==='hidden'?members(o):items,value=!o[key];
+         for(const p of targets)p[key]=value;
+         d.selection=d.selection.filter(id=>!targets.some(p=>p.id===id));refresh();
+       },o.name+' '+title);
    }
    for(const p of leaders(d.objects)){
      rowFor(p,!!p.group);
@@ -260,6 +304,21 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  }
  const grid=new T.Group(),overlay=new T.Group();
  world.add(grid,overlay);
+ const board=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshBasicMaterial({
+   color:0x208cff,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false,
+   polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+ const lattice=new T.GridHelper(100,20,0x006aff,0x409aff);
+ lattice.rotation.x=Math.PI/2;lattice.position.z=.02;
+ lattice.material.transparent=true;lattice.material.opacity=.6;
+ board.add(lattice);board.visible=false;grid.add(board);
+ function setPlane(value){
+   plane=value;picking=false;board.visible=!!plane;
+   if(plane){
+     board.position.copy(plane.point);
+     board.quaternion.copy(DesignPlane.align(plane.normal));
+   }
+   buttons();
+ }
  function line(group,coords,color,dashed=false){
    const material=dashed?new T.LineDashedMaterial({color,dashSize:1,gapSize:.6,depthTest:false}):new T.LineBasicMaterial({color});
    const path=new T.Line(new T.BufferGeometry().setFromPoints(coords.map(a=>new T.Vector3(...a))),material);
@@ -285,6 +344,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    normal.hidden=outline;
    if(outline&&state.fold){state.fold=false;fold();}
    grid.visible=on&&!outline;overlay.visible=!outline;
+   if(!grid.visible)picking=false;
    buttons();fit();
  }
  function render(next,preview=false){
@@ -387,6 +447,19 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  view.addEventListener('pointerdown',e=>{
    if(!active||flat||e.button||drag)return;
    const start=pointer(e);
+   if(picking){
+     e.stopImmediatePropagation();
+     const face=ray.intersectObjects(world.userData.edit,false)[0];
+     if(face){
+       const normal=face.face.normal.clone().applyMatrix3(new T.Matrix3().getNormalMatrix(face.object.matrixWorld)).normalize();
+       setPlane({point:face.point,normal});
+     }else{
+       const normal=new T.Vector3(0,0,1);
+       const point=ray.ray.intersectPlane(new T.Plane(normal,0),new T.Vector3());
+       if(point)setPlane({point,normal});
+     }
+     return;
+   }
    const h=ray.intersectObjects(handles.filter(x=>x.visible),false)[0]?.object;
    const hit=ray.intersectObjects(hits,false)[0];
    const o=(h||hit?.object)?.userData.object;
@@ -471,7 +544,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    let action;
    if(ctrl&&['z','y'].includes(key))action=()=>restore(key==='y'||e.shiftKey);
    else if(active&&!flat){
-     if(ctrl&&key==='g')action=()=>group(e.shiftKey);
+     if(!ctrl&&(key==='h'||e.code==='KeyH')&&!e.target.closest?.('input,select'))action=e.altKey?showAll:hide;
+     else if(ctrl&&key==='g')action=()=>group(e.shiftKey);
      else if(ctrl&&key==='d')action=()=>duplicate(false);
      else if(!ctrl&&(key==='delete'||key==='backspace'))action=remove;
      else if(!ctrl&&delta&&!field&&movable().length)action=()=>{
@@ -485,5 +559,5 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    }
    if(action){e.preventDefault();e.stopImmediatePropagation();action();}
  },true);
- return {show,render,buttons};
+ return {show,render,buttons,placeNew};
 }
