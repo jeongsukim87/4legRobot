@@ -64,6 +64,7 @@
    const p=new Float32Array(parts.reduce((n,a)=>n+a.length,0));
    let i=0;
    for(const a of parts){p.set(a,i);i+=a.length;}
+   Object.defineProperty(p,"solids",{value:parts.slice()});
    return p;
  }
  function create(base){

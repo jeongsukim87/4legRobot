@@ -87,6 +87,7 @@
       (s.fits?'✅ 4개 한 판 OK':'❌ 4개 한 판 안 돼요')+' (250 × 250 mm, 날을 눕혀 계산)',
       'PLA 무게 '+fmt(s.weight)+' g (꽉 찼을 때 최대치)',
       '아래로 45° 넘게 기운 면 '+fmt(s.over)+'% · 지금 방향에서 −Z가 아래예요. 서포트가 필요할 수 있어요.');
+    if(s.approximate)lines.push("겹친 부분이 있어 무게가 조금 크게 나올 수 있어요");
     if(p.servoBlocked)lines.unshift(servoWarning);
     find('#reportD').textContent=lines.join('\n');
   };
@@ -225,7 +226,7 @@
   function info(p,label){
     const size=G.bounds(p).size;
     const dims=v=>v.map(x=>x.toFixed(1)).join(' × ');
-    find('#infoD').textContent=label+' · 삼각형 '+(p.length/9).toLocaleString()+'개\n크기 '+dims(size)+' mm\n부피 '+G.volume(p).toFixed(1)+' mm³'+(p===base?'':'\n기본과 차이 '+dims(size.map((x,i)=>x-box.size[i]))+' mm');
+    find('#infoD').textContent=label+' · 삼각형 '+(p.length/9).toLocaleString()+'개\n크기 '+dims(size)+' mm\n부피 '+(p.solids?C.stats(p).volume:G.volume(p)).toFixed(1)+' mm³'+(p===base?'':'\n기본과 차이 '+dims(size.map((x,i)=>x-box.size[i]))+' mm');
   }
   info(base,'기본');
   function setDrawing(p){
