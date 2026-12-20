@@ -1,5 +1,5 @@
 function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,upload}){
- const {world,cam,controls,model,combined,update}=scene,T=THREE,G=DesignGeom;
+ const {world,cam,controls,model,update}=scene,T=THREE,G=DesignGeom;
  const desk=document.createElement('section'),mini=document.createElement('div');
  desk.id='dzDesk';mini.id='dzMini';
  desk.className=mini.className='dzOverlay';
@@ -68,15 +68,30 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  const selected=()=>d.objects.filter(chosen);
  const movable=()=>selected().filter(o=>o.type!=='blade');
  const tip=()=>d.objects[0].params.points.reduce((a,b)=>a[1]<b[1]?a:b);
- const bounds=o=>G.bounds(DesignGen.join(DesignShapes.shells(o)));
+ const hole=document.createElement('input');hole.type='checkbox';
+ const expanded=new Set();
+ const members=o=>o.group?d.objects.filter(p=>p.group===o.group):[o];
+ const leaders=list=>list.filter(o=>members(o)[0]===o);
+ function group(clear){
+   const list=movable(),id=DesignDoc.object('group').id;
+   if(flat||!clear&&list.length<2)return;
+   for(const p of list)if(clear)delete p.group;else p.group=id;
+   d.selection=list.map(p=>p.id);refresh();
+ }
  function select(o,shift){
-   d.selection=!o?[]:!shift?[o.id]:chosen(o)?d.selection.filter(id=>id!==o.id):[...d.selection,o.id];
+   const ids=o?members(o).map(p=>p.id):[];
+   d.selection=!o?[]:!shift?ids:chosen(o)?d.selection.filter(id=>!ids.includes(id)):[...d.selection,...ids];
    history.select();render(parts);
  }
  function duplicate(mirror){
+   const groups=new Map();
    const copies=movable().map(o=>{
      const c=DesignDoc.copy({...d,objects:[o]}).objects[0];
      c.id=DesignDoc.object(o.type).id;c.name+=' 복사';
+     if(o.group){
+       if(!groups.has(o.group))groups.set(o.group,'g'+c.id);
+       c.group=groups.get(o.group);
+     }
      if(mirror){c.pos[0]=2*mount.origin[0]-o.pos[0];c.mirror=!o.mirror;}
      else c.pos[0]+=d.snap;
      return c;
@@ -91,9 +106,12 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    button(el,'↶',()=>restore(false),'되돌리기 Ctrl+Z','undo'),
    button(el,'↷',()=>restore(true),'다시 하기 Ctrl+Shift+Z','redo'),
    button(el,'복제',()=>duplicate(false),'복제 Ctrl+D','duplicate'),
-   button(el,'삭제',remove,'삭제 Delete','delete')]);
+   button(el,'삭제',remove,'삭제 Delete','delete'),
+   button(el,'그룹',()=>group(false),'그룹 Ctrl+G'),
+   button(el,'그룹 풀기',()=>group(true),'그룹 풀기 Ctrl+Shift+G')]);
  function buttons(){
-   for(const [u,r,c,x] of sets){
+   for(const [u,r,c,x,g,a] of sets){
+     g.disabled=flat||movable().length<2;a.disabled=flat||!movable().some(o=>o.group);
      u.disabled=!history.past.length;r.disabled=!history.future.length;
      c.disabled=x.disabled=!movable().length||!tools.hidden;
    }
@@ -118,15 +136,19 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    const tile=button(drawer,DesignDoc.names[type],()=>{
      const [x,y]=tip(),rib=type==='ribs';
      const o=DesignDoc.object(type,[x+1.5,y+3,0],DesignDoc.decorations[type]?[12,12,3]:rib?[6,1,2]:[5,5,4],rib?{count:3,spacing:2}:{});
-     d.objects.push(o);d.selection=[o.id];refresh();
+     o.hole=hole.checked;d.objects.push(o);d.selection=[o.id];refresh();
    },DesignDoc.names[type]+' 추가',type);
    if(SHAPE_ICONS[type])tile.innerHTML=`<svg viewBox="0 0 32 32" aria-hidden="true">${SHAPE_ICONS[type]}</svg>`;
  }
+ const mode=document.createElement('label');mode.append(hole,' 구멍 도형');drawer.after(mode);
  button(actions,'📂 STL · OBJ 가져오기',upload).className='dzPrimary';
  button(actions,'좌우 거울 복제',()=>duplicate(true));
  for(const [name,k] of [['가운데 맞추기',0],['날 끝 맞추기',1],['바닥에 붙이기',2]]){
    button(actions,name,()=>{
-     for(const o of movable())o.pos[k]+=k===0?mount.origin[0]-bounds(o).center[0]:(k===1?tip()[1]:0)-bounds(o).min[k];
+     for(const o of leaders(movable())){
+       const b=G.bounds(DesignGen.join(members(o).flatMap(p=>DesignShapes.shells(p))));
+       for(const p of members(o))p.pos[k]+=k===0?mount.origin[0]-b.center[0]:(k===1?tip()[1]:0)-b.min[k];
+     }
      refresh();
    });
  }
@@ -136,7 +158,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  const snapLabel=document.createElement('label');snapLabel.append('스냅 ',snap);actions.append(snapLabel);
  snap.onchange=()=>{d.snap=+snap.value;refresh();};
  function look(dir){
-   const b=combined()?G.bounds(combined()):null;
+   const b=parts.length?G.bounds(DesignGen.join(parts.map(p=>p.mesh))):null;
    if(!b)return;
    controls.target.set(...b.center);
    cam.position.copy(controls.target).add(dir.clone().normalize().multiplyScalar(300));
@@ -154,16 +176,39 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  function properties(){
    const list=get('.list'),props=get('.props');
    list.replaceChildren();props.replaceChildren();snap.value=d.snap;
-   for(const o of d.objects){
+   function rowFor(o,header){
+     const items=members(o),open=expanded.has(o.group);
      const row=document.createElement('div');list.append(row);
-     const b=button(row,(chosen(o)?'✓ ':'')+o.name,e=>select(o,e.shiftKey));
+     if(header)button(row,open?'▾':'▸',()=>{if(open)expanded.delete(o.group);else expanded.add(o.group);properties();});
+     const b=button(row,(chosen(o)?'✓ ':'')+((header?items:[o]).some(p=>p.hole)?'⊖ 구멍 ':'')+(header?'그룹 '+items.length+'개':o.name),e=>select(o,e.shiftKey));
      b.disabled=!!(o.hidden||o.locked);b.setAttribute('aria-pressed',chosen(o));
      for(const [key,icon,title] of [['hidden',o.hidden?'숨김':'👁','보이기 또는 숨기기'],['locked',o.locked?'🔒':'🔓','잠금 또는 풀기']])
-       button(row,icon,()=>{o[key]=!o[key];d.selection=d.selection.filter(id=>id!==o.id);refresh();},o.name+' '+title);
+       button(row,icon,()=>{const value=!o[key];for(const p of items)p[key]=value;d.selection=d.selection.filter(id=>!items.some(p=>p.id===id));refresh();},o.name+' '+title);
+   }
+   for(const p of leaders(d.objects)){
+     rowFor(p,!!p.group);
+     if(p.group&&expanded.has(p.group))for(const q of members(p))rowFor(q,false);
    }
    const o=selected().at(-1);
    if(!o)return;
    const label=document.createElement('h3');label.textContent='■ '+o.name;label.style.color='#ffb55c';props.append(label);
+   if(o.type!=='blade'){
+     const solid=members(o).every(p=>p.hole);
+     button(props,solid?'단단하게 바꾸기':'구멍으로 바꾸기',()=>{
+       for(const p of members(o))p.hole=!solid;
+       refresh();
+     });
+   }
+   if(o.group){
+     const b=G.bounds(DesignGen.join(members(o).flatMap(p=>DesignShapes.shells(p))));
+     label.textContent='그룹 '+members(o).length+'개';
+     b.center.forEach((v,k)=>{
+       props.append('XYZ'[k]);
+       field(props,'그룹 위치 '+'XYZ'[k],+v.toFixed(3),n=>{for(const p of members(o))p.pos[k]+=n-v;});
+     });
+     props.append('크기 '+b.size.map(n=>n.toFixed(2)).join(' × ')+' mm');
+     return;
+   }
    function field(el,name,value,set,type='number'){
      const input=document.createElement('input');input.type=type;input.value=value;input.step='any';
      input.setAttribute('aria-label',name);el.append(input);
@@ -255,14 +300,22 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    for(const {mesh,o,bad} of parts){
      const color=!o?0xadb7c5:bad?0xff2339:chosen(o)?0xffc462:[0xff8524,0xffa240,0xf76b23][d.objects.indexOf(o)%3];
      const m=model(mesh,color,2);overlay.add(m);world.userData.edit.push(m);
+     if(o?.hole){
+       m.userData.hole=true;m.material.color.setHex(0x919ba7);
+       const edge=new T.LineSegments(new T.EdgesGeometry(m.geometry),new T.LineDashedMaterial({
+         color:chosen(o)?0xffa523:0x20ffff,dashSize:1,gapSize:.45,transparent:true,depthTest:false}));
+       edge.computeLineDistances();edge.renderOrder=5;overlay.add(edge);
+     }
      if(!o||o.locked)continue;
      m.userData.object=o;hits.push(m);
    }
    update();
-   for(const o of selected()){
-     const meshes=parts.filter(p=>p.o===o).map(p=>p.mesh);
+   for(const first of (active||!d.objects.some(p=>p.hole&&!p.hidden))?leaders(selected()):[]){
+     const items=members(first);
+     const meshes=parts.filter(p=>items.includes(p.o)).map(p=>p.mesh);
      if(!meshes.length)continue;
      const b=G.bounds(DesignGen.join(meshes));
+     const o=first.group?{...first,type:'group',pos:b.center,size:b.size,rot:[0,0,0],mirror:false}:first;
      const editable=o.type!=='blade';
      const size=editable?o.size.slice():b.size;
      if(o.type==='ribs'&&!o.params.vertices)size[1]+=(o.params.count-1)*o.params.spacing;
@@ -297,6 +350,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
        label.scale.set(36*r,6*r,1);label.renderOrder=11;overlay.add(label);
      }
      // 틴커캐드와 같게: 바닥 네 모서리·네 변 가운데에 흰 점, 위쪽 가운데에 높이 점
+     if(o.group&&items.some(p=>p.rot.some(Boolean)))continue;
      const spots=[[-1,-1],[1,-1],[-1,1],[1,1],[-1,0],[1,0],[0,-1],[0,1]].map(v=>[v[0],v[1],0]).concat([[0,0,1]]);
      spots.forEach((sign,i)=>{
        const top=i===8;
@@ -343,7 +397,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
 
    if(!chosen(o)||o.type==='blade')return;
    drag={id:e.pointerId,start,grabZ,grab:hit&&!h?planePoint(e,grabZ):null,h:h?.userData,alt:e.altKey,x:e.clientX,y:e.clientY,
-     objects:(h?[o]:movable()).map(obj=>[obj,{pos:obj.pos.slice(),size:obj.size.slice(),rot:obj.rot.slice()}])};
+     objects:(h?members(o):movable()).map(obj=>[obj,{spacing:obj.params.spacing,pos:obj.pos.slice(),size:obj.size.slice(),rot:obj.rot.slice()}])};
  },true);
  view.addEventListener('dblclick',e=>{
    if(!active||flat)return;
@@ -358,7 +412,19 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    for(const [o,initial] of objects){
      const dz=(y-e.clientY)*2*cam.top/(cam.zoom*view.clientHeight);
      if(h?.lift){
-       setClearance(o,clearance(initial)+round(dz));
+       if(o.group)o.pos[2]=initial.pos[2]+Math.max(-clearance(h.object),round(dz));
+       else setClearance(o,clearance(initial)+round(dz));
+     }else if(h&&o.group){
+       const {size,pos}=h.object,delta=movement.toArray();
+       if(h.height)delta[2]=dz;
+       let scale=size.map((v,k)=>v?Math.max(.1,v+round(delta[k]*h.sign[k]*(e.altKey?2:1)))/v:1);
+       if(e.shiftKey)scale.fill(Math.max(...scale.filter((v,k)=>h.sign[k])));
+       o.size=initial.size.map((v,k)=>v*scale[k]);
+       if(initial.spacing)o.params.spacing=initial.spacing*scale[1];
+       o.pos=initial.pos.map((v,k)=>{
+         const anchor=pos[k]-(e.altKey?0:(h.sign[k]||(k===2?1:0))*size[k]/2);
+         return anchor+(v-anchor)*scale[k];
+       });
      }else if(h){
        // Convert the screen displacement to the object's local axes.
        const rotation=new T.Quaternion().setFromEuler(new T.Euler(...o.rot.map(a=>a*Math.PI/180),'ZYX'));
@@ -382,12 +448,12 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
        })).applyQuaternion(rotation);
        if(o.mirror)shift.x*=-1;
        o.pos=initial.pos.map((v,k)=>v+shift.getComponent(k));
-     }else if(alt&&o.type!=='stl')o.rot[2]=initial.rot[2]+e.clientX-x;
+     }else if(alt&&!o.group&&o.type!=='stl')o.rot[2]=initial.rot[2]+e.clientX-x;
      else {
        const now=drag.grab?planePoint(e,drag.grabZ):null;
        const mv=now?now.sub(drag.grab):movement.clone();
        o.pos=initial.pos.map((v,k)=>k===2?v:v+round(mv.getComponent(k)));   // 높이(z)는 그대로
-       if(o.type!=='stl'&&clearance(o)<0)setClearance(o,0);
+       if(!o.group&&o.type!=='stl'&&clearance(o)<0)setClearance(o,0);
      }
    }
    drag.moved=true;refresh(true);
@@ -405,12 +471,13 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    let action;
    if(ctrl&&['z','y'].includes(key))action=()=>restore(key==='y'||e.shiftKey);
    else if(active&&!flat){
-     if(ctrl&&key==='d')action=()=>duplicate(false);
+     if(ctrl&&key==='g')action=()=>group(e.shiftKey);
+     else if(ctrl&&key==='d')action=()=>duplicate(false);
      else if(!ctrl&&(key==='delete'||key==='backspace'))action=remove;
      else if(!ctrl&&delta&&!field&&movable().length)action=()=>{
        for(const o of movable()){
          const step=delta[1]*(e.shiftKey?.1:d.snap);
-         if(delta[0]===2&&o.type!=='stl')setClearance(o,clearance(o)+step);
+         if(delta[0]===2&&!o.group&&o.type!=='stl')setClearance(o,clearance(o)+step);
          else o.pos[delta[0]]+=step;
        }
        refresh();
