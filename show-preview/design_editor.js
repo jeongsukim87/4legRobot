@@ -4,7 +4,18 @@ function designGroup(items,clear,id){
  for(const p of list)if(clear)delete p.group;else p.group=id;
  return list.map(p=>p.id);
 }
-if(typeof module!=='undefined')module.exports=designGroup;
+// 시작 자세에 월드 축 회전을 합성한다. 좌우 반전은 도형 회전 뒤에 적용된다.
+function designRotate(T,initial,center,axis,degrees,mirror){
+ if(!degrees)return {pos:initial.pos.slice(),rot:initial.rot.slice()};
+ const rad=Math.PI/180;
+ const delta=new T.Quaternion().setFromAxisAngle(axis,degrees*rad);
+ const pos=new T.Vector3(...initial.pos).sub(center).applyQuaternion(delta).add(center).toArray();
+ if(mirror){delta.y*=-1;delta.z*=-1;}
+ const q=new T.Quaternion().setFromEuler(new T.Euler(...initial.rot.map(v=>v*rad),'ZYX'));
+ const a=new T.Euler().setFromQuaternion(q.premultiply(delta),'ZYX');
+ return {pos,rot:[a.x,a.y,a.z].map(v=>v/rad)};
+}
+if(typeof module!=='undefined')module.exports=Object.assign(designGroup,{designRotate});
 function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,upload}){
  const {world,cam,controls,model,update}=scene,T=THREE,G=DesignGeom;
  let builtZoom=0;
@@ -472,6 +483,20 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      line(overlay,[[x,y,b.max[2]],[x,y,b.max[2]+9*r]],orange,false);   // 도형 위에서 화살표까지 짧은 줄기
      lift.renderOrder=13;lift.userData={object:o,lift:true};
      handles.push(lift);overlay.add(lift);
+     if(items.every(p=>!p.locked&&p.type!=='blade'&&p.type!=='stl')){
+       const turning=drag?.h?.axis&&drag.h.object.id===o.id;
+       const center=turning?drag.h.center:new T.Vector3(...o.pos);
+       const radius=turning?drag.h.radius:Math.hypot(...size)/2+6*r;
+       [0xff4545,0x24d66b,0x398aff].forEach((color,k)=>{
+         const axis=new T.Vector3().setComponent(k,1);
+         const ring=new T.Mesh(new T.TorusGeometry(radius,.58*r,8,96),
+           new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false}));
+         ring.position.copy(center);
+         ring.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);
+         ring.renderOrder=10;ring.userData={object:o,axis,center,radius,k};
+         overlay.add(ring);handles.push(ring);
+       });
+     }
      if(mm>.05){
        line(overlay,[[x,y,0],[x,y,mm]],orange,true);
        const c=document.createElement('canvas');c.width=384;c.height=64;
@@ -521,6 +546,15 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    if(Math.abs(dir.z)<.12)return null;      // 거의 옆에서 보면 평면이 선처럼 보여 계산 불가
    return o.clone().add(dir.clone().multiplyScalar((z-o.z)/dir.z));
  }
+ const angleLabel=document.createElement('output');
+ angleLabel.style.cssText='position:fixed;pointer-events:none;z-index:100;background:#172538;color:white;padding:4px 9px;border-radius:6px';
+ angleLabel.hidden=true;view.after(angleLabel);
+ // 고리를 거의 옆에서 볼 때는 평면 교점 대신 가로 이동량을 쓴다.
+ function ringVector({axis,center}){
+   if(Math.abs(ray.ray.direction.dot(axis))<.12)return null;
+   const plane=new T.Plane().setFromNormalAndCoplanarPoint(axis,center);
+   return ray.ray.intersectPlane(plane,new T.Vector3())?.sub(center);
+ }
  let drag;
  view.addEventListener('pointerdown',e=>{
    if(!active||flat||e.button||drag)return;
@@ -538,7 +572,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      }
      return;
    }
-   const h=ray.intersectObjects(handles.filter(x=>x.visible),false)[0]?.object;
+   const picks=ray.intersectObjects(handles.filter(x=>x.visible),false);
+   const h=(picks.find(p=>!p.object.userData.axis)||picks[0])?.object;
    const hit=ray.intersectObjects(hits,false)[0];
    const o=(h||hit?.object)?.userData.object;
    const grabZ=hit?hit.point.z:0;
@@ -549,6 +584,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    if(!chosen(o)||o.type==='blade')return;
    drag={id:e.pointerId,start,grabZ,grab:hit&&!h?planePoint(e,grabZ):null,h:h?.userData,alt:e.altKey,x:e.clientX,y:e.clientY,
      objects:(h?members(o):movable()).map(obj=>[obj,{spacing:obj.params.spacing,pos:obj.pos.slice(),size:obj.size.slice(),rot:obj.rot.slice()}])};
+   if(drag.h?.axis){drag.last=ringVector(drag.h);drag.angle=0;}
  },true);
  view.addEventListener('dblclick',e=>{
    if(!active||flat)return;
@@ -559,6 +595,26 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    if(!drag||drag.id!==e.pointerId)return;
    const {start,h,alt,x,y,objects}=drag;
    const movement=pointer(e).sub(start);
+   if(h?.axis){
+     const next=ringVector(h);
+     if(next&&drag.last){
+       if(!next.lengthSq())return;
+       const cross=new T.Vector3().crossVectors(drag.last,next);
+       drag.angle+=Math.atan2(h.axis.dot(cross),drag.last.dot(next))*180/Math.PI;
+       drag.last=next;
+     }else drag.angle=e.clientX-x;
+     const degrees=e.altKey?drag.angle:15*Math.round(drag.angle/15);
+     for(const [o,initial] of objects)
+       Object.assign(o,designRotate(T,initial,h.center,h.axis,degrees,o.mirror));
+     angleLabel.hidden=false;
+     angleLabel.style.left=e.clientX+14+'px';angleLabel.style.top=e.clientY+14+'px';
+     angleLabel.textContent='XYZ'[h.k]+'축 '+(+degrees.toFixed(1))+'°';
+     if(objects.length===1)objects[0][0].rot.forEach((v,k)=>{
+       const field=desk.querySelector('[aria-label="회전 °'+'XYZ'[k]+'"]');
+       if(field)field.value=+v.toFixed(3);
+     });
+     drag.moved=true;refresh(true);return;
+   }
    const round=n=>Math.round(n/d.snap)*d.snap;
    for(const [o,initial] of objects){
      const dz=(y-e.clientY)*2*cam.top/(cam.zoom*view.clientHeight);
@@ -611,6 +667,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  },true);
  view.addEventListener('lostpointercapture',e=>{
    if(drag?.id!==e.pointerId)return;
+   angleLabel.hidden=true;
    const moved=drag.moved;drag=null;if(moved)refresh();
  });
  window.addEventListener('keydown',e=>{
