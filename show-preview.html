@@ -1516,8 +1516,8 @@ function makeMicrobit(){        // 52×42×1.6 — 세로로 꽂으면(X축 90°
   for(const [ch,lx] of [['A',17],['B',-17]]){      // 진짜 마이크로비트처럼 버튼 옆에 A·B 글자를 새긴다
     const cv=document.createElement('canvas'); cv.width=cv.height=64; const cx=cv.getContext('2d');
     cx.fillStyle='#f4f4f4'; cx.font='bold 46px Arial,sans-serif'; cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText(ch,32,34);
-    const tex=new THREE.CanvasTexture(cv), pl=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:1,metalness:0}));
-    pl.position.set(lx,-5,-0.85); pl.rotation.y=Math.PI; g.add(pl);
+    const tex=new THREE.CanvasTexture(cv), pl=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshStandardMaterial({map:tex,alphaTest:.4,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));   // 반투명 정렬 문제를 피하려고 alphaTest 로 글자만 그린다
+    pl.position.set(lx,-5,-1.0); pl.rotation.y=Math.PI; g.add(pl);
   }
   g.userData.ui={bxn,bxp,leds};      // 조종 탭 3D 가 버튼 눌림·LED 를 바꿀 때 쓴다
   return g;
