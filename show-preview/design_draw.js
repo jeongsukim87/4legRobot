@@ -41,7 +41,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  $('#uploadD').append(...cards.slice(0,3));
  stages[1].append(cards[3],cards[4]);
  $('#checkD').dataset.dz='check';
- stages[3].innerHTML=`<article><h3>출력</h3><div class="dzRow">${button('stl','내 다리 STL 받기')} ${button('mirror','거울 짝 STL 받기')} ${button('plate','한 판에 4개(왼쪽 2·오른쪽 2) 배치 STL 받기')}</div>
+ stages[3].innerHTML=`<article><h3>출력</h3>오른쪽 위 내보내기에서도 받을 수 있어요<div class="dzRow">${button('stl','내 다리 STL 받기')} ${button('mirror','거울 짝 STL 받기')} ${button('plate','한 판에 4개(왼쪽 2·오른쪽 2) 배치 STL 받기')}</div>
  <output id="fitD"></output>PLA를 쓰고 선생님 안내에 따라 설정해요. 미리 보기에서 겹친 곳이 합쳐졌는지 확인해요. 바닥에 도형이 있거나 공중에 뜬 곳은 서포트가 필요할 수 있어요.</article>
  <label>설계 메모<textarea id="memoD" rows="2"></textarea></label>`;
  stages[2].innerHTML=`<article><h3>네 다리에 내 모양 끼우기</h3>
@@ -66,7 +66,25 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  toggle.dataset.dz='toggle-view';
  canvas.tabIndex=0;
  canvas.setAttribute('aria-label','날 윤곽 편집. 점 목록에서 고른 뒤 방향키로 이동하고 Delete로 지워요.');
- view.after(canvas,toggle);
+ const menu=document.createElement('div');
+ menu.className='dzOverlay';
+ menu.style.cssText='position:absolute;right:12px;top:12px;z-index:8;text-align:right';
+ menu.innerHTML='<button data-dz="export" aria-expanded="false">⬇ 내보내기 ▾</button><div hidden style="background:#182236;padding:10px;border-radius:10px;width:210px"><output style="color:#ff9898"></output></div>';
+ const popup=menu.lastElementChild, trigger=menu.firstElementChild;
+ function openMenu(open){
+   popup.hidden=!open;
+   trigger.setAttribute('aria-expanded',open);
+ }
+ trigger.onclick=()=>openMenu(popup.hidden);
+ document.addEventListener('click',e=>{if(!menu.contains(e.target))openMenu(false);});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false);});
+ for(const [k,title] of Object.entries({stl:'내 다리 STL',mirror:'거울 짝 STL',plate:'한 판에 4개 STL'})){
+   const b=document.createElement('button');
+   b.textContent=title;b.dataset.kind=k;b.style.width='100%';
+   b.onclick=()=>btn(k).click();
+   popup.append(b);
+ }
+ view.after(canvas,toggle,menu);
  function label(b){b.title=b.textContent;b.setAttribute('aria-label',b.title);}
  panel.querySelectorAll('button').forEach(label);
  function save(){
@@ -86,15 +104,19 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    btn('prev').disabled=n===1;btn('next').disabled=n===names.length;
    if(n!==1)flat=false;
    $('#toolsD').hidden=!flat;
+   menu.hidden=n===1||n===3;openMenu(false);
    toggle.hidden=n!==1;canvas.hidden=!flat;
    toggle.textContent=flat?'3D로 돌아가기':'윤곽 고치기';label(toggle);
    settings.hidden=flat;
    desk.show(n===1,flat);
+   window.DesignTab?.syncMode?.();
    paint();
  }
  toggle.onclick=()=>{if(!flat&&d.objects[0].locked)return;flat=!flat;goStep(1);};
  btn('prev').onclick=()=>goStep(step-1);btn('next').onclick=()=>goStep(step+1);
  function output(valid){
+   popup.querySelector('output').textContent=$('#warnD').textContent;
+   for(const b of popup.querySelectorAll('button'))b.disabled=!valid;
    for(const k of ['stl','mirror','plate']){
      btn(k).disabled=!valid;
      btn(k).onclick=()=>{try{download(k);}catch(e){$('#fitD').textContent=e.message;}};
@@ -113,7 +135,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      result=DesignShapes.build(d,gen,mount);
      $('#warnD').textContent=result.mesh.intrusion?'❌ 보호 구역을 침범했어요. STL을 받기 전에 창과 나사 구멍을 확인하세요.':'';
    }catch(e){$('#warnD').textContent='⚠ '+e.message;}
-   if(!live&&drag===null){setDrawing(result?.mesh);output(!!result);}
+   if(!live&&drag===null){setDrawing(result?.mesh);output(!!result&&!result.mesh.intrusion);}
    if(drag===null&&!live){history.commit();save();}
    desk.render(result?.parts||[],live);paint();
  }
@@ -219,7 +241,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  canvas.onpointermove=e=>{if(drag===e.pointerId)move(...pos(e));};
  canvas.onlostpointercapture=()=>{drag=null;refresh();};
  init();goStep(1);
- window.DesignTab={goStep,step:()=>step,draft:()=>structuredClone(d)};
+ window.DesignTab={custom:()=>d.objects.length>1||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d)};
  return {uploaded(p){
    const o=DesignDoc.fromMesh(p);
    o.params.origin=o.pos.slice();

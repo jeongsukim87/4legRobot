@@ -12,11 +12,16 @@
     #designPanel a{color:#9cd7ff}
     #designPanel fieldset{min-width:0;border:1px solid #536683;border-radius:8px;margin:8px 0}
     #designPanel output{display:block;white-space:pre-line;color:#ffe2b2}
+    #bar #dzLegSwitch{white-space:nowrap;font-size:11px;padding:3px 5px;align-self:center}
+    #bar #dzLegSwitch[aria-pressed=true]{background:#854210;color:white}
+    #bar #dzLegSwitch[hidden],#bar #dzFitBar[hidden],body[data-mode=design] #dzView[hidden]{display:none!important}
+    #bar #dzFitBar{display:flex;flex-wrap:wrap;font-size:12px;color:white}
+    #dzFitBar button{font-size:12px;padding:4px}
     #dzView{display:none}
     body[data-mode=design] #dzView{display:block;position:absolute;inset:0;touch-action:none;z-index:5;cursor:grab}
     body[data-mode=design] #main>#cv{height:100%}
     body[data-mode=design] #main>:is(#info,#mBadge,#pLoadBox,#pStabBox,#playBar){display:none!important}
-    body[data-mode=design] #bar>:not(#layoutSideToggle){display:none!important}
+    body[data-mode=design] #bar>:not(#layoutSideToggle,#dzFitBar){display:none!important}
   `;
   document.head.append(style);
   panel.innerHTML=`
@@ -166,7 +171,13 @@
   });
   update();
   compare();
-  window.drawDesign=renderer=>{
+  window.drawDesign=(renderer,scene,camera)=>{
+    if(view.hidden){
+      if(preview===undefined)return renderer.render(scene,camera);
+      try{displayLegs(preview);renderer.render(scene,camera);}
+      finally{displayLegs(fittedLegs);}
+      return;
+    }
     const aspect=view.clientWidth/(view.clientHeight||1);
     if(!aspect)return;
     const h=Math.max(60,25/aspect);
@@ -212,27 +223,88 @@
     btn('cancel-fit').hidden=true;
     result.textContent='';
   }
+  const bar=document.getElementById('dzFitBar'), topBtn=id=>bar.querySelector('#dz'+id);
+  // undefined follows the global selection, null previews stock legs.
+  const legSwitch=document.getElementById('dzLegSwitch');
+  let made=false;
+  try{made=localStorage.getItem('dzLegMade')==='1';}catch{}
+  let preview, fitting=false;
+  function dispose(parts){
+    if(parts)for(const part of Object.values(parts)){part._g.dispose();part._e.dispose();}
+  }
+  function clearPreview(){dispose(preview);preview=undefined;}
+  function reason(){
+    return !drawn?'유효한 설계가 없어요':drawn.intrusion?'보호 구역을 침범했어요':'';
+  }
+  function ready(){
+    if(PH.run){toast('실행을 멈춘 뒤 바꿔요');return false;}
+    stopMotion();musStop();return true;
+  }
+  function syncMode(){
+    const active=MODE.cur==='design'&&DesignTab.step()===3;
+    if(active!==fitting){
+      fitting=active;
+      view.hidden=active;
+      bar.hidden=!active;
+      clearPreview();
+      if(active){
+        orbit.enabled=true;
+        if(!PH.run)ensureRobot();
+        if(!fittedLegs&&!reason()&&ready())preview=makeLegs();
+      }else cancel();
+    }
+    sync();
+  }
+  function compareLegs(){
+    if(reason()||!ready())return;
+    if(preview!==undefined)clearPreview();
+    else preview=fittedLegs?null:makeLegs();
+    sync();
+  }
+  function refit(){
+    if(fittedLegs)return applyLeg();
+    if(reason()||!ready())return;
+    clearPreview();preview=makeLegs();sync();
+  }
+  topBtn('Compare').onclick=compareLegs;
+  topBtn('Again').onclick=refit;
+  topBtn('Check').onclick=fit;
   function sync(dirty=false){
-    badge.hidden=!fittedLegs;
-    btn('apply-leg').disabled=!drawn&&!fittedLegs;
+    const blocked=reason();
+    bar.querySelector('span').textContent=blocked||(preview?'내 다리 미리보기 중':preview===null?'원래 다리 미리보기 중':fittedLegs?'내 다리 적용 중 (모든 탭)':PH.run?'실행을 멈춘 뒤 바꿔요':'원래 다리');
+    topBtn('Compare').disabled=topBtn('Again').disabled=!!blocked;
+    topBtn('Check').disabled=!drawn;
+    if(!made&&!blocked&&(fitting||fittedLegs||DesignTab.custom())){
+      made=true;
+      try{localStorage.setItem('dzLegMade','1');}catch{}
+    }
+    legSwitch.hidden=!(fittedLegs||made&&!blocked)||!['code','show','lab','ctrl'].includes(MODE.cur);
+    legSwitch.setAttribute('aria-pressed',!!fittedLegs);
+    legSwitch.title=fittedLegs?'내 다리 적용 중 · 원래 다리로 되돌리기':'원래 다리 · 내 다리로 바꾸기';
+    badge.hidden=fitting||!legSwitch.hidden||!fittedLegs;
+    topBtn('Apply').disabled=btn('apply-leg').disabled=!!blocked&&!fittedLegs;
     btn('fit').disabled=!drawn;
-    btn('refit').hidden=!(dirty&&drawn&&fittedLegs);
-    if(!btn('refit').hidden)result.textContent='설계가 바뀌었어요. 다시 끼우기를 눌러 주세요.';
+    btn('refit').hidden=!!blocked;
+    if(dirty&&fittedLegs&&!blocked)result.textContent='설계가 바뀌었어요. 다시 끼우기를 눌러 주세요.';
     const b=btn('apply-leg');
-    b.title=b.textContent=fittedLegs?'원래 다리로 되돌리기':'내 다리로 바꾸기';
+    b.title=b.textContent=topBtn('Apply').textContent=fittedLegs?'되돌리기':'전체 적용';
     b.setAttribute('aria-label',b.title);
     b.setAttribute('aria-pressed',!!fittedLegs);
   }
-  function swap(next){
-    const old=fittedLegs;
-    fittedLegs=next;
+  function displayLegs(parts){
     for(const it of items){
       if(!/^P_[GH]$/.test(it.key))continue;
-      const part=studioPart(it.key.slice(2));
+      const id=it.key[2],part=parts?.[id]||PARTS.find(p=>p.id===id);
       it.obj.children[0].geometry=stlGeo(part);
       it.obj.children[1].geometry=part._e;
     }
-    if(old)for(const part of Object.values(old)){part._g.dispose();part._e.dispose();}
+  }
+  function swap(next){
+    clearPreview();
+    const old=fittedLegs;
+    fittedLegs=next;
+    displayLegs(next);
+    dispose(old);
     sync();
     phAnTok++;
     pcStop(); PC.run=null; PC.snaps=[]; showCache=null; PH.at=null;
@@ -242,8 +314,7 @@
     if(ldOv?.visible)ldOverlayOn();
     return true;
   }
-  function applyLeg(){
-    if(!drawn)return false;
+  function makeLegs(){
     const next={};
     for(const [id,p] of Object.entries(shapes())){
       const g=new THREE.BufferGeometry();
@@ -253,12 +324,15 @@
       g.userData.shared=edges.userData.shared=true;
       next[id]={id,vol:G.volume(p),_g:g,_e:edges};
     }
-    return swap(next);
+    return next;
   }
-  function restoreLeg(){return fittedLegs?swap(null):true;}
+  function applyLeg(){
+    return !reason()&&ready()&&swap(makeLegs());
+  }
+  function restoreLeg(){return fittedLegs?ready()&&swap(null):true;}
   badge.onclick=restoreLeg;
-  btn('apply-leg').onclick=()=>fittedLegs?restoreLeg():applyLeg();
-  btn('refit').onclick=applyLeg;
+  legSwitch.onclick=topBtn('Apply').onclick=btn('apply-leg').onclick=()=>fittedLegs?restoreLeg():applyLeg();
+  btn('refit').onclick=refit;
   btn('edit-leg').onclick=()=>DesignTab.goStep(1);
   for(const [id,mode] of [['walk','code'],['dance','show'],['walk-compare','lab']])
     btn(id).onclick=()=>setMode(mode,true);
@@ -348,9 +422,9 @@
   }
   btn('fit').onclick=fit;
   btn('cancel-fit').onclick=cancel;
-  Object.assign(DesignTab,{applyLeg,restoreLeg,fit});
-  onShapeChange=()=>{cancel();sync(true);};
-  cancel();sync();
+  Object.assign(DesignTab,{applyLeg,restoreLeg,fit,syncMode});
+  onShapeChange=()=>{clearPreview();cancel();sync(true);};
+  cancel();syncMode();
   async function load(file){
     if(!file)return;
     const id=++serial;
