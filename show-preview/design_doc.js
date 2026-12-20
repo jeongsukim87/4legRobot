@@ -3,7 +3,7 @@ const DesignDoc=(()=>{
  const names={...decorations,box:'상자',cyl:'원기둥',sphere:'구',cone:'원뿔',wedge:'쐐기',ribs:'가로 결',blade:'날',stl:'가져온 모양'};
  let seq=0;
  function object(type,pos,size,params={}){
-   return {id:Date.now()+'-'+seq++,type,hole:false,name:names[type],pos,rot:[0,0,0],size,params};
+   return {id:Date.now()+'-'+seq++,type,hole:false,ghost:false,name:names[type],pos,rot:[0,0,0],size,params};
  }
  function syncBlade(doc){
    const blade=doc.objects[0],points=blade.params.points;
