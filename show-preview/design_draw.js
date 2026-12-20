@@ -7,7 +7,16 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  try{
    d=JSON.parse(localStorage.getItem(key))||DesignDoc.create(gen,JSON.parse(localStorage.getItem('design_draft_v1')));
  }catch{}
- if(d?.objects?.[0]?.type!=='blade')d=DesignDoc.create(gen);
+ function validDraft(doc){
+   const vector=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite);
+   if(!Array.isArray(doc?.objects)||doc.objects[0]?.type!=='blade'||
+      !Array.isArray(doc.selection)||!Number.isFinite(doc.snap)||!Number.isFinite(doc.thickness))return false;
+   const points=doc.objects[0].params?.points;
+   return Array.isArray(points)&&points.length>=3&&points.every(p=>vector(p,2))&&
+     doc.objects.every(o=>o?.id&&o.type&&o.params&&vector(o.size,3)&&vector(o.pos,3)&&vector(o.rot,3)&&
+       (o.type!=='stl'||Array.isArray(o.params.vertices)));
+ }
+ if(!validDraft(d))d=DesignDoc.create(gen);
  const history=DesignDoc.history(d),points=()=>d.objects[0].params.points;
  const cards=[...panel.querySelectorAll('article')], settings=$('#settingsD');
  const names=['설계','점검','끼워 보기','출력'];
@@ -83,7 +92,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  for(const [k,title] of Object.entries({stl:'내 다리 STL',mirror:'거울 짝 STL',plate:'한 판에 4개 STL'})){
    const b=document.createElement('button');
    b.textContent=title;b.dataset.kind=k;b.style.width='100%';
-   b.onclick=()=>btn(k).click();
+   b.onclick=()=>exportShape(k);
    popup.append(b);
  }
  view.after(canvas,toggle,menu);
@@ -126,12 +135,19 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  }
  toggle.onclick=()=>{if(!flat&&d.objects[0].locked)return;flat=!flat;goStep(1);};
  btn('prev').onclick=()=>goStep(step-1);btn('next').onclick=()=>goStep(step+1);
+ function exportShape(k){
+   const message=popup.querySelector('output');
+   message.textContent=$('#warnD').textContent;
+   $('#fitD').textContent='';
+   try{download(k);openMenu(false);}
+   catch(e){$('#fitD').textContent=message.textContent=e.message;}
+ }
  function output(valid){
    popup.querySelector('output').textContent=$('#warnD').textContent;
    for(const b of popup.querySelectorAll('button'))b.disabled=!valid;
    for(const k of ['stl','mirror','plate']){
      btn(k).disabled=!valid;
-     btn(k).onclick=()=>{try{download(k);}catch(e){$('#fitD').textContent=e.message;}};
+     btn(k).onclick=()=>exportShape(k);
    }
    $('#fitD').textContent='';
  }

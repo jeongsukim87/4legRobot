@@ -177,10 +177,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    const list=get('.list'),props=get('.props');
    list.replaceChildren();props.replaceChildren();snap.value=d.snap;
    function rowFor(o,header){
-     const items=members(o),open=expanded.has(o.group);
+     const items=header?members(o):[o],open=expanded.has(o.group);
      const row=document.createElement('div');list.append(row);
      if(header)button(row,open?'▾':'▸',()=>{if(open)expanded.delete(o.group);else expanded.add(o.group);properties();});
-     const b=button(row,(chosen(o)?'✓ ':'')+((header?items:[o]).some(p=>p.hole)?'⊖ 구멍 ':'')+(header?'그룹 '+items.length+'개':o.name),e=>select(o,e.shiftKey));
+     const b=button(row,(chosen(o)?'✓ ':'')+(items.some(p=>p.hole)?'⊖ 구멍 ':'')+(header?'그룹 '+items.length+'개':o.name),e=>select(o,e.shiftKey));
      b.disabled=!!(o.hidden||o.locked);b.setAttribute('aria-pressed',chosen(o));
      for(const [key,icon,title] of [['hidden',o.hidden?'숨김':'👁','보이기 또는 숨기기'],['locked',o.locked?'🔒':'🔓','잠금 또는 풀기']])
        button(row,icon,()=>{const value=!o[key];for(const p of items)p[key]=value;d.selection=d.selection.filter(id=>!items.some(p=>p.id===id));refresh();},o.name+' '+title);
