@@ -142,6 +142,41 @@ const DesignCheck=(()=>{
       return {values,blocked:bad[i],signal:bad[i]||max>WARN+1e-5?'❌':max>GOOD+1e-5?'⚠️':'✅'};
     });
   }
-  return {inspect,stats,pieces,sizeWarning,mirror,transform,template,prism,holes};
+  function servoParts(m,plate){
+    const [a,b]=holes(m);
+    const [x,y]=a.center.map((v,i)=>(v+b.center[i])/2);
+    // makeServo local +X follows the cable notch (+Y), +Z points out (-Z).
+    const z=m.z+6-2.5/2;
+    const parts=[
+      {center:[x,y,z-.3],size:[12.2,22.8,26.4]},
+      {center:[x,y,m.z-1.25],size:[12.2,32.5,2.5]},
+      {center:[x,y+5.4,z-14.65],size:[8.8,8.8,2.3],round:true},
+      {center:[x,y+5.4,z-18],size:[4.4,4.4,4.4],round:true},
+      {center:[x,y+14.4,z+9.5],size:[4,6,1.6]},
+      ...[a,b].map(h=>({center:[...h.center.slice(0,2),m.z-1.25],size:[2.1,2.1,2.7],round:true,screw:true}))
+    ];
+    // LEGV.h.EG: L local X,Y,Z -> Y,-X,Z. Seat its boss on the shaft axis.
+    const bounds=G.bounds(plate),boss=G.bounds(plate,bounds.max[2]-.01).center;
+    const mesh=plate.map((v,i)=>i%3===0?x+boss[1]-plate[i+1]:
+      i%3===1?y+5.4+plate[i-1]-boss[0]:z+12.9+v-bounds.min[2]);
+    return [...parts,{...G.bounds(mesh),mesh,back:true}];
+  }
+  function servoHits(parts,assembly){
+    const hits=[];
+    for(const {o,mesh} of parts){
+      if(!o||o.hole||o.hidden||!mesh.length)continue;
+      const b=G.bounds(mesh);
+      for(const {center,size,back,screw} of assembly){
+        if(screw)continue;
+        // Sweep the servo from below and the rear plate from above.
+        const lo=center.map((v,i)=>i===2&&!back?b.min[i]:Math.max(b.min[i],v-size[i]/2));
+        const hi=center.map((v,i)=>i===2&&back?b.max[i]:Math.min(b.max[i],v+size[i]/2));
+        if(hi.every((v,i)=>v>lo[i]+1e-5))
+          hits.push({back,center:hi.map((v,i)=>(v+lo[i])/2),size:hi.map((v,i)=>v-lo[i])});
+      }
+    }
+    return hits;
+  }
+  return {servoParts,servoHits,inspect,stats,pieces,sizeWarning,mirror,transform,template,prism,holes};
 })();
 if(typeof module!=='undefined')module.exports=DesignCheck;

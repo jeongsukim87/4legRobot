@@ -149,6 +149,8 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      result=DesignShapes.build(d,gen,mount,step===1);
      $('#warnD').textContent=result.mesh.intrusion?'❌ 보호 구역을 침범했어요. STL을 받기 전에 창과 나사 구멍을 확인하세요.':'';
    }catch(e){$('#warnD').textContent='⚠ '+e.message;}
+   const warning=scene.checkServo(result);
+   if(warning)$('#warnD').textContent+=$('#warnD').textContent?'\n'+warning:warning;
    if(!live&&drag===null){const pending=step===1&&hasHoles();setDrawing(pending?undefined:result?.mesh);output(!pending&&!!result&&!result.mesh.intrusion);}
    if(drag===null&&!live){history.commit();save();}
    desk.render(result?.parts||[],live);paint();
