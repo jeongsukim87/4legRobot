@@ -196,7 +196,7 @@
     find('#cutValue').textContent=plane.constant>box.max[2]?'전체':plane.constant+' mm';
     if(plane.constant>box.max[2])plane.constant=1e6;
     for(const mesh of [ref,blue,...(world.userData.edit||[])]) if(mesh){
-      mesh.material.opacity=(1-find('#alphaD').value/100)*(mesh===ref ? .55 : mesh.userData.hole ? .38 : 1);
+      mesh.material.opacity=mesh.userData.shapeOpacity ?? (1-find('#alphaD').value/100)*(mesh===ref ? .55 : mesh.userData.hole ? .38 : 1);
       mesh.material.wireframe=find('#wireD').checked;
     }
 

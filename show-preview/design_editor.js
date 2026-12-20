@@ -237,7 +237,18 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    if(!o)return;
    const label=document.createElement('h3');label.textContent='■ '+o.name;label.style.color='#ffb55c';props.append(label);
    if(o.type!=='blade'){
-     const solid=members(o).every(p=>p.hole);
+     const items=members(o);
+     const ghost=document.createElement('input'),caption=document.createElement('label');
+     ghost.type='checkbox';ghost.dataset.dz='transparent';
+     ghost.setAttribute('aria-label','투명하게 보기');
+     ghost.checked=items.every(p=>p.ghost);
+     ghost.indeterminate=!ghost.checked&&items.some(p=>p.ghost);
+     ghost.onchange=()=>{
+       for(const p of items)p.ghost=ghost.checked;
+       refresh();
+     };
+     caption.append(ghost,' 투명하게 보기');props.append(caption);
+     const solid=items.every(p=>p.hole);
      button(props,solid?'단단하게 바꾸기':'구멍으로 바꾸기',()=>{
        for(const p of members(o))p.hole=!solid;
        refresh();
@@ -360,6 +371,11 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    for(const {mesh,o,bad} of parts){
      const color=!o?0xadb7c5:bad?0xff2339:chosen(o)?0xffc462:[0xff8524,0xffa240,0xf76b23][d.objects.indexOf(o)%3];
      const m=model(mesh,color,2);overlay.add(m);world.userData.edit.push(m);
+     if(o&&o.type!=='blade'&&!o.hole){
+       m.userData.shapeOpacity=o.ghost ? .45 : 1;
+       m.material.transparent=!!o.ghost;
+       m.material.depthWrite=!o.ghost;
+     }
      if(o?.hole){
        m.userData.hole=true;m.material.color.setHex(0x919ba7);
        const edge=new T.LineSegments(new T.EdgesGeometry(m.geometry),new T.LineDashedMaterial({
