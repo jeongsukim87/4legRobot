@@ -336,17 +336,17 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    if(dashed){path.computeLineDistances();path.renderOrder=10;material.transparent=true;}
    group.add(path);
  }
- for(let i=-100;i<=100;i+=5){
-   const color=i%25?0x22354c:0x395774;
-   line(grid,[[-165,i,0],[35,i,0]],color);
-   line(grid,[[i-65,-100,0],[i-65,100,0]],color);
-   if(i%25===0){
+ for(let y=-25;y<=110;y+=5){
+   const major=y%25===0;
+   line(grid,[[-115,y,0],[-15,y,0]],major?0x395774:0x22354c);
+   if(major){
      const c=document.createElement('canvas');c.width=160;c.height=48;
-     const ctx=c.getContext('2d');ctx.fillStyle='#aed9fa';ctx.font='34px sans-serif';ctx.fillText(i+' mm',2,36);
-     const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));
-     sprite.position.set(-86,i,.1);sprite.scale.set(11,3.3,1);grid.add(sprite);
+     const ctx=c.getContext('2d');ctx.fillStyle='#aed9fa';ctx.font='34px sans-serif';ctx.textAlign='right';ctx.fillText(y+' mm',156,36);
+     const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));
+     sprite.position.set(-123,y,.1);sprite.scale.set(11,3.3,1);grid.add(sprite);
    }
  }
+ for(let x=-115;x<=-15;x+=5)line(grid,[[x,-25,0],[x,110,0]],(x+115)%25?0x22354c:0x395774);
  for(const loop of [mount.win,...DesignCheck.holes(mount)])
    line(grid,[...loop.points,loop.points[0]].map(([x,y])=>[x,y,mount.top+.1]),0xff4242,true);
  let active=false,flat=false,parts=[],hits=[],handles=[];
