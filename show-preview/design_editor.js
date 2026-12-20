@@ -127,6 +127,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  }
  for(const [name,dir] of [['위에서 보기',[0,0,1]],['옆에서 보기',[1,0,0]],['앞에서 보기',[0,-1,.00001]],['3D',[1,-1,1]],['모두 보기',null]])
    button(actions,name,()=>look(dir?new T.Vector3(...dir):cam.position.clone().sub(controls.target)));
+ const clearance=o=>o.pos[2]-o.size[2]/2;
+ function setClearance(o,mm){
+   o.pos[2]=o.size[2]/2+Math.max(0,mm);
+ }
  function properties(){
    const list=get('.list'),props=get('.props');
    list.replaceChildren();props.replaceChildren();snap.value=d.snap;
@@ -162,6 +166,12 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      if(o.type==='stl'&&key!=='pos')continue;
      const row=document.createElement('div');props.append(row);row.append(title,document.createElement('br'));
      o[key].forEach((v,k)=>{
+       if(key==='pos'&&k===2&&o.type!=='stl'){
+         const label='바닥에서 높이 (mm)';
+         row.append(document.createElement('br'),label);
+         field(row,label,+clearance(o).toFixed(3),n=>setClearance(o,n));
+         return;
+       }
        const axis='XYZ'[k];row.append(axis);
        field(row,title+axis,+v.toFixed(3),n=>o[key][k]=key==='size'?Math.max(.1,n):n);
      });
@@ -211,7 +221,12 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  function render(next,preview=false){
    parts=next;
 
-   overlay.children.slice().forEach(m=>{overlay.remove(m);m.geometry.dispose();m.material.dispose();});
+   overlay.children.slice().forEach(m=>{
+     overlay.remove(m);
+     if(m.isSprite)m.material.map.dispose();
+     else m.geometry.dispose();
+     m.material.dispose();
+   });
    hits=[];handles=[];world.userData.edit=[];
    for(const {mesh,o,bad} of parts){
      const color=!o?0xadb7c5:bad?0xff2339:chosen(o)?0xffc462:[0xff8524,0xffa240,0xf76b23][d.objects.indexOf(o)%3];
@@ -238,6 +253,24 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      overlay.add(box);
      if(o.type==='blade'||o.type==='stl')continue;
      const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)); // 화면에서 늘 같은 크기(약 7px)
+     const [x,y]=o.pos,mm=clearance(o),orange=0xff8c18;
+     const lift=new T.Mesh(new T.ConeGeometry(2*r,4*r,20),
+       new T.MeshBasicMaterial({color:orange,depthTest:false,transparent:true}));
+     lift.rotation.x=Math.PI/2;
+     lift.position.set(x,y,b.max[2]+7*r);
+     lift.renderOrder=13;lift.userData={object:o,lift:true};
+     handles.push(lift);overlay.add(lift);
+     if(mm>.05){
+       line(overlay,[[x,y,0],[x,y,mm]],orange,true);
+       const c=document.createElement('canvas');c.width=384;c.height=64;
+       const ctx=c.getContext('2d');
+       ctx.fillStyle='#172338';ctx.fillRect(0,0,c.width,c.height);
+       ctx.fillStyle='#ffb455';ctx.font='bold 40px sans-serif';ctx.textAlign='center';
+       ctx.fillText('바닥에서 '+(+mm.toFixed(2))+' mm',192,47,364);
+       const label=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));
+       label.center.set(-.05,.5);label.position.set(x,y,mm/2);
+       label.scale.set(36*r,6*r,1);label.renderOrder=11;overlay.add(label);
+     }
      // 틴커캐드와 같게: 바닥 네 모서리·네 변 가운데에 흰 점, 위쪽 가운데에 높이 점
      const spots=[[-1,-1],[1,-1],[-1,1],[1,1],[-1,0],[1,0],[0,-1],[0,1]].map(v=>[v[0],v[1],0]).concat([[0,0,1]]);
      spots.forEach((sign,i)=>{
@@ -255,7 +288,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  function topHide(){
    const v=cam.position.clone().sub(controls.target).normalize();
    const down=Math.abs(v.z)>.93;
-   handles.forEach(h=>{if(h.userData.height)h.visible=!down;});
+   handles.forEach(h=>{if(h.userData.height||h.userData.lift)h.visible=!down;});
  }
  controls.addEventListener('change',topHide);
  function pointer(e){
@@ -289,13 +322,16 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    const movement=pointer(e).sub(start);
    const round=n=>Math.round(n/d.snap)*d.snap;
    for(const [o,initial] of objects){
-     if(h){
+     const dz=(y-e.clientY)*2*cam.top/(cam.zoom*view.clientHeight);
+     if(h?.lift){
+       setClearance(o,clearance(initial)+round(dz));
+     }else if(h){
        // Convert the screen displacement to the object's local axes.
        const rotation=new T.Quaternion().setFromEuler(new T.Euler(...o.rot.map(a=>a*Math.PI/180),'ZYX'));
        const local=movement.clone();
        if(o.mirror)local.x*=-1;
        const delta=local.applyQuaternion(rotation.clone().invert()).toArray();
-       if(h.height)delta[2]=(y-e.clientY)*2*cam.top/(cam.zoom*view.clientHeight);
+       if(h.height)delta[2]=dz;
        // Alt = 가운데 기준, Shift = 비율 유지 (틴커캐드와 같게)
        const mid=e.altKey,sg=h.sign;
        let ns=initial.size.map((v,k)=>Math.max(.1,v+round(delta[k]*sg[k]*(mid?2:1))));
@@ -313,7 +349,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
        if(o.mirror)shift.x*=-1;
        o.pos=initial.pos.map((v,k)=>v+shift.getComponent(k));
      }else if(alt&&o.type!=='stl')o.rot[2]=initial.rot[2]+e.clientX-x;
-     else o.pos=initial.pos.map((v,k)=>v+round(movement.getComponent(k)));
+     else {
+       o.pos=initial.pos.map((v,k)=>v+round(movement.getComponent(k)));
+       if(o.type!=='stl'&&clearance(o)<0)setClearance(o,0);
+     }
    }
    drag.moved=true;refresh(true);
  },true);
@@ -333,7 +372,11 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      if(ctrl&&key==='d')action=()=>duplicate(false);
      else if(!ctrl&&(key==='delete'||key==='backspace'))action=remove;
      else if(!ctrl&&delta&&!field&&movable().length)action=()=>{
-       for(const o of movable())o.pos[delta[0]]+=delta[1]*(e.shiftKey?.1:d.snap);
+       for(const o of movable()){
+         const step=delta[1]*(e.shiftKey?.1:d.snap);
+         if(delta[0]===2&&o.type!=='stl')setClearance(o,clearance(o)+step);
+         else o.pos[delta[0]]+=step;
+       }
        refresh();
      };
    }
