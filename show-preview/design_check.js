@@ -124,7 +124,10 @@ const DesignCheck=(()=>{
       const [x,y,z,a,b,c,l,m,n]=p.subarray(i,i+9);
       const nz=(a-x)*(m-y)-(b-y)*(l-x);
       const s=Math.hypot((b-y)*(n-z)-(c-z)*(m-y),(c-z)*(l-x)-(a-x)*(n-z),nz);
-      area+=s;if(-nz>s*Math.SQRT1_2)down+=s;
+      area+=s;
+      // 바닥판에 그대로 닿는 면(가장 낮은 면)은 서포트가 필요 없어요.
+      const onBed=Math.max(z,c,n)<=min[2]+.02;
+      if(!onBed&&-nz>s*Math.SQRT1_2)down+=s;
     }
     const volume=Math.abs(sum/6);
     return {approximate:!solids,size,volume,weight:volume*.00124,center:moment.map(x=>sum?x/(4*sum):NaN),
