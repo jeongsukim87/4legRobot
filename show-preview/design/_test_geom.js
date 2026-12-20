@@ -24,3 +24,15 @@ assert.equal(G.read(ascii('solid test\nfacet normal 0 0 1\nouter loop\nvertex 0 
 assert.throws(()=>G.read(ascii('bad')));
 assert.throws(()=>G.read(new ArrayBuffer(G.maxBytes+1)),/20MB/);
 console.log('OK');
+
+{
+  const square='v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n';
+  const quad=G.readObj(square+'f -4 -3 -2 -1 # 바닥');
+  assert.deepEqual(quad,new Float32Array([0,0,0,1,0,0,1,1,0,0,0,0,1,1,0,0,1,0]));
+  const cube=G.readObj(square+'v 0 0 1\nv 1 0 1\nv 1 1 1\nv 0 1 1\n'+
+    'f 4 3 2 1\nf 5/1/1 6/2/1 7/3/1 8/4/1\nf 1 2 6 5\nf 2 3 7 6\nf 3 4 8 7\nf 4 1 5 8');
+  assert.equal(cube.length,12*9);
+  assert.ok(Math.abs(G.volume(cube)-1)<1e-6);
+  assert.equal(G.readObj(square+'v -1 0.5 0\nf 1 2 3 4 5').length,27);
+  assert.throws(()=>G.readObj(square+'f 1 2 -5'));
+}

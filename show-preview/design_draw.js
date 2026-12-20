@@ -10,7 +10,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  if(d?.objects?.[0]?.type!=='blade')d=DesignDoc.create(gen);
  const history=DesignDoc.history(d),points=()=>d.objects[0].params.points;
  const cards=[...panel.querySelectorAll('article')], settings=$('#settingsD');
- const names=['설계','점검','출력','끼워 보기','기록'];
+ const names=['설계','점검','끼워 보기','출력','기록'];
  const button=(id,label)=>'<button type="button" data-dz="'+id+'">'+label+'</button>';
  const btn=id=>$('[data-dz="'+id+'"]');
  const range=(id,label,min,max,value,step=1)=>'<label>'+label+' <span></span><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></label>';
@@ -26,7 +26,9 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  <div id="saveNote">이 컴퓨터에만 저장돼요</div>${button('clear','처음부터 다시')}`;
  const stages=names.map((_,i)=>$('#dzStep'+(i+1)));
  $('nav').innerHTML=names.map((n,i)=>button('step'+(i+1),n)).join('');
- stages[0].innerHTML=`모양을 골라 끌어 보세요. Shift로 여러 개를 고르고 Alt를 누른 채 끌면 돌아가요.
+ stages[0].innerHTML=`<button type="button" data-dz="import-model" style="width:100%;font-size:17px;padding:14px;background:#185f95;color:white">📂 다른 사이트에서 만든 모델 가져오기</button>
+ <details><summary>가져오는 방법 · STL / OBJ (20MB 이하)</summary>틴커캐드에서 만든 모델 선택 → 오른쪽 위 «내보내기» → .STL 또는 .OBJ 받기 → 여기로 가져오기. Onshape, Fusion, SketchUp에서도 단위는 mm로 내보내세요. 가져온 모델은 날(윤곽)과 별개의 도형으로 들어가요. 파일은 브라우저에서만 읽어요.</details>
+ 모양을 골라 끌어 보세요. Shift로 여러 개를 고르고 Alt를 누른 채 끌면 돌아가요.
  <br>${button('inspect','점검하기')}
  <article id="toolsD"><label>시작 모양 <select id="presetD">${['기본 삼각날','거미 곡선날','뭉툭한 발','넓은 주걱','갈고리 날'].map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')}</select></label>
  점을 끌거나 선을 두 번 눌러요. 한 칸은 5 mm예요. 위 두 점은 고정이에요. 기본형을 편집하면 안쪽도 채워져요.
@@ -35,20 +37,21 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  방향키로 0.5 mm, Shift와 함께 0.1 mm씩 움직여요.<br>
  ${button('add-point','다음 선에 점 추가')} ${button('delete-point','점 삭제')}
  ${range('thickD','날 두께 (mm)',3,6,4.5,.1)}
- </article><details id="uploadD"><summary>틴커캐드와 STL</summary></details>`;
+ </article><details id="uploadD"><summary>기본 모델과 STL · OBJ 파일</summary></details>`;
+ btn('import-model').onclick=()=>$('#uploadD input[type=file]').click();
  $('#uploadD').append(...cards.slice(0,3));
  stages[1].append(cards[3],cards[4]);
  $('#checkD').dataset.dz='check';
- stages[2].innerHTML=`<article><h3>출력</h3>${button('stl','내 다리 STL 받기')} ${button('mirror','거울 짝 STL 받기')} ${button('plate','한 판에 4개(왼쪽 2·오른쪽 2) 배치 STL 받기')}
+ stages[3].innerHTML=`<article><h3>출력</h3>${button('stl','내 다리 STL 받기')} ${button('mirror','거울 짝 STL 받기')} ${button('plate','한 판에 4개(왼쪽 2·오른쪽 2) 배치 STL 받기')}
  <output id="fitD"></output>PLA를 쓰고 선생님 안내에 따라 설정해요. 미리 보기에서 겹친 곳이 합쳐졌는지 확인해요. 바닥에 도형이 있거나 공중에 뜬 곳은 서포트가 필요할 수 있어요.</article>`;
- stages[3].innerHTML=`<article><h3>네 다리에 내 모양 끼우기</h3>
+ stages[2].innerHTML=`<article><h3>네 다리에 내 모양 끼우기</h3>
  <button type="button" style="width:100%;font-size:16px;padding:12px;background:#185f95" data-dz="apply-leg">내 다리로 바꾸기</button>
  ${button('refit','다시 끼우기')}<br>새로고침하면 원래 다리로 돌아가요.
  </article><article><h3>부딪히나 볼까요?</h3>
  ${button('fit','서기와 걷기 점검')} ${button('cancel-fit','취소')}
  <output id="fitResult" aria-live="polite"></output>
  원래도 맞닿는 곳을 빼고 약 1 mm 간격으로 살펴봐요. 작은 부분은 놓칠 수 있어요.
- 시뮬레이션은 참고용이에요. 진짜 끼워 보는 건 출력한 뒤에 해요.</article>
+ 시뮬레이션은 참고용이에요. 여기서 움직임을 확인한 뒤 ④ 출력으로 넘어가세요. 출력한 뒤에는 실제로 끼워 보세요.</article>
  <article><h3>원래 다리 vs 내 다리</h3>
  ${button('walk','걷기 보기')} ${button('dance','춤 보기')}<br>
  실험 탭에서 물리 모드로 직접 걸어 보세요. 같은 ‘앞으로 걷기’로 거리와 방향, 미끄러짐을 비교해요.<br>
@@ -126,7 +129,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  const desk=DesignEditor({scene,view,d,history,mount,tools:$('#toolsD'),toggle,
    refresh(preview=false){live=preview;refresh();live=false;},
    restore(redo){history.restore(redo);init();if(d.objects[0].locked)flat=false;goStep(step);},
-   upload:()=>$('#uploadD input').click()});
+   upload:btn('import-model').onclick});
  $('#memoD').onchange=e=>{d.memo=e.target.value;history.commit();save();desk.buttons();};
  btn('inspect').onclick=()=>{goStep(2);if(!$('#checkD').disabled)$('#checkD').click();};
  btn('clear').onclick=()=>{

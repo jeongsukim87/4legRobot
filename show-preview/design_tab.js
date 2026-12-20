@@ -29,11 +29,11 @@
       틴커캐드에서 틀을 ‘구멍’으로 바꾸고 모양을 겹쳐 그룹으로 묶어요.
     </article>
     <article><h3>틴커캐드</h3>
-      <a href="https://www.tinkercad.com/" target="_blank" rel="noopener noreferrer">틴커캐드 열기 ↗</a> → 새 디자인 → 가져오기에서 lowerleg_base.stl을 골라요. mm, 100%로 열고 모터가 들어갈 창과 나사 구멍은 그대로 두세요. 발끝을 바꾼 뒤 내보내기에서 STL을 골라요.</article>
-    <article><h3>내 STL 겹쳐 보기</h3>
+      <a href="https://www.tinkercad.com/" target="_blank" rel="noopener noreferrer">틴커캐드 열기 ↗</a> → 새 디자인 → 가져오기에서 lowerleg_base.stl을 골라요. mm, 100%로 열고 모터가 들어갈 창과 나사 구멍은 그대로 두세요. 발끝을 바꾼 뒤 내보내기에서 STL이나 OBJ를 골라요.</article>
+    <article><h3>내 STL · OBJ 겹쳐 보기</h3>
       <span style="color:#84c4ff">파랑 · 기본</span>　<span style="color:#ffb775">주황 · 내 모양</span><br>
       파일은 이 컴퓨터에서만 열어요. 어디에도 보내지 않아요.
-      <label>여기나 3D 화면에 끌어 놓기 (20MB 이하)<input type="file" accept=".stl"></label>
+      <label>여기나 3D 화면에 끌어 놓기 (20MB 이하)<input type="file" accept=".stl,.obj"></label>
       <output id="infoD" aria-live="polite"></output>
       <details id="settingsD"><summary>3D 보기 설정</summary><label><input type="checkbox" id="blueD"> 파랑 · 기본</label><label><input id="shadowG" type="checkbox" checked> 회색 · 참고 그림자</label>
       <label><input id="wireD" type="checkbox"> 선으로 보기</label>
@@ -378,13 +378,14 @@
       if(file.size>G.maxBytes) throw Error('20MB 이하의 파일을 골라 주세요.');
       const buf=await file.arrayBuffer();
       if(id!==serial)return;
-      const p=G.read(buf), m=G.mount(p), a=G.anchor(p,m||null);
+      const p=/\.obj$/i.test(file.name)?G.readObj(new TextDecoder().decode(buf)):G.read(buf);
+      const m=G.mount(p), a=G.anchor(p,m||null);
       info(p,'내 모양');
       find('#infoD').textContent+='\n'+C.sizeWarning(base,p)+(m?'':'\n자동으로 못 맞췄어요, 직접 맞춰 주세요');
       offset=m?mount.origin:G.anchor(base,null);
       for(let i=0;i<p.length;i++) p[i]-=a[i%3];
       editor.uploaded(C.transform(p,[1,1,1],offset));
-    }catch(e){find('#infoD').textContent=e.message;}
+    }catch(e){if(id!==serial)return; DesignTab.goStep(1); find("#uploadD").open=true; find('#infoD').textContent=e.message;}
   }
   find('input[type=file]').onchange=e=>{load(e.target.files[0]); e.target.value='';};
   for(const el of [panel,view]){
