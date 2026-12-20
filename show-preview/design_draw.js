@@ -30,7 +30,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  모양을 골라 끌어 보세요. Shift로 여러 개를 고르고 Alt를 누른 채 끌면 돌아가요.
  <div class="dzRow">${button('inspect','점검하기')}</div>
  <article id="toolsD"><label>시작 모양 <select id="presetD">${['기본 삼각날','거미 곡선날','뭉툭한 발','넓은 주걱','갈고리 날'].map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')}</select></label>
- 점을 끌거나 선을 두 번 눌러요. 한 칸은 5 mm예요. 위 두 점은 고정이에요. 기본형을 편집하면 안쪽도 채워져요.
+ 점을 끌거나 선을 두 번 눌러요. 한 칸은 5 mm예요(끌면 격자에 딱 붙고, Alt를 누르면 자유롭게). 위 두 점은 고정이에요. 기본형을 편집하면 안쪽도 채워져요.
  <label><input type="checkbox" id="symD"> 좌우 대칭</label>
  <label>점 선택 <select id="pointD"></select></label>
  방향키로 0.5 mm, Shift와 함께 0.1 mm씩 움직여요.
@@ -262,7 +262,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      tap=null;
    }else tap={time:e.timeStamp,x,y};
  };
- canvas.onpointermove=e=>{if(drag===e.pointerId)move(...pos(e));};
+ canvas.onpointermove=e=>{if(drag!==e.pointerId)return;let [x,y]=pos(e);if(!e.altKey){x=left+Math.round((x-left)/5)*5;y=Math.round(y/5)*5;}move(x,y);};
  canvas.onlostpointercapture=()=>{drag=null;refresh();};
  init();goStep(1);
  window.DesignTab={custom:()=>d.objects.length>1||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d)};
