@@ -138,7 +138,9 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  function refresh(){
    const p=points();
    DesignDoc.syncBlade(d);
-   $('#presetD').selectedIndex=gen.presets.findIndex(q=>JSON.stringify(q)===JSON.stringify(p));
+   {const i=gen.presets.findIndex(q=>JSON.stringify(q)===JSON.stringify(p)),sel=$('#presetD');let o=sel.querySelector('[value=custom]');
+   if(!o){o=new Option('내가 고친 모양','custom');o.hidden=true;sel.add(o);}
+   sel.value=i<0?'custom':String(i);}
    $('#pointD').replaceChildren(...p.map(([x,y],i)=>new Option((i+1)+'번 ('+x.toFixed(1)+', '+y.toFixed(1)+')',i)));
    $('#pointD').selectedIndex=selected;
    $('#toolsD').querySelectorAll('input[type=range]').forEach(r=>r.previousElementSibling.textContent=r.value);
@@ -230,10 +232,13 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    for(let y=-45;y<=85;y+=5){c.moveTo(left-5,y);c.lineTo(right+5,y);}
    c.stroke();c.fillStyle='#83bfff55';c.fillRect(left+5,47,20,35);
    c.clearRect(...win.min.slice(0,2),...win.size.slice(0,2));
+   {c.save();c.beginPath();gen.presets[0].forEach(v=>c.lineTo(...v));c.closePath();
+   c.fillStyle='#9fd0ff26';c.fill();c.setLineDash([4/scale,3/scale]);c.lineWidth=1.5/scale;c.strokeStyle='#9fd0ffaa';c.stroke();c.restore();}
    c.beginPath();points().forEach(v=>c.lineTo(...v));c.closePath();
    c.strokeStyle=$('#warnD').textContent?'#ff5757':'#ffac58';c.lineWidth=2/scale;
    c.fillStyle='#ff852755';c.fill();c.stroke();
    if($('#presetD').value==='0'){c.beginPath();c.moveTo(-71,47);c.lineTo(-59.686,47);c.lineTo(-71,4.773);c.closePath();c.fillStyle='#101827';c.fill();c.stroke();}
+   c.save();c.setTransform(1,0,0,1,0,0);c.font='12px sans-serif';c.fillStyle='#9fd0ffcc';c.fillText('┈ 점선 = 원래 다리 모양',8,h-8);c.restore();
    points().forEach(([x,y],i)=>{
      c.beginPath();c.arc(x,y,(i===selected?7:5)/scale,0,7);
      c.fillStyle=i===selected?'white':'#ffac58';c.fill();
