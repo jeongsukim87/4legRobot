@@ -16,7 +16,11 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  #dzDesk input[type=number]{width:62px}
  #dzDesk label{display:block;margin:4px 0}
  #dzDesk h3{margin:10px 0 3px;font-size:14px;color:#9ad9ff}
- #dzDesk .drawer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+ #dzDesk .drawer{display:grid;grid-template-columns:repeat(4,minmax(0,56px));justify-content:center;gap:6px}
+ #dzDesk .drawer button{display:grid;place-items:center;box-sizing:border-box;width:100%;min-width:0;height:56px;padding:0;margin:0}
+ #dzDesk .drawer svg{width:34px;height:34px;pointer-events:none;fill:#49c8fa}
+ #dzDesk .drawer .light{fill:#a2f4ff}
+ #dzDesk .drawer .shade{fill:#2586d6}
  @media(max-width:900px){#main #dzDesk{inset:auto 0 0!important;width:100%!important;max-width:100%;max-height:42%;resize:none}}
  </style><header>📐 설계 도구</header><div class="inside"><div class="bar"></div>
  <div class="normal"><h3>기본 도형</h3><div class="drawer"></div><div class="actions"></div>
@@ -95,12 +99,28 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    }
  }
  const drawer=get('.drawer'),actions=get('.actions');
- for(const type of ['box','cyl','sphere','cone','wedge','ribs']){
-   button(drawer,DesignDoc.names[type],()=>{
+ const cube='<path d="M3 9l13-6 13 6v14l-13 7-13-7Z"/><path class="light" d="M3 9l13-6 13 6-13 7Z"/><path class="shade" d="M16 16l13-7v14l-13 7Z"/>';
+ const relief=path=>`<path class="shade" transform="translate(0 3)" d="${path}"/><path d="${path}" stroke="#a2f4ff" stroke-width=".8"/>`;
+ const SHAPE_ICONS={
+   box:cube,
+   cyl:'<path d="M5 8h22v16a11 5 0 0 1-22 0Z"/><path class="shade" d="M21 8h6v16q0 3-6 4Z"/><ellipse class="light" cx="16" cy="8" rx="11" ry="5"/>',
+   sphere:'<circle class="shade" cx="16" cy="16" r="14"/><circle cx="14" cy="14" r="12"/><ellipse class="light" cx="10" cy="10" rx="4" ry="3"/>',
+   cone:'<path d="M16 2L3 24a13 5 0 0 0 26 0Z"/><path class="shade" d="M16 2l13 22q0 3-8 5Z"/><path class="light" d="M16 2L6 23l4 2Z"/>',
+   wedge:'<path d="M3 9l11-6 15 19-11 7-15-6Z"/><path class="light" d="M3 9l11-6 15 19-11 7Z"/><path class="shade" d="M3 9l15 20-15-6Z"/>',
+   ribs:cube+'<path fill="none" stroke="#172538" stroke-width="1.5" d="M4 13q4 1 7 4l5 2 12-6M4 17l12 6 5-3q3-3 7-3M4 21q5 4 8 4l4 2 12-6"/>',
+   star:relief('M16 2l4 8 10 1-7 7 2 9-9-5-9 5 2-9-7-7 10-1Z'),
+   heart:relief('M16 27C12 23 2 17 2 10A8 8 0 0 1 16 6A8 8 0 0 1 30 10C30 17 20 23 16 27Z'),
+   hex:relief('M9 3h14l7 12-7 12H9L2 15Z'),
+   bolt:relief('M15 2h11l-9 10h9L9 28l5-12H6Z'),
+   ring:'<ellipse cx="16" cy="18" rx="11" ry="8" fill="none" stroke="#2586d6" stroke-width="6"/><ellipse cx="16" cy="15" rx="11" ry="8" fill="none" stroke="#49c8fa" stroke-width="6"/><path d="M5 14Q7 5 19 6" fill="none" stroke="#a2f4ff" stroke-width="2" stroke-linecap="round"/>'
+ };
+ for(const type of ['box','cyl','sphere','cone','wedge','ribs',...Object.keys(DesignDoc.decorations)]){
+   const tile=button(drawer,DesignDoc.names[type],()=>{
      const [x,y]=tip(),rib=type==='ribs';
-     const o=DesignDoc.object(type,[x+1.5,y+3,0],rib?[6,1,2]:[5,5,4],rib?{count:3,spacing:2}:{});
+     const o=DesignDoc.object(type,[x+1.5,y+3,0],DesignDoc.decorations[type]?[12,12,3]:rib?[6,1,2]:[5,5,4],rib?{count:3,spacing:2}:{});
      d.objects.push(o);d.selection=[o.id];refresh();
    },DesignDoc.names[type]+' 추가',type);
+   if(SHAPE_ICONS[type])tile.innerHTML=`<svg viewBox="0 0 32 32" aria-hidden="true">${SHAPE_ICONS[type]}</svg>`;
  }
  button(actions,'📂 STL · OBJ 가져오기',upload).className='dzPrimary';
  button(actions,'좌우 거울 복제',()=>duplicate(true));
@@ -163,7 +183,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    }
    if(o.type==='blade'){button(props,'윤곽 고치기',()=>toggle.click());return;}
    for(const [key,title] of [['pos','위치 mm'],['size','크기 mm'],['rot','회전 °']]){
-     if(o.type==='stl'&&key!=='pos')continue;
+     if(o.type==='stl'&&key==='rot')continue;
      const row=document.createElement('div');props.append(row);row.append(title,document.createElement('br'));
      o[key].forEach((v,k)=>{
        if(key==='pos'&&k===2&&o.type!=='stl'){
@@ -177,10 +197,14 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      });
    }
    if(o.type==='stl'){
+     props.append('현재 크기 대비 확대 (%) ');
+     field(props,'현재 크기 대비 확대 (%)',100,n=>{
+       if(n>0)o.size=o.size.map(v=>v*n/100);
+     });
      const transforms=document.createElement('div');transforms.className='dzRow';props.append(transforms);
      button(transforms,'180° 돌리기',()=>{o.rot[2]=(o.rot[2]+180)%360;refresh();});
      button(transforms,'좌우 뒤집기',()=>{o.mirror=!o.mirror;refresh();});
-     button(transforms,'다시 맞추기',()=>{o.pos=o.params.origin.slice();o.rot=[0,0,0];o.mirror=false;refresh();});
+     button(transforms,'다시 맞추기',()=>{o.size=o.params.baseSize.slice();o.pos=o.params.origin.slice();o.rot=[0,0,0];o.mirror=false;refresh();});
    }
    if(o.params.vertices)return;
    if(o.type==='sphere')button(props,o.params.half?'구로 바꾸기':'반구로 바꾸기',()=>{o.params.half=!o.params.half;refresh();});
@@ -239,7 +263,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      const meshes=parts.filter(p=>p.o===o).map(p=>p.mesh);
      if(!meshes.length)continue;
      const b=G.bounds(DesignGen.join(meshes));
-     const editable=o.type!=='blade'&&o.type!=='stl';
+     const editable=o.type!=='blade';
      const size=editable?o.size.slice():b.size;
      if(o.type==='ribs'&&!o.params.vertices)size[1]+=(o.params.count-1)*o.params.spacing;
      const frame=new T.Group();
@@ -251,7 +275,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      const box=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(...size)),new T.LineBasicMaterial({color:0x69f6ff}));
      box.applyMatrix4((frame.updateMatrix(),frame.matrix));
      overlay.add(box);
-     if(o.type==='blade'||o.type==='stl')continue;
+     if(!editable)continue;
      const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)); // 화면에서 늘 같은 크기(약 7px)
      const [x,y]=o.pos,mm=clearance(o),orange=0xff8c18;
      const lift=new T.Mesh(new T.ConeGeometry(4.2*r,12*r,24),   // 틴커캐드처럼 도형 위에 떠 있는 뿔 모양 화살표(끝이 위)
@@ -346,7 +370,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
        const mid=e.altKey,sg=h.sign;
        let ns=initial.size.map((v,k)=>Math.max(.1,v+round(delta[k]*sg[k]*(mid?2:1))));
        if(e.shiftKey){
-         const f=Math.max(...ns.map((v,k)=>sg[k]?v/initial.size[k]:0));
+         const f=Math.max(...ns.map((v,k)=>sg[k]&&initial.size[k]?v/initial.size[k]:0));
          ns=initial.size.map(v=>Math.max(.1,Math.round(v*f*100)/100));
        }
        o.size=ns;

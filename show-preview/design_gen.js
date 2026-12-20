@@ -29,7 +29,7 @@
    const out=[];
    for(const loop of [p,hole||[]])for(const [a,b] of pairs(loop))
      out.push(...a,0,...b,0,...b,t,...a,0,...b,t,...a,t);
-   // Bridge the clockwise triangular opening to the left shoulder for ear clipping.
+   // Bridge the clockwise opening to the outer loop for ear clipping.
    const q=hole?[p[0],...hole,hole[0],...p]:p.slice();
    while(q.length>2){
      const i=q.findIndex((b,i)=>{
@@ -126,6 +126,6 @@
      return C.transform(a,[1,1,1],[i%cols*(w+5)-min[0],Math.floor(i/cols)*(h+5)-min[1],-min[2]]);
    });
  }
- return {create,arrange,join};
+ return {create,arrange,join,plate};
 })();
 if(typeof module!=='undefined')module.exports=DesignGen;
