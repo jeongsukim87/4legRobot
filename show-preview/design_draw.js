@@ -287,6 +287,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  return {uploaded(p){
    const o=DesignDoc.fromMesh(p);
    o.params.origin=o.pos.slice();
+   desk.placeNew(o);
    d.objects.push(o);d.selection=[o.id];flat=false;refresh();goStep(1);$('#uploadD').open=true;
  }};
 }
