@@ -254,10 +254,11 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      if(o.type==='blade'||o.type==='stl')continue;
      const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)); // 화면에서 늘 같은 크기(약 7px)
      const [x,y]=o.pos,mm=clearance(o),orange=0xff8c18;
-     const lift=new T.Mesh(new T.ConeGeometry(2*r,4*r,20),
+     const lift=new T.Mesh(new T.ConeGeometry(4.2*r,12*r,24),   // 틴커캐드처럼 도형 위에 떠 있는 뿔 모양 화살표(끝이 위)
        new T.MeshBasicMaterial({color:orange,depthTest:false,transparent:true}));
      lift.rotation.x=Math.PI/2;
-     lift.position.set(x,y,b.max[2]+7*r);
+     lift.position.set(x,y,b.max[2]+17*r);
+     line(overlay,[[x,y,b.max[2]],[x,y,b.max[2]+11*r]],orange,false);   // 도형 위에서 화살표까지 짧은 줄기
      lift.renderOrder=13;lift.userData={object:o,lift:true};
      handles.push(lift);overlay.add(lift);
      if(mm>.05){
@@ -297,18 +298,27 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},cam);
    return ray.ray.origin.clone();
  }
+ // 잡아서 끌 때는 작업 평면(x·y)에서만 움직인다: 잡은 점의 높이에 수평면을 두고 시선과 만나는 점을 쓴다
+ function planePoint(e,z){
+   pointer(e);
+   const o=ray.ray.origin,dir=ray.ray.direction;
+   if(Math.abs(dir.z)<.12)return null;      // 거의 옆에서 보면 평면이 선처럼 보여 계산 불가
+   return o.clone().add(dir.clone().multiplyScalar((z-o.z)/dir.z));
+ }
  let drag;
  view.addEventListener('pointerdown',e=>{
    if(!active||flat||e.button||drag)return;
    const start=pointer(e);
    const h=ray.intersectObjects(handles.filter(x=>x.visible),false)[0]?.object;
-   const o=(h||ray.intersectObjects(hits,false)[0]?.object)?.userData.object;
+   const hit=ray.intersectObjects(hits,false)[0];
+   const o=(h||hit?.object)?.userData.object;
+   const grabZ=hit?hit.point.z:0;
    if(!o){select(null);return;}
    e.stopImmediatePropagation();view.setPointerCapture(e.pointerId);document.activeElement?.blur?.();
    if(!h&&(e.shiftKey||!chosen(o)))select(o,e.shiftKey);
 
    if(!chosen(o)||o.type==='blade')return;
-   drag={id:e.pointerId,start,h:h?.userData,alt:e.altKey,x:e.clientX,y:e.clientY,
+   drag={id:e.pointerId,start,grabZ,grab:hit&&!h?planePoint(e,grabZ):null,h:h?.userData,alt:e.altKey,x:e.clientX,y:e.clientY,
      objects:(h?[o]:movable()).map(obj=>[obj,{pos:obj.pos.slice(),size:obj.size.slice(),rot:obj.rot.slice()}])};
  },true);
  view.addEventListener('dblclick',e=>{
@@ -350,7 +360,9 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
        o.pos=initial.pos.map((v,k)=>v+shift.getComponent(k));
      }else if(alt&&o.type!=='stl')o.rot[2]=initial.rot[2]+e.clientX-x;
      else {
-       o.pos=initial.pos.map((v,k)=>v+round(movement.getComponent(k)));
+       const now=drag.grab?planePoint(e,drag.grabZ):null;
+       const mv=now?now.sub(drag.grab):movement.clone();
+       o.pos=initial.pos.map((v,k)=>k===2?v:v+round(mv.getComponent(k)));   // 높이(z)는 그대로
        if(o.type!=='stl'&&clearance(o)<0)setClearance(o,0);
      }
    }
