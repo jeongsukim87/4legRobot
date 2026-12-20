@@ -39,7 +39,7 @@
       <label><input id="wireD" type="checkbox"> 선으로 보기</label>
       <label>투명도 <input id="alphaD" type="range" min="0" max="95" value="45"></label>
       <label>단면 높이 <span id="cutValue"></span><input id="cutD" type="range" min="0" max="17.3" step=".1" value="17.3"></label>
-      화면을 끌어 돌리고 휠로 확대해요.<br>
+      오른쪽 버튼을 누른 채 끌면 시점이 돌아가고, 휠로 확대해요 (휠 누르고 끌면 옮겨져요).<br>
       <button id="resetD">위에서 보기</button> <button id="sideD">옆에서 보기</button>
       <button id="zoomInD">확대</button> <button id="zoomOutD">축소</button></details>
     </article>
@@ -138,6 +138,7 @@
   const world=new THREE.Scene(), cam=new THREE.OrthographicCamera(-60,60,60,-60,.1,5000);
   world.background=new THREE.Color(0x101827);
   const controls=new THREE.OrbitControls(cam,view);
+  controls.mouseButtons={LEFT:-1,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.ROTATE}; controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};  // 다른 탭과 같게: 오른쪽 끌기=돌리기 · 휠 누르고 끌기=옮기기 · 휠=확대 · 왼쪽=선택·이동
   const target=new THREE.Vector3(...box.center);
   function look(side){
     cam.position.copy(target).add(new THREE.Vector3(side?200:0,0,side?0:200));

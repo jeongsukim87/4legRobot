@@ -236,17 +236,27 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      box.applyMatrix4((frame.updateMatrix(),frame.matrix));
      overlay.add(box);
      if(o.type==='blade'||o.type==='stl')continue;
-     const r=Math.min(1.2,.65/cam.zoom,Math.max(.2,Math.min(...b.size)*.19));
-     for(let i=0;i<=8;i++){
-       const sign=i===8?[0,0,1]:[1,2,4].map(bit=>i&bit?1:-1);
-       const h=new T.Mesh(new T.BoxGeometry(2*r,2*r,2*r),new T.MeshBasicMaterial({color:i===8?0x59faff:0xffffff,depthTest:false,transparent:true}));
-       h.renderOrder=12;h.position.set(...size.map((v,k)=>i===8?(k===0?v/2+3*r:k===2?v/2:0):sign[k]*v/2)).applyMatrix4(frame.matrix);
-       h.userData={object:o,sign,height:i===8};handles.push(h);overlay.add(h);
-     }
+     const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)); // 화면에서 늘 같은 크기(약 7px)
+     // 틴커캐드와 같게: 바닥 네 모서리·네 변 가운데에 흰 점, 위쪽 가운데에 높이 점
+     const spots=[[-1,-1],[1,-1],[-1,1],[1,1],[-1,0],[1,0],[0,-1],[0,1]].map(v=>[v[0],v[1],0]).concat([[0,0,1]]);
+     spots.forEach((sign,i)=>{
+       const top=i===8;
+       const h=new T.Mesh(new T.BoxGeometry(2*r,2*r,2*r),new T.MeshBasicMaterial({color:top?0x59faff:0xffffff,depthTest:false,transparent:true}));
+       h.renderOrder=12;h.position.set(...size.map((v,k)=>top?(k===2?v/2:0):(k===2?-v/2:sign[k]*v/2))).applyMatrix4(frame.matrix);
+       h.userData={object:o,sign,height:top,corner:!top&&sign[0]&&sign[1]};handles.push(h);overlay.add(h);
+     });
    }
+   topHide();
    if(!preview){properties();buttons();}
  }
  const ray=new T.Raycaster();
+ // 위에서 내려다볼 때는 높이 점이 도형 가운데를 가리니 숨긴다
+ function topHide(){
+   const v=cam.position.clone().sub(controls.target).normalize();
+   const down=Math.abs(v.z)>.93;
+   handles.forEach(h=>{if(h.userData.height)h.visible=!down;});
+ }
+ controls.addEventListener('change',topHide);
  function pointer(e){
    const r=view.getBoundingClientRect();
    cam.updateMatrixWorld();overlay.updateMatrixWorld(true);
@@ -257,7 +267,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  view.addEventListener('pointerdown',e=>{
    if(!active||flat||e.button||drag)return;
    const start=pointer(e);
-   const h=ray.intersectObjects(handles,false)[0]?.object;
+   const h=ray.intersectObjects(handles.filter(x=>x.visible),false)[0]?.object;
    const o=(h||ray.intersectObjects(hits,false)[0]?.object)?.userData.object;
    if(!o){select(null);return;}
    e.stopImmediatePropagation();view.setPointerCapture(e.pointerId);
@@ -285,8 +295,20 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
        if(o.mirror)local.x*=-1;
        const delta=local.applyQuaternion(rotation.clone().invert()).toArray();
        if(h.height)delta[2]=(y-e.clientY)*2*cam.top/(cam.zoom*view.clientHeight);
-       o.size=initial.size.map((v,k)=>Math.max(.1,v+round(delta[k]*h.sign[k])));
-       const shift=new T.Vector3(...o.size.map((v,k)=>h.sign[k]*(v-initial.size[k])/2)).applyQuaternion(rotation);
+       // Alt = 가운데 기준, Shift = 비율 유지 (틴커캐드와 같게)
+       const mid=e.altKey,sg=h.sign;
+       let ns=initial.size.map((v,k)=>Math.max(.1,v+round(delta[k]*sg[k]*(mid?2:1))));
+       if(e.shiftKey){
+         const f=Math.max(...ns.map((v,k)=>sg[k]?v/initial.size[k]:0));
+         ns=initial.size.map(v=>Math.max(.1,Math.round(v*f*100)/100));
+       }
+       o.size=ns;
+       const shift=new T.Vector3(...ns.map((v,k)=>{
+         const dv=v-initial.size[k];
+         if(mid)return k===2?dv/2:0;
+         if(sg[k])return sg[k]*dv/2;
+         return k===2&&e.shiftKey?dv/2:0;
+       })).applyQuaternion(rotation);
        if(o.mirror)shift.x*=-1;
        o.pos=initial.pos.map((v,k)=>v+shift.getComponent(k));
      }else if(alt&&o.type!=='stl')o.rot[2]=initial.rot[2]+e.clientX-x;
