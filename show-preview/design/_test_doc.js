@@ -19,7 +19,7 @@ const d=Doc.create(gen),h=Doc.history(d);
 let p=S.build(d,gen,m).mesh;
 assert.ok(Math.abs(G.volume(p)/G.volume(base)-1)<.05);
 assert.ok(C.inspect(m,p).every(r=>r.signal==='✅'));
-for(const type of ['box','cyl','sphere','cone','wedge','ribs']){
+for(const type of ['box','cyl','sphere','cone','wedge','ribs',...Object.keys(Doc.decorations)]){
  const o=Doc.object(type,[10,20,30],[2,4,6]);
  o.rot=[24,48,72];
  for(const a of S.shells(o)){closed(a);assert.ok(G.volume(a)>0);}
@@ -68,3 +68,17 @@ assert.equal(G.volume(G.read(G.write(final))),G.volume(final));
 assert.ok(Math.abs(G.volume(C.mirror(final,x))-G.volume(final))<.1);
 assert.equal(D.arrange(final,x).length,4);
 console.log('integration OK');
+const imported=Doc.fromMesh(S.shells(Doc.object('box',[100,0,0],[2,4,6]))[0]);
+assert.deepEqual(imported.params.baseSize,[2,4,6]);
+delete imported.params.baseSize;
+const draft=Doc.create(gen);
+draft.objects.push(imported);
+const undo=Doc.history(draft);
+imported.size=[4,3,9];
+undo.commit();
+assert.deepEqual(imported.params.baseSize,[2,4,6]);
+const built=S.build(draft,gen,m);
+assert.deepEqual(G.bounds(built.parts.at(-1).mesh).size,imported.size);
+assert.equal(G.bounds(G.read(G.write(built.mesh))).max[0],102);
+undo.restore();
+assert.deepEqual(draft.objects.at(-1).size,[2,4,6]);

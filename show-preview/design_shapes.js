@@ -26,10 +26,34 @@ const DesignShapes=(()=>{
    }
    return out;
  }
+ const radial=(n,radius,start=0)=>Array.from({length:n},(_,i)=>{
+   const a=start+i*2*Math.PI/n,r=radius(i);
+   return [r*Math.cos(a),r*Math.sin(a)];
+ });
+ function decoration(points,hole){
+   // Center the outline so the handle frame matches its actual bounds.
+   for(let k=0;k<2;k++){
+     const values=points.map(p=>p[k]),lo=Math.min(...values),span=Math.max(...values)-lo;
+     for(const p of points)p[k]=(p[k]-lo)/span-.5;
+   }
+   return D.plate(points,1,hole).map((v,i)=>i%3===2?v-.5:v);
+ }
+ const ornaments={
+   star:decoration(radial(10,i=>i%2 ? .43 : 1,Math.PI/2)),
+   hex:decoration(radial(6,()=>1)),
+   bolt:decoration([[0,0],[4,7],[1,7],[6,14],[4,9],[8,9]].reverse()),
+   ring:decoration(radial(40,()=>.5),radial(40,()=>.32).map(([x,y])=>[x,-y])),
+   heart:decoration(Array.from({length:48},(_,i)=>{
+     const a=-i*Math.PI/24;
+     return [16*Math.sin(a)**3,13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a)];
+   }))
+ };
  function shells(o){
    const {params:p,type,size,pos,rot}=o;
    let arrays;
+   // Imported vertices are already divided by baseSize, including in old drafts.
    if(p.vertices)arrays=[p.vertices];
+   else if(ornaments[type])arrays=[ornaments[type]];
    else if(type==='box'||type==='ribs'){
      const n=type==='box'?1:p.count||3;
      arrays=Array.from({length:n},(_,j)=>C.prism(square,-.5,.5).map((v,i)=>

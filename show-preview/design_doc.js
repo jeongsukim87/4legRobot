@@ -1,5 +1,6 @@
 const DesignDoc=(()=>{
- const names={box:'상자',cyl:'원기둥',sphere:'구',cone:'원뿔',wedge:'쐐기',ribs:'가로 결',blade:'날',stl:'가져온 모양'};
+ const decorations={star:'별',heart:'하트',hex:'육각형',bolt:'번개',ring:'고리'};
+ const names={...decorations,box:'상자',cyl:'원기둥',sphere:'구',cone:'원뿔',wedge:'쐐기',ribs:'가로 결',blade:'날',stl:'가져온 모양'};
  let seq=0;
  function object(type,pos,size,params={}){
    return {id:Date.now()+'-'+seq++,type,name:names[type],pos,rot:[0,0,0],size,params};
@@ -31,7 +32,7 @@ const DesignDoc=(()=>{
  function fromMesh(mesh,type='stl'){
    const G=typeof module==='undefined'?DesignGeom:require('./design_geom');
    const {center,size}=G.bounds(mesh);
-   return object(type,center,size,{vertices:Array.from(mesh,(v,i)=>(v-center[i%3])/(size[i%3]||1))});
+   return object(type,center,size,{baseSize:size.slice(),vertices:Array.from(mesh,(v,i)=>(v-center[i%3])/(size[i%3]||1))});
  }
  // Vertex buffers never change. Share them across snapshots.
  function copy(d){
@@ -40,6 +41,7 @@ const DesignDoc=(()=>{
        points:o.params.points?.map(v=>v.slice())}}))};
  }
  function history(doc){
+   for(const o of doc.objects)if(o.type==='stl')o.params.baseSize??=o.size.slice();
    const past=[],future=[];
    const key=d=>JSON.stringify(d,(k,v)=>k==='vertices'||k==='selection'?undefined:v);
    let last=copy(doc);
@@ -56,6 +58,6 @@ const DesignDoc=(()=>{
        last=src.pop();Object.assign(doc,copy(last));
      }};
  }
- return {syncBlade,names,create,object,history,fromMesh,copy};
+ return {syncBlade,decorations,names,create,object,history,fromMesh,copy};
 })();
 if(typeof module!=='undefined')module.exports=DesignDoc;

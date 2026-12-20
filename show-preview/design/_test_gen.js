@@ -39,3 +39,12 @@ boxes.forEach(({min,max},i)=>{
  for(const box of boxes.slice(0,i))assert.ok([0,1].some(k=>min[k]-box.max[k]>=5||box.min[k]-max[k]>=5));
 });
 console.log('gen OK',p.length/9,G.volume(p));
+
+const Doc=require('../design_doc'),Shapes=require('../design_shapes');
+for(const type of Object.keys(Doc.decorations)){
+ const o=Doc.object(type,[0,0,0],[12,12,3]);
+ o.mirror=true;
+ const mesh=G.read(G.write(D.join(Shapes.shells(o))));
+ closed(mesh);
+ assert.deepEqual(G.bounds(mesh).size,o.size);
+}
