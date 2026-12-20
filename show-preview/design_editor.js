@@ -14,8 +14,20 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  view.after(desk,mini);
  desk.innerHTML=`<style>
  #dzDesk,#dzMini{position:absolute;z-index:9;color:#eef6ff;background:#172538;border:1px solid #476281;border-radius:12px;box-shadow:0 8px 28px #0006;font:14px/1.6 sans-serif}
- #dzMini{top:10px;left:10px;padding:4px}
- #dzDesk{right:12px;top:60px;width:310px;height:640px;max-width:98%;max-height:92%;min-width:min(260px,96%);resize:both;overflow:hidden;display:flex;flex-direction:column}
+ #dzMini{top:8px;left:8px;right:130px;padding:4px;display:flex;flex-wrap:wrap;align-items:center;gap:3px;container-type:inline-size}
+ #dzMini button{display:inline-flex;align-items:center;gap:3px;padding:3px;margin:0;min-width:0;font-size:12px;white-space:nowrap}
+ #dzMini svg{width:24px;height:24px;pointer-events:none}
+ #dzMini .group{display:flex;flex-wrap:wrap;gap:2px}
+ #dzMini .group+.group{border-left:1px solid #66819e;padding-left:4px}
+ #dzMini .views{margin-left:auto}
+ #dzMini [hidden]{display:none!important}
+ #dzMini [aria-pressed=true]{background:#126ba2;outline:1px solid cyan}
+ @container (max-width:1250px){#dzMini button span{display:none}}
+ #dzDesk .list,#dzDesk .props{overflow:auto;max-height:180px}
+ #dzDesk .actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+ #dzDesk .normal>label{display:inline-block;margin-right:6px}
+ #dzDesk .actions label{white-space:nowrap}
+ #dzDesk{right:12px;top:var(--toolsTop,60px);width:310px;height:520px;max-width:98%;max-height:calc(100% - var(--toolsTop,60px) - 6px);min-width:min(260px,96%);resize:both;overflow:hidden;display:flex;flex-direction:column}
  #dzDesk.fold{height:auto!important;resize:none}
  #dzDesk.fold .inside,#dzDesk [hidden]{display:none!important}
  #dzDesk .inside{overflow:auto;padding:10px}
@@ -29,11 +41,11 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  #dzDesk .drawer svg{width:34px;height:34px;pointer-events:none;fill:#49c8fa}
  #dzDesk .drawer .light{fill:#a2f4ff}
  #dzDesk .drawer .shade{fill:#2586d6}
- @media(max-width:900px){#main #dzDesk{inset:auto 0 0!important;width:100%!important;max-width:100%;max-height:42%;resize:none}}
- </style><header>📐 설계 도구</header><div class="inside"><div class="bar"></div>
+ @media(max-width:900px){#main #dzDesk{inset:auto 0 0!important;width:100%!important;max-width:100%;max-height:min(42%,calc(100% - var(--toolsTop,60px)));resize:none}}
+ </style><header>📐 설계 도구</header><div class="inside">
  <div class="normal"><h3>기본 도형</h3><div class="drawer"></div><div class="actions"></div>
  <h3>내 도형</h3>🔒 보호 구역 · 고정<div class="list"></div><div class="props"></div></div></div>`;
- const get=s=>desk.querySelector(s),head=get('header'),bar=get('.bar'),normal=get('.normal');
+ const get=s=>desk.querySelector(s),head=get('header'),normal=get('.normal');
  get('.inside').append(tools);
  const small=matchMedia('(max-width:900px)'),parent=view.parentElement;
  let state={};
@@ -41,13 +53,18 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  function remember(){
    try{localStorage.dzWindow=JSON.stringify(state);}catch{}
  }
- function place(x,y){
+ function moveDesk(x,y){
    desk.style.left=Math.max(0,Math.min(x,parent.clientWidth-desk.offsetWidth))+'px';
-   desk.style.top=Math.max(0,Math.min(y,parent.clientHeight-desk.offsetHeight))+'px';
+   desk.style.top=Math.max(toolbarBottom(),Math.min(y,parent.clientHeight-desk.offsetHeight))+'px';
  }
+ function toolbarBottom(){return Math.max(60,mini.offsetHeight+16);}
+ new ResizeObserver(()=>{
+   desk.style.setProperty('--toolsTop',toolbarBottom()+'px');
+   fit();
+ }).observe(mini);
  function fit(){
    if(!desk.offsetWidth||small.matches)return;
-   if(state.x!=null)place(state.x,state.y);
+   if(state.x!=null)moveDesk(state.x,state.y);
    if(!state.fold){state.w=desk.offsetWidth;state.h=desk.offsetHeight;remember();}
  }
  if(state.w){desk.style.width=state.w+'px';desk.style.height=state.h+'px';}
@@ -57,7 +74,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    if(small.matches||e.target!==head)return;
    const x=e.clientX-desk.offsetLeft,y=e.clientY-desk.offsetTop;
    head.setPointerCapture(e.pointerId);
-   head.onpointermove=e=>{place(e.clientX-x,e.clientY-y);state.x=desk.offsetLeft;state.y=desk.offsetTop;};
+   head.onpointermove=e=>{moveDesk(e.clientX-x,e.clientY-y);state.x=desk.offsetLeft;state.y=desk.offsetTop;};
    head.onlostpointercapture=()=>{head.onpointermove=null;remember();};
  };
  function button(el,text,fn,title=text,id){
@@ -109,22 +126,23 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    if(!movable().length)return;
    d.objects=d.objects.filter(o=>!chosen(o)||o.type==='blade');d.selection=[];refresh();
  }
- const sets=[mini,bar].map(el=>[
-   button(el,'↶',()=>restore(false),'되돌리기 Ctrl+Z','undo'),
-   button(el,'↷',()=>restore(true),'다시 하기 Ctrl+Shift+Z','redo'),
-   button(el,'복제',()=>duplicate(false),'복제 Ctrl+D','duplicate'),
-   button(el,'삭제',remove,'삭제 Delete','delete'),
-   button(el,'그룹',()=>group(false),'그룹 Ctrl+G'),
-   button(el,'그룹 풀기',()=>group(true),'그룹 풀기 Ctrl+Shift+G')]);
+ const commands=[
+   button(mini,'↶',()=>restore(false),'되돌리기 Ctrl+Z','undo'),
+   button(mini,'↷',()=>restore(true),'다시 하기 Ctrl+Shift+Z','redo'),
+   button(mini,'복제',()=>duplicate(false),'복제 Ctrl+D','duplicate'),
+   button(mini,'삭제',remove,'삭제 Delete','delete'),
+   button(mini,'그룹',()=>group(false),'그룹 Ctrl+G'),
+   button(mini,'그룹 풀기',()=>group(true),'그룹 풀기 Ctrl+Shift+G')];
  function buttons(){
    const count=d.objects.filter(o=>o.hidden).length;
-   counter.textContent='숨긴 도형 '+count+'개';
+   counter.hidden=!count;counter.textContent='숨긴 도형 '+count+'개';
    hideButton.disabled=!selected().length;
    reveal.disabled=!count;
    pick.setAttribute('aria-pressed',picking);
-   pick.textContent=picking?'면 또는 바닥 클릭 (취소)':'작업 평면';
+   pick.querySelector('span').textContent=picking?'면 또는 바닥 클릭 (취소)':'작업 평면';
    attachButton.disabled=!movable().length||movable().some(o=>members(o).some(p=>!chosen(p)));
-   for(const [u,r,c,x,g,a] of sets){
+   {
+     const [u,r,c,x,g,a]=commands;
      g.disabled=flat||movable().length<2;a.disabled=flat||!movable().some(o=>o.group);
      u.disabled=!history.past.length;r.disabled=!history.future.length;
      c.disabled=x.disabled=!movable().length||!tools.hidden;
@@ -144,7 +162,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  }
  const hideButton=button(actions,'숨기기(H)',hide,undefined,'hide');
  const reveal=button(actions,'모두 보이기(Alt+H)',showAll,undefined,'show-all');
- const counter=document.createElement('span');actions.append(counter);
+ const counter=document.createElement('span');get('.list').before(counter);
  const pick=button(actions,'작업 평면',()=>{picking=!picking;buttons();},undefined,'workplane');
  function place(items,center=false){
    const target=plane||{point:new T.Vector3(),normal:new T.Vector3(0,0,1)};
@@ -155,7 +173,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    for(const o of leaders(movable()))place(members(o));
    refresh();
  },undefined,'to-workplane');
- button(actions,'작업 평면 해제(바닥으로)',()=>setPlane(null),undefined,'reset-workplane');
+ const reset=button(mini,'작업 평면 해제(바닥으로)',()=>setPlane(null),undefined,'reset-workplane');
  const cube='<path d="M3 9l13-6 13 6v14l-13 7-13-7Z"/><path class="light" d="M3 9l13-6 13 6-13 7Z"/><path class="shade" d="M16 16l13-7v14l-13 7Z"/>';
  const relief=path=>`<path class="shade" transform="translate(0 3)" d="${path}"/><path d="${path}" stroke="#a2f4ff" stroke-width=".8"/>`;
  const SHAPE_ICONS={
@@ -182,15 +200,16 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  }
  const mode=document.createElement('label');mode.append(hole,' 구멍 도형');drawer.after(mode);
  button(actions,'📂 STL · OBJ 가져오기',upload).className='dzPrimary';
- button(actions,'좌우 거울 복제',()=>duplicate(true));
+ const mirror=button(mini,'좌우 거울 복제',()=>duplicate(true));
+ const align=[];
  for(const [name,k] of [['가운데 맞추기',0],['날 끝 맞추기',1],['바닥에 붙이기',2]]){
-   button(actions,name,()=>{
+   align.push(button(mini,name,()=>{
      for(const o of leaders(movable())){
        const b=G.bounds(DesignGen.join(members(o).flatMap(p=>DesignShapes.shells(p))));
        for(const p of members(o))p.pos[k]+=k===0?mount.origin[0]-b.center[0]:(k===1?tip()[1]:0)-b.min[k];
      }
      refresh();
-   });
+   }));
  }
  const snap=document.createElement('select');
  for(const n of [.1,.5,1,5])snap.add(new Option(n+' mm',n));
@@ -207,8 +226,44 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      .reduce((s,v,k)=>s+Math.abs(v)*b.size[k],0));
    cam.zoom=.84*Math.min(2*cam.right/span[0],2*cam.top/span[1]);cam.updateProjectionMatrix();
  }
+ const views=[];
  for(const [name,dir] of [['위에서 보기',[0,0,1]],['옆에서 보기',[1,0,0]],['앞에서 보기',[0,-1,.00001]],['3D',[1,-1,1]],['모두 보기',null]])
-   button(actions,name,()=>look(dir?new T.Vector3(...dir):cam.position.clone().sub(controls.target)));
+   views.push(button(mini,name,()=>look(dir?new T.Vector3(...dir):cam.position.clone().sub(controls.target))));
+ function strip(entries){
+   const group=document.createElement('div');
+   group.className='group';
+   for(const [b,label,path] of entries){
+     b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+     if(label){
+       const span=document.createElement('span');span.textContent=label;b.append(span);
+     }
+     group.append(b);
+   }
+   mini.append(group);return group;
+ }
+ const eye='M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0';
+ const planeIcon='M2 18l5-9h15l-5 9ZM5 14h14M12 9l-5 9M17 9l-5 9';
+ strip([[commands[0],'되돌리기','M9 4L3 10l6 6M3 10h11q7 0 7 9'],
+        [commands[1],'다시','M15 4l6 6-6 6M21 10H10q-7 0-7 9']]);
+ strip([[commands[2],'복제','M8 8h13v13H8ZM5 16H3V3h13v2'],
+        [commands[3],'삭제','M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7'],
+        [hideButton,'숨기기',eye+'M3 3l18 18'],[reveal,'모두 표시',eye]]);
+ const spatial=[
+   strip([[commands[4],'그룹','M2 2h20v20H2ZM6 6h7v7H6ZM13 10h5v8h-8v-5'],
+          [commands[5],'풀기','M2 2h8v8H2ZM14 14h8v8h-8ZM15 9l6-6m-5 0h5v5M9 15l-6 6m5 0H3v-5']]),
+   strip([[mirror,'거울 복제','M12 2v20M9 5L2 19h7ZM15 5l7 14h-7Z'],
+          [align[0],'가운데','M12 2v20M3 6h18v4H3ZM7 14h10v4H7Z'],
+          [align[1],'날 끝','M3 2v20M6 5h15v5H6ZM6 14h9v5H6Z'],
+          [align[2],'바닥','M2 21h20M12 3v13m-5-5 5 5 5-5']]),
+   strip([[pick,'작업 평면',planeIcon],[attachButton,'붙이기',planeIcon+'M14 2v10m-4-4 4 4 4-4'],
+          [reset,'해제',planeIcon+'M3 3l18 18']]),
+   strip([[views[0],'','M3 9l6-5h12l-6 5ZM3 12v8h12v-8m3 6 3-3V8'],
+          [views[2],'','M3 10h12v10H3ZM4 7l5-4h12l-5 4M18 18l3-3V7'],
+          [views[1],'','M15 9l6-5v11l-6 5ZM12 10H3v10h9M4 7l5-4h8'],
+          [views[3],'','M12 2l9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5M12 12v10'],
+          [views[4],'','M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M8 8h8v8H8Z']])
+ ];
+ spatial[3].classList.add('views');
  const clearance=o=>o.pos[2]-o.size[2]/2;
  function setClearance(o,mm){
    o.pos[2]=o.size[2]/2+Math.max(0,mm);
@@ -354,6 +409,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  function show(on,outline){
    active=on;flat=outline;desk.hidden=mini.hidden=!on;
    normal.hidden=outline;
+   for(const group of spatial)group.hidden=outline;
+   hideButton.hidden=reveal.hidden=outline;
    if(outline&&state.fold){state.fold=false;fold();}
    grid.visible=on&&!outline;overlay.visible=!outline;
    if(!grid.visible)picking=false;
