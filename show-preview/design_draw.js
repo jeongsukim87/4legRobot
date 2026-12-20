@@ -36,6 +36,8 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  방향키로 0.5 mm, Shift와 함께 0.1 mm씩 움직여요.
  <div class="dzRow">${button('add-point','다음 선에 점 추가')} ${button('delete-point','점 삭제')}</div>
  ${range('thickD','날 두께 (mm)',3,6,4.5,.1)}
+ <button type="button" data-dz="outline-done" class="dzPrimary" style="width:100%;margin-top:10px;padding:10px;font-size:15px;background:#185f95;color:#fff">✔ 완료 — 3D로 돌아가기</button>
+ <div style="margin-top:6px;font-size:12px;opacity:.8">바뀐 모양은 바로 반영되고 이 컴퓨터에 자동 저장돼요. 마음에 안 들면 ↶ 되돌리기를 눌러요.</div>
  </article><details id="uploadD"><summary>기본 모델과 STL · OBJ 파일</summary></details>`;
  btn('import-model').onclick=()=>$('#uploadD input[type=file]').click();
  $('#uploadD').append(...cards.slice(0,3));
@@ -192,6 +194,13 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    ids.sort((a,b)=>b-a).forEach(i=>p.splice(i,1));selected=1;refresh();
  }
  btn('delete-point').onclick=remove;
+ btn('outline-done').onclick=()=>{if(flat)toggle.onclick();};
+ window.addEventListener('keydown',e=>{   // 윤곽 편집 중에는 어디에 초점이 있어도 Delete/Backspace 로 고른 점 삭제
+   if(!flat||document.body.dataset.mode!=='design'||e.defaultPrevented||e.ctrlKey||e.metaKey)return;
+   if(e.key!=='Delete'&&e.key!=='Backspace')return;
+   if(e.target.closest?.('textarea,input:not([type=range]):not([type=checkbox]),[contenteditable]'))return;
+   e.preventDefault();remove();
+ });
  $('#pointD').onchange=e=>{selected=+e.target.value;paint();};
  canvas.onkeydown=$('#pointD').onkeydown=e=>{
    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
