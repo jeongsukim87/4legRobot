@@ -271,7 +271,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    const h=ray.intersectObjects(handles.filter(x=>x.visible),false)[0]?.object;
    const o=(h||ray.intersectObjects(hits,false)[0]?.object)?.userData.object;
    if(!o){select(null);return;}
-   e.stopImmediatePropagation();view.setPointerCapture(e.pointerId);
+   e.stopImmediatePropagation();view.setPointerCapture(e.pointerId);document.activeElement?.blur?.();
    if(!h&&(e.shiftKey||!chosen(o)))select(o,e.shiftKey);
 
    if(!chosen(o)||o.type==='blade')return;
@@ -323,15 +323,16 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
  });
  window.addEventListener('keydown',e=>{
    if(document.body.dataset.mode!=='design'||drag||e.defaultPrevented||e.isComposing||
-     e.target.isContentEditable||e.target.closest?.('input,textarea,select,dialog,#pouch')||document.querySelector('dialog[open]'))return;
+     e.target.isContentEditable||e.target.closest?.('textarea,dialog,#pouch,input:not([type=range]):not([type=checkbox]):not([type=button])')||document.querySelector('dialog[open]'))return;
+   const field=e.target.closest?.('select,input[type=range]');  // 목록·슬라이더에 초점이 있어도 지우기는 되게(화살표는 그 칸이 쓴다)
    const key=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
    const delta={arrowleft:[0,-1],arrowright:[0,1],arrowup:[1,1],arrowdown:[1,-1],pageup:[2,1],pagedown:[2,-1]}[key];
    let action;
    if(ctrl&&['z','y'].includes(key))action=()=>restore(key==='y'||e.shiftKey);
    else if(active&&!flat){
      if(ctrl&&key==='d')action=()=>duplicate(false);
-     else if(!ctrl&&key==='delete')action=remove;
-     else if(!ctrl&&delta&&movable().length)action=()=>{
+     else if(!ctrl&&(key==='delete'||key==='backspace'))action=remove;
+     else if(!ctrl&&delta&&!field&&movable().length)action=()=>{
        for(const o of movable())o.pos[delta[0]]+=delta[1]*(e.shiftKey?.1:d.snap);
        refresh();
      };
