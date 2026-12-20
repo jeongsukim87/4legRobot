@@ -138,13 +138,14 @@ const DesignShapes=(()=>{
    if(holes.length&&!preview){
      if(holes.some(p=>p.bad))throw Error('보호 구역은 뚫을 수 없어요');
      const solids=parts.slice(1).filter(p=>!p.o.hole);
-     if(new Set(holes.map(p=>p.o)).size>8||solids.reduce((n,p)=>n+p.mesh.length/9,0)>30000)
+     if(new Set(holes.map(p=>p.o)).size>8||parts.slice(1).reduce((n,p)=>n+p.mesh.length/9,0)>30000)
        throw Error('도형이 너무 복잡해서 구멍을 뚫지 못했어요');
      const csg=typeof module==='undefined'?DesignCSG:require('./design_csg');
      parts=[parts[0]];
      for(const p of solids){
        let mesh=p.mesh;
        for(const h of holes){
+         if(h.o.group&&h.o.group!==p.o.group)continue;
          if(!mesh.length)break;
          const a=G.bounds(mesh),b=G.bounds(h.mesh);
          if(a.min.some((v,k)=>v>=b.max[k]||a.max[k]<=b.min[k]))continue;
