@@ -579,6 +579,7 @@ export class RobotLink {
         return false;
       }
       w.run = Number(id);
+      w.runAt = performance.now();
       w.runFree = Number(free);
       // Keep queued steps and the ten most recent predecessors, even across skipped IDs.
       const position = w.positions.get(w.run);
@@ -590,7 +591,8 @@ export class RobotLink {
           w.ack = w.tx;
           this.waitAck = null;
           pending.res({ n:w.tx, free:Number(free) });
-        } else if (w.checkable === w.tx && performance.now() - w.sentAt >= 350 &&
+        } else if (w.checkable === w.tx && performance.now() - w.sentAt >= Math.min(5000, Math.max(350, (Number(w.times.get(w.run)) || 0) + 800)) &&   /* 로봇이 긴 동작 중이면 OK 가 그만큼 늦는다 — 그 동안은 «잃어버렸나?» 하지 않는다 */
+
                    this.limit - Number(free) === w.positions.get(w.tx) - position - 1 &&
                    Number(free) < this.limit) {
           // One step short while older steps are still queued. Verify via a FIFO read first.
@@ -689,14 +691,20 @@ export class RobotLink {
         w.checkable = null;
         if (reply?.checkQueue && tok === this.tok && this.watch === w) {
           // SLOTCHK reads the saved slot without playing it. OK,0 also reports queue space.
-          const probe = await this.send('SLOTCHK', true, 1500, tok);
+          let probe, late = false;
+          try { probe = await this.send('SLOTCHK', true, 6000, tok); }
+          catch (e) {
+            /* 긴 동작 중이라 질문에 늦게 답하는 것일 수 있다 — 시작 보고가 계속 오면 로봇은 살아 있으니 끊지 않고 더 기다린다 */
+            if (!String(e?.message).startsWith('로봇이 응답') || !(performance.now() - (w.runAt || 0) < 4000)) throw e;
+            late = true; w.record('SLOTCHK late, robot alive');
+          }
           if (tok !== this.tok || this.watch !== w) return false;
           if (w.ack !== id && w.run !== id) {
             // Only a new RUN after the read barrier gives an atomic ID + free count.
             // If a RUN was dropped, a free count alone could cause duplicate motion.
             const before = w.run;
-            if (Number.isInteger(probe?.free) && probe.free >= 0 && probe.free < this.limit)
-              await this._nextRun(3000);
+            if (late || (Number.isInteger(probe?.free) && probe.free >= 0 && probe.free < this.limit))
+              await this._nextRun(late ? 6000 : 3000);
             if (tok !== this.tok || this.watch !== w) return false;
             const ahead = i - w.positions.get(w.run);
             const queued = this.limit - w.runFree;
