@@ -3,6 +3,12 @@
   const text = document.getElementById('pText'), sourceBox = text?.closest('.taWrap');
   const panel = document.getElementById('codeBlocks'), modes = document.getElementById('codeEditorModes');
   if (!sourceBox || !panel || !modes) return;
+  // 블록 ↔ 자바스크립트 단추: 마이크로비트 MakeCode 처럼 3D 화면 위쪽(맨 윗줄 바로 아래)에 따로 둔다 — 옆 패널 안에 묻혀 눈에 안 띄던 것 (2026-12-18 선생님)
+  const main = document.getElementById('main');
+  // → 코드 주머니 창 맨 위(제목줄 바로 아래)로 (2026-12-18 선생님: 편집기와 같은 자리에서 바로 바꾸게)
+  const row = document.createElement('div'); row.id = 'codeModeRow'; row.append(modes);
+  const dock = () => { const box = document.getElementById('pouchBox'), bar = box?.querySelector(':scope > .pcBar'); if (!bar) return false; if (row.parentElement !== box || row.previousElementSibling !== bar) bar.after(row); return true; };
+  if (!dock()) { const pb = document.getElementById('pouchBox') || main || document.body; new MutationObserver((_, ob) => { if (dock()) ob.disconnect(); }).observe(pb, { childList: true, subtree: true }); }
 
   const waitStyles = document.createElement('style');
   waitStyles.textContent = '#codeBlocks .clipWaitPresets{display:none;gap:3px}'
@@ -27,7 +33,7 @@
   const home = /^[ \t]*(?:await[ \t]+)?복귀\s*\(\s*\)[ \t]*;?[ \t]*(?:\/\/[^\n]*)?(?:\n|$)$/;
   const stripInitializer = /^\s*(?:(?:let|const|var)\s+)?strip\s*=\s*neopixel\.create\s*\([^()\n]+\)\s*;?\s*(?:\/\/[^\n]*)?$/;
   const isLightSetup = node => node.kind === 'text' && stripInitializer.test(node.raw.trim());
-  const kinds = { matrix:'표정·LED', neoanim:'불빛', work: '동작', pause: '쉬기', light: '불빛', bright: '밝기', home: '복귀', repeat: '반복' };
+  const kinds = { matrix:'표정·LED', neoanim:'불빛', work: '동작', pause: '쉬기', light: '불빛', bright: '밝기', home: '기본 자세 담기', repeat: '반복' };
   const emptyRepeat = 'for (let i = 0; i < 1; i++) {\n}';
   function readCall(line, input) {
     const command=line.replace(/\/\/.*$/m,'').trim();
@@ -341,11 +347,11 @@
     }
   }
   try { if (WorkStorage.getItem('robot_code_editor') === 'text') view = 'text'; } catch (_) {}
-  const supportsBlocks=()=>['code','show'].includes(document.body.dataset.mode);
+  const supportsBlocks=()=>['code','lab','show'].includes(document.body.dataset.mode);
   const visible=()=>supportsBlocks()&&view==='blocks'&&!text.readOnly;
   let editedScope;
   function syncEditorScope(){
-    const mode=document.body.dataset.mode, key=mode==='show'?'show:'+text.dataset.studioClip:mode;
+    const mode=document.body.dataset.mode, key=mode==='show'?'show:'+text.dataset.studioClip:mode==='lab'?'code':mode;
     if(editedScope===key)return;
     editedScope=key;
     draft=null;
@@ -1343,12 +1349,12 @@
     if(!fromPocket&&!supportsBlocks())return;
     const inText=target===text&&textHistory&&text.value===draft;
     if(!inText&&target.closest('input,textarea,select,[contenteditable]'))return;
-    if(!inText&&!fromPocket&&document.body.dataset.mode!=='code')return;      // 코드 탭이면 3D 화면·왼쪽 칸을 누른 뒤에도 된다 (글 입력칸 안은 그 칸의 되돌리기)
+    if(!inText&&!fromPocket&&!['code','lab'].includes(document.body.dataset.mode))return;      // 코드 탭이면 3D 화면·왼쪽 칸을 누른 뒤에도 된다 (글 입력칸 안은 그 칸의 되돌리기)
     if(restoreClip(fromPocket,redo))event.preventDefault();
   });
   window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply),true);
   function selectedBlock(target){
-    if(!visible()||document.body.dataset.mode!=='code'||document.querySelector('#pouchBox.editingMine'))return null;
+    if(!visible()||!['code','lab'].includes(document.body.dataset.mode)||document.querySelector('#pouchBox.editingMine'))return null;
     if(!(area.contains(target)||target===document.body))return null;
     if(target.closest?.('input,textarea,select,[contenteditable]'))return null;
     return target.closest?.('.codeBlock')||(activeBlock?.isConnected?activeBlock:null);
@@ -1411,7 +1417,7 @@
   function saveBlock(position){
     const name=blockName(position.node);
     window.saveCodeAsMine(pocketCards([position.node],text.value),
-      position.node.kind!=='bundle'||window.robotClipLibrary.has(name)||/^(동작( \d+)?|반복|쉬기|복귀|표정·LED|불빛.*)$/.test(name)?'':name);
+      position.node.kind!=='bundle'||window.robotClipLibrary.has(name)||/^(동작( \d+)?|반복|쉬기|복귀|기본 자세 담기|표정·LED|불빛.*)$/.test(name)?'':name);
   }
   function blockCode(node){
     const setup=text.value.split('\n').find(line=>stripInitializer.test(line));

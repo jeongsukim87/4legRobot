@@ -1,13 +1,15 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='85' font-size='82'%3E🤖%3C/text%3E%3C/svg%3E">
+<meta name="robots" content="noindex">
 <meta charset="utf-8">
 <script src="work_storage.js?v=12"></script>
 <script src="matrix_display.js?v=10"></script>
 <script src="neo_palette.js?v=neo4dec15"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>🕷️ 4Leg Spider Robot Studio</title>
+<title>4Leg Spider Robot Studio</title>
 <meta name="description" content="4족 보행 로봇을 조립하고, 자세를 맞추고, 조종·코딩·공연까지 해 보는 웹 학습 도구예요. 초등 고학년부터 고등학생까지 쓸 수 있어요.">
 <meta name="theme-color" content="#161a22">
 <meta property="og:type" content="website">
@@ -29,6 +31,18 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.45 "Malgun Gothic",system-ui,sans-serif}
 #app{--sw:min(50vw,clamp(380px,23vw,440px));display:grid;grid-template-columns:var(--sw) 6px minmax(0,1fr);height:100%}
 #app.bigSide #pText{height:clamp(270px,57dvh,760px)}
+#codeModeRow{display:none;padding:5px 8px 0}
+body:is([data-mode=code],[data-mode=show]) #codeModeRow:has(#codeEditorModes:not([hidden])){display:block}
+body[data-mode=show] :is(#pouchInputTool,#pouchInputBox){display:none!important}
+body:is([data-mode=code],[data-mode=lab]) #codeModeRow:has(#codeEditorModes:not([hidden])){display:block}
+#pouchBox.min #codeModeRow{display:none!important}
+#codeModeRow #codeEditorModes{margin:0;gap:0;flex-wrap:nowrap;background:#10192a;border:1px solid #3a4a6a;border-radius:999px;padding:2px}
+#codeModeRow #codeEditorModes button{flex:1;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;border-color:transparent;background:transparent;color:#aab7d6}
+#codeModeRow .modeIco{display:inline-block;width:1.3em;text-align:center;font-size:1.15em;line-height:1;color:transparent;text-shadow:0 0 0 #8ab4ff}      /* 다른 블록 묶음 아이콘처럼 한 가지 색으로 */
+#codeModeRow .modeIco.js{color:#7fe3c8;text-shadow:none;font:800 .95em/1 ui-monospace,Consolas,monospace;width:auto;margin-right:2px;letter-spacing:-1px}
+#codeModeRow #codeEditorModes button[aria-pressed=true] .modeIco{text-shadow:0 0 0 #fff}
+#codeModeRow #codeEditorModes button[aria-pressed=true] .modeIco.js{color:#fff;text-shadow:none}
+#codeModeRow #codeEditorModes button[aria-pressed=true]{background:#2f6fe0;color:#fff}
 #codeEditorModes[hidden],#codeBlocks[hidden],.blockSourceHidden{display:none!important}
 #codeEditorModes{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:4px 0}
 #codeEditorModes button[aria-pressed=true]{background:#24518a;color:#fff;border-color:#7eb8ff}
@@ -82,6 +96,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 .pcWork>#codeBlocks .codeBlockFace{flex:1 1 auto;min-width:0;max-width:100%}.pcWork>#codeBlocks .codeBlockFace strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pcWork>#codeBlocks .codeBlock>.codeBlockRow{flex-wrap:nowrap}.pcWork>#codeBlocks .repeatCountField input{width:52px;text-align:center}.pcWork>#codeBlocks .clipSpeed{font-size:0;gap:0}.pcWork>#codeBlocks .clipSpeed input{font-size:12px;width:54px}.pcWork>#codeBlocks .codeBlockItems>.codeBlock[data-kind="repeat"]{width:100%}.pcWork>#codeBlocks .codeBlockRow button,.pcWork>#codeBlocks .repeatCountField{white-space:nowrap;flex:0 0 auto}.pcWork>#codeBlocks .codeBlockRow .clipRepeatToggle{margin-inline-start:auto}.codeBlock[data-kind="repeat"]>.codeBlockRow .codeBlockBadge{display:none}.pcWork>#codeBlocks .codeBlockItems>.codeBlock{min-width:min(210px,100%)}.pcWork>#codeBlocks .codeBlockFace{flex:0 0 auto;max-width:100%}
 #pouchBox .pcUndo{display:none}body.codeCanvasAvailable #pouchBox .pcUndo{display:inline-flex}      /* 블록 화면에서만 되돌리기·다시 하기 */
 body.codeCanvasAvailable #pouchBox{width:min(400px,42%);height:min(680px,calc(100% - 70px))}
+body.codeCanvasAvailable:is([data-mode=code],[data-mode=lab]) #pouchBox:not(.min):not([style*="height"])>.pcBody:not([style*="height"]){flex:1 1 0;height:auto;min-height:0}      /* 창 아래 빈 공간 없이 블록 칸이 창 높이를 채운다 (사용자가 끌어 키운 높이는 인라인이라 그대로) */
 body.codeCanvasAvailable #pouchBox.min{height:auto}      /* ─ 로 접으면 제목 줄만 (2026-12-10 선생님: 접어도 빈 창이 그대로 남던 것) */
 body.codeCanvasAvailable #pouchBox #pouchTray{display:none}      /* 블록 화면에서는 블록 편집기가 카드 칸을 대신한다 */
 .pcWork>#codeBlocks:not(.movingClip) .clipSlotButton{display:none}.pcWork>#codeBlocks:not(.movingClip) .codeClipSlot{min-height:6px}.pcWork>#codeBlocks .codeClipSlot.topSlot:last-child{display:none}      /* 블록 창에서는 ＋ 없이 왼쪽 목록에서 고른다 (옮기기 중에만 자리 단추가 나온다) */
@@ -342,7 +357,8 @@ body #pouchBox .pcVisualCard .pcRow>*{min-width:0}.pcVisualCard .pcClipFace>stro
 #labBox .labFastLb{display:block;margin:4px 0;font-size:12px}
 #labBox .labLegRow{gap:6px}#labBox .labLegN{width:58px;font-size:12px}#labBox .labMini{padding:0 6px;font-size:11px;margin-left:4px}
 #side .sbTitle{margin:2px 0 10px;padding:10px 10px 8px;border-radius:12px;background:linear-gradient(135deg,#1c2a52 0%,#2b1f4d 55%,#16384a 100%);border:1px solid #3d5aa8;box-shadow:0 2px 10px rgba(0,0,0,.35);text-align:center}
-#side .sbTitle .tt{display:block;font-weight:800;font-size:15px;letter-spacing:.2px;background:linear-gradient(90deg,#8fd3ff,#c4a8ff 55%,#ffd27a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#side .sbTitle .tt b{font-weight:900;font-size:1.12em;-webkit-text-stroke:.5px #b9c4ff}
+#side .sbTitle .tt{display:block;font-weight:600;font-size:15px;letter-spacing:.2px;background:linear-gradient(90deg,#8fd3ff,#c4a8ff 55%,#ffd27a);-webkit-background-clip:text;background-clip:text;color:transparent}
 #side .sbTitle small{display:block;margin-top:4px;font-size:12px;color:#a9b8dd}
 #side .sbBig{width:100%;padding:8px;margin:2px 0 6px;font-size:13px}
 #side .sbSec{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:8px 0;background:#1a1f2b}
@@ -386,8 +402,8 @@ button.sm{padding:1px 7px}
 #calGuideLines{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;filter:drop-shadow(0 1px 1px #161219)}
 #calGuideLines line,#calGuideLines circle{fill:none;stroke:#ff5b52;stroke-width:2.75}
 #calGuideLines line{stroke-dasharray:4 5;stroke-linecap:round}
-#calGuideCard{position:absolute;width:min(248px,calc(100% - 16px));box-sizing:border-box;padding:7px 9px;border:1px solid #516686;border-radius:7px;background:#172238f5;color:#edf3ff;font-size:12px;line-height:1.5;box-shadow:0 4px 12px #0006}
-#calGuideCard strong{display:block;color:#fff}
+#calGuideCard{position:absolute;left:50%!important;top:auto!important;bottom:64px;transform:translateX(-50%);width:min(430px,calc(100% - 16px));text-align:center;      /* 로봇을 가리지 않게 화면 아래쪽에 고정 (2026-12-18 선생님) */box-sizing:border-box;padding:7px 9px;border:1px solid #516686;border-radius:7px;background:#172238f5;color:#edf3ff;font-size:12px;line-height:1.5;box-shadow:0 4px 12px #0006}
+#calGuideCard strong{display:inline;color:#fff;margin-right:6px}
 
 /* 💡 네오픽셀 버튼 (3D 화면 위, 코딩·공연·실험 탭에서만) — 2026-12-03 사이드바 체크를 옮겨 왔다 */
 #neoGrp{display:none}body[data-mode="code"] #neoGrp,body[data-mode="show"] #neoGrp,body[data-mode="lab"] #neoGrp{display:flex}#neoRow{display:none!important}
@@ -395,8 +411,8 @@ button.sm{padding:1px 7px}
 @keyframes phFlash{0%,100%{box-shadow:0 0 0 0 #ffd27a00}50%{box-shadow:0 0 0 4px #ffd27acc;background:#5a4410}}#pPhOff.flash{animation:phFlash .6s 4}
 #pPhBox{transition:transform .28s ease}
 #pPhScroll{overflow-y:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:6px}
-#pPhBox.hide{transform:translateX(calc(-100% - 18px))}
-.phTab{position:absolute;right:-30px;top:12px;width:30px;height:64px;padding:0;border-radius:0 10px 10px 0;background:#171c28ee;border:1px solid #3a4560;border-left:0;color:#cfe0ff;font-size:15px;cursor:pointer}
+#pPhBox.hide{transform:translateX(calc(100% + 8px))}
+.phTab{position:absolute;left:-30px;top:12px;width:30px;height:64px;padding:0;border-radius:10px 0 0 10px;background:#171c28ee;border:1px solid #3a4560;border-right:0;color:#cfe0ff;font-size:15px;cursor:pointer}
 .phTab:hover{background:#243553}
 #pPhBox.hide .phTab{height:auto;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0}.phTab .phTabS{writing-mode:vertical-rl;font-size:13px;font-weight:700;letter-spacing:1px}
 #shTimeDet{position:relative}
@@ -407,7 +423,9 @@ button.sm{padding:1px 7px}
 #shTimePanel input[type=number]{width:76px}
 #shTimePanel{max-height:45vh;overflow:auto}
 #cv{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--dock,0px));display:block;touch-action:none}
-#bar{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#bar,#libGuide{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+body:not([data-mode="lib"]) #libGuide{display:none}
+#libGuide{font-size:14px;line-height:1.5;word-break:keep-all}
 #bar>*{pointer-events:auto}
 #viewOptions{position:relative;z-index:19}
 #viewOptions summary{display:grid;place-items:center;min-width:34px;min-height:32px;cursor:pointer;list-style:none;border:1px solid #415578;border-radius:7px;background:#263348;font-size:19px;line-height:1}
@@ -496,7 +514,10 @@ body.devmode .nodev{display:none}
 #side .modeTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 10px;padding:4px;background:#10141d;border:1px solid var(--line);border-radius:10px}
 #side .modeTabs button{padding:8px 2px;font-size:14px;font-weight:700;border-radius:7px;background:transparent;border:1px solid transparent;color:#9aa6c4}
 #side .modeTabs button:hover{background:#1b2232;color:#e8ecf5}
-#side .modeTabs button.on{background:#2a3a5c;border-color:#4f9cff;color:#fff}
+#footActions{display:flex;gap:6px;margin-bottom:10px}
+#side #footActions button{flex:1;margin:0;min-width:0}
+#side #libTab.on,#side .modeTabs button.on{background:#2a3a5c;border-color:#4f9cff;color:#fff}
+#side #labSec .sbBig{padding:5px 8px;margin:2px 0 5px}#side #labSec .sbRow2 button{padding-top:4px;padding-bottom:4px}      /* 실험 탭 단추를 다른 탭 단추 높이(약 28px)에 맞춘다 */
 #side .sbPhys{background:#1b2a44;border-color:#4f9cff;color:#cfe0ff;font-weight:700}#side .sbPhys.on{background:#4f9cff;color:#fff}
 #side .sbTools .sbToolsIn{padding:0 8px 4px}#side .sbTools .sbRow3,#side .sbTools .sbRow2,#side .sbTools .sbRow{margin:4px 0}
 #side .sbRunNear{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 2px}#side .sbRunNear .runMsg{flex:1 1 100%;margin:0}#side .sbRunNear button{flex:0 0 auto;padding:6px 12px;font-size:13px;margin:0;white-space:nowrap}#side .sbRunNear .runBtn{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}#side .sbRunNear .runMsg{flex:1;min-width:0;margin:0}
@@ -571,6 +592,7 @@ body.devmode .nodev{display:none}
 .linkedCode mark{display:block;width:max-content;min-width:100%;padding:0 6px;box-sizing:border-box}
 #pHl .linkedLine{display:inline-block;min-width:100%;vertical-align:top}
 #pHl .linkedLine .hC{color:#cfdeef}
+#pHl .pErr{text-decoration:underline wavy #ff5c5c}
 #side textarea#pText::placeholder{color:#6b7591}
 #side textarea#pText::selection{background:#3b82f666;color:transparent}
 #side #segClip{z-index:2}
@@ -634,8 +656,8 @@ body[data-mode="robot"] #side{display:flex;flex-direction:column}body[data-mode=
 #coach .cId input:not([type=checkbox]),#coach .cId select{flex:1;min-width:110px;max-width:100%}
 #coach .cBtn{flex:none;flex-wrap:wrap;display:flex;align-items:center;gap:6px;margin-top:10px}#coach .cBtn span{color:#9aa6c4;font-size:12px;margin-right:auto}#coach .cBtn button{padding:5px 12px;font-size:13px}
 .coachRing.coachPulse{outline-color:#ffd166!important;box-shadow:0 0 12px #ffd16699;animation:coachPulse 1.3s ease-in-out infinite}
+button.coachPulse:disabled{opacity:1!important}
 @keyframes coachPulse{50%{outline-offset:5px;box-shadow:0 0 18px 4px #ffd166ba}}
-@media(prefers-reduced-motion:reduce){.coachRing.coachPulse{animation:none}}
 .coachRing{outline:3px solid #4f9cff!important;outline-offset:3px;border-radius:8px}
 #pouchMotionCategories>:is(#pouchShowColor,#pouchShowWait,#pouchMyBlocks){margin-top:3px}
 @keyframes highlightCategory{from{filter:brightness(1)}to{filter:brightness(1.35)}}
@@ -652,7 +674,7 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 #layoutSideToggle{display:none}
 #touchLegs[hidden]{display:none!important}
 #compactPouch:not(:has(#pouchBox)),#compactTools>#compactPhysics:not(:has(#pPhBox[style*="display: block"])){display:none}
-body:not([data-mode="code"]):not([data-mode="show"]) #compactPouch{display:none}
+body:not([data-mode="code"]):not([data-mode="show"]):not([data-mode="lab"]) #compactPouch{display:none}
 #compactTools{margin:6px 0}
 #compactPouch #pouchBox,#compactTools #pPhBox{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;transform:none!important;margin:5px 0}
 #compactTools #pPhBox #pPhScroll{display:block;max-height:none!important;overflow:visible}
@@ -703,6 +725,26 @@ body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼
 #side #calSaved #calSaveRobot .btnSub{display:inline;margin-left:7px;font-size:11px;color:#b3c2db}
 #side #calWizBtn[hidden],#side #calSaveMsg:empty{display:none}
 #side .calProfiles{border-top:1px solid #384357;margin-top:6px;padding-top:6px;font-size:12px;color:#b6c5db}
+/* ?? ??? ?? ? */
+:is(#designPanel,#dzDesk,#dzMini) button,button[data-dz]{
+ box-sizing:border-box;min-width:0;min-height:32px;height:auto;margin:0;padding:6px 10px;
+ border-radius:6px;font-size:13px;line-height:18px;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere
+}
+#designPanel nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0 10px}
+#designPanel nav button{padding-inline:1px;letter-spacing:-.4px}
+:is(#designPanel,#dzDesk) .dzRow,#dzDesk .actions,#dzDesk .bar,#dzMini,#dzDesk .list>div{display:flex;flex-wrap:wrap;gap:8px}
+:is(#designPanel,#dzDesk) .dzRow,#dzDesk .actions{margin:8px 0}
+:is(#designPanel,#dzDesk) .dzRow button,#dzDesk .actions button{flex:1 1 104px}
+#designPanel button[data-file],#designPanel button[data-dz=plate],#dzDesk .actions label{flex-basis:100%}
+:is(#designPanel,#dzDesk) button.dzPrimary,#dzDesk .actions button.dzPrimary{width:100%;flex-basis:100%;padding:10px;font-size:14px;line-height:20px;background:#185f95;color:white}
+#dzMini button,#dzDesk .bar button{display:flex;align-items:center;justify-content:center;height:30px;min-height:30px;padding:4px 8px}
+#dzDesk .bar button{flex:1 1 auto}
+#dzMini button,#dzDesk .bar button,#designPanel [data-dz=undo],#designPanel [data-dz=redo]{white-space:nowrap;min-width:max-content}
+#toolsD label{display:flex;flex-wrap:wrap;align-items:center;gap:6px}#toolsD input[type=range]{flex:1 1 140px;min-width:0}
+#dzDesk .list>div{flex-wrap:nowrap;margin-top:8px}
+#dzDesk .list button{height:32px;padding-inline:6px;white-space:nowrap}
+#dzDesk .list button:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#memoD{display:block;box-sizing:border-box;width:100%;resize:vertical;font:inherit;color:inherit;background:#182236;border:1px solid #536683;border-radius:6px}
 </style>
 </head>
 <body>
@@ -710,8 +752,8 @@ body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼
 <script>/* 저장해 둔 왼쪽 창 너비를 그리기 전에 바로 적용 — 넓게 그려졌다가 좁아지던 깜빡임 없애기 */
 try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)document.getElementById('app').style.setProperty('--sw',Math.round(Math.max(170,Math.min(v,innerWidth-350)))+'px'); }catch(_){}</script>
   <div id="side">
-    <div class="sbTitle"><span class="tt">🕷️ 4Leg Spider Robot Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코드 · 🔬 실험</small></div>
-    <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코드 탭 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코드 탭 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코드</button><button type="button" data-m="show" title="음악에 맞춰 로봇 동작을 만들고 공연해요">🎭 공연</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button><button type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리">📁 자료</button></div>
+    <div class="sbTitle"><span class="tt" title="스피봇 = Spider + Robot">🕷️ 4Leg <b>Spi</b>der Ro<b>bot</b> Studio 🤖</span><small>🔧 조립 · 🎯 보정 · ⌨ 코드 · 🔬 실험</small></div>
+    <div id="modeTabs" class="modeTabs" role="tablist"><button type="button" data-m="asm" title="조립 설명서와 조립 영상">🔧 조립</button><button type="button" data-m="robot" title="진짜 로봇을 연결하고 기본 자세를 화면과 똑같이 맞춰요 (조립 다음, 코드 탭 전에)">🎯 보정</button><button type="button" data-m="ctrl" title="조종기와 로봇의 번호를 맞추고, 조종기로 로봇을 움직여요 (보정 다음, 코드 탭 전에)">🎮 조종</button><button type="button" data-m="code" title="코드를 넣고 로봇을 움직여요">⌨ 코드</button><button type="button" data-m="show" title="음악에 맞춰 로봇 동작을 만들고 공연해요">🎭 공연</button><template id='galleryTab'><button type='button' data-m='gallery'>🖼 갤러리</button></template><button type="button" data-m="lab" title="물리 모드 · 부하 분석 · 과학 실험실 — 무게·마찰·경사에 따라 로봇이 어떻게 달라지는지 봐요">🔬 실험</button></div>
 <template id="cnGuide"><button id="cnGuideBtn" type="button" aria-label="로봇 연결 도움말">?</button></template>
     <template id="cnPractice"><button type="button" data-screen-practice>🖥 화면 로봇으로 연습하기</button></template>
     <details id="manBox" class="sbSec" open data-mode="asm">
@@ -744,8 +786,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <button id="edClipNext" type="button" aria-controls="pText" title="다음 구간의 코드를 보거나 고칠 때 그 구간으로 이동해요" aria-label="다음 구간">»</button>
       </div>
       <div id="codeEditorModes" role="group" aria-label="코드 편집 모드" hidden>
-        <button type="button" data-editor="blocks" aria-controls="codeBlocks" aria-pressed="true">블록</button>
-        <button type="button" data-editor="text" aria-controls="pText" aria-pressed="false">자바스크립트</button>
+        <button type="button" data-editor="blocks" aria-controls="codeBlocks" aria-pressed="true"><span class="modeIco" aria-hidden="true">🧩</span> 블록</button>
+        <button type="button" data-editor="text" aria-controls="pText" aria-pressed="false"><span class="modeIco js" aria-hidden="true">{ }</span> 자바스크립트</button>
       </div>
       <div id="codeBlocks" hidden>
         <div id="codeBlockList"></div>
@@ -755,24 +797,26 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="sbRunNear"><button id="pRun2" class="runBtn" type="button" title="입력창의 코드를 처음 자세부터 실행합니다 (입력창에서 Ctrl+Enter 도 돼요) — 3D 화면 아래 재생 막대와 같아요">▶ 실행</button><button id="pStop2" type="button" title="실행을 끝냅니다">■ 중지</button><button id="exUndo" type="button" hidden title="예시로 바꾸기 전, 내가 쓰던 코드로 되돌립니다">↶ 되돌리기</button><div id="runMsg" class="runMsg"></div></div>
       <div class="runInfoRow"><div id="runInfo" class="runInfo">움직임 0개 · 쉬는 시간 0초 · 예상 시간 0초</div><span id="sumBadge" class="sumBadge" hidden></span></div>
       <div id="lintBox" class="rbWarn" style="display:none"></div>
-      <div class="sbOutBox" id="sbOutBox">
-        <div class="sbOutHead" title="3D 화면에서 다리를 마우스로 끌면 여기에 코드가 생겨요">다리를 끌어 만든 Work</div>
+      <details class="sbOutBox" id="sbOutBox">
+        <summary class="sbOutHead" style="cursor:pointer" title="3D 화면에서 다리를 마우스로 끌면 여기에 코드가 생겨요">다리를 끌어 만든 Work</summary>
+        <small>3D 로봇의 다리를 끌면 그 자세가 Work 코드로 만들어져요. 마음에 들면 «입력창에 한 줄 넣기»를 눌러요.</small>
         <input type="text" id="outWork" readonly placeholder="화면 로봇의 다리를 끌면 여기에 코드가 나와요">
         <div class="sbRow2"><button id="bCopyWork">자세 코드 복사</button><button id="bAppendWork" class="sbBlue" disabled>입력창에 한 줄 넣기</button></div>
-      </div>
-      <div class="sbRow sbOpt"><label>실제 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label><button type="button" id="bToShow" title="지금 코드를 공연 탭 시간표 맨 끝에 새 구간으로 넣어요 (기존 공연은 그대로, 이 코드도 그대로 남아요)">🎭 공연에 쓰기</button></div>
-      <details id="exBox" class="sbSub sbEx"><summary title="노래에 맞춘 춤 코드를 불러와요 — 음악도 같이 켤 수 있어요">🎵 춤 예제 코드</summary><div class="sbExIn">
+      </details>
+      <div class="sbRow sbOpt"><label>진짜 로봇 속도 <select id="pDelay"><option value="20">20ms (빠르게)</option><option value="25" selected>25ms (보통)</option></select></label><button type="button" id="bToShow" title="지금 코드를 공연 탭 시간표 맨 끝에 새 구간으로 넣어요 (기존 공연은 그대로, 이 코드도 그대로 남아요)">🎭 공연에 쓰기</button></div>
+      <details id="exBox" hidden open><summary hidden>🎵 춤 예제</summary><div class="sbExIn">
+        곡 전체 코드를 불러와요 (지금 입력창 코드는 바뀌어요). 곡의 한 조각만 붙이려면 «안무»를 써요.
         <select id="songSel" class="sbFull"><option value="">춤 예제 코드 불러오기...</option></select>
       </div></details>
-      <details id="slotDet" class="sbSub sbEx"><summary title="입력창에 만든 코드를 로봇의 동작 칸(1~8·A~F)에 넣어요 — 코드를 만들고 실행해 본 뒤에 쓰는 기능이에요">🤖 내 코드를 로봇 동작 칸에 넣기</summary>
+      <details id="slotDet" class="sbSub sbEx"><summary title="입력창에 만든 코드를 진짜 로봇의 동작 칸(1~8·A~G)에 넣어요 — 코드를 만들고 실행해 본 뒤에 쓰는 기능이에요">🤖 내 코드를 진짜 로봇에 넣기</summary>
       <div class="slotBox" id="slotBox">
         <div class="sbRow"><select id="slotSel" class="sbFull"><option value="">칸 고르기…</option>
           <optgroup label="기본 걷기 (조종기 A + 기울이기)"><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></optgroup>
           <optgroup label="빈 칸 (조종기 A 를 누르고 대각선으로 기울이면 실행)"><option value="5"></option><option value="6"></option><option value="7"></option><option value="8"></option></optgroup>
           <optgroup label="기능 키 (조종기 B 로 불러요)"><option value="A"></option><option value="B"></option><option value="C"></option><option value="D"></option><option value="E"></option><option value="F"></option><option value="G" disabled></option></optgroup></select></div>
-        <div class="sbRow"><button id="slotSave" type="button" disabled title="입력창의 코드를 이 칸에 담아 둬요 (이 브라우저에 보관 · «내 작업» 파일에도 들어가요)">💾 칸에 담기</button><button id="slotLoad" type="button" disabled title="이 칸에 담아 둔 코드(없으면 기본 동작 코드)를 입력창으로 꺼내요">📄 칸에서 꺼내기</button></div>
-        <div class="sbRow"><button id="slotSend" type="button" class="pri" disabled title="저장해 둔 모든 칸을 로봇에 저장해요 (로봇 연결 필요 · 전원을 껐다 켜도 남아요)">🤖 로봇에 넣기</button><button id="slotDef" type="button" disabled title="이 칸의 저장을 지워요 («🤖 로봇에 넣기» 를 하면 로봇도 기본 동작으로)">↺ 기본으로</button></div>
-        <details class="sbSub"><summary>파일로 받기</summary><div class="sbRow"><button id="slotHexCurrent" type="button" title="USB 로 넣을 수 없을 때, 지금 코드를 담은 로봇 프로그램 파일(.hex)을 받아요">📥 지금 코드로 .hex 받기</button></div></details>
+        <div class="sbRow"><button id="slotSave" type="button" disabled title="입력창의 코드를 이 칸에 담아 둬요 (이 브라우저에 보관 · «내 작업» 파일에도 들어가요)">⬇ 칸에 담기</button><button id="slotLoad" type="button" disabled title="이 칸에 담아 둔 코드(없으면 기본 동작 코드)를 입력창으로 꺼내요">⬆ 칸에서 꺼내기</button></div>
+        <div class="sbRow"><button id="slotSend" type="button" class="pri sbFull" disabled title="«로봇에 넣기»로 저장한 모든 칸을 진짜 로봇에 보내요">🤖 로봇에 넣기</button></div>
+        <details class="sbSub"><summary>더 보기</summary><div class="sbRow"><button id="slotDef" type="button" disabled title="이 칸에 담아 둔 코드를 지우고 기본 동작으로 되돌려요 (진짜 로봇도 기본으로 하려면 «🤖 로봇에 넣기» 를 다시 눌러요)">↺ 이 칸 비우기 (기본 동작으로)</button></div><div class="sbRow"><button id="slotHexCurrent" type="button" title="USB 로 넣을 수 없을 때, 지금 코드를 담은 로봇 프로그램 파일(.hex)을 받아요">📥 지금 코드로 .hex 받기</button></div></details>
         <div id="slotHexStatus" class="rbNote" role="status"></div>
         <div class="sbRow dev"><button id="slotHex" type="button" title="내 코드가 들어 있는 로봇 프로그램(hex)을 파일로 저장해요 — MakeCode 에서 열면 내 코드가 보여요">📥 프로그램 파일(.hex)로 저장 (MakeCode 에서 열기)</button></div>
         <div id="slotMsg" class="rbNote"></div>
@@ -787,6 +831,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </div>
       <details id="toolsDet" class="sbSub sbTools"><summary title="GIF 저장 · 보정 Work 추가">🛠 도구</summary><div class="sbToolsIn">
         <div class="sbRow3 toolRow"><button id="bGif" disabled title="코드를 처음부터 끝까지 돌려 움직이는 GIF 로 저장합니다">GIF 저장</button><button id="pAddFix" title="모터별 합계가 0이 되도록 되돌리는 Work 한 줄을 끝에 붙입니다">보정 Work 추가</button></div>
+        <details class="gifHelp"><summary>GIF 저장이 뭐예요?</summary>지금 화면 로봇의 움직임을 움직이는 그림(GIF)으로 저장해요.<br>자랑하거나 설명 자료로 쓸 수 있어요.</details>
         <div class="sbRow dev"><button id="bGifSeg" title="입력창의 하늘색 점선(모든 모터 합이 0이 되는 지점)마다 나눠서 구간별 GIF 여러 개로 저장합니다">GIF 0 지점 구간별 내보내기</button><label class="sbOpt" title="0 지점으로 나누되, 조각이 이 시간보다 짧으면 다음 조각과 합칩니다" style="white-space:nowrap">최소 <input id="gifMin" type="number" min="0" max="60" step="1" value="8" style="width:42px">초</label></div>
         <div id="neoRow" class="sbRow sbOpt"><label title="켜면 3D 로봇의 앞다리 막대 2개를 달아, 코드의 strip.showColor(...) 색이 화면에서 켜져요. 끄면 막대만 빠지고 코드는 그대로예요 (막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요)"><input type="checkbox" id="neoCode"> 💡 네오픽셀 막대 보기 (3D)</label></div>
       <details class="sbSub"><summary id="sumTitle">모터별 분석 자세히</summary>
@@ -799,6 +844,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <details class="sbSub"><summary>M1~M12 값 직접 입력 (고급)</summary><div id="motorGrid" class="motorGrid"></div></details>
       <div class="sbNote2">현재 변화값을 여러 줄 코드에 추가하면 그 자세가 확정되고 다음 동작을 이어서 만들 수 있습니다.</div>
     </details>
+    <section id="designPanel" data-mode="design" style="display:none"></section>
     <details id="labSec" class="sbSec" data-mode="lab" open>
       <summary>🔬 실험 · 분석 (물리 · 부하 · 과학 실험실)</summary>
       <button id="bPhys2" class="sbBig sbPhys" type="button" title="중력·마찰을 계산하는 물리 모드를 켜고 끕니다. 넘어지거나 미끄러지는지 볼 수 있어요">물리 모드 켜기 / 끄기</button>
@@ -812,9 +858,14 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <div class="sbDev dev" style="padding:0 8px 6px"><button id="pOne">Work 1줄만 적용</button></div>
       </details>
     </details>
+    <section id="ctPad" class="sbSec" data-mode="ctrl">
+      <div class="ctHead">🎮 조종 안내</div>
+      <div id="ctState" role="status">• A 를 누르고 끌기 → 걷기
+• B 를 누르고 끌기 → 기능 A~D</div>
+    </section>
     <details id="ctSec1" class="sbSec" open data-mode="ctrl">
-      <summary>🔢 ① 우리 번호 맞추기</summary>
-      <div class="ctTxt">조종기와 로봇은 <b>같은 번호(0~50)</b>여야 말이 통해요. 다른 모둠과 겹치면 안 돼요.</div>
+      <summary>🔢 우리 번호</summary>
+      <div class="ctTxt">조종기와 로봇의 번호(0~50)가 <b>같아야</b> 말이 통해요.</div>
       <div class="ctRow"><label for="ctAtt">우리 번호</label><input id="ctAtt" type="number" min="0" max="60" step="1" value="5"><button id="ctPlayNum" class="pri" type="button" title="3D 조종기의 LED 번호를 보고 A+B 로 확정하는 모습을 보여 줘요">▶ 3D로 시범 보기</button></div>
       <div id="ctNumOut" class="ctOut"></div>
       <details class="sbSub"><summary>4. 비상 — 버튼으로 번호를 고쳐요</summary>
@@ -831,28 +882,35 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <div id="ctLedEx" class="ctLedEx"></div>
       </details>
     </details>
-    <details id="ctSec2" class="sbSec" open data-mode="ctrl">
-      <summary>🚶 ② 조종기로 걷게 하기</summary>
-      <div id="ctDirs" class="ctDirs" title="A 를 누른 채 기울이면 그 방향으로 걸어요. 눌러서 3D 로 봐요"></div>
-      <details class="sbSub"><summary>대각선은 비어 있어요</summary><div class="ctNote">코드 칸 5~8 에 내 코드를 넣으면 대각선(↖ ↗ ↙ ↘)으로 기울일 때 실행돼요.</div></details>
+    <details id="ctSec2" class="sbSec" data-mode="ctrl">
+      <summary>🚶 걷기 · 화면에서 눌러 보기</summary>
+      <div class="ctNote">조종기가 없을 때나 점검할 때 쓰는 연습용이에요. 로봇을 USB 로 연결하면 <b>진짜 로봇도 같이</b> 움직여요.</div>
+      <div id="ctDirs" class="ctDirs" title="3D 조종기의 A 를 누르고 끌어도 돼요"></div>
+      <details id="ctSource" hidden open>
+        <summary>실행 코드</summary><pre tabindex="0" aria-label="선택한 동작 코드"></pre>
+      </details>
+      <details class="sbSub"><summary>점선 칸(↖ ↗ ↙ ↘)은 내가 채우는 칸이에요</summary><div class="ctNote">코드 칸 5~8 에 내 코드를 넣으면 A 를 누르고 대각선으로 기울일 때 실행돼요. 나만의 동작을 만들어 붙여 보세요.</div></details>
     </details>
-    <details id="ctSec3" class="sbSec" open data-mode="ctrl">
-      <summary>⚡ ③ 기능 키 (특별한 동작)</summary>
+    <details id="ctSec3" class="sbSec" data-mode="ctrl">
+      <summary>⚡ 기능 · 화면에서 눌러 보기</summary>
       <div id="ctFns" class="ctFns"></div>
       <details class="sbSub"><summary>내 코드로 바꾸려면</summary><div class="ctNote">기능 A~F 는 코드 탭의 코드 칸에서 내 코드로 바꿀 수 있어요 (G 속도 조절 제외).</div></details>
     </details>
     <details id="ctSec4" class="sbSec" data-mode="ctrl">
-      <summary>🛠 ④ 안 움직일 때</summary>
+      <summary>🛠 안 움직일 때</summary>
       <ol class="ctList">
-        <li>조종기와 로봇을 켜고 <b>둘 다 LED에 우리 번호가 뜨는지</b> 확인해요.</li>
-        <li>번호가 다르면 위 <b>우리 번호</b>를 고르고 <b>조립 → 마이크로비트 · 코드</b>에서 해당 기기의 프로그램을 다시 넣어요.</li>
-        <li>번호가 맞으면 <b>조종기와 로봇에서 각각 A+B 를 같이 눌러</b> ✓ 표시를 확인해요.</li>
-        <li>프로그램을 다시 넣기 어렵다면 위의 <b>4. 비상 — 버튼으로 번호를 고쳐요</b>를 펼쳐요.</li>
-        <li>로봇이 <b>로봇 스튜디오에 USB 로 연결된 채</b>면 조종기를 못 들어요. 맨 위 «끊기» 후 15초쯤 기다리거나 로봇 전원을 껐다 켜요.</li>
-        <li>같은 번호를 쓰는 <b>다른 모둠</b>이 있으면 서로 섞여요. 선생님과 정한 번호를 골라 조종기와 로봇에 다시 넣어요.</li>
-        <li>건전지가 약하면 움직임이 이상해져요. 새 건전지로 바꿔 봐요.</li>
-        <li>조종기를 <b>평평한 상태에서 시작</b>하고, 기울일 때는 천천히 충분히 기울여요.</li>
+        <li>🔢 조종기와 로봇의 <b>LED에 같은 번호</b>가 떠요?</li>
+        <li>🅰🅱 각각 <b>A+B</b> 를 같이 눌러 ✓ 가 떠요?</li>
+        <li>🔋 <b>건전지</b>가 약하지 않아요?</li>
+        <li>🔌 로봇이 <b>USB 에 연결</b>돼 있으면 «끊기» 후 15초 기다려요.</li>
       </ol>
+      <details class="sbSub"><summary>더 보기</summary>
+        <ol class="ctList">
+          <li>번호가 다르면 위 <b>우리 번호</b>를 고르고 <b>조립 → 마이크로비트 · 코드</b>에서 프로그램을 다시 넣어요. 어렵다면 위의 <b>4. 비상</b>을 펼쳐요.</li>
+          <li>같은 번호를 쓰는 <b>다른 모둠</b>이 있으면 섞여요. 선생님과 정한 번호로 다시 넣어요.</li>
+          <li>조종기는 <b>평평한 상태에서 시작</b>하고, 기울일 때는 천천히 충분히 기울여요.</li>
+        </ol>
+      </details>
     </details>
     <details id="shSecMusic" class="sbSec" open data-mode="show">
       <summary><span id="musicName">🎵 ① 음악</span><button type="button" id="edCut" hidden>✂ 음악 편집</button></summary>
@@ -1001,9 +1059,9 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </details>
     </details>
     <details id="lvlSec" class="sbSec" data-mode="robot">
-      <summary>⚖ 수평 확인 (선택 · 마지막 점검)</summary>
+      <summary>⚖ 수평 확인 (참고용)</summary>
       <div class="sbRow" style="padding:0 6px"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="lvlOn" checked> 화면에 수평계 보이기</label></div>
-      <div id="lvlStat" class="rbNote">마지막 점검(선택)이에요. 로봇을 연결하면 몸통이 <b>±3° 안</b>인지 알려 줘요. 네 발이 모두 닿고 눈으로 똑바르면 충분해요.</div>
+      <div id="lvlStat" class="rbNote">참고용이에요. 로봇을 연결하면 몸통이 <b>±3° 안</b>인지 알려 줘요. 네 발이 모두 닿고 눈으로 똑바르면 충분해요.</div>
       <details class="sbSub"><summary>🧑‍🏫 선생님 설정 · 방향 알려주기 · 영점</summary>
       <div class="sbRow"><button id="lvlMapBtn" type="button" title="마이크로비트가 몸통에 어느 방향으로 붙어 있는지 알려 주는 단계예요 (한 번만 하면 돼요)">🧭 방향 알려주기 (앞쪽 들어 올리기)</button></div>
       <div id="lvlMapMsg" class="rbNote"></div>
@@ -1013,7 +1071,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </details>
       </details>
     </details>
-    <details id="camSec" class="sbSec" data-mode="robot">
+    <details id="camSec" class="sbSec dev" data-mode="robot">
       <summary>📷 카메라 겹쳐 보기</summary>
       <div class="rbNote">진짜 로봇을 카메라로 비추면 <b>화면 속 3D 로봇</b>이 영상 위에 겹쳐 보여요. 두 모양이 겹치도록 맞춰 보세요.</div>
       <div id="camMsg" class="rbWarn" style="display:none"></div>
@@ -1090,6 +1148,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="rbNote">위 «합친 공연 코드» 는 🎭 공연 탭에서 편집 중인 작업(구간·클립)을 MakeCode 용으로 합쳐 줘요.</div>
     </details>
     <div class="sbFoot">
+      <div id="footActions"><button id="libTab" class="sbBig" type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리">📁 자료</button></div>
       <p class="ft">🤖 생각대로 메이커</p>
       <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko" target="_blank" rel="noopener noreferrer" title="CC BY-NC-SA 4.0"><img src="https://licensebuttons.net/l/by-nc-sa/4.0/88x31.png" alt="CC BY-NC-SA" height="24"></a>
       <p>비영리 교육을 위한 직접 제작과 활용은 자유롭습니다.<br>CC BY-NC-SA 4.0</p>
@@ -1198,10 +1257,11 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </svg>
       <aside id="calGuideCard" aria-labelledby="calGuideTitle">
         <strong id="calGuideTitle">기본 자세 맞추기</strong>
-        <span id="calGuideInstruction">실물의 나사 중심을 맞춰요. 가로 두 나사는 같은 높이에, 세로 두 나사는 위아래로 나란히 두세요.</span>
+        <span id="calGuideInstruction">나사 중심을 맞춰요 — 가로 두 나사는 같은 높이, 세로 두 나사는 위아래로 나란히.</span>
       </aside>
     </div>
     <canvas id="cv"></canvas>
+    <div id="libGuide"><div class="grp">📁 자료 — 모둠 번호가 들어간 로봇 프로그램(.hex)과 여러 자료를 받아요. 왼쪽 목록에서 골라요.</div></div>
     <div id="bar">
       <button id="layoutSideToggle" type="button" aria-controls="side" aria-expanded="true">옆 패널 접기</button>
       <button id="touchLegs" type="button" title="손가락으로 다리를 끌어 자세를 바꿀 때 켜요" aria-pressed="false" hidden>다리 움직이기</button>
@@ -1216,7 +1276,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </div>
       <div class="grp dev">
         <label class="dev" style="font-size:12px"><input type="checkbox" id="angChk"> 각도 상자 모두</label><label class="dev" style="font-size:12px" title="(개발자) 1·4·7·10번 서보 선을 관절 축 위에서 홈으로 잡을 자리 후보를 점으로 보여줍니다"><input type="checkbox" id="clipChk"> 선 홈 자리</label><button id="clipMax" class="dev" title="4번 서보 선이 가장 길어지는 자세로 만들고 구간 길이를 적어 줍니다 (끈으로 재 볼 때 비교용)" style="font-size:12px;padding:2px 6px">4번 선 최장</button><button id="clipMin" class="dev" title="4번 서보 선이 가장 짧아지는 자세" style="font-size:12px;padding:2px 6px">최단</button></div>
-      <div class="grp"><button id="bTour" title="이 로봇 스튜디오 전체가 어떻게 쓰이는지 처음부터 알려 줘요">🎓 전체 안내</button><button id="bTabTour" title="지금 보고 있는 탭에서 할 일을 순서대로 알려 줘요">❓ 안내</button></div>
+      <div class="grp"><button id="bTour" title="이 로봇 스튜디오 전체가 어떻게 쓰이는지 처음부터 알려 줘요">🧭 전체 안내</button><button id="bTabTour" title="지금 보고 있는 탭에서 할 일을 순서대로 알려 줘요">❓ 안내</button></div>
       <div class="grp dev"><b>보기</b>
         <button id="bGhost">나머지 흐리게</button>
         <button id="bLabel">알파벳</button>
@@ -1240,6 +1300,14 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <button id="bIo" class="pri" title="조립 상태를 다른 컴퓨터와 주고받을 때 복사하거나 불러오는 창을 열어요">조립 상태 복사·불러오기</button>
         <button id="bShot">그림 저장</button>
       </div>
+      <div class="grp" id="dzFitBar" hidden>
+        <button id="dzCompare">내 다리 ⇄ 원래 다리</button>
+        <button id="dzAgain">다시 끼우기</button>
+        <button id="dzCheck">서기·걷기 점검</button>
+        <button id="dzApply">전체 적용</button>
+        <span role="status"></span>
+      </div>
+      <button id="dzLegSwitch" type="button" hidden title="내 다리 ⇄ 원래 다리">🦿 내 다리 ⇄ 원래 다리</button>
       <div class="grp" id="neoGrp"><button id="bNeo" type="button" title="3D 로봇의 앞다리 막대 2개를 달거나 떼요. 달면 코드의 strip.showColor(...) 색이 화면에서 켜져요. 코드는 그대로예요 — 막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요">💡 네오픽셀</button></div>
       <details id="viewOptions">
         <summary aria-label="3D 보기 설정" title="3D 보기 설정">⋯</summary>
@@ -1283,8 +1351,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </div>
     <div id="pLoadBox" style="display:none;position:absolute;right:12px;top:150px;z-index:23;width:380px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:10px 12px;font-size:12px"></div>
     <div id="pStabBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;font-size:13px;background:#171c28dd;border:1px solid #3a4560;border-radius:10px;padding:6px 12px;pointer-events:none"></div>
-    <div id="pPhBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;width:330px;max-width:60%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
-    <div id="playBar" class="playBar"><div class="pbMain"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행해요">▶ 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 가요">⏸ 일시정지</button><button id="pStop" title="실행을 끝내요">■ 중지</button></div><div class="pbTools"><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (실제 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div></div><div class="pbStats"><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div><span id="pbTarget"></span></div></div>
+    <div id="pPhBox" style="display:none;position:absolute;right:8px;top:64px;z-index:22;width:288px;max-width:44%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
+    <div id="playBar" class="playBar"><div class="pbMain"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행해요">▶ 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 가요">⏸ 일시정지</button><button id="pStop" title="실행을 끝내요">■ 중지</button></div><div class="pbTools"><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (진짜 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div></div><div class="pbStats"><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div><span id="pbTarget"></span></div></div>
     <div id="info"><h4 id="iname">부품을 클릭하세요</h4><div id="ibody"></div></div>
   </div>
 </div>
@@ -1380,7 +1448,12 @@ function stlGeo(p){
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(u.buffer),3));
   g.computeVertexNormals(); p._g=g; p._e=new THREE.EdgesGeometry(g,35); g.userData.shared=p._e.userData.shared=true; return g;      // 같은 부품끼리 함께 쓰는 모양 — 부품 하나를 지울 때 버리면 안 된다 (disposeTree 가 건너뛴다)
 }
+let fittedLegs=null;
+function studioPart(id){
+  return fittedLegs?.[id] || PARTS.find(p=>p.id===id);
+}
 function makeStl(p,i){
+  p=fittedLegs?.[p.id]||p;
   const g=new THREE.Group();
   const m=new THREE.Mesh(stlGeo(p),mat(PALETTE[i%PALETTE.length]));
   const l=new THREE.LineSegments(p._e,new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.28}));
@@ -1442,6 +1515,12 @@ function makeMicrobit(){        // 52×42×1.6 — 세로로 꽂으면(X축 90°
   g.add(box(14,14,.3,0x111114,0,6,-.95));                                                   // LED 판
   const leds=[]; for(let i=0;i<5;i++) for(let j=0;j<5;j++){ const l=box(1.5,1.5,.35,0xff3b3b,-4.8+i*2.4,6-4.8+j*2.4,-1.05); leds.push(l); g.add(l); }   // 5×5 LED (leds[i*5+j])
   g.add(box(6,3,.5,0x555a66,0,-8,-.95));                                                    // 로고 자리
+  for(const [ch,lx] of [['A',17],['B',-17]]){      // 진짜 마이크로비트처럼 버튼 옆에 A·B 글자를 새긴다
+    const cv=document.createElement('canvas'); cv.width=cv.height=64; const cx=cv.getContext('2d');
+    cx.fillStyle='#f4f4f4'; cx.font='bold 46px Arial,sans-serif'; cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText(ch,32,34);
+    const tex=new THREE.CanvasTexture(cv), pl=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshStandardMaterial({map:tex,alphaTest:.4,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));   // 반투명 정렬 문제를 피하려고 alphaTest 로 글자만 그린다
+    pl.position.set(lx,-5,-1.0); pl.rotation.y=Math.PI; g.add(pl);
+  }
   g.userData.ui={bxn,bxp,leds};      // 조종 탭 3D 가 버튼 눌림·LED 를 바꿀 때 쓴다
   return g;
 }
@@ -3143,12 +3222,12 @@ async function ldWith(fn){                 // 보던 자세·바닥 설정을 �
 function ldModel(){
   applyD(new Array(12).fill(0));
   const TAGS=Object.keys(JAXES);
-  const volOf=l=>{const p=PARTS.find(p=>p.id===l); return p?p.vol/1000:0;};
+  const volOf=l=>{const p=studioPart(l); return p?p.vol/1000:0;};
   const massOf=it=>{ const n=it.name; if(it.key&&it.key.startsWith('P_')) return volOf(it.key.slice(2)); if(/^S /.test(n)) return 13.4; if(/^T /.test(n)) return 0.6; if(/^V /.test(n)) return 0.2; if(/^U /.test(n)) return 0.15; if(/^P /.test(n)) return 15; if(/^Q /.test(n)) return 8; if(/^N /.test(n)) return 3.5; if(/^R /.test(n)) return 33; return 0; };
   const info=items.map(it=>{ it.obj.updateMatrixWorld(true); const c=meshBox(it.obj).getCenter(new THREE.Vector3()); return {it,m:massOf(it),loc:c.applyMatrix4(new THREE.Matrix4().copy(it.obj.matrixWorld).invert())}; });
   const W=info.reduce((a,x)=>a+x.m,0), wc=x=>x.loc.clone().applyMatrix4(x.it.obj.matrixWorld);
   const foot={}; TAGS.forEach(tag=>{ const it=items.find(i=>/^[GH] /.test(i.name)&&i.name.includes(tag)); const vs=[]; it.obj.traverse(c=>{if(c.isMesh&&c.geometry){const pos=c.geometry.attributes.position; for(let k=0;k<pos.count;k++)vs.push(new THREE.Vector3().fromBufferAttribute(pos,k).applyMatrix4(c.matrixWorld));}});
-    const lo=Math.min(...vs.map(v=>v.z)), pts=vs.filter(v=>v.z<lo+1), p=pts.reduce((a,v)=>a.add(v),new THREE.Vector3()).divideScalar(pts.length); foot[tag]={it,loc:p.applyMatrix4(new THREE.Matrix4().copy(it.obj.matrixWorld).invert())}; });
+    const lo=vs.reduce((z,v)=>Math.min(z,v.z),Infinity), pts=vs.filter(v=>v.z<lo+1), p=pts.reduce((a,v)=>a.add(v),new THREE.Vector3()).divideScalar(pts.length); foot[tag]={it,loc:p.applyMatrix4(new THREE.Matrix4().copy(it.obj.matrixWorld).invert())}; });
   const footW=t=>foot[t].loc.clone().applyMatrix4(foot[t].it.obj.matrixWorld);
   const legInfo={}; TAGS.forEach(t=>{ legInfo[t]=[0,1,2].map(j=>info.filter(x=>legTagOf(x.it.name)===t&&legGroup(x.it.name)>=j)); });
   const shaft={}; TAGS.forEach(t=>{ const sh=items.find(i=>i.name==='S '+t[0]+' '+t.slice(1)+' 서보'); sh.obj.updateMatrixWorld(true); shaft[t]=new THREE.Vector3(5.4,0,0).applyMatrix4(sh.obj.matrixWorld); });
@@ -3419,7 +3498,7 @@ function phFK(D){            // 다리별 덩어리 변환행렬 (applyD 와 같
     const M=[0,1,2].map(j=>jointMatrix(P[j],J.axis[j],simAngle(J.m[j],D)-simAngle(J.m[j],D_REF)));
     out[tag]={G:[M[0],M[0].clone().multiply(M[1]),M[0].clone().multiply(M[1]).multiply(M[2])],P,J}; }); return out;
 }
-const phMass=it=>{ const n=it.name; if(it.key&&it.key.startsWith('P_')){ const p=PARTS.find(p=>p.id===it.key.slice(2)); return p?p.vol/1000:0; } if(/^S /.test(n)) return 13.4; if(/^T /.test(n)) return 0.6; if(/^V /.test(n)) return 0.2; if(/^U /.test(n)) return 0.15; if(/^P /.test(n)) return 15; if(/^Q /.test(n)) return 8; if(/^N /.test(n)) return 3.5; if(/^R /.test(n)) return 33; return 0; };
+const phMass=it=>{ const n=it.name; if(it.key&&it.key.startsWith('P_')){ const p=studioPart(it.key.slice(2)); return p?p.vol/1000:0; } if(/^S /.test(n)) return 13.4; if(/^T /.test(n)) return 0.6; if(/^V /.test(n)) return 0.2; if(/^U /.test(n)) return 0.15; if(/^P /.test(n)) return 15; if(/^Q /.test(n)) return 8; if(/^N /.test(n)) return 3.5; if(/^R /.test(n)) return 33; return 0; };
 function phStats(list,isBody){        // 덩어리의 무게·무게중심·관성(상자 근사) — 단위 cm·g
   let M=0; const C=new THREE.Vector3(); const rec=list.map(it=>{ it.obj.updateMatrixWorld(true); const b=meshBox(it.obj), c=b.getCenter(new THREE.Vector3()).multiplyScalar(.1), s=b.getSize(new THREE.Vector3()).multiplyScalar(.1), m=phMass(it)*PH.massK; M+=m; C.addScaledVector(c,m); return {it,m,c,s,b}; });
   let ext=null; if(isBody&&PH.cargo.m>0){ const C0=C.clone().divideScalar(Math.max(M,1e-3)), cc=C0.clone().add(new THREE.Vector3(PH.cargo.x/10,(PH.cargo.y||0)/10,3)); ext={m:PH.cargo.m,c:cc,s:new THREE.Vector3(3,3,2)}; M+=ext.m; C.addScaledVector(cc,ext.m); PH.cargo.pos=cc.clone(); }   // 짐: 몸통 위 3cm, 앞뒤로 x mm
@@ -3429,7 +3508,7 @@ function phStats(list,isBody){        // 덩어리의 무게·무게중심·관�
 }
 function phHullPts(it,C,maxPts){   // 아랫다리 모양의 점들(조립 자세, 덩어리 무게중심 기준, cm): 가장 낮은 점들 + 고르게 뽑은 점들
   const all=[]; it.obj.updateMatrixWorld(true); it.obj.traverse(c=>{ if(c.isMesh&&c.geometry&&!c.userData.bar){ const pos=c.geometry.attributes.position; for(let k=0;k<pos.count;k++)all.push(new THREE.Vector3().fromBufferAttribute(pos,k).applyMatrix4(c.matrixWorld).multiplyScalar(.1).sub(C)); } });
-  const lo=Math.min(...all.map(v=>v.z)), tip=all.filter(v=>v.z<lo+0.15), step=Math.max(1,Math.ceil(all.length/(maxPts||200))), pts=[];
+  const lo=all.reduce((z,v)=>Math.min(z,v.z),Infinity), tip=all.filter(v=>v.z<lo+0.15), step=Math.max(1,Math.ceil(all.length/(maxPts||200))), pts=[];
   tip.slice(0,12).forEach(v=>pts.push(v.x,v.y,v.z)); all.forEach((v,i)=>{ if(i%step===0)pts.push(v.x,v.y,v.z); });
   return new Float32Array(pts);
 }
@@ -3790,7 +3869,7 @@ async function phOn_(silent, requestedMotion){
     +'<div id="pPhDet"><div style="display:flex;gap:12px;flex-wrap:wrap;margin:2px 0 6px;font-size:12px">'+ck('pPhTrail','이동 자국 보기',o.trail)+ck('pPhSlip','발 미끄러짐 표시',o.slip)+'</div>'
     +'<canvas id="pPhChart" width="306" height="96" style="width:100%;border-radius:6px"></canvas><div style="font-size:12px;line-height:1.75;color:#b8c3de;margin-top:3px"><span style="white-space:nowrap"><b style="color:#e8ecf5">━</b> 무게중심 높이</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff9a3c">━</b> 기울기</span> &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">━</b> 지지 여유</span> &nbsp;<span style="white-space:nowrap"><b style="color:#c0392b">▬</b> 몸통이 바닥에 닿음</span><br>발 색 &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">●</b> 붙어 있음</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ffcf6a">●</b> 조금 미끄러짐</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff6a5a">●</b> 많이 미끄러짐</span></div></div><div id="pPhSum"></div></div>';
   $('#pPhTrail').parentElement.title='몸통이 지나간 길을 바닥에 선으로 남겨요'; $('#pPhSlip').parentElement.title='발이 미끄러지면 발 색을 노랑·빨강으로 바꿔 보여 줘요';
-  box.insertAdjacentHTML('beforeend','<button id="pPhTab" class="phTab" title="물리 모드 접기">◀</button>');   // 화면을 가릴 때: 옆으로 쓱 접고, 다시 누르면 나온다
+  box.insertAdjacentHTML('beforeend','<button id="pPhTab" class="phTab" title="물리 모드 접기">▶</button>');   // 화면을 가릴 때: 옆으로 쓱 접고, 다시 누르면 나온다
   { const tab=$('#pPhTab'), setHide=(h,keep)=>{ PH.hidePanel=h; box.classList.toggle('hide',h); tab.title=h?'물리 모드 펼치기':'물리 모드 접기'; phTabPaint(); if(keep)try{ WorkStorage.setItem('robot_phHide',h?'1':'0'); }catch(_){} };
     if(PH.hidePanel==null){ let v=null; try{ v=WorkStorage.getItem('robot_phHide'); }catch(_){}      /* 처음 한 번만 펼쳐 보여 주고, 그다음부터는 접힌 채로 — 접기·펼치기를 누르면 그대로 기억 (2026-12-06 선생님: 볼 때마다 닫아 버린다) */
       PH.hidePanel=v==='1'; if(v==null)try{ WorkStorage.setItem('robot_phHide','1'); }catch(_){} }
@@ -3803,11 +3882,13 @@ async function phOn_(silent, requestedMotion){
   return activatedMotion;
 }
 /* 접힌 탭에도 «서 있음 / 넘어짐» 을 세로 글씨로 — 펼치지 않아도 결과를 본다 */
-function phTabPaint(col){ const tab=$('#pPhTab'); if(!tab)return; if(!PH.hidePanel){ if(tab.textContent!=='◀')tab.textContent='◀'; delete tab.dataset.k; return; }
+function phTabPaint(col){ const tab=$('#pPhTab'); if(!tab)return; if(!PH.hidePanel){ if(tab.textContent!=='▶')tab.textContent='▶'; delete tab.dataset.k; return; }
   const st=PH.state||'', c=col||(st==='넘어짐'?'#ff6a5a':/안정|서 있음/.test(st)?'#7dff9a':'#ffd166'), k=st+'|'+c; if(tab.dataset.k===k)return; tab.dataset.k=k;
-  tab.innerHTML='<span style="color:'+(st?(c==='#c0392b'?'#ff6a5a':c==='#2f7d4f'?'#7dff9a':c==='#c8a21a'?'#ffd166':c):'inherit')+'">▶</span>'; tab.title='물리 모드 펼치기'+(st?' — 지금: '+st:''); }      // 접힌 띠에는 화살표만(글씨 없이) — 상태는 화살표 색과 마우스를 올렸을 때 글로 (2026-12-06 선생님)
+  tab.innerHTML='<span style="color:'+(st?(c==='#c0392b'?'#ff6a5a':c==='#2f7d4f'?'#7dff9a':c==='#c8a21a'?'#ffd166':c):'inherit')+'">◀</span>'; tab.title='물리 모드 펼치기'+(st?' — 지금: '+st:''); }      // 접힌 띠에는 화살표만(글씨 없이) — 상태는 화살표 색과 마우스를 올렸을 때 글로 (2026-12-06 선생님)
 function phFitBox(){ const box=$('#pPhBox'), sc=$('#pPhScroll'), main=$('#main'); if(!box||!sc||!main||box.style.display==='none')return;      // 노트북처럼 화면이 낮으면 창이 아래로 잘린다 → 화면 안에 맞추고 넘치는 만큼만 창 안에서 스크롤
   if(box.closest('#compactTools'))return;
+  const bar=$('#bar');
+  box.style.top=(bar.offsetTop+bar.offsetHeight+8)+'px';
   const dk=parseFloat(getComputedStyle(main).getPropertyValue('--dock'))||0, pb=$('#playBar'), pbH=pb&&pb.offsetParent?pb.offsetHeight+18:0;      // 아래 부하 창·재생 막대 위에서 멈춘다
   sc.style.maxHeight=Math.max(120,main.clientHeight-dk-pbH-box.offsetTop-28)+'px'; }
 setInterval(phFitBox,700);
@@ -3880,7 +3961,7 @@ function paintCalGuide(tag, canvasRect, mainRect) {
   calGuide.hidden = false;
   if (calGuide.dataset.leg !== tag) {
     calGuide.dataset.leg = tag;
-    $('#calGuideTitle').textContent = tag + ' 다리 · 기본 자세 맞추기';
+    $('#calGuideTitle').textContent = '📍 ' + tag + ' 다리';
   }
   const width = calGuideCard.offsetWidth, height = calGuideCard.offsetHeight;
   const project = point => {
@@ -3918,8 +3999,6 @@ function paintCalGuide(tag, canvasRect, mainRect) {
   const roomLeft = minX - 18 - width >= 8;
   const left = roomLeft ? minX - 18 - width : roomRight ? maxX + 78 : minX;
   const top = roomRight || roomLeft ? minY : maxY + 16 + height <= mainRect.height ? maxY + 16 : minY - height - 16;
-  calGuideCard.style.left = Math.max(8, Math.min(left, mainRect.width - width - 8)) + 'px';
-  calGuideCard.style.top = Math.max(8, Math.min(top, mainRect.height - height - 8)) + 'px';
 }
 $('#calGrid').addEventListener('focusin', () => { calHoverTag = null; });
 cv.addEventListener('pointerleave', () => { calHoverTag = null; });
@@ -3993,7 +4072,7 @@ window.captureMotion=from=>{      /* 내 블록 «📸 지금 자세 담기»: �
   POSE.base=curD.slice(); angRefresh(true); poseOutput();
   return {code,thumb};
 };
-window.screenPose=D=>{      /* 화면 로봇을 이 자세로 세운다 — 물리 모드나 실행 중이면 끄고. 전에는 물리 모드에서 «복귀 담기» 를 눌러도 로봇이 그대로였다 (2026-12-10 선생님) */
+window.screenPose=D=>{      /* 화면 로봇을 이 자세로 세운다 — 물리 모드나 실행 중이면 끄고. 전에는 물리 모드에서 «기본 자세 담기» 를 눌러도 로봇이 그대로였다 (2026-12-10 선생님) */
   if(!ensureRobot())return false; if(typeof PH!=='undefined'){ if(PH.on)phOff(true); PH.at=null; }
   RUNPOS.active=false; stopMotion(); ensureFlat(); applyD(D?D.slice():new Array(12).fill(0)); POSE.base=null; POSE.insertW=null; angRefresh(true); poseOutput(); return true; };
 window.captureHome=from=>{ if(!window.screenPose())return null; POSE.base=from.slice(); const m=window.captureMotion(); return m&&{code:'복귀()',thumb:m.thumb}; };      // 앞 모션을 지워도 늘 기본 자세로 (상대 Work 대신 복귀(), Codex 전체 검토 #5)      /* 내 블록 «↺ 기본 자세로»: 화면 로봇을 기본 자세로 돌려 놓고 그 움직임을 모션 한 칸으로 담는다 (이미 기본 자세면 null) */
@@ -4086,7 +4165,7 @@ cv.addEventListener('pointerdown',e=>{
   POSE.drag={m}; const before=curD.slice();
   orbit.enabled=false;
   e.preventDefault(); cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);
-  const mv=ev=>{ if(!POSE.drag)return; setMotorD(m,Math.round((D0+G.move(ev.clientX,ev.clientY))*10)/10); poseOutput(); angRefresh(false); };
+  const mv=ev=>{ if(!POSE.drag)return; setMotorD(m,Math.round((D0+G.move(ev.clientX,ev.clientY))*10)/10); poseOutput(); if($('#outWork').value)$('#sbOutBox').open=true; angRefresh(false); };
   const up=()=>{ POSE.drag=null; groundRelease(); orbit.enabled=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); angRefresh(true); poseUndoOn=true; if(curD.some((v,i)=>v!==before[i])){ poseHist.push(before); if(poseHist.length>60)poseHist.shift(); poseRedo.length=0; } };      /* 움직이지 않은 클릭은 기록하지 않는다 (GPT 검토) */
   addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up);      // 터치가 취소되면 끌기가 영영 안 풀렸다 (공통검토 #108)
 });
@@ -4151,7 +4230,9 @@ $('#lintBox').addEventListener('click', event=>{
   if(item) selectCodeLine($('#pText').value,Number(item.dataset.lintLine)-1);
 });
 function paintLint(code,delay){
-  const b=$('#lintBox'); if(!b)return; const L=lintMotion(code,delay); if(!L.length){ b.style.display='none'; b.innerHTML=''; return; }
+  const b=$('#lintBox'); if(!b)return; const L=lintMotion(code,delay);
+  window.markCodeErrors?.(code,L);
+  if(!L.length){ b.style.display='none'; b.innerHTML=''; return; }
   const sorted=L.sort((a,b)=>(a.level==='error'?0:1)-(b.level==='error'?0:1)||a.ln-b.ln), errs=sorted.filter(x=>x.level==='error').length, show=errs?sorted:sorted.slice(0,3);
   if(!document.body.classList.contains('codeCanvasAvailable')){
     b.style.display=''; b.classList.remove('lintNote');
@@ -4417,7 +4498,7 @@ window.syncSideInert=()=>{ const app=$('#app'), side=$('#side'); if(!app||!side)
   songSel:'예제 곡의 로봇 코드를 입력창에 불러옵니다. 유튜브 음악과 함께 재생할 수 있어요',
   bCopyWork:'다리를 끌어 만든 코드를 다른 곳에 붙여 넣을 때 복사해요',
   bAppendWork:'다리를 끌어 만든 자세를 코드에 쓸 때 입력창에 한 줄 넣어요',
-  pDelay:'실제 로봇(마이크로비트)의 delay 값과 맞춥니다. 클수록 동작이 느려져요',
+  pDelay:'진짜 로봇(마이크로비트)의 delay 값과 맞춥니다. 클수록 동작이 느려져요',
   pRun:'입력창의 코드를 처음 자세부터 실행해요',
   pPause:'실행을 잠깐 멈추거나 다시 이어 가요. 멈춘 자세에서 다리를 끌어 Work 를 만들 수도 있어요',
   pStop:'실행을 끝내요',
@@ -5698,7 +5779,7 @@ function dockCompactTools(){
   const compact = compactScreen.matches;
   const paired=$('#main').classList.contains('dictPaired');
   const pocketButton = $('#pouchDock');
-  if (compact && /^(code|show)$/.test(document.body.dataset.mode) && pocketButton) {      // 공연 탭도 단추 옆에 하나만 (공통검토 #260-5)
+  if (compact && /^(code|show|lab)$/.test(document.body.dataset.mode) && pocketButton) {      // 공연 탭도 단추 옆에 하나만 (공통검토 #260-5)
     const toolRow = pocketButton.closest('.codeEditorTools') || pocketButton; if (toolRow.nextElementSibling !== compactPouch) toolRow.after(compactPouch);      /* 주머니 단추가 «크게 보기» 와 한 줄에 있어서 그 줄 아래에 편다 */
   } else if (compactPouch.parentElement !== compactTools) compactTools.prepend(compactPouch);
   const pouchParent = compact && !paired ? compactPouch : $('#main');
@@ -5721,28 +5802,35 @@ addEventListener('studio:pouch-ready',dockCompactTools);
 addEventListener('studio:block-view',resize);
 dockCompactTools();
 const MODE={cur:null};
+if(window.DESIGN_TAB_OFF!==true){
+  $('#modeTabs').insertAdjacentHTML('beforeend','<button type="button" data-m="design" title="아랫다리 만들기">📐 설계</button>');
+}
+$('#modeTabs').setAttribute('aria-owns','libTab');
 function setMode(m,save){
-  if(!['asm','code','robot','ctrl','show','lab','lib','gallery'].includes(m))m='code'; const prevM=MODE.cur; if(prevM!==m)window.restoreTourBeforeMode?.(); MODE.cur=m;
+  if(m==='design'&&window.DESIGN_TAB_OFF===true)m='asm';
+  if(!['asm','code','robot','ctrl','show','lab','lib','gallery','design'].includes(m))m='code'; const prevM=MODE.cur; if(prevM!==m)window.restoreTourBeforeMode?.(); MODE.cur=m;
   if(m!=='asm'&&typeof endManual==='function'&&$('#pman')&&$('#pman').style.display==='block')endManual();
   if(prevM==='code'&&m!=='code'){ musStop(); musDropPending(true); }
-  document.querySelectorAll('#modeTabs button').forEach(b=>{ const on=b.dataset.m===m; b.classList.toggle('on',on); b.setAttribute('role','tab'); b.setAttribute('aria-selected',on?'true':'false'); b.tabIndex=on?0:-1; });
+  document.querySelectorAll('#modeTabs button,#libTab').forEach(b=>{ const on=b.dataset.m===m; b.classList.toggle('on',on); b.setAttribute('role','tab'); b.setAttribute('aria-selected',on?'true':'false'); b.tabIndex=on?0:-1; });
   document.querySelectorAll('#side [data-mode]').forEach(d=>{ d.style.display=d.dataset.mode.split(' ').includes(m)?'':'none'; });
   const ta=$('#pText'), toShow=m==='show'&&prevM!=='show', fromShow=prevM==='show'&&m!=='show';
   if(toShow&&ta){ try{ if(window.__flushDraft)window.__flushDraft(); }catch(e){} CODEDRAFT.v=ta.value; }      // 공연 탭으로 갈 때 코딩 초안을 맡겨 두고
   document.body.dataset.mode=m;
+  window.DesignTab?.syncMode?.();
   dockCompactTools();
   if($('#app').classList.contains('bigSide'))codeFocusView(m==='code'||m==='show');
   refreshTouchTools();
   if(fromShow&&ta&&CODEDRAFT.v!=null){ const v=CODEDRAFT.v; CODEDRAFT.v=null; ta.readOnly=false; if(ta.parentElement)ta.parentElement.classList.remove('allView'); if(ta.value!==v){ ta.value=v; ta.dispatchEvent(new Event('input')); } }      // 돌아오면 그대로 꺼내 놓는다 (클립 내용은 공연 쪽에만 남는다)
   if(prevM!=='code'&&m==='code')musCue();
-  const pb=$('#playBar'); if(pb)pb.style.display=(m==='asm'||m==='lib'||m==='robot'||m==='ctrl')?'none':'';
+  const pb=$('#playBar'); if(pb)pb.style.display=(m==='asm'||m==='lib'||m==='design'||m==='robot'||m==='ctrl')?'none':'';
   if(save){ try{ WorkStorage.setItem('robot_mode',m); }catch(_){} }
   try{ if(window.CtrlAsm&&CtrlAsm.control&&prevM!==m){ if(m==='ctrl')CtrlAsm.control.show(); else if(prevM==='ctrl')CtrlAsm.control.hide(); } }catch(e){}      // 조종 탭에서만 3D 조종기를 보여 준다
   if(m==='robot'||prevM==='robot')neoModeShow();
   if((m==="code"||m==="robot"||m==="lab")&&typeof positionSegMarks==='function')setTimeout(positionSegMarks,0);
 }
-(function(){ const t=$('#modeTabs'); if(!t)return; t.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(b)setMode(b.dataset.m,true); });
-  t.addEventListener('keydown',e=>{ const bs=[...t.querySelectorAll('button[data-m]')].filter(b=>b.offsetParent!==null), i=bs.indexOf(document.activeElement); if(i<0)return; const j=e.key==='ArrowRight'?(i+1)%bs.length:e.key==='ArrowLeft'?(i-1+bs.length)%bs.length:e.key==='Home'?0:e.key==='End'?bs.length-1:-1; if(j<0)return; e.preventDefault(); e.stopPropagation(); bs[j].focus(); setMode(bs[j].dataset.m,true); });      /* 화살표로 탭 이동 — 공연 탭에서는 시간표가 움직였다 (공통검토 #67) */
+(function(){ for(const t of [$('#modeTabs'),$('#libTab')]){ t.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(b)setMode(b.dataset.m,true); });
+  t.addEventListener('keydown',e=>{ const bs=[...document.querySelectorAll('#modeTabs button[data-m],#libTab')].filter(b=>b.offsetParent!==null), i=bs.indexOf(document.activeElement); if(i<0)return; const j=e.key==='ArrowRight'?(i+1)%bs.length:e.key==='ArrowLeft'?(i-1+bs.length)%bs.length:e.key==='Home'?0:e.key==='End'?bs.length-1:-1; if(j<0)return; e.preventDefault(); e.stopPropagation(); bs[j].focus(); setMode(bs[j].dataset.m,true); });      /* 화살표로 탭 이동 — 공연 탭에서는 시간표가 움직였다 (공통검토 #67) */
+  }
   let m=null; try{ m=WorkStorage.getItem('robot_mode'); }catch(_){} setMode(m||'asm',false); })();      /* 처음 들어온 사람은 조립 탭부터 — 전에는 코드 탭이었다 (2026-12-05 선생님). 전에 쓰던 탭이 있으면 그 탭 */
 // 다른 곳에서 코드 줄을 보여 줘야 할 때(부하 분석 표에서 줄 누르기 등)는 «코딩» 탭으로 넘어간다
 if(typeof ldSelectLine==='function'){ const _ldSel=ldSelectLine; ldSelectLine=function(){ if(MODE.cur!=='code')setMode('code',true); return _ldSel.apply(this,arguments); }; }
@@ -5777,7 +5865,42 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
     gut.style.left=(ta.offsetLeft+ta.clientLeft)+'px'; gut.style.top=(ta.offsetTop+ta.clientTop)+'px'; gut.style.width=gw+'px'; gut.style.height=ta.clientHeight+'px'; gut.scrollTop=ta.scrollTop; };
   const render=()=>{ const v=ta.value; if(v===last)return; last=v; const L=v.split('\n'), w=Math.max(2,String(L.length).length)*7+16;
     if(w!==gw){ gw=w; ta.style.paddingLeft=w+'px'; pre.style.paddingLeft=w+'px'; if(typeof positionSegMarks==='function')positionSegMarks(); }
-    pre.innerHTML=L.map((line,i)=>linked && i>=linked.first && i<=linked.last ? '<span class="linkedLine">'+paint(line)+'</span>' : paint(line)).join('\n')+'\n '; gut.textContent=L.map((_,i)=>i+1).join('\n')+'\n\n '; fit(); };
+    ta.removeAttribute('title');
+    pre.innerHTML=L.map((line,i)=>linked && i>=linked.first && i<=linked.last ? '<span class="linkedLine">'+paint(line)+'</span>' : '<span>'+paint(line)+'</span>').join('\n')+'\n ';
+    gut.textContent=L.map((_,i)=>i+1).join('\n')+'\n\n '; fit();
+    if(v===checked)applyErrors();
+  };
+  let checked=null;
+  const errors=new Map();
+  function applyErrors(){
+    for(const [ln,msg] of errors){
+      const row=pre.children[ln-1];
+      if(row){ row.classList.add('pErr'); row.title=msg; }
+    }
+  }
+  window.markCodeErrors=(code,issues)=>{
+    if(code!==ta.value)return;
+    render();
+    for(const row of pre.querySelectorAll('.pErr')){
+      row.classList.remove('pErr'); row.removeAttribute('title');
+    }
+    ta.removeAttribute('title'); checked=code; errors.clear();
+    for(const x of issues)if(x.level==='error'&&!errors.has(x.ln))errors.set(x.ln,x.msg);
+    applyErrors();
+  };
+  // 투명한 입력칸이 마우스 이벤트를 받으므로 밑줄 위치의 설명을 옮긴다.
+  const clearHint=()=>ta.removeAttribute('title');
+  ta.addEventListener('mousemove',e=>{
+    if(!errors.size || checked!==ta.value)return clearHint();
+    const y=e.clientY-pre.getBoundingClientRect().top+pre.scrollTop-parseFloat(getComputedStyle(pre).paddingTop);
+    const index=Math.floor(y/parseFloat(getComputedStyle(pre).lineHeight));
+    const row=errors.has(index+1) && pre.children[index];
+    const rect=row && row.getBoundingClientRect();
+    if(!rect || e.clientX<rect.left || e.clientX>=rect.right)clearHint();
+    else if(ta.title!==row.title)ta.title=row.title;
+  });
+  ta.addEventListener('mouseleave',clearHint);
+  ta.addEventListener('scroll',clearHint);
   const unlink=()=>{if(linked){ linked=null; last=null; render(); }};
   window.markMotorValues=(motor,rows)=>{
     if(!pre.querySelector('.motorFocus') && motor===null)return;
@@ -5819,8 +5942,8 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
   ta.addEventListener('input',unlink);
   ta.addEventListener('input',render); ta.addEventListener('scroll',()=>{ pre.scrollTop=ta.scrollTop; pre.scrollLeft=ta.scrollLeft; gut.scrollTop=ta.scrollTop; });
   if(window.ResizeObserver)new ResizeObserver(fit).observe(ta); addEventListener('resize',fit);
-  setInterval(()=>{ render(); if(pre.scrollLeft!==ta.scrollLeft)pre.scrollLeft=ta.scrollLeft; if(pre.scrollTop!==ta.scrollTop){ pre.scrollTop=ta.scrollTop; gut.scrollTop=ta.scrollTop; } },250);      // 코드가 input 이벤트 없이 바뀌는 곳도 따라간다
-  render(); })();
+  setInterval(()=>{ if(last!==ta.value)window.markCodeErrors(ta.value,lintErrors(ta.value)); if(pre.scrollLeft!==ta.scrollLeft)pre.scrollLeft=ta.scrollLeft; if(pre.scrollTop!==ta.scrollTop){ pre.scrollTop=ta.scrollTop; gut.scrollTop=ta.scrollTop; } },250);      // 코드가 input 이벤트 없이 바뀌는 곳도 따라간다
+  render(); window.markCodeErrors(ta.value,lintErrors(ta.value)); })();
 
 /* 🎓 튜토리얼은 tutorial.js (전체 안내 + 탭별 안내) */
 
@@ -6095,10 +6218,11 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   orbit.update();
   if(typeof clipTick==='function')clipTick();
   if(!PERF.shouldDraw(now))return;
-  renderer.render(scene,camera);})();
+  if(document.body.dataset.mode==='design' && window.drawDesign) window.drawDesign(renderer,scene,camera);
+  else renderer.render(scene,camera);})();
 </script>
 <script src="조종기_data.js"></script>
-<script src="조종기조립.js?v=33"></script>
+<script src="ctrl_model.js?v=ctrlui1217c"></script>
 <script src="lzma.js"></script>
 <script src="team_no.js?v=9"></script>
 <script>TeamNo.onChange(()=>{if(!RUNPOS.active&&!PH.run)StudioMatrix.cancel();}); StudioMatrix.cancel();</script>
@@ -6109,18 +6233,34 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
- <script src="work_backup.js?v=neo4dec15"></script>
-<script src="tutorial.js?v=pin1216b"></script>
-<script src="motion_dict.js?v=4"></script>
-<script src="pouch.js?v=pin1216b"></script>
-<script src="code_blocks.js?v=neo4dec15"></script>
+ <script src="work_backup.js?v=dz1_1219"></script>
+<script src="tutorial.js?v=dz3_1220"></script>
+<script src="motion_dict.js?v=neo1218"></script>
+<script src="pouch.js?v=ex2_1219"></script>
+<script src="code_blocks.js?v=p2g1219"></script>
 <script src="robot_suggest.js?v=neo4dec15"></script>
-<script src="gallery.js?v=neo4dec15"></script>
- <script src="missions.js?v=neo4dec15"></script>
-<script src="feedback.js?v=neo4dec15"></script>
+<script src="gallery.js?v=p1b1219"></script>
+ <script src="missions.js?v=fx4_1219"></script>
+<script src="feedback.js?v=dz1_1219"></script>
 <script src="errors.js?v=9"></script>
-<script src="studio_ui.js?v=neo4dec15"></script>
-<script src="ctrl_tab.js?v=25"></script>
+<script src="studio_ui.js?v=ex1_1219"></script>
+<script src="design_geom.js?v=dz20_1220"></script>
+<script src="design_data.js?v=dz1_1219"></script>
+<script src="design_check.js?v=dz27_1220"></script>
+<script src="design_gen.js?v=dz20_1220"></script>
+<script src="design_doc.js?v=dz23_1220"></script>
+<script src="design_csg.js?v=dz16_1220"></script>
+<script src="design_shapes.js?v=dz20_1220"></script>
+<script src="design_plane.js?v=dz21_1220"></script>
+<script src="design_editor.js?v=dz30_1220"></script>
+<script src="design_draw.js?v=dz21_1220"></script>
+<script src="design_fit.js?v=dz4_1220"></script>
+<script src="design_tab.js?v=dz23_1220"></script>
+<script src="ctrl_tab.js?v=fx2_1219"></script>
+<script src="mission_card.js?v=fx2_1219"></script>
+<script src="ctrl_mission.js?v=p2m1219"></script>
+<script src="lab_mission.js?v=fx3_1219"></script>
+<script src="cal_mission.js?v=spi1218"></script>
 <script type="module" src="show_tab.js?v=13"></script>
  <style>
 #side #stageLine,body button#stageLine{font-size:11px!important;font-weight:400;line-height:1.2;color:#9eacc3;background:transparent;border:1px solid transparent;padding:0 3px;min-height:17px;height:17px;margin:0 auto;display:block}
@@ -6131,6 +6271,14 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 #ytRange div:not(.ytFrame){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0}
 #ytRange input:not([type=checkbox]){flex:1;min-width:80px;width:100px;padding:7px}
 #ytRange strong{flex:1} #ytRange label{min-width:36px}
+#ytGo{display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 10px;border:1px solid #53719d;border-radius:8px;background:#1d2b47;color:#eef5ff;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+#ytGo:is(:hover,:focus-visible){background:#25324a;border-color:#8fb4e8}
+#ytGo:focus-visible,#ytRange .ytNudge button:focus-visible{outline:2px solid #8fb4e8;outline-offset:2px}
+#ytRange .ytNudge{display:inline-flex;gap:3px;flex:none}
+#ytRange .ytNudge button{width:34px;padding:6px 0;font-weight:700}
+#ytRange .ytStepRow{margin-top:0}
+#ytRange .ytStepRow small{color:#9fb3d3;font-size:12px;flex-basis:100%}
+#ytRange .ytStepRow select{padding:5px 6px;background:#25324a;color:#eef5ff;border:1px solid #53719d;border-radius:6px}
 #ytNotice,#ytStatus{color:#94d3ff;font-size:14px;margin:6px 0}
 .ytFrame{width:100%;aspect-ratio:16/9;min-height:200px;background:#090e18}
 .ytFrame:empty{display:none}
@@ -6139,14 +6287,15 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 </style>
 <dialog id="ytRange" aria-labelledby="ytHeading">
 <div><strong id="ytHeading">YouTube 공연 구간 고르기</strong><button aria-label="닫기" onclick="this.closest('dialog').close()">×</button></div>
-<div><input id="ytUrl" aria-label="유튜브 주소" placeholder="유튜브 영상 주소 붙여넣기"><button id="ytOpen" class="pri">열기</button></div>
+<div><a id="ytGo" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="유튜브 새 창으로 열기" title="유튜브를 새 창으로 열어요 — 곡을 찾아 주소를 복사해 오세요"><svg viewBox="0 0 28 20" width="26" height="18" aria-hidden="true" focusable="false"><rect width="28" height="20" rx="5" fill="#f00"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>YouTube<span aria-hidden="true"> ↗</span></a><input id="ytUrl" aria-label="유튜브 주소" placeholder="유튜브 영상 주소 붙여넣기"><button id="ytOpen" class="pri">열기</button></div>
 <div id="ytPreview" class="ytFrame"></div>
-<div><label for="ytIn">시작</label><input id="ytIn" value="0:00.00"><button id="ytMarkIn">현재 위치로</button></div>
-<div><label for="ytOut">끝</label><input id="ytOut" placeholder="분:초"><button id="ytMarkOut">현재 위치로</button></div>
+<div><label for="ytIn">시작</label><input id="ytIn" value="0:00.00"><span class="ytNudge"><button type="button" data-yt="In" data-d="-1" aria-label="시작 한 칸 앞으로" title="시작 한 칸 앞으로 (입력칸에서 ↓ 키)">−</button><button type="button" data-yt="In" data-d="1" aria-label="시작 한 칸 뒤로" title="시작 한 칸 뒤로 (입력칸에서 ↑ 키)">+</button></span><button id="ytMarkIn">현재 위치로</button></div>
+<div><label for="ytOut">끝</label><input id="ytOut" placeholder="분:초"><span class="ytNudge"><button type="button" data-yt="Out" data-d="-1" aria-label="끝 한 칸 앞으로" title="끝 한 칸 앞으로 (입력칸에서 ↓ 키)">−</button><button type="button" data-yt="Out" data-d="1" aria-label="끝 한 칸 뒤로" title="끝 한 칸 뒤로 (입력칸에서 ↑ 키)">+</button></span><button id="ytMarkOut">현재 위치로</button></div>
+<div class="ytStepRow"><label for="ytStep">− + 한 칸</label><select id="ytStep" aria-label="미세 조정 간격"><option value="1">1초</option><option value="0.1" selected>0.1초</option><option value="0.02">0.02초 (아주 세밀하게)</option></select><small>시작·끝 입력칸에서 ↑ ↓ 키로도 움직여요. 움직이면 그 자리 화면이 보여요.</small></div>
 <p role="status" id="ytNotice"></p>
 <div><button disabled id="ytListen">▶ 구간 듣기</button><label><input type="checkbox" id="ytLoop"> 반복</label><button style="margin-left:auto" id="ytApply" class="pri" disabled>불러오기</button></div>
 </dialog>
-<script src="show_video.js?v=neo4dec15"></script>
+<script src="show_video.js?v=yt1219"></script>
 <style>
 #edCut[hidden],#shSecMulti:has(#multiNotice:not([hidden]))>:not(summary):not(#multiNotice){display:none!important}
 #multiNotice{font-size:13px;color:#ffd380;line-height:1.55;padding:8px}
@@ -6190,9 +6339,10 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 </style>
 <script src="music_cut.js?v=neo4dec15"></script>
 <script src="usb_owner.js?v=usb329a"></script>
-<script src="perform_editor.js?v=usb329a"></script>
+<script src="perform_editor.js?v=fx1219"></script>
+<script src="show_mission.js?v=fx2_1219"></script>
 <script src="show_guide.js?v=audit1216" defer></script>
-<script src="robot_ui.js?v=usb329a"></script>
+<script src="robot_ui.js?v=p3h1219"></script>
 <script src="connect_help.js?v=neo4dec15" defer></script>
 </body>
 </html>

@@ -41,7 +41,7 @@
     'body:is([data-mode="ctrl"],[data-mode="robot"],[data-mode="gallery"]) :is(#pPhBox,#pPhys,#slotCard){display:none!important}',
     '#ctNav{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px;position:sticky;top:calc(var(--sbTopH,150px) - 4px);z-index:25;padding:4px 0;background:var(--panel,#11161f);overflow-x:auto;scrollbar-width:thin}#ctNav button{min-height:28px;flex:0 0 auto;padding:4px 7px;font-size:12px;border-radius:14px;white-space:nowrap}',
     '@keyframes wkFlash{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px #ffd37a;background:#5a4a1c}}#wkSave.wkFlash{animation:wkFlash .7s ease-in-out 2}',      // 처음 열 때 «💾 저장» 을 한 번 반짝 (공통검토 #68)
-    'body[data-mode="lab"] #pcode #slotDet,body[data-mode="lab"] #pcode #exBox,body[data-mode="lab"] #pcode #pouchDock,body[data-mode="lab"] #pcode #musBox,body[data-mode="lab"] #pcode #toolsDet,body[data-mode="lab"] #pcode .sbFileBox{display:none!important}',      // 실험실은 코드 입력창만 — 칸·예시·도구는 코딩 탭에서 (공통검토 #69)
+    'body[data-mode="lab"] #pcode #slotDet,body[data-mode="lab"] [aria-controls="exBox"],body[data-mode="lab"] #exBox,body[data-mode="lab"] #pcode #pouchDock,body[data-mode="lab"] #pcode #musBox,body[data-mode="lab"] #pcode #toolsDet,body[data-mode="lab"] #pcode .sbFileBox{display:none!important}',      // 실험실은 코드 입력창만 — 칸·예시·도구는 코딩 탭에서 (공통검토 #69)
     '#side .ctFns{grid-template-columns:1fr 1fr!important}#side .ctFns button{padding:6px 7px!important;font-size:12.5px!important}',      // 기능 키 A~G 를 2칸으로 (공통검토 #69)
     '#side button small.btnSub{display:block;font-size:11px;font-weight:400;opacity:.85;margin-top:1px;white-space:normal}',
     '#hwSec .hwRow>b,#hwSec .hwRow>label,#mCtrlCode label{white-space:nowrap}#side .teamSel{min-width:64px}',      // 조립 탭 «코드 넣기»·«1 번» 이 글자 중간에서 꺾이지 않게 (공통검토 #73)
@@ -50,7 +50,7 @@
     '#libList .libPack{margin:6px 0}#libList .libPack>summary{cursor:pointer;padding:5px 6px;font-weight:700;color:#cfe0ff}',
     '#calWiz .sbRow:last-child{position:sticky;bottom:0;z-index:25;padding:6px 4px;background:#141b2e;border-top:1px solid #2f3b5c}',      // 보정 안내의 이전/다음은 스크롤해도 아래에 붙어 있다
     '#pPhOff{display:none!important}',      // 물리 끄기는 사이드바(실험 탭)·위쪽 줄(다른 탭)의 단추 한 곳에서만
-    '#exBox[open] .sbExIn{max-height:24vh;overflow:auto}',      // 예시 목록이 길어도 코딩창을 아래로 밀어내지 않는다
+    '#exBox .sbExIn{white-space:normal;line-height:1.5;padding:6px}#exBox #songSel{display:block;width:100%;min-width:0;margin-top:6px}',
 
     '@media (max-height:700px){#side .sbTitle{display:none}}'
   ].join('\n');
@@ -134,9 +134,6 @@
 
   /* 2) 코딩 탭 */
   function codeTab() {
-    const ex = $('exBox'), ta = $('pText'); if (!ex || !ta || ex.dataset.moved) return;
-    const wrap = ta.parentElement; if (!wrap) return;
-    wrap.before(ex); ex.dataset.moved = '1';
     const bar = $('playBar');
     if (bar && !$('pbTarget')) { const s = document.createElement('span'); s.id = 'pbTarget'; bar.appendChild(s); }
   }
@@ -171,12 +168,11 @@
     const burn = $('calSaveRobot'); if (burn && !burn.querySelector('small')) { burn.innerHTML = '🤖 로봇에 굽기<small class="btnSub">전원을 꺼도 유지</small>'; }      // 아래 한 줄은 늘 보이게 (공통검토 #73)
   }
 
-  /* 6) 예시를 고르면 목록을 접고 코딩창이 바로 보이게 */
+  /* 6) 예시를 고르면 코딩창이 바로 보이게 */
   function exFlow() {
     const ex = $('exBox'), ta = $('pText'); if (!ex || !ta || ex.dataset.flow) return; ex.dataset.flow = '1';
     $('songSel')?.addEventListener('change', event => {
       if(!event.currentTarget.value)return;
-      ex.open=false;
       goTo(document.body.classList.contains('codeCanvasAvailable')?$('codeBlocks'):ta.parentElement);
     });
   }
@@ -211,10 +207,24 @@
     const prepare = document.createElement('button');
     const status = document.createElement('p');
     prepare.type = 'button';
-    prepare.textContent = '오프라인 준비';
+    prepare.id = 'libOffline';
+    prepare.textContent = '📶 인터넷 없이 쓰게 담아 두기';
     status.setAttribute('role', 'status');
-    offlineSection.append(prepare, status);
-    const readyText = '오프라인 준비 완료 · 인터넷 없이 코딩, 시뮬레이션, 작업 파일 저장을 할 수 있어요.';
+    const feedback = $('fbLibBtn');
+    const actions = feedback?.parentElement || document.createElement('div');
+    if (!feedback) offlineSection.append(actions);
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+    if (feedback) {
+      feedback.style.flex = '1 0 auto';
+      row.append(feedback);
+    }
+    prepare.style.cssText = 'flex:1 0 auto;max-width:100%;white-space:normal';
+    row.append(prepare);
+    const note = document.createElement('small');
+    note.textContent = '학교 인터넷이 불안할 때를 위해 화면 파일을 이 브라우저에 미리 담아 둬요. 바탕화면이나 다운로드 폴더에는 아무것도 생기지 않아요. 처음 한 번은 인터넷이 필요해요.';
+    actions.replaceChildren(row, note, status);
+    const readyText = '담아 두었어요 ✓ 인터넷 없이도 코딩·시뮬레이션·작업 파일 저장을 할 수 있어요.';
     const offlineRoot = new URL('./', document.baseURI);
     const cacheName = 'robot-studio-offline-v1:' + offlineRoot.pathname;
     async function hasOfflineFiles(matchCurrent = true) {
@@ -258,7 +268,7 @@
     }).catch(() => {});
     prepare.onclick = async () => {
       prepare.disabled = true;
-      status.textContent = '오프라인에서 쓸 파일을 준비하고 있어요… (인터넷이 느리면 몇 분 걸려요)';
+      status.textContent = '담고 있어요… (인터넷이 느리면 몇 분 걸려요)';
       try {
         const registration = await serviceWorkers.register(workerUrl);
         /* 처음 설치 중이면 그 설치가 곧 파일 받기다 — update() 를 부르면 설치가 끝날 때까지 붙잡혔다가
@@ -297,11 +307,11 @@
         }
         await waitForControl();
         if (!(await hasOfflineFiles(false))) throw new Error('Offline files unavailable');
-        status.textContent = await hasOfflineFiles() ? readyText : '최신 파일의 오프라인 준비가 끝났어요. 새로고침하면 최신 화면을 열 수 있어요.';
+        status.textContent = await hasOfflineFiles() ? readyText : readyText + ' 새로고침하면 최신 화면을 열 수 있어요.';
       } catch (error) {
         // 서비스워커가 화면을 제어하고 지금 화면의 파일이 다 저장돼 있으면 준비는 된 것
         if (isControlled() && await hasOfflineFiles().catch(() => false)) status.textContent = readyText;
-        else status.textContent = '오프라인 준비를 마치지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
+        else status.textContent = '다 담지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
       } finally {
         prepare.disabled = false;
       }

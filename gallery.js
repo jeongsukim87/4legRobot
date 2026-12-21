@@ -54,7 +54,12 @@
     #galBar,#galWin .galRow {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
     #galBar {padding:6px 10px;background:#293853;cursor:grab;touch-action:none;user-select:none}
     #galBar strong {margin-right:auto}
-    #galBack,#galWin.fold #galBar strong,#galWin.fold #galFold {display:none}
+    #galBack,#galWin.fold #galBar strong,#galWin.fold #galFold,#galWin.fold #galHelp,#galWin.fold #galTour,#galWin.fold #galHelpBox {display:none}
+    #galTour{white-space:nowrap;font-size:12px;padding:3px 9px}
+    #galHelp{min-width:26px;border-radius:50%;font-weight:700}
+    #galHelpBox{margin:0;padding:8px 12px;background:#1f2b42;border-bottom:1px solid #3a4a6a;font-size:13px;line-height:1.5;color:#e6edf8}
+    #galHelpBox ol{margin:4px 0 4px 18px;padding:0}
+    #galHelpBox small{color:#9fb0cc}
     #galWin.fold #galBack {display:block}
     #galBody {padding:10px;overflow:auto;min-height:0;scrollbar-gutter:stable}
     #galBody .galRow,#galSent {margin-bottom:8px}
@@ -99,6 +104,12 @@
 
   const hasColor = code => /\bstrip\.showColor\s*\(/.test(code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,''));
   let addedBar = false;
+  /* 동작 사전 코드를 가져올 때: 네오픽셀 단추를 «직접» 켜 둔 때만 색 줄(strip.showColor)을 같이 넣는다.
+     꺼 두었으면 색 줄만 빼고 움직임만 넣는다. (미리보기가 잠깐 켠 것은 켠 걸로 치지 않는다) */
+  const neoOn = () => { const b = document.getElementById('bNeo'); return !!b && b.classList.contains('on') && !addedBar; };
+  const dictCode = (code, keep = neoOn()) => keep ? code : String(code).split('\n').filter(l => !/^\s*strip\s*\.\s*showColor\b/.test(l)).join('\n');
+  window.dictCode = code => dictCode(code);
+  document.getElementById('bNeo')?.addEventListener('click', e => { if (e.isTrusted) addedBar = false; });      // 사용자가 직접 누르면 «미리보기가 켠 것»이 아니라 «내가 켠/끈 것»
   function restoreBar() {
     const b = document.getElementById('bNeo');
     if (addedBar && b.classList.contains('on')) b.click();
@@ -246,12 +257,15 @@
   panel.id = 'galPanel';
   panel.dataset.mode = 'gallery';
   panel.innerHTML = '<button class="galOpenBtn" title="친구의 작품을 눌러 크게 봐요">🖼 갤러리 창 열기</button>';
+  const gifHelp = document.querySelector('#toolsDet .gifHelp');
+  if (gifHelp) panel.append(gifHelp.cloneNode(true));
   const win = document.createElement('section');
   win.id = 'galWin';
   win.hidden = true;
   win.setAttribute('aria-label','갤러리');
   win.innerHTML = `<header id="galBar"><strong>🖼 갤러리</strong><button id="galBack">🖼 갤러리로 돌아가기</button>
-    <button id="galFold" aria-label="접기" title="3D 화면을 넓게 보고 싶을 때 갤러리 창을 접어요.">▁</button><button id="galExit" aria-label="닫기" title="갤러리 보기를 마쳤을 때 창을 닫아요.">✕</button></header>
+    <button id="galTour" type="button" title="갤러리 쓰는 법을 차근차근 알려 줘요">🖼 갤러리 안내</button><button id="galHelp" type="button" aria-label="그림이 안 움직일 때" aria-expanded="false" title="카드 그림이 움직이지 않을 때 어떻게 하는지 알려 줘요">?</button><button id="galFold" aria-label="접기" title="3D 화면을 넓게 보고 싶을 때 갤러리 창을 접어요.">▁</button><button id="galExit" aria-label="닫기" title="갤러리 보기를 마쳤을 때 창을 닫아요.">✕</button></header>
+    <div id="galHelpBox" hidden><b>카드 그림이 안 움직여요</b><br>컴퓨터의 «애니메이션 효과»가 꺼져 있을 때 그래요. 잘못하신 게 아닙니다.<ol><li>키보드에서 <b>Windows 키 + I</b> (설정)</li><li><b>접근성</b> → <b>시각 효과</b></li><li><b>애니메이션 효과</b>를 <b>켬</b>으로</li><li>이 화면에서 <b>Ctrl+F5</b></li></ol><small>맥은 «손쉬운 사용 → 디스플레이 → 동작 줄이기»를 꺼요.</small></div>
     <div id="galBody"><div class="galRow" id="galTabs"><button id="galClass">🧑‍🤝‍🧑 우리 반</button><button id="galSchool">🏫 우리 학교</button><button id="galWorld">🌏 모두의 갤러리</button><button id="galDict">📚 동작 사전</button></div>
     <div id="galKinds" class="galRow"><button id="galMotion">🤖 동작</button><button id="galShow">🎭 공연</button><button id="galDevice">이 기기 공연</button></div><p id="galHint">선생님이 준 우리 반 링크로 한 번 열면 우리 반과 우리 학교 작품도 보여요</p>
     <div class="galRow"><label hidden>곡 고르기 <select id="galSong"><option value="">전체 곡</option></select></label><label>갈래 <select id="galCat"><option>전체</option><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
@@ -406,7 +420,7 @@
       edit(item);
       return;
     }
-    window.pouchAdd(item.name, source === 'dict' ? window.firstExampleHint?.(item.code) ?? item.code : item.code);
+    window.pouchAdd(item.name, source === 'dict' ? window.firstExampleHint?.(dictCode(item.code)) ?? dictCode(item.code) : item.code);
     if (source === 'dict' || source === 'world' || !item.id) return;
     const key = room.ban + '|' + item.id;
     async function sendOnce() {
@@ -445,10 +459,11 @@
   }
 
   function edit(item) {
+    const keepColor = neoOn();      // 미리보기를 멈추기(restoreBar) 전에 «내가 켠 것인지» 본다
     if(source==='dict'&&dictInsert){
       const insert=dictInsert;
       closeGallery(false);
-      insert(item);
+      insert({...item, code: dictCode(item.code, keepColor)});
       return;
     }
     stopGalleryPreview();
@@ -460,7 +475,7 @@
     const input = document.getElementById('pText');
     const previous = input.value;
     if (source === 'dict') {
-      const code = window.firstExampleHint?.(item.code) ?? item.code;
+      const dcode = dictCode(item.code, keepColor), code = window.firstExampleHint?.(dcode) ?? dcode;
       input.value = '// ▼ ' + item.name.replace(/\s+/g, ' ') + '\n' + code + '\n// ▲';
     } else input.value = item.code;
     input.dispatchEvent(new Event('input', {bubbles:true}));
@@ -572,6 +587,7 @@
           ctx.fillStyle = 'white'; ctx.fillRect(8,161,54,11);
           ctx.fillStyle = job.color; ctx.fillRect(9,162,52,9);
         }
+        picture.score = job.angles.reduce((a,v) => a + Math.abs(v), 0);      // 가장 많이 움직인 모습을 첫 그림으로 쓰려고
         job.pictures.push(picture);
         drawn++;
       }
@@ -592,7 +608,7 @@
 
   function pickVisibleBake() {
     let bestCard = null, bestView = null, bestTop = Infinity;
-    const animated = reducedMotion.matches ? null : list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
+    const animated = list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
     for (const card of onscreen) {
       const view = cards.get(card);
       if (!view || baked.has(view.key)) continue;
@@ -605,6 +621,10 @@
   function schedule() {
     if (!frame && onscreen.size && !document.hidden && !win.hidden && !win.classList.contains('fold'))
       frame = requestAnimationFrame(tick);
+  }
+  function posterIndex(pictures) {
+    if (pictures.poster == null) { let best = 0; pictures.forEach((c,i) => { if ((c.score||0) > (pictures[best].score||0)) best = i; }); pictures.poster = best; }
+    return pictures.poster;
   }
   function tick(now) {
     frame = 0;
@@ -633,7 +653,7 @@
         bakeTimer = setTimeout(() => { bakeTimer = 0; schedule(); }, busy ? 60 : 0);
       }
     }
-    const animated = reducedMotion.matches ? null : list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
+    const animated = list.querySelector('.galCard:hover') || document.activeElement?.closest?.('.galCard');
     for (const card of onscreen) {
       const view = cards.get(card);
       if (!view) continue;
@@ -644,7 +664,7 @@
         view.last = -1;
         continue;
       }
-      const index = card === animated ? Math.floor(now/125) % pictures.length : 0;
+      const index = card === animated ? Math.floor(now/125) % pictures.length : posterIndex(pictures);      /* «애니메이션 줄이기» 가 켜진 컴퓨터에서도 올려 보면 움직이게, 평소 그림은 가장 많이 움직인 모습 */
       if (index === view.last) continue;
       view.last = index;
       if (!view.canvas) {
@@ -741,7 +761,7 @@
     const visible = source === 'dict' ? artworks : kind!=='galMotion'? rows.filter(item=>unpack(item.code)) : artworks.filter(item=>!item.code.startsWith(signature)).filter(item => category.value === '전체' || item.cat === category.value);
     if (source !== 'dict') visible.sort((a, b) => (source !== 'world' && sort.selectedIndex === 1 ? b.bags - a.bags : 0)
       || (new Date(b.t).getTime() || 0) - (new Date(a.t).getTime() || 0));
-    if (source!=='dict' && kind!=='galMotion')status.textContent=visible.length?'가져오면 내 공연으로 복사돼요.':kind==='galDevice'?'공연 탭에서 📤 공연 자랑 → 이 기기에 저장을 눌러 보세요.':'아직 공유한 공연이 없어요.';else if (artworks.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
+    if (source!=='dict' && kind!=='galMotion')status.textContent=visible.length?'가져오면 내 공연으로 복사돼요.':kind==='galDevice'?'공연 탭에서 📤 자랑 → 이 기기에 저장을 눌러 보세요.':'아직 공유한 공연이 없어요.';else if (artworks.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
     const size = shownSize = gallerySize(), totalPages = Math.max(1, Math.ceil(visible.length / size));
     pageIndex = Math.min(pageIndex, totalPages - 1);
     pager.hidden = !visible.length;
@@ -1001,6 +1021,8 @@
   }).observe(win);
   new ResizeObserver(fit).observe(win.parentElement);
   win.querySelector('#galFold').onclick = () => fold(true);
+  win.querySelector('#galTour').onclick = e => { e.stopPropagation(); window.coachStart?.('gallery'); };      // 갤러리 안내 — 왼쪽 «🖼 갤러리 안내» 와 같은 안내를 동작 사전 창에서도 바로 연다
+  { const hb = win.querySelector('#galHelp'), box = win.querySelector('#galHelpBox'); hb.onclick = e => { e.stopPropagation(); box.hidden = !box.hidden; hb.setAttribute('aria-expanded', String(!box.hidden)); }; }
   const openGallery = panel.querySelector('button');
   win.querySelector('#galBack').onclick = () => {
     show();
@@ -1075,7 +1097,7 @@
   const open = document.createElement('button');
   open.id = 'galSend';
   open.type = 'button';
-  open.textContent = '📤 코드 자랑';
+  open.textContent = '📤 자랑';
   open.title = '내 동작을 반 갤러리에 올리기';
   document.getElementById('bTabTour').after(open);
   const dialog = document.createElement('dialog');
@@ -1119,7 +1141,7 @@
   let team,sharingShow=false;
   const showMode=()=>document.body.dataset.mode==='show';
   function updateSend(){
-    open.textContent=showMode()?'📤 공연 자랑':'📤 코드 자랑';
+    open.textContent=showMode()?'📤 자랑':'📤 자랑';
     open.title=showMode()?'유튜브 구간과 공연 코드 공유':'내 동작을 반 갤러리에 올리기';
   }
   new MutationObserver(updateSend).observe(document.body,{attributes:true,attributeFilter:['data-mode']});updateSend();

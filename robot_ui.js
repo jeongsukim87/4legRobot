@@ -188,7 +188,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=usb329a';
+  const RL_URL = './robot_link.js?v=spd1217';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -280,6 +280,8 @@
     }
   }
   function onGone() {
+    padFinish("USB 연결이 끊어졌어요.");
+    window.dispatchEvent(new Event("studio:usbGone"));
     stopLinkedPlayback();
     calPending = false; el('calAsk')?.close();
     runTok++;
@@ -495,7 +497,9 @@
     if(writingFirmware && reason!=='firmware')return;
     if(reason==='handoff' || reason==='firmware')autoAfter=Date.now()+3000;
     else if(link?.lease)StudioUSB.manualOnly(link.lease,true);
-    if(link)await link.disconnect();
+    const target = link;
+    if (padJob && padJob.target === target) await padCancel();
+    if(target && target === link)await target.disconnect();
     onGone(); log('연결 해제');
   }
   /* 한 번 «연결» 을 눌러 허용한 마이크로비트는 크롬이 기억해 둔다 — 선택창 없이 그 기기로 다시 이을 수 있다.
@@ -516,13 +520,13 @@
     if (busy) { N('⚠ 로봇이 다른 일을 하고 있어요 (프로그램 넣기 · 시간 재기 · 함께 움직이기 등). 끝난 뒤에 눌러 주세요. 계속 안 되면 맨 위 «끊기» 후 다시 연결해요.'); tst('로봇이 다른 일을 하고 있어요'); return; }
     const relink = !saveCal && !slotsMode && seenCtrl && !(link && link.ready);      // 조종기로 확인돼 연결을 놓아 준 마이크로비트에 로봇 프로그램을 넣을 때는 다시 잇고 넣는다 (공통검토 #23)
     if (!relink && (!link || !link.ready)) { N('⚠ 로봇이 연결되어 있지 않아요 — 맨 위 «연결» 을 먼저 눌러 주세요.'); tst('먼저 맨 위 «연결» 을 눌러 주세요'); return; }
-    if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 로봇에 저장해요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 저장해요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 새 표준값으로 돌아가요. 기존 로봇에서 혼을 옮기지 않았다면 다섯 관절이 틀어지니 취소하세요.')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
+    if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 진짜 로봇에 저장해요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 저장해요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 새 표준값으로 돌아가요. 기존 로봇에서 혼을 옮기지 않았다면 다섯 관절이 틀어지니 취소하세요.')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
     const resumeHeartbeat = !parked; let flashing = false;
     busy = true; lockFlash(true); el('rbFlash').disabled = true; if (el('calSaveRobot')) el('calSaveRobot').disabled = true; if (el('slotSend')) el('slotSend').disabled = true; warn(''); lvl.hold = true; clearInterval(hbTimer);      // 굽는 동안에는 수평 읽기·«나 여기 있어요» 신호를 멈춘다
     for (let i = 0; i < 20 && lvl.reading; i++) await sleep(100);
     try {
       if (relink) { N('연결 중… USB 장치 선택창에서 «BBC micro:bit» 를 골라 «연결» 을 눌러 주세요'); const l0 = await getLink(); l0.autoMode = false; await l0.connect(); seenCtrl = false; log('로봇 프로그램을 넣으려고 다시 연결: ' + l0.board + ' · ' + l0.deviceId); if (l0.board === 'V1') { await l0.disconnect().catch(() => 0); throw new Error('V1 마이크로비트는 지원하지 않아요'); } }
-      N(slotsMode ? '내 코드를 로봇 프로그램에 넣는 중…' : saveCal ? '기본 자세 값을 로봇 프로그램에 넣는 중…' : '로봇 프로그램 파일을 불러오는 중…');
+      N(slotsMode ? '내 코드를 진짜 로봇 프로그램에 넣는 중…' : saveCal ? '기본 자세 값을 로봇 프로그램에 넣는 중…' : '로봇 프로그램 파일을 불러오는 중…');
       if (slotsMode) await settleCal();
       lastSent = null; const usedCal = saveCal ? cal.slice() : !slotsMode ? STD : (info && Array.isArray(info.cal) && info.cal.length === 12 ? info.cal.slice() : null);
       if (saveCal) log('기본 자세 저장: ' + calLine()); else if (slotsMode && usedCal) log('로봇의 지금 기본 자세를 그대로 유지');
@@ -535,6 +539,8 @@
         if (window.TeamNo) { try { hex = await window.TeamNo.patch(hex); log('팀 번호 ' + window.TeamNo.get() + ' 번으로 시작하게 넣음'); } catch (e2) { log('팀 번호 넣기 건너뜀: ' + (e2 && e2.message || e2)); } } }      // 코드 칸이 틀려 기본 프로그램으로 넣을 때도 우리 번호를 넣는다 — 0번으로 구워져 조종기와 끊겼다 (공통검토 #198)
       log('hex ' + (hex.length / 1024 / 1024).toFixed(2) + 'MB'); const t0 = performance.now();
       log('V2 부분만 추려 보냄: ' + link.constructor.v2Only(hex).length + '글자 (프로그램 v20261129b)'); flashing = true; await link.flash(hex, p => N(flashProgress(p)));
+      if (slotsMode && lastSent?.E && document.body.dataset.mode === 'show')
+        window.dispatchEvent(new CustomEvent('show:event', { detail: { type: 'showSent' } }));
       if (lastFwHash) { lsSet(fwKey(), lastFwHash); fwSt = 'new'; fwProbe = 'new'; }
       if (lastSent) { lsSet(SLSENT, lastSent); try { lsSet('robot_slot_dev', link.deviceId || ''); } catch (_) { } }      // 굽기가 끝났으면 «로봇에 넣은 코드» 로 바로 기록한다 (그 뒤 로봇 응답 확인이 늦거나 실패해도 비교가 맞게)
       N('다 넣었어요. 로봇이 켜지는 중… (' + ((performance.now() - t0) / 1000).toFixed(0) + '초 걸림)'); log('굽기 끝 ' + ((performance.now() - t0) / 1000).toFixed(1) + '초');
@@ -553,7 +559,7 @@
         if (lastSent) { lsSet(SLSENT, lastSent); try { lsSet('robot_slot_dev', link.deviceId || ''); } catch (_) { } lastSent = null; slotCardRefresh(); }
         if (saveCal) { devRemember((el('calName') && el('calName').value || '').trim()); const want = cal.map(v => Math.max(0, Math.min(180, Math.round(+v)))), got = (hs.info.cal || []).map(Math.round), same = want.length === got.length && want.every((v, i) => v === got[i]);
           N(same ? '✅ 로봇에 저장했어요! 전원을 껐다 켜도 이 기본 자세로 시작해요.' + (slotSkip ? ' (※ 저장해 둔 코드 칸에 고칠 곳이 있어 코드 칸은 빼고 넣었어요)' : '') : '⚠ 저장은 했는데 로봇이 알려 준 값이 달라요 (로봇: ' + got.join(' ') + '). 한 번 더 눌러 보세요.'); log('로봇이 알려 준 값: ' + got.join(' ')); }
-        else if (slotsMode) { park(); N(document.body.dataset.mode === 'show' ? '✅ 공연 코드를 로봇에 넣었어요! 이제 «▶ 재생»을 누르면 돼요.' : '✅ 내 코드를 로봇에 넣었어요! 15초쯤 뒤부터 조종기로 움직일 수 있어요 (컴퓨터로 움직일 때는 저절로 이어져요).'); }      // 리셋 안내는 아래 💡 줄 하나로 (중복 정리)
+        else if (slotsMode) { park(); N(document.body.dataset.mode === 'show' ? '✅ 공연 코드를 로봇에 넣었어요! 이제 «▶ 재생»을 누르면 돼요.' : '✅ 내 코드를 진짜 로봇에 넣었어요! 15초쯤 뒤부터 조종기로 움직일 수 있어요 (컴퓨터로 움직일 때는 저절로 이어져요).'); }      // 리셋 안내는 아래 💡 줄 하나로 (중복 정리)
         else N('✅ 로봇 프로그램이 들어갔어요.' + (slotSkip ? ' (※ 저장해 둔 코드 칸에 고칠 곳이 있어 코드 칸은 빼고 넣었어요)' : ''));
       }
       else { N('프로그램을 넣었지만 로봇이 응답하지 않아요 — «끊기» → USB 다시 꽂기 → «연결» (로봇에 하트가 보이면 들어간 거예요)'); }
@@ -799,7 +805,7 @@
     const sync = () => { const has = !!cur; ['slotSave', 'slotLoad', 'slotDef'].forEach(i => { if (el(i)) el(i).disabled = !has; }); if (el('slotSend')) el('slotSend').disabled = !!busy; };      // 연결 안 됐을 때도 눌려야 «연결하러 갈까요?» 가 뜬다
     const info2 = () => {
       if (!cur) { say(''); return; }
-      const t = slotCompile(ta.value), n = t.text.length, sv = slotSaved()[cur]; let s = '칸 ' + cur + ' · 입력창 코드는 로봇에 ' + n + ' / ' + slotMax(cur) + '글자' + (n > slotMax(cur) ? '  ⚠ 너무 길어요 — 반복문(for)을 써서 줄여 보세요' : '') + (sv === ta.value ? '  · 저장돼 있어요' : sv != null ? '  · (저장된 것과 달라요)' : '');
+      const t = slotCompile(ta.value), n = t.text.length, sv = slotSaved()[cur]; let s = '칸 ' + cur + ' · 입력창 코드는 진짜 로봇에 ' + n + ' / ' + slotMax(cur) + '글자' + (n > slotMax(cur) ? '  ⚠ 너무 길어요 — 반복문(for)을 써서 줄여 보세요' : '') + (sv === ta.value ? '  · 저장돼 있어요' : sv != null ? '  · (저장된 것과 달라요)' : '');
       if (t.un.length) s += '  · 로봇이 모르는 줄(건너뜀): ' + t.un.slice(0, 4).join(', ') + '번'; if (t.round) s += '  · 소수는 반올림돼요';
       if(slotNeedsInput(t.text)&&info&&Number(info.ver)<INPUT_FW)s+=' · ⚠ '+fwUpdateHint;
       say(s);
@@ -815,7 +821,7 @@
       const all = slotSaved(); all[cur] = code;
       if (!lsSet(SLK, all)) { tst('이 브라우저에서는 저장할 수 없어요 (시크릿 창이면 일반 창에서 열어 주세요)'); return false; }
       if (ta.value !== code) { ta.value = code; ta.dispatchEvent(new Event('input')); }      // 자동 저장·시간 통계도 새로 (공통검토 #130)
-      refreshOpts(); say('💾 칸 ' + cur + ' 에 저장했어요 (' + t.text.length + '/' + slotMax(cur) + '글자)' + (addDl ? ' · 맨 위에 «delay = ' + addDl + '» (지금 속도)를 적어 두었어요' : '') + '. 로봇에 넣으려면 «🤖 로봇에 넣기» 를 누르세요.'); tst('칸 ' + cur + ' 저장했어요'); return true;
+      refreshOpts(); say('💾 칸 ' + cur + ' 에 저장했어요 (' + t.text.length + '/' + slotMax(cur) + '글자)' + (addDl ? ' · 맨 위에 «delay = ' + addDl + '» (지금 속도)를 적어 두었어요' : '') + '. «로봇에 넣기»로 저장한 모든 칸을 진짜 로봇에 보내요.'); tst('칸 ' + cur + ' 저장했어요'); return true;
     };
     el('slotSave').onclick = save;
     el('slotLoad').onclick = () => {
@@ -825,7 +831,7 @@
     };
     el('slotDef').onclick = () => {
       if (!cur) return; const all = slotSaved(); delete all[cur]; lsSet(SLK, all); refreshOpts(); info2();
-      say('칸 ' + cur + ' 의 저장을 지웠어요(입력창은 그대로). 로봇에도 기본 동작으로 되돌리려면 «🤖 로봇에 넣기» 를 누르세요.');
+      say('칸 ' + cur + ' 의 저장을 지웠어요(입력창은 그대로). 진짜 로봇에도 기본 동작으로 되돌리려면 «🤖 로봇에 넣기» 를 누르세요.');
     };
     el('slotSend').onclick = async () => {
       if (!(link && link.ready && info)) {
@@ -854,12 +860,12 @@
       SLOT_KEYS.split('').forEach(k => {
         const has = sv[k] != null && String(sv[k]).trim(), t = has ? slotCompile(sv[k]).text : '', inRobot = sent[k] != null;
         if (!has && !inRobot) return;
-        const st = has ? (inRobot && sent[k] === t ? ['ok', '✓ 로봇에 들어감'] : ['wait', '● 로봇에 넣어야 해요']) : ['wait', '↺ «로봇에 넣기»를 누르면 기본 동작으로 돌아가요'];
+        const st = has ? (inRobot && sent[k] === t ? ['ok', '✓ 진짜 로봇에 들어감'] : ['wait', '● 진짜 로봇에 넣어야 해요']) : ['wait', '↺ «로봇에 넣기»를 누르면 기본 동작으로 돌아가요'];
         rows.push('<button type="button" class="scRow ' + st[0] + '" data-k="' + k + '" title="누르면 칸 ' + k + ' 로 가서 코드를 불러와요"><b>' + k + '</b><span>' + SLOT_NAME[k] + '<small>' + st[1] + '</small></span></button>');
       });
       card.hidden = !rows.length; if (!rows.length) return;
       const wait = card.querySelectorAll ? rows.filter(x => /class="scRow wait"/.test(x)).length : 0;
-      card.innerHTML = '<div class="scHead" title="끌어서 옮기고, 눌러서 접고, 두 번 누르면 제자리로">📝 내가 바꾼 코드 <small>' + rows.length + '개' + (wait ? ' · 로봇에 넣을 변경 ' + wait + '개' : ' · 모두 로봇에 있어요') + '</small></div>' + rows.join('');
+      card.innerHTML = '<div class="scHead" title="끌어서 옮기고, 눌러서 접고, 두 번 누르면 제자리로">📝 내가 바꾼 코드 <small>' + rows.length + '개' + (wait ? ' · 진짜 로봇에 넣을 변경 ' + wait + '개' : ' · 모두 진짜 로봇에 있어요') + '</small></div>' + rows.join('');
     };
     card.addEventListener('click', e => { const b = e.target.closest('.scRow'); if (b) go(b.dataset.k); });
     /* 카드를 끌어서 옮기고(시간표를 가릴 때), 제목을 누르면 접는다. 두 번 누르면 제자리로 */
@@ -1235,7 +1241,7 @@
   }
   function precheck(code, steps) {
     const msgs = [], un = unsupported(code);
-    if (un.length) msgs.push('이 줄은 로봇에 보내지 않아요(화면 로봇도 실행하지 않는 줄): ' + un.slice(0, 6).join(', ') + '번' + (un.length > 6 ? ' 외 ' + (un.length - 6) + '줄' : ''));
+    if (un.length) msgs.push('이 줄은 진짜 로봇에 보내지 않아요(화면 로봇도 실행하지 않는 줄): ' + un.slice(0, 6).join(', ') + '번' + (un.length > 6 ? ' 외 ' + (un.length - 6) + '줄' : ''));
     let D = new Array(12).fill(0); const bad = [];
     steps.forEach(s => { if (s.t === 'home' || s.t === 'reset') D.fill(0); else if (s.t === 'work') { D = D.map((v, i) => v + s.d[i]); D.forEach((v, i) => { const a = cal[i] + v; if (a < 0 || a > 180) bad.push((s.ln + 1) + '번 줄 서보 ' + (i + 1) + ' → ' + Math.round(a) + '°'); }); } });
     if (bad.length) msgs.push('목표 각도가 0~180°를 벗어나요. 해당 모터는 0° 또는 180°까지만 움직이고 다음 동작은 계속돼요: ' + bad.slice(0, 3).join(' / ') + (bad.length > 3 ? ' 외 ' + (bad.length - 3) + '곳' : ''));
@@ -1462,7 +1468,7 @@
     if(session!==liveInput)return;
     session.target.stop().catch(()=>{});
     stopLinkedPlayback(); finishLocal();
-    warn('로봇에 보내다가 멈췄어요: '+String(error.message).replace(/</g,'&lt;'));
+    warn('진짜 로봇에 보내다가 멈췄어요: '+String(error.message).replace(/</g,'&lt;'));
   }
   function endInputPhase(){
     const session=liveInput;
@@ -1628,7 +1634,44 @@
     };
     target.runTimedProgram(program,pace).then(ok=>{if(!ok)fail();},fail);
   }
+  // Manual controls use the normal compiler and USB execution clock, without the
+  // code editor's stop/restart sequence. Hold the lock through END, not just FIN.
+  let padJob = null;
+  function padReady() {
+    if (!link?.ready || !info || checking) return '먼저 위에서 로봇을 연결해 주세요.';
+    if (calPending) return chooseCal;
+    if (busy || active || slotRun || checkBusy || writingFirmware || calInFlight || padJob)
+      return '진행 중인 작업이 끝나면 다시 눌러 주세요.';
+    return '';
+  }
+  function padFinish(message) {
+    const job = padJob;
+    if (!job) return;
+    padJob = null;
+    job.done(message);
+  }
+  function padCancel() {
+    if (!padJob) return;
+    runTok++;
+    const sent = active && padJob.target === link && link.ready ? link.stop().catch(()=>{}) : null;
+    stopLinkedPlayback();
+    finishLocal();
+    return sent;
+  }
+  async function padPlay(job) {
+    const reason = padReady();
+    if (reason || job.target !== link || !job.valid()) return job.done(reason || '연결을 다시 확인해 주세요.');
+    if (hasInputCommands(job.code)) return job.done('입력을 기다리는 동작은 코드 탭에서 실행해 주세요.');
+    padJob = job;
+    try {
+      if (!await beginRun({code:job.code, delay:20, screen:job.screen, pad:job}) && padJob === job)
+        padFinish('동작을 시작하지 못했어요. 코드와 연결을 확인해 주세요.');
+    } catch (e) {
+      if (padJob === job) { padCancel(); tst(e.message); }
+    }
+  }
   async function beginRun(opt) {
+    if (padJob && opt?.pad !== padJob) return false;
     if (calPending) { tst(chooseCal); return false; }
     if (busy) { tst('로봇이 다른 일(프로그램 넣기·시간 재기·공연)을 하고 있어요 — 끝난 뒤에 다시 눌러 주세요'); return false; }      // 같은 USB 로 STOP·CAL·W 를 끼워 보내 진행 중인 일을 망가뜨렸다 (공통검토 #197)
     const my = ++runTok;
@@ -1651,13 +1694,15 @@
     if (neoSteps.length&&!(Number(info?.ver)>=NeoPalette.firmwareVersion)) { warn(fwUpdateHint); return false; }
     if (parked) { try { await wake(); } catch (_) { } if (my !== runTok) return false; }      // 대기 중이면 먼저 깨운다 — «나 여기 있어요» 신호도 다시 켠다 (공통검토 #197)
     cancelLiveInput();
-    try { await link.stop(); await sleep(700); } catch (_) { }      // 지난번 실행이 남긴 줄(대기열)을 비운다 — 안 그러면 «ERR,FULL» 로 멈춘다
+    if (opt.pad) {
+      if (padJob !== opt.pad || !opt.pad.valid() || opt.pad.target !== link || active || slotRun || busy) return false;
+    } else try { await link.stop(); await sleep(700); } catch (_) { }      // 지난번 실행이 남긴 줄(대기열)을 비운다 — 안 그러면 «ERR,FULL» 로 멈춘다
     if (my !== runTok || !link || !link.ready) return false;
     const msgs = opt.code != null ? [] : precheck(code, steps); warn(''); if(msgs.length)tst(msgs[0]);
     const firstDelay = steps.find(s => s.delay != null)?.delay ?? delay;
     const validDelay = d => Number.isInteger(d) && d >= 1 && d <= 100;
     if (!validDelay(firstDelay) || allSteps.some(s => s.delay != null && !validDelay(s.delay))) {
-      warn('실물 로봇에서 delay는 1~100ms로 입력해 주세요.');
+      warn('진짜 로봇에서 delay는 1~100ms로 입력해 주세요.');
       return false;
     }
     const longLines=[];
@@ -1665,10 +1710,12 @@
     const liveHandlers=handlers.map(h=>({...h,program:buildProgram(h.steps,steps.endDelay,false,longLines).program}));
     Tn=times; Fe=frames; nSteps=steps.length; AN={rep:[],delay};
     AN.delay = program.map(segment => segment.delay).filter((value, i, values) => values.indexOf(value) === i).join(' / ');
-    if (longLines.length) { warn('이 줄은 글자가 너무 길어서 로봇에 보낼 수 없어요: ' + longLines.slice(0, 5).join(', ') + '번 (숫자를 정수로 써 보세요)'); return false; }
+    if (longLines.length) { warn('이 줄은 글자가 너무 길어서 진짜 로봇에 보낼 수 없어요: ' + longLines.slice(0, 5).join(', ') + '번 (숫자를 정수로 써 보세요)'); return false; }
+    if (opt.pad) opt.pad.frames = frames;
     try { await applyCal(false); } catch (e) { warn('로봇이 응답하지 않아요: ' + String(e.message).replace(/</g, '&lt;')); return false; }       // 화면의 보정값 = 로봇이 쓸 값
     if (my !== runTok) return false;
-    active = true; anchor = null; pendingStart = true; lateCount = 0; stat('● 로봇에 보내는 중… (' + steps.length + '단계)', 'wait'); log('실행 시작: ' + steps.length + '단계, 예상 ' + t.toFixed(1) + '초, delay ' + delay);
+    if (opt.pad && (opt.pad !== padJob || !opt.pad.valid() || opt.pad.target !== link || slotRun || busy || active || calPending)) return false;
+    active = true; anchor = null; pendingStart = true; lateCount = 0; stat('● 진짜 로봇에 보내는 중… (' + steps.length + '단계)', 'wait'); log('실행 시작: ' + steps.length + '단계, 예상 ' + t.toFixed(1) + '초, delay ' + delay);
     const target = link;
     SY = null;
     if(hasInput){
@@ -1687,11 +1734,11 @@
       const video=musVideo();
       pace.beforeGo=()=>window.waitMusicStart(video,()=>my===runTok && target===link && target.ready && active && el('pText').value===code);
     }
-    target.runTimedProgram(program, pace).then(ok => { if (ok) log('모든 단계를 로봇에 보냈어요'); }).catch(e => {
+    target.runTimedProgram(program, pace, !!opt.pad).then(ok => { if (ok) log('모든 단계를 로봇에 보냈어요'); }).catch(e => {
       if (my !== runTok || target !== link) return;
       target.stop().catch(() => {});
       log('보내기 실패: ' + e.message); stopLinkedPlayback(); finishLocal();
-      warn('로봇에 보내다가 멈췄어요: ' + String(e.message).replace(/</g, '&lt;'));
+      warn('진짜 로봇에 보내다가 멈췄어요: ' + String(e.message).replace(/</g, '&lt;'));
     });
     return true;
   }
@@ -1752,10 +1799,11 @@
     anchor = { n: r.n, t: performance.now() };
     stat('● 로봇 실행 중 ' + r.n + '/' + nSteps + (lateCount ? ' ⚠ 밀림 ' + lateCount + '번' : ''), 'ok');
     if (pendingStart && r.n >= 1) { pendingStart = false; if (startScreen) { const f = startScreen; startScreen = null; f(); } else { passthrough = true; try { el('pRun').click(); } finally { passthrough = false; } } }   // 로봇이 첫 단계를 시작하면 화면 로봇도 시작
+    if (padJob) padJob.line(padJob.frames?.[r.n]?.ln);
     if (SY) SY.run(r.n);
   }
-  function finishLocal() { cancelLiveInput(); active = false; anchor = null; pendingStart = false; if (info) connectedStat(); updateSteps(); }
-  function onFinish(msg) { if (!active && !pendingStart) return; if (SY && SY.n - SY.first >= 40) lsSet('robot_live_over', SY.over.toFixed(2)); finishLocal(); tst(msg); log(msg + (lateCount ? ' (밀림 ' + lateCount + '번)' : '')); }
+  function finishLocal(message) { padFinish(message || "동작이 중단됐어요."); cancelLiveInput(); active = false; anchor = null; pendingStart = false; if (info) connectedStat(); updateSteps(); }
+  function onFinish(msg) { if (!active && !pendingStart) return; if (SY && SY.n - SY.first >= 40) lsSet('robot_live_over', SY.over.toFixed(2)); finishLocal(msg); tst(msg); log(msg + (lateCount ? ' (밀림 ' + lateCount + '번)' : '')); }
   /* 화면 로봇이 따라가는 시계: 로봇이 «n번 단계 시작» 이라고 알려 준 시각 + 그 뒤 흐른 시간 */
   function clock() {
     if (!active || !anchor) return null; const a = Tn[anchor.n], b = Tn[anchor.n + 1], cut = (SY?.cut[anchor.n] || 0) / 1000, e = (performance.now() - anchor.t) / 1000 * (cut && b - a > cut ? (b - a) / (b - a - cut) : 1);      /* 줄이거나 늘린 단계는 화면도 그 빠르기로 */
@@ -2139,7 +2187,7 @@
     if (typeof window.runMotion === 'function' && typeof window.musKinematic === 'function') {      // 물리 모드가 꺼진 «단순 재생» 도 로봇 시계를 따라가게
       const rm = window.runMotion; window.runMotion = function (code, delay) { if (active && anchor && (typeof PH === 'undefined' || !PH.on)) return window.musKinematic(code, delay); return rm.apply(this, arguments); };
     }
-    window.RobotUI = { runConcert, supportsMatrix, duringSlotWarning, willTake: () => !passthrough && !!(link && link.ready && info && el('rbOn').checked), kind: () => { const ok = !!(link && link.ready); return ok && info ? { k: 'robot', fw: fwProbe || '', ver: fmtVer(info.ver) } : seenCtrl && !ok ? { k: 'ctrl' } : checking || (ok && busy) ? { k: 'checking' } : noResponse ? { k: 'noresponse' } : { k: '' }; }, slotQuery, wake: () => wake(), slotSum, deviceId: () => (link && link.deviceId) || '', slotDev: () => lsGet('robot_slot_dev', ''), startLatency: () => startLatencyFor(), setStartLatency: startLatency, prepE, fwState: () => fwSt, fwCheck, markFwCurrent: async () => { const r0 = await fetch('robot_firmware.hex?' + Date.now()); lsSet(fwKey(), fwHash(await r0.text())); await fwCheck(); }, flashing: () => writingFirmware, stopRobot, runE, stopRunE: finishE, autoTest, measureSlot: o => { opt_skipConfirm = !!(o && o.noConfirm); return measureSlot().finally(() => { opt_skipConfirm = false; }); }, slotPut, slotInfo, connected: () => !!(link && link.ready && info), connect: () => connectClick(), resetTip: RESET_TIP, lastKind: () => lastKind,
+    window.RobotUI = { padReady, padPlay, padCancel, runConcert, supportsMatrix, duringSlotWarning, willTake: () => !passthrough && !!(link && link.ready && info && el('rbOn').checked), kind: () => { const ok = !!(link && link.ready); return ok && info ? { k: 'robot', fw: fwProbe || '', ver: fmtVer(info.ver) } : seenCtrl && !ok ? { k: 'ctrl' } : checking || (ok && busy) ? { k: 'checking' } : noResponse ? { k: 'noresponse' } : { k: '' }; }, slotQuery, wake: () => wake(), slotSum, deviceId: () => (link && link.deviceId) || '', slotDev: () => lsGet('robot_slot_dev', ''), startLatency: () => startLatencyFor(), setStartLatency: startLatency, prepE, fwState: () => fwSt, fwCheck, markFwCurrent: async () => { const r0 = await fetch('robot_firmware.hex?' + Date.now()); lsSet(fwKey(), fwHash(await r0.text())); await fwCheck(); }, flashing: () => writingFirmware, stopRobot, runE, stopRunE: finishE, autoTest, measureSlot: o => { opt_skipConfirm = !!(o && o.noConfirm); return measureSlot().finally(() => { opt_skipConfirm = false; }); }, slotPut, slotInfo, connected: () => !!(link && link.ready && info), connect: () => connectClick(), resetTip: RESET_TIP, lastKind: () => lastKind,
       __sim: MOCK ? async (kind, dev) => { if (link && link.ready) await link.disconnect(); onGone(); seenCtrl = false; devEvent('gone'); await sleep(300); globalThis.__mockKind = kind; globalThis.__mockDev = dev || 'MOCK-0001'; devEvent('new'); await connectClick(true); } : undefined, /* 시험용(가짜 로봇): 마이크로비트를 바꿔 꽂은 흉내 */ flashPlain, calName: () => (el('calName') ? el('calName').value : ''), slotCompile, slotAllCompiled, srcEdit, buildHex, flashController, angHook, clock, pace: () => SY, active: () => active, get link() { return link; }, get cal() { return cal; }, beginRun };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
