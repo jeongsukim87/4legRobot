@@ -1263,7 +1263,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (MC.connecting) return; MC.connecting = true;
     try {
       if (!silent) mMsg('조종기를 고르는 창이 열려요…'); else mMsg('🎮 꽂혀 있는 조종기에 이어 보는 중…');
-      const mod = MOCKC ? null : await import('../microbit-connection.js');
+      const mod = MOCKC ? null : await import('./microbit-connection.js');
       if (!inShow()) return;
       if (!silent && MC.c) await mRelease();
       if (!inShow()) return;

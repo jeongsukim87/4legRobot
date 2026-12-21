@@ -2,7 +2,7 @@
    · RobotLink: 연결 · 굽기 · 한 줄 명령 보내고 OK 받기 · 대기열 앞서 채우기 · RUN/END 보고 받기
    · 연습용 «가짜 로봇»(?mockrobot=1): 마이크로비트 없이 같은 약속(프로토콜)으로 움직이는 흉내 — 화면 시험용
    통신 약속은 설계_로봇실시간연결.md §5, 로봇 쪽은 로봇펌웨어/main.ts [7구역] */
-import { createUSBConnection } from '../microbit-connection.js';
+import { createUSBConnection } from './microbit-connection.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
