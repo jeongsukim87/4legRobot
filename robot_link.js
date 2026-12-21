@@ -2,7 +2,7 @@
    · RobotLink: 연결 · 굽기 · 한 줄 명령 보내고 OK 받기 · 대기열 앞서 채우기 · RUN/END 보고 받기
    · 연습용 «가짜 로봇»(?mockrobot=1): 마이크로비트 없이 같은 약속(프로토콜)으로 움직이는 흉내 — 화면 시험용
    통신 약속은 설계_로봇실시간연결.md §5, 로봇 쪽은 로봇펌웨어/main.ts [7구역] */
-import { createUSBConnection } from './microbit-connection.js';
+import { createUSBConnection } from '../microbit-connection.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -61,7 +61,7 @@ class MockRobot {
       };
       this.slotTimer = setTimeout(advance, this.delay);
     }
-    else if (c === 'BOARD') { if (!this.running) this.limit = num(1) === 2 ? 200 : 30; this.emit('OK,0,' + this.free()); }
+    else if (c === 'BOARD') { if (!this.running) { this.limit = num(1) === 2 ? 200 : 30; this.q = []; } this.emit('OK,0,' + this.free()); }
     else if (c === 'CAL' || c === 'CALH') {
       if (p.length < 13) return this.emit('ERR,CAL');
       if (this.running && c === 'CALH') return this.emit('ERR,BUSY');
@@ -111,6 +111,10 @@ class MockRobot {
       const f = Math.sin(P), l = Math.sin(Rr), up = Math.cos(P) * Math.cos(Rr);
       this.emit('ACC,' + Math.round(-l * 1000 + n()) + ',' + Math.round(-f * 1000 + n()) + ',' + Math.round(-up * 1000 + n()));
     }
+    else if (c === 'SPD') {                    // 가짜 로봇의 속도 단계 (기능 G 와 같은 값)
+      const n = parseInt(p[1]); if (n >= 0 && n <= 2) { this.spdStep = n; this.delay = [20, 10, 5][n]; }
+      this.emit('SPD,' + (this.spdStep || 0));
+    }
     else this.emit('ERR,CMD');
   }
   next() {
@@ -143,6 +147,7 @@ export class RobotLink {
     const a = this.waitAck; this.waitAck = null; if (a) a.rej(new Error('로봇 연결이 끊겼어요'));
     const h = this.waitHello; this.waitHello = null; if (h) h(null);
     const c = this.waitAcc; this.waitAcc = null; if (c) c(null);
+    const sp = this.waitSpd; this.waitSpd = null; if (sp) sp(null);
     const w = this.waitRun; this.waitRun = []; w.forEach(f => f());
   }
   emit(ev, d) { (this.handlers[ev] || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); }
@@ -302,9 +307,12 @@ export class RobotLink {
         this.emit(c.toLowerCase(), null);
       }
       if (c !== 'LATE') { const w = this.waitRun; this.waitRun = []; w.forEach(f => f()); }
+    } else if (c === 'SPD') {
+      if (this.waitSpd) { const w = this.waitSpd; this.waitSpd = null; w(+p[1]); }
     } else if (c === 'ACC') {
       if (this.waitAcc) { const w = this.waitAcc; this.waitAcc = null; w({ x: +p[1], y: +p[2], z: +p[3] }); }
     } else if (c === 'ERR') {
+      if (this.waitSpd && p[1] === 'CMD') { const w = this.waitSpd; this.waitSpd = null; w('old'); return; }      // 속도 명령을 모르는 예전 로봇 프로그램
       if (this.waitAcc && p[1] === 'CMD') { const w = this.waitAcc; this.waitAcc = null; w('old'); return; }      // 예전 로봇 프로그램은 ACC 를 모른다
       if (this.waitAck) { const w = this.waitAck; this.waitAck = null; w.rej(new Error(line)); } else this.emit('error', line);
     }
@@ -358,7 +366,11 @@ export class RobotLink {
       if (p) p.catch(() => {});
       this._traceTx(text);
       this.emit('tx', text);
-      try { await this._write(text); } catch (e) { clearTimeout(timer); if (mine && this.waitAck === mine) this.waitAck = null; if (p) p.catch(() => {}); throw e; }
+      const trace = n > 0 && this.watch?.tok === tok ? this.watch : null;
+      try {
+        await this._write(text);
+        if (trace && trace === this.watch) trace.record('USB write complete ' + n + ' bytes=' + (text.length + 1));
+      } catch (e) { clearTimeout(timer); if (mine && this.waitAck === mine) this.waitAck = null; if (p) p.catch(() => {}); throw e; }
       if (!p) return null;
       try { return await p; } finally { clearTimeout(timer); }
     }, text === 'STOP');
@@ -372,6 +384,15 @@ export class RobotLink {
       await this._write('ACC'); return p;
     });
 
+  }
+
+  /* 로봇의 속도 단계(0 느림 · 1 빠름 · 2 더 빠름) 읽기/바꾸기: n 을 주면 바꾼다. 못 하면 null · 예전 로봇 프로그램이면 'old' */
+  spd(n, timeout = 900) {
+    return this._enqueue(async () => {
+      if (!this.ready) return null;
+      const p = new Promise(res => { this.waitSpd = res; setTimeout(() => { if (this.waitSpd === res) { this.waitSpd = null; res(null); } }, timeout); });
+      await this._write(Number.isInteger(n) ? 'SPD,' + n : 'SPD'); return p;
+    });
   }
 
   /* ---------- 확인 ---------- */
@@ -538,7 +559,7 @@ export class RobotLink {
     const [cmd, id, value] = text.split(',');
     if (cmd === 'GO') this._armProgress(w, 0);
     else if (/^[WPCBJHMNRU]$/.test(cmd)) {
-      w.tx = Number(id);
+      w.tx = Number(id); w.sentAt = performance.now();
       if (cmd === 'P') w.times.set(w.tx, Number(value));
     } else if (cmd !== 'FIN') return;
     const row = w.record('TX ' + cmd + ' ' + (id || ''));
@@ -558,8 +579,26 @@ export class RobotLink {
         return false;
       }
       w.run = Number(id);
+      w.runFree = Number(free);
       // Keep queued steps and the ten most recent predecessors, even across skipped IDs.
       const position = w.positions.get(w.run);
+      const pending = this.waitAck;
+      if (pending && pending.n === w.tx && w.tx > 0) {
+        if (w.run === w.tx) {
+          // RUN proves receipt even if the OK frame was lost. Never repeat a relative move.
+          w.record('RUN confirms ' + w.tx);
+          w.ack = w.tx;
+          this.waitAck = null;
+          pending.res({ n:w.tx, free:Number(free) });
+        } else if (w.checkable === w.tx && performance.now() - w.sentAt >= 350 &&
+                   this.limit - Number(free) === w.positions.get(w.tx) - position - 1 &&
+                   Number(free) < this.limit) {
+          // One step short while older steps are still queued. Verify via a FIFO read first.
+          w.record('queue check ' + w.tx + ' after ' + w.run);
+          this.waitAck = null;
+          pending.res({ checkQueue:true });
+        }
+      }
       for (const key of w.steps.keys()) {
         if (w.positions.get(key) >= position - 10) break;
         w.steps.delete(key);
@@ -577,8 +616,8 @@ export class RobotLink {
       if (cmd === 'END' || cmd === 'STOPPED') this._finishTrace(cmd === 'STOPPED' ? '로봇 정지 신호' : '실행 완료', cmd === 'STOPPED');
     }
   }
-  async runProgram(lines, { group, goAfter = 40, tok = ++this.tok, pace = null } = {}) {
-    if (tok !== this.tok) return false; this.free = this.limit; let started = false;
+  async runProgram(lines, { group, queueFree, drive = false, goAfter = 40, tok = ++this.tok, pace = null } = {}) {
+    if (tok !== this.tok) return false; let started = false;
     this._finishTrace('새 전송');
     const times = new Map();
     for (const line of lines) {
@@ -600,11 +639,78 @@ export class RobotLink {
       }
     };
     try {
+      // DELAY already reports the actual queue space. A prior USB session
+      // may have queued commands without ever reaching GO.
+      if (drive) w.record('manual control steps=' + lines.length + ' preload=3 ahead=8');
+      const available = queueFree === undefined
+        ? (await this.send('SLOTCHK', true, 1500, tok))?.free : queueFree;
+      if (tok !== this.tok || this.watch !== w) return false;
+      w.record('queue before start free=' + available + '/' + this.limit);
+      if (!Number.isInteger(available) || available < 0 || available > this.limit)
+        throw new Error('로봇의 대기열을 확인할 수 없어요. 다시 연결해 주세요.');
+      if (available !== this.limit) {
+        // BOARD resets only an idle queue. Never start on top of a running queue.
+        if (this.limit !== 200 || this.board === 'V1') throw new Error('로봇을 다시 연결해 주세요.');
+        const cleared = await this.send('BOARD,2', true, 3000, tok);
+        if (tok !== this.tok || this.watch !== w) return false;
+        w.record('queue after BOARD free=' + cleared?.free + '/' + this.limit);
+        if (cleared?.free !== this.limit || this.free !== this.limit)
+          throw new Error('로봇에 이전 동작이 남아 있어요. 멈춘 뒤 다시 눌러 주세요.');
+      }
       for (let i = 0; i < lines.length; i++) {
         if (tok !== this.tok) return false;
         while (this.free <= 0) { await this._nextRun(2000); if (tok !== this.tok) return false; if (this.free <= 0 && !started) break; }
+        // Manual control: three packets before GO. Follow actual RUN reports
+        // rather than filling the queue with the entire action on a single press.
+        while (drive && started && (w.run === '-' || i - w.positions.get(w.run) > 8)) {
+          await this._nextRun(1000);
+          if (tok !== this.tok || this.watch !== w) return false;
+        }
         while (pace && started && !pace.room(lines[i])) { await this._nextRun(2000); if (tok !== this.tok) return false; }      /* 음악에 맞출 때는 조금만 앞서 보낸다 — 너무 앞서 보내면 밀린 것을 고칠 수 없다 */
-        await this.send(pace ? pace.line(lines[i]) : lines[i], true, started ? 6000 : 1500, tok);      /* 로봇은 긴 동작(예: 앉았다 서기 1.5초) 중에는 USB 응답이 늦다 — 달리는 중에는 넉넉히 기다린다 */
+        // Avoid overlapping serial writes with a burst of NeoPixel updates.
+        // Only defer if there is a backlog; never alter the robot's motion timings.
+        if (started && w.run !== '-' && this.limit - this.free >= 8) {
+          const pos = w.positions.get(w.run);
+          const shortPause = lines[pos].startsWith('P,') && w.times.get(w.run) <= 100;
+          if (lines[pos].startsWith('C,') || (shortPause && lines[pos + 1]?.startsWith('C,'))) {
+            const until = performance.now() + 150;
+            w.record('LED guard at ' + w.run);
+            while (this.limit - this.free >= 8 && performance.now() < until &&
+                   (w.positions.get(w.run) === pos || lines[w.positions.get(w.run)]?.startsWith('C,'))) {
+              await this._nextRun(Math.max(1, until - performance.now()));
+              if (tok !== this.tok || this.watch !== w) return false;
+            }
+          }
+        }
+        const packet = pace ? pace.line(lines[i]) : lines[i];
+        const id = Number(packet.split(',')[1]);
+        w.checkable = started && times.size === lines.length && this.firmware?.ver >= 26121604 ? id : null;
+        const reply = await this.send(packet, true, started ? 6000 : 1500, tok);
+        w.checkable = null;
+        if (reply?.checkQueue && tok === this.tok && this.watch === w) {
+          // SLOTCHK reads the saved slot without playing it. OK,0 also reports queue space.
+          const probe = await this.send('SLOTCHK', true, 1500, tok);
+          if (tok !== this.tok || this.watch !== w) return false;
+          if (w.ack !== id && w.run !== id) {
+            // Only a new RUN after the read barrier gives an atomic ID + free count.
+            // If a RUN was dropped, a free count alone could cause duplicate motion.
+            const before = w.run;
+            if (Number.isInteger(probe?.free) && probe.free >= 0 && probe.free < this.limit)
+              await this._nextRun(3000);
+            if (tok !== this.tok || this.watch !== w) return false;
+            const ahead = i - w.positions.get(w.run);
+            const queued = this.limit - w.runFree;
+            if (w.ack === id || w.run === id || (before !== w.run && queued === ahead && ahead > 0)) {
+              w.record('queue confirms ' + id);
+              w.ack = id;
+            } else if (before !== w.run && queued === ahead - 1 && queued > 0) {
+              w.record('retry missing ' + id + ' queued=' + queued);
+              await this.send(packet, true, 6000, tok);
+            } else {
+              throw new Error('로봇의 실행 순서를 확인할 수 없어 멈췄어요.');
+            }
+          }
+        }      /* 로봇은 긴 동작(예: 앉았다 서기 1.5초) 중에는 USB 응답이 늦다 — 달리는 중에는 넉넉히 기다린다 */
         if (tok !== this.tok) return false;
         if (!started && i + 1 >= Math.min(goAfter, lines.length, this.limit - 5)) { if(pace?.beforeGo){const wait=pace.beforeGo;pace.beforeGo=null;await wait();if(tok!==this.tok)return false;} await this.send('GO', true, 1500, tok); if (tok !== this.tok) return false; started = true; }
       }
@@ -616,18 +722,20 @@ export class RobotLink {
       throw error;
     }
   }
-  async runTimedProgram(program, pace = null) {
+  async runTimedProgram(program, pace = null, drive = false) {
     const tok = ++this.tok;
     for (let i = 0; i < program.length; i++) {
       const group = program[i];
       if (tok !== this.tok) return false;
-      await this.send('DELAY,' + group.delay, true, 1500, tok);
-      if (i === program.length - 1) return this.runProgram(group.lines, { group, tok, pace, goAfter: pace?.goAfter ?? (pace ? 16 : 40) });
+      const delayAck = await this.send('DELAY,' + group.delay, true, 1500, tok);
+      if (tok !== this.tok) return false;
+      const queueFree = delayAck?.free;
+      if (i === program.length - 1) return this.runProgram(group.lines, { group, queueFree, tok, pace, drive, goAfter: drive ? 3 : pace?.goAfter ?? (pace ? 16 : 40) });
       // Firmware applies DELAY immediately. Wait for the previous queue to drain.
       let timer, wait;
       const drained = new Promise(resolve => { wait = this.finishTimedGroup = { tok, resolve }; });
       try {
-        if (!(await this.runProgram(group.lines, { group, tok, pace, goAfter: pace?.goAfter ?? (pace ? 16 : 40) }))) return false;
+        if (!(await this.runProgram(group.lines, { group, queueFree, tok, pace, drive, goAfter: drive ? 3 : pace?.goAfter ?? (pace ? 16 : 40) }))) return false;
         const timeout = new Promise(resolve => {
           if(!group.waits)timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
         });

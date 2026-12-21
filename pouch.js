@@ -327,10 +327,10 @@
   const extraMotions = {'옆으로 비켜가기':SLOTEX.A, '장애물 연속 넘기':SLOTEX.B, '창작 예시':SLOTEX.E};
   const categories=Object.keys(motionCategories);
   const paletteCategories=[...categories,'불빛','표정·LED','쉬기','반복','입력','내 블록','동작 사전'];
-  const categoryColors={이동:'#79b7ff', 자세:'#69e2d0', 표현:'#ffa8d9', 묘기:'#ffd174', 안무:'#b9a8ff', 미션:'#e2e984',
+  const categoryColors={이동:'#79b7ff', 자세:'#69e2d0', 표현:'#ffa8d9', 묘기:'#ffd174', 안무:'#b9a8ff', '춤 예제':'#b9a8ff', 미션:'#e2e984',
     불빛:'#ff967e', 쉬기:'#c1cadb', 반복:'#87e889', '표정·LED':'#f5a3ff', 입력:'#7fdac7', '내 블록':'#83d6ff', '동작 사전':'#ddbd9a'};
   const categoryIcons={
-    이동:'👣', 자세:'🧍', 표현:'👋', 묘기:'🤸', 안무:'🎵', 미션:'🎯',
+    이동:'👣', 자세:'🧍', 표현:'👋', 묘기:'🤸', 안무:'🎵', '춤 예제':'🎵', 미션:'🎯',
     불빛:'💡', 쉬기:'⏸️', 반복:'🔁', '표정·LED':'🙂', 입력:'👂', '내 블록':'🧩', '동작 사전':'📚'
   };
   function decorateCategoryButton(button,category){
@@ -385,10 +385,12 @@
         const group = songs.find(group => String(group.no) === song.value);
         if (!group) return;
         group.items.forEach((clip,index)=>{
-          clips.append(makeTile({name:danceName(group,clip,index),label:window.motionClipName(clip,index),code:clip.code}));
+          clips.append(makeTile({name:danceName(group,clip,index),label:window.motionClipName(clip,index),code:window.dictCode?.(clip.code) ?? clip.code}));
         });
       }
       song.onchange = showClips;
+      window.__clipNeoRefresh = () => { if (clips.isConnected) showClips(); };      // 네오픽셀을 켜고 끄면 색 줄이 들어갈지도 바뀐다 (리스너는 한 번만 달고, 지금 열린 목록만 다시 그린다)
+      if (!window.__clipNeoBound) { window.__clipNeoBound = true; document.getElementById('bNeo')?.addEventListener('click', () => setTimeout(() => window.__clipNeoRefresh?.(), 0)); }
       parent.append(song, clips);
       showClips();
     }
@@ -427,7 +429,7 @@
     + '#pouchBox .pcErrMark{color:#ff8a80;font-size:13px;cursor:pointer;line-height:1}'
     /* 창: 3D 화면 오른쪽에 떠 있는 메모장 — 제목 줄을 끌어 옮기고, ─ 접기 · ✕ 닫기, 오른쪽 아래 모서리로 크기 바꾸기 (2026-12-06 선생님) */
     + '#pouchBox{position:absolute;top:56px;left:8px;z-index:25;width:390px;container-type:inline-size;min-width:min(220px,calc(100% - 12px));max-width:calc(100% - 12px);display:none;flex-direction:column;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 8px 26px #000b;font-size:12.5px;color:#e8ecf5;max-height:var(--pcMaxHeight,calc(100% - 64px))}'
-    + 'body[data-mode="code"] #pouchBox:not(.off),body[data-mode="show"] #pouchBox:not(.off){display:flex}'
+    + 'body:is([data-mode="code"],[data-mode="lab"]) #pouchBox:not(.off),body[data-mode="show"] #pouchBox:not(.off){display:flex}'
     + '#main:not(.dictPaired)>#pouchBox:not([style*="left:"]){max-width:min(44%,calc(100% - 16px))}'
     + 'body.codeCanvasAvailable #main:not(.dictPaired)>#pouchBox:not([style*="left:"]){max-width:min(72%,calc(100% - 16px))}'
     + '#pouchBox .pcBar{display:flex;flex-shrink:0;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:linear-gradient(#2a3658,#1f2944);border-bottom:1px solid #3a4a78;border-radius:10px 10px 0 0;cursor:grab;user-select:none;touch-action:none;font-weight:700;color:#cfe0ff}'
@@ -435,6 +437,7 @@
     + '#pouchBox .pcWinB{width:24px;height:22px;padding:0;min-width:0;border-radius:5px;border:1px solid #44557f;background:#1a2340;color:#cfe0ff;font-size:12px;line-height:1;cursor:pointer}'
     + '#pouchBox .pcWinB:hover{background:#2c3a63}#pouchBox .pcWinB.x:hover{background:#a33;border-color:#c55}'
     + '#pouchBox .pcBody{box-sizing:border-box;padding:7px 8px 13px;overflow:auto;min-height:0;height:460px}'
+    + '#pouchBox #pouchLoadRow{display:none}#pouchBox.pcMoreOpen #pouchLoadRow{display:flex}#pouchBox #pouchTrayActions button{white-space:nowrap;word-break:keep-all}#pouchBox #pouchMore{flex:0 0 auto;min-width:40px;padding:4px 10px;font-weight:800;letter-spacing:1px}#pouchBox.pcMoreOpen #pouchMore{background:#2f4f8f}'
     + '#pouchBox.min{border-radius:10px}#pouchBox.min .pcBody{display:none}#pouchBox.min .pcBar{border-bottom:0;border-radius:10px}'
     + '#pouchBox .sbRow{display:flex;gap:4px;margin-top:5px}#pouchBox .sbRow button{flex:1}'
     + '#pouchDock{flex:2!important;min-width:0;white-space:nowrap}.codeEditorTools{flex-wrap:nowrap!important}.codeEditorTools>button{padding-inline:5px!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pouchDock.on{border-color:#ffd166}'
@@ -483,10 +486,10 @@
     + '<section id="pouchTray" class="pcTray" aria-label="담은 카드" tabindex="0">'
     + '<div class="pcTrayCards"><div class="pcList" id="pouchList"></div><p id="pouchTrayEmpty" title="복사한 코드는 마우스 오른쪽 단추 → «붙여넣기» 로 넣어요">여기에 블록을 담아요</p></div>'
     + '<div class="sbRow" id="pouchLoadRow"><button type="button" id="pouchLoad" title="왼쪽 여러 줄 입력의 코드를 블록으로 바꿔 주머니에 담아요 (입력창은 그대로예요)">📥 입력창 코드를 블록으로 담기</button></div>'
-    + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리 보기</button><button type="button" id="pouchPut" class="sbBlue" title="입력창 맨 뒤나 커서 위치에 주머니 코드를 넣어요">📥 입력창에 넣기</button></div></section>'
+    + '<div class="sbRow" id="pouchTrayActions"><button type="button" id="pouchPlay" title="주머니의 카드만 화면 로봇으로 실행해요">▶ 미리보기</button><button type="button" id="pouchPut" class="sbBlue" title="«입력창에 넣기» — 입력창 맨 뒤나 커서 위치에 주머니 코드를 넣어요">📥 넣기</button><button type="button" id="pouchMore" aria-expanded="false" aria-controls="pouchLoadRow" title="더 보기 — 입력창 코드를 블록으로 담기">···</button></div></section>'
     + '<section id="pocketCustomDraft" aria-label="내 블록 고치기" hidden><div class="pcMineHead"><span aria-hidden="true">✏️</span><input id="pocketName" maxlength="40" required aria-label="내 블록 이름"><b>고치는 중</b></div>'
     + '<div id="pocketDraftItems" class="pcList" tabindex="-1"></div><div class="pcDraftRow"><button type="button" id="pocketTryBlock" title="내 블록을 저장하기 전에 화면 로봇으로 움직임을 확인해요">▶ 미리 보기</button><button type="button" id="pocketSaveBlock" class="sbBlue" title="고친 내용을 내 블록에 저장해요">💾 저장</button><button type="button" id="pocketCancelBlock">취소</button></div></section>'
-    + '<div class="pcPoseRow"><button type="button" id="pocketAddPose" title="3D 로봇의 다리를 끌어 자세를 만든 뒤 누르면, 그 자세가 모션 블록이 되어 맨 뒤에 붙어요">📸 자세 담기</button><button type="button" id="pocketAddHome" title="마지막 자세가 기본 자세와 다르면 돌아오는 동작을 맨 뒤에 담아요">↺ 복귀 담기</button></div>'
+    + '<div class="pcPoseRow"><button type="button" id="pocketAddPose" title="자세 담기 = 지금 화면 자세를 코드에 담아요. 기본 자세 담기 = 모든 관절이 기본 자세로 돌아오는 동작을 담아요. (위의 «↺ 기본 자세»는 화면 로봇만 되돌려요.)">📸 자세 담기</button><button type="button" id="pocketAddHome" title="자세 담기 = 지금 화면 자세를 코드에 담아요. 기본 자세 담기 = 모든 관절이 기본 자세로 돌아오는 동작을 담아요. (위의 «↺ 기본 자세»는 화면 로봇만 되돌려요.)">↺ 기본 자세 담기</button></div>'
     + '</div></div></div>'
     + '<div class="pcResize pcResizeLeft" title="왼쪽이나 아래로 끌어서 창을 넓혀요"></div>'
     + '<div class="pcResize" title="오른쪽이나 아래로 끌어서 창을 넓혀요"></div>';
@@ -527,7 +530,7 @@
     dock.textContent = '👝 코드 주머니' + (bag.length && !document.body.classList.contains('codeCanvasAvailable') ? ' (' + bag.length + ')' : '');
     dock.setAttribute('aria-expanded', String(isOpen));
   };
-  { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h) { body.style.height = s.h + 'px'; box.style.height = 'auto'; } if (s.min) box.classList.add('min'); if (s.off !== false) box.classList.add('off'); dock.classList.toggle('on', s.off === false); }
+  { const s = ls(); if (s.x != null) place(s.x, s.y); if (s.w) box.style.width = s.w + 'px'; if (s.h && s.h >= 240) { body.style.height = s.h + 'px'; box.style.height = 'auto'; }      /* 너무 작게 저장된 높이는 무시한다 — 창이 한 줄만 남던 것 */ if (s.min) box.classList.add('min'); if (s.off !== false) box.classList.add('off'); dock.classList.toggle('on', s.off === false); }
   function revealPouch() {
     showPouch();
     if (box.parentElement.matches('details')) box.scrollIntoView({block:'nearest'});
@@ -655,7 +658,16 @@
     expandCategories(open);
     if(!open){ repeatTarget=null; showTool(); paint(); }
   };
+  const exampleButton = document.createElement('button');
+  exampleButton.type = 'button';
+  exampleButton.textContent = '춤 예제';
+  exampleButton.title = '안무=곡의 한 조각 · 춤 예제=곡 전체';
+  exampleButton.setAttribute('aria-controls','exBox');
+  exampleButton.setAttribute('aria-expanded','false');
+  decorateCategoryButton(exampleButton,'춤 예제');
+  options.append($('exBox'));
   const tools = [
+    [exampleButton, $('exBox')],
     [$('pouchShowColor'), $('pouchColorSlot')],
     [$('pouchMatrixTool'), $('pouchMatrixBox')],
     [$('pouchInputTool'), $('pouchInputBox')],
@@ -699,6 +711,11 @@
     }
     positionOptions();
   }
+  // 춤 예제를 고르면(코드가 들어간 뒤) 곡 고르는 창은 저절로 닫는다
+  $('songSel')?.addEventListener('change', event => {
+    if (!event.currentTarget.value) return;
+    setTimeout(() => { if (!$('exBox').hidden) { showTool(); exampleButton.focus({ preventScroll: true }); } }, 150);
+  });
   box.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || (!repeatTarget && !event.target.closest('.pcToolbox,#pouchOptions,#pouchMyDrawer'))) return;
     if (repeatTarget) {
@@ -1359,6 +1376,10 @@
       choices.firstElementChild?.focus();
     };
     motionCategoriesBar.insertBefore(control,$('pouchShowColor'));
+    if (category === '안무') {
+      control.title = exampleButton.title;
+      control.after(exampleButton);
+    }
   }
   const paletteIds={'불빛':'pouchShowColor','쉬기':'pouchShowWait','반복':'repeatTool','표정·LED':'pouchMatrixTool','입력':'pouchInputTool',
     '내 블록':'pouchMyBlocks','동작 사전':'pouchDictionary'};
@@ -1371,7 +1392,7 @@
   for(const [control,drawer] of tools) control.onclick=()=>{
     const open=drawer.hidden;
     showTool(open?drawer:null,control);
-    if(open) drawer.querySelector('input,button')?.focus();
+    if(open) drawer.querySelector('input,button,select')?.focus();
   };
   for(const input of motionInputs){
     const make=()=>{
@@ -1646,7 +1667,7 @@
     return { filled: !!bag.length, repeat: bag.some(card => Array.isArray(card.children)),
       inserted: !!source && ('\n'+input+'\n').includes('\n'+source+'\n') };
   };
-  window.hasPocketPreview = () => document.body.dataset.mode === 'code' && bag.length > 0 && !$('pText').value.trim();
+  window.hasPocketPreview = () => ['code','lab'].includes(document.body.dataset.mode) && bag.length > 0 && !$('pText').value.trim();
   $('pouchPlay').onclick = previewPocket;
   function clearPouch() { if (!bag.length) return; if (!confirm('주머니의 카드 ' + bag.length + '개를 모두 뺄까요?\n(입력창의 코드는 그대로예요)')) return; rememberPouch(); cancelEdit(); openI = -1; bag = []; save(); paint(); tray.focus({preventScroll:true}); tst('주머니를 비웠어요'); }
   function copyCard({card}){
@@ -1656,6 +1677,8 @@
     (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>tst('«'+card.name+'» 코드를 복사했어요.'),()=>tst('Ctrl+C로 복사해 주세요.'));
   }
   window.pouchCardActions={canClear:at=>bag.length>0&&!(at&&customDraft&&!canHold(customDraft,at.cards)),saveMine:({card})=>saveMine([card],card.group==='custom'||/^모션 \d+$/.test(card.name)?card.name:''),editing:()=>Boolean(customDraft),clear:clearPouch,target:clipboardTarget,copy:copyCard,paste:(plain,target)=>pasteCode(plain,'',target)};
+  { const more=$('pouchMore'), box0=$('pouchBox');      // «입력창 코드를 블록으로 담기» 는 가끔 쓰는 기능이라 ··· 안에 둔다 (2026-12-18 선생님)
+    more.onclick=()=>{ const on=!box0.classList.contains('pcMoreOpen'); box0.classList.toggle('pcMoreOpen',on); more.setAttribute('aria-expanded',String(on)); }; }
   $('pouchLoad').onclick=()=>{      /* 자바스크립트 화면: 여러 줄 입력의 코드를 블록 카드로 */
     applyEdit();
     const cards=window.codeToPouchCards($('pText').value);
@@ -1691,7 +1714,7 @@
   }
   function put(mode,cards=bag,place=null) {
     applyEdit(); const ta = $('pText'); if (!ta || !cards.length) return; if (ta.readOnly) { roMsg(); return; }
-    const prev=ta.value, codeTab=['code','show'].includes(document.body.dataset.mode);
+    const prev=ta.value, codeTab=['code','lab','show'].includes(document.body.dataset.mode);
     let next, caret;
     if(mode==='cursor' && place){
       const rows=prev.split('\n'), added=compile(cards,'','',codeTab).split('\n');
@@ -1756,7 +1779,7 @@
   // 학생이 직접 조작하는 순간 안내 포인터는 제어를 넘긴다.
   async function walkHint(origin,active){
     const ta=$('pText'), before=ta.value;
-    const ready=()=>active() && document.body.dataset.mode==='code' &&
+    const ready=()=>active() && ['code','lab'].includes(document.body.dataset.mode) &&
       !document.body.classList.contains('codeCanvasAvailable') && !ta.readOnly &&
       ta.value===before && !repeatTarget && draftPanel.hidden && !editP;
     if(!ready()){tst('카드 편집을 마친 뒤 «시범 다시 보기»를 눌러요.');return;}
