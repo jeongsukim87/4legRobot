@@ -372,7 +372,18 @@ export class RobotLink {
         if (trace && trace === this.watch) trace.record('USB write complete ' + n + ' bytes=' + (text.length + 1));
       } catch (e) { clearTimeout(timer); if (mine && this.waitAck === mine) this.waitAck = null; if (p) p.catch(() => {}); throw e; }
       if (!p) return null;
-      try { return await p; } finally { clearTimeout(timer); }
+      /* 로봇이 가끔 «한 줄 왔다» 신호를 놓쳐, 그 줄이 다음 줄이 올 때까지 처리되지 않고 묵는다 (2026-12-23 통신 기록).
+         답이 늦으면 빈 줄을 보내 묵은 줄을 읽게 한다. 로봇은 빈 줄을 버리므로 명령이 두 번 실행되지 않는다. */
+      let kicks = 0, nudge = null;
+      const kick = () => {
+        if (this.waitAck !== mine || ++kicks > 50) return;
+        if (trace && kicks === 1 && trace === this.watch) trace.record('nudge ' + n);
+        this._write('').catch(() => {});
+        nudge = setTimeout(kick, 60);      /* 묵은 줄이 여러 개일 수 있어, 처음 한 번 기다린 뒤에는 빠르게 */
+      };
+      /* 한 번 밀리면 다음 줄도 계속 밀린다(한 줄씩 늦게 읽힌다) — 그때는 바로 밀어 준다. 제때 답이 오면 다시 느긋하게 */
+      if (!this.mock) nudge = setTimeout(kick, this.lagging ? 20 : 180);
+      try { const r = await p; this.lagging = kicks > 0; return r; } finally { clearTimeout(timer); clearTimeout(nudge); }
     }, text === 'STOP');
   }
 
