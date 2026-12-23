@@ -1081,6 +1081,7 @@
         },value=>{
           changeClipSpeed(node,Number(value));
           changed('속도를 바꿨어요.');
+          render();      // 안쪽 블록이 새로 만들어졌으니 화면도 새로 잇는다
         },1);
         speed.classList.add('clipSpeed');
         speed.firstChild.textContent = '';      // «속도» 글씨는 빼고 칸만 (placeholder 1배 + 설명으로 충분)
@@ -1352,6 +1353,7 @@
     if(!inText&&!fromPocket&&!['code','lab'].includes(document.body.dataset.mode))return;      // 코드 탭이면 3D 화면·왼쪽 칸을 누른 뒤에도 된다 (글 입력칸 안은 그 칸의 되돌리기)
     if(restoreClip(fromPocket,redo))event.preventDefault();
   });
+  window.pouchStep=reapply=>restoreClip(true,Boolean(reapply));
   window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply),true);
   function selectedBlock(target){
     if(!visible()||!['code','lab'].includes(document.body.dataset.mode)||document.querySelector('#pouchBox.editingMine'))return null;

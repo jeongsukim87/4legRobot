@@ -26,11 +26,18 @@ const DesignFit=(()=>{
           if(r<0||q<0||r+q>1)continue;
           const id=key(j,k);
           if(!cols.has(id))cols.set(id,[]);
-          cols.get(id).push(p[i+2]+r*(p[i+5]-p[i+2])+q*(p[i+8]-p[i+2]));
+          cols.get(id).push([p[i+2]+r*(p[i+5]-p[i+2])+q*(p[i+8]-p[i+2]),d<0?1:-1]);
         }
       }
     }
-    for(const zs of cols.values())zs.sort((a,b)=>a-b);
+    // 짝·홀로 세면 겹친 도형 안쪽을 빈 곳으로 본다 — 들어가고(+1) 나간(-1) 횟수로 실제 속이 찬 구간을 만든다.
+    for(const [id,hits] of cols){
+      hits.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);
+      if(hits.reduce((n,h)=>n+h[1],0)!==0){cols.set(id,hits.map(h=>h[0]));continue;}      // 닫히지 않은 모양은 예전 방식으로
+      const spans=[];let w=0;
+      for(const [z,s] of hits){if(w===0)spans.push(z);w+=s;if(w===0)spans.push(z);}
+      cols.set(id,spans);
+    }
     function inside(x,y,z){
       if(x<0||x>300||y<0||y>300)return 0;
       const zs=cols.get(key(x,y));

@@ -3,7 +3,7 @@
   'use strict';
   const W = window.WorkStorage;
   const FMT = '4leg-work', VER = 1, DOCDB = 'robot_doc';
-  const SEAT_LOCAL = ['robot_gallery', 'robot_gallery_cid', 'robot_gallery_sent', 'robot_gallery_bag', 'robot_err_auto', 'fb_draft', 'fb_last'];
+  const SEAT_LOCAL = ['robot_gallery', 'robot_gallery_cid', 'robot_gallery_sent', 'robot_gallery_total', 'robot_gallery_bag', 'robot_err_auto', 'fb_draft', 'fb_last'];
   const SEAT_SESSION = ['fb_draft', 'fb_sent'];
   const $ = id => document.getElementById(id);
   const initialTime = Date.now();
@@ -106,7 +106,7 @@
     } catch (_) {
       warn.push('공연 작업·음악');
     }
-    return { edit: generation, draft: { id: work.id, rev: work.rev, name: work.name, dirty: work.dirty, ls: work.ls, idb }, warn };
+    return { edit: generation, draft: { id: work.id, rev: work.rev, name: work.name, dirty: work.dirty, ls: { ...work.ls, ...window.__unsavedWork }, idb }, warn };
   }
   async function captureCurrent(includeAudio = true) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -365,6 +365,7 @@
   async function onNew(seat = false) {
     await queue;
     await syncConflict();
+    window.__flushDraft?.(); window.__flushPouch?.();      // 방금 넣은 줄까지 담고 나서 새 작업으로
     if (!seat && (W.active.name || W.active.dirty || W.active.rev) && !confirm('이 탭에서 새 작업을 시작할까요? 아직 파일로 저장하지 않은 변경은 브라우저에 보관해요.')) return;
     const oldId = W.active.id;
     if (seat || W.active.needsCommit) {

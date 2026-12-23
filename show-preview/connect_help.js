@@ -400,7 +400,7 @@
         <p></p>
       </div>
       <p class="ch-summary">다른 탭이나 앱(MakeCode·Scratch)이 마이크로비트를 쓰고 있으면 연결이 막힐 수 있어요.</p>`;
-    guide.after(dialog);
+    document.body.append(dialog);      // 좁은 옆 칸 안에 두면 잘린다
 
     const tabs = [...dialog.querySelectorAll('[role="tab"]')];
     const panel = dialog.querySelector('[role="tabpanel"]');

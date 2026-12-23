@@ -132,7 +132,11 @@ const DesignCheck=(()=>{
     const volume=Math.abs(sum/6);
     return {approximate:!solids,size,volume,weight:volume*.00124,center:moment.map(x=>sum?x/(4*sum):NaN),
       fits:[1,2,4].some(n=>n*(size[0]+5)<=255&&4/n*(size[1]+5)<=255),over:100*down/area,
-      prints:[1,3].map(d=>G.section(p,min[1]+d,1))};
+      prints:[1,3].map(d=>{      // 겹친 도형은 한 번만 센다
+        const cut=G.section(p,min[1]+d,1);
+        if(solids?.length>1)cut.area=solids.reduce((s,m)=>s+G.section(m,min[1]+d,1).area,0);
+        return cut;
+      })};
   }
 
   function inspect(m,p){
@@ -182,7 +186,7 @@ const DesignCheck=(()=>{
       {center:[x,y,m.z-1.25],size:[12.2,32.5,2.5]},
       {center:[x,y+5.4,z-14.65],size:[8.8,8.8,2.3],round:true},
       {center:[x,y+5.4,z-18],size:[4.4,4.4,4.4],round:true},
-      {center:[x,y+14.4,z+9.5],size:[4,6,1.6]},
+      {center:[x,y+14.4,z+9.5],size:[4,6,1.6],cable:true},
       ...[a,b].map(h=>({center:[...h.center.slice(0,2),m.z-1.25],size:[2.1,2.1,2.7],round:true,screw:true}))
     ];
     // LEGV.h.EG: L local X,Y,Z -> Y,-X,Z. Seat its boss on the shaft axis.
@@ -225,10 +229,10 @@ const DesignCheck=(()=>{
     for(const {o,mesh} of parts){
       if(!o||o.hole||o.hidden||!mesh.length)continue;
       const b=G.bounds(mesh);
-      for(const {center,size,back,screw} of assembly){
+      for(const {center,size,back,screw,cable} of assembly){
         if(screw)continue;
-        // Sweep the servo from below and the rear plate from above.
-        const lo=center.map((v,i)=>i===2&&!back?b.min[i]:Math.max(b.min[i],v-size[i]/2));
+        // Sweep the servo from below and the rear plate from above. The cable bends into its notch, so it only needs its own space.
+        const lo=center.map((v,i)=>i===2&&!back&&!cable?b.min[i]:Math.max(b.min[i],v-size[i]/2));
         const hi=center.map((v,i)=>i===2&&back?b.max[i]:Math.min(b.max[i],v+size[i]/2));
         if(hi.every((v,i)=>v>lo[i]+1e-5)&&(coarse||intersectsBox(mesh,lo,hi)))
           hits.push({back,center:hi.map((v,i)=>(v+lo[i])/2),size:hi.map((v,i)=>v-lo[i])});
