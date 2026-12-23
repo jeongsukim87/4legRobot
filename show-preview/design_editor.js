@@ -179,7 +179,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    const target=plane||{point:new T.Vector3(),normal:new T.Vector3(0,0,1)};
    DesignPlane.attach(items,target,center).forEach((pose,i)=>Object.assign(items[i],pose));
  }
- function placeNew(o){if(plane)place([o],true);}
+ function placeNew(o){if(plane)place([o],true);else if(o.type!=='stl')o.pos[2]=o.size[2]/2;}      // 바닥에 반쯤 묻혀 나왔다
  const attachButton=button(actions,'선택한 도형을 작업 평면에 붙이기',()=>{
    for(const o of leaders(movable()))place(members(o));
    refresh();
@@ -275,9 +275,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
           [views[4],'','M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M8 8h8v8H8Z']])
  ];
  spatial[3].classList.add('views');
- const clearance=o=>o.pos[2]-o.size[2]/2;
+ // 돌린 도형은 실제 가장 낮은 점으로 잰다
+ const clearance=o=>o.type==='group'?o.pos[2]-o.size[2]/2:G.bounds(DesignGen.join(DesignShapes.shells(o))).min[2];
  function setClearance(o,mm){
-   o.pos[2]=o.size[2]/2+Math.max(0,mm);
+   o.pos[2]+=Math.max(0,mm)-clearance(o);
  }
  function properties(){
    const list=get('.list'),props=get('.props');
@@ -326,9 +327,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      label.textContent='그룹 '+members(o).length+'개';
      b.center.forEach((v,k)=>{
        props.append('XYZ'[k]);
-       field(props,'그룹 위치 '+'XYZ'[k],+v.toFixed(3),n=>{for(const p of members(o))p.pos[k]+=n-v;});
+       field(props,'그룹 위치 '+'XYZ'[k],+v.toFixed(3),n=>{for(const p of members(o))if(!p.locked)p.pos[k]+=n-v;});
      });
      props.append('크기 '+b.size.map(n=>n.toFixed(2)).join(' × ')+' mm');
+     if(members(o).some(p=>p.locked))props.append(document.createElement('br'),'🔒 잠근 도형은 움직이지 않아요');
      return;
    }
    function field(el,name,value,set,type='number'){
@@ -468,7 +470,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      frame.position.set(...(editable?o.pos:b.center));
      if(editable){
        frame.rotation.set(...o.rot.map(a=>a*Math.PI/180),'ZYX');
-       if(o.mirror)frame.scale.x=-1;
+       // 도형은 돌린 뒤 뒤집는다. Three.js 는 뒤집은 뒤 돌리니 회전도 거울에 비춘 값으로 바꾼다
+       if(o.mirror){const q=frame.quaternion;q.set(q.x,-q.y,-q.z,q.w);frame.scale.x=-1;}
      }
      const box=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(...size)),new T.LineBasicMaterial({color:0x69f6ff}));
      box.applyMatrix4((frame.updateMatrix(),frame.matrix));
@@ -655,7 +658,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
      const dz=(y-e.clientY)*2*cam.top/(cam.zoom*view.clientHeight);
      if(h?.lift){
        if(o.group)o.pos[2]=initial.pos[2]+Math.max(-clearance(h.object),round(dz));
-       else setClearance(o,clearance(initial)+round(dz));
+       else{o.pos[2]=initial.pos[2];setClearance(o,clearance(o)+round(dz));}
      }else if(h&&o.group){
        const {size,pos}=h.object,delta=movement.toArray();
        if(h.height)delta[2]=dz;
@@ -730,5 +733,5 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,u
    }
    if(action){e.preventDefault();e.stopImmediatePropagation();action();}
  },true);
- return {show,render,buttons,placeNew};
+ return {show,render,buttons,placeNew,clearPlane:()=>setPlane(null)};
 }

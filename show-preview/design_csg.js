@@ -76,16 +76,17 @@ const DesignCSG=(()=>{
    if(volume<0)for(const p of out)p.flip();
    return out;
  }
- function fromPolys(polys){
+ // 꼭짓점을 합치는 간격 EPS 는 바깥에서 정한다 — 다리 좌표(-75 근처)의 Float32 오차와 비슷한 값 하나로는 구 같은 둥근 구멍이 자주 실패했다.
+ function fromPolys(polys,EPS=1e-5){
    // Weld nearby vertices, including neighbours across cell boundaries.
    const cells=new Map(),points=[],out=[],edges=new Map();
    function weld(v){
      const [x,y,z]=v.map(n=>Math.floor(n/EPS));
      for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)for(let k=z-1;k<=z+1;k++){
-       const p=cells.get([i,j,k].join());
-       if(p&&Math.hypot(...sub(p,v))<=EPS)return p;
+       for(const p of cells.get([i,j,k].join())||[])if(Math.hypot(...sub(p,v))<=EPS)return p;
      }
-     const p=v.map(Math.fround);p.id=points.length;points.push(p);cells.set([x,y,z].join(),p);return p;
+     const p=v.map(Math.fround);p.id=points.length;points.push(p);
+     const at=[x,y,z].join();if(cells.has(at))cells.get(at).push(p);else cells.set(at,[p]);return p;
    }
    const loops=polys.map(p=>[...new Set(p.v.map(weld))]).filter(v=>v.length>=3);
    const axes=[0,1,2].map(k=>points.slice().sort((a,b)=>a[k]-b[k]));
@@ -99,6 +100,12 @@ const DesignCSG=(()=>{
    }
    // Insert T-junctions on both sides before triangulating convex fragments.
    for(const loop of loops){
+     // 합치고 나니 실처럼 납작해진 조각은 버린다 (양옆 조각이 그 모서리를 서로 나눠 가진다)
+     let far=0,wide=0,tip=loop[0];
+     for(const p of loop){const d=Math.hypot(...sub(p,loop[0]));if(d>far){far=d;tip=p;}}
+     const along=sub(tip,loop[0]);
+     for(const p of loop)wide=Math.max(wide,Math.hypot(...cross(sub(p,loop[0]),along))/(far||1));
+     if(wide<=EPS)continue;
      const ring=[];
      loop.forEach((a,i)=>{
        const b=loop[(i+1)%loop.length],d=sub(b,a),len=dot(d,d);
@@ -123,13 +130,25 @@ const DesignCSG=(()=>{
    for(const count of edges.values())if(count!==1000001)fail();
    return new Float32Array(out);
  }
+ // 합치는 간격을 조금씩 넓혀 보고, 그래도 안 닫히면 구멍을 눈에 안 보일 만큼(0.002 mm 안팎) 옮겨 다시 해 본다.
  function subtract(mesh,hole){
    if(!mesh.length||!hole.length)return mesh;
+   let error;
+   for(const move of [0,.0013,-.0021]){
+     const h=move?hole.map((v,i)=>v+move*[1,.7,-.6][i%3]):hole;
+     try{return cut(mesh,h);}catch(e){if(e instanceof RangeError)throw e;error=e;}
+   }
+   throw error;
+ }
+ function cut(mesh,hole){
    const a=new Node(toPolys(mesh)),b=new Node(toPolys(hole));
    if(!a.plane||!b.plane)fail();
    a.invert();a.clipTo(b);b.clipTo(a);b.invert();b.clipTo(a);b.invert();
    a.build(b.all());a.invert();
-   return fromPolys(a.all());
+   const polys=a.all();
+   let error;
+   for(const eps of [1e-5,3e-5,1e-4,3e-4,1e-3])try{return fromPolys(polys,eps);}catch(e){error=e;}
+   throw error;
  }
  return {subtract,toPolys,fromPolys};
 })();

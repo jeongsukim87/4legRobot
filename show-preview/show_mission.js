@@ -326,7 +326,7 @@
   });
   window.addEventListener('show:event', e => {
     if (mc.current() < 0 || mc.finished()) return; const d = e.detail || {}, v = view(); if (!v) return;
-    if (d.type === 'play') { flags.play = true; if (v.secs[0]?.has) flags.playAfterFirst = true; if (d.robot) flags.robot = true; }
+    if (d.type === 'play') { flags.play = true; if (v.secs[0]?.has) flags.playAfterFirst = true; }      // flags.robot 은 로봇이 실제로 출발했을 때 «robot» 알림으로
     else flags[d.type] = true;
     setTimeout(evaluate, 0);
   });

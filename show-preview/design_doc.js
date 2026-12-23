@@ -45,7 +45,7 @@ const DesignDoc=(()=>{
    const past=[],future=[];
    const key=d=>JSON.stringify(d,(k,v)=>k==='vertices'||k==='selection'?undefined:v);
    let last=copy(doc);
-   return {past,future,select(){last.selection=doc.selection.slice();},
+   return {past,future,reset(){past.length=future.length=0;last=copy(doc);},select(){last.selection=doc.selection.slice();},
      commit(){
        if(key(last)===key(doc))return;
        past.push(last);if(past.length>100)past.shift();

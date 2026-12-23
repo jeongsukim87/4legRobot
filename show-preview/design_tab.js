@@ -43,7 +43,7 @@
       <label><input type="checkbox" data-dz="show-servo" checked> 서보 보기</label>
       <label><input type="checkbox" data-dz="show-servo-back" checked> 서보 뒷부품 보기</label>
       <label><input id="wireD" type="checkbox"> 선으로 보기</label>
-      <label>투명도 <input id="alphaD" type="range" min="0" max="95" value="45"></label>
+      <label>투명도 (날·파랑) <input id="alphaD" type="range" min="0" max="95" value="45"></label>
       <label>단면 높이 <span id="cutValue"></span><input id="cutD" type="range" min="0" max="17.3" step=".1" value="17.3"></label>
       오른쪽 버튼을 누른 채 끌면 시점이 돌아가고, 휠로 확대해요 (휠 누르고 끌면 옮겨져요).<div class="dzRow">
       <button id="resetD">위에서 보기</button> <button id="sideD">옆에서 보기</button>
@@ -77,7 +77,7 @@
     download('lowerleg_'+k,k==='base'?bytes:k==='holes'?
       G.write(C.template(mount),false,'4Leg Spider Robot Studio hole template'):G.write(original,k==='H'));
   };
-  function current(){return drawn;}
+  function current(){solid();return drawn;}
   find('#checkD').onclick=()=>{
     const p=current(),s=C.stats(p),parts=C.pieces(p);
     const lines=C.inspect(mount,p).map(({values,blocked,signal},i)=>
@@ -156,7 +156,14 @@
   }
   const ref=model(original,0x959ca8,0), blue=model(base,0x238cff,1);
   ref.position.set(...G.align(base,original));
-  let drawn, offset, serial=0;
+  let drawn, offset, loads=0, lazy=null;
+  // 구멍 도형은 ① 설계에서는 계산을 미룬다. 다른 탭에서 내 다리를 쓸 때 그때 뚫는다.
+  function solid(){
+    if(drawn||!lazy)return;
+    const make=lazy;lazy=null;
+    try{drawn=make();checkServoOf(drawn);}catch(e){toast('⚠ '+e.message);}
+  }
+  const checkServoOf=p=>{if(marks.length)p.servoBlocked=true;};
   const servoWarning='❌ 서보가 들어갈 길에 도형이 걸려요';
   const assembly=C.servoParts(mount,new Float32Array(decode(window.PARTS.find(p=>p.id==='L').data).buffer));
   const servo=new THREE.Group(),backPlate=new THREE.Group();
@@ -229,9 +236,8 @@
     find('#infoD').textContent=label+' · 삼각형 '+(p.length/9).toLocaleString()+'개\n크기 '+dims(size)+' mm\n부피 '+(p.solids?C.stats(p).volume:G.volume(p)).toFixed(1)+' mm³'+(p===base?'':'\n기본과 차이 '+dims(size.map((x,i)=>x-box.size[i]))+' mm');
   }
   info(base,'기본');
-  function setDrawing(p){
-    serial++;
-    drawn=p;
+  function setDrawing(p,make=null){
+    drawn=p;lazy=make;
     find('#checkD').disabled=!p;
     changed();
   }
@@ -314,7 +320,7 @@
       made=true;
       try{localStorage.setItem('dzLegMade','1');}catch{}
     }
-    legSwitch.hidden=!(fittedLegs||made&&!blocked)||!['code','show','lab','ctrl'].includes(MODE.cur);
+    legSwitch.hidden=!(fittedLegs||made&&(!blocked||lazy))||!['code','show','lab','ctrl'].includes(MODE.cur);
     legSwitch.setAttribute('aria-pressed',!!fittedLegs);
     legSwitch.title=fittedLegs?'내 다리 적용 중 · 원래 다리로 되돌리기':'원래 다리 · 내 다리로 바꾸기';
     badge.hidden=fitting||!legSwitch.hidden||!fittedLegs;
@@ -363,6 +369,7 @@
     return next;
   }
   function applyLeg(){
+    solid();
     return !reason()&&ready()&&swap(makeLegs());
   }
   function restoreLeg(){return fittedLegs?ready()&&swap(null):true;}
@@ -463,11 +470,11 @@
   cancel();syncMode();
   async function load(file){
     if(!file)return;
-    const id=++serial;
+    const id=++loads;      // 읽는 동안 도형을 만져도 가져오기는 이어진다
     try{
       if(file.size>G.maxBytes) throw Error('20MB 이하의 파일을 골라 주세요.');
       const buf=await file.arrayBuffer();
-      if(id!==serial)return;
+      if(id!==loads)return;
       const p=/\.obj$/i.test(file.name)?G.readObj(new TextDecoder().decode(buf)):G.read(buf);
       const m=G.mount(p), a=G.anchor(p,m||null);
       info(p,'내 모양');
@@ -475,7 +482,7 @@
       offset=m?mount.origin:G.anchor(base,null);
       for(let i=0;i<p.length;i++) p[i]-=a[i%3];
       editor.uploaded(C.transform(p,[1,1,1],offset));
-    }catch(e){if(id!==serial)return; DesignTab.goStep(1); find("#uploadD").open=true; find('#infoD').textContent=e.message;}
+    }catch(e){if(id!==loads)return; DesignTab.goStep(1); find("#uploadD").open=true; find('#infoD').textContent=e.message;}
   }
   find('input[type=file]').onchange=e=>{load(e.target.files[0]); e.target.value='';};
   for(const el of [panel,view]){

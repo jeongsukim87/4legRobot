@@ -26,7 +26,7 @@
   const progOk = () => $('rbSteps')?.querySelector('li')?.classList.contains('done');
   const CHECK = {
     link: () => [connected(), !!progOk()],
-    wiz: () => [!!flags.wiz, !!flags.wiz && flags.wizShown && $('calWiz')?.style.display === 'none'],
+    wiz: () => [!!flags.wiz, !!flags.wiz && $('calWiz')?.dataset.done === '1'],
     save: () => { const n = $('calName')?.value.trim(); const ok = !!n && ls('robot_cal_saved') !== snap.s && ls('robot_cal_saved').includes(JSON.stringify(n).slice(0, -1)); if (ok) flags.saved = true; return [!!flags.saved, !!flags.saved && !!flags.load]; },
     burn: () => [!!flags.burn, /로봇에 저장했어요/.test($('calSaveMsg')?.textContent || '')],
   };

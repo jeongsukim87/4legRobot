@@ -381,6 +381,7 @@
   }
   function press(key, demo) {
     if (!inCtrl() || running || drag) return;
+    tryLive();      // 로봇이 연결돼 있으면 3D 조종기를 먼저 만지지 않아도 같이 움직인다
     const code = codeOf(key);
     if (buttons.get(key)?.classList.contains('diag')) {
       if (!code) {
@@ -398,7 +399,7 @@
     if (!code) return status('빈 칸이에요. 코드 탭에서 동작을 담아 주세요.');
     const session = direct;
     const job = running = {
-      key, code, target:session.link, line,
+      key, code, target:session.link, line, delay:SPD[spd].ms,
       valid:()=>running === job && session === direct && valid(),
       screen:()=>{ if (job.valid()) robotDo(key,code); },
       done:message=>{
@@ -557,7 +558,8 @@
     say('B ' + tapN + '번');
     clearTimeout(tapT);
     tapT = setTimeout(()=>{
-      const n = tapN; tapN = 0; tilt(null, 'A'); say(''); act('B연타:' + n);
+      const n = tapN; tapN = 0; if (!inCtrl() || document.hidden) return;
+      tilt(null, 'A'); say(''); act('B연타:' + n);
       if (TAPS[n]) return fire(TAPS[n]);
       changeNumber(n === 1 ? 1 : -1);
     },400);
@@ -639,16 +641,21 @@
     const keys = {ArrowUp:'1',ArrowDown:'2',ArrowLeft:'3',ArrowRight:'4'};
     window.addEventListener('keydown',e=>{
       if (drag && e.key==='Escape') { drop(false); return; }
-      if (!direct || !inCtrl() || e.isComposing || e.ctrlKey || e.altKey || e.metaKey ||
+      if (!inCtrl() || (!direct && !window.RobotUI?.connected?.()) || e.isComposing || e.ctrlKey || e.altKey || e.metaKey ||
           e.target.closest?.('input,select,textarea,[contenteditable="true"]') ||
           Array.from(document.querySelectorAll('dialog[open], [aria-modal="true"], #coach')).some(x=>x.getClientRects().length)) return;
       const key = keys[e.code] || (/^Key[A-F]$/.test(e.code) && e.code.slice(3));
       if (!key && !(e.code==='Enter' && e.target.closest?.('#ctDirs,#ctFns'))) return;
       if (!key && !e.repeat) return;
+      if (key && !e.repeat && !running) tryLive();
+      if (!direct) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (key && !e.repeat && !running) buttons.get(key).click();
     },true);
-    const exit = ()=>{ if (direct) practice(); };
+    const exit = ()=>{
+      if (tapN) { clearTimeout(tapT); tapN = 0; tilt(null,'A'); say(''); }      // 세고 있던 B 연타를 버린다 — 창을 떠난 뒤 로봇이 움직일 수 있었다
+      if (direct) practice();
+    };
     window.addEventListener('studio:usbGone',exit);
     window.addEventListener('blur',exit);
     window.addEventListener('pagehide',exit);

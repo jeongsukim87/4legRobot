@@ -2372,7 +2372,7 @@ async function runInputMotion(code,steps,remote){
       if(!alive())return;
       RUNLN=st.ln; RUNREP=st.rep||null;
       if(st.t==='wait'){
-        if(!phase||!phase.ended&&phase.n===n)await listen([st.input],()=>phase?phase.ended||phase.n>n:run.chosen);
+        if(!phase||!phase.ended&&phase.n===n){ await listen([st.input],()=>phase?phase.ended||phase.n>n:run.chosen); if(phase&&alive()&&phase.n>n)window.RobotMissions?.heard(st.input); }      /* 진짜 로봇의 로고·소리로 넘어간 것도 미션이 안다 */
         continue;
       }
       if(displayEvent(st)){
@@ -2415,6 +2415,7 @@ async function runInputMotion(code,steps,remote){
       const event=remote?.events.shift();
       const h=handlers.find(h=>h.input===(event?.input||run.chosen));
       if(!h)continue;
+      if(event)window.RobotMissions?.heard(h.input);
       run.betweenHandlers=false;
       run.inHandler=true;
       await play(h.steps,event);
@@ -2472,13 +2473,14 @@ async function runMotion(code,delay){
     if(displayEvent(st)){ neoCmd(st,window.PLAYSPEED||1); continue; }
     if(st.t==='pause'){
       if(leds){await playTimed(st);continue;}
-      const deadline=performance.now()+st.ms/(window.PLAYSPEED||1);
-      RUNINFO.live=deadline;
+      let rest=st.ms, last=performance.now();      // 도는 중에 속도를 바꾸면 남은 시간부터 새 속도로
       // 긴 대기도 설정 시간만큼 진행하되, 중지·재시작하면 남은 대기를 버린다.
       do {
-        const remaining=Math.max(0,deadline-performance.now());
-        await new Promise(resolve=>setTimeout(resolve,Math.min(remaining,1000)));
-      } while(tok===motionTok&&performance.now()<deadline);
+        const sp=window.PLAYSPEED||1, slice=Math.min(rest/sp,100);
+        RUNINFO.live=last+slice;
+        await new Promise(resolve=>setTimeout(resolve,slice));
+        const now=performance.now(); rest-=(now-last)*sp; last=now;
+      } while(tok===motionTok&&rest>0);
       continue;
     }
     const from=D.slice(), to=st.t==='home'?new Array(12).fill(0):D.map((v,i)=>v+st.d[i]);
@@ -2488,8 +2490,8 @@ async function runMotion(code,delay){
       D=to;
       continue;
     }
-    const t0=performance.now(), dur=Math.max(st.ms,30)/(window.PLAYSPEED||1);
-    await new Promise(res=>{const f=now=>{if(tok!==motionTok)return res(); if(RUNINFO)RUNINFO.live=performance.now();const k=Math.min(1,(now-t0)/dur);applyD(from.map((v,i)=>v+(to[i]-v)*k));k<1?requestAnimationFrame(f):res();};requestAnimationFrame(f);});
+    const dur=Math.max(st.ms,30); let done=0, last=performance.now();
+    await new Promise(res=>{const f=now=>{if(tok!==motionTok)return res(); if(RUNINFO)RUNINFO.live=performance.now();done+=Math.max(0,now-last)*(window.PLAYSPEED||1); last=Math.max(last,now); const k=Math.min(1,done/dur);applyD(from.map((v,i)=>v+(to[i]-v)*k));k<1?requestAnimationFrame(f):res();};requestAnimationFrame(f);});
     D=to;
   }
   if(tok===motionTok){
@@ -3904,7 +3906,7 @@ function phOff(silent){
 function phReset(quiet){ if(!PH.on)return; phBuild(); phSync(); if(quiet!==true)toast('처음 자세로 되돌렸어요'); }
 $('#pPhys').onclick=()=>{ if(PH.on){ PH.userOff=true; phOff(); } else { PH.userOff=false; phOn(); } };
 ['#pBasic','#pAsm'].forEach(sel=>$(sel).addEventListener('click',e=>{ if(PH.on){ e.stopImmediatePropagation(); phReset(); } },true));
-$('#pStop').addEventListener('click',()=>{ if(PH.on)PH.run=null; });
+$('#pStop').addEventListener('click',()=>{ PH.paused=false; if(PH.on)PH.run=null; });      /* 일시정지한 채 중지하면 물리가 계속 멈춰 있었다 */
 $('#pStab').addEventListener('change',e=>{ if(PH.on&&e.target.checked){ e.target.checked=false; toast('물리 모드에서는 상태가 따로 표시돼요'); } },true);
 /* 동작 코드를 다루면 물리가 켜지고, 실행은 바로 물리로 한다 (부하 분석은 «부하 분석» 버튼을 눌렀을 때만). 「물리 끄기」를 누르면 예전처럼 단순 재생 */
 { const _rm=runMotion; let busy=false;
@@ -4055,7 +4057,7 @@ function insertWorkLine(line){
   const ta=$('#pText'), txt=ta.value; let at=null;
   if(Number.isInteger(POSE.insertW)&&POSE.insertW>=0){ const lines=txt.split('\n'); let idx=[];      /* 실제로 도는 Work 의 줄 번호로 — 주석 속 Work·await Work 를 잘못 세었다 (공통검토 #179) */
     try{ idx=parseMotion(txt,25).filter(s=>s.t==='work').map(s=>s.ln); }catch(e){}
-    if(new Set(idx).size===idx.length&&POSE.insertW<idx.length-1){ at=idx[POSE.insertW]; lines.splice(at+1,0,line); ta.value=lines.join('\n'); POSE.insertW++; return at+2; } }
+    if(new Set(idx).size===idx.length&&POSE.insertW<idx.length){ at=idx[POSE.insertW]; lines.splice(at+1,0,line); ta.value=lines.join('\n'); POSE.insertW++; return at+2; } }
   { const lines=txt.split('\n'); let h=lines.findIndex(l=>/^\s*input\s*\.\s*(onLogoEvent|onSound|setSoundThreshold)\b/.test(l));      /* «때마다» 블록이 있으면 그 앞에 넣는다 — 뒤에 붙으면 «맨 끝에 놓아요» 오류 (GPT 검토) */
     if(h>=0){ if(h>0&&/^\s*\/\/ ▼/.test(lines[h-1]))h--; lines.splice(h,0,line); ta.value=lines.join('\n'); POSE.insertW=null; return h+1; } }
   ta.value=(txt.trim()?txt.replace(/\s+$/,'')+'\n':'')+line; POSE.insertW=null; return null;
@@ -4187,7 +4189,7 @@ addEventListener('keydown',e=>{
 /* --- Work 한 줄 만들기 · 복사 · 입력창에 한 줄 넣기 --- */
 $('#bCopyWork').onclick=()=>{ const t=$('#outWork').value; if(!t){ toast('바뀐 각도가 없어요'); return; } (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요'),()=>{ $('#outWork').select(); document.execCommand('copy'); toast('복사했어요'); }); };
 $('#bAppendWork').onclick=()=>{ const d=poseDelta(); if(!d.some(v=>v!==0)){ toast('바뀐 각도가 없어요'); return; } if($('#pText').readOnly){ toast('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요'); return; }      // (공통검토 #142)
-  const ta=$('#pText'), ln=insertWorkLine(window.__tourLine||workLine()); ta.dispatchEvent(new Event('input')); POSE.base=curD.slice(); angRefresh(true); poseOutput();
+  const ta=$('#pText'), before=ta.value, ln=insertWorkLine(window.__tourLine||workLine()), after=ta.value; ta.value=before; if(!window.applyCodeEditorText?.(after)){ ta.value=after; ta.dispatchEvent(new Event('input')); }      /* 블록 되돌리기(Ctrl+Z) 기록에 남긴다 */ POSE.base=curD.slice(); angRefresh(true); poseOutput();
   if(ln){ toast(ln+'번째 줄에 넣었어요 (멈춘 곳 바로 뒤) — 이 자세가 기준이 돼요'); ta.scrollTop=Math.max(0,(ln-3)*16); } else { toast('코드 맨 끝에 추가했어요 — 이 자세가 기준이 돼요'); ta.scrollTop=ta.scrollHeight; } };
 /* 기준 자세를 새로 잡아야 하는 때: 자세 버튼 · 실행 */
 ['#pBasic','#pAsm'].forEach(sel=>$(sel).addEventListener('click',()=>{ POSE.base=null; POSE.insertW=null; RUNPOS.active=false; if(typeof PH!=='undefined')PH.at=null; setTimeout(()=>{ angRefresh(true); poseOutput(); },60); }));
@@ -4386,16 +4388,18 @@ function codeStats(){
 }
 let statT=0; const statSoon=()=>{ clearTimeout(statT); statT=setTimeout(codeStats,150); };
 $('#pText').addEventListener('input',statSoon); $('#pDelay').addEventListener('change',codeStats); codeStats();
+const UNSAVED=window.__unsavedWork={};      // 저장 공간이 꽉 차 브라우저에 못 쓴 값 — 작업 파일을 만들 때는 이것을 담는다
 const CODEDRAFT={v:null};      // 공연 탭에 있는 동안 맡아 두는 코딩 초안 (입력창은 그동안 공연 클립을 보여 준다)
 /* --- 코딩창 초안 · 속도 자동 저장 (새로고침해도 남고, «내 작업» 파일에도 들어간다) --- */
 (function(){ const ta=$('#pText'), dl=$('#pDelay'); if(!ta||!dl)return; const KC='robot_code_draft', KD='robot_code_delay';
   try{ const v=WorkStorage.getItem(KC); if(v!=null&&!ta.value.trim()&&v.trim()){ ta.value=v; ta.dispatchEvent(new Event('input')); } const d=WorkStorage.getItem(KD); if(d&&[...dl.options].some(o=>o.value===d)){ dl.value=d; dl.dispatchEvent(new Event('change')); } }catch(e){}
   const inShow=()=>document.body.dataset.mode==='show', cur=()=>inShow()?CODEDRAFT.v:ta.value;      // 공연 탭에서는 입력창이 «클립» 을 보여 주므로, 코딩 초안은 CODEDRAFT 에 따로 둔다
   const warning=document.createElement('div'); warning.hidden=true; warning.setAttribute('role','status'); warning.textContent='⚠ 코드가 저장되지 않았어요. 💾 저장으로 파일을 만들어 두세요'; ta.closest('.taWrap').after(warning);
-  let last=ta.value, tm=0; const flush=()=>{ clearTimeout(tm); const raw=cur(), v=raw==null?null:(window.__studentCode?.(raw)??raw); if((window.__tourDemo&&!window.__studentCode)||window.WorkBackup?.replacing()||v==null||(v===last&&warning.hidden))return; try{ WorkStorage.setItem(KC,v); last=v; warning.hidden=true; }catch(e){ warning.hidden=false; } };      // 처음(또는 복원한) 값에서 바뀐 때만 — 저장 파일을 열고 다시 불러올 때 빈 창이 파일 속 초안을 덮어쓰지 않는다      // 안내(튜토리얼)가 잠깐 넣는 예시 줄은 저장하지 않는다
+  let last=ta.value, tm=0; const flush=()=>{ clearTimeout(tm); const raw=cur(), v=raw==null?null:(window.__studentCode?.(raw)??raw); if((window.__tourDemo&&!window.__studentCode)||window.WorkBackup?.replacing()||v==null||(v===last&&warning.hidden))return; try{ WorkStorage.setItem(KC,v); last=v; warning.hidden=true; delete UNSAVED[KC]; }catch(e){ warning.hidden=false; UNSAVED[KC]=v; window.__markWorkDirty?.(); } };      // 처음(또는 복원한) 값에서 바뀐 때만 — 저장 파일을 열고 다시 불러올 때 빈 창이 파일 속 초안을 덮어쓰지 않는다      // 안내(튜토리얼)가 잠깐 넣는 예시 줄은 저장하지 않는다
   window.__flushDraft=flush;      // 내 작업 파일을 만들기 직전에 부른다 (예시·라이브러리처럼 코드가 «입력 없이» 바뀐 경우도 담기도록)
   ta.addEventListener('input',e=>{ if(inShow())return; if(e.isTrusted)window.__markWorkDirty?.(); clearTimeout(tm); tm=setTimeout(flush,400); });      // 공연 클립 입력은 코딩 초안이 아니다
-  dl.addEventListener('change',()=>{ if(inShow())return; try{ WorkStorage.setItem(KD,dl.value); }catch(e){} });      // 공연 탭이 잠깐 바꾸는 속도도 코딩 속도로 저장하지 않는다
+  const D0=dl.value;
+  dl.addEventListener('change',()=>{ if(inShow()||(dl.value===D0&&WorkStorage.getItem(KD)==null))return;      /* 공연 탭에 다녀오기만 해도 «저장 안 함» 이 떴다 */ try{ WorkStorage.setItem(KD,dl.value); }catch(e){} });      // 공연 탭이 잠깐 바꾸는 속도도 코딩 속도로 저장하지 않는다
   addEventListener('pagehide',flush); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')flush(); }); })();
 
 /* --- 단추들 --- */
@@ -4416,7 +4420,7 @@ window.clearStudioCode=()=>{
   musCue();
 };
 $('#pAddFix').onclick=()=>{ codeStats(); const D=window.__resid||[]; if(!D.some(v=>Math.abs(v)>0.5)){ toast('보정할 값이 없어요 — 모든 합계가 0이에요'); return; }
-  const ta=$('#pText'); ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'Work('+D.map(v=>Math.abs(v)<0.05?0:f1(-v)).join(', ')+', 10)'; ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; toast('합계를 되돌리는 Work 를 끝에 붙였어요'); };
+  const ta=$('#pText'), after=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+'Work('+D.map(v=>Math.abs(v)<0.05?0:f1(-v)).join(', ')+', 10)'; if(!window.applyCodeEditorText?.(after)){ ta.value=after; ta.dispatchEvent(new Event('input')); } ta.scrollTop=ta.scrollHeight; toast('합계를 되돌리는 Work 를 끝에 붙였어요'); };
 $('#pPause').onclick=()=>{ if(typeof PH!=='undefined'&&PH.run){ PH.paused=!PH.paused; if(typeof ldHeadTick==='function')ldHeadTick(); } else if(RUNPOS.active&&RUNINFO?.tok===motionTok&&RUNINFO.elapsed!=null){ RUNINFO.paused=!RUNINFO.paused; updateInputButtons(); } else if((typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||(window.RobotUI&&RobotUI.active&&RobotUI.active())||(window.MUSKIN&&window.MUSKIN.tok===motionTok))toast('일시정지는 «물리 모드» 로 실행할 때만 돼요 — 지금 멈추려면 ■ 중지를 눌러요. 일시정지를 쓰려면 3D 위 «물리 모드» 를 켜고 다시 실행해요'); else toast('▶ 실행 중일 때 누르면 멈춰요 (물리 모드)'); };      // 물리 없이 실행 중인데 «실행 중일 때 누르라» 고 했다 (공통검토 #47)
 function codeFocusView(on){
   const app=$('#app'), button=$('#bBig');
@@ -5647,6 +5651,7 @@ $('#pRun').addEventListener('click',event=>{
     };
     retry();return;
   }
+  if(hasInputCommands(c)){ if(v&&$('#musOn').checked)musMsg('로고·소리를 기다리는 코드에서는 음악 없이 움직여요.',true); return; }      /* 로봇은 기다리는데 음악만 흘렀다 */
   musArm(); },true);
 $('#pStop').addEventListener('click',()=>{ musStop(); musMsg('멈췄어요 — «실행»을 누르면 다시 함께 시작해요'); });
 $('#pPause').addEventListener('click',()=>{ if(!MUS.active||!MUS.ready)return; setTimeout(()=>{ const physPaused=typeof PH!=='undefined'&&PH.run?PH.paused:null; let pause;
@@ -6034,7 +6039,7 @@ async function pcSeek(T){      // 실행 시각 T 초로 간다 (멈춘 채로).
   ta.addEventListener('click',async()=>{ if(busy||ta.selectionStart!==ta.selectionEnd)return; const see=$('#lineSee'); if(see&&!see.checked)return; if(document.body.dataset.mode==='show'&&(window.EDPLAYING||ta.readOnly))return;      /* 공연 재생 중·«📜 전체 코드» 에서 물리를 끄고 로봇을 튀게 했다 (공통검토 #193) */ /* «줄 누르면 자세 보기» 를 끄면 아무것도 안 한다 (마우스 클릭만 — 키보드로 커서를 옮길 때는 움직이지 않는다) */ const ln=lineAt(), code=ta.value, delay=Number($('#pDelay').value)||25;
     if(typeof PH!=='undefined'&&PH.on&&PH.run&&PH.paused&&!PH.seeking&&PH.run.code===code){
       const run=PH.run, hit=run.seq.find(x=>x.ln===ln&&x.from!==x.to); if(!hit)return;      // Work 줄만 (쉼·주석 줄은 넘어간다)
-      const k=hit.w, T=Math.min(run.end,run.wr[k].t1)-PH.dt; busy=true; window.EXPREVIEW=false;
+      const k=hit.w, T=Math.min(run.end,hit.t1)-PH.dt;      /* 뒤따르는 쉬기·복귀까지 넘어가지 않게 그 줄이 끝난 때로 */ busy=true; window.EXPREVIEW=false;
       try{ const t0=performance.now(); let ok=await pcSeek(T); if(!PH.on||PH.run!==run)return;      /* 가는 사이 ■ 중지·물리 끄기 — 멈춘 실행의 자세·유튜브 위치를 덮어쓰지 않는다 (공통검토 #194) */
         if(!ok){ toast((ln+1)+'번째 줄이 끝난 자세로 가는 중… (미리 계산 전이라 조금 걸려요)'); const R=LD&&LD.view&&LD.view.R&&LD.view.code===code?LD.view.R:null; await phSeek(code,Math.min(k+1,run.wr.length-1),R&&R.phys&&R.phys.snaps); if(!PH.on||PH.run!==run)return; }
         PH.paused=true; PH.at={D:hit.D,w:k,done:false,ln};
@@ -6056,7 +6061,7 @@ async function pcSeek(T){      // 실행 시각 T 초로 간다 (멈춘 채로).
    물리: PH.speed 로 시뮬레이션 시계를 늦춘다. 물리 없이: runMotion 이 Work·쉼 시간을 늘린다. 음악과 함께 재생은 1배에서만 */
 window.PLAYSPEED=1;
 (function(){ const box=$('#pbSpeed'); if(!box)return;
-  const set=(v,save)=>{ window.PLAYSPEED=v; if(typeof PH!=='undefined')PH.speed=v; box.querySelectorAll('button').forEach(b=>{ const selected=Number(b.dataset.s)===v; b.classList.toggle('on',selected); b.setAttribute('aria-pressed',String(selected)); }); if(typeof musSlow==='function')musSlow(); if(save){ try{ WorkStorage.setItem('robot_speed',String(v)); }catch(_){} } };
+  const set=(v,save)=>{ if(typeof RUNINFO!=='undefined'&&RUNINFO&&RUNINFO.elapsed==null&&!RUNINFO.remote&&RUNINFO.t0!=null){ const now=performance.now(), played=(now-RUNINFO.t0)*(RUNINFO.sp||1); RUNINFO.sp=v; RUNINFO.t0=now-played/v; }      /* 재생 막대도 바뀐 속도로 이어 간다 */ window.PLAYSPEED=v; if(typeof PH!=='undefined')PH.speed=v; box.querySelectorAll('button').forEach(b=>{ const selected=Number(b.dataset.s)===v; b.classList.toggle('on',selected); b.setAttribute('aria-pressed',String(selected)); }); if(typeof musSlow==='function')musSlow(); if(save){ try{ WorkStorage.setItem('robot_speed',String(v)); }catch(_){} } };
   box.addEventListener('click',e=>{ const b=e.target.closest('button[data-s]'); if(!b)return; const v=Number(b.dataset.s); set(v,true);
     if(v!==1&&typeof MUS!=='undefined'&&MUS.active){ musStop(); musMsg('느리게 볼 때는 음악 없이 로봇만 움직여요'); }
     toast(v===1?'보통 빠르기로 움직여요':'절반 속도로 움직여요 — 코드 줄을 따라가며 보세요'); });
@@ -6233,34 +6238,34 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
- <script src="show-preview/work_backup.js?v=dz1_1219"></script>
-<script src="show-preview/tutorial.js?v=dz3_1220"></script>
+ <script src="show-preview/work_backup.js?v=a1224"></script>
+<script src="show-preview/tutorial.js?v=a1224"></script>
 <script src="show-preview/motion_dict.js?v=neo1218"></script>
-<script src="show-preview/pouch.js?v=ex2_1219"></script>
-<script src="show-preview/code_blocks.js?v=p2g1219"></script>
+<script src="show-preview/pouch.js?v=a1224"></script>
+<script src="show-preview/code_blocks.js?v=a1224"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
-<script src="show-preview/gallery.js?v=p1b1219"></script>
- <script src="show-preview/missions.js?v=fx4_1219"></script>
-<script src="show-preview/feedback.js?v=dz1_1219"></script>
-<script src="errors.js?v=9"></script>
+<script src="show-preview/gallery.js?v=a1224"></script>
+ <script src="show-preview/missions.js?v=a1224"></script>
+<script src="show-preview/feedback.js?v=a1224"></script>
+<script src="errors.js?v=a1224"></script>
 <script src="show-preview/studio_ui.js?v=ex1_1219"></script>
 <script src="show-preview/design_geom.js?v=dz20_1220"></script>
 <script src="show-preview/design_data.js?v=dz1_1219"></script>
-<script src="show-preview/design_check.js?v=dz27_1220"></script>
+<script src="show-preview/design_check.js?v=a1224"></script>
 <script src="show-preview/design_gen.js?v=dz20_1220"></script>
-<script src="show-preview/design_doc.js?v=dz23_1220"></script>
-<script src="show-preview/design_csg.js?v=dz16_1220"></script>
+<script src="show-preview/design_doc.js?v=a1224"></script>
+<script src="show-preview/design_csg.js?v=a1224"></script>
 <script src="show-preview/design_shapes.js?v=dz20_1220"></script>
 <script src="show-preview/design_plane.js?v=dz21_1220"></script>
-<script src="show-preview/design_editor.js?v=dz30_1220"></script>
-<script src="show-preview/design_draw.js?v=dz21_1220"></script>
-<script src="show-preview/design_fit.js?v=dz4_1220"></script>
-<script src="show-preview/design_tab.js?v=dz23_1220"></script>
-<script src="show-preview/ctrl_tab.js?v=fx2_1219"></script>
+<script src="show-preview/design_editor.js?v=a1224"></script>
+<script src="show-preview/design_draw.js?v=a1224"></script>
+<script src="show-preview/design_fit.js?v=a1224"></script>
+<script src="show-preview/design_tab.js?v=a1224"></script>
+<script src="show-preview/ctrl_tab.js?v=a1224"></script>
 <script src="show-preview/mission_card.js?v=fx2_1219"></script>
 <script src="show-preview/ctrl_mission.js?v=p2m1219"></script>
 <script src="show-preview/lab_mission.js?v=fx3_1219"></script>
-<script src="show-preview/cal_mission.js?v=spi1218"></script>
+<script src="show-preview/cal_mission.js?v=a1224"></script>
 <script type="module" src="show_tab.js?v=13"></script>
  <style>
 #side #stageLine,body button#stageLine{font-size:11px!important;font-weight:400;line-height:1.2;color:#9eacc3;background:transparent;border:1px solid transparent;padding:0 3px;min-height:17px;height:17px;margin:0 auto;display:block}
@@ -6295,7 +6300,7 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 <p role="status" id="ytNotice"></p>
 <div><button disabled id="ytListen">▶ 구간 듣기</button><label><input type="checkbox" id="ytLoop"> 반복</label><button style="margin-left:auto" id="ytApply" class="pri" disabled>불러오기</button></div>
 </dialog>
-<script src="show-preview/show_video.js?v=yt1219"></script>
+<script src="show-preview/show_video.js?v=a1224"></script>
 <style>
 #edCut[hidden],#shSecMulti:has(#multiNotice:not([hidden]))>:not(summary):not(#multiNotice){display:none!important}
 #multiNotice{font-size:13px;color:#ffd380;line-height:1.55;padding:8px}
@@ -6337,12 +6342,12 @@ body[data-mode=show] #main #pouchBox{max-height:var(--showRoom,80vh)!important;m
 body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-height:calc(var(--showRoom,80vh) - 36px)!important;min-height:0!important}
 #musicCut p{margin:7px 0}
 </style>
-<script src="show-preview/music_cut.js?v=neo4dec15"></script>
+<script src="show-preview/music_cut.js?v=a1224"></script>
 <script src="show-preview/usb_owner.js?v=usb329a"></script>
-<script src="show-preview/perform_editor.js?v=fx1219"></script>
-<script src="show-preview/show_mission.js?v=fx2_1219"></script>
+<script src="show-preview/perform_editor.js?v=a1224"></script>
+<script src="show-preview/show_mission.js?v=a1224"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
-<script src="show-preview/robot_ui.js?v=stable1223"></script>
-<script src="show-preview/connect_help.js?v=neo4dec15" defer></script>
+<script src="show-preview/robot_ui.js?v=a1224"></script>
+<script src="show-preview/connect_help.js?v=a1224" defer></script>
 </body>
 </html>

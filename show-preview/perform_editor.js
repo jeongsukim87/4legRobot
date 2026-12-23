@@ -12,7 +12,7 @@
   const $ = id => document.getElementById(id), main = $('main'), ta = $('pText'), audio = $('edAudio');
   let au = audio;
   const video = window.showVideo({
-    loadApi:()=>musApi(), stop:()=>setPlay(false), play:()=>setPlay(true), seek:t=>seek(t),
+    loadApi:()=>musApi(), stop:()=>setPlay(false), play:()=>{setPlay(true);return starting||!!S.playing;}, seek:t=>seek(t),
     update(ended){checkRepeat(!!ended);if(S.playing===au.paused || ended)syncPlay();},
     apply(v){
       if(asHeld||S.loading)return false;
@@ -228,7 +228,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     } catch (e) { }
   }, 500);
 
-  let physT = 0; function physSeekSoon(T) { clearTimeout(physT); physT = setTimeout(() => { if (physOn() && au.paused && !starting && document.body.dataset.mode === 'show') physSeek(T).catch(() => { }); }, 150); }
+  let physT = 0; function physSeekSoon(T) { clearTimeout(physT); physT = setTimeout(() => { if (physOn() && !starting && !au.concert && document.body.dataset.mode === 'show') physSeek(au.paused ? T : simT()).catch(() => { }); }, 150); }      // 재생 중에 시간표를 옮기면 음악만 가고 3D 로봇이 멈춰 있었다 — 새 시각에 맞춰 이어 간다
   async function physPlay() {                // ▶ 를 누르기 전에: 지금 시각까지 물리를 맞춰 둔다
     clearTimeout(physT);if (!physOn()) return; const T = simT(), code = physCode();
     const off = !PH.run || PHS.code !== code + '|' + (Number($('pDelay') && $('pDelay').value) || 25)+'|'+S.scale || Math.abs((PH.sim - PH.run.t0) - T) > 0.35;
@@ -716,7 +716,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   cv.addEventListener('pointerup', e => { const fill = drag?.id === e.pointerId && !drag.moved && drag.fill; endDrag(e); if (fill && curSec() === fill) fillClip(); });
   cv.addEventListener('pointercancel', endDrag);
   cv.addEventListener('lostpointercapture', endDrag);
-  function seek(a) { if (au.concert || robotRun || robotTried || starting) { setPlay(false); rLag('⏹ 음악을 멈췄어요. 로봇의 정지 응답을 기다려요 — 다시 ▶ 재생을 누르면 처음부터 시작해요'); } au.currentTime = Math.max(0, Math.min(a, au.duration || a)); if (S.repeat && previewRun && !au.paused) rebase(); S.dirty = true; render(); draw(); if (physOn()) { if (PH.run) PH.paused = true; physSeekSoon(simT()); } }
+  function seek(a) { if (au.concert || robotRun || robotTried || starting || robotWait) { setPlay(false); rLag('⏹ 음악을 멈췄어요. 로봇의 정지 응답을 기다려요 — 다시 ▶ 재생을 누르면 처음부터 시작해요'); } au.currentTime = Math.max(0, Math.min(a, au.duration || a)); if (S.repeat && previewRun && !au.paused) rebase(); S.dirty = true; render(); draw(); if (physOn()) { if (PH.run) PH.paused = true; physSeekSoon(simT()); } }
 
   /* ---------- 오른쪽 클릭 / 길게 누르기 메뉴 (시간표) ---------- */
   const menu = document.createElement('div'); menu.id = 'tlMenu'; document.body.appendChild(menu);
@@ -769,7 +769,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   function offHere(t0) { const sec = curSec(); if (!sec) return; const tt = t0 == null ? au.currentTime : t0; sec.off = Math.max(0, Math.round((tt - sec.start) * 1000)); compute(); syncUI(); S.dirty = true; autosaveSoon(); emitShow('offset'); info('edSecInfo', '✅ 이 클립이 <b>' + f2(tt) + '초</b>에서 시작하도록 맞췄어요 (구간 시작 +' + sec.off + 'ms).'); }
 
   /* ---------- 재생 ---------- */
-  let robotRun = false, previewRun = false;
+  let robotRun = false, previewRun = false, robotWait = false;      // robotWait: 음악은 나오고 로봇 출발 시각을 기다리는 중
   let ourPlay = false; const auPlay = () => { ourPlay = au===audio && au.paused; const p = au.play(); if (p && p.catch) p.catch(() => { ourPlay = false; }); return p; };      // 이 편집기가 직접 튼 재생 (왼쪽 플레이어로 튼 것과 가르려고)
   let startTok = 0, starting = false, robotTried = false;      // startTok: 시작 번호표(정지하면 올라가서 대기 중이던 시작이 취소된다) · starting: 시작 준비·대기 중 · robotTried: 로봇에 시작 신호를 보냈거나 보내는 중
   function syncRepeat(sec = curSec()) { if (!sec) S.repeat = false; repeatButton.disabled = !sec; repeatButton.title = sec ? '고른 구간만 화면에서 반복해요' : '시간표에서 구간을 먼저 골라요'; repeatButton.classList.toggle('on', S.repeat); repeatButton.setAttribute('aria-pressed', String(S.repeat)); }
@@ -784,15 +784,16 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const stopWarning = '⚠ 로봇이 멈췄는지 확인할 수 없어요. 실제 로봇을 확인해 주세요.';
   let usbStopping=false, waitingForAudio=0;
   function cancelUSB(){
-    if(robotRun || robotTried || au.concert || (au!==audio && starting))setPlay(false);
+    if(robotRun || robotTried || robotWait || au.concert || (au!==audio && starting))setPlay(false);
   }
   for(const event of ['waiting','pause','seeking','ratechange','ended']){
     audio.addEventListener(event,()=>{
       if(event==='waiting' && waitingForAudio && waitingForAudio===startTok)return;
-      if(au===audio && (robotRun||robotTried) && (event!=='ratechange'||audio.playbackRate!==1) &&
+      if(au===audio && (robotRun||robotTried||robotWait) && (event!=='ratechange'||audio.playbackRate!==1) &&
         (event!=='pause'||audio.paused) && (event!=='seeking'||audio.seeking))cancelUSB();
     });
   }
+  audio.addEventListener('playing',()=>{waitingForAudio=0;});
   window.addEventListener('pagehide',cancelUSB);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelUSB();});
   $('edRobotOn').addEventListener('change',()=>{if(!$('edRobotOn').checked)cancelUSB();});
@@ -884,6 +885,12 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         previewRun=false;
         const offset=(ms-(RobotUI.startLatency?.()??80))/1000;
         if(!Number.isFinite(offset)){setPlay(false);return;}
+        /* 영상은 선택한 시작보다 최대 2초 앞에서 틀어 준비한다. 그 여유보다 로봇이 더 일찍 떠나야 하면 맞출 수 없다 */
+        const room=Math.min(2,song()?.youtube?.start||0);
+        if(-offset-room>.3){
+          setPlay(false);
+          rLag('⚠ 영상 앞부분이 모자라서 로봇을 '+f1(-ms/1000)+'초 먼저 출발시킬 수 없어요. 로봇 시차를 줄이거나 영상 시작을 조금 뒤로 옮겨요.');return;
+        }
         const plan={offset,ready,cancel:reason=>{
           if(!alive())return;
           setPlay(false);
@@ -892,7 +899,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
           if(!ready() || initialCode!==program().text || Math.round(delaySec()*1000)!==ms)throw Error();
           rLag('🔌 USB 로봇 출발');robotTried=true;
           await launchRobot();
-          if(alive() && robotTried)robotRun=true;
+          if(alive() && robotTried){robotRun=true;emitShow('robot');}
         }};
         rLag('🔌 영상 준비 중 · 최대 2초 전부터 재생해요');
         await au.play(plan);
@@ -906,20 +913,24 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         // The robot runs its checked E slot. Only the start and stop travel over USB.
         const shift=ms-(RobotUI.startLatency?.()??350);
         if(shift>=0){
+          waitingForAudio=tok;
           await go();
+          if(!alive())return;
+          robotWait=true;previewRun=false;
           if(shift)await sleepMs(shift);
           if(!alive())return;
           if(media.paused)throw Error('재생 중단');
         }
-        robotTried=true;
+        robotTried=true;robotWait=false;
         const sent=performance.now();
         await launchRobot();
         if(!alive())return;
-        if(robotTried)robotRun=true;
+        if(robotTried){robotRun=true;emitShow('robot');}
         if(shift<0){
           await sleepMs(Math.max(0,-shift-(performance.now()-sent)));
           if(!alive())return;
           if(!valid())throw Error('공연 설정이 바뀌었어요');
+          waitingForAudio=tok;      // 첫 버퍼링은 멈춘 것으로 보지 않는다
           await go();
         }
         return;
@@ -943,8 +954,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         return;
       }
     }
-    if (on) { if (starting || usbStopping) return; mCancel(); previewRun = false; const range = repeatRange(); if (range && (au.currentTime < range.start || au.currentTime >= range.end)) { au.currentTime = range.start; clearTimeout(physT); } const tok = ++startTok; emitShow('play', { usb, concert: !!au.concert, robot: !!($('edRobotOn') && $('edRobotOn').checked && window.RobotUI && RobotUI.connected && RobotUI.connected()) }); starting = true; if(physOn()&&PH.run)PH.paused=true; syncPlay(); { const x = au.currentTime * cv.width / size(); if (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); } S.dirty = true; Promise.resolve().then(() => prepareNeoForCode(program().text)).then(() => (tok === startTok && physOn() ? physPlay() : null)).then(() => (tok === startTok ? startAll(tok,usb) : null)).catch(() => { if (tok === startTok) { starting = false; syncPlay(); } }); }
-    else { if(au.concert&&!robotRun&&!robotTried)rLag('USB 공연을 멈췄어요.'); startTok++; mCancel(); starting = previewRun = false; au.pause(); stopRobotToo(); if (physOn() && PH.run) PH.paused = true; syncPlay(); }      // 정지: 대기 중이던 시작도 취소하고, 로봇에 시작 신호를 보냈으면 정지 신호도 보낸다
+    if (on) { if (starting || usbStopping) return; mCancel(); previewRun = false; const range = repeatRange(); if (range && (au.currentTime < range.start || au.currentTime >= range.end)) { au.currentTime = range.start; clearTimeout(physT); } const tok = ++startTok; emitShow('play', { usb, concert: !!au.concert }); starting = true; if(physOn()&&PH.run)PH.paused=true; syncPlay(); { const x = au.currentTime * cv.width / size(); if (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); } S.dirty = true; Promise.resolve().then(() => prepareNeoForCode(program().text)).then(() => (tok === startTok && physOn() ? physPlay() : null)).then(() => (tok === startTok ? startAll(tok,usb) : null)).catch(() => { if (tok === startTok) { starting = false; syncPlay(); } }); }
+    else { if(au.concert&&!robotRun&&!robotTried)rLag('USB 공연을 멈췄어요.'); robotWait=false; waitingForAudio=0; startTok++; mCancel(); starting = previewRun = false; au.pause(); stopRobotToo(); if (physOn() && PH.run) PH.paused = true; syncPlay(); }      // 정지: 대기 중이던 시작도 취소하고, 로봇에 시작 신호를 보냈으면 정지 신호도 보낸다
   }
   /* 재생해도 확대는 그대로 두고 빨간 선만 화면 안으로 — 확대해서 박자를 맞추다가 재생할 때마다 곡 전체로 돌아갔다. 전체 보기는 «전체» 단추 (공통검토 #48, 선생님 결정 2026-12-04) */
   function togglePlay(usb=false) { setPlay(starting ? false : !S.playing,usb); }      // ▶ 단추와 스페이스바가 같은 길로 — 시작 준비 중에 누르면 취소 (2026-12-03)
@@ -1082,6 +1093,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   };
   async function applyState(st, audioBlob) {
     if (!st || !Array.isArray(st.secs) || st.secs.some(s => !s || typeof s !== 'object')) throw new Error('공연 내용(구간)이 망가진 파일이에요');      // 음악을 바꾸기 «전에» 본다 — 망가진 파일이면 지금 음악이 날아갔다 (공통검토 #136)
+    const sid = v => typeof v === 'number' ? 's' + v : v; st = Object.assign({}, st, { cur: sid(st.cur), secs: st.secs.map(s => Object.assign({}, s, { id: sid(s.id) })) });      // 갤러리에서 온 공연은 구간 번호가 숫자다
     S.loading = true;
     try {
       if(st.youtube)setVideo(st.youtube,st.delayMs);
@@ -1218,6 +1230,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   function toE() {
     const R = window.RobotUI, m = $('edSendMsg'); if (!R || !R.slotPut) { m.textContent = '로봇 기능을 불러오지 못했어요. 새로고침해 주세요.'; return false; }
+    const bad = lintErrors();
+    if (bad.length) { const a = bad[0]; m.textContent = '⚠ 코드에 고칠 곳이 있어서 넣지 않았어요 — «' + (a.sec.name || '구간') + '» ' + a.x.ln + '번째 줄: ' + a.x.msg + (bad.length > 1 ? ' (외 ' + (bad.length - 1) + '곳)' : ''); if (S.cur !== a.sec.id) select(a.sec.id); return false; }
     const p = program(), i = R.slotInfo('E', p.text); if (!String(p.text).replace(/\/\/.*$/gm, '').trim() || i.len === 0) { m.textContent = '⚠ 넣을 코드가 없어요. 클립에 코드를 써 주세요.'; return false; }
     if (i.len > i.max) { m.textContent = '⚠ 너무 길어서 넣을 수 없어요 (' + i.len + '/' + i.max + '글자). 클립을 줄여 주세요.'; return false; }
     R.slotPut('E', p.text); m.textContent = '✅ 칸 E 에 넣었어요 (' + i.len + '/' + i.max + '글자)' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : '') + '. 이제 «🤖 로봇에 공연코드 넣기» 를 눌러 로봇에 넣어요.'; return true;
@@ -1373,7 +1387,14 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const mBeat = 1000;      // 수동 시작과 B 연습은 둘 다 1초씩 센다
   async function mGo() {
     if(au!==audio){mMsg('유튜브 공연은 USB 로봇 한 대만 지원해요.');return;} if (!au.src) { mMsg('먼저 ① 에서 음악을 골라 주세요.'); return; }
+    if (S.bad) { mMsg(audioReadError); return; }
     if (lintErrors().length) { setPlay(true); return; }      // 오타가 있으면 한 대 재생과 같은 안내를 보여 주고 시작하지 않는다
+    if (MC.team !== teamNo()) {      // 조종기 번호가 다르면 다른 모둠 로봇이 움직인다
+      MC.busy = true; mStat(); try { await mTeamSend(); } catch (e) { } finally { MC.busy = false; mStat(); }
+      if (!inShow()) return;
+      if (MC.team >= 0 && MC.team !== teamNo()) { mMsg('⚠ 조종기 번호(' + MC.team + ' 번)가 우리 번호(' + teamNo() + ' 번)와 달라요 — «조종기에 넣기» 를 누른 뒤 다시 시작해요.'); return; }
+      if (MC.team < 0 && !confirm('조종기 번호를 확인하지 못했어요.\n조종기 화면의 번호가 ' + teamNo() + ' 번이 맞나요? 맞으면 «확인» 을 눌러 시작해요.')) return;
+    }
     const tok = ++mTok, alive = () => tok === mTok && document.body.dataset.mode === 'show', sleep = t => new Promise(r => setTimeout(r, t));
     setPlay(false); mTok = tok;      // 한 대 재생·준비 중이던 것은 멈춘다 (setPlay 가 번호표를 바꾸지 않게 다시 맞춘다)
     const ms = Math.round(delaySec() * 1000); MC.busy = true; mStat();
@@ -1382,16 +1403,19 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       /* 조종기 → 로봇은 신호를 받고 LED 모양(0.3초) + 전파로 약 0.4초 뒤에 출발한다고 본다(아직 재지 못한 값 — «로봇 시차» 로 맞춘다).
          로봇이 «음악 시작 + 시차» 에 출발하도록: 신호는 그보다 Lc 일찍 보낸다. */
       const Lc = (() => { try { const x = Number(localStorage.getItem('robot_start_ctl_ms')); return x > 0 ? x : 400; } catch (e) { return 400; } })(), d = ms - Lc, t0 = performance.now(), left = () => Math.max(0, Math.abs(d) - (performance.now() - t0));
-      if (d >= 0) { mUnpause(); rebase(); const pl = auPlay(); await sleep(left()); if (!alive()) { au.pause(); return; } await mSend('FN:13'); if (!alive()) { au.pause(); mMsg('⏹ 정지했지만 신호가 이미 나갔어요 — 로봇은 하던 동작이 끝나야 멈춰요.'); return; } await pl; }
+      if (d >= 0) { mUnpause(); rebase(); const pl = auPlay(); let at0 = null; pl.then(() => { at0 = performance.now() - au.currentTime * 1000; }).catch(() => { }); await sleep(left()); if (!alive()) { au.pause(); return; }
+        if (au.paused || (at0 !== null && Math.abs(au.currentTime - (performance.now() - at0) / 1000) > .4)) { setPlay(false); mMsg('⏹ 기다리는 동안 음악을 멈추거나 옮겨서 출발 신호를 보내지 않았어요 — ▶ 공연 시작을 다시 눌러요.'); return; }
+        await mSend('FN:13'); if (!alive()) { au.pause(); mMsg('⏹ 정지했지만 신호가 이미 나갔어요 — 로봇은 하던 동작이 끝나야 멈춰요.'); return; } await pl; }
       else { await mSend('FN:13'); await sleep(left()); if (!alive()) { mMsg('⏹ 정지했어요 — 신호는 이미 나가서 로봇은 하던 동작이 끝나야 멈춰요. 음악은 틀지 않았어요.'); return; } mUnpause(); rebase(); await auPlay(); }
       if (!alive()) { au.pause(); return; }
       emitShow('groupStart');
       mMsg('▶ 공연 중! 음악 · 3D 로봇(코드) · 로봇 신호(기능 E, ' + teamNo() + ' 번)를 함께 시작했어요 · 음악 지연 ' + ms + 'ms');
-    } catch (e) { if (alive()) mMsg('⚠ 시작하지 못했어요: ' + (e && e.message || e)); }
+    } catch (e) { if (alive()) { setPlay(false); mMsg('⚠ 시작하지 못했어요 — 음악과 화면 로봇도 멈췄어요: ' + (e && e.message || e)); } }
     finally { MC.busy = false; mStat(); }
   }
   async function mManual() {
     if(au!==audio){mMsg('유튜브 공연은 USB 로봇 한 대만 지원해요.');return;} if (!au.src) { mMsg('먼저 ① 에서 음악을 골라 주세요.'); return; }
+    if (S.bad) { mMsg(audioReadError); return; }
     if (lintErrors().length) { setPlay(true); return; }
     const tok = ++mTok, alive = () => tok === mTok && document.body.dataset.mode === 'show';
     setPlay(false); mTok = tok;
@@ -1473,8 +1497,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if(S.missingAudio?.edit){
       const missing=S.missingAudio;
       if(missing.key && await audioKey({name:missing.name,blob:file})!==missing.key){
-        alert('편집한 공연이에요. 처음 사용한 원본 음악 파일을 골라 주세요.');return;
+        if(!confirm('이 공연에서 편집한 원본 음악이 아니에요.\n이 곡으로 바꾸면 전에 한 음악 편집은 없어져요 (구간과 코드는 남아요). 바꿀까요?'))return;
+        if(id!==songPickId||asHeld||S.loading)return;
+        S.missingAudio=null;
       }
+    }
+    if(S.missingAudio?.edit){
+      const missing=S.missingAudio;
       const playback=await ShowCut.rebuild(file,missing.edit);
       if(id!==songPickId||asHeld||S.loading)return;
       setSong(file,missing.name,delayMs,0,playback,missing.edit);
@@ -1563,7 +1592,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
           const selected=rows.find(r=>r.id===S.cur)||rows[0];
           setSong(src.blob,src.name,src.delayMs,length,playBlob,edit);
           S.song.key=src.key;S.secs=rows;S.cur=selected.id;
-          S.nextId=Math.max(S.nextId,...rows.map(r=>Number(r.id.slice(1))+1||1));
+          S.nextId=Math.max(S.nextId,...rows.map(r=>Number(String(r.id).replace(/^\D+/,''))+1||1));
           compute();select(selected.id,false);S.dirty=true;autosaveSoon();
           $('shSecMusic').open=true;
           if(typeof toast==='function')toast('음악과 동작을 함께 옮겼어요. 연결 부분을 확인해요.');
@@ -1701,7 +1730,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     $('edProgBtn').onclick = async () => { const p = program(); $('edProgText').value = p.text; $('edProgBox').open = true; try { await navigator.clipboard.writeText(p.text); $('edProgMsg').textContent = '📋 복사했어요' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : '') + '. MakeCode 공연 코드에 붙여 넣어요.'; } catch (_) { $('edProgMsg').textContent = '아래 글을 선택해서 복사해 주세요' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : ''); } };
     $('edSave').onclick = async () => { const n = $('edProjName').value.trim(); if (!n) { $('edSaveMsg').textContent = '작업 이름을 적어 주세요 (예: 1번 곡 시연)'; return; }
       if (n !== S.name && [...$('edProjList').options].some(o => o.value === n) && !confirm('«' + n + '» 이라는 작품이 이미 있어요.\n덮어쓸까요? (취소하면 이름을 바꿔 저장할 수 있어요)')) { $('edSaveMsg').textContent = '저장하지 않았어요 — 다른 이름을 적어 주세요'; return; }      // 같은 이름이면 묻는다 (공통검토 #43)
-      try { const r = await saveAs(n); S.name = n; emitShow('save', { name: n }); if (r.audioOk !== false) await runAuto().catch(() => { }); await listProjects(); $('edProjList').value = n; $('edSaveMsg').textContent = r.audioOk === false ? '📌 «' + n + '» 를 저장했어요. ' + AUDIO_FAIL : '📌 «' + n + '» 로 이 브라우저 작품 목록에 저장했어요 (음악 포함) — 파일로 남기려면 맨 위 «💾 저장»'; } catch (e) { $('edSaveMsg').textContent = '⚠ 저장하지 못했어요: ' + (e && e.message || e); } };
+      const withAudio = song()?.youtube ? '유튜브 주소 포함' : song()?.blob ? '음악 포함' : S.missingAudio ? '⚠ 음악 파일은 빠져 있어요' : '음악은 아직 없어요';
+      try { const r = await saveAs(n); S.name = n; emitShow('save', { name: n }); if (r.audioOk !== false) await runAuto().catch(() => { }); await listProjects(); $('edProjList').value = n; $('edSaveMsg').textContent = r.audioOk === false ? '📌 «' + n + '» 를 저장했어요. ' + AUDIO_FAIL : '📌 «' + n + '» 로 이 브라우저 작품 목록에 저장했어요 (' + withAudio + ') — 파일로 남기려면 맨 위 «💾 저장»'; } catch (e) { $('edSaveMsg').textContent = '⚠ 저장하지 못했어요: ' + (e && e.message || e); } };
     const list = $('edProjList'), msg = $('edSaveMsg'), nameBox = $('edProjName');
     const undo = document.createElement('button');
     undo.type = 'button'; undo.hidden = true; undo.textContent = '↶ 방금 작업으로 돌아가기';
@@ -1711,9 +1741,11 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       if (!previous || list.disabled) return;
       list.disabled = undo.disabled = true;
       try {
-        await applyState(previous.state, previous.audio);
-        nameBox.value = previous.label; list.value = S.name;
-        previous = null; undo.hidden = true; autosaveSoon(); msg.textContent = '방금 작업으로 돌아왔어요';
+        await audioKey(song());
+        const back = previous, now = { state: state(), audio: song() && song().blob, label: nameBox.value };      // 새로 연 작품에서 고친 것도 버리지 않는다
+        await applyState(back.state, back.audio);
+        nameBox.value = back.label; list.value = S.name;
+        previous = now; autosaveSoon(); msg.textContent = '방금 작업으로 돌아왔어요 — 한 번 더 누르면 조금 전 작품으로 다시 가요';
       } finally { list.disabled = undo.disabled = false; }
     };
     list.onchange = async () => {

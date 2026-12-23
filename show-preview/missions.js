@@ -527,13 +527,15 @@ neo.color(0, 204, 68)`,
 
   let pro = false, CH = BLOCKS, ALL;
   const numbered = chapters => chapters.flatMap((ch, ci) => ch.missions.map((m, mi) => Object.assign(m, { ch: ci, no: chapters.slice(0, ci).reduce((s, c) => s + c.missions.length, 0) + mi + 1 })));
-  const sentCount = () => { try { return Object.values(JSON.parse(localStorage.getItem('robot_gallery_sent') || '{}')).flat().length; } catch (_) { return 0; } };
+  // 보낸 목록은 20개까지만 남아서 개수로는 새로 보낸 것을 모른다 → 누적 횟수로 센다
+  const sentCount = () => { try { const total = Number(localStorage.getItem('robot_gallery_total')); if (total > 0) return total; return Object.values(JSON.parse(localStorage.getItem('robot_gallery_sent') || '{}')).flat().length; } catch (_) { return 0; } };
   let sent0 = sentCount(), shareDone0 = false;
   const GUIDE = {
-    wake: ['code',20], order: ['code',14], rest: ['code',8], light: ['code',7],
-    loop: ['code',9], during: ['code',7], clear: ['code',6], pose: ['code',17],
-    face: ['code',10], logo: ['code',11], sound: ['code',11], bug0: ['code',9],
-    bug1: ['code',7], party: ['code',9], mine: ['code',12], share: ['gallery',3]
+    // tutorial.js 의 TOURS.code 순서: 0 주머니 · 1 움직임 · 2 불빛·표정 · 3 쉬기·반복·입력 · 4 내 블록 · 5 블록 고치기 · 7 실행
+    wake: ['code',0], order: ['code',5], dup: ['code',5], rest: ['code',3], light: ['code',2],
+    loop: ['code',3], during: ['code',2], clear: ['code',1], pose: ['poseCode',0],
+    face: ['code',2], logo: ['code',3], sound: ['code',3], bug0: ['code',3],
+    bug1: ['code',2], party: ['code',3], mine: ['code',4], share: ['gallery',4]
   };
 
   // 단추가 접혀 있으면 가까운 열기 단추부터 찾는다.
@@ -721,7 +723,8 @@ neo.color(0, 204, 68)`,
   function outside(e) { if (pick && !pick.contains(e.target) && !anchor.contains(e.target)) closePick(); }
   function closeMission() {
     if (!switchBag('_free')) return;
-    stash(); cur = null; undoCode = null; keep('_active', null); draw();
+    if (!stash()) toast?.('저장 공간이 부족해서 이 미션에서 쓴 코드를 기억하지 못했어요.');
+    cur = null; undoCode = null; keep('_active', null); draw();
     const free = codes()._free;
     if (typeof free === 'string' && free !== ta.value) { setCode(free); toast?.('미션 전에 쓰던 코드로 돌아왔어요'); }
   }
@@ -767,7 +770,7 @@ neo.color(0, 204, 68)`,
   // '_free' = 미션을 열기 전에 쓰던 내 코드. 미션 카드를 ✕ 로 닫으면 돌아온다
   let CKEY = 'robot_mission_code';
   const codes = (storage = WorkStorage) => { try { return JSON.parse(storage.getItem(CKEY) || '{}') || {}; } catch (_) { return {}; } };
-  const keep = (id, value) => { try { const c = codes(); c[id] = value; WorkStorage.setItem(CKEY, JSON.stringify(c)); } catch (_) {} };
+  const keep = (id, value) => { try { const c = codes(); c[id] = value; WorkStorage.setItem(CKEY, JSON.stringify(c)); return true; } catch (_) { return false; } };
   try {
     if (!localStorage.getItem('robot_missions_migrated')) {
       const previous = localStorage.getItem(KEY);
@@ -799,8 +802,9 @@ neo.color(0, 204, 68)`,
   const stash = () => keep(cur?.id || '_free', ta.value);
   function start(m) {
     if (m === cur) return;
+    // 쓰던 코드를 못 맡기면 미션 코드로 덮어쓰지 않는다
+    if (!stash()) { toast?.('저장 공간이 부족해서 미션을 열지 않았어요. 맨 위 «💾 저장»으로 파일을 만든 뒤 다시 해 주세요.'); return; }
     if (!switchBag(m.id)) return;
-    stash();
     const saved = codes()[m.id], initial = m.start ? m.start() : null;
     const resume = typeof saved === 'string' && (!m.start || saved.trim());
     cur = m; dismissedGlow.clear(); hintAt = savedHintCount(m); lastWhy = ''; undoCode = null; run = { done: false, logo: false, sound: false }; sent0 = sentCount(); shareDone0 = doneSet().has('share');
@@ -1441,6 +1445,7 @@ neo.color(0, 204, 68)`,
     selectEditor(detail === 'text');
     resetForNewWork();
   });
-  window.RobotMissions = { get list() { return ALL; }, finished, start: id => { const m = ALL.find(x => x.id === id); if (m) start(m); }, evaluate, active: () => !!cur, resetForNewWork,
+  function heard(input) { if (!cur || run.code === undefined) return; if (input === 'logo') run.logo = true; if (input === 'sound') run.sound = true; }
+  window.RobotMissions = { get list() { return ALL; }, finished, heard, start: id => { const m = ALL.find(x => x.id === id); if (m) start(m); }, evaluate, active: () => !!cur, resetForNewWork,
     next: () => { const d = doneSet(); start(ALL.find(m => !d.has(m.id)) || ALL[0]); } };
 })();

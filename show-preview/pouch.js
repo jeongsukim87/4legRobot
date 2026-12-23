@@ -107,7 +107,7 @@
     if(card?.thumb&&card.code)window.rememberPoseThumb?.(card.code,card.thumb);
     card?.children?.forEach(syncPoseThumbs);
   }
-  const save = () => { setTimeout(followPose); try { bag.length ? storeCards(KEY,bag) : WorkStorage.removeItem(KEY); saveWarned = false; } catch (e) { if (!saveWarned) { saveWarned = true; tst('⚠ 브라우저 저장 공간이 부족해 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장»으로 남겨요.'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
+  const save = () => { setTimeout(followPose); try { bag.length ? storeCards(KEY,bag) : WorkStorage.removeItem(KEY); saveWarned = false; if (window.__unsavedWork) delete window.__unsavedWork[KEY]; } catch (e) { if (window.__unsavedWork) window.__unsavedWork[KEY] = JSON.stringify(bag); window.__markWorkDirty?.(); if (!saveWarned) { saveWarned = true; tst('⚠ 브라우저 저장 공간이 부족해 새로고침하면 사라질 수 있어요. 큰 카드를 빼거나 «💾 저장»으로 남겨요.'); } } };      /* 조용히 사라지던 것 (공통검토 #150) */
   function updateSpeed(input, card) {
     const speed = input.value===""&&!input.validity.badInput?1:parseSp(input.value, null);
     if (speed === null) return false;
@@ -557,7 +557,7 @@
     showPouch();
     return () => { minWin(min); showWin(!off); if (parent) parent.open = open; };
   };
-  $('compactPouch').addEventListener('toggle', () => paintDock());
+  $('compactPouch').addEventListener('toggle', () => { if ($('compactPouch').open && $('compactPouch').contains(box)) showPouch(); paintDock(); });      // 닫아 둔 주머니도 제목을 펼치면 보이게
   $('pouchMin').onclick = () => minWin(!box.classList.contains('min'));
   let drag = null; const bar = box.querySelector('.pcBar');
   bar.addEventListener('pointerdown', e => { if (box.parentElement.matches('details,.dictPaired') || e.target.closest('button')) return; const r = box.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; try { bar.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); });
@@ -634,7 +634,10 @@
     if (er) { er.textContent = et; er.title = et; }
   }
   function cancelEdit() { clearTimeout(editT); editT = 0; editP = null; }
+  let pocketPend = null;      // 카드 고치기 칸에 쓰는 중인 글자
+  function flushPocket() { const run = pocketPend; pocketPend = null; if (run) run(); }
   function applyEdit() {
+    flushPocket();
     clearTimeout(editT); editT = 0; const p = editP; editP = null; if (!p || !bag[p.i]) return;
     const code = p.ta.value.replace(/\r/g, '');
     if (bag[p.i].code !== code) { rememberPouch(); bag[p.i].code = code; save(); }
@@ -1034,12 +1037,17 @@
         title.textContent='카드 고치기';
         name.value=card.name;
         name.setAttribute('aria-label','카드 이름');
-        name.onchange=()=>editPocket(cards,()=>{card.name=clean(name.value);});
+        name.onchange=()=>{pocketPend=null;editPocket(cards,()=>{card.name=clean(name.value);});};
         code.className='pcCode';
         code.value=card.code;
         code.rows=3;
         code.setAttribute('aria-label','카드 코드');
-        code.onchange=()=>editPocket(cards,()=>{card.code=code.value;},false);
+        code.onchange=()=>{pocketPend=null;if(card.code!==code.value)editPocket(cards,()=>{card.code=code.value;},false);};
+        /* 커서를 둔 채 저장·새로고침해도 쓰던 글자가 남게 */
+        name.oninput=code.oninput=()=>{ pocketPend=()=>{
+          const next=clean(name.value);
+          if(card.name!==next||card.code!==code.value)editPocket(cards,()=>{card.name=next;card.code=code.value;},false);
+        }; window.__markWorkDirty?.(); };
         advanced.append(title,name,pocketNumber('반복 횟수 ',card.n,{min:0,max:MAXN,step:1},
           value=>editPocket(cards,()=>{card.n=value;},false)),code);
         advanced.className='pcAdv';      /* «카드 고치기» 줄은 숨기고 카드를 두 번 누르면 연다 (2026-12-10 선생님) — 글자는 화면 읽기·Tab 용으로만 남김 */
@@ -1231,7 +1239,12 @@
       if(on) showPouch();      /* 블록 화면에 들어오면 늘 펼쳐 보인다 */
     };
     document.querySelector('[data-editor="blocks"]')?.addEventListener('click',()=>{ if(blockMode()) revealPouch(); });      /* 접어 둔 채 «블록» 을 다시 눌러도 펼친다 */
-    $('pouchUndo').onclick=()=>window.canvasHistory?.(false); $('pouchRedo').onclick=()=>window.canvasHistory?.(true);
+    const step=redo=>{      /* 주머니 창의 ↶↷ — 주머니에서 한 일이 더 나중이면 주머니를 되돌린다 */
+      if(box.classList.contains('editingMine')){ tst('내 블록 만들기를 마친 뒤 되돌릴 수 있어요.'); return; }
+      applyEdit();
+      if(!window.pouchStep?.(redo)) tst(redo?'다시 할 것이 없어요.':'되돌릴 것이 없어요.');
+    };
+    $('pouchUndo').onclick=()=>step(false); $('pouchRedo').onclick=()=>step(true);
     box.addEventListener('pointerdown',e=>{      /* 블록 화면: 고르는 창 밖(편집 칸 등)을 누르면 창을 닫는다 */
       if(!document.body.classList.contains('codeCanvasAvailable')||options.hidden)return;
       if(e.target.closest('#pouchOptions,.pcToolbox'))return;
@@ -1692,7 +1705,7 @@
       tst('코드를 블록 '+cards.length+'개로 불러왔어요 — 입력창은 그대로예요.');
     };
     if(!bag.length)load('rep');
-    else askPlace($('pouchLoad'),'<b>블록 '+cards.length+'개</b>를 어떻게 불러올까요?<br><span>주머니에 담아 둔 블록이 있어요</span>','담아 둔 블록 뒤에 붙여요','주머니를 입력창 코드로 바꿔요 (Ctrl+Z 로 되돌려요)',load);
+    else askPlace($('pouchLoad'),'<b>블록 '+cards.length+'개</b>를 어떻게 불러올까요?<br><span>주머니에 담아 둔 블록이 있어요</span>','담아 둔 블록 뒤에 붙여요','주머니를 입력창 코드로 바꿔요 (Ctrl+Z 로 되돌려요)',load,'주머니 바꾸기');
   };
 
   const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
@@ -1744,11 +1757,11 @@
     }
     tst('📥 주머니 카드 '+cards.length+'개를 '+(place?place.label+'에 넣었어요':'맨 뒤에 붙였어요'));
   }
-  function askPlace(anchor, question, addTip, cursorTip, run) {      /* 맨 뒤 또는 커서 위치 */
+  function askPlace(anchor, question, addTip, cursorTip, run, second = '커서 위치에 넣기') {      /* 맨 뒤 또는 커서 위치 */
     const old = $('exPick'); if (old) old.remove();
     const pop = document.createElement('div'); pop.id = 'exPick'; pop.setAttribute('role', 'dialog');
     pop.innerHTML = '<div class="exT">' + question + '</div>'
-      + '<button type="button" class="pri" data-a="add" title="' + addTip + '">뒤에 붙이기</button><button type="button" data-a="cursor" title="' + cursorTip + '">커서 위치에 넣기</button><button type="button" data-c="no" style="grid-column:1/-1">취소</button>';
+      + '<button type="button" class="pri" data-a="add" title="' + addTip + '">뒤에 붙이기</button><button type="button" data-a="cursor" title="' + cursorTip + '">' + second + '</button><button type="button" data-c="no" style="grid-column:1/-1">취소</button>';
     document.body.appendChild(pop); const r = anchor.getBoundingClientRect();
     pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left)) + 'px'; pop.style.top = Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, r.bottom + 6)) + 'px';
     const close = () => { pop.remove(); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', esc1, true); }, outside = e => { if (!pop.contains(e.target)) close(); }, esc1 = e => { if (e.key === 'Escape') { close(); anchor.focus(); } };

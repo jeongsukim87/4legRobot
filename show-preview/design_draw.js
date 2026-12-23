@@ -98,9 +98,50 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  view.after(canvas,toggle,menu);
  function label(b){b.title=b.textContent;b.setAttribute('aria-label',b.title);}
  panel.querySelectorAll('button').forEach(label);
+ /* 큰 STL 을 넣은 설계는 localStorage(약 5MB)에 안 들어간다 → IndexedDB 에 둔다. key_big 표시가 있으면 그쪽이 최신이다. */
+ const bigKey=key+'_big';
+ let loadingBig=false,bigTimer=0,bigJob=Promise.resolve();
+ try{loadingBig=!!localStorage.getItem(bigKey);}catch{}
+ function bigStore(mode,run){
+   return new Promise((ok,no)=>{
+     const open=indexedDB.open('robot_design',1);
+     open.onupgradeneeded=()=>open.result.createObjectStore('draft');
+     open.onerror=()=>no(open.error);
+     open.onsuccess=()=>{
+       const db=open.result,tx=db.transaction('draft',mode),req=run(tx.objectStore('draft'));
+       tx.oncomplete=()=>{db.close();ok(req.result);};
+       tx.onerror=tx.onabort=()=>{db.close();no(tx.error);};
+     };
+   });
+ }
+ const note=text=>{$('#saveNote').textContent=text;};
+ function saveBig(){
+   clearTimeout(bigTimer);bigTimer=0;
+   const copy=DesignDoc.copy(d);
+   bigJob=bigJob.catch(()=>{}).then(()=>bigStore('readwrite',s=>s.put(copy,'now'))).then(()=>{
+     localStorage.removeItem(key);localStorage.setItem(bigKey,'1');
+     note('이 컴퓨터에만 저장돼요');
+   }).catch(()=>note('⚠ 저장하지 못했어요. 파일 크기와 브라우저 저장 공간을 확인해 주세요.'));
+ }
  function save(){
-   try{localStorage.setItem(key,JSON.stringify(d));$('#saveNote').textContent='이 컴퓨터에만 저장돼요';}
-   catch{$('#saveNote').textContent='⚠ 저장하지 못했어요. 파일 크기와 브라우저 저장 공간을 확인해 주세요.';}
+   if(loadingBig)return;      // 큰 설계를 불러오기 전에 빈 설계로 덮어쓰지 않게
+   clearTimeout(bigTimer);bigTimer=0;
+   if(d.objects.reduce((n,o)=>n+(o.params.vertices?.length||0),0)<250000)try{
+     localStorage.setItem(key,JSON.stringify(d));localStorage.removeItem(bigKey);
+     note('이 컴퓨터에만 저장돼요');return;
+   }catch{}
+   note('저장 중…');bigTimer=setTimeout(saveBig,400);
+ }
+ addEventListener('pagehide',()=>{if(bigTimer)saveBig();});
+ async function loadBig(){
+   if(!loadingBig)return;
+   note('큰 설계를 불러오는 중…');
+   let doc;
+   try{doc=await bigStore('readonly',s=>s.get('now'));}catch{}
+   loadingBig=false;
+   if(!validDraft(doc)){note('⚠ 저장한 설계를 불러오지 못했어요.');return;}
+   for(const k of Object.keys(d))delete d[k];
+   Object.assign(d,doc);history.reset();init();goStep(step);
  }
  const hasHoles=()=>d.objects.some(o=>o.hole&&!o.hidden);
  let ticket=0;
@@ -129,7 +170,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    toggle.textContent=flat?'3D로 돌아가기':'윤곽 고치기';label(toggle);
    settings.hidden=flat;
    desk.show(n===1,flat);
-   if(rebuild)refresh();
+   if(rebuild||d.objects.some(o=>o.hidden))refresh();      // 숨긴 도형 알림은 단계마다 다르다
    window.DesignTab?.syncMode?.();
    paint();
  }
@@ -164,10 +205,12 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    try{
      result=DesignShapes.build(d,gen,mount,step===1);
      $('#warnD').textContent=result.mesh.intrusion?'❌ 보호 구역을 침범했어요. STL을 받기 전에 창과 나사 구멍을 확인하세요.':'';
+     const away=d.objects.filter(o=>o.hidden);
+     if(step!==1&&away.length)$('#warnD').textContent+=($('#warnD').textContent?'\n':'')+'👁 숨긴 도형('+[...new Set(away.map(o=>o.name))].join(', ')+')은 끼워 보기와 STL에서 빠져요. 넣으려면 ① 설계에서 «모두 표시»를 눌러요.';
    }catch(e){$('#warnD').textContent='⚠ '+e.message;}
    const warning=scene.checkServo(result);
    if(warning)$('#warnD').textContent+=$('#warnD').textContent?'\n'+warning:warning;
-   if(!live&&drag===null){const pending=step===1&&hasHoles();setDrawing(pending?undefined:result?.mesh);output(!pending&&!!result&&!result.mesh.intrusion);}
+   if(!live&&drag===null){const pending=step===1&&hasHoles();setDrawing(pending?undefined:result?.mesh,pending?()=>DesignShapes.build(d,gen,mount).mesh:null);output(!pending&&!!result&&!result.mesh.intrusion);}
    if(drag===null&&!live){history.commit();save();}
    desk.render(result?.parts||[],live);paint();
  }
@@ -186,7 +229,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  btn('inspect').onclick=async()=>{if(await goStep(2)===false)return;if(!$('#checkD').disabled)$('#checkD').click();};
  btn('clear').onclick=()=>{
    if(!confirm('설계와 메모를 처음부터 다시 할까요?'))return;
-   Object.assign(d,DesignDoc.create(gen));flat=false;init();goStep(1);
+   Object.assign(d,DesignDoc.create(gen));flat=false;desk.clearPlane();init();goStep(1);
  };
  $('#presetD').onchange=e=>{d.objects[0].params.points=structuredClone(gen.presets[e.target.value]);selected=1;refresh();};
  $('#symD').onchange=e=>{d.sym=e.target.checked;refresh();};
@@ -205,9 +248,12 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    const p=points(),j=p.length-2-i;
    if(i>p.length-2)return;
    y=clamp(y,bottom,upper);
-   if(d.sym&&i!==j)p.splice(j+1,0,[2*mid-x,y]);
-   selected=i+1+Number(d.sym&&j<i);
-   p.splice(selected,0,[d.sym&&i===j?mid:x,y]);
+   // 좌우 대칭이 켜져 있어도 지금 선이 대칭이 아니면(기본 삼각날) 고른 선에만 넣는다 — 가운데로 끌어가 선이 꼬였다
+   const twin=(a,b)=>Math.abs(a[0]+b[0]-2*mid)<.05&&Math.abs(a[1]-b[1])<.05;
+   const sym=d.sym&&twin(p[i],p[j+1])&&twin(p[i+1],p[j]);
+   if(sym&&i!==j)p.splice(j+1,0,[2*mid-x,y]);
+   selected=i+1+Number(sym&&j<i);
+   p.splice(selected,0,[sym&&i===j?mid:x,y]);
    refresh();
  }
  btn('add-point').onclick=()=>{
@@ -282,7 +328,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  };
  canvas.onpointermove=e=>{if(drag!==e.pointerId)return;let [x,y]=pos(e);if(!e.altKey){x=left+Math.round((x-left)/5)*5;y=Math.round(y/5)*5;}move(x,y);};
  canvas.onlostpointercapture=()=>{drag=null;refresh();};
- init();goStep(1);
+ init();goStep(1);loadBig();
  window.DesignTab={custom:()=>d.objects.length>1||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d)};
  return {uploaded(p){
    const o=DesignDoc.fromMesh(p);
