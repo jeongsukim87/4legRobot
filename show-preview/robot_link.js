@@ -319,8 +319,22 @@ export class RobotLink {
   }
 
   /* ---------- 보내기: 한 줄 보내고 OK 를 기다린다 (수신 버퍼가 작아서 한 줄씩) ---------- */
-  async _write(text) {
-    if (this.mock) { this.mockRobot.receive(text); return; }
+  /* 새 로봇 코드(26122301 부터)에는 줄 끝에 검사값을 붙인다 — 글자가 빠진 줄을 로봇이 알아채고 버린다 */
+  _sign(text) {
+    if (!text || !(this.firmware?.ver >= 26122301)) return text;
+    let v = 0; for (let i = 0; i < text.length; i++) v = (v * 31 + text.charCodeAt(i)) % 65521;
+    return text + '*' + v;
+  }
+  /* 여러 곳에서 동시에 보내면 글자가 섞이므로 한 번에 하나씩 */
+  _write(text, retry = false) {
+    const out = (retry ? '\n' : '') + this._sign(text);      // 다시 보낼 때는 줄바꿈을 먼저 — 반만 도착한 줄을 끊어 낸다
+    if (this.mock) return this._writeNow(out);
+    const run = (this.writing || Promise.resolve()).then(() => this._writeNow(out));
+    this.writing = run.catch(() => {});
+    return run;
+  }
+  async _writeNow(text) {
+    if (this.mock) { this.mockRobot.receive(text.replace(/^\n/, '').replace(/\*\d+$/, '')); return; }
     const conn = this.conn, job = this.active;
     let timer;
     try {
@@ -372,18 +386,21 @@ export class RobotLink {
         if (trace && trace === this.watch) trace.record('USB write complete ' + n + ' bytes=' + (text.length + 1));
       } catch (e) { clearTimeout(timer); if (mine && this.waitAck === mine) this.waitAck = null; if (p) p.catch(() => {}); throw e; }
       if (!p) return null;
-      /* 로봇이 가끔 «한 줄 왔다» 신호를 놓쳐, 그 줄이 다음 줄이 올 때까지 처리되지 않고 묵는다 (2026-12-23 통신 기록).
-         답이 늦으면 빈 줄을 보내 묵은 줄을 읽게 한다. 로봇은 빈 줄을 버리므로 명령이 두 번 실행되지 않는다. */
+      /* 새 로봇 코드: 대답이 늦으면 같은 줄을 다시 보낸다. 로봇은 방금 받은 줄이면 대답만 하고 또 움직이지 않는다.
+         예전 로봇 코드: 다시 보내면 두 번 움직이므로, 빈 줄만 보내 묵은 줄을 읽게 한다 (2026-12-23 통신 기록). */
       let kicks = 0, nudge = null;
+      const safe = this.firmware?.ver >= 26122301 && (/^[WPCBJHMNRU],/.test(text) || /^(GO|FIN|SLOTCHK)$/.test(text));
+      const waits = [300, 400, 600, 1000, 1500];
       const kick = () => {
-        if (this.waitAck !== mine || ++kicks > 50) return;
-        if (trace && kicks === 1 && trace === this.watch) trace.record('nudge ' + n);
-        this._write('').catch(() => {});
-        nudge = setTimeout(kick, 60);      /* 묵은 줄이 여러 개일 수 있어, 처음 한 번 기다린 뒤에는 빠르게 */
+        if (this.waitAck !== mine || ++kicks > (safe ? 6 : 50) || (tok !== undefined && tok !== this.tok)) return;
+        if (trace && trace === this.watch && (safe || kicks === 1)) trace.record((safe ? 'resend ' : 'nudge ') + n);
+        this._write(safe ? text : '', safe).catch(() => {});
+        nudge = setTimeout(kick, safe ? waits[kicks] || 1500 : 60);      /* 묵은 줄이 여러 개일 수 있어, 처음 한 번 기다린 뒤에는 빠르게 */
       };
-      /* 한 번 밀리면 다음 줄도 계속 밀린다(한 줄씩 늦게 읽힌다) — 그때는 바로 밀어 준다. 제때 답이 오면 다시 느긋하게 */
-      if (!this.mock) nudge = setTimeout(kick, this.lagging ? 20 : 180);
-      try { const r = await p; this.lagging = kicks > 0; return r; } finally { clearTimeout(timer); clearTimeout(nudge); }
+      /* 예전 코드는 한 번 밀리면 다음 줄도 계속 밀린다 — 그때는 바로 밀어 준다 */
+      if (safe) nudge = setTimeout(kick, waits[0]);
+      else if (!this.mock && !(this.firmware?.ver >= 26122301)) nudge = setTimeout(kick, this.lagging ? 20 : 180);
+      try { const r = await p; this.lagging = !safe && kicks > 0; return r; } finally { clearTimeout(timer); clearTimeout(nudge); }
     }, text === 'STOP');
   }
 
