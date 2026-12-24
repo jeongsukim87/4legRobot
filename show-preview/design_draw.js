@@ -184,6 +184,8 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      if(token!==ticket)return false;
    }
    const rebuild=hasHoles()&&(n===1||step===1);
+   if(step===1&&n!==1)scene.keepView();
+   const back=n===1&&step!==1;
    step=n;turn++;scene.film.clear();
    win3.hidden=n===1;
    for(const el of sections)el.hidden=+el.dataset.step!==n;
@@ -199,13 +201,14 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    toggle.textContent=flat?'✔ 완료 — 3D로 돌아가기':'윤곽 고치기';label(toggle);
    const go=btn('next');
    go.textContent=flat?'✔ 윤곽 완료':['🔍 점검하기','🦿 끼워 보기','🖨 출력하러 가기','⬇ 한 판에 4개 받기'][n-1];label(go);
-   desk.show(n===1,flat,n!==3);
+   desk.show(n===1,flat,n!==3);btn('parts').hidden=n===4;      // 출력판에는 부품이 없다
    if(rebuild)refresh();else warn();      // 알림은 단계마다 다르다
    window.DesignTab?.syncMode?.();
    paint();showSupport();
    if(n===2&&$('#checkD').disabled)say('bad','🔧 ① 설계에서 모양을 고쳐 주세요');      // 까닭은 아래 막대에 나온다
    else if(n===2)$('#checkD').click();
    if(n===4)printStep();
+   if(back)scene.backView();
  }
  toggle.onclick=()=>{if(!flat&&d.objects[0].locked)return;flat=!flat;goStep(1);};
  btn('next').onclick=()=>{

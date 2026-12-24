@@ -58,6 +58,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  #dzMine .row button{min-height:30px;padding:3px 6px;border:0;background:none}
  #dzMine .row button.name{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:hidden;text-align:left;white-space:nowrap;text-overflow:ellipsis}
  #dzMine .row .dzIcon{width:20px;height:20px;flex:none}
+ #dzMine .row.part{border-left-color:#7d93b8;background:none}#dzMine .row.part span{flex:1;padding-left:8px;color:#a9b8d4;font-size:12.5px}
  #dzMine .fixed{padding:5px 8px;color:#9fb0cd;font-size:12px}
  #dzProps{position:absolute;right:10px;top:var(--toolsTop,56px);z-index:9;box-sizing:border-box;width:248px;max-height:calc(100% - var(--toolsTop,56px) - 200px);overflow:auto;padding:9px 11px;background:#171c28f2;border:1px solid #3a4560;border-radius:10px;box-shadow:0 4px 14px #0007;font-size:13px;line-height:1.5;color:#e8ecf5}
  #dzProps.outline{max-height:calc(100% - var(--toolsTop,56px) - 90px)}
@@ -483,6 +484,28 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  function setClearance(o,mm){
    o.pos[2]+=Math.max(0,mm)-clearance(o);
  }
+ /* 내가 만든 모양이 아닌 것들: 서보모터·뒷부품·원래 다리 그림자를 보이거나 숨긴다 */
+ const PARTS=[['[data-dz="show-servo"]','서보모터'],['[data-dz="show-servo-back"]','뒷부품'],['#shadowG','원래 다리 그림자']];
+ const partOn=q=>settings.querySelector(q).checked;
+ function showPart(q,on){for(const e of [].concat(q))settings.querySelector(e).checked=on;update();}
+ function partRow(q,name){
+   const row=document.createElement('div'),label=document.createElement('span');
+   row.className='row part'+(partOn(q)?'':' off');label.textContent=name;row.append(label);
+   button(row,partOn(q)?'👁':'🙈',()=>showPart(q,!partOn(q)),name+(partOn(q)?' 숨기기':' 보이기'),'part-'+PARTS.findIndex(p=>p[0]===q));
+   return row;
+ }
+ const both=PARTS.slice(0,2).map(p=>p[0]);
+ const partsButton=button(barMore,'',()=>showPart(both,!both.some(partOn)),'','parts');
+ barMore.prepend(partsButton);
+ let partState='';
+ world.userData.partsChanged=()=>{
+   const on=both.some(partOn),now=PARTS.map(p=>partOn(p[0])).join();
+   if(now===partState)return;
+   partState=now;
+   partsButton.textContent=on?'🔩 부품 숨기기':'🔩 부품 보이기';partsButton.setAttribute('aria-pressed',!on);
+   partsButton.title=on?'서보모터와 뒷부품을 숨기고 내 다리만 봐요':'서보모터와 뒷부품을 다시 보여요';partsButton.setAttribute('aria-label',partsButton.title);
+   mine.querySelectorAll('.row.part').forEach((row,i)=>row.replaceWith(partRow(...PARTS[i])));
+ };
  function properties(){
    const list=get('.list');
    list.replaceChildren();info.replaceChildren();snap.value=d.snap;
@@ -508,6 +531,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
      if(p.group&&expanded.has(p.group))for(const q of members(p))rowFor(q,false,true);
    }
    const fixed=document.createElement('div');fixed.className='fixed';fixed.textContent='🔩 서보 자리와 나사 구멍은 고정이에요';list.append(fixed);
+   for(const [id,name] of PARTS)list.append(partRow(id,name));
    const o=selected().at(-1);
    props.hidden=!active||!flat&&!o;props.classList.toggle('outline',flat);
    if(!o||flat)return;
@@ -647,8 +671,6 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
      if(active&&chosen(o||{})&&!bad)m.material.emissive.setHex(0x0c1a2c);
      if(o&&o.type!=='blade'&&!o.hole){
        m.userData.shapeOpacity=o.ghost ? .45 : 1;
-       m.material.transparent=!!o.ghost;
-       m.material.depthWrite=!o.ghost;
      }
      if(o?.hole){
        m.userData.hole=true;m.material.color.setHex(0x919ba7);
@@ -979,6 +1001,14 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    }
    if(action){e.preventDefault();e.stopImmediatePropagation();action();}
  },true);
+ /* ① 에서 보던 자리: 점검·출력 장면이 화면을 옮긴 뒤 돌아와도 그대로 */
+ let spot=null;
+ scene.keepView=()=>{spot={p:cam.position.clone(),t:controls.target.clone(),z:cam.zoom};};
+ scene.backView=()=>{
+   if(!spot)return;
+   cam.position.copy(spot.p);controls.target.copy(spot.t);cam.zoom=spot.z;spot=null;
+   cam.updateProjectionMatrix();controls.update();if(parts.length)render(parts,true);
+ };
  scene.pad=aspectPad;scene.look=look;scene.layers={overlay,grid};scene.colorOf=o=>o?COLORS[kindOf(o)]:0xadb7c5;
  scene.tick=()=>{
    if(!seen&&parts.length&&desk.offsetWidth){seen=true;home();}      // 탭을 처음 열 때 비스듬히 본다
