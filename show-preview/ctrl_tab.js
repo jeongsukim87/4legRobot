@@ -134,9 +134,9 @@
     const a = att(), n = mod27(a), box = $('ctNumOut'); if (!box) return n;
     let h = '<div class="big">우리 번호 = <b>' + n + '</b></div>';
     if (a > 50) h += '<div class="ctNote">50 다음은 다시 0 이에요. ' + a + '번은 한 바퀴 돌아서 <b>' + n + '번</b>이 돼요.</div>';
-    h += '<div class="ctNote">조종기·로봇 LED 에 <b>' + n + '번</b>이 떠야 해요. 다르면 <b>조립 → 마이크로비트 · 코드</b>에서 다시 넣고, 같으면 둘 다 <b>A+B</b> 를 같이 눌러요.</div>';
+    h += '<div class="ctNote">둘 다 <b>' + n + '</b>번이 뜨면 각각 <b>A+B</b>를 눌러요.<br>다르면 <b>🔧 조립</b> 탭에서 다시 넣어요.</div>';
     const emergency = $('ctEmergencyNote');
-    if (emergency) emergency.textContent = 'LED 가 ' + n + '번이 되면 A+B 를 같이 눌러요. 8초 안에 확정하지 않으면 ↩ 표시가 뜨고 원래 번호로 돌아가요.';
+    if (emergency) emergency.textContent = 'LED 가 ' + n + '번이 되면 8초 안에 A+B 를 같이 눌러요. 늦으면 원래 번호로 돌아가요.';
     box.innerHTML = h;
     const ex = $('ctLedEx'); if (ex && CA()) { const rows = CA().glyph('num:' + n); ex.innerHTML = rows.map(r => r.split('').map(c => '<i class="' + (c === '#' ? 'on' : '') + '"></i>').join('')).join(''); }
     return n;
@@ -298,7 +298,8 @@
   }
   function onLeave() { resetNumber(); practice(); clearEnter(); shown = false; say(''); robotStop(); const c = CA(); if (c) try { c.stop(); } catch (_) { } }
   let direct = null, running = null, monitor;
-  const status = text => { $('ctState').textContent = text; };
+  /* 평소 안내는 바로 위 그림이 보여 준다. 글 줄은 지금 상태를 알릴 때만 나온다 */
+  const status = text => { $('ctState').textContent = text; $('ctState').hidden = hintTexts.has(text); };
   const hintTexts = new Set();
   const hint = () => { const t = hintText(); hintTexts.add(t); return t; };
   const hintText = () => '• A 를 누르고 끌기 → 걷기\n• B 를 누르고 끌기 → 기능 A~D\n• B 를 연달아 누르기 → 기능 E·F·G\n• ' + (window.RobotUI?.connected?.() ? '로봇도 같이 움직여요' : '로봇을 연결하면 진짜 로봇도 같이 움직여요');

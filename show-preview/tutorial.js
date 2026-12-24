@@ -62,7 +62,7 @@
   TOURS.all = [
     { sel: '#cv', center: true, w: 410, onShow: bindId, txt: () => say('dr', '<b>🚨 스피봇 연구소에 온 걸 환영해요!</b><br>좁은 틈을 넘어 사람을 구하는 <b>네 발 구조 로봇</b>을 만들어요.') + idForm() },
     { sel: '#cv', center: true, w: 400, example: 'layout', txt: '<b>🗺 화면은 네 곳이에요</b><br>탭 · 왼쪽 도구 · 가운데 3D 로봇 · 위쪽 줄(안내·자세, 탭마다 미션·자랑)이에요.' },
-    { sel: '#modeTabs', w: 360, txt: () => say('dr', '<b>개발 순서</b><br>🔧 조립 → 🎯 보정 → 🎮 조종 → ⌨ 코드 → 🎭 공연 순서예요.<br>다 해 봤으면 📐 설계에서 내 다리를 만들어요.<br><small>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 써요.</small>') },
+    { sel: '#modeTabs', w: 360, txt: () => say('dr', '<b>개발 순서</b><br>🔧 조립 → 🎚 보정 → 🎮 조종 → ⌨ 코드 → 🎭 공연 순서예요.<br>다 해 봤으면 📐 설계에서 내 다리를 만들어요.<br><small>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 써요.</small>') },
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB로 꽂고 «연결»을 눌러요. 로봇이 없어도 화면에서 연습할 수 있어요.' },
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 저장하기</b><br>«💾 저장»으로 파일을 만들고 다음에 «📂 열기»로 이어 가요.<br><small>⚠ 브라우저 기록을 지우면 작업이 사라질 수 있어요.</small>' },
     { sel: '#cv', center: true, w: 410, example: 'mouse3d', txt: '<b>🖱 3D 화면 조작</b><br>오른쪽 버튼을 누르고 끌면 화면이 돌아가요. 휠을 굴리면 커지거나 작아져요.<br><small>휠을 누르고 끌면 화면이 옮겨져요.</small>' },
@@ -77,15 +77,15 @@
     { sel: '#cnBox', mode: 'asm', txt: '<b>🔌 ② 마이크로비트 연결</b><br>마이크로비트를 USB로 <b>하나만</b> 꽂고 «연결»을 눌러요. 한 번 연결하면 다음부터는 저절로 이어져요.' },
     { sel: '#hwSec .teamSel', mode: 'asm', w: 340, txt: '<b>📡 ③ 우리 번호(모둠 번호) 고르기</b><br>조종기와 로봇은 <b>같은 번호</b>로 맞춰요. 프로그램을 넣기 <b>전에</b> 옆 모둠과 다른 번호를 골라요.' },
     { sel: '#hwFlashCtrl', also: ['#hwFlashRobot'], pulse: true, mode: 'asm', art: 'oneboard', txt: '<b>🔌 ④ 프로그램 넣기</b><br>한 번에 하나씩 꽂아 연결한 뒤, 조종기용은 «🎮 조종기 프로그램 넣기», 로봇용은 «🤖 로봇 프로그램 넣기»를 따로 눌러요.' },
-    { sel: tabBtn('robot'), mode: 'asm', last: true, w: 320, go: { label: '▶ 로봇 조립 설명서 열기', click: '#bMan' }, txt: '<b>이제 로봇을 만들어요</b><br>아래 단추로 조립 설명서를 열어요. 완성하고 프로그램을 넣었다면 다음은 «🎯 보정» 탭이에요.' }
+    { sel: tabBtn('robot'), mode: 'asm', last: true, w: 320, go: { label: '▶ 로봇 조립 설명서 열기', click: '#bMan' }, txt: '<b>이제 로봇을 만들어요</b><br>아래 단추로 조립 설명서를 열어요. 완성하고 프로그램을 넣었다면 다음은 «🎚 보정» 탭이에요.' }
   ];
 
   TOURS.robot = [
-    { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '') + '<b>📖 왜 맞출까요?</b><br>' + jo('«' + rname() + '»', '이', '가') + ' 똑바로 서도록, 실제 로봇과 화면 로봇의 기본 자세를 같게 맞춰요.' },
+    { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '') + '<b>❓ 왜 맞출까요?</b><br>' + jo('«' + rname() + '»', '이', '가') + ' 똑바로 서도록, 실제 로봇과 화면 로봇의 기본 자세를 같게 맞춰요.' },
     { sel: '#cnBox', mode: 'robot', txt: '<b>🔌 로봇 연결 확인</b><br>USB로 연결하면 화면에서 바꾼 값이 로봇에 전해져요. «로봇 연결됨»이 보이는지 확인해요.' },
-    { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>⬇ 로봇 프로그램은 «알아듣는 귀»예요</b><br>로봇 안에 이 프로그램이 있어야 컴퓨터의 명령을 알아들어요. 처음 한 번만 넣으면 돼요.' },
+    { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>🤖 로봇 프로그램은 «알아듣는 귀»예요</b><br>로봇 안에 이 프로그램이 있어야 컴퓨터의 명령을 알아들어요. 처음 한 번만 넣으면 돼요.' },
     { sel: '#calFollow', mode: 'robot', ring: 'label', example: 'calDrag', w: 360, txt: '<b>🦿 다리 맞추기</b><br>허리·허벅지·무릎을 움직이고 싶은 방향으로 끌어 봐요. 연결한 진짜 로봇이 움직여요. 이 칸을 켜면 화면 로봇도 함께 움직여요.' },
-    { sel: '#calSaved', mode: 'robot', art: 'saveflash', txt: '<b>«✔ 이 로봇 값 저장»과 «🤖 로봇에 굽기»</b><br>«✔ 이 로봇 값 저장»은 이 컴퓨터에 자세를 남겨요. «🤖 로봇에 굽기»를 눌러야 로봇을 다시 켜도 이 자세로 시작해요.' },
+    { sel: '#calSaved', mode: 'robot', art: 'saveflash', txt: '<b>«💾 이 로봇 값 저장»과 «🤖 로봇에 굽기»</b><br>«💾 이 로봇 값 저장»은 이 컴퓨터에 자세를 남겨요. «🤖 로봇에 굽기»를 눌러야 로봇을 다시 켜도 이 자세로 시작해요.' },
     { sel: '#calShare', mode: 'robot', open: ['#calShare'], txt: '<b>🔁 값은 주고받을 수 있어요</b><br>친구가 보낸 값 12개를 붙여 넣거나, 내 값 12개를 복사해 보낼 수 있어요.' },
     { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (참고용)</b><br>평평한 바닥에서 «화면에 수평계 보이기»를 켜면 몸통이 <b>±3° 안</b>인지 알려 줘요.' },
     { sel: '#calMisBtn', mode: 'robot', last: true, w: 330, txt: '<b>설명은 여기까지예요</b><br>이제 위쪽 <b>🎯 미션</b>에서 직접 해 봐요. 다 맞춘 뒤에는 <b>🎮 조종</b>이나 <b>⌨ 코드</b>로 가서 로봇을 움직여요.' }
@@ -680,9 +680,9 @@
       pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
       const zone=(id,x,y,w,h,label,extra)=>'<g class="z'+id+'"><rect class="zr" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="#1d2944" stroke="#3b4d78" stroke-width="2"/>'
         +'<text x="'+(x+w/2)+'" y="'+(id===3?y+22:y+h/2+5)+'" text-anchor="middle" fill="#cfe0ff" font-size="13" font-weight="700">'+label+'</text>'+(extra||'')+'</g>';
-      const chips=['🧭','🕹','🎯','📤'].map((c,i)=>'<text x="'+(150+i*40)+'" y="31" font-size="15">'+c+'</text>').join('');
+      const chips=['🧭','🎮','🎯','📤'].map((c,i)=>'<text x="'+(150+i*40)+'" y="31" font-size="15">'+c+'</text>').join('');
       pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
-        +zone(1,10,10,100,40,'🔧 🎯 🎮 ⌨ …')
+        +zone(1,10,10,100,40,'🔧 🎚 🎮 ⌨ …')
         +zone(2,10,56,100,106,'왼쪽 도구')
         +zone(3,120,40,230,122,'3D 로봇','<g transform="translate(235,118)"><rect x="-24" y="-12" width="48" height="24" rx="6" fill="#2b4a86"/><g stroke="#9fb7e6" stroke-width="4" stroke-linecap="round"><line x1="-22" y1="-10" x2="-36" y2="-22"/><line x1="22" y1="-10" x2="36" y2="-22"/><line x1="-22" y1="10" x2="-36" y2="22"/><line x1="22" y1="10" x2="36" y2="22"/></g></g>')
         +zone(4,120,10,230,26,'','')+chips
@@ -1079,7 +1079,7 @@ neo.color(0, 0, 0)`,
       steps[0]={sel:'#ytChoose',mode:'show',open:['#shSecMusic'],
         txt:'<b>공연의 시작점</b><br>영상에서 고른 시작점이 시간표의 0초예요. «YouTube 구간 변경»에서 시작과 끝을 다시 정해요.'};
       steps[steps.findIndex(step=>step.sel==='#shSecSave')]={sel:'#shSecSave',mode:'show',open:['#shSecSave'],
-        txt:'<b>공연 저장하기</b><br>«📌 목록에 저장»을 누르면 영상 주소와 구간, 동작 코드가 남아요. 다음에 음악을 들으려면 인터넷이 필요해요.'};
+        txt:'<b>공연 저장하기</b><br>«💾 목록에 저장»을 누르면 영상 주소와 구간, 동작 코드가 남아요. 다음에 음악을 들으려면 인터넷이 필요해요.'};
     }
     if(steps.some(step=>step.sel==='#edRepeat')){
       const after=steps.findIndex(step=>step.sel==='#edRepeat')+1;
@@ -1123,7 +1123,7 @@ neo.color(0, 0, 0)`,
     { sel: '#shTl', mode: 'show', example:'showSelect', txt: '<b>시간표 읽는 법</b><br>가로는 시간이고 한 칸이 한 구간이에요. 구간을 고르고 «▶ 재생»을 누르면 그곳부터 들려요.' },
     { sel: '#pText', mode: 'show', w: 390, example:'showPause', blockTxt: '<b>동작 사이의 쉬기</b><br>«쉬기» 블록의 0.5초를 1초로 바꿔요. 다음 동작이 0.5초 늦게 시작돼요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>코드 주머니의 «쉬기»를 «📥 넣기»로 넣어요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
     { sel: '#edRepeat', mode: 'show', example:'showLoop', txt: '<b>🔁 구간 반복</b><br>고른 구간을 계속 들려줘요.<br>• 동작이 노래보다 늦으면 앞의 «쉬기»를 줄여요.<br>• 동작이 노래보다 빠르면 앞의 «쉬기»를 늘려요.' },
-    { sel: '#shSecSave', mode: 'show', example:'showSave', open: ['#shSecSave'], txt: '<b>💾 공연 저장하기</b><br>공연 이름을 적어 «📌 목록에 저장»을 누르면 다음에 불러올 수 있어요. 곡까지 파일에 담으려면 위쪽 «💾 저장» 옆 «▾»에서 «음원도 함께 저장»을 확인하고 «💾 저장»을 눌러요.' },
+    { sel: '#shSecSave', mode: 'show', example:'showSave', open: ['#shSecSave'], txt: '<b>💾 공연 저장하기</b><br>공연 이름을 적어 «💾 목록에 저장»을 누르면 다음에 불러올 수 있어요. 곡까지 파일에 담으려면 위쪽 «💾 저장» 옆 «▾»에서 «음원도 함께 저장»을 확인하고 «💾 저장»을 눌러요.' },
     {sel:'#shSecSend',mode:'show',open:['#shSecSend'],example:'showSend',txt:'<b>공연 준비</b><br>«🤖 로봇에 공연코드 넣기»로 안무를 먼저 저장해요. 재생하면 로봇이 음악에 맞춰 스스로 움직여요.'},
     { sel: '#shSecMulti', mode: 'show', example:'showMulti', open: ['#shSecMulti'], txt: '<b>🤖🤖 여러 대 공연</b><br>로봇마다 같은 공연 코드를 넣어요.<br>① USB로 시작: 조종기를 꽂아 번호를 맞춘 뒤 «▶ 공연 시작»을 눌러요.<br>② 손으로 시작: «조종기를 손으로 눌러 시작»을 열고 «⏱ 3초 뒤 음악 시작» 뒤 0초에 B를 2번 눌러요.' },
     { sel: '#shMisBtn', mode: 'show', last: true, w: 350, txt: '<b>마지막 리허설</b><br>위쪽 «🎯 미션»에서 안무를 만들어요. «🔁 구간 반복»을 끄고 «⏮»와 «▶ 재생»을 차례로 눌러 전체를 확인해요.' }
@@ -1157,6 +1157,7 @@ neo.color(0, 0, 0)`,
     {sel:'#dzEditBar',mode:'design',skipIfHidden:true,txt:()=>'<b>🧩 한 번에 하기</b><br>모양을 고르면 단추가 켜져요.'+dzLines(['복제','똑같은 것을 하나 더'],['그룹','여러 개를 하나로 묶기'],['거울','반대쪽에도 하나 더'],['정렬','줄 맞추기'])+'<small>빈 곳에서 끌면 여러 개를 한꺼번에 골라요. 자 모양 단추로는 길이를 재요.</small>'},
     {sel:'#dzProps',mode:'design',skipIfHidden:true,txt:()=>'<b>🎛 고른 모양 바꾸기</b>'+dzPics(['bore','<b>구멍</b><br>파내기'],['many','<b>여러 개 놓기</b><br>줄지어 늘리기'])+'<small>모서리를 둥글게 깎거나, 크기를 숫자로 적을 수도 있어요.</small>'},
     {sel:'#supD',mode:'design',skipIfHidden:true,txt:()=>'<b>🏗 서포트 표시</b><br>공중에 뜬 곳은 기둥(서포트)으로 받쳐야 뽑을 수 있어요.'+dzPics(['prop','기둥이 생겨요'],['scar','떼면 자국이 남아요'])+'그래서 <b>서포트가 안 생기게</b> 만드는 게 중요해요.<br>여기가 <b>초록</b>이면 잘하고 있는 거예요!'},
+    {sel:'#liveD',mode:'design',skipIfHidden:true,txt:()=>'<b>⚖ 무게와 💪 튼튼함</b><br>고칠 때마다 숫자가 바로 바뀌어요.'+dzPics(['strong','발끝을 밀면 휘어요'],['small','구멍은 작게 여러 개'])+'<b>가벼우면서 튼튼하게!</b> 누르면 약한 곳이 붉게 보여요.'},
     {sel:'#shelfBox',mode:'design',skipIfHidden:true,txt:()=>'<b>📸 설계 모아 두기</b><br>모양을 바꾸기 전에 사진처럼 모아 둬요. 언제든 다시 꺼내 견줄 수 있어요.'+dzLines(['꺼내기','그 설계로 돌아가기'],['설계 카드 받기','과제로 낼 한 장'])},
     {sel:'#dzFlow',mode:'design',txt:()=>'<b>➡ 이 순서로 해요</b>'+dzLines(['① 설계','모양 만들기'],['② 점검','잘 맞고 튼튼한지 보기'],['③ 끼워 보기','로봇에 달고 걸어 보기'],['④ 출력','3D 프린터 파일 받기'])+'<b>파란 단추</b>를 누르면 다음으로 가요.'}
   ];
@@ -1395,8 +1396,9 @@ neo.color(0, 0, 0)`,
       if (S.pulse) ringEl.classList.add('coachPulse');
       if (!S.center) ringEl.classList.add('coachRing'); (S.also || []).forEach(s => { const e2 = $(s); if (e2) { e2.classList.add('coachRing'); if (S.pulse) e2.classList.add('coachPulse'); } });
       const val = t => typeof t === 'function' ? t() : t;
-      const art = !S.example && S.art ? (window.MissionArt?.html?.(S.art) || '') : '';
-      box.innerHTML = '<div class="cTxt">' + val(el.id === 'codeBlocks' ? S.blockTxt : S.txt) + art + (S.go ? '<div><button type="button" class="cGo">' + S.go.label + '</button></div>' : '') + '</div><div class="cBtn"><span>' + nNow + ' / ' + nTot + '</span><button type="button" class="cSkip">건너뛰기</button>' + (hasPrev ? '<button type="button" class="cPrev">◀ 이전</button>' : '') + '<button type="button" class="pri cNext">' + (hasNext ? '다음 ▶' : '끝내기') + '</button></div>';
+      const words = val(el.id === 'codeBlocks' ? S.blockTxt : S.txt);
+      const art = S.example ? '' : S.art ? (window.MissionArt?.html?.(S.art) || '') : window.HowStrip?.tip(name || 'all', S.sel) || '';
+      box.innerHTML = '<div class="cTxt">' + words + art + (S.go ? '<div><button type="button" class="cGo">' + S.go.label + '</button></div>' : '') + '</div><div class="cBtn"><span>' + nNow + ' / ' + nTot + '</span><button type="button" class="cSkip">건너뛰기</button>' + (hasPrev ? '<button type="button" class="cPrev">◀ 이전</button>' : '') + '<button type="button" class="pri cNext">' + (hasNext ? '다음 ▶' : '끝내기') + '</button></div>';
       if(S.example==='range'||S.example==='zero'){
         const body=box.querySelector('.cTxt');
         body.innerHTML=body.innerHTML.replace(/[+−]?\d+°/g,v=>'<span class="tourNumber">'+v+'</span>');
@@ -1495,10 +1497,11 @@ neo.color(0, 0, 0)`,
   /* ---------------- 단추 · 알림 ---------------- */
   const curTab = () => (typeof MODE !== 'undefined' && MODE.cur) || document.body.dataset.mode || 'asm';
   function paintBanner() {
-    const m = curTab(), b = $('#tutBanner'), tb = $('#bTabTour'); if (tb) { const g = guideFor(m) === 'pro' ? 'pro' : m, IC = { asm: '🔧', robot: '🎚', ctrl: '🕹', code: '🧩', pro: '{ }', show: '🎬', gallery: '🖼', lab: '🧪', lib: '📚' };      /* 탭마다 다른 그림 — 조립 렌치·보정 조절판·조종 조이스틱·블록 퍼즐·공연 클래퍼·실험 플라스크 */
+    const m = curTab(), b = $('#tutBanner'), tb = $('#bTabTour'); if (tb) { const g = guideFor(m) === 'pro' ? 'pro' : m, IC = { asm: '🔧', robot: '🎚', ctrl: '🎮', code: '🧩', pro: '{ }', show: '🎭', design: '📐', gallery: '🖼', lab: '🔬', lib: '📁' };      /* 탭 단추와 같은 그림을 쓴다 */
       tb.textContent = (IC[g] || '💡') + ' ' + (g === 'pro' ? '자바스크립트' : m === 'code' ? '블록' : TABS[m] || '이 탭') + ' 안내'; }
     if (!b) return; const show = !getSeen(guideFor(m)) && getSeen('all') && !$('#coach') && TOURS[m];      /* getSeen 은 늘 참/거짓이라 «!== undefined» 가 늘 참이었다 → 전체 안내를 본 뒤에만 (공통검토 #38) */
     const wb = $('#wkBox'); if (wb && wb.nextElementSibling !== b) wb.after(b);      // 저장 줄(💾)과 «다른 이름으로 · 새 작업» 줄 사이에 끼지 않게 그 아래로 (#38)
+    const how = $('#tutHow'), strip = window.HowStrip?.html(m) || '이 탭에서 할 일을 순서대로 알려 드릴게요.'; if (show && how.dataset.m !== m) { how.dataset.m = m; how.innerHTML = strip; }
     b.style.display = show ? 'block' : 'none'; if (show) b.querySelector('b').textContent = guideFor(m) === 'pro' ? '블록으로 만든 동작을 자바스크립트로 읽어 볼까요?' : m === 'code' ? '블록으로 코드를 만들어 볼까요?' : TABS[m] + ' 탭이 처음이세요?';
   }
   function init() {
@@ -1509,7 +1512,7 @@ neo.color(0, 0, 0)`,
     const bc = $('#bCoach'); if (bc) bc.onclick = () => start('all');
     const tabs = $('#modeTabs');
     if (tabs && !$('#tutBanner')) {
-      const nb = document.createElement('div'); nb.id = 'tutBanner'; nb.innerHTML = '<b>💡 처음이세요?</b><div>이 탭에서 할 일을 순서대로 알려 드릴게요.</div><div class="tbRow"><button type="button" id="tutGo">❓ 안내 보기</button><button type="button" id="tutNo" title="바로 시작하고 싶을 때 이 탭의 안내 알림을 닫아요.">안내 닫기</button></div>';
+      const nb = document.createElement('div'); nb.id = 'tutBanner'; nb.innerHTML = '<b>처음이세요?</b><div id="tutHow"></div><div class="tbRow"><button type="button" id="tutGo">❓ 안내 보기</button><button type="button" id="tutNo" title="바로 시작하고 싶을 때 이 탭의 안내 알림을 닫아요.">닫기</button></div>';
       tabs.after(nb);
       $('#tutGo').onclick = () => start(curTab()); $('#tutNo').onclick = () => { setSeen(guideFor(curTab())); paintBanner(); };
     }

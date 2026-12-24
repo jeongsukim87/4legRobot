@@ -361,14 +361,14 @@
     }
     legSwitch.hidden=!(fittedLegs||made&&(!blocked||lazy))||!['code','show','lab','ctrl'].includes(MODE.cur);
     legSwitch.setAttribute('aria-pressed',!!fittedLegs);
-    legSwitch.textContent=fittedLegs?'↩ 원래 다리로 바꾸기':'🦿 내 다리로 바꾸기';
+    legSwitch.textContent=fittedLegs?'↶ 원래 다리로 바꾸기':'🦿 내 다리로 바꾸기';
     legSwitch.title=fittedLegs?'지금은 내 다리예요. 원래 다리로 되돌려요':'설계 탭에서 만든 다리로 바꿔 끼워요';
     badge.hidden=fitting||!legSwitch.hidden||!fittedLegs;
     btn('apply-leg').disabled=!!blocked&&!fittedLegs;
     btn('fit').disabled=!drawn;
     btn('refit').hidden=!!blocked||!fittedLegs||!outdated;
     const b=btn('apply-leg');
-    b.title=b.textContent=fittedLegs?'↩ 원래 다리로 되돌리기':'✔ 다른 탭에서도 이 다리 쓰기';
+    b.title=b.textContent=fittedLegs?'↶ 원래 다리로 되돌리기':'✔ 다른 탭에서도 이 다리 쓰기';
     b.setAttribute('aria-label',b.title);
     b.setAttribute('aria-pressed',!!fittedLegs);
   }

@@ -154,7 +154,6 @@ const DesignPics=(()=>{
  #dzMap [data-s=ok] path{stroke:#7ee2a8}#dzMap [data-s=bad] path{stroke:#ff6b6b}
  #dzWin progress{width:100%;height:9px;accent-color:#4f9cff}
  /* 왼쪽 설명 */
- body[data-mode=design] #tutBanner{padding:9px 11px;border:1px solid #3a4a78;border-radius:9px;background:#1c283c}body[data-mode=design] #tutBanner .tbRow{display:flex;gap:6px;margin-top:6px}
  #designPanel .pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#designPanel .pics.three{grid-template-columns:repeat(3,minmax(0,1fr))}
  #designPanel figure{margin:0;padding:5px 5px 6px;border:1px solid #2f3a55;border-radius:8px;background:#0f1726;text-align:center;font-size:12.5px;line-height:1.4;word-break:keep-all}
  #designPanel .keys{display:grid;grid-template-columns:auto 1fr;gap:5px 9px;align-items:center;font-size:12.5px}#designPanel kbd{display:inline-block;padding:1px 6px;border:1px solid #53668d;border-bottom-width:2px;border-radius:5px;background:#232e47;color:#dbe6ff;font:600 12px sans-serif;white-space:nowrap}
@@ -163,7 +162,7 @@ const DesignPics=(()=>{
  #dzBars{display:grid;gap:9px}#dzBars .bar{display:grid;grid-template-columns:62px 1fr;gap:2px 8px;align-items:center;font-size:12.5px}#dzBars .bar>span{grid-row:1/3}
  #dzBars i{display:flex;align-items:center;height:14px;border-radius:4px;background:#8fa0c0;min-width:3px;font:600 11px/14px sans-serif;color:#dbe6ff;white-space:nowrap}#dzBars i.me{background:#ffac58}#dzBars i em{margin-left:calc(100% + 6px);font-style:normal}
  #dzBars .bar div{padding-right:92px}
- #dzFlow #supD{display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;white-space:nowrap}#dzFlow #supD i{width:10px;height:10px;border-radius:50%;background:#7ee2a8}#dzFlow #supD[data-s=warn] i{background:#ffcf5c}#dzFlow #supD[data-s=bad] i{background:#ff7a3d}#dzFlow #supD[aria-pressed=true]{background:#2a5a96;border-color:#7fb8ff}
+ #dzFlow :is(#supD,#liveD){display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;white-space:nowrap}#dzFlow :is(#supD,#liveD) i{width:10px;height:10px;border-radius:50%;background:#7ee2a8}#dzFlow :is(#supD,#liveD)[data-s=warn] i{background:#ffcf5c}#dzFlow :is(#supD,#liveD)[data-s=bad] i{background:#ff7a3d}#dzFlow :is(#supD,#liveD)[aria-pressed=true]{background:#2a5a96;border-color:#7fb8ff}#dzFlow :is(#supD,#liveD)[hidden]{display:none}
  @media(max-width:900px){#main #dzWin{inset:auto 0 calc(var(--dzFlow,60px) + 14px)!important;width:100%;max-width:100%;max-height:40%}#dzCards{grid-template-columns:repeat(5,minmax(0,1fr))}#dzWin .dzPic,#dzMap{max-height:64px}#dzCards .card.wide{grid-column:auto;grid-template-columns:none;text-align:center}#dzCards .wide .dzPic{grid-row:auto}#dzCards .gauge{margin:3px 4px 0}#designPanel .dzPic{max-height:84px}}
  `;
  const boxes={servo:'6 0 108 60',screw:'6 6 108 56',piece:'6 10 108 54'};

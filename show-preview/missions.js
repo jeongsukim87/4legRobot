@@ -1190,7 +1190,7 @@ neo.color(0, 204, 68)`,
       if (pro) ta.scrollIntoView({block:'nearest'});
       draw(same ? '이미 처음 상태예요.' : pro ? '입력창을 처음 코드로 돌렸어요. 주머니는 그대로예요.' : '블록을 처음 상태로 돌렸어요.');
      });
-    else if (cur.start && undoCode !== null) act('reset', '↩ 되돌리기', '처음 코드로 바꾸기 전에 쓰던 코드로 돌아가요', () => { setCode(undoCode); keep(cur.id, ta.value); undoCode = null; draw("수정하던 코드로 돌아왔어요."); });
+    else if (cur.start && undoCode !== null) act('reset', '↶ 되돌리기', '처음 코드로 바꾸기 전에 쓰던 코드로 돌아가요', () => { setCode(undoCode); keep(cur.id, ta.value); undoCode = null; draw("수정하던 코드로 돌아왔어요."); });
     if (prev) act('move', '◀ 이전 ' + prev.no, prev.no + '. ' + prev.title + ' (하던 코드는 미션마다 기억해요)', () => start(prev));
     if (next) act('move', (done ? '다음 미션 ▶ ' : '건너뛰기 ▶ ') + next.no, next.no + '. ' + next.title + ' (하던 코드는 미션마다 기억해요)', () => start(next));
     else act('finish', '✓ 미션 완료', '미션을 마치고 해결한 개수를 확인해요', () => {

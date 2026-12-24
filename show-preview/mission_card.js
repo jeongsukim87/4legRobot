@@ -115,6 +115,28 @@
     const btn = document.createElement('button'); btn.type = 'button'; btn.id = o.btnId; btn.className = 'mBtn'; btn.title = (o.title || '이야기를 따라 미션을 풀며 익혀요. 아무 미션이나 골라 시작할 수 있어요.') + ' (오른쪽 클릭: 처음부터 다시 하기)';
     const tour = $('bTabTour'); if (tour) tour.parentElement.insertBefore(btn, tour.nextSibling); else main.appendChild(btn);
     let cur = -1, got = [], hintN = 0, finished = false, notice = '', pick = null;
+    /* 코드 주머니가 떠 있으면 그 옆 빈 곳에 놓는다 (코드 탭 미션 카드와 같은 자리). 왼쪽 창 안에 들어간 카드는 그대로 */
+    let pushed = false;
+    const place = () => {
+      const phys = $('pPhBox');      // 물리 모드 표시와 겹치면 표시를 카드 아래로 내린다
+      if (phys && (cur >= 0 || pushed) && document.body.dataset.mode === o.mode) {
+        const now = parseFloat(phys.style.marginTop) || 0, a = card.getBoundingClientRect(), b = phys.getBoundingClientRect();
+        const need = cur >= 0 && a.width && b.width && a.right > b.left && b.right > a.left && a.bottom > b.top - now ? Math.round(a.bottom + 8 - (b.top - now)) : 0;
+        if (need !== now) phys.style.marginTop = need ? need + 'px' : '';
+        pushed = need > 0;
+      }
+      if (cur < 0 || document.hidden) return;
+      const box = $('pouchBox'), m = main.getBoundingClientRect(), p = card.parentElement === main && box && box.offsetParent && box.parentElement === main ? box.getBoundingClientRect() : null;
+      let left = '', width = '';
+      if (p && p.width) {
+        const right = m.right - p.right, side = right >= p.left - m.left, room = side ? right : p.left - m.left;
+        if (room >= 250) { const w = Math.min(380, room - 16); width = Math.round(w) + 'px'; left = Math.round((side ? p.right - m.left : 0) + room / 2) + 'px'; }
+      }
+      if (o.mode === 'ctrl' && m.width >= 760) left = '202px';      // 로봇과 3D 조종기가 가운데에 있으니 왼쪽에 놓는다
+      if (card.style.left !== left) card.style.left = left;
+      if (card.style.width !== width) card.style.width = width;
+    };
+    setInterval(place, 300);
     const nDone = () => core().filter(m => doneSet.has(m.id)).length;
     const refreshBtn = () => { btn.textContent = cur >= 0 ? '🎯 미션 닫기' : '🎯 미션 (' + nDone() + '/' + core().length + ')'; btn.classList.toggle('on', cur >= 0); };
     const closePick = () => { pick?.remove(); pick = null; };
@@ -159,6 +181,9 @@
         if (m.art && window.MissionArt?.html) {
           const artHtml = window.MissionArt.html(m.art);
           if (artHtml) { const ad = document.createElement('div'); ad.className = 'mArt'; ad.innerHTML = artHtml; body.append(ad); }
+        } else {
+          const small = window.HowStrip?.mission(o.mode, m.id);
+          if (small) { const ad = document.createElement('div'); ad.className = 'mArt'; ad.innerHTML = small; body.append(ad); }
         }
         const need = document.createElement('div'); need.className = 'need'; m.checks.forEach((c, i) => { const s = document.createElement('span'); if (got[i]) s.className = 'ok'; s.textContent = (got[i] ? '✓ ' : '') + c; need.append(s); }); body.append(need);
         if (notice) { const sn = add('say', notice); sn.setAttribute('role', 'status'); }

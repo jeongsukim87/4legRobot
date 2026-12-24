@@ -48,11 +48,11 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  const stages=names.map((_,i)=>$('#dzStep'+(i+1)));
  const flow=document.createElement('div');
  flow.id='dzFlow';flow.className='playBar dzOverlay';
- flow.innerHTML='<output role="alert" id="warnD"></output><div class="row"><div class="steps" role="group" aria-label="설계 순서">'+names.map((n,i)=>button('step'+(i+1),'①②③④'[i]+' '+n)).join('')+'</div>'+button('next','','runBtn')+'<button type="button" id="supD" aria-pressed="false" title="지금 모양에 서포트가 설 자리를 3D로 보여 줘요"><i></i><span></span></button><span class="pbTxt" id="saveNote">이 컴퓨터에만 저장돼요</span></div>';
+ flow.innerHTML='<output role="alert" id="warnD"></output><div class="row"><div class="steps" role="group" aria-label="설계 순서">'+names.map((n,i)=>button('step'+(i+1),'①②③④'[i]+' '+n)).join('')+'</div>'+button('next','','runBtn')+'<button type="button" id="supD" aria-pressed="false" title="지금 모양에 서포트가 설 자리를 3D로 보여 줘요"><i></i><span></span></button><button type="button" id="liveD" title="지금 다리의 무게와 튼튼함이에요. 누르면 어디가 약한지 보여 줘요"><i></i><span></span></button><span class="pbTxt" id="saveNote" role="img"></span></div>';
  const {pic,figure}=DesignPics;
  stages[0].innerHTML=`<details class="sbSec" open><summary>📐 이렇게 만들어요</summary><div class="pics three">
  ${figure('take','판에<br>놓고')}${figure('size','점을 끌어<br>키우고')}${figure('turn','화살표로<br>돌려요')}${figure('bore','구멍을<br>겹쳐 파고')}${figure('many','여러 개로<br>늘리고')}${figure('sketch','손으로<br>그려요')}</div>
- <p class="goal">🎯 <b>서포트가 안 생기게</b> 만드는 게 중요해요.<br>모양을 판에 붙이거나 비스듬히 이어 봐요.</p></details>
+ <p class="goal">⭐ <b>서포트가 안 생기게</b> 만드는 게 중요해요.<br>모양을 판에 붙이거나 비스듬히 이어 봐요.</p></details>
  <details class="sbSec"><summary>⌨️ 마우스와 단축키</summary><div class="keys">${[
    ['🖱 오른쪽 끌기','돌려 보기'],['🧊 방향 상자 끌기','돌려 보기'],['🖱 휠','확대·축소'],['🖱 휠 누르고 끌기','옮겨 보기'],['🖱 빈 곳 끌기','여러 개 고르기'],['Shift','크기 바꿀 때 비율 그대로'],['Alt','크기 바꿀 때 가운데 기준'],['Shift · Ctrl','돌릴 때 45°씩'],
    ['← ↑ → ↓','조금씩 옮기기'],['Page Up · Down','올리고 내리기'],['Ctrl+Z','되돌리기'],['Ctrl+D','복제'],['Ctrl+C · V','복사·붙이기'],['Ctrl+G','그룹'],['Delete','지우기'],['D','바닥에 붙이기'],['W','작업 평면'],['M','길이 재기'],['H','숨기기'],['F','처음 보는 방향']
@@ -134,7 +134,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  view.after(canvas,flow,win3);
  new ResizeObserver(()=>{if(flow.offsetHeight)view.parentElement.style.setProperty('--dzFlow',flow.offsetHeight+'px');}).observe(flow);
  function label(b){b.title=b.textContent;b.setAttribute('aria-label',b.title);}
- for(const box of [panel,flow,tools,library,win3])box.querySelectorAll('button:not(#supD)').forEach(label);
+ for(const box of [panel,flow,tools,library,win3])box.querySelectorAll('button:not(#supD,#liveD)').forEach(label);
  /* 큰 STL 을 넣은 설계는 localStorage(약 5MB)에 안 들어간다 → IndexedDB 에 둔다. key_big 표시가 있으면 그쪽이 최신이다. */
  const bigKey=key+'_big';
  let loadingBig=false,bigTimer=0,bigJob=Promise.resolve();
@@ -151,13 +151,13 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      };
    });
  }
- const note=text=>{$('#saveNote').textContent=text;};
+ const CALM='이 컴퓨터에만 저장돼요',note=text=>{const e=$('#saveNote');e.textContent=text===CALM?'💾':text;e.title=text;e.setAttribute('aria-label',text);};
  function saveBig(){
    clearTimeout(bigTimer);bigTimer=0;
    const copy=DesignDoc.copy(d);
    bigJob=bigJob.catch(()=>{}).then(()=>bigStore('readwrite',s=>s.put(copy,'now'))).then(()=>{
      localStorage.removeItem(key);localStorage.setItem(bigKey,'1');
-     note('이 컴퓨터에만 저장돼요');
+     note(CALM);
    }).catch(()=>note('⚠ 저장하지 못했어요. 파일 크기와 브라우저 저장 공간을 확인해 주세요.'));
  }
  let frozen=false;      // 다른 작업을 여는 동안에는 지금 설계로 덮어쓰지 않는다
@@ -166,7 +166,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    clearTimeout(bigTimer);bigTimer=0;
    if(d.objects.reduce((n,o)=>n+(o.params.vertices?.length||0),0)<250000)try{
      localStorage.setItem(key,JSON.stringify(d));localStorage.removeItem(bigKey);
-     note('이 컴퓨터에만 저장돼요');return;
+     note(CALM);return;
    }catch{}
    note('저장 중…');bigTimer=setTimeout(saveBig,400);
  }
@@ -351,6 +351,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    stale();found=result;
    if(step!==2)return;
    const mine=turn,order=Object.keys(CARDS);
+   if(wish){const k=wish;wish='';shown=true;open(k);return;}
    if(!shown){      // 처음 한 번은 하나씩 차례로 보여 준다
      shown=true;say('','살펴보는 중…');
      for(const k of order){
@@ -374,11 +375,12 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  }
  btn('less').onclick=()=>goStep(2);
  /* ① 설계 막대의 서포트 표시: 만드는 동안 바로 바뀐다 */
- const chip=$('#supD');
+ const chip=$('#supD'),live2=$('#liveD');
+ let wish='';      // ② 에 들어가면 먼저 열 카드
  let built=[],supTimer=0,posts=false;
  function showSupport(){
    clearTimeout(supTimer);
-   chip.hidden=step!==1||flat;
+   chip.hidden=live2.hidden=step!==1||flat;
    if(chip.hidden){scene.film.preview(null);return;}
    supTimer=setTimeout(()=>{
      if(step!==1||flat)return;
@@ -386,10 +388,13 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      chip.dataset.s=['ok','warn','bad'][s.level];
      chip.lastElementChild.textContent=['서포트 없음','서포트 조금','서포트 많음'][s.level];
      chip.setAttribute('aria-pressed',posts);
+     const times=window.DesignTab.strong?.(s)||0,grams=s.rows.reduce((sum,r)=>sum+r.area,0)*s.cell*.00124;
+     live2.dataset.s=times>=.9?'ok':times>=.55?'warn':'bad';live2.lastElementChild.textContent='⚖ '+grams.toFixed(1)+' g · 💪 '+times.toFixed(1)+'배';
      scene.film.preview(posts?s.columns:null);
    },drag===null&&!live?60:140);
  }
  chip.onclick=()=>{posts=!posts;showSupport();};
+ live2.onclick=()=>{wish='strong';goStep(2);};
  let trouble={};
  function warn(){
    const list=[trouble.broken];
