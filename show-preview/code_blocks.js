@@ -1772,7 +1772,7 @@
       const position=blockPositions.get(block);
       commands.unshift(
         ['🧩 내 블록으로 저장',()=>saveBlock(position),true],
-        ['📄 복사',()=>copyBlock(position),true],
+        ['📋 복사',()=>copyBlock(position),true],
         ['⧉ 복제하기',()=>duplicateBlock(position),!text.readOnly]
       );
       if(replaceActions.has(block))commands.unshift(['🔁 동작 바꾸기',replaceActions.get(block),!text.readOnly]);

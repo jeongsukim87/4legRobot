@@ -716,7 +716,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   cv.addEventListener('pointerup', e => { const fill = drag?.id === e.pointerId && !drag.moved && drag.fill; endDrag(e); if (fill && curSec() === fill) fillClip(); });
   cv.addEventListener('pointercancel', endDrag);
   cv.addEventListener('lostpointercapture', endDrag);
-  function seek(a) { if (au.concert || robotRun || robotTried || starting || robotWait) { setPlay(false); rLag('⏹ 음악을 멈췄어요. 로봇의 정지 응답을 기다려요 — 다시 ▶ 재생을 누르면 처음부터 시작해요'); } au.currentTime = Math.max(0, Math.min(a, au.duration || a)); if (S.repeat && previewRun && !au.paused) rebase(); S.dirty = true; render(); draw(); if (physOn()) { if (PH.run) PH.paused = true; physSeekSoon(simT()); } }
+  function seek(a) { if (au.concert || robotRun || robotTried || starting || robotWait) { setPlay(false); rLag('■ 음악을 멈췄어요. 로봇의 정지 응답을 기다려요 — 다시 ▶ 재생을 누르면 처음부터 시작해요'); } au.currentTime = Math.max(0, Math.min(a, au.duration || a)); if (S.repeat && previewRun && !au.paused) rebase(); S.dirty = true; render(); draw(); if (physOn()) { if (PH.run) PH.paused = true; physSeekSoon(simT()); } }
 
   /* ---------- 오른쪽 클릭 / 길게 누르기 메뉴 (시간표) ---------- */
   const menu = document.createElement('div'); menu.id = 'tlMenu'; document.body.appendChild(menu);
@@ -1373,7 +1373,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     toast('공연을 복사했어요. 시간표에서 고칠 구간을 골라요.');
   }
   window.ShowCtl = { view: () => ({ teamMatched: !MOCKC && MC.ok && MC.ready && MC.team === teamNo(), song: !!S.song, playing: !!S.playing, repeat: !!S.repeat, rate: au.playbackRate, lint: lintErrors().length, secs: S.secs.map(x => ({ has: !!x.hasMotion, off: x.off || 0, fit: !!x.clipDur && Math.abs(x.clipDur - (x.end - clipStart(x))) < .005 })) }), usbBusy:()=>!!(starting||robotRun||robotTried||S.playing||MC.busy), snapshot:state,copyShow, pause:()=>setPlay(false), ok: () => MC.ok, ready: () => MC.ready, appendCode };
-  /* 여러 대 공연의 시작 번호표 (2026-12-03): ⏹ 정지 · 공연 탭 떠나기 · 음악 바꾸기 · 한 대 재생 시작 때 번호가 바뀌어,
+  /* 여러 대 공연의 시작 번호표 (2026-12-03): ■ 정지 · 공연 탭 떠나기 · 음악 바꾸기 · 한 대 재생 시작 때 번호가 바뀌어,
      기다리던 «기능 E» 신호와 3초 세기 뒤 음악 시작이 취소된다 */
   let mTok = 0; const hud = t => { const h = $('ctrlHud'); if (h) { h.textContent = t || ''; h.style.display = t ? 'block' : 'none'; } };
   function mCancel() { mTok++; hud(''); }
@@ -1404,9 +1404,9 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
          로봇이 «음악 시작 + 시차» 에 출발하도록: 신호는 그보다 Lc 일찍 보낸다. */
       const Lc = (() => { try { const x = Number(localStorage.getItem('robot_start_ctl_ms')); return x > 0 ? x : 400; } catch (e) { return 400; } })(), d = ms - Lc, t0 = performance.now(), left = () => Math.max(0, Math.abs(d) - (performance.now() - t0));
       if (d >= 0) { mUnpause(); rebase(); const pl = auPlay(); let at0 = null; pl.then(() => { at0 = performance.now() - au.currentTime * 1000; }).catch(() => { }); await sleep(left()); if (!alive()) { au.pause(); return; }
-        if (au.paused || (at0 !== null && Math.abs(au.currentTime - (performance.now() - at0) / 1000) > .4)) { setPlay(false); mMsg('⏹ 기다리는 동안 음악을 멈추거나 옮겨서 출발 신호를 보내지 않았어요 — ▶ 공연 시작을 다시 눌러요.'); return; }
-        await mSend('FN:13'); if (!alive()) { au.pause(); mMsg('⏹ 정지했지만 신호가 이미 나갔어요 — 로봇은 하던 동작이 끝나야 멈춰요.'); return; } await pl; }
-      else { await mSend('FN:13'); await sleep(left()); if (!alive()) { mMsg('⏹ 정지했어요 — 신호는 이미 나가서 로봇은 하던 동작이 끝나야 멈춰요. 음악은 틀지 않았어요.'); return; } mUnpause(); rebase(); await auPlay(); }
+        if (au.paused || (at0 !== null && Math.abs(au.currentTime - (performance.now() - at0) / 1000) > .4)) { setPlay(false); mMsg('■ 기다리는 동안 음악을 멈추거나 옮겨서 출발 신호를 보내지 않았어요 — ▶ 공연 시작을 다시 눌러요.'); return; }
+        await mSend('FN:13'); if (!alive()) { au.pause(); mMsg('■ 정지했지만 신호가 이미 나갔어요 — 로봇은 하던 동작이 끝나야 멈춰요.'); return; } await pl; }
+      else { await mSend('FN:13'); await sleep(left()); if (!alive()) { mMsg('■ 정지했어요 — 신호는 이미 나가서 로봇은 하던 동작이 끝나야 멈춰요. 음악은 틀지 않았어요.'); return; } mUnpause(); rebase(); await auPlay(); }
       if (!alive()) { au.pause(); return; }
       emitShow('groupStart');
       mMsg('▶ 공연 중! 음악 · 3D 로봇(코드) · 로봇 신호(기능 E, ' + teamNo() + ' 번)를 함께 시작했어요 · 음악 지연 ' + ms + 'ms');

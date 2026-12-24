@@ -365,7 +365,7 @@
     document.querySelectorAll('#rbSteps li').forEach((li, i) => { li.className = st[i] ? 'done' : i === cur ? 'cur' : ''; });
     { const sb = el('calSaveRobot'); if (sb) sb.disabled = !prog; }
     { const wb = el('calWizBtn'); if (wb) wb.hidden = !prog; }      // 연결하면 «순서대로 보정하기» 가 나온다
-    const f = el('rbFlash'); if (f) f.textContent = prog ? '⬇ 로봇 프로그램 다시 넣기' : '⬇ 로봇 프로그램 넣기 (처음 한 번)';
+    const f = el('rbFlash'); if (f) f.textContent = prog ? '🤖 로봇 프로그램 다시 넣기' : '🤖 로봇 프로그램 넣기 (처음 한 번)';
   }
 
   /* ---------- 연결 ---------- */
@@ -757,7 +757,7 @@
     let s = ''; text.split(/\r?\n/).forEach(x => { const t = x.substr(7, 2); if (t !== '00' && t !== '0D') return; const n = parseInt(x.substr(1, 2), 16); for (let k = 0; k < n; k++) s += String.fromCharCode(parseInt(x.substr(9 + 2 * k, 2), 16)); });
     const m = s.match(/CODEDATE=(\d{8})/); return m ? +m[1] : 2;
   }
-  const fwUpdateHint='이 기능을 쓰려면 🎯 보정 탭에서 «🤖 로봇에 굽기»를 눌러요. 새 프로그램이 지금 보정값과 함께 들어가요.';      // 버전 번호 대신 다음에 할 일을 알려 준다
+  const fwUpdateHint='이 기능을 쓰려면 🎚 보정 탭에서 «🤖 로봇에 굽기»를 눌러요. 새 프로그램이 지금 보정값과 함께 들어가요.';      // 버전 번호 대신 다음에 할 일을 알려 준다
   const INPUT_FW=26121009;
   const slotNeedsInput=text=>/(?:^|;)[UV][LS]/.test(text);
   const BRIGHT_FW = 26121002;      /* 불빛 밝기 명령(B)을 아는 로봇 코드 날짜 */
@@ -1864,7 +1864,7 @@
     { t: '허벅지 맞추기', joint: 1, view: 'side', html: '노랗게 빛나는 <b>허벅지</b>(4개)를 맞춰요 — <b>옆에서 보기</b><br>허벅지 서보 <b>위쪽 나사</b>와 무릎 서보 <b>아래쪽 나사</b>가 <b>같은 높이</b>가 되게', enter: () => showBase() },
     { t: '무릎 맞추기', joint: 2, view: 'side', html: '노랗게 빛나는 <b>무릎</b>(4개)을 맞춰요 — <b>옆에서 보기</b><br>아랫다리가 바닥과 <b>수직</b>, 발 4개가 모두 바닥에 닿게<br><small>오른쪽 위 수평계가 «수평이에요 ✔»(±3°)면 합격</small>', enter: () => showBase() },
     { t: '점검 자세 보기', joint: null, view: 'iso', html: '로봇이 <b>앉기 → 앞다리 들기 → 벌려 서기</b>를 3초씩 해요. 화면 로봇과 <b>같은 모양인지</b> 봐요.<br><small>다르면 «◀ 이전»으로 돌아가 그 관절을 다시 맞춰요</small><br><button id="calWizCheck" type="button">▶ 점검 자세 보기</button> <span id="calWizCheckMsg"></span>', enter: () => showBase() },
-    { t: '저장하기', joint: 'all', view: 'iso', html: '아래 칸에 <b>로봇 이름</b>을 적어요.<br>«✔ 보정값 목록에 저장» → <b>«🤖 로봇에 굽기»</b><br><small>전원을 껐다 켜도 이 자세로 시작해요 · 다음은 «⌨ 코드» 탭</small>', enter: () => { const n = el('calName'); if (n) n.focus(); } },      // 저장 칸의 위치와 버튼 이름을 알려 줘요.
+    { t: '저장하기', joint: 'all', view: 'iso', html: '아래 칸에 <b>로봇 이름</b>을 적어요.<br>«💾 보정값 목록에 저장» → <b>«🤖 로봇에 굽기»</b><br><small>전원을 껐다 켜도 이 자세로 시작해요 · 다음은 «⌨ 코드» 탭</small>', enter: () => { const n = el('calName'); if (n) n.focus(); } },      // 저장 칸의 위치와 버튼 이름을 알려 줘요.
   ];
   function wizShow() {
     const S = WIZ[wiz]; el('calWiz').style.display = '';
@@ -2182,7 +2182,7 @@
         const nv = v.map(x => Math.round(x)), jump = Math.max(...nv.map((x, i) => Math.abs(x - cal[i])));
         if (link && link.ready && jump > 15 && !confirm('로봇이 연결되어 있어요. 값이 한꺼번에 바뀌면 로봇이 갑자기 움직여요 (가장 큰 변화 ' + jump + '°). 계속할까요?')) return;
         cal = nv; paintCal(); persist(); sendCalSoon(); el('calPaste').value = '';
-      pm('✅ 12개 값을 채웠어요. 위에 로봇 이름을 적고 «✔ 보정값 목록에 저장»을 눌러요.'); try { el('calName').focus(); } catch (e) { }      // 새 저장 버튼 이름으로 안내해요.
+      pm('✅ 12개 값을 채웠어요. 위에 로봇 이름을 적고 «💾 보정값 목록에 저장»을 눌러요.'); try { el('calName').focus(); } catch (e) { }      // 새 저장 버튼 이름으로 안내해요.
       };
       el('calPaste').onkeydown = e => { if (e.key === 'Enter') el('calPasteGo').click(); };
       el('calCopyNums').onclick = async () => { const t = cal.map(Math.round).join(', '); try { await navigator.clipboard.writeText(t); tst('값 12개를 복사했어요: ' + t); } catch (_) { el('calPaste').value = t; el('calPaste').select(); tst('값을 위 칸에 넣었어요. Ctrl+C 로 복사하세요'); } };

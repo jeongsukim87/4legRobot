@@ -166,7 +166,7 @@
 
   /* 5) 문구 */
   function labels() {
-    const set = $('calSetBtn'); if (set) { set.textContent = '✔ 이 로봇 값 저장'; if (!/목록/.test(set.title)) set.title = '이 브라우저의 로봇 목록에 저장해요 — ' + set.title; }      // 짧게, 괄호 설명은 마우스를 올리면 (공통검토 #73)
+    const set = $('calSetBtn'); if (set) { set.textContent = '💾 이 로봇 값 저장'; if (!/목록/.test(set.title)) set.title = '이 브라우저의 로봇 목록에 저장해요 — ' + set.title; }      // 짧게, 괄호 설명은 마우스를 올리면 (공통검토 #73)
     const burn = $('calSaveRobot'); if (burn && !burn.querySelector('small')) { burn.innerHTML = '🤖 로봇에 굽기<small class="btnSub">전원을 꺼도 유지</small>'; }      // 아래 한 줄은 늘 보이게 (공통검토 #73)
   }
 
