@@ -62,7 +62,7 @@
   TOURS.all = [
     { sel: '#cv', center: true, w: 410, onShow: bindId, txt: () => say('dr', '<b>🚨 스피봇 연구소에 온 걸 환영해요!</b><br>좁은 틈을 넘어 사람을 구하는 <b>네 발 구조 로봇</b>을 만들어요.') + idForm() },
     { sel: '#cv', center: true, w: 400, example: 'layout', txt: '<b>🗺 화면은 네 곳이에요</b><br>탭 · 왼쪽 도구 · 가운데 3D 로봇 · 위쪽 줄(안내·자세, 탭마다 미션·자랑)이에요.' },
-    { sel: '#modeTabs', w: 360, txt: () => say('dr', '<b>개발 순서</b><br>🔧 조립 → 🎯 보정 → 🎮 조종 → ⌨ 코드 → 🎭 공연 순서예요.<br><small>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 써요.</small>') },
+    { sel: '#modeTabs', w: 360, txt: () => say('dr', '<b>개발 순서</b><br>🔧 조립 → 🎯 보정 → 🎮 조종 → ⌨ 코드 → 🎭 공연 순서예요.<br>다 해 봤으면 📐 설계에서 내 다리를 만들어요.<br><small>🖼 갤러리 · 🔬 실험 · 📁 자료는 필요할 때 써요.</small>') },
     { sel: '#cnBox', txt: '<b>🔌 로봇 연결</b><br>로봇 마이크로비트(V2)를 USB로 꽂고 «연결»을 눌러요. 로봇이 없어도 화면에서 연습할 수 있어요.' },
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 저장하기</b><br>«💾 저장»으로 파일을 만들고 다음에 «📂 열기»로 이어 가요.<br><small>⚠ 브라우저 기록을 지우면 작업이 사라질 수 있어요.</small>' },
     { sel: '#cv', center: true, w: 410, example: 'mouse3d', txt: '<b>🖱 3D 화면 조작</b><br>오른쪽 버튼을 누르고 끌면 화면이 돌아가요. 휠을 굴리면 커지거나 작아져요.<br><small>휠을 누르고 끌면 화면이 옮겨져요.</small>' },
@@ -1146,13 +1146,17 @@ neo.color(0, 0, 0)`,
   ];
 
   if ($('#libTab')) TOURS.all.splice(TOURS.all.findIndex(s=>s.sel==='#bFeedback'),0,{sel:'#libTab',always:true,txt:'<b>📁 자료</b><br>조립 영상과 프로그램은 여기서 받아요.'});
+  /* 설계 안내: 긴 문장 대신 움직이는 그림과 한 줄씩 (그림은 design_show.js 의 DesignPics) */
+  const dzPics = (...list) => '<div class="dzTour">' + list.map(([name, words]) => '<figure>' + (typeof DesignPics === 'undefined' ? '' : DesignPics.pic(name)) + '<figcaption>' + words + '</figcaption></figure>').join('') + '</div>';
+  const dzLines = (...list) => '<div class="dzLines">' + list.map(([key, words]) => '<b>' + key + '</b><span>' + words + '</span>').join('') + '</div>';
   if ($('#designPanel') && window.DESIGN_TAB_OFF!==true) TOURS.design = [
-    {sel:'#dzDesk',mode:'design',txt:'<b>🧰 모양 주머니</b><br>내 로봇의 아랫다리를 직접 만들어요. 왼쪽에서 갈래를 고르고, 모양을 <b>누르거나 판 위로 끌어</b> 꺼내요.'},
-    {sel:'#dzMine',mode:'design',skipIfHidden:true,txt:'<b>🦿 내 다리</b><br>꺼낸 모양이 여기에 모여요. 이름을 누르면 골라지고, 👁 는 숨기기, 🔓 는 잠그기예요.'},
-    {sel:'#dzView',mode:'design',txt:'<b>3D 화면</b><br>고른 모양의 <b>흰 점</b>을 끌면 크기, <b>주황 화살표</b>는 높이, <b>굽은 화살표</b>는 회전이에요. 오른쪽 버튼으로 끌면 돌려 볼 수 있어요.'},
-    {sel:'#dzEditBar',mode:'design',skipIfHidden:true,txt:'<b>복제 · 그룹 · 거울 · 정렬</b><br>모양을 고르면 켜져요. 빈 곳을 끌면 여러 개를 한꺼번에 고를 수 있어요.'},
-    {sel:'#supD',mode:'design',skipIfHidden:true,txt:'<b>🏗 서포트 표시</b><br>공중에 뜬 곳이 있으면 색이 바뀌어요. 누르면 기둥이 설 자리가 보여요. <b>초록</b>이 되게 만들어 봐요.'},
-    {sel:'#dzFlow',mode:'design',txt:'<b>① 설계 → ② 점검 → ③ 끼워 보기 → ④ 출력</b><br>파란 단추를 누르면 다음 순서로 가요. 마지막에 3D 프린터용 파일(STL)을 받아요.'}
+    {sel:'#dzDesk',mode:'design',txt:()=>'<b>🧰 모양 주머니</b><br>여기서 모양을 꺼내 로봇 다리를 만들어요.'+dzPics(['take','모양을 누르고, 판 위를 눌러 놓아요'])+'<small>왼쪽의 «발끝», «꾸미기»를 누르면 다른 모양이 나와요.</small>'},
+    {sel:'#dzMine',mode:'design',skipIfHidden:true,txt:()=>'<b>🦿 내 다리</b><br>꺼낸 모양이 여기에 모여요.'+dzLines(['이름','누르면 그 모양을 골라요'],['👁','잠깐 숨겨요'],['🔓','안 움직이게 잠가요'])},
+    {sel:'#dzView',mode:'design',txt:()=>'<b>✋ 모양 바꾸기</b><br>먼저 모양을 한 번 눌러요. 그다음 끌어 봐요.'+dzPics(['size','<b>흰 점</b><br>크기'],['lift','<b>주황 화살표</b><br>높이'],['turn','<b>굽은 화살표</b><br>돌리기'])+'<small>다른 쪽에서 보려면 오른쪽 아래 <b>방향 상자</b>를 끌어요.</small>'},
+    {sel:'#dzLook',mode:'design',skipIfHidden:true,txt:()=>'<b>👀 보이는 것 고르기</b><br>비쳐 보이는 서보모터와 원래 다리는 견주어 보라고 있는 거예요.<br>가려서 안 보이면 <b>«내 다리만 보기»</b>를 눌러요.'},
+    {sel:'#dzEditBar',mode:'design',skipIfHidden:true,txt:()=>'<b>🧩 한 번에 하기</b><br>모양을 고르면 단추가 켜져요.'+dzLines(['복제','똑같은 것을 하나 더'],['그룹','여러 개를 하나로 묶기'],['거울','반대쪽에도 하나 더'],['정렬','줄 맞추기'])+'<small>빈 곳에서 끌면 여러 개를 한꺼번에 골라요.</small>'},
+    {sel:'#supD',mode:'design',skipIfHidden:true,txt:()=>'<b>🏗 서포트 표시</b><br>공중에 뜬 곳은 기둥(서포트)으로 받쳐야 뽑을 수 있어요.'+dzPics(['prop','기둥이 생겨요'],['scar','떼면 자국이 남아요'])+'그래서 <b>서포트가 안 생기게</b> 만드는 게 중요해요.<br>여기가 <b>초록</b>이면 잘하고 있는 거예요!'},
+    {sel:'#dzFlow',mode:'design',txt:()=>'<b>➡ 이 순서로 해요</b>'+dzLines(['① 설계','모양 만들기'],['② 점검','뽑을 수 있는지 보기'],['③ 끼워 보기','로봇에 달고 걸어 보기'],['④ 출력','3D 프린터 파일 받기'])+'<b>파란 단추</b>를 누르면 다음으로 가요.'}
   ];
   TOURS.lib = [
     { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조립 영상과 프로그램(.hex)을 받아요.<br>우리 모둠 조종기의 신호를 받도록 모둠 번호가 든 프로그램을 로봇에 넣어요.' + teacherGalleryButton },

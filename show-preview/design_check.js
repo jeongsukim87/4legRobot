@@ -58,7 +58,9 @@ const DesignCheck=(()=>{
     const longest=Math.max(...size);
     if(longest<1||longest>1000)return "⚠️ 가장 긴 변이 1 mm 미만이거나 1000 mm를 넘어요. 내보내기 단위가 mm인지 확인해 주세요.";
     if(r.some(x=>x<.5||x>2))return '⚠️ 너무 크거나 작아요';
-    return r.some(x=>Math.abs(x-1)>.05)?'⚠️ 날 길이/높이가 달라요':'크기 좋아요 ✅';
+    const longer=size[1]-b[1];      // 옆으로 넓은 것은 괜찮다. 길이가 다르면 로봇 키가 달라진다
+    if(Math.abs(r[1]-1)>.05)return '⚠️ 다리가 원래보다 '+Math.abs(longer).toFixed(1)+' mm '+(longer>0?'길어요':'짧아요');
+    return Math.abs(r[2]-1)>.05?'⚠️ 다리 높이가 달라요':'크기 좋아요 ✅';
   }
   function pieces(p,split=false){
     if(p.checkPieces)return p.checkPieces();

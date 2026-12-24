@@ -434,7 +434,7 @@ body:not([data-mode="lib"]) #libGuide{display:none}
 #viewOptionsPanel{position:absolute;top:calc(100% + 6px);right:0;width:min(205px,calc(100vw - 22px));display:grid;gap:8px;padding:10px;border:1px solid #526688;border-radius:8px;background:#1c2638;box-shadow:0 4px 12px #0009}
 #viewOptionsPanel label{display:flex;align-items:center;gap:6px}
 #viewOptionsPanel .viewSelect{justify-content:space-between}
-#viewOptionsPanel .robotColorOption{display:block}
+#viewOptionsPanel .robotColorOption{display:block}#viewOptionsPanel>#dzLegSwitch,#viewOptionsPanel #bColor{width:100%;text-align:left}
 #viewOptionsPanel #colPop{position:static!important;max-width:100%}
 .grp{display:flex;gap:4px;align-items:center;background:rgba(31,36,48,.92);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
 .grp b{color:var(--dim);font-weight:400;font-size:12px;margin-right:2px}
@@ -695,10 +695,10 @@ body.compactScr #sbTop #wkBar{margin-bottom:8px}
 #app{position:relative}
 #sideFold{position:absolute;z-index:30;top:50%;left:calc(var(--sw) - 2px);width:18px;height:56px;margin-top:-28px;padding:0;border:1px solid #4b5f93;border-left:0;border-radius:0 9px 9px 0;background:#223052;color:#cfe0ff;font-size:15px;line-height:1;cursor:pointer;opacity:.82}
 #sideFold:hover,#sideFold:focus-visible{opacity:1;background:#2f4275}
-#sideFold{display:none}body[data-mode="code"] #sideFold,body[data-mode="show"] #sideFold{display:block}      /* 편집 공간이 필요한 코드·공연 탭에서만 */
-body:is([data-mode="code"],[data-mode="show"]):not(.compactScr) #app.sideFolded{grid-template-columns:0 6px minmax(0,1fr)}
-body:is([data-mode="code"],[data-mode="show"]):not(.compactScr) #app.sideFolded #side{visibility:hidden;padding:0;overflow:hidden}
-body:is([data-mode="code"],[data-mode="show"]):not(.compactScr) #app.sideFolded #sideFold{left:4px}
+#sideFold{display:none}body:is([data-mode="code"],[data-mode="show"],[data-mode="design"]) #sideFold{display:block}      /* 편집 공간이 필요한 코드·공연·설계 탭에서만 */
+body:is([data-mode="code"],[data-mode="show"],[data-mode="design"]):not(.compactScr) #app.sideFolded{grid-template-columns:0 6px minmax(0,1fr)}
+body:is([data-mode="code"],[data-mode="show"],[data-mode="design"]):not(.compactScr) #app.sideFolded #side{visibility:hidden;padding:0;overflow:hidden}
+body:is([data-mode="code"],[data-mode="show"],[data-mode="design"]):not(.compactScr) #app.sideFolded #sideFold{left:4px}
 body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼쪽 창 닫기/열기»(#layoutSideToggle) 하나만 (#260) */
 @media (max-width:900px) and (orientation:portrait){
   #sideFold,body[data-mode] #sideFold{display:none!important}
@@ -733,7 +733,7 @@ body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼
 #uploadD article{margin:6px 0;padding:7px 8px;border:1px solid #2b3855;border-radius:8px;background:#161e30}
 #uploadD h3{margin:0 0 4px;font-size:13px}#uploadD>button{width:100%;padding:8px}
 #toolsD label{display:flex;flex-wrap:wrap;align-items:center;gap:6px}#toolsD input[type=range]{flex:1 1 140px;min-width:0}
-#memoD{display:block;box-sizing:border-box;width:100%;resize:vertical;font:inherit;color:inherit;background:#141a26;border:1px solid var(--line);border-radius:6px}
+#side #memoBox #memoD{height:84px;min-height:60px}#memoBox label{display:block;margin:8px 0 4px;font-weight:700}#memoBox label small{font-weight:400;color:#9fb0cd}#animalD{min-height:34px;padding:4px 8px}#animalD,#memoD{display:block;box-sizing:border-box;width:100%;resize:vertical;font:inherit;color:inherit;background:#141a26;border:1px solid var(--line);border-radius:6px}
 </style>
 </head>
 <body>
@@ -1163,9 +1163,9 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <tr><th>기능</th><th>보내는 정보</th><th>받는 곳</th><th>쓰는 목적</th></tr>
 <tr><td>«💬 후기»</td><td>좋았던 점·고칠 점·별점, 그때 보던 탭, 프로그램 버전</td><td>운영자의 구글 설문지</td><td>프로그램 개선</td></tr>
 <tr><td>오류 «보내기»</td><td>오류 내용과 줄 번호. 사용자가 선택하면 주석을 뺀 오류 주변 코드</td><td>운영자의 구글 설문지</td><td>오류 수정</td></tr>
-<tr><td>«📤 자랑하기»</td><td>반, 모둠 번호, 동작 이름, 갈래, 코드(주석 제외), 다른 학교 공개 허락 여부, 이 컴퓨터를 나타내는 무작위 글자</td><td>담임 선생님의 구글 시트</td><td>우리 반·우리 학교 갤러리</td></tr>
+<tr><td>«📤 자랑하기»</td><td>반, 모둠 번호, 동작 이름, 종류, 코드(주석 제외), 다른 학교 공개 허락 여부, 이 컴퓨터를 나타내는 무작위 글자</td><td>담임 선생님의 구글 시트</td><td>우리 반·우리 학교 갤러리</td></tr>
 <tr><td>«👝 담기»</td><td>작품 id, 이 컴퓨터를 나타내는 무작위 글자</td><td>담임 선생님의 구글 시트</td><td>담은 수 세기(같은 작품 하루 한 번)</td></tr>
-<tr><td>선생님의 «🌏 추천»</td><td>자동 별명, 동작 이름, 갈래, 코드, 보낸 시트를 알아보는 짧은 표시(학교 이름 아님)</td><td>운영자의 «모두의 갤러리» 시트</td><td>모두의 갤러리</td></tr>
+<tr><td>선생님의 «🌏 추천»</td><td>자동 별명, 동작 이름, 종류, 코드, 보낸 시트를 알아보는 짧은 표시(학교 이름 아님)</td><td>운영자의 «모두의 갤러리» 시트</td><td>모두의 갤러리</td></tr>
 </table>
 <p>오류 자동 전송을 켜면 오류 내용과 줄 번호를 보냅니다. 코드가 필요한 경우에는 주석을 뺀 전송 내용을 미리 보여 주고, 사용자가 코드를 함께 보내기로 선택했을 때만 보냅니다. 오류 자동 전송은 이 창 아래의 설정에서 끌 수 있습니다.</p>
 <p>«📤 자랑하기» 작품에는 이름 대신 자동 별명이 붙습니다. 기본은 선생님이 승인한 작품만 «🖼 갤러리»에 보이며, 선생님이 바로 공개를 켠 범위(우리 반 또는 학교 전체)에는 보내자마자 보입니다. 학생이 «다른 학교에도 보여도 좋아요»를 켜고, 선생님이 추천하고, 운영자가 확인한 작품만 «모두의 갤러리»에 공개됩니다. 모두의 갤러리에는 반·모둠 번호를 보내지 않습니다.</p>
@@ -1289,7 +1289,6 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <button id="bIo" class="pri" title="조립 상태를 다른 컴퓨터와 주고받을 때 복사하거나 불러오는 창을 열어요">조립 상태 복사·불러오기</button>
         <button id="bShot">그림 저장</button>
       </div>
-      <button id="dzLegSwitch" type="button" hidden title="내 다리 ⇄ 원래 다리">🦿 내 다리 ⇄ 원래 다리</button>
       <div class="grp" id="neoGrp"><button id="bNeo" type="button" title="3D 로봇의 앞다리 막대 2개를 달거나 떼요. 달면 코드의 strip.showColor(...) 색이 화면에서 켜져요. 코드는 그대로예요 — 막대가 없는 진짜 로봇에서도 네오픽셀 줄은 그냥 지나가요">💡 네오픽셀</button></div>
       <details id="viewOptions">
         <summary aria-label="3D 보기 설정" title="3D 보기 설정">⋯</summary>
@@ -1300,6 +1299,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         <select id="viewSel" title="보는 방향을 바꿉니다"><option value="iso">비스듬히</option><option value="top">위</option><option value="front">앞</option><option value="side">옆</option></select>
       </label>
         <label style="font-size:12px"><input type="checkbox" id="pGround" checked> 바닥에 놓기</label>
+      <button id="dzLegSwitch" type="button" hidden>🦿 내 다리로 바꾸기</button>
       <div class="robotColorOption"><button id="bColor" title="3D 프린트 부품(출력물) 색을 고릅니다">🎨 로봇 색</button>
         <div id="colPop" style="display:none;position:absolute;top:100%;left:0;margin-top:4px;z-index:30;background:#1f2430;border:1px solid var(--line);border-radius:8px;padding:8px;width:176px">
           <div style="font-size:12px;color:var(--dim);margin-bottom:6px" title="3D 프린터로 뽑은 부품의 색만 바뀌어요 (서보·배터리 등은 그대로)">출력물 색</div>
@@ -4468,7 +4468,7 @@ $('#sumBox').addEventListener('click',e=>{ const b=e.target.closest('[data-ln]')
 
 /* ---------- 왼쪽 창 접기·펴기 (경계선 옆 ‹ › 단추) ---------- */
 window.syncSideInert=()=>{ const app=$('#app'), side=$('#side'); if(!app||!side)return;      /* 왼쪽 창을 키보드에서 막을지 — 접힘(코드·공연·큰 화면)·닫힘 둘 다 본다 (#260: 한쪽이 다른 쪽을 덮어쓰던 것) */
-  const folded=app.classList.contains('sideFolded')&&['code','show'].includes(document.body.dataset.mode)&&!document.body.classList.contains('compactScr');
+  const folded=app.classList.contains('sideFolded')&&['code','show','design'].includes(document.body.dataset.mode)&&!document.body.classList.contains('compactScr');
   side.inert=folded||app.classList.contains('sideClosed'); };
 (function(){ const app=$('#app'), side=$('#side'); if(!app||!side)return;
   const b=document.createElement('button'); b.id='sideFold'; b.type='button'; app.appendChild(b);
@@ -5791,7 +5791,7 @@ addEventListener('studio:block-view',resize);
 dockCompactTools();
 const MODE={cur:null};
 if(window.DESIGN_TAB_OFF!==true){
-  $('#modeTabs').insertAdjacentHTML('beforeend','<button type="button" data-m="design" title="아랫다리 만들기">📐 설계</button>');
+  $('#modeTabs [data-m="show"]').insertAdjacentHTML('afterend','<button type="button" data-m="design" title="아랫다리 만들기">📐 설계</button>');
 }
 $('#modeTabs').setAttribute('aria-owns','libTab');
 function setMode(m,save){
@@ -6223,30 +6223,32 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=a1224"></script>
-<script src="show-preview/tutorial.js?v=e1224"></script>
+<script src="show-preview/tutorial.js?v=g1224"></script>
 <script src="show-preview/motion_dict.js?v=neo1218"></script>
-<script src="show-preview/pouch.js?v=m1224"></script>
-<script src="show-preview/code_blocks.js?v=a1224"></script>
+<script src="show-preview/pouch.js?v=g1224"></script>
+<script src="show-preview/code_blocks.js?v=g1224"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
-<script src="show-preview/gallery.js?v=a1224"></script>
+<script src="show-preview/gallery.js?v=g1224"></script>
  <script src="show-preview/missions.js?v=m1224"></script>
 <script src="show-preview/feedback.js?v=a1224"></script>
 <script src="errors.js?v=a1224"></script>
-<script src="show-preview/studio_ui.js?v=ex1_1219"></script>
+<script src="show-preview/studio_ui.js?v=g1224"></script>
 <script src="show-preview/design_geom.js?v=dz20_1220"></script>
 <script src="show-preview/design_data.js?v=dz1_1219"></script>
-<script src="show-preview/design_check.js?v=e1224"></script>
-<script src="show-preview/design_gen.js?v=dz20_1220"></script>
-<script src="show-preview/design_doc.js?v=a1224"></script>
+<script src="show-preview/design_check.js?v=g1224"></script>
+<script src="show-preview/design_gen.js?v=g1224"></script>
+<script src="show-preview/design_doc.js?v=g1224"></script>
 <script src="show-preview/design_csg.js?v=a1224"></script>
-<script src="show-preview/design_shapes.js?v=dz20_1220"></script>
+<script src="show-preview/design_feet.js?v=g1224"></script>
+<script src="show-preview/design_shapes.js?v=g1224"></script>
+<script src="show-preview/design_text.js?v=g1224"></script>
 <script src="show-preview/design_plane.js?v=dz21_1220"></script>
 <script src="show-preview/design_support.js?v=e1224"></script>
-<script src="show-preview/design_show.js?v=f1224"></script>
-<script src="show-preview/design_editor.js?v=f1224"></script>
-<script src="show-preview/design_draw.js?v=f1224"></script>
+<script src="show-preview/design_show.js?v=g1224"></script>
+<script src="show-preview/design_editor.js?v=g1224"></script>
+<script src="show-preview/design_draw.js?v=g1224"></script>
 <script src="show-preview/design_fit.js?v=a1224"></script>
-<script src="show-preview/design_tab.js?v=f1224"></script>
+<script src="show-preview/design_tab.js?v=g1224"></script>
 <script src="show-preview/ctrl_tab.js?v=b1224"></script>
 <script src="show-preview/mission_art.js?v=m1224"></script>
 <script src="show-preview/mission_card.js?v=m1224"></script>

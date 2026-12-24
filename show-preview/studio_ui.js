@@ -52,7 +52,9 @@
     '#pPhOff{display:none!important}',      // 물리 끄기는 사이드바(실험 탭)·위쪽 줄(다른 탭)의 단추 한 곳에서만
     '#exBox .sbExIn{white-space:normal;line-height:1.5;padding:6px}#exBox #songSel{display:block;width:100%;min-width:0;margin-top:6px}',
 
-    '@media (max-height:700px){#side .sbTitle{display:none}}'
+    '@container (max-width:350px){#sbTop .modeTabs{gap:2px;padding:3px}#sbTop .modeTabs button{padding:7px 0;font-size:13px;letter-spacing:-.4px}}',      // 창이 좁거나 화면을 키워도 «갤러리» 가 잘리지 않게
+    // 화면을 110% 넘게 키우거나 창이 낮으면 제목을 숨기지 않고 얇게 만든다 (휴대폰을 눕힌 만큼 낮을 때만 숨김)
+    '@media (max-height:700px){#side .sbTitle{margin:0 0 4px;padding:2px 8px;border-radius:9px}#side .sbTitle .tt{font-size:12.5px;line-height:1.5}}@media (max-height:430px){#side .sbTitle{display:none}}'
   ].join('\n');
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 

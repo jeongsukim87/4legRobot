@@ -268,7 +268,7 @@
     <div id="galHelpBox" hidden><b>카드 그림이 안 움직여요</b><br>컴퓨터의 «애니메이션 효과»가 꺼져 있을 때 그래요. 잘못하신 게 아닙니다.<ol><li>키보드에서 <b>Windows 키 + I</b> (설정)</li><li><b>접근성</b> → <b>시각 효과</b></li><li><b>애니메이션 효과</b>를 <b>켬</b>으로</li><li>이 화면에서 <b>Ctrl+F5</b></li></ol><small>맥은 «손쉬운 사용 → 디스플레이 → 동작 줄이기»를 꺼요.</small></div>
     <div id="galBody"><div class="galRow" id="galTabs"><button id="galClass">🧑‍🤝‍🧑 우리 반</button><button id="galSchool">🏫 우리 학교</button><button id="galWorld">🌏 모두의 갤러리</button><button id="galDict">📚 동작 사전</button></div>
     <div id="galKinds" class="galRow"><button id="galMotion">🤖 동작</button><button id="galShow">🎭 공연</button><button id="galDevice">이 기기 공연</button></div><p id="galHint">선생님이 준 우리 반 링크로 한 번 열면 우리 반과 우리 학교 작품도 보여요</p>
-    <div class="galRow"><label hidden>곡 고르기 <select id="galSong"><option value="">전체 곡</option></select></label><label>갈래 <select id="galCat"><option>전체</option><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
+    <div class="galRow"><label hidden>곡 고르기 <select id="galSong"><option value="">전체 곡</option></select></label><label>종류 <select id="galCat"><option>전체</option><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
     <label>정렬 <select id="galSort"><option>새 작품순</option><option>많이 담은 순</option></select></label><button id="galRefresh">🔄 새로고침</button></div>
     <details id="galSent"><summary>📤 내가 보낸 작품</summary><div id="galStates" role="status"></div></details>
     <div id="galStatus" role="status"></div>
@@ -762,7 +762,7 @@
     const visible = source === 'dict' ? artworks : kind!=='galMotion'? rows.filter(item=>unpack(item.code)) : artworks.filter(item=>!item.code.startsWith(signature)).filter(item => category.value === '전체' || item.cat === category.value);
     if (source !== 'dict') visible.sort((a, b) => (source !== 'world' && sort.selectedIndex === 1 ? b.bags - a.bags : 0)
       || (new Date(b.t).getTime() || 0) - (new Date(a.t).getTime() || 0));
-    if (source!=='dict' && kind!=='galMotion')status.textContent=visible.length?'가져오면 내 공연으로 복사돼요.':kind==='galDevice'?'공연 탭에서 📤 자랑 → 이 기기에 저장을 눌러 보세요.':'아직 공유한 공연이 없어요.';else if (artworks.length) status.textContent = visible.length ? '' : '이 갈래에는 아직 작품이 없어요';
+    if (source!=='dict' && kind!=='galMotion')status.textContent=visible.length?'가져오면 내 공연으로 복사돼요.':kind==='galDevice'?'공연 탭에서 📤 자랑 → 이 기기에 저장을 눌러 보세요.':'아직 공유한 공연이 없어요.';else if (artworks.length) status.textContent = visible.length ? '' : '이 종류에는 아직 작품이 없어요';
     const size = shownSize = gallerySize(), totalPages = Math.max(1, Math.ceil(visible.length / size));
     pageIndex = Math.min(pageIndex, totalPages - 1);
     pager.hidden = !visible.length;
@@ -1107,12 +1107,12 @@
   dialog.innerHTML = `<form>
     <h2 id="galTitle"></h2><button type="button" id="galCross" aria-label="닫기">✕</button>
     <label>동작 이름 <span id="galCount">0/12</span><input type="text" name="motion" maxlength="12" autofocus></label>
-    <label>갈래 <select name="cat"><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
+    <label>종류 <select name="cat"><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
     <label><input type="checkbox" name="allow" aria-describedby="galWorldUse"> 다른 학교 친구들에게도 보여도 좋아요</label>
     <small id="galWorldUse">선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.</small>
     <small>이름은 받지 않아요. 별명이 자동으로 붙어요. 같은 컴퓨터에서는 모둠을 바꿔도 1분 뒤에 다시 보낼 수 있어요.</small>
     <div id="galError" role="alert"></div>
-    <div><button type="submit" title="동작 이름과 갈래를 정했으면 반 갤러리에 작품을 보내요.">작품 보내기</button> <button type="button" id="galClose">닫기</button></div>
+    <div><button type="submit" title="동작 이름과 종류를 정했으면 반 갤러리에 작품을 보내요.">작품 보내기</button> <button type="button" id="galClose">닫기</button></div>
   </form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('form');
