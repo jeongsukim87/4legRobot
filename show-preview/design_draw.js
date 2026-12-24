@@ -1,5 +1,5 @@
 function DesignDraw(panel,view,base,setDrawing,download,scene){
- const $=s=>panel.querySelector(s)||document.querySelector("#dzDesk "+s), gen=DesignGen.create(base), key='design_draft_v2';
+ const $=s=>panel.querySelector(s)||document.querySelector("#main "+s), gen=DesignGen.create(base), key='design_draft_v2';
  const win=DesignGeom.mount(base).win;
  const [left,right,bottom,upper]=gen.limits,mid=(left+right)/2;
  const mount=DesignGeom.mount(base);
@@ -20,84 +20,86 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  const history=DesignDoc.history(d),points=()=>d.objects[0].params.points;
  const cards=[...panel.querySelectorAll('article')], settings=$('#settingsD');
  const names=['설계','점검','끼워 보기','출력'];
- const button=(id,label)=>'<button type="button" data-dz="'+id+'">'+label+'</button>';
+ const button=(id,label,cls='')=>'<button type="button" data-dz="'+id+'"'+(cls&&' class="'+cls+'"')+'>'+label+'</button>';
  const btn=id=>$('[data-dz="'+id+'"]');
  const range=(id,label,min,max,value,step=1)=>'<label>'+label+' <span></span><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></label>';
+ const shapeNames=['기본 삼각날','거미 곡선날','뭉툭한 발','넓은 주걱','갈고리 날'];
  panel.replaceChildren();
  panel.innerHTML=`<style>
  #designPanel [hidden],#main .dzOverlay[hidden]{display:none!important}
- #designPanel [aria-pressed=true]{background:#225486;outline:2px solid #8edfff}
- #designPanel #warnD{color:#ff9898}
  body:not([data-mode=design]) .dzOverlay{display:none!important}
- </style><nav></nav>${names.map((_,i)=>'<div id="dzStep'+(i+1)+'"></div>').join('')}
- <div class="dzRow">${button('prev','이전')} ${button('next','다음')}</div>
- <div id="saveNote">이 컴퓨터에만 저장돼요</div>${button('clear','처음부터 다시')}`;
+ #designPanel ol,#designPanel ul{margin:4px 0;padding-left:20px}
+ #dzFlow{container-type:normal;bottom:12px;z-index:21;flex-direction:column;flex-wrap:nowrap;gap:5px;width:max-content;max-width:calc(100% - 16px)}
+ #dzFlow .steps{display:flex;border:1px solid #3a4560;border-radius:8px;overflow:hidden}
+ #dzFlow .steps button{border:0;border-radius:0;padding:7px 12px;background:#1b2232;color:#9aa6c4}
+ #dzFlow .steps button+button{border-left:1px solid #3a4560}
+ #dzFlow .steps button[aria-pressed=true]{background:#2a3a5c;color:#fff;font-weight:700}
+ #dzFlow .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+ #dzFlow #warnD{max-width:640px;max-height:84px;overflow:auto;color:#ffb0a8;font-size:13px;line-height:1.45;white-space:pre-line;text-align:center}
+ #dzFlow #warnD:empty{display:none}
+ #dzFlow #saveNote{white-space:normal}
+ @media(max-width:900px){#dzFlow .steps button{padding:6px 7px;font-size:12px}}
+ </style>
+ ${names.map((_,i)=>'<div id="dzStep'+(i+1)+'"></div>').join('')}
+ <details class="sbSec" id="memoBox"><summary>📝 설계 메모</summary><textarea id="memoD" rows="3" aria-label="설계 메모" placeholder="왜 이 모양으로 만들었나요?"></textarea></details>
+ ${button('clear','↺ 처음부터 다시')}`;
  const stages=names.map((_,i)=>$('#dzStep'+(i+1)));
- $('nav').innerHTML=names.map((n,i)=>button('step'+(i+1),n)).join('');
- stages[0].innerHTML=`<button type="button" data-dz="import-model" class="dzPrimary">📂 다른 사이트에서 만든 모델 가져오기</button>
- <details><summary>가져오는 방법 · STL / OBJ (20MB 이하)</summary>틴커캐드에서 만든 모델 선택 → 오른쪽 위 «내보내기» → .STL 또는 .OBJ 받기 → 여기로 가져오기. Onshape, Fusion, SketchUp에서도 단위는 mm로 내보내세요. 가져온 모델은 날(윤곽)과 별개의 도형으로 들어가요. 파일은 브라우저에서만 읽어요.</details>
- 모양을 골라 끌어 보세요. Shift로 여러 개를 고르고 Alt를 누른 채 끌면 돌아가요.
- <div class="dzRow">${button('inspect','점검하기')}</div>
- <article id="toolsD"><label>시작 모양 <select id="presetD">${['기본 삼각날','거미 곡선날','뭉툭한 발','넓은 주걱','갈고리 날'].map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')}</select></label>
- 점을 끌거나 선을 두 번 눌러요. 한 칸은 5 mm예요(끌면 격자에 딱 붙고, Alt를 누르면 자유롭게). 위 두 점은 고정이에요. 기본형을 편집하면 안쪽도 채워져요.
- <label><input type="checkbox" id="symD"> 좌우 대칭</label>
- <label>점 선택 <select id="pointD"></select></label>
- 방향키로 0.5 mm, Shift와 함께 0.1 mm씩 움직여요.
- <div class="dzRow">${button('add-point','다음 선에 점 추가')} ${button('delete-point','점 삭제')}</div>
+ const flow=document.createElement('div');
+ flow.id='dzFlow';flow.className='playBar dzOverlay';
+ flow.innerHTML='<output role="alert" id="warnD"></output><div class="row"><div class="steps" role="group" aria-label="설계 순서">'+names.map((n,i)=>button('step'+(i+1),'①②③④'[i]+' '+n)).join('')+'</div>'+button('next','','runBtn')+'<span class="pbTxt" id="saveNote">이 컴퓨터에만 저장돼요</span></div>';
+ stages[0].innerHTML=`<details class="sbSec" open><summary>📐 이렇게 만들어요</summary><ol>
+ <li>왼쪽 <b>🧰 모양 주머니</b>에서 모양을 꺼내요. 판 위로 끌어다 놓아도 돼요.</li>
+ <li><b>흰 점</b>을 끌면 크기, <b>주황 화살표</b>는 높이, <b>굽은 화살표</b>는 회전이에요. 크기 숫자를 눌러 고칠 수도 있어요.</li>
+ <li><b>⭕ 구멍</b>을 겹치면 그만큼 파여요.</li>
+ <li>다 됐으면 아래 <b>점검하기</b>를 눌러요.</li></ol></details>
+ <details class="sbSec"><summary>⌨️ 마우스와 단축키</summary><ul>
+ <li>오른쪽 끌기: 돌려 보기 · 휠: 확대 · 휠 누르고 끌기: 옮겨 보기</li>
+ <li>빈 곳 끌기 · Shift 클릭: 여러 개 고르기</li>
+ <li>크기 바꿀 때 Shift: 비율 그대로 · Alt: 가운데 기준</li>
+ <li>방향키: 옮기기 · Page Up/Down: 올리고 내리기</li>
+ <li>Ctrl+Z 되돌리기 · Ctrl+D 복제 · Ctrl+C/V 복사·붙이기 · Ctrl+G 그룹 · Delete 삭제</li>
+ <li>D 바닥에 붙이기 · W 작업 평면 · H 숨기기 · F 처음 보는 방향</li></ul></details>`;
+ // 윤곽을 고칠 때만 오른쪽 설명 상자에 나온다
+ const tools=document.createElement('article');tools.id='toolsD';
+ tools.innerHTML=`<div class="title">✏️ 날 윤곽 고치기</div>
+ <label>시작 모양 <select id="presetD">${shapeNames.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')}</select></label>
  ${range('thickD','날 두께 (mm)',3,6,4.5,.1)}
- <button type="button" data-dz="outline-done" class="dzPrimary" style="width:100%;margin-top:10px;padding:10px;font-size:15px;background:#185f95;color:#fff">✔ 완료 — 3D로 돌아가기</button>
- <div style="margin-top:6px;font-size:12px;opacity:.8">바뀐 모양은 바로 반영되고 이 컴퓨터에 자동 저장돼요. 마음에 안 들면 ↶ 되돌리기를 눌러요.</div>
- </article><details id="uploadD"><summary>기본 모델과 STL · OBJ 파일</summary></details>`;
- btn('import-model').onclick=()=>$('#uploadD input[type=file]').click();
- $('#uploadD').append(...cards.slice(0,3));
+ <label><input type="checkbox" id="symD"> 좌우 대칭</label>
+ 점을 끌면 모양이 바뀌고, 선을 두 번 누르면 점이 생겨요. 위 두 점은 고정이에요.
+ <label>점 선택 <select id="pointD"></select></label>
+ <div class="more">${button('add-point','＋ 점 추가')} ${button('delete-point','점 삭제')}</div>
+ <div class="more">${button('outline-done','✔ 완료 — 3D로 돌아가기','pri')}</div>
+ <details><summary>더 알아보기</summary>한 칸은 5 mm예요. 끌면 격자에 붙고 Alt를 누르면 자유롭게 움직여요. 방향키로 0.5 mm, Shift와 함께 0.1 mm씩 움직여요. 기본형을 고치면 안쪽도 채워져요.</details>`;
+ const library=document.createElement('div');library.id='uploadD';
+ library.innerHTML=button('import-model','📂 STL · OBJ 파일 가져오기','pri')+'<details><summary>틴커캐드에서 만들어 오기</summary></details>';
+ library.append(cards[2]);
+ library.querySelector('details').append(cards[1],cards[0]);
+ library.querySelector('button').onclick=()=>cards[2].querySelector('input[type=file]').click();
  stages[1].append(cards[3],cards[4]);
  $('#checkD').dataset.dz='check';
- stages[3].innerHTML=`<article><h3>출력</h3>오른쪽 위 내보내기에서도 받을 수 있어요<div class="dzRow">${button('stl','내 다리 STL 받기')} ${button('mirror','거울 짝 STL 받기')} ${button('plate','한 판에 4개(왼쪽 2·오른쪽 2) 배치 STL 받기')}</div>
- <output id="fitD"></output>PLA를 쓰고 선생님 안내에 따라 설정해요. 미리 보기에서 겹친 곳이 합쳐졌는지 확인해요. 바닥에 도형이 있거나 공중에 뜬 곳은 서포트가 필요할 수 있어요.</article>
- <label>설계 메모<textarea id="memoD" rows="2"></textarea></label>`;
- stages[2].innerHTML=`<article><h3>네 다리에 내 모양 끼우기</h3>
- <button type="button" class="dzPrimary" data-dz="apply-leg">내 다리로 바꾸기</button>
- <div class="dzRow">${button('refit','다시 끼우기')}</div>새로고침하면 원래 다리로 돌아가요.
- </article><article><h3>부딪히나 볼까요?</h3>
+ stages[3].innerHTML=`<article><h3>🖨 출력 파일 받기</h3><div class="dzRow">${button('stl','⬇ 내 다리 STL','pri')} ${button('mirror','⬇ 거울 짝 STL')} ${button('plate','⬇ 한 판에 4개 STL (왼쪽 2 · 오른쪽 2)')}</div>
+ <output id="fitD"></output>로봇 한 대에는 왼쪽 2개, 오른쪽(거울 짝) 2개가 필요해요.</article>
+ <article><h3>출력하기 전에</h3><ul><li>PLA를 쓰고 선생님 안내에 따라 설정해요.</li><li>슬라이서 미리 보기에서 겹친 곳이 합쳐졌는지 확인해요.</li><li>공중에 뜬 곳이 있으면 서포트가 필요할 수 있어요.</li></ul></article>`;
+ stages[2].innerHTML=`<article><h3>🦿 네 다리에 끼우기</h3>
+ <div class="dzRow">${button('apply-leg','내 다리로 바꾸기','pri')} ${button('refit','다시 끼우기')}</div>새로고침하면 원래 다리로 돌아가요.
+ </article><article><h3>🚶 부딪히나 볼까요?</h3>
  <div class="dzRow">${button('fit','서기와 걷기 점검')} ${button('cancel-fit','취소')}</div>
  <output id="fitResult" aria-live="polite"></output>
- 원래도 맞닿는 곳을 빼고 약 1 mm 간격으로 살펴봐요. 작은 부분은 놓칠 수 있어요.
- 시뮬레이션은 참고용이에요. 여기서 움직임을 확인한 뒤 ④ 출력으로 넘어가세요. 출력한 뒤에는 실제로 끼워 보세요.</article>
- <article><h3>원래 다리 vs 내 다리</h3>
- <div class="dzRow">${button('walk','걷기 보기')} ${button('dance','춤 보기')}</div>
- 실험 탭에서 물리 모드로 직접 걸어 보세요. 같은 ‘앞으로 걷기’로 거리와 방향, 미끄러짐을 비교해요.
- <div class="dzRow">${button('walk-compare','물리 실험')}</div><hr>
- 헐렁/빡빡하거나 부딪히면 ① 설계로 돌아가 고쳐요. <div class="dzRow">${button('edit-leg','① 로 가기')}</div></article>`;
- panel.append(settings);
- $('nav').insertAdjacentHTML('afterend','<output role="alert" id="warnD"></output>');
+ 원래도 맞닿는 곳을 빼고 약 1 mm 간격으로 살펴봐요. 작은 부분은 놓칠 수 있으니 출력한 뒤 실제로 끼워 보세요.</article>
+ <article><h3>🔬 원래 다리와 견주기</h3>
+ <div class="dzRow">${button('walk','걷기 보기')} ${button('dance','춤 보기')} ${button('walk-compare','물리 실험')}</div>
+ 같은 «앞으로 걷기»로 거리와 방향, 미끄러짐을 비교해요. 부딪히면 <b>① 설계</b>로 돌아가 고쳐요. <div class="dzRow">${button('edit-leg','✏️ 다시 고치기')}</div></article>`;
+ settings.open=true;settings.firstElementChild.hidden=true;
  const canvas=document.createElement('canvas'),toggle=document.createElement('button');
- canvas.className=toggle.className='dzOverlay';
- canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:6;background:#101827';
- toggle.style.cssText='position:absolute;right:12px;top:12px;z-index:7';
- toggle.dataset.dz='toggle-view';
+ canvas.className='dzOverlay';
+ canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:6;background:#1b2030';
+ toggle.type='button';toggle.dataset.dz='toggle-view';
  canvas.tabIndex=0;
  canvas.setAttribute('aria-label','날 윤곽 편집. 점 목록에서 고른 뒤 방향키로 이동하고 Delete로 지워요.');
- const menu=document.createElement('div');
- menu.className='dzOverlay';
- menu.style.cssText='position:absolute;right:12px;top:12px;z-index:8;text-align:right';
- menu.innerHTML='<button data-dz="export" aria-expanded="false">⬇ 내보내기 ▾</button><div hidden style="background:#182236;padding:10px;border-radius:10px;width:210px"><output style="color:#ff9898"></output></div>';
- const popup=menu.lastElementChild, trigger=menu.firstElementChild;
- function openMenu(open){
-   popup.hidden=!open;
-   trigger.setAttribute('aria-expanded',open);
- }
- trigger.onclick=()=>openMenu(popup.hidden);
- document.addEventListener('click',e=>{if(!menu.contains(e.target))openMenu(false);});
- document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false);});
- for(const [k,title] of Object.entries({stl:'내 다리 STL',mirror:'거울 짝 STL',plate:'한 판에 4개 STL'})){
-   const b=document.createElement('button');
-   b.textContent=title;b.dataset.kind=k;b.style.width='100%';
-   b.onclick=()=>exportShape(k);
-   popup.append(b);
- }
- view.after(canvas,toggle,menu);
+ view.after(canvas,flow);
+ new ResizeObserver(()=>{if(flow.offsetHeight)view.parentElement.style.setProperty('--dzFlow',flow.offsetHeight+'px');}).observe(flow);
  function label(b){b.title=b.textContent;b.setAttribute('aria-label',b.title);}
- panel.querySelectorAll('button').forEach(label);
+ for(const box of [panel,flow,tools,library])box.querySelectorAll('button').forEach(label);
  /* 큰 STL 을 넣은 설계는 localStorage(약 5MB)에 안 들어간다 → IndexedDB 에 둔다. key_big 표시가 있으면 그쪽이 최신이다. */
  const bigKey=key+'_big';
  let loadingBig=false,bigTimer=0,bigJob=Promise.resolve();
@@ -158,38 +160,39 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    stages.forEach((el,i)=>{
      el.hidden=i+1!==n;
      const b=btn('step'+(i+1));
-     b.textContent='①②③④'[i]+' '+names[i];
-     b.setAttribute('aria-pressed',!el.hidden);label(b);
+     b.setAttribute('aria-pressed',!el.hidden);
      b.onclick=()=>goStep(i+1);
    });
-   btn('prev').disabled=n===1;btn('next').disabled=n===names.length;
    if(n!==1)flat=false;
-   $('#toolsD').hidden=!flat;
-   menu.hidden=n===1||n===3;openMenu(false);
-   toggle.hidden=n!==1;canvas.hidden=!flat;
-   toggle.textContent=flat?'3D로 돌아가기':'윤곽 고치기';label(toggle);
-   settings.hidden=flat;
-   desk.show(n===1,flat);
+   canvas.hidden=!flat;
+   toggle.textContent=flat?'✔ 완료 — 3D로 돌아가기':'윤곽 고치기';label(toggle);
+   const go=btn('next');
+   go.textContent=flat?'✔ 윤곽 완료':['🔍 점검하기','🦿 끼워 보기','🖨 출력하러 가기','⬇ 내 다리 STL 받기'][n-1];label(go);
+   desk.show(n===1,flat,n!==3);
    if(rebuild||d.objects.some(o=>o.hidden))refresh();      // 숨긴 도형 알림은 단계마다 다르다
    window.DesignTab?.syncMode?.();
    paint();
  }
  toggle.onclick=()=>{if(!flat&&d.objects[0].locked)return;flat=!flat;goStep(1);};
- btn('prev').onclick=()=>goStep(step-1);btn('next').onclick=()=>goStep(step+1);
+ btn('next').onclick=async()=>{
+   if(flat)return toggle.onclick();
+   if(step===4)return exportShape('stl');
+   if(await goStep(step+1)===false)return;
+   if(step===2&&!$('#checkD').disabled)$('#checkD').click();
+ };
+ let ready=false;
  function exportShape(k){
-   const message=popup.querySelector('output');
-   message.textContent=$('#warnD').textContent;
    $('#fitD').textContent='';
-   try{download(k);openMenu(false);}
-   catch(e){$('#fitD').textContent=message.textContent=e.message;}
+   if(!ready){$('#fitD').textContent=$('#warnD').textContent||'아직 받을 수 없어요.';return;}
+   try{download(k);}catch(e){$('#fitD').textContent=e.message;}
  }
  function output(valid){
-   popup.querySelector('output').textContent=$('#warnD').textContent;
-   for(const b of popup.querySelectorAll('button'))b.disabled=!valid;
+   ready=valid;
    for(const k of ['stl','mirror','plate']){
      btn(k).disabled=!valid;
      btn(k).onclick=()=>exportShape(k);
    }
+   btn('next').disabled=step===4&&!valid;
    $('#fitD').textContent='';
  }
  function refresh(){
@@ -206,7 +209,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      result=DesignShapes.build(d,gen,mount,step===1);
      $('#warnD').textContent=result.mesh.intrusion?'❌ 보호 구역을 침범했어요. STL을 받기 전에 창과 나사 구멍을 확인하세요.':'';
      const away=d.objects.filter(o=>o.hidden);
-     if(step!==1&&away.length)$('#warnD').textContent+=($('#warnD').textContent?'\n':'')+'👁 숨긴 도형('+[...new Set(away.map(o=>o.name))].join(', ')+')은 끼워 보기와 STL에서 빠져요. 넣으려면 ① 설계에서 «모두 표시»를 눌러요.';
+     if(step!==1&&away.length)$('#warnD').textContent+=($('#warnD').textContent?'\n':'')+'👁 숨긴 도형('+[...new Set(away.map(o=>o.name))].join(', ')+')은 끼워 보기와 STL에서 빠져요. 넣으려면 ① 설계에서 «👁 모두 보이기»를 눌러요.';
    }catch(e){$('#warnD').textContent='⚠ '+e.message;}
    const warning=scene.checkServo(result);
    if(warning)$('#warnD').textContent+=$('#warnD').textContent?'\n'+warning:warning;
@@ -221,12 +224,11 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    refresh();
  }
  let live=false;
- const desk=DesignEditor({scene,view,d,history,mount,tools:$('#toolsD'),toggle,
+ const desk=DesignEditor({scene,view,d,history,mount,tools,toggle,library,settings,presets:shapeNames,
+   setPreset(i){d.objects[0].params.points=structuredClone(gen.presets[i]);selected=1;},
    refresh(preview=false){live=preview;refresh();live=false;},
-   restore(redo){history.restore(redo);init();if(d.objects[0].locked)flat=false;goStep(step);},
-   upload:btn('import-model').onclick});
+   restore(redo){history.restore(redo);init();if(d.objects[0].locked)flat=false;goStep(step);}});
  $('#memoD').onchange=e=>{d.memo=e.target.value;history.commit();save();desk.buttons();};
- btn('inspect').onclick=async()=>{if(await goStep(2)===false)return;if(!$('#checkD').disabled)$('#checkD').click();};
  btn('clear').onclick=()=>{
    if(!confirm('설계와 메모를 처음부터 다시 할까요?'))return;
    Object.assign(d,DesignDoc.create(gen));flat=false;desk.clearPlane();init();goStep(1);
@@ -289,9 +291,9 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  function paint(){
    if(!canvas.clientWidth||!canvas.clientHeight)return;
    const w=canvas.width=canvas.clientWidth,h=canvas.height=canvas.clientHeight,c=canvas.getContext('2d');
-   scale=Math.min(w/44,h/134);ox=w/2-mid*scale;oy=h/2+20*scale;
+   scale=Math.min(w/44,(h-90)/134);ox=w/2-mid*scale;oy=(h-60)/2+20*scale+8;
    c.setTransform(scale,0,0,-scale,ox,oy);
-   c.lineWidth=1/scale;c.strokeStyle='#293b56';c.beginPath();
+   c.lineWidth=1/scale;c.strokeStyle='#323c52';c.beginPath();
    for(let x=left-5;x<=right+5;x+=5){c.moveTo(x,-45);c.lineTo(x,85);}
    for(let y=-45;y<=85;y+=5){c.moveTo(left-5,y);c.lineTo(right+5,y);}
    c.stroke();c.fillStyle='#83bfff55';c.fillRect(left+5,47,20,35);
@@ -301,8 +303,8 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    c.beginPath();points().forEach(v=>c.lineTo(...v));c.closePath();
    c.strokeStyle=$('#warnD').textContent?'#ff5757':'#ffac58';c.lineWidth=2/scale;
    c.fillStyle='#ff852755';c.fill();c.stroke();
-   if($('#presetD').value==='0'){c.beginPath();c.moveTo(-71,47);c.lineTo(-59.686,47);c.lineTo(-71,4.773);c.closePath();c.fillStyle='#101827';c.fill();c.stroke();}
-   c.save();c.setTransform(1,0,0,1,0,0);c.font='12px sans-serif';c.fillStyle='#9fd0ffcc';c.fillText('┈ 점선 = 원래 다리 모양',8,h-8);c.restore();
+   if($('#presetD').value==='0'){c.beginPath();c.moveTo(-71,47);c.lineTo(-59.686,47);c.lineTo(-71,4.773);c.closePath();c.fillStyle='#1b2030';c.fill();c.stroke();}
+   c.save();c.setTransform(1,0,0,1,0,0);c.font='12px sans-serif';c.fillStyle='#9fd0ffcc';c.fillText('┈ 점선 = 원래 다리 모양',14,h-14);c.restore();
    points().forEach(([x,y],i)=>{
      c.beginPath();c.arc(x,y,(i===selected?7:5)/scale,0,7);
      c.fillStyle=i===selected?'white':'#ffac58';c.fill();
@@ -334,6 +336,6 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    const o=DesignDoc.fromMesh(p);
    o.params.origin=o.pos.slice();
    desk.placeNew(o);
-   d.objects.push(o);d.selection=[o.id];flat=false;refresh();goStep(1);$('#uploadD').open=true;
+   d.objects.push(o);d.selection=[o.id];flat=false;refresh();goStep(1);desk.openFiles();
  }};
 }
