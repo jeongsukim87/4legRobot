@@ -7,7 +7,7 @@ function DesignShelf({d,box,gen,mount,colorOf,store,load,changed}){
  const levels=['서포트 없음','서포트 조금','서포트 많음'];
  function measure(){
    const built=DesignShapes.build(d,gen,mount),s=DesignCheck.stats(built.mesh),g=DesignGeom.bounds(built.mesh);
-   return {parts:built.parts,length:g.size[1],thick:d.thickness,weight:s.weight,support:DesignSupport.compute(built.parts).level};
+   return {parts:built.parts,length:g.size[1],thick:d.thickness,weight:s.weight,...(s=>({support:s.level,strong:window.DesignTab?.strong?.(s)||0}))(DesignSupport.compute(built.parts))};
  }
  // 화면의 3D 와 따로 작은 장면을 만들어 찍는다. 다 찍으면 바로 치운다
  function snap(parts,views){
@@ -33,7 +33,7 @@ function DesignShelf({d,box,gen,mount,colorOf,store,load,changed}){
    scene.traverse(x=>{x.geometry?.dispose();x.material?.dispose();});r.dispose();r.forceContextLoss();
    return out;
  }
- const words=s=>'⚖ '+s.weight.toFixed(1)+' g · 길이 '+Math.round(s.length)+' mm · '+levels[s.support];
+ const words=s=>'⚖ '+s.weight.toFixed(1)+' g · 길이 '+Math.round(s.length)+' mm · '+levels[s.support]+(s.strong?' · 튼튼함 '+s.strong.toFixed(1)+'배':'');
  function button(parent,text,fn,title,id){
    const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);if(id)b.dataset.dz=id;b.onclick=fn;parent.append(b);return b;
  }
@@ -88,7 +88,7 @@ function DesignShelf({d,box,gen,mount,colorOf,store,load,changed}){
    text('모둠 ____________   이름 ________________',870,64,22,'#4b5c7c');
    card(40,92,620,420);fit(shots[0],50,102,600,400);
    ['위에서','옆에서','발끝 쪽에서'].forEach((n,i)=>{const x=40+i*210;card(x,528,200,170);fit(shots[i+1],x+8,556,184,134);text(n,x+12,552,16,'#4b5c7c',700);});
-   const foot=d.objects.find(o=>o.type==='foot'&&!o.hidden),rows=[['길이',s.length.toFixed(1)+' mm'],['뼈대 두께',s.thick.toFixed(1)+' mm'],['무게',s.weight.toFixed(1)+' g (속을 꽉 채웠을 때)'],['서포트',levels[s.support]],['끼운 발',foot?DesignFeet.STYLES[foot.params.style].name:'없음'],['더한 모양',d.objects.filter((o,i)=>i&&!o.hidden&&o!==foot).length+'개']];
+   const foot=d.objects.find(o=>o.type==='foot'&&!o.hidden),rows=[['길이',s.length.toFixed(1)+' mm'],['뼈대 두께',s.thick.toFixed(1)+' mm'],['무게',s.weight.toFixed(1)+' g (속을 꽉 채웠을 때)'],['튼튼함',s.strong?'원래 다리의 '+s.strong.toFixed(1)+'배':'—'],['서포트',levels[s.support]],['끼운 발',foot?DesignFeet.STYLES[foot.params.style].name:'없음']];
    card(690,92,670,216);
    rows.forEach(([k,v],i)=>{const x=714+(i%2)*330,y=142+(i>>1)*62;text(k,x,y,18,'#4b5c7c',700);text(v,x,y+27,i===2?18:21,'#1b2436',700);});
    card(690,324,670,90,'#eef9f2');text('🐾 참고한 동물 (생체모방)',714,358,18,'#2c6b48',700);wrap(d.animal||'—',714,394,620,1,22);

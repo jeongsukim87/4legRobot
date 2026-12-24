@@ -1150,14 +1150,15 @@ neo.color(0, 0, 0)`,
   const dzPics = (...list) => '<div class="dzTour">' + list.map(([name, words]) => '<figure>' + (typeof DesignPics === 'undefined' ? '' : DesignPics.pic(name)) + '<figcaption>' + words + '</figcaption></figure>').join('') + '</div>';
   const dzLines = (...list) => '<div class="dzLines">' + list.map(([key, words]) => '<b>' + key + '</b><span>' + words + '</span>').join('') + '</div>';
   if ($('#designPanel') && window.DESIGN_TAB_OFF!==true) TOURS.design = [
-    {sel:'#dzDesk',mode:'design',txt:()=>'<b>🧰 모양 주머니</b><br>여기서 모양을 꺼내 로봇 다리를 만들어요.'+dzPics(['take','모양을 누르고, 판 위를 눌러 놓아요'])+'<small>왼쪽의 «발끝», «꾸미기»를 누르면 다른 모양이 나와요.</small>'},
+    {sel:'#dzDesk',mode:'design',txt:()=>'<b>🧰 모양 주머니</b><br>여기서 모양을 꺼내 로봇 다리를 만들어요.'+dzPics(['take','모양을 누르고<br>판에 놓아요'],['sketch','손으로 그려도<br>돼요'])+'<small>왼쪽의 «발끝», «꾸미기»를 누르면 다른 모양이 나와요.</small>'},
     {sel:'#dzMine',mode:'design',skipIfHidden:true,txt:()=>'<b>🦿 내 다리</b><br>꺼낸 모양이 여기에 모여요.'+dzLines(['이름','누르면 그 모양을 골라요'],['👁','잠깐 숨겨요'],['🔓','안 움직이게 잠가요'])},
     {sel:'#dzView',mode:'design',txt:()=>'<b>✋ 모양 바꾸기</b><br>먼저 모양을 한 번 눌러요. 그다음 끌어 봐요.'+dzPics(['size','<b>흰 점</b><br>크기'],['lift','<b>주황 화살표</b><br>높이'],['turn','<b>굽은 화살표</b><br>돌리기'])+'<small>다른 쪽에서 보려면 오른쪽 아래 <b>방향 상자</b>를 끌어요.</small>'},
     {sel:'#dzLook',mode:'design',skipIfHidden:true,txt:()=>'<b>👀 보이는 것 고르기</b><br>비쳐 보이는 서보모터와 원래 다리는 견주어 보라고 있는 거예요.<br>가려서 안 보이면 여기를 눌러 <b>«내 다리만 보기»</b>를 골라요.'},
-    {sel:'#dzEditBar',mode:'design',skipIfHidden:true,txt:()=>'<b>🧩 한 번에 하기</b><br>모양을 고르면 단추가 켜져요.'+dzLines(['복제','똑같은 것을 하나 더'],['그룹','여러 개를 하나로 묶기'],['거울','반대쪽에도 하나 더'],['정렬','줄 맞추기'])+'<small>빈 곳에서 끌면 여러 개를 한꺼번에 골라요.</small>'},
+    {sel:'#dzEditBar',mode:'design',skipIfHidden:true,txt:()=>'<b>🧩 한 번에 하기</b><br>모양을 고르면 단추가 켜져요.'+dzLines(['복제','똑같은 것을 하나 더'],['그룹','여러 개를 하나로 묶기'],['거울','반대쪽에도 하나 더'],['정렬','줄 맞추기'])+'<small>빈 곳에서 끌면 여러 개를 한꺼번에 골라요. 자 모양 단추로는 길이를 재요.</small>'},
+    {sel:'#dzProps',mode:'design',skipIfHidden:true,txt:()=>'<b>🎛 고른 모양 바꾸기</b>'+dzPics(['bore','<b>구멍</b><br>파내기'],['many','<b>여러 개 놓기</b><br>줄지어 늘리기'])+'<small>모서리를 둥글게 깎거나, 크기를 숫자로 적을 수도 있어요.</small>'},
     {sel:'#supD',mode:'design',skipIfHidden:true,txt:()=>'<b>🏗 서포트 표시</b><br>공중에 뜬 곳은 기둥(서포트)으로 받쳐야 뽑을 수 있어요.'+dzPics(['prop','기둥이 생겨요'],['scar','떼면 자국이 남아요'])+'그래서 <b>서포트가 안 생기게</b> 만드는 게 중요해요.<br>여기가 <b>초록</b>이면 잘하고 있는 거예요!'},
     {sel:'#shelfBox',mode:'design',skipIfHidden:true,txt:()=>'<b>📸 설계 모아 두기</b><br>모양을 바꾸기 전에 사진처럼 모아 둬요. 언제든 다시 꺼내 견줄 수 있어요.'+dzLines(['꺼내기','그 설계로 돌아가기'],['설계 카드 받기','과제로 낼 한 장'])},
-    {sel:'#dzFlow',mode:'design',txt:()=>'<b>➡ 이 순서로 해요</b>'+dzLines(['① 설계','모양 만들기'],['② 점검','뽑을 수 있는지 보기'],['③ 끼워 보기','로봇에 달고 걸어 보기'],['④ 출력','3D 프린터 파일 받기'])+'<b>파란 단추</b>를 누르면 다음으로 가요.'}
+    {sel:'#dzFlow',mode:'design',txt:()=>'<b>➡ 이 순서로 해요</b>'+dzLines(['① 설계','모양 만들기'],['② 점검','잘 맞고 튼튼한지 보기'],['③ 끼워 보기','로봇에 달고 걸어 보기'],['④ 출력','3D 프린터 파일 받기'])+'<b>파란 단추</b>를 누르면 다음으로 가요.'}
   ];
   TOURS.lib = [
     { sel: '#libSec', mode: 'lib', open: ['#libSec'], txt: '<b>📁 자료</b><br>조립 영상과 프로그램(.hex)을 받아요.<br>우리 모둠 조종기의 신호를 받도록 모둠 번호가 든 프로그램을 로봇에 넣어요.' + teacherGalleryButton },

@@ -73,24 +73,31 @@
       G.write(C.template(mount),false,'4Leg Spider Robot Studio hole template'):G.write(original,k==='H'));
   };
   function current(){solid();return drawn;}
+  let usual=0;      // 원래 다리가 가장 힘든 곳의 값 (견주는 기준)
+  function strength(support){
+    if(!usual)usual=DesignSupport.stress(DesignSupport.compute([{mesh:C.transform(original,[1,1,1],G.align(base,original))}]).rows,mount.win.min[1]-1.5).max;
+    const mine=DesignSupport.stress(support.rows,mount.win.min[1]-1.5);
+    return {...mine,stock:usual,ratio:mine.max?usual/mine.max:0};
+  }
   const grade=a=>a.some(x=>x.signal==='❌')?'bad':a.some(x=>x.signal==='⚠️')?'warn':'ok';
   find('#checkD').onclick=()=>{
     const p=current();
     if(!p)return;
-    const s=C.stats(p),parts=C.pieces(p),fits=C.inspect(mount,p),support=DesignSupport.compute(lastParts);
+    const s=C.stats(p),parts=C.pieces(p),fits=C.inspect(mount,p),support=DesignSupport.compute(lastParts),strong=strength(support);
     const lines=fits.map(({values,blocked,signal},i)=>
       signal+' '+(i?'나사 '+i+' 중심·지름':'창 왼쪽·아래·오른쪽·위')+' 차이 '+xyz(values)+' mm'+(blocked?' · 막혔거나 구멍을 못 찾았어요':''));
     lines.push(parts.count===1?'✅ 한 덩어리예요':'❌ 떨어진 조각 '+parts.count+'개 · 가장 작은 조각 '+xyz(parts.small.size)+' mm',
       (s.fits?'✅':'❌')+' 4개 한 판 (250 × 250 mm)',
       (support.level?'⚠️':'✅')+' 서포트가 받칠 넓이 '+Math.round(support.area)+' mm² · 부피 '+Math.round(support.volume)+' mm³',
+      (strong.ratio>=.9?'✅':'⚠️')+' 튼튼함은 원래 다리의 '+strong.ratio.toFixed(1)+'배 · 가장 힘든 곳은 발끝에서 '+Math.round(strong.y-support.rows[0]?.y)+' mm (어림한 값)',
       'PLA 무게 '+fmt(s.weight)+' g (꽉 찼을 때 최대치)');
     if(s.approximate)lines.push('겹친 부분이 있어 무게가 조금 크게 나올 수 있어요');
     if(p.servoBlocked)lines.unshift(servoWarning);
     lines.push('계산으로 살펴본 값이에요. 마지막 확인은 출력해서 끼워 보는 것!');
     find('#reportD').textContent=lines.join('\n');
-    editor.report({mesh:p,parts:lastParts,support,fits:s.fits,small:parts.count>1?parts.small:null,servoIds:hitIds,
+    editor.report({mesh:p,parts:lastParts,support,strong,fits:s.fits,small:parts.count>1?parts.small:null,servoIds:hitIds,
       screws:fits.slice(1).map(x=>grade([x])),
-      state:{servo:p.servoBlocked?'bad':grade(fits.slice(0,1)),screw:grade(fits.slice(1)),piece:parts.count===1?'ok':'bad',plate:s.fits?'ok':'bad',support:support.level?'warn':'ok'}});
+      state:{servo:p.servoBlocked?'bad':grade(fits.slice(0,1)),screw:grade(fits.slice(1)),piece:parts.count===1?'ok':'bad',plate:s.fits?'ok':'bad',strong:strong.ratio>=.9?'ok':strong.ratio>=.55?'warn':'bad',support:support.level?'warn':'ok'}});
   };
   function drawPrint(canvas,cut,scale){
     const ctx=canvas.getContext('2d');
@@ -266,6 +273,7 @@
     const mesh=kind==='plate'?DesignGen.join(DesignGen.arrange(p,x,right())):kind==='mirror'?C.mirror(right(),x):p;
     download(kind==='stl'?'my_leg':'my_leg_'+kind,G.write(mesh,false,'Designed with 4Leg Spider Robot Studio'));
   },stage);
+  window.DesignTab.strong=support=>strength(support).ratio;
   const F=DesignFit, btn=id=>find('[data-dz="'+id+'"]');
   const stock={G:original,H:new Float32Array(decode(window.PARTS.find(p=>p.id==='H').data).buffer)};
   const shapes=()=>{
