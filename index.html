@@ -2994,7 +2994,7 @@ function manJumpBtn(S){       // 확장 «납땜 확인» 에서 3번 납땜 애
   let b=$('#mJump'); if(!b){ b=document.createElement('button'); b.id='mJump'; b.className='mJump'; const end=$('#mEnd'); end.parentNode.insertBefore(b,end); }
   const kS=STEPS.findIndex(s=>s.type==='solder');
   if(S.goCal){ b.textContent='🎯 보정 탭으로 가서 맞추기'; b.style.display=''; b.onclick=()=>{ endManual(); setMode('robot',true); }; return; }
-  if(S.neodemo){ b.textContent='⌨ 코드를 입력창에 넣기'; b.style.display=''; b.onclick=()=>{ endManual(); setMode('code',true); showCode(S.code); toast('코드를 입력창에 넣었어요 — «실행»을 눌러 보세요'); }; return; }      // 설명서를 닫고 코드 탭으로 — 설명서를 끝낼 때처럼 네오픽셀은 떼어 낸다 (공통검토 #22)
+  if(S.neodemo){ b.textContent='⌨ 코드를 입력창에 넣기'; b.style.display=''; b.onclick=()=>{ if(typeof exKeepMine==='function'&&!exKeepMine('이 예시 코드로'))return;      /* 학생 코드를 묻지 않고 지웠다 */ endManual(); setMode('code',true); showCode(S.code); if(typeof exMark==='function')exMark(); toast('코드를 입력창에 넣었어요 — «실행»을 눌러 보세요'); }; return; }      // 설명서를 닫고 코드 탭으로 — 설명서를 끝낼 때처럼 네오픽셀은 떼어 낸다 (공통검토 #22)
   if(S.signalLabels&&kS>=0){ b.textContent='▶ 3번 납땜 애니메이션 보기'; b.style.display=''; b.onclick=()=>{ manReturn=manStep; clearLabs(); showStep(kS); }; }
   else if(S.type==='solder'&&manReturn!=null){ const k=manReturn; b.textContent='↩ '+stepNo(k)[0]+'번 «네오픽셀 확장하기»로 돌아가기'; b.style.display=''; b.onclick=()=>{ manReturn=null; clearLabs(); showStep(k); }; }
   else { b.style.display='none'; if(S.type!=='solder')manReturn=null; }
@@ -4211,7 +4211,7 @@ function showCode(t,example=null){
   const sel=$('#songSel'); const g=document.createElement('optgroup'); g.label='춤 예제 코드 ('+SONGS.length+'곡)';
   SONGS.forEach((s,i)=>{ const o=document.createElement('option'); o.value='s'+i; o.textContent=s.n; g.appendChild(o); }); sel.appendChild(g);
   let selPrev=''; sel.addEventListener('focus',()=>{ selPrev=sel.value; });
-  sel.onchange=()=>{ const v=sel.value; if(!v)return; if($('#pText').readOnly){ sel.value=selPrev; toast('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요'); return; }      /* 저장되지 않는 «전체 코드» 창에 덮어쓰고 사라졌다 (공통검토 #190) */ if(typeof exKeepMine==='function'&&!exKeepMine()){ sel.value=selPrev; return; } /* 내가 쓴 코드가 있으면 바꾸기 전에 묻는다 */ const item=SONGS[+v.slice(1)]; if(!item)return; showCode(item.t,item); toast(item.n+' 불러옴 — «실행»을 누르세요'); };
+  sel.onchange=()=>{ const v=sel.value; if(!v)return; if($('#pText').readOnly){ sel.value=selPrev; toast('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요'); return; }      /* 저장되지 않는 «전체 코드» 창에 덮어쓰고 사라졌다 (공통검토 #190) */ if(typeof exKeepMine==='function'&&!exKeepMine()){ sel.value=selPrev; return; } /* 내가 쓴 코드가 있으면 바꾸기 전에 묻는다 */ const item=SONGS[+v.slice(1)]; if(!item)return; showCode(item.t,item); if(typeof exMark==='function')setTimeout(exMark,0); toast(item.n+' 불러옴 — «실행»을 누르세요'); };
 })();
 $('#neoCode').onchange=event=>{
   if (event?.isTrusted && ['code','show'].includes(document.body.dataset.mode) && !document.body.classList.contains('gpreview') &&
@@ -5695,12 +5695,13 @@ function codeView(title,url){
     const K=window.RobotUI&&RobotUI.kind?RobotUI.kind():{k:''};      // 꽂힌 마이크로비트에 무슨 코드가 있는지 직접 물어본 결과 (2026-12-02 선생님: «꼭 넣어야 하는 것처럼 보인다» → 이미 있으면 있다고 알려 준다)
     const say2=(x,c)=>{ box.textContent=x; box.className='hwStat '+c; };
     box.title=K.k==='robot'&&K.fw==='new'?'모터가 안 움직이면 마이크로비트 뒷면의 리셋 버튼을 눌러요.':'';      // 연결 카드에는 짧은 안내만 보여 준다
+    const blank=K.k==='noresponse'&&!!window.RobotUI?.link?.ready;      // USB 는 이어졌지만 우리 프로그램이 답하지 않는다(새 마이크로비트) — 프로그램을 넣을 수 있어야 한다
     if(K.k==='robot') K.fw==='old'?say2('이전 버전의 로봇 프로그램'+(/^\d{6}-/.test(K.ver||'')?'('+K.ver+')':'')+'이 들어 있어요. 조종기로 쓰려면 «조종기 프로그램 넣기»를 눌러요.','bad'):K.fw==='new'?say2('✅ 로봇 프로그램이 최신이에요.'+(/^\d{6}-/.test(K.ver||'')?' · '+K.ver:''),'ok'):say2('🤖 로봇 프로그램을 확인하는 중이에요.','wait');
     else if(K.k==='ctrl') say2('✅ 🎮 조종기 코드가 들어 있어요 — 다시 넣지 않아도 돼요 (우리 번호를 바꿀 때만 다시 넣어요)','ok');
     else if(K.k==='checking') say2('🔎 마이크로비트에 어떤 코드가 있는지 확인하는 중…','wait');
-    else if(K.k==='none') say2('micro:bit 연결됨 · 로봇·조종기 코드가 없어요 (예전 조종기 코드일 수도 있어요) — 넣을 코드를 골라 주세요','wait');
+    else if(blank) say2('micro:bit는 연결됐는데 대답이 없어요 — 처음 쓰는 것이면 아래에서 넣을 프로그램을 골라 주세요. 쓰던 로봇이면 «다시 연결»을 먼저 눌러요','wait');
     else { box.textContent=noPrg?t.replace(/·\s*로봇 프로그램이 아직 없어요/,'· 넣을 코드를 골라 주세요'):t; box.className='hwStat'+(/ok/.test(cls)?' ok':noPrg||/wait/.test(cls)?' wait':/bad|warn/.test(cls)?' bad':''); }
-    const on=K.k==='robot'||(/연결됨/.test(t)&&!/연결되지/.test(t))||K.k==='ctrl';      // 조종기는 확인 뒤 연결을 놓아 주지만, 다시 넣기는 할 수 있게
+    const on=K.k==='robot'||blank||(/연결됨/.test(t)&&!/연결되지/.test(t))||K.k==='ctrl';      // 조종기는 확인 뒤 연결을 놓아 주지만, 다시 넣기는 할 수 있게
     if(g('hwDisconnect'))g('hwDisconnect').style.display=on?'':'none'; if(g('hwConnect')){ g('hwConnect').disabled=!!(g('rbConnect')&&g('rbConnect').disabled); g('hwConnect').textContent=on?'🔌 다시 연결':'🔌 연결하기'; }
     ['hwFlashCtrl','hwFlashRobot'].forEach(id=>{ const b=g(id); if(b){ b.disabled=!on||!!window.RobotUI?.flashing?.()||K.k==='checking'; b.title=on?'연결한 마이크로비트에 코드를 보내요':'먼저 맨 위 «🔌 연결» 을 눌러 주세요'; } });
     { const bc=g('hwFlashCtrl'), br=g('hwFlashRobot'); if(g('mcCtrlFlash'))g('mcCtrlFlash').disabled=!!window.RobotUI?.flashing?.()||K.k==='checking'; if(bc){ if(K.k==='robot'){ bc.title='현재 로봇 프로그램을 조종기 프로그램으로 바꿔요'; } bc.textContent=K.k==='ctrl'?'🎮 조종기 프로그램 다시 넣기':'🎮 조종기 프로그램 넣기'; if(on&&K.k==='ctrl')bc.title='번호를 바꿀 때만 다시 넣으면 돼요'; } if(br){ br.textContent=K.k==='robot'&&K.fw!=='old'?'🤖 로봇 프로그램 다시 넣기':'🤖 로봇 프로그램 넣기'; if(on&&K.k==='robot'&&K.fw!=='old')br.title='필요할 때만 다시 넣으면 돼요'; } }      /* 괄호 설명은 마우스를 올리면 (공통검토 #73) */
@@ -5958,7 +5959,7 @@ window.EXPREVIEW=false; let EX_LAST='', EX_UNDO=null, EX_UNDO_MODE='';
 const exMine=()=>{ const v=$('#pText').value.trim(); return !!v&&v!==EX_LAST.trim(); };
 function exMark(){ EX_LAST=$('#pText').value; }
 function exUndoShow(prev){ EX_UNDO={prev,after:$('#pText').value,clip:window.currentShowClip?.()}; EX_UNDO_MODE=document.body.dataset.mode||''; const u=$('#exUndo'); if(u)u.hidden=false; }      // 어느 탭의 코드인지 기억한다 — 다른 탭(공연 클립)에 덮어쓰던 것 (공통검토 #146)
-function exKeepMine(){ if(!exMine())return true; const prev=$('#pText').value; const ok=confirm('입력창의 내 코드를 춤 예제 코드로 바꿀까요?\n(«↶ 되돌리기» 로 되돌릴 수 있어요)'); if(ok)queueMicrotask(()=>{ exUndoShow(prev); exMark(); }); return ok; }
+function exKeepMine(what='춤 예제 코드로'){ if(!exMine())return true; const prev=$('#pText').value; const ok=confirm('입력창의 내 코드를 '+what+' 바꿀까요?\n(«↶ 되돌리기» 로 되돌릴 수 있어요)'); if(ok)queueMicrotask(()=>{ exUndoShow(prev); exMark(); }); return ok; }
 const FIRST_EXAMPLE_HINT='robot_first_motion_hint';
 window.firstExampleHint=code=>{
   if(!/^\s*Work\s*\((?:[^,\n]+,\s*){12}\d+(?:\.\d+)?\s*\)/m.test(code))return code;
@@ -5979,8 +5980,9 @@ window.firstExampleHint=code=>{
   if(u)u.onclick=()=>{ if(EX_UNDO==null)return; if(!canUndo()){ u.hidden=true; return; } stopMotion(); ta.value=EX_UNDO.prev; EX_UNDO=null; ta.dispatchEvent(new Event('input')); u.hidden=true; EX_LAST=''; toast('내가 쓰던 코드로 되돌렸어요'); };
   $('#pRun').addEventListener('click',()=>{ window.EXPREVIEW=false; },true);
   setInterval(()=>{ if(!window.EXPREVIEW)return; const on=(typeof PH!=='undefined'&&PH.on)?!!PH.run:(typeof RUNPOS!=='undefined'&&RUNPOS.active); if(!on)window.EXPREVIEW=false; },500);
-  const sel=$('#songSel'); if(sel)sel.addEventListener('change',()=>setTimeout(exMark,0));      // 춤 예제 코드를 불러온 직후도 «방금 불러온 그대로»
-  setTimeout(exMark,0); })();
+  /* «예시 그대로» 표시(exMark)는 예제를 실제로 넣은 때만 한다. 바꾸기를 취소하거나 새로고침만 해도 표시돼서, 다음 예제가 내 코드를 묻지 않고 덮어썼다 (2026-12-24) */
+  const markIfExample=()=>{ const v=ta.value.trim(); if(v&&SONGS.some(s=>s.t.trim()===v||window.groupSongExample?.(s)?.trim()===v))exMark(); };
+  if(document.readyState==='complete')markIfExample(); else addEventListener('load',markIfExample,{once:true}); })();
 
 /* --- 미리 계산 (2026-11-26 선생님: 줄을 누르면 반응이 너무 느림) ---
    물리 실행이 시작되면, 보이지 않는 «그림자» 물리 세계를 하나 더 만들어 뒤에서 끝까지 빠르게 돌려 두고 0.5초마다 상태를 저장한다.
