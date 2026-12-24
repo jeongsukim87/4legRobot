@@ -163,6 +163,7 @@ const DesignPics=(()=>{
  #dzBars i{display:flex;align-items:center;height:14px;border-radius:4px;background:#8fa0c0;min-width:3px;font:600 11px/14px sans-serif;color:#dbe6ff;white-space:nowrap}#dzBars i.me{background:#ffac58}#dzBars i em{margin-left:calc(100% + 6px);font-style:normal}
  #dzBars .bar div{padding-right:92px}
  #dzFlow :is(#supD,#liveD){display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;white-space:nowrap}#dzFlow :is(#supD,#liveD) i{width:10px;height:10px;border-radius:50%;background:#7ee2a8}#dzFlow :is(#supD,#liveD)[data-s=warn] i{background:#ffcf5c}#dzFlow :is(#supD,#liveD)[data-s=bad] i{background:#ff7a3d}#dzFlow :is(#supD,#liveD)[aria-pressed=true]{background:#2a5a96;border-color:#7fb8ff}#dzFlow :is(#supD,#liveD)[hidden]{display:none}
+ #side #dzWin{position:relative!important;inset:auto!important;width:100%!important;max-width:none;max-height:none;margin:0 0 9px;box-shadow:none}
  @media(max-width:900px){#main #dzWin{inset:auto 0 calc(var(--dzFlow,60px) + 14px)!important;width:100%;max-width:100%;max-height:40%}#dzCards{grid-template-columns:repeat(5,minmax(0,1fr))}#dzWin .dzPic,#dzMap{max-height:64px}#dzCards .card.wide{grid-column:auto;grid-template-columns:none;text-align:center}#dzCards .wide .dzPic{grid-row:auto}#dzCards .gauge{margin:3px 4px 0}#designPanel .dzPic{max-height:84px}}
  `;
  const boxes={servo:'6 0 108 60',screw:'6 6 108 56',piece:'6 10 108 54'};

@@ -59,7 +59,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  #dzMine .row button{min-height:30px;padding:3px 6px;border:0;background:none}
  #dzMine .row button.name{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:hidden;text-align:left;white-space:nowrap;text-overflow:ellipsis}
  #dzMine .row .dzIcon{width:20px;height:20px;flex:none}
- #dzMine small{font-weight:400;color:#9fb0cd}
+ #dzMine small{font-weight:400;color:#9fb0cd}#dzMine>div:first-child b{white-space:nowrap}#dzMine{container-type:inline-size}@container (max-width:190px){#dzMine small i{display:none}#dzMine .row button.name .dzIcon{display:none}}
  #dzProps{position:absolute;right:10px;top:var(--toolsTop,56px);z-index:9;box-sizing:border-box;width:248px;max-height:calc(100% - var(--toolsTop,56px) - 200px);overflow:auto;padding:9px 11px;background:#171c28f2;border:1px solid #3a4560;border-radius:10px;box-shadow:0 4px 14px #0007;font-size:13px;line-height:1.5;color:#e8ecf5}
  #dzProps.outline{max-height:calc(100% - var(--toolsTop,56px) - 90px)}
  #dzProps .title .bin{flex:none;margin-left:auto;padding:4px 6px;line-height:0;color:#ffb3b3;background:none}#dzProps .title .bin:hover{background:#6b2730;color:#fff}
@@ -137,16 +137,26 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
   #dzCats button{min-height:32px}#dzWork{overflow:auto}#dzDrawer{grid-template-columns:repeat(6,minmax(0,1fr))}#dzMine{flex:none}#dzMine .list{overflow:visible}
   #dzProps{width:200px;max-height:calc(64% - var(--toolsTop,56px) - var(--dzFlow,60px) - 24px)}#dzCube{bottom:auto;right:auto;left:10px;top:var(--toolsTop,56px)}#dzCube .box{display:none}#dzCube{align-items:flex-start}
  }
+ /* 휴대폰(세로): 주머니를 3D 아래 칸으로 내린다 — 코드 주머니와 같은 방식 */
+ #side #dzDesk{position:relative!important;inset:auto!important;width:100%!important;max-width:none;height:330px!important;min-width:0;min-height:0;margin:0 0 9px;resize:none;box-shadow:none}
+ @media(max-width:900px) and (orientation:portrait){#dzCube{flex-direction:row-reverse;gap:0}#dzCube .box{display:block;margin:0;transform:scale(.66);transform-origin:0 0;translate:8px 6px}}
+ #side #dzDesk.fold{height:auto!important}#side #dzDrawer{grid-template-columns:repeat(3,minmax(0,1fr))}#side #dzDesk>header{cursor:default}
 `;
  document.head.append(style);
  const desk=make('section','dzDesk',`<header title="끌어서 옮겨요 · 두 번 누르면 제자리로"><span>🧰 모양 주머니</span></header>
  <div class="inside"><div id="dzCats"></div><div id="dzWork"><div id="dzDrawer"></div><p id="dzHint"></p><div id="dzLibrary" hidden></div>
- <div id="dzMine"><div><b>🦿 내 다리</b><small title="서보모터가 끼워지는 흰 부분과 나사 구멍은 바꿀 수 없어요">🔒 서보 자리 고정</small></div><div class="list"></div></div></div></div>`);
+ <div id="dzMine"><div><b>🦿 내 다리</b><small title="서보모터가 끼워지는 흰 부분과 나사 구멍은 바꿀 수 없어요">🔒 <i style="font-style:normal">서보 자리 고정</i></small></div><div class="list"></div></div></div></div>`);
  const props=make('section','dzProps'),info=document.createElement('div');
  const cube=make('div','dzCube','<div class="box"><div class="spin"></div></div><div class="side"></div>'),dims=make('div','dzDims');
  desk.setAttribute('aria-label','모양 주머니');props.setAttribute('aria-label','고른 도형');
  props.append(info,tools);
  view.after(dims,cube,desk,props);
+ const stacked=matchMedia('(max-width:900px) and (orientation:portrait)');
+ const seatDesk=()=>{
+   const win=document.getElementById('dzWin'),list=[desk,win].filter(Boolean);
+   if(stacked.matches)document.getElementById('designPanel').prepend(...list);else cube.after(...list);
+ };
+ stacked.addEventListener('change',()=>{seatDesk();setTimeout(()=>{if(parts.length&&view.offsetWidth)home();},300);});seatDesk();setTimeout(seatDesk,0);      // 점검 창은 뒤에 만들어진다
  const get=s=>desk.querySelector(s),head=get('header'),drawer=get('#dzDrawer'),mine=get('#dzMine');
  get('#dzLibrary').append(library);
  const small=matchMedia('(max-width:900px)');
@@ -549,7 +559,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    const span=[0,1].map(i=>new T.Vector3().setFromMatrixColumn(cam.matrixWorld,i).toArray()
      .reduce((s,v,k)=>s+Math.abs(v)*b.size[k],0));
    const wide=(cam.right-cam.left)*Math.max(.35,1-aspectPad()/(main.clientWidth||1));
-   cam.zoom=Math.min(2.2,.74*Math.min(wide/span[0],2*cam.top/span[1]));cam.updateProjectionMatrix();
+   const tall=small.matches?Math.max(.4,(main.clientHeight-toolbarBottom()-(document.getElementById('dzFlow')?.offsetHeight||60)-20)/main.clientHeight):1;      // 위아래 막대 사이 빈 높이
+   cam.zoom=Math.min(2.2,.74*Math.min(wide/span[0],2*cam.top*tall/span[1]));cam.updateProjectionMatrix();
    if(parts.length)render(parts,true);      // 손잡이 크기를 새 배율에 맞춘다
  }
  const home=()=>look(new T.Vector3(1,-1.25,1.15));

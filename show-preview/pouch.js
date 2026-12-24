@@ -537,6 +537,12 @@
   }
   const blockMode = () => document.body.classList.contains('codeCanvasAvailable');
   const minWin = on => { box.classList.toggle('min', on); lsw({ min: on }); paintDock(); };
+  /* 과학 실험실처럼 넓은 창을 열 때 잠깐 접었다가 되돌린다 (선생님·학생이 고른 접기 값은 바꾸지 않는다) */
+  window.pouchFold = () => {
+    if (box.classList.contains('min') || box.classList.contains('off') || box.parentElement !== $('main')) return null;
+    box.classList.add('min'); paintDock();
+    return () => { if (box.classList.contains('min') && !ls().min) { box.classList.remove('min'); paintDock(); } };
+  };
   dock.onclick = () => {
     if (box.parentElement.matches('details')) {
       if (box.parentElement.open) box.parentElement.open = false;

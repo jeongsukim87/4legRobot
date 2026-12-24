@@ -78,6 +78,8 @@
   };
   /* 왼쪽 창 설명 칸에 넣는 그림: <div data-how="이름"> */
   const SETS = {
+    level: [['feet', '평평한 바닥에<br>세우고'], ['angle', '처음 한 번<br>방향 알려주기'], ['center', '점이 가운데면<br>수평이에요']],
+    team: [['plug', '공연 조종기를<br>꽂고'], ['link', '«조종기 연결»<br>누르면'], ['trio', '여러 대가<br>함께 춤춰요']],
     gif: [['dance', '로봇 춤을'], ['bag', 'GIF 그림으로<br>담아'], ['share', '친구에게<br>자랑해요']],
     slot: [['pick', '점선 칸에<br>내 코드 넣기'], ['walk', '<b>A</b> 누르고<br>대각선으로'], ['dance', '내 동작<br>실행!']],
     usb: [['flash', '④ 공연코드<br>넣기'], ['plug', '«로봇도 함께»<br>켜기'], ['song', '⏮ → ▶<br>재생']],
@@ -153,7 +155,7 @@
 @keyframes hsHue{to{filter:hue-rotate(360deg)}}@keyframes hsSmile{50%{opacity:0}}@keyframes hsOh{0%{opacity:0}50%{opacity:1}}@keyframes hsHand{to{transform:rotate(360deg)}}@keyframes hsGoStop{0%{transform:none}8%{transform:translateY(-4px)}16%{transform:none}24%{transform:translateY(-4px)}32%,100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.hsPic .oh{opacity:0}}
 @keyframes hsBlink{0%,100%{opacity:.25}50%{opacity:1}}@keyframes hsBar{0%,100%{transform:scaleY(.3)}50%{transform:none}}@keyframes hsRock{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
-#ctPad .hsRow{margin:5px 6px}.gifHelp.sbSec{padding:8px 10px;font-size:13px;line-height:1.5}#side:has(#tutBanner[style*=block]) #ctPad .hsRow{display:none}#ctState[hidden]{display:none}
+#ctPad .hsRow{margin:5px 6px}@media (max-height:820px){body[data-mode=show] #shMis .hsTip{display:none}}.gifHelp.sbSec{padding:8px 10px;font-size:13px;line-height:1.5}#side:has(#tutBanner[style*=block]) #ctPad .hsRow{display:none}#ctState[hidden]{display:none}
 #tutBanner{margin:0 0 8px;padding:9px 10px;border:1px solid #3a4a78;border-radius:9px;background:#1c283c}#tutBanner .tbRow{display:flex;gap:6px}#tutBanner .tbRow button{flex:1 1 0;min-width:0}`;
   document.head.append(st);
   for (const e of document.querySelectorAll('[data-how]')) { e.innerHTML = row(SETS[e.dataset.how]); if (e.dataset.how === 'why') e.firstChild.classList.add('two'); }

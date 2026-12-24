@@ -1315,6 +1315,7 @@ neo.color(0, 204, 68)`,
   }
   function place() {      // 코드 주머니를 가리지 않게, 주머니 오른쪽에 남은 로봇 화면 가운데 위에 둔다 (2026-12-11 선생님: 카드가 코드를 가림)
     if (!card) return;
+    if (window.PhoneSeat?.(card)) { if (!score.hidden) placeScore(); return; }
     const m = $('main').getBoundingClientRect(), cv = $('cv')?.getBoundingClientRect(), bar = $('bar')?.getBoundingClientRect();
     if (!cv || !cv.width) return;
     let L = cv.left, R = cv.right;

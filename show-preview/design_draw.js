@@ -40,6 +40,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  #dzFlow #warnD:empty{display:none}
  #dzFlow #saveNote{white-space:normal}
  @media(max-width:900px){#dzFlow .steps button{padding:6px 7px;font-size:12px}}
+ @media(max-width:480px){#dzFlow{bottom:6px;padding:5px}#dzFlow .row{gap:4px}#dzFlow .steps button{padding:4px 6px}#dzFlow .row>button,#dzFlow :is(#supD,#liveD){padding:4px 6px;font-size:12px}#dzFlow #saveNote{display:none}}
  </style>
  ${names.map((_,i)=>'<div id="dzStep'+(i+1)+'"></div>').join('')}
  <details class="sbSec" id="shelfBox"></details>
