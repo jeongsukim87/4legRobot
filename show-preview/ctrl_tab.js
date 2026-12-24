@@ -302,7 +302,7 @@
   const status = text => { $('ctState').textContent = text; $('ctState').hidden = hintTexts.has(text); };
   const hintTexts = new Set();
   const hint = () => { const t = hintText(); hintTexts.add(t); return t; };
-  const hintText = () => '• A 를 누르고 끌기 → 걷기\n• B 를 누르고 끌기 → 기능 A~D\n• B 를 연달아 누르기 → 기능 E·F·G\n• ' + (window.RobotUI?.connected?.() ? '로봇도 같이 움직여요' : '로봇을 연결하면 진짜 로봇도 같이 움직여요');
+  const hintText = () => '• A 를 누르고 기울이기 → 걷기\n• B 를 누르고 기울이기 → 기능 A~D\n• B 를 연달아 누르기 → 기능 E·F·G\n• ' + (window.RobotUI?.connected?.() ? '로봇도 같이 움직여요' : '로봇을 연결하면 진짜 로봇도 같이 움직여요');
   const buttons = new Map();
   const names = new Map();
   const valid = () => !!direct && inCtrl() && !document.hidden && RobotUI.connected() &&
@@ -426,7 +426,7 @@
 @keyframes ctFlow{to{stroke-dashoffset:-90}}
 #ctOv .ctGlow{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;border:3px solid gold;border-radius:50%}
 @media(prefers-reduced-motion:no-preference){
-#ctOv .ctGlow,body:has(#ctTourGrid) #side #ctDirs .diag:not(.filled){animation:ctGlow 1s infinite}
+#ctOv .ctGlow,body.ctTourOn:not(#_) #side #ctDirs .diag:not(.filled){animation:ctGlow 1s infinite}
 #ctOv line{animation:ctFlow 1.5s linear infinite}}
 @media(prefers-reduced-motion:reduce){#ctOv svg{display:none}}
 #ctOv .tag{position:absolute;transform:translate(-50%,0);white-space:nowrap;padding:3px 8px;border-radius:12px;background:#101626ee;border:1px solid #3a4a6e;color:#dbe4ff;font-size:12px;line-height:1.35;text-align:center}
@@ -471,12 +471,12 @@
     }
     if (!drag) {
       const r = $('cv').getBoundingClientRect();
-      parts.push('<div class="sub" style="left:'+(r.left+r.width/2)+'px;top:'+(r.bottom-30)+'px">↑ 조종기를 직접 끌어 보세요 · 로봇을 연결하면 진짜 로봇이 움직여요</div>');
+      parts.push('<div class="sub" style="left:'+(r.left+r.width/2)+'px;top:'+(r.bottom-30)+'px">🖱 버튼을 누른 채 끌면 조종기가 기울어져요 · 로봇을 연결하면 진짜 로봇이 움직여요</div>');
     }
     if (pending != null && !tapN) parts.push('<button type="button" class="abBtn" style="left:'+pos.B.x+'px;top:'+(pos.B.y+30)+'px">A+B</button>');
     if (!btn) {
-      tag('A','a',-62,'<b>A</b> 누르고 끌기<br>→ 걷기 (4방향)');
-      tag('B','b',62,'<b>B</b> 누르고 끌기 → 기능 A~D<br>연달아 누르기 → E·F·G');
+      tag('A','a',-62,'<b>A</b> 누르고 기울이기<br>→ 걷기 (4방향)');
+      tag('B','b',62,'<b>B</b> 누르고 기울이기 → 기능 A~D<br>연달아 누르기 → E·F·G');
     }
     if (btn) for (const [k,ar,nm,dx,dy] of RING) {
       if (btn === 'B' && !FN4[k]) continue;
@@ -595,10 +595,10 @@
       drag.dir = d; drag.far = far;
       if (drag.btn === 'A') {
         tilt(d, 'A');
-        say(d ? d.ar+' '+names.get(d.slot)+(codeOf(d.slot)?' · 놓으면 실행':' · 빈 칸') : '걷고 싶은 방향으로 끌어 보세요');
+        say(d ? d.ar+' '+names.get(d.slot)+(codeOf(d.slot)?' · 놓으면 실행':' · 빈 칸') : '걷고 싶은 방향으로 끌어 기울여 보세요');
       } else {
         tilt(d, 'B', d ? 'let:'+CARD[d.k] : 'blank');
-        say(d ? names.get(CARD[d.k])+' · 놓으면 실행' : (far ? '위·아래·왼쪽·오른쪽으로만 끌어요 (대각선은 취소)' : '기능을 고르려면 끌어 보세요 · 짧게 누르면 연타 횟수가 세져요'));
+        say(d ? names.get(CARD[d.k])+' · 놓으면 실행' : (far ? '위·아래·왼쪽·오른쪽으로만 기울여요 (대각선은 취소)' : '기능을 고르려면 끌어 기울여 보세요 · 짧게 누르면 연타 횟수가 세져요'));
       }
     };
     canvas.addEventListener('pointerdown',e=>{

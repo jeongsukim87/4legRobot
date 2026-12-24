@@ -130,7 +130,7 @@ const DesignPics=(()=>{
  #dzWin button{min-width:0;word-break:keep-all}
  #dzWin .say{display:flex;align-items:center;gap:8px;min-height:30px;padding:5px 9px;border-radius:8px;background:#1c283c;font-weight:700;font-size:14px}
  #dzWin .say[data-s=ok]{background:#173b2c;color:#a5f0c4}#dzWin .say[data-s=warn]{background:#40330f;color:#ffdc8a}#dzWin .say[data-s=bad]{background:#47201f;color:#ffb3ab}
- #dzWin .say:has(output:empty){display:none}#dzWin .say span{flex:1}#dzWin .say button{min-height:26px;padding:2px 9px}
+ #dzWin .say.none{display:none}#dzWin .say span{flex:1}#dzWin .say button{min-height:26px;padding:2px 9px}
  #dzCards{display:grid;grid-template-columns:1fr 1fr;gap:7px}
  #dzCards .card{position:relative;display:grid;gap:1px;padding:5px 6px 6px;border:1px solid #3a4560;border-radius:9px;background:#0f1726;color:#e8ecf5;text-align:center;font-size:13px;line-height:1.35}
  #dzCards .card:hover{border-color:#7fb8ff}#dzCards .card[aria-pressed=true]{outline:2px solid #4f9cff;background:#17233b}

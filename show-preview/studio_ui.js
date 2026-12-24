@@ -29,7 +29,7 @@
     '#wkBar .wkActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px}',
     '#wkMore .topOptions{display:grid;gap:4px}',
     '#wkBar button{min-width:0;min-height:28px;margin:0;padding:3px 4px;font-size:12px;white-space:normal}',
-    '#wkBox:not(:has(#wkList:not([hidden]),#wkConflict:not([hidden]),#wkNote:not(:empty))){display:none}#wkBox .wkTitle,#wkBox .wkBtns,#wkBox .wkSub:empty{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
+    '#wkBox.none:not(#_){display:none}#wkBox .wkTitle,#wkBox .wkBtns,#wkBox .wkSub:empty{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
     '#pRun2,#pStop2{display:none!important}',
     'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt,body[data-mode="show"] #pcode #musBox{display:none!important}',
     '',      // 네오픽셀 켜기는 3D 화면 위 💡 버튼으로 옮김 (2026-12-03)      // 공연 탭의 코드 칸은 «클립 코드» 만 — 동작 칸·도구는 코딩 탭에서
@@ -45,7 +45,7 @@
     '#side .ctFns{grid-template-columns:1fr 1fr!important}#side .ctFns button{padding:6px 7px!important;font-size:12.5px!important}',      // 기능 키 A~G 를 2칸으로 (공통검토 #69)
     '#side button small.btnSub{display:block;font-size:11px;font-weight:400;opacity:.85;margin-top:1px;white-space:normal}',
     '#hwSec .hwRow>b,#hwSec .hwRow>label,#mCtrlCode label{white-space:nowrap}#side .teamSel{min-width:64px}',      // 조립 탭 «코드 넣기»·«1 번» 이 글자 중간에서 꺾이지 않게 (공통검토 #73)
-    'body[data-mode="lib"] #bar{display:none!important}body[data-mode="asm"] #bar label:has(#angChk),body[data-mode="asm"] #bar label:has(#followChk),body[data-mode="robot"] #bar label:has(#followChk),body[data-mode="ctrl"] #bar label:has(#followChk){display:none!important}',      // 탭마다 쓰지 않는 3D 도구는 숨긴다 — 1024×768 에서 1~2줄 (공통검토 #70)
+    'body[data-mode="lib"] #bar{display:none!important}body[data-mode="asm"] #bar .angLbl:not(#_),body[data-mode="asm"] #bar .followLbl:not(#_),body[data-mode="robot"] #bar .followLbl:not(#_),body[data-mode="ctrl"] #bar .followLbl:not(#_){display:none!important}',      // 탭마다 쓰지 않는 3D 도구는 숨긴다 — 1024×768 에서 1~2줄 (공통검토 #70)
     '#wkBox .sbLink,#calGrid button[data-d],#side button[id^="edOff"]{min-height:28px}#calGrid button[data-d]{min-width:30px}',      // 작은 단추도 누르기 쉽게 28px 이상 (공통검토 #74)
     '#libList .libPack{margin:6px 0}#libList .libPack>summary{cursor:pointer;padding:5px 6px;font-weight:700;color:#cfe0ff}',
     '#calWiz .sbRow:last-child{position:sticky;bottom:0;z-index:25;padding:6px 4px;background:#141b2e;border-top:1px solid #2f3b5c}',      // 보정 안내의 이전/다음은 스크롤해도 아래에 붙어 있다

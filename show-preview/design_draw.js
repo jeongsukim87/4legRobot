@@ -69,7 +69,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  <label>점 선택 <select id="pointD"></select></label>
  <div class="more">${button('add-point','＋ 점 추가')} ${button('delete-point','점 삭제')}</div>
  <div class="more">${button('outline-done','✔ 완료 — 3D로 돌아가기','pri')}</div>
- <details><summary>더 알아보기</summary>한 칸은 5 mm예요. 끌면 격자에 붙고 Alt를 누르면 자유롭게 움직여요. 방향키로 0.5 mm, Shift와 함께 0.1 mm씩 움직여요. 기본형을 고치면 안쪽도 채워져요.</details>`;
+ <details><summary>더 알아보기</summary>모눈 간격은 위쪽 자석 칸에서 바꿔요. 끌면 모눈에 붙고 Alt를 누르면 자유롭게 움직여요. 방향키로 한 칸, Shift와 함께 0.1 mm씩 움직여요. 기본형을 고치면 안쪽도 채워져요.</details>`;
  const library=document.createElement('div');library.id='uploadD';
  library.innerHTML=button('import-model','📂 STL · OBJ 파일 가져오기','pri')+'<details><summary>틴커캐드에서 만들어 오기</summary></details>';
  library.append(cards[2]);
@@ -497,18 +497,30 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    if(!delta&&e.key!=='Delete')return;
    e.preventDefault();e.stopPropagation();
    if(!delta)return remove();
-   move(...points()[selected].map((v,i)=>v+delta[i]*(e.shiftKey ? .1 : .5)));
+   move(...points()[selected].map((v,i)=>v+delta[i]*(e.shiftKey ? .1 : cell)));
  };
+ /* 윤곽 화면의 모눈 간격: 3D 의 스냅 칸과 같은 모양으로 위 단추 줄에 둔다 */
+ let cell=[.5,1,2,5].includes(+localStorage.dzCell)?+localStorage.dzCell:5;
+ {const box=document.querySelector('#dzMoreBar label[data-tip^="스냅"]').cloneNode(true),pick=box.querySelector('select');
+  for(const e of box.children)e.hidden=false;
+  pick.replaceChildren(...[.5,1,2,5].map(n=>new Option(n+' mm',n)));pick.value=cell;pick.id='cellD';pick.setAttribute('aria-label','모눈 간격');
+  box.dataset.tip='모눈 간격\n점을 끌 때 이 간격으로 딱딱 붙어요';
+  pick.onchange=()=>{cell=+pick.value;try{localStorage.dzCell=cell;}catch(e){}paint();};
+  document.getElementById('dzFlatBar').append(box);}
  let scale,ox,oy;
  function paint(){
    if(!canvas.clientWidth||!canvas.clientHeight)return;
    const w=canvas.width=canvas.clientWidth,h=canvas.height=canvas.clientHeight,c=canvas.getContext('2d');
    scale=Math.min(w/44,(h-90)/134);ox=w/2-mid*scale;oy=(h-60)/2+20*scale+8;
    c.setTransform(scale,0,0,-scale,ox,oy);
-   c.lineWidth=1/scale;c.strokeStyle='#323c52';c.beginPath();
-   for(let x=left-5;x<=right+5;x+=5){c.moveTo(x,-45);c.lineTo(x,85);}
-   for(let y=-45;y<=85;y+=5){c.moveTo(left-5,y);c.lineTo(right+5,y);}
-   c.stroke();
+   // 5 mm 는 진하게, 고른 간격은 옅게 (너무 촘촘하면 두 칸·네 칸씩 건너 그린다)
+   let fine=cell;while(fine*scale<5)fine*=2;
+   for(const [gap,color] of fine<5?[[fine,'#2a3347'],[5,'#445172']]:[[5,'#323c52']]){
+     c.lineWidth=1/scale;c.strokeStyle=color;c.beginPath();
+     for(let i=0,n=Math.round((right-left+10)/gap);i<=n;i++){const x=left-5+i*gap;c.moveTo(x,-45);c.lineTo(x,85);}
+     for(let i=0,n=Math.round(130/gap);i<=n;i++){const y=-45+i*gap;c.moveTo(left-5,y);c.lineTo(right+5,y);}
+     c.stroke();
+   }
    {c.save();c.beginPath();gen.presets[0].forEach(v=>c.lineTo(...v));c.closePath();
    c.fillStyle='#9fd0ff26';c.fill();c.setLineDash([4/scale,3/scale]);c.lineWidth=1.5/scale;c.strokeStyle='#9fd0ffaa';c.stroke();c.restore();}
    c.beginPath();points().forEach(v=>c.lineTo(...v));c.closePath();
@@ -554,7 +566,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      tap=null;
    }else tap={time:e.timeStamp,x,y};
  };
- canvas.onpointermove=e=>{if(drag!==e.pointerId)return;let [x,y]=pos(e);if(!e.altKey){x=left+Math.round((x-left)/5)*5;y=Math.round(y/5)*5;}move(x,y);};
+ canvas.onpointermove=e=>{if(drag!==e.pointerId)return;let [x,y]=pos(e);if(!e.altKey){x=left+Math.round((x-left)/cell)*cell;y=Math.round(y/cell)*cell;}move(x,y);};
  canvas.onlostpointercapture=()=>{drag=null;refresh();};
  const shelf=DesignShelf({d,box:$('#shelfBox'),gen,mount,colorOf:desk.colorOf,
    store:list=>bigStore('readwrite',s=>s.put(structuredClone(list),'shelf')),changed:()=>window.__markWorkDirty?.(),

@@ -12,7 +12,7 @@
 
   const waitStyles = document.createElement('style');
   waitStyles.textContent = '#codeBlocks .clipWaitPresets{display:none;gap:3px}'
-    + '#codeBlocks .codeBlock.is-open>.codeBlockRow:has(>.clipWaitPresets){flex-wrap:wrap}'
+    + '#codeBlocks .codeBlock.is-open>.codeBlockRow.hasPre{flex-wrap:wrap}'
     + '#codeBlocks .codeBlock.is-open>.codeBlockRow>.clipWaitPresets{display:inline-flex}'
     + '#codeBlocks .clipWaitPresets button{padding:1px 5px;font-size:12px;white-space:nowrap}'
     + '#codeBlocks .clipWaitPresets button[aria-pressed="true"]{background:#24518a;color:#fff;border-color:var(--acc)}';
@@ -1194,8 +1194,14 @@
         drawList(node.children, details, nextPath, indent);
       }
       row.append(remove);
+      /* CSS 의 :has( ) 대신 다는 표시 (느려져서 쓰지 않는다) */
+      const kid = (name, on) => row.classList.toggle(name, on);
+      kid('hasEnd', !!row.querySelector(':scope > .duringEnd')); kid('hasPre', !!row.querySelector(':scope > .clipWaitPresets'));
+      kid('clap', !!heading.getAttribute('aria-label')?.startsWith('👏'));
+      editor.classList.toggle('onlyActs', [...editor.children].every(e => e.classList.contains('codeBlockActions')));
     });
     drawSlot(list, list.length, path, ordered);
+    ordered.classList.toggle('noBlocks', !ordered.querySelector(':scope > .codeBlock'));
     parent.append(ordered);
   }
   let playingClip = null, indexedSource = null, playingSpans = [], loopSpans = [], roundBadges = new Map();

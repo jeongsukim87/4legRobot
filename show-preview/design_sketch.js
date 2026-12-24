@@ -132,7 +132,7 @@ function DesignHands(host){
    const end=second||(first&&near);
    if(first&&end){
      const [a,b]=[at(first),at(end)],far=first.distanceTo(end),parts=['x','y','z'].map((k,i)=>['↔','↕','⬆'][i]+' '+Math.abs(first[k]-end[k]).toFixed(1));
-     const x=Math.max(90,Math.min(view.clientWidth-90,(a[0]+b[0])/2)),y=Math.max(110,Math.min(view.clientHeight-110,(a[1]+b[1])/2-34));
+     const x=Math.max(90,Math.min(view.clientWidth-90,(a[0]+b[0])/2)),y=Math.max(110,Math.min(view.clientHeight-110,Math.min(a[1],b[1])-34));      // 두 점보다 위에 두어 선을 가리지 않는다
      html+='<path d="M'+a+'L'+b+'" stroke="#141a2b" stroke-width="6"/><path d="M'+a+'L'+b+'" stroke="#ffe066" stroke-width="3" stroke-dasharray="'+(second?'none':'7 5')+'"/>'+
        '<g transform="translate('+x+' '+y+')"><rect x="-82" y="-25" width="164" height="46" rx="10" fill="#141a2bf2" stroke="#ffe066"/><text text-anchor="middle" y="-4" fill="#ffe066" font-size="18" font-weight="700">'+far.toFixed(1)+' mm</text><text text-anchor="middle" y="14" fill="#cfdcf5" font-size="12">'+parts.join('  ')+'</text></g>';
    }else{

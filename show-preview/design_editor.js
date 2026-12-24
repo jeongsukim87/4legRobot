@@ -1320,5 +1320,5 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    if(!seen&&parts.length&&desk.offsetWidth){seen=true;home();}      // 탭을 처음 열 때 비스듬히 본다
    tick();hands.tick();placeAlarm();
  };
- return {alarm:setAlarm,show,render,buttons,placeNew,openFiles,clearPlane:()=>setPlane(null),plane:()=>plane,colorOf:o=>COLORS[kindOf(o)]};
+ return {alarm:setAlarm,show,render,buttons,placeNew,openFiles,clearPlane:()=>{hands.stop();setPlane(null);},plane:()=>plane,colorOf:o=>COLORS[kindOf(o)]};
 }
