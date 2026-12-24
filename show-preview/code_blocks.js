@@ -688,7 +688,7 @@
     const menu=element('div','','clipPicker'), categories=element('div','','blockPaletteCategories');
     const items=element('div','','clipChoices');
     categories.setAttribute('role','group');
-    categories.setAttribute('aria-label','블록 갈래');
+    categories.setAttribute('aria-label','블록 종류');
     menu.setAttribute('role','group');
     menu.setAttribute('aria-label',replacement?'바꿀 동작 고르기':'추가할 블록 고르기');
     menu.append(categories,items);
@@ -1263,7 +1263,7 @@
     activeBlock = null;
     linkedBlock = null;
     area.replaceChildren();
-    if (!nodes.some(node => !isLightSetup(node) && (node.kind !== 'text' || node.raw.trim()))) area.append(element('p','왼쪽 목록에서 갈래를 누르고 첫 동작을 골라요.', 'codeCanvasEmpty'));
+    if (!nodes.some(node => !isLightSetup(node) && (node.kind !== 'text' || node.raw.trim()))) area.append(element('p','왼쪽 목록에서 블록 종류를 누르고 첫 동작을 골라요.', 'codeCanvasEmpty'));
     drawList(nodes, area);
   }
   function refresh() {

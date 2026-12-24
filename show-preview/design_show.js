@@ -24,6 +24,7 @@ const DesignPics=(()=>{
    /* 이렇게 만들어요 */
    take:'<path class="sheet" d="M52 34l34-14 30 16-34 18Z"/><path class="bag" d="M4 10h34v50H4Z"/><path class="slot" d="M9 16h10v10H9ZM23 16h10v10H23ZM9 31h10v10H9Z"/><g class="toy"><path d="M22 30h14v14H22Z"/><path class="hand" d="M32 41l12 5-5 2-2 5Z"/></g>',
    size:'<g class="grow"><path d="M34 26h36v32H34Z"/></g><path class="dot" d="M31 55h6v6h-6ZM31 23h6v6h-6Z"/><g class="pull"><path class="dot" d="M67 23h6v6h-6Z"/><path class="hand" d="M72 28l12 5-5 2-2 5Z"/></g>',
+   lift:bed+'<path class="ghosted" d="M42 40h36v22H42Z"/><g class="raise"><path class="solid" d="M42 40h36v22H42Z"/><path class="cone" d="M60 22l9 14H51Z"/></g>',
    turn:'<g class="spin"><path d="M42 20h36v30H42Z"/></g><path class="arc" d="M88 18a34 34 0 0 1 2 32"/><path class="tip" d="M84 12l9 3-5 8ZM86 56l8-3-1-8Z"/>',
    bore:'<path class="solid" d="M24 16h72v42H24Z"/><g class="drill"><circle cx="60" cy="37" r="13"/></g><circle class="gap" cx="60" cy="37" r="13"/>',
    /* 출력하기 전에 */
@@ -46,6 +47,7 @@ const DesignPics=(()=>{
  .dzPic .other{fill:#ffd08f}.dzPic .sheet{fill:#22335c;stroke:#7fa4ff;stroke-width:1.5}.dzPic .grid{stroke:#3c5491;stroke-width:1;fill:none}
  .dzPic .mini{fill:#ffb76b}.dzPic .m1,.dzPic .m3{fill:#8cc8ff}
  .dzPic .bag{fill:#1c2741;stroke:#4a5d94;stroke-width:1.5}.dzPic .slot{fill:#6fb6ff}.dzPic .hand{fill:#fff;stroke:#1b2232;stroke-width:1.2}
+ .dzPic .cone{fill:#ff8a1f}.dzPic .ghosted{fill:none;stroke:#8fa0c0;stroke-width:1.5;stroke-dasharray:4 3}.dzPic .raise{transform:translateY(-12px)}
  .dzPic .dot{fill:#fff;stroke:#1b2232}.dzPic .arc{fill:none;stroke:#59a2ff;stroke-width:4}.dzPic .tip{fill:#59a2ff}
  .dzPic .drill{fill:#919ba7aa;stroke:#20ffff;stroke-width:1.5;stroke-dasharray:4 3}.dzPic .gap{fill:#141a2b}
  .dzPic .ring{fill:none;stroke:#ffb76b;stroke-width:12}.dzPic .core{fill:#3a4a78}.dzPic .yarn{fill:none;stroke:#ffb76b;stroke-width:4}
@@ -76,6 +78,7 @@ const DesignPics=(()=>{
   .p-down .mover{animation:dzDrop 4s infinite}.p-down .posts,.p-slope .posts,.p-flip .posts,.p-slope .before{animation:dzGone 4s infinite}
   .p-slope .after{animation:dzShow 4s infinite}.p-flip .mover{animation:dzFlip 4s infinite}
   .p-take .toy{animation:dzTake 3.4s infinite}.p-size .grow{animation:dzGrow 3.4s infinite;transform-origin:34px 58px}.p-size .pull{animation:dzPull 3.4s infinite}
+  .p-lift .raise{animation:dzLift 3.4s infinite}
   .p-turn .spin{animation:dzTurn 3.4s infinite;transform-origin:60px 35px}.p-bore .drill{animation:dzDrill 3.4s infinite}.p-bore .gap{animation:dzShow 3.4s infinite}
   .p-spool .ring{stroke-dasharray:20 3;animation:dzRoll 6s linear infinite;transform-origin:48px 35px}
   .p-slice .rows path{animation:dzRow 3.6s infinite}.p-slice .r1{animation-delay:.2s!important}.p-slice .r2{animation-delay:.4s!important}.p-slice .r3{animation-delay:.6s!important}.p-slice .r4{animation-delay:.8s!important}.p-slice .r5{animation-delay:1s!important}
@@ -92,10 +95,15 @@ const DesignPics=(()=>{
  @keyframes dzOff{0%,25%{opacity:1;transform:none}55%,to{opacity:0;transform:translateY(16px)}}@keyframes dzShow{0%,45%{opacity:0}60%,to{opacity:1}}@keyframes dzGone{0%,35%{opacity:1}55%,to{opacity:0}}
  @keyframes dzDrop{0%,35%{transform:none}55%,to{transform:translateY(20px)}}@keyframes dzFlip{0%,35%{transform:none}60%,to{transform:rotate(180deg)}}
  @keyframes dzTake{0%,12%{transform:none}55%,to{transform:translate(52px,-12px)}}@keyframes dzGrow{0%,15%{transform:none}55%,to{transform:scale(1.35,1.4)}}@keyframes dzPull{0%,15%{transform:none}55%,to{transform:translate(12.6px,-12.8px)}}
+ @keyframes dzLift{0%,15%{transform:none}55%,to{transform:translateY(-18px)}}
  @keyframes dzTurn{0%,15%{transform:none}55%,to{transform:rotate(40deg)}}@keyframes dzDrill{0%{opacity:0;transform:translateX(50px)}15%{opacity:1;transform:translateX(50px)}45%{opacity:1;transform:none}60%,to{opacity:0}}
  @keyframes dzRoll{to{transform:rotate(360deg)}}@keyframes dzRow{0%{opacity:0}12%,85%{opacity:1}to{opacity:0}}@keyframes dzMount{0%,15%{transform:none}50%,to{transform:translateX(-37px)}}
  @keyframes dzStep{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}@keyframes dzBob{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
  @keyframes dzRun{0%,10%{transform:none}75%,to{transform:translateX(78px)}}@keyframes dzRun2{0%,10%{transform:none}75%,to{transform:translateX(52px)}}
+ /* 안내 말풍선 속 그림과 한 줄 설명 */
+ #designPanel .goal{margin:8px 0 0;padding:8px 10px;border-left:4px solid #7ee2a8;border-radius:6px;background:#14301f;font-size:13px;line-height:1.55;color:#dff5e8}
+ #coach .dzTour{display:flex;justify-content:center;gap:7px;margin:8px 0}#coach .dzTour figure{flex:1 1 0;max-width:170px;margin:0;padding:5px 4px 6px;border:1px solid #3a4a78;border-radius:8px;background:#0f1726;text-align:center;font-size:12.5px;line-height:1.4;word-break:keep-all}
+ #coach .dzLines{display:grid;grid-template-columns:auto 1fr;gap:5px 11px;align-items:baseline;margin:8px 0}#coach .dzLines b{white-space:nowrap}#coach .dzLines span{color:#c8d3ea}
  /* 창 */
  #dzWin{position:absolute;left:8px;top:var(--toolsTop,56px);z-index:9;box-sizing:border-box;width:min(348px,42%);min-width:270px;max-height:calc(100% - var(--toolsTop,56px) - var(--dzFlow,60px) - 24px);display:flex;flex-direction:column;overflow:hidden;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 6px 20px #0008;color:#e8ecf5;font-size:13px}
  #dzWin header{display:flex;flex:none;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:linear-gradient(#2a3658,#1f2944);border-bottom:1px solid #3a4a78;font-weight:700;color:#cfe0ff}
@@ -233,7 +241,7 @@ function DesignShow({scene,view,mount,servo,backPlate,ghosts,marks,red}){
    plate:{time:1500,bare:true,build(data){
        scene.layers.overlay.visible=scene.layers.grid.visible=false;
        let list;
-       try{list=DesignGen.arrange(data.mesh,mount.origin[0]);}catch{const b=G.bounds(data.mesh);list=[DesignCheck.transform(data.mesh,[1,1,1],b.min.map(v=>-v))];}
+       try{list=DesignGen.arrange(data.mesh,mount.origin[0],data.right);}catch{const b=G.bounds(data.mesh);list=[DesignCheck.transform(data.mesh,[1,1,1],b.min.map(v=>-v))];}
        const boxes=list.map(p=>G.bounds(p)),w=Math.max(...boxes.map(b=>b.max[0])),h=Math.max(...boxes.map(b=>b.max[1]));
        const x=(w-250)/2,y=(h-250)/2,pts=[];
        for(let i=0;i<=10;i++){pts.push(x+i*25,y,0,x+i*25,y+250,0,x,y+i*25,0,x+250,y+i*25,0);}

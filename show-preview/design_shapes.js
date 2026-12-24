@@ -2,20 +2,22 @@ const DesignShapes=(()=>{
  const G=typeof module==='undefined'?DesignGeom:require('./design_geom');
  const C=typeof module==='undefined'?DesignCheck:require('./design_check');
  const D=typeof module==='undefined'?DesignGen:require('./design_gen');
+ const Feet=typeof module==='undefined'?DesignFeet:require('./design_feet');
  const square=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];
- function round(type,half){
-   const out=[],sphere=type==='sphere',n=sphere?(half?8:16):1;
+ // sides: 둘레를 몇 면으로 나눌지. 많을수록 매끄럽고, 6이면 육각기둥이 된다
+ function round(type,half,sides=64){
+   const out=[],sphere=type==='sphere',n=sphere?Math.max(2,Math.round(sides/(half?4:2))):1;
    let prev;
    for(let j=0;j<=n;j++){
      const angle=Math.PI*(half?j/2/n:j/n-.5);
      const z=sphere?(half?Math.sin(angle)-.5:Math.sin(angle)/2):j-.5;
      const radius=sphere?Math.cos(angle)/2:type==='cone'&&j?0:.5;
-     const ring=Array.from({length:32},(_,i)=>{
-       const a=i*Math.PI/16,r=radius<1e-8?0:radius;
+     const ring=Array.from({length:sides},(_,i)=>{
+       const a=i*2*Math.PI/sides,r=radius<1e-8?0:radius;
        return [r*Math.cos(a),r*Math.sin(a),z];
      });
      ring.forEach((a,i)=>{
-       const k=(i+1)%32,b=ring[k];
+       const k=(i+1)%sides,b=ring[k];
        if(prev){
          if(prev[i][2]!==-.5||!sphere||half)out.push(...prev[i],...prev[k],...b);
          if(radius>1e-8)out.push(...prev[i],...b,...a);
@@ -25,6 +27,13 @@ const DesignShapes=(()=>{
      prev=ring;
    }
    return out;
+ }
+ const rounds=new Map();      // 끌 때마다 다시 만들지 않게
+ function smooth(type,half,sides=64){
+   sides=Math.max(type==='sphere'?8:3,Math.min(type==='sphere'?96:128,Math.round(sides)||64));
+   const key=[type,!!half,sides].join();
+   if(!rounds.has(key))rounds.set(key,round(type,half,sides));
+   return rounds.get(key);
  }
  const radial=(n,radius,start=0)=>Array.from({length:n},(_,i)=>{
    const a=start+i*2*Math.PI/n,r=radius(i);
@@ -48,11 +57,31 @@ const DesignShapes=(()=>{
      return [16*Math.sin(a)**3,13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a)];
    }))
  };
+ const feet=new Map();
+ function foot({style,n,neck},[w,l]){
+   const key=[style,n,w,l,neck].join();
+   if(!feet.has(key)){
+     if(feet.size>200)feet.clear();
+     feet.set(key,decoration(Feet.outline(style,w,l,n,neck)));
+   }
+   return feet.get(key);
+ }
+ // 글자는 획마다 떨어져 있을 수 있어 덩어리별로 나눈다. 점 목록은 바뀌지 않으니 한 번만 나눈다.
+ const pieceCache=new WeakMap();
+ function split(p){
+   if(!p.cuts)return [p.vertices];
+   if(!pieceCache.has(p.vertices)){let at=0;pieceCache.set(p.vertices,p.cuts.map(n=>p.vertices.slice(at,at+=n)));}
+   return pieceCache.get(p.vertices);
+ }
+ /* 오른쪽 다리는 왼쪽을 거울처럼 뒤집어 만든다. 글자만 제자리에서 미리 뒤집어 두면 자리와 기울기는 거울처럼 가고 글은 바로 읽힌다 */
+ const hasText=doc=>doc.objects.some(o=>o.type==='text'&&!o.hidden);
+ const twin=doc=>({...doc,objects:doc.objects.map(o=>o.type==='text'?{...o,flip:true}:o)});
  function shells(o){
    const {params:p,type,size,pos,rot}=o;
    let arrays;
    // Imported vertices are already divided by baseSize, including in old drafts.
-   if(p.vertices)arrays=[p.vertices];
+   if(p.vertices)arrays=split(p);
+   else if(type==='foot')arrays=[foot(p,size)];
    else if(ornaments[type])arrays=[ornaments[type]];
    else if(type==='box'||type==='ribs'){
      const n=type==='box'?1:p.count||3;
@@ -60,7 +89,8 @@ const DesignShapes=(()=>{
        i%3===1?v+(j-(n-1)/2)*(p.spacing||2)/size[1]:v));
    }else if(type==='wedge')arrays=[C.prism([[-.5,-.5],[.5,-.5],[-.5,.5]],-.5,.5)
      .map((v,i,a)=>i%3===1?-a[i+1]:i%3===2?a[i-1]:v)];
-   else arrays=[round(type,p.half)];
+   else arrays=[smooth(type,p.half,p.sides)];
+   if(o.flip)arrays=arrays.map(a=>C.mirror(Float32Array.from(a),0));
    return arrays.map(a=>{
      const q=new Float32Array(a.length);
      for(let i=0;i<a.length;i+=3){
@@ -141,7 +171,10 @@ const DesignShapes=(()=>{
    // Keep a small clearance so touching the opening wall does not block it.
    const zones=C.pieces(C.template(mount,.03),true);
    const blocked=zones.map(()=>false);
-   for(const o of others)if(!o.hidden)for(const mesh of shells(o)){
+   // 구멍을 파는 계산은 면이 많은 구에서 아주 느려진다. 그때만 32면으로 (10 mm 구에서 0.02 mm 차이)
+   const cutting=!preview&&others.some(o=>o.hole&&!o.hidden);
+   const light=o=>cutting&&o.type==='sphere'&&!o.params.vertices&&(o.params.sides||64)>32?{...o,params:{...o.params,sides:32}}:o;
+   for(const o of others)if(!o.hidden)for(const mesh of shells(light(o))){
      const conflicts=zones.map(zone=>touches(mesh,zone));
      conflicts.forEach((v,i)=>{if(v)blocked[i]=true;});
      parts.push({o,mesh,bad:conflicts.includes(true)});
@@ -156,16 +189,21 @@ const DesignShapes=(()=>{
      parts=[parts[0]];
      for(const p of solids){
        let mesh=p.mesh;
-       for(const h of holes){
-         if(h.o.group&&h.o.group!==p.o.group)continue;
-         if(!mesh.length)break;
-         const a=G.bounds(mesh),b=G.bounds(h.mesh);
-         if(a.min.some((v,k)=>v>=b.max[k]||a.max[k]<=b.min[k]))continue;
-         try{mesh=csg.subtract(mesh,h.mesh);}
+       const box=G.bounds(mesh),apart=(a,b)=>a.min.some((v,k)=>v>=b.max[k]||a.max[k]<=b.min[k]);
+       const near=holes.filter(h=>!h.o.group||h.o.group===p.o.group).map(h=>({mesh:h.mesh,box:G.bounds(h.mesh)})).filter(h=>!apart(box,h.box));
+       // 서로 떨어진 구멍은 한 번에 판다. 하나씩 파면 앞에서 잘게 나뉜 면을 또 자르느라 느리고 자주 실패했다
+       const rounds=[];
+       for(const h of near){const r=rounds.find(r=>r.every(q=>apart(q.box,h.box)));if(r)r.push(h);else rounds.push([h]);}
+       const cut=list=>{for(const m of list)if(mesh.length)mesh=csg.subtract(mesh,m);};
+       try{
+         try{cut(rounds.map(r=>D.join(r.map(h=>h.mesh))));}
          catch(error){
-           if(error instanceof RangeError)throw Error('도형이 너무 복잡해서 구멍을 뚫지 못했어요');
-           throw error;
+           if(error instanceof RangeError||near.length===rounds.length)throw error;
+           mesh=p.mesh;cut(near.map(h=>h.mesh));
          }
+       }catch(error){
+         if(error instanceof RangeError)throw Error('도형이 너무 복잡해서 구멍을 뚫지 못했어요');
+         throw error;
        }
        if(mesh.length)parts.push({...p,mesh});
      }
@@ -176,6 +214,6 @@ const DesignShapes=(()=>{
    mesh.checkPieces=()=>pieces(parts.flatMap(p=>(p.o?.type==='stl'||holes.length&&p.o)?C.pieces(p.mesh,true):[p.mesh]));
    return {mesh,parts};
  }
- return {shells,build,touches};
+ return {shells,build,touches,hasText,twin};
 })();
 if(typeof module!=='undefined')module.exports=DesignShapes;

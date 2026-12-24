@@ -14,7 +14,8 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    const points=doc.objects[0].params?.points;
    return Array.isArray(points)&&points.length>=3&&points.every(p=>vector(p,2))&&
      doc.objects.every(o=>o?.id&&o.type&&o.params&&vector(o.size,3)&&vector(o.pos,3)&&vector(o.rot,3)&&
-       (o.type!=='stl'||Array.isArray(o.params.vertices)));
+       (!['stl','text'].includes(o.type)||Array.isArray(o.params.vertices))&&
+       (o.type!=='foot'||DesignFeet.STYLES[o.params.style]));
  }
  if(!validDraft(d))d=DesignDoc.create(gen);
  const history=DesignDoc.history(d),points=()=>d.objects[0].params.points;
@@ -23,7 +24,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  const button=(id,label,cls='')=>'<button type="button" data-dz="'+id+'"'+(cls&&' class="'+cls+'"')+'>'+label+'</button>';
  const btn=id=>$('[data-dz="'+id+'"]');
  const range=(id,label,min,max,value,step=1)=>'<label>'+label+' <span></span><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></label>';
- const shapeNames=['기본 삼각날','거미 곡선날','뭉툭한 발','넓은 주걱','갈고리 날'];
+ const shapeNames=['기본 세모','거미 곡선','뭉툭한 발','넓은 주걱','갈고리'];
  panel.replaceChildren();
  panel.innerHTML=`<style>
  #designPanel [hidden],#main .dzOverlay[hidden]{display:none!important}
@@ -41,7 +42,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  @media(max-width:900px){#dzFlow .steps button{padding:6px 7px;font-size:12px}}
  </style>
  ${names.map((_,i)=>'<div id="dzStep'+(i+1)+'"></div>').join('')}
- <details class="sbSec" id="memoBox"><summary>📝 설계 메모</summary><textarea id="memoD" rows="3" aria-label="설계 메모" placeholder="왜 이 모양으로 만들었나요?"></textarea></details>
+ <details class="sbSec" id="memoBox"><summary>📝 설계 메모 · 참고한 동물</summary><label for="animalD">🐾 내가 참고한 동물 <small>(생체모방)</small></label><input id="animalD" type="text" maxlength="40" autocomplete="off" placeholder="예: 도마뱀붙이, 염소, 오리"><label for="memoD">✏️ 왜 이 모양으로 만들었나요?</label><textarea id="memoD" rows="3" placeholder="그 동물의 무엇을 따라 했는지, 어떻게 걷게 하고 싶은지 적어요"></textarea></details>
  ${button('clear','↺ 처음부터 다시')}`;
  const stages=names.map((_,i)=>$('#dzStep'+(i+1)));
  const flow=document.createElement('div');
@@ -49,18 +50,20 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  flow.innerHTML='<output role="alert" id="warnD"></output><div class="row"><div class="steps" role="group" aria-label="설계 순서">'+names.map((n,i)=>button('step'+(i+1),'①②③④'[i]+' '+n)).join('')+'</div>'+button('next','','runBtn')+'<button type="button" id="supD" aria-pressed="false" title="지금 모양에 서포트가 설 자리를 3D로 보여 줘요"><i></i><span></span></button><span class="pbTxt" id="saveNote">이 컴퓨터에만 저장돼요</span></div>';
  const {pic,figure}=DesignPics;
  stages[0].innerHTML=`<details class="sbSec" open><summary>📐 이렇게 만들어요</summary><div class="pics">
- ${figure('take','끌어서 꺼내요')}${figure('size','점을 끌면 커져요')}${figure('turn','화살표로 돌려요')}${figure('bore','구멍을 겹치면 파여요')}</div></details>
+ ${figure('take','눌러서 판에 놓아요')}${figure('size','점을 끌면 커져요')}${figure('turn','화살표로 돌려요')}${figure('bore','구멍을 겹치면 파여요')}</div>
+ <p class="goal">🎯 <b>서포트가 안 생기게</b> 만드는 게 중요해요.<br>모양을 판에 붙이거나 비스듬히 이어 봐요.</p></details>
  <details class="sbSec"><summary>⌨️ 마우스와 단축키</summary><div class="keys">${[
-   ['🖱 오른쪽 끌기','돌려 보기'],['🖱 휠','확대·축소'],['🖱 휠 누르고 끌기','옮겨 보기'],['🖱 빈 곳 끌기','여러 개 고르기'],['Shift','크기 바꿀 때 비율 그대로'],['Alt','크기 바꿀 때 가운데 기준'],
+   ['🖱 오른쪽 끌기','돌려 보기'],['🧊 방향 상자 끌기','돌려 보기'],['🖱 휠','확대·축소'],['🖱 휠 누르고 끌기','옮겨 보기'],['🖱 빈 곳 끌기','여러 개 고르기'],['Shift','크기 바꿀 때 비율 그대로'],['Alt','크기 바꿀 때 가운데 기준'],['Shift · Ctrl','돌릴 때 45°씩'],
    ['← ↑ → ↓','조금씩 옮기기'],['Page Up · Down','올리고 내리기'],['Ctrl+Z','되돌리기'],['Ctrl+D','복제'],['Ctrl+C · V','복사·붙이기'],['Ctrl+G','그룹'],['Delete','지우기'],['D','바닥에 붙이기'],['W','작업 평면'],['H','숨기기'],['F','처음 보는 방향']
  ].map(([k,v])=>'<kbd>'+k+'</kbd><span>'+v+'</span>').join('')}</div></details>`;
  // 윤곽을 고칠 때만 오른쪽 설명 상자에 나온다
  const tools=document.createElement('article');tools.id='toolsD';
- tools.innerHTML=`<div class="title">✏️ 날 윤곽 고치기</div>
+ tools.innerHTML=`<div class="title">✏️ 뼈대 윤곽 고치기</div>
  <label>시작 모양 <select id="presetD">${shapeNames.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')}</select></label>
- ${range('thickD','날 두께 (mm)',3,6,4.5,.1)}
+ ${range('thickD','뼈대 두께 (mm)',3,6,4.5,.1)}
+ <div class="more">${button('thick-reset','↺ 기본 두께로')}</div>
  <label><input type="checkbox" id="symD"> 좌우 대칭</label>
- 점을 끌면 모양이 바뀌고, 선을 두 번 누르면 점이 생겨요. 위 두 점은 고정이에요.
+ <b>점</b>을 끌면 모양이 바뀌어요.<br><b>선</b>을 두 번 누르면 점이 생겨요.<br><b>파란 곳</b>은 서보 자리라 그대로 둬요.
  <label>점 선택 <select id="pointD"></select></label>
  <div class="more">${button('add-point','＋ 점 추가')} ${button('delete-point','점 삭제')}</div>
  <div class="more">${button('outline-done','✔ 완료 — 3D로 돌아가기','pri')}</div>
@@ -123,7 +126,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:6;background:#1b2030';
  toggle.type='button';toggle.dataset.dz='toggle-view';
  canvas.tabIndex=0;
- canvas.setAttribute('aria-label','날 윤곽 편집. 점 목록에서 고른 뒤 방향키로 이동하고 Delete로 지워요.');
+ canvas.setAttribute('aria-label','뼈대 윤곽 편집. 점 목록에서 고른 뒤 방향키로 이동하고 Delete로 지워요.');
  view.after(canvas,flow,win3);
  new ResizeObserver(()=>{if(flow.offsetHeight)view.parentElement.style.setProperty('--dzFlow',flow.offsetHeight+'px');}).observe(flow);
  function label(b){b.title=b.textContent;b.setAttribute('aria-label',b.title);}
@@ -201,7 +204,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    toggle.textContent=flat?'✔ 완료 — 3D로 돌아가기':'윤곽 고치기';label(toggle);
    const go=btn('next');
    go.textContent=flat?'✔ 윤곽 완료':['🔍 점검하기','🦿 끼워 보기','🖨 출력하러 가기','⬇ 한 판에 4개 받기'][n-1];label(go);
-   desk.show(n===1,flat,n!==3);btn('parts').hidden=n===4;      // 출력판에는 부품이 없다
+   desk.show(n===1,flat,n!==3);btn('parts').parentElement.hidden=n===4;      // 출력판에는 부품이 없다
    if(rebuild)refresh();else warn();      // 알림은 단계마다 다르다
    window.DesignTab?.syncMode?.();
    paint();showSupport();
@@ -209,6 +212,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    else if(n===2)$('#checkD').click();
    if(n===4)printStep();
    if(back)scene.backView();
+   desk.alarm(n===1&&!flat?scene.clash:null);
  }
  toggle.onclick=()=>{if(!flat&&d.objects[0].locked)return;flat=!flat;goStep(1);};
  btn('next').onclick=()=>{
@@ -334,7 +338,8 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    const s=DesignSupport.compute(built),fits=DesignCheck.stats(mesh).fits;
    el.hidden=false;el.dataset.s=s.level?'warn':'ok';btn('less').hidden=!s.level;
    el.firstElementChild.textContent=s.level?'🏗 뽑을 때 «서포트»를 켜요':'👍 «서포트»는 꺼도 돼요';
-   scene.film.play('plate',{mesh,fits});
+   let right=mesh;try{right=scene.right();}catch{}      // 까닭은 받을 때 알려 준다
+   scene.film.play('plate',{mesh,right,fits});
  }
  btn('less').onclick=()=>goStep(2);
  /* ① 설계 막대의 서포트 표시: 만드는 동안 바로 바뀐다 */
@@ -364,12 +369,14 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  }
  function refresh(){
    const p=points();
-   DesignDoc.syncBlade(d);
+   DesignDoc.syncBlade(d);DesignFeet.sync(d);
    {const i=gen.presets.findIndex(q=>JSON.stringify(q)===JSON.stringify(p)),sel=$('#presetD');let o=sel.querySelector('[value=custom]');
    if(!o){o=new Option('내가 고친 모양','custom');o.hidden=true;sel.add(o);}
    sel.value=i<0?'custom':String(i);}
-   $('#pointD').replaceChildren(...p.map(([x,y],i)=>new Option((i+1)+'번 ('+x.toFixed(1)+', '+y.toFixed(1)+')',i)));
-   $('#pointD').selectedIndex=selected;
+   selected=Math.max(1,Math.min(p.length-2,selected));      // 양 끝 점은 서보 자리에 붙어 있어 고를 수 없다
+   $('#pointD').replaceChildren(...p.slice(1,-1).map(([x,y],i)=>new Option((i+1)+'번 ('+x.toFixed(1)+', '+y.toFixed(1)+')',i+1)));
+   $('#pointD').value=selected;
+   {const same=Math.abs(d.thickness-gen.thickness)<.05,b=btn('thick-reset');b.disabled=same;b.textContent=same?'✔ 기본 두께 '+gen.thickness.toFixed(1)+' mm':'↺ 기본 두께 '+gen.thickness.toFixed(1)+' mm로';}
    $('#toolsD').querySelectorAll('input[type=range]').forEach(r=>r.previousElementSibling.textContent=r.value);
    let result;
    try{
@@ -379,14 +386,14 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    built=result?.parts||[];
    const warning=scene.checkServo(result);
    if(!trouble.broken&&!trouble.blocked)trouble.servo=warning;
-   warn();
-   if(!live&&drag===null){const pending=step===1&&hasHoles();setDrawing(pending?undefined:result?.mesh,pending?()=>DesignShapes.build(d,gen,mount).mesh:null);output(!pending&&!!result&&!result.mesh.intrusion);}
+   warn();desk.alarm(step===1&&!flat?scene.clash:null);
+   if(!live&&drag===null){const pending=step===1&&hasHoles();setDrawing(pending?undefined:result?.mesh,pending?()=>DesignShapes.build(d,gen,mount).mesh:null,DesignShapes.hasText(d)?()=>DesignShapes.build(DesignShapes.twin(d),gen,mount).mesh:null);output(!pending&&!!result&&!result.mesh.intrusion);}
    if(drag===null&&!live){history.commit();save();}
    desk.render(result?.parts||[],live);paint();showSupport();
  }
  function init(){
    selected=1;
-   $('#memoD').value=d.memo||'';
+   $('#memoD').value=d.memo||'';$('#animalD').value=d.animal||'';
    $('#symD').checked=d.sym;$('#thickD').value=d.thickness;
    refresh();
  }
@@ -395,7 +402,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    setPreset(i){d.objects[0].params.points=structuredClone(gen.presets[i]);selected=1;},
    refresh(preview=false){live=preview;refresh();live=false;},
    restore(redo){history.restore(redo);init();if(d.objects[0].locked)flat=false;goStep(step);}});
- $('#memoD').onchange=e=>{d.memo=e.target.value;history.commit();save();desk.buttons();};
+ for(const [id,key] of [['#memoD','memo'],['#animalD','animal']])$(id).onchange=e=>{d[key]=e.target.value.trim();history.commit();save();desk.buttons();};
  btn('clear').onclick=()=>{
    if(!confirm('설계와 메모를 처음부터 다시 할까요?'))return;
    Object.assign(d,DesignDoc.create(gen));flat=false;desk.clearPlane();init();goStep(1);
@@ -404,6 +411,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  $('#symD').onchange=e=>{d.sym=e.target.checked;refresh();};
  $('#thickD').oninput=e=>{d.thickness=+e.target.value;live=true;refresh();live=false;};
  $('#thickD').onchange=()=>refresh();
+ btn('thick-reset').onclick=()=>{d.thickness=gen.thickness;$('#thickD').value=gen.thickness;refresh();};
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  function move(x,y){
    const p=points(),i=selected,j=p.length-1-i;
@@ -417,7 +425,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    const p=points(),j=p.length-2-i;
    if(i>p.length-2)return;
    y=clamp(y,bottom,upper);
-   // 좌우 대칭이 켜져 있어도 지금 선이 대칭이 아니면(기본 삼각날) 고른 선에만 넣는다 — 가운데로 끌어가 선이 꼬였다
+   // 좌우 대칭이 켜져 있어도 지금 선이 대칭이 아니면(기본 세모) 고른 선에만 넣는다 — 가운데로 끌어가 선이 꼬였다
    const twin=(a,b)=>Math.abs(a[0]+b[0]-2*mid)<.05&&Math.abs(a[1]-b[1])<.05;
    const sym=d.sym&&twin(p[i],p[j+1])&&twin(p[i+1],p[j]);
    if(sym&&i!==j)p.splice(j+1,0,[2*mid-x,y]);
@@ -463,16 +471,30 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    c.lineWidth=1/scale;c.strokeStyle='#323c52';c.beginPath();
    for(let x=left-5;x<=right+5;x+=5){c.moveTo(x,-45);c.lineTo(x,85);}
    for(let y=-45;y<=85;y+=5){c.moveTo(left-5,y);c.lineTo(right+5,y);}
-   c.stroke();c.fillStyle='#83bfff55';c.fillRect(left+5,47,20,35);
-   c.clearRect(...win.min.slice(0,2),...win.size.slice(0,2));
+   c.stroke();
    {c.save();c.beginPath();gen.presets[0].forEach(v=>c.lineTo(...v));c.closePath();
    c.fillStyle='#9fd0ff26';c.fill();c.setLineDash([4/scale,3/scale]);c.lineWidth=1.5/scale;c.strokeStyle='#9fd0ffaa';c.stroke();c.restore();}
    c.beginPath();points().forEach(v=>c.lineTo(...v));c.closePath();
    c.strokeStyle=$('#warnD').textContent?'#ff5757':'#ffac58';c.lineWidth=2/scale;
    c.fillStyle='#ff852755';c.fill();c.stroke();
    if($('#presetD').value==='0'){c.beginPath();c.moveTo(-71,47);c.lineTo(-59.686,47);c.lineTo(-71,4.773);c.closePath();c.fillStyle='#1b2030';c.fill();c.stroke();}
-   c.save();c.setTransform(1,0,0,1,0,0);c.font='12px sans-serif';c.fillStyle='#9fd0ffcc';c.fillText('┈ 점선 = 원래 다리 모양',14,h-14);c.restore();
-   points().forEach(([x,y],i)=>{
+   // 끼운 발도 옅게 보여 준다 (윤곽을 고치면 따라온다)
+   const shoe=DesignFeet.worn(d);
+   if(shoe&&!shoe.hidden&&!shoe.rot.some(Boolean)){
+     const {style,n,neck}=shoe.params,[w2,l2]=shoe.size;
+     c.beginPath();DesignFeet.outline(style,w2,l2,n,neck).forEach(([x,y])=>c.lineTo(shoe.pos[0]+x,shoe.pos[1]-l2/2+y));c.closePath();
+     c.fillStyle='#63dfb230';c.fill();c.strokeStyle='#63dfb2';c.lineWidth=1.2/scale;c.stroke();
+   }
+   /* 뼈대는 서보 자리 안으로 1 mm 들어가 한 덩어리로 붙는다. 겹친 선이 헷갈리지 않게 서보 자리를 위에 덮어 그린다 */
+   c.beginPath();c.rect(left+5,47.125,20,34.875);
+   {const [x,y]=win.min,[u,v]=win.max;c.moveTo(x,y);c.lineTo(x,v);c.lineTo(u,v);c.lineTo(u,y);c.closePath();}
+   c.fillStyle='#3d567f';c.fill('evenodd');c.strokeStyle='#8fbcff';c.lineWidth=1.5/scale;c.stroke();
+   c.save();c.setTransform(1,0,0,1,0,0);c.font='12px sans-serif';c.fillStyle='#9fd0ffcc';c.fillText('┈ 점선 = 원래 다리 모양',14,h-14);
+   c.font='bold 13px sans-serif';c.fillStyle='#cfe2ff';c.textBaseline='middle';
+   c.fillText('🔒 서보 자리',ox+(left+25)*scale+12,oy-64*scale);
+   c.fillStyle='#ffc58a';c.fillText('← 한 덩어리로 붙어요',ox+(left+25)*scale+12,oy-47.125*scale);c.restore();
+   points().forEach(([x,y],i,p)=>{
+     if(!i||i===p.length-1)return;      // 서보 자리에 붙는 두 점은 못 옮긴다
      c.beginPath();c.arc(x,y,(i===selected?7:5)/scale,0,7);
      c.fillStyle=i===selected?'white':'#ffac58';c.fill();
    });
@@ -482,9 +504,9 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  let tap;
  canvas.onpointerdown=e=>{
    const [x,y]=pos(e),p=points();
-   const near=p.map(([a,b])=>Math.hypot(x-a,y-b)),min=Math.min(...near);
+   const near=p.map(([a,b],i)=>i&&i<p.length-1?Math.hypot(x-a,y-b):Infinity),min=Math.min(...near);
    if(min*scale<9){
-     selected=near.indexOf(min);$('#pointD').selectedIndex=selected;
+     selected=near.indexOf(min);$('#pointD').value=selected;
      drag=e.pointerId;canvas.setPointerCapture(drag);paint();tap=null;return;
    }
    if(tap&&e.timeStamp-tap.time<450&&Math.hypot(x-tap.x,y-tap.y)*scale<15){

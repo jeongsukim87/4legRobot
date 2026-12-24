@@ -11,7 +11,6 @@
     :is(#designPanel,#toolsD) input[type=range]{width:100%;vertical-align:middle}
     :is(#designPanel,#dzLibrary) a{color:#9cc8ff}
     :is(#designPanel,#dzLibrary) output{display:block;white-space:pre-line;color:#ffe2b2}
-    #bar #dzLegSwitch{white-space:nowrap;font-size:11px;padding:3px 5px;align-self:center}
     #bar #dzLegSwitch[aria-pressed=true]{background:#854210;color:white}
     #bar #dzLegSwitch[hidden],body[data-mode=design] #dzView[hidden]{display:none!important}
     #dzView{display:none}
@@ -182,18 +181,22 @@
     return obj;
   }
   assembly.forEach(p=>guide(p));
-  let marks=[],lastParts=[],hitIds=[];
+  let marks=[],lastParts=[],hitIds=[],hitServo=false,hitBack=false;
   function checkServo(result){
     for(const mark of marks)mark.parent.remove(mark);
     const hits=C.servoHits(result?.parts||[],assembly);
     marks=hits.map(hit=>guide(hit,true));
     lastParts=result?.parts||[];hitIds=[...new Set(hits.map(h=>h.id))];
     if(result)result.mesh.servoBlocked=!!hits.length;
-    return hits.length?servoWarning:'';
+    hitBack=hits.some(h=>h.back);hitServo=hits.some(h=>!h.back);
+    // 걸린 자리 이름과 그 위치 (3D 화면의 경고 말풍선이 쓴다). 나사 구멍만 막은 때는 도형 자리를 알려 준다
+    const bad=lastParts.find(p=>p.bad),place=hitServo&&hitBack?'서보모터와 뒷부품 자리예요':hitServo?'서보모터 자리예요':hitBack?'뒷부품 자리예요':bad?'서보와 나사가 들어갈 자리예요':'';
+    stage.clash=place?{place,spot:hits.length?hits.reduce((a,h)=>h.size[0]*h.size[1]*h.size[2]>a.size[0]*a.size[1]*a.size[2]?h:a).center:G.bounds(bad.mesh).center}:null;
+    return hits.length?'❌ 여기는 '+place+' — 비워 주세요':'';
   }
   function update(){
     for(const [group,id] of [[servo,'show-servo'],[backPlate,'show-servo-back']]){
-      const on=find('[data-dz="'+id+'"]').checked;
+      const on=find('[data-dz="'+id+'"]').checked||(group===servo?hitServo:hitBack);      // 숨겨도 걸리면 보여 준다
       group.visible=true;
       for(const part of group.children)part.visible=on||marks.includes(part);      // 걸리는 자리(빨강)는 부품을 숨겨도 보인다
     }
@@ -243,23 +246,31 @@
     const dims=v=>v.map(x=>x.toFixed(1)).join(' × ');
     find('#infoD').textContent=label+' · 삼각형 '+(p.length/9).toLocaleString()+'개\n크기 '+dims(size)+' mm\n부피 '+(p.solids?C.stats(p).volume:G.volume(p)).toFixed(1)+' mm³'+(p===base?'':'\n기본과 차이 '+dims(size.map((x,i)=>x-box.size[i]))+' mm');
   }
-  function setDrawing(p,make=null){
-    drawn=p;lazy=make;
+  let makeRight=null,rightLeg=null;
+  // 글자가 있으면 오른쪽 다리는 따로 만든다 (뒤집었을 때 글자가 바로 읽히게)
+  function right(){
+    if(!makeRight)return current();
+    rightLeg??=makeRight();
+    if(rightLeg.intrusion)throw Error('오른쪽 다리에서는 글자가 서보 자리에 걸려요. 글자를 조금 옮겨 주세요.');
+    return rightLeg;
+  }
+  function setDrawing(p,make=null,twin=null){
+    drawn=p;lazy=make;makeRight=twin;rightLeg=null;
     find('#checkD').disabled=!p;
     changed();
   }
-  const stage={world,cam,controls,model,update,checkServo,combined:current};
+  const stage={world,cam,controls,model,update,checkServo,combined:current,right};
   stage.film=DesignShow({scene:stage,view,mount,servo,backPlate,ghosts:[ref,blue],marks:()=>marks,red});
   const editor=DesignDraw(panel,view,base,setDrawing,kind=>{
     const p=current(),x=mount.origin[0];
-    const mesh=kind==='plate'?DesignGen.join(DesignGen.arrange(p,x)):kind==='mirror'?C.mirror(p,x):p;
+    const mesh=kind==='plate'?DesignGen.join(DesignGen.arrange(p,x,right())):kind==='mirror'?C.mirror(right(),x):p;
     download(kind==='stl'?'my_leg':'my_leg_'+kind,G.write(mesh,false,'Designed with 4Leg Spider Robot Studio'));
   },stage);
   const F=DesignFit, btn=id=>find('[data-dz="'+id+'"]');
   const stock={G:original,H:new Float32Array(decode(window.PARTS.find(p=>p.id==='H').data).buffer)};
   const shapes=()=>{
     const p=current();
-    return {G:F.place(p,base,stock.G),H:F.place(p,base,stock.H,true)};
+    return {G:F.place(p,base,stock.G),H:F.place(right(),base,stock.H,true)};
   };
   const badge=document.createElement('button');
   badge.dataset.dz='restore-leg';
@@ -342,7 +353,8 @@
     }
     legSwitch.hidden=!(fittedLegs||made&&(!blocked||lazy))||!['code','show','lab','ctrl'].includes(MODE.cur);
     legSwitch.setAttribute('aria-pressed',!!fittedLegs);
-    legSwitch.title=fittedLegs?'내 다리 적용 중 · 원래 다리로 되돌리기':'원래 다리 · 내 다리로 바꾸기';
+    legSwitch.textContent=fittedLegs?'↩ 원래 다리로 바꾸기':'🦿 내 다리로 바꾸기';
+    legSwitch.title=fittedLegs?'지금은 내 다리예요. 원래 다리로 되돌려요':'설계 탭에서 만든 다리로 바꿔 끼워요';
     badge.hidden=fitting||!legSwitch.hidden||!fittedLegs;
     btn('apply-leg').disabled=!!blocked&&!fittedLegs;
     btn('fit').disabled=!drawn;
