@@ -41,10 +41,10 @@
       파일을 여기나 3D 화면에 끌어 놓아도 돼요 (20MB 이하).<input type="file" accept=".stl,.obj" hidden>
       <output id="infoD" aria-live="polite"></output>
       <details id="settingsD"><summary>3D 보기 설정</summary><label><input type="checkbox" id="blueD"> 파랑 · 기본</label><label><input id="shadowG" type="checkbox" checked> 회색 · 참고 그림자</label>
-      <label><input type="checkbox" data-dz="show-servo" checked> 서보 보기</label>
-      <label><input type="checkbox" data-dz="show-servo-back" checked> 서보 뒷부품 보기</label>
+      <label><input type="checkbox" data-dz="show-servo" checked> 서보모터 보기</label>
+      <label><input type="checkbox" data-dz="show-servo-back" checked> 뒷부품 보기</label>
       <label><input id="wireD" type="checkbox"> 선으로 보기</label>
-      <label>투명도 (날·파랑) <input id="alphaD" type="range" min="0" max="95" value="45"></label>
+      <label>내 다리 투명하게 <input id="alphaD" type="range" min="0" max="95" value="0"></label>
       <label>단면 높이 <span id="cutValue"></span><input id="cutD" type="range" min="0" max="17.3" step=".1" value="17.3"></label>
       오른쪽 버튼을 누른 채 끌면 시점이 돌아가고, 휠로 확대해요 (휠 누르고 끌면 옮겨져요).</details>
     </article>
@@ -151,6 +151,7 @@
   }
   const ref=model(original,0x959ca8,0), blue=model(base,0x238cff,1);
   ref.position.set(...G.align(base,original));
+  Object.assign(ref.material,{polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2});      // 내 다리와 겹친 면이 얼룩지지 않게
   let drawn, offset, loads=0, lazy=null;
   // 구멍 도형은 ① 설계에서는 계산을 미룬다. 다른 탭에서 내 다리를 쓸 때 그때 뚫는다.
   function solid(){
@@ -191,17 +192,23 @@
     return hits.length?servoWarning:'';
   }
   function update(){
-    servo.visible=find('[data-dz="show-servo"]').checked;
-    backPlate.visible=find('[data-dz="show-servo-back"]').checked;
+    for(const [group,id] of [[servo,'show-servo'],[backPlate,'show-servo-back']]){
+      const on=find('[data-dz="'+id+'"]').checked;
+      group.visible=true;
+      for(const part of group.children)part.visible=on||marks.includes(part);      // 걸리는 자리(빨강)는 부품을 숨겨도 보인다
+    }
     blue.visible=find('#blueD').checked;
     ref.visible=find('#shadowG').checked;
     plane.constant=+find('#cutD').value;
     find('#cutValue').textContent=plane.constant>box.max[2]?'전체':plane.constant+' mm';
     if(plane.constant>box.max[2])plane.constant=1e6;
     for(const mesh of [ref,blue,...(world.userData.edit||[])]) if(mesh){
-      mesh.material.opacity=mesh.userData.shapeOpacity ?? (1-find('#alphaD').value/100)*(mesh===ref ? .55 : mesh.userData.hole ? .38 : 1);
-      mesh.material.wireframe=find('#wireD').checked;
+      const m=mesh.material,solid=1-find('#alphaD').value/100;
+      m.opacity=mesh.userData.hole||mesh===ref ? .34*solid : Math.min(solid,mesh.userData.shapeOpacity??1);
+      m.transparent=m.opacity<1;m.depthWrite=!m.transparent;      // 속이 찬 모양은 뒤가 비치지 않게
+      m.wireframe=find('#wireD').checked;
     }
+    world.userData.partsChanged?.();
 
   }
   const settingsBox=find('#settingsD'),fileInput=find('input[type=file]'),uploadCard=fileInput.closest('article');

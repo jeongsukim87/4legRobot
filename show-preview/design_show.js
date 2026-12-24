@@ -194,14 +194,14 @@ function DesignShow({scene,view,mount,servo,backPlate,ghosts,marks,red}){
    return m;
  }
  const SCENES={
-   servo:{time:1500,build(){servo.visible=backPlate.visible=true;fly([1,-1.15,.5],seat());},
+   servo:{time:1500,glass:.6,build(){fly([1,-1.15,.5],seat());},
      draw(k,t){
        servo.position.z=-36*(1-ease(k*1.7));backPlate.position.z=28*(1-ease(k*2-1));
        const on=k>=1;for(const m of marks())m.visible=on;
        if(on)red.opacity=.4+.3*Math.sin(t/160);
      }},
-   screw:{time:1300,build(data){
-       servo.visible=true;scene.layers.grid.visible=false;      // 밑에서 올려다보니 판을 치운다
+   screw:{time:1300,glass:.42,build(data){
+       scene.layers.grid.visible=false;      // 밑에서 올려다보니 판을 치운다
        const mat=lambert(0xdfe6f5);
        this.screws=holes.map(h=>{
          const s=new T.Group(),shank=new T.Mesh(new T.CylinderGeometry(1,1,9,20),mat),head=new T.Mesh(new T.CylinderGeometry(2.1,2.1,1.6,6),mat);
@@ -297,6 +297,10 @@ function DesignShow({scene,view,mount,servo,backPlate,ghosts,marks,red}){
  function tick(t=performance.now()){
    glide(t);
    if(now?.bare)for(const g of [servo,backPlate,...ghosts])g.visible=false;      // 서보는 출력하는 물건이 아니다
+   if(now?.glass){      // 끼우는 모습이 보이게 부품은 켜고 내 다리는 잠깐 비치게 한다
+     for(const g of [servo,backPlate])for(const m of g.children)if(!marks().includes(m))m.visible=true;
+     for(const {material:m} of world.userData.edit||[])Object.assign(m,{opacity:Math.min(m.opacity,now.glass),transparent:true,depthWrite:false});
+   }
    now?.draw(calm.matches?1:Math.min(1,(t-start)/now.time),t,now.data);
  }
  /* ① 설계에서 «서포트» 단추를 켜면 만드는 동안에도 기둥을 보여 준다 */
