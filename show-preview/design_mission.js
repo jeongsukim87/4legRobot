@@ -151,8 +151,8 @@
   const peek = () => window.DesignTab.peek();
   function look(s) { for (const o of s.d.objects) seen[o.id] ||= { pos: o.pos.slice(), rot: o.rot.slice(), plane: !!s.plane }; }
   const card = () => $('dzMis');
-  function seat() {      // 왼쪽 창이 보이면 그 안에, 접혔거나 좁은 화면이면 3D 위에
-    const inside = !$('app').classList.contains('sideFolded') && !document.body.classList.contains('compactScr') && innerWidth > 900, host = inside ? $('designPanel') : $('main');
+  function seat() {      // 왼쪽(휴대폰은 아래) 칸이 보이면 그 안에, 접혔거나 낮은 가로 화면이면 3D 위에
+    const inside = matchMedia('(max-width:900px) and (orientation:portrait)').matches || !$('app').classList.contains('sideFolded') && !document.body.classList.contains('compactScr') && innerWidth > 900, host = inside ? $('designPanel') : $('main');
     if (card().parentElement !== host) host.prepend(card());
   }
   function evaluate() {

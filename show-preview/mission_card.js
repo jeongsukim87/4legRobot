@@ -15,6 +15,7 @@
 .mCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}.mCard .story.who{display:flex;gap:7px;align-items:flex-start}.mCard .story .pxFace{width:36px;height:36px;border-width:1px}
 .mCard .goal{font-weight:700;color:#fff}
 .mCard .body{max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#side :is(.mCard,#msnCard){position:static!important;transform:none!important;width:auto!important;margin:0 0 9px}
 .mCard .mArt{margin:6px 0 2px;line-height:0}
 .mCard .say{margin-top:5px;padding:4px 7px;border-radius:6px;background:#3a2d10;border:1px solid #b5862c;font-size:12px;color:#ffd166;line-height:1.4}
 .mBadge{font-size:11px;font-weight:700;color:#e9fff3;background:#1f6b45;border:1px solid #3fbf7a;border-radius:9px;padding:0 6px;flex:none;white-space:nowrap}.mPick .row b .mBadge{margin-left:5px}.mCard .need{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 2px}
@@ -60,6 +61,18 @@
       };
     }
   }
+
+  /* 휴대폰(세로)에서는 카드를 3D 위가 아니라 왼쪽(아래) 칸 맨 위에 둔다 — 3D 를 다 덮지 않게 */
+  const phone = matchMedia('(max-width:900px) and (orientation:portrait)');
+  window.PhoneSeat = el => {
+    const side = $('side'), line = $('stageLine');
+    if (phone.matches) {
+      if (el.parentElement !== side) { if (line?.parentElement === side) line.after(el); else side.prepend(el); el.scrollIntoView({ block: 'nearest' }); }
+      return true;
+    }
+    if (el.parentElement === side) main.append(el);
+    return false;
+  };
 
   let stopCheer;
   function cheer(chapterName, card, score) {
@@ -118,6 +131,7 @@
     /* 코드 주머니가 떠 있으면 그 옆 빈 곳에 놓는다 (코드 탭 미션 카드와 같은 자리). 왼쪽 창 안에 들어간 카드는 그대로 */
     let pushed = false;
     const place = () => {
+      const low = cur >= 0 && o.mode !== 'design' && window.PhoneSeat(card);
       const phys = $('pPhBox');      // 물리 모드 표시와 겹치면 표시를 카드 아래로 내린다
       if (phys && (cur >= 0 || pushed) && document.body.dataset.mode === o.mode) {
         const now = parseFloat(phys.style.marginTop) || 0, a = card.getBoundingClientRect(), b = phys.getBoundingClientRect();
@@ -125,7 +139,7 @@
         if (need !== now) phys.style.marginTop = need ? need + 'px' : '';
         pushed = need > 0;
       }
-      if (cur < 0 || document.hidden) return;
+      if (cur < 0 || document.hidden || low) return;
       const box = $('pouchBox'), m = main.getBoundingClientRect(), p = card.parentElement === main && box && box.offsetParent && box.parentElement === main ? box.getBoundingClientRect() : null;
       let left = '', width = '';
       if (p && p.width) {
