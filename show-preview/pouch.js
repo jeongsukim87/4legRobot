@@ -1842,7 +1842,7 @@
       if(exists)showTool();
       if(!contains(bag))return;
       if(!before.trim() || bag.length!==1 || bag[0].name!=='앞으로 걷기'){
-        await show($('pouchPut'));tst('«입력창에 넣기»는 주머니 속 카드를 모두 넣어요. 먼저 내용을 확인해요.');return;
+        await show($('pouchPut'));tst('«📥 넣기»는 주머니 속 카드를 모두 넣어요. 먼저 내용을 확인해요.');return;
       }
       if(!await show($('pouchPut'),true))return;
       const append=document.querySelector('#exPick [data-a="add"]');
