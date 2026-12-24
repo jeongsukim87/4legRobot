@@ -126,7 +126,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    desk.style.top=Math.max(toolbarBottom(),Math.min(y,main.clientHeight-desk.offsetHeight))+'px';
  }
  function fit(){
-   for(const e of [desk,props,cube])e.style.setProperty('--toolsTop',toolbarBottom()+'px');
+   for(const e of [desk,props,cube,document.getElementById('dzWin')])e?.style.setProperty('--toolsTop',toolbarBottom()+'px');
    if(!desk.offsetWidth||small.matches)return;
    if(state.x!=null)moveDesk(state.x,state.y);
    if(!state.fold&&desk.style.width){state.w=desk.offsetWidth;state.h=desk.offsetHeight;remember();}
@@ -404,7 +404,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    alignPop.classList.toggle('off',!many.length);if(!many.length)alignPop.open=false;
  }
  /* ── 보기: 방향 상자 ── */
- const aspectPad=()=>!desk.offsetWidth||small.matches||state.fold?0:Math.max(0,Math.min(main.clientWidth*.6,desk.offsetLeft<main.clientWidth*.2?desk.offsetLeft+desk.offsetWidth:0));
+ const aspectPad=()=>{
+   const side=desk.offsetWidth?desk:document.getElementById('dzWin');      // 왼쪽 창이 가린 너비
+   return !side?.offsetWidth||small.matches||side.classList.contains('fold')||side.offsetLeft>=main.clientWidth*.2?0:Math.min(main.clientWidth*.6,side.offsetLeft+side.offsetWidth);
+ };
  function look(dir,list){
    const b=list||(parts.length?G.bounds(DesignGen.join(parts.map(p=>p.mesh))):null);
    if(!b)return;
@@ -771,7 +774,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  controls.addEventListener('change',()=>{
    topHide();
    // 확대·축소하면 손잡이·화살표를 지금 배율에 맞게 다시 만든다(안 그러면 확대할 때 커져 버린다)
-   if(builtZoom&&!drag&&Math.abs(cam.zoom/builtZoom-1)>.03)render(parts);
+   if(active&&builtZoom&&!drag&&Math.abs(cam.zoom/builtZoom-1)>.03)render(parts);
  });
  function pointer(e){
    const r=view.getBoundingClientRect();
@@ -976,7 +979,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    }
    if(action){e.preventDefault();e.stopImmediatePropagation();action();}
  },true);
- scene.pad=aspectPad;
+ scene.pad=aspectPad;scene.look=look;scene.layers={overlay,grid};scene.colorOf=o=>o?COLORS[kindOf(o)]:0xadb7c5;
  scene.tick=()=>{
    if(!seen&&parts.length&&desk.offsetWidth){seen=true;home();}      // 탭을 처음 열 때 비스듬히 본다
    tick();

@@ -46,19 +46,14 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  const stages=names.map((_,i)=>$('#dzStep'+(i+1)));
  const flow=document.createElement('div');
  flow.id='dzFlow';flow.className='playBar dzOverlay';
- flow.innerHTML='<output role="alert" id="warnD"></output><div class="row"><div class="steps" role="group" aria-label="설계 순서">'+names.map((n,i)=>button('step'+(i+1),'①②③④'[i]+' '+n)).join('')+'</div>'+button('next','','runBtn')+'<span class="pbTxt" id="saveNote">이 컴퓨터에만 저장돼요</span></div>';
- stages[0].innerHTML=`<details class="sbSec" open><summary>📐 이렇게 만들어요</summary><ol>
- <li>왼쪽 <b>🧰 모양 주머니</b>에서 모양을 꺼내요. 판 위로 끌어다 놓아도 돼요.</li>
- <li><b>흰 점</b>을 끌면 크기, <b>주황 화살표</b>는 높이, <b>굽은 화살표</b>는 회전이에요. 크기 숫자를 눌러 고칠 수도 있어요.</li>
- <li><b>⭕ 구멍</b>을 겹치면 그만큼 파여요.</li>
- <li>다 됐으면 아래 <b>점검하기</b>를 눌러요.</li></ol></details>
- <details class="sbSec"><summary>⌨️ 마우스와 단축키</summary><ul>
- <li>오른쪽 끌기: 돌려 보기 · 휠: 확대 · 휠 누르고 끌기: 옮겨 보기</li>
- <li>빈 곳 끌기 · Shift 클릭: 여러 개 고르기</li>
- <li>크기 바꿀 때 Shift: 비율 그대로 · Alt: 가운데 기준</li>
- <li>방향키: 옮기기 · Page Up/Down: 올리고 내리기</li>
- <li>Ctrl+Z 되돌리기 · Ctrl+D 복제 · Ctrl+C/V 복사·붙이기 · Ctrl+G 그룹 · Delete 삭제</li>
- <li>D 바닥에 붙이기 · W 작업 평면 · H 숨기기 · F 처음 보는 방향</li></ul></details>`;
+ flow.innerHTML='<output role="alert" id="warnD"></output><div class="row"><div class="steps" role="group" aria-label="설계 순서">'+names.map((n,i)=>button('step'+(i+1),'①②③④'[i]+' '+n)).join('')+'</div>'+button('next','','runBtn')+'<button type="button" id="supD" aria-pressed="false" title="지금 모양에 서포트가 설 자리를 3D로 보여 줘요"><i></i><span></span></button><span class="pbTxt" id="saveNote">이 컴퓨터에만 저장돼요</span></div>';
+ const {pic,figure}=DesignPics;
+ stages[0].innerHTML=`<details class="sbSec" open><summary>📐 이렇게 만들어요</summary><div class="pics">
+ ${figure('take','끌어서 꺼내요')}${figure('size','점을 끌면 커져요')}${figure('turn','화살표로 돌려요')}${figure('bore','구멍을 겹치면 파여요')}</div></details>
+ <details class="sbSec"><summary>⌨️ 마우스와 단축키</summary><div class="keys">${[
+   ['🖱 오른쪽 끌기','돌려 보기'],['🖱 휠','확대·축소'],['🖱 휠 누르고 끌기','옮겨 보기'],['🖱 빈 곳 끌기','여러 개 고르기'],['Shift','크기 바꿀 때 비율 그대로'],['Alt','크기 바꿀 때 가운데 기준'],
+   ['← ↑ → ↓','조금씩 옮기기'],['Page Up · Down','올리고 내리기'],['Ctrl+Z','되돌리기'],['Ctrl+D','복제'],['Ctrl+C · V','복사·붙이기'],['Ctrl+G','그룹'],['Delete','지우기'],['D','바닥에 붙이기'],['W','작업 평면'],['H','숨기기'],['F','처음 보는 방향']
+ ].map(([k,v])=>'<kbd>'+k+'</kbd><span>'+v+'</span>').join('')}</div></details>`;
  // 윤곽을 고칠 때만 오른쪽 설명 상자에 나온다
  const tools=document.createElement('article');tools.id='toolsD';
  tools.innerHTML=`<div class="title">✏️ 날 윤곽 고치기</div>
@@ -75,20 +70,53 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  library.append(cards[2]);
  library.querySelector('details').append(cards[1],cards[0]);
  library.querySelector('button').onclick=()=>cards[2].querySelector('input[type=file]').click();
- stages[1].append(cards[3],cards[4]);
- $('#checkD').dataset.dz='check';
- stages[3].innerHTML=`<article><h3>🖨 출력 파일 받기</h3><div class="dzRow">${button('stl','⬇ 내 다리 STL','pri')} ${button('mirror','⬇ 거울 짝 STL')} ${button('plate','⬇ 한 판에 4개 STL (왼쪽 2 · 오른쪽 2)')}</div>
- <output id="fitD"></output>로봇 한 대에는 왼쪽 2개, 오른쪽(거울 짝) 2개가 필요해요.</article>
- <article><h3>출력하기 전에</h3><ul><li>PLA를 쓰고 선생님 안내에 따라 설정해요.</li><li>슬라이서 미리 보기에서 겹친 곳이 합쳐졌는지 확인해요.</li><li>공중에 뜬 곳이 있으면 서포트가 필요할 수 있어요.</li></ul></article>`;
- stages[2].innerHTML=`<article><h3>🦿 네 다리에 끼우기</h3>
- <div class="dzRow">${button('apply-leg','내 다리로 바꾸기','pri')} ${button('refit','다시 끼우기')}</div>새로고침하면 원래 다리로 돌아가요.
- </article><article><h3>🚶 부딪히나 볼까요?</h3>
- <div class="dzRow">${button('fit','서기와 걷기 점검')} ${button('cancel-fit','취소')}</div>
- <output id="fitResult" aria-live="polite"></output>
- 원래도 맞닿는 곳을 빼고 약 1 mm 간격으로 살펴봐요. 작은 부분은 놓칠 수 있으니 출력한 뒤 실제로 끼워 보세요.</article>
- <article><h3>🔬 원래 다리와 견주기</h3>
- <div class="dzRow">${button('walk','걷기 보기')} ${button('dance','춤 보기')} ${button('walk-compare','물리 실험')}</div>
- 같은 «앞으로 걷기»로 거리와 방향, 미끄러짐을 비교해요. 부딪히면 <b>① 설계</b>로 돌아가 고쳐요. <div class="dzRow">${button('edit-leg','✏️ 다시 고치기')}</div></article>`;
+ /* 점검·끼워 보기·출력은 모양 주머니와 같은 자리의 창에서 한다. 왼쪽 칸에는 그림 설명만 둔다. */
+ const CARDS={
+   servo:['서보 자리',{ok:'쏙 들어가요',warn:'조금 빡빡해요',bad:'길이 막혔어요'},{warn:'서보 창이 조금 어긋났어요.',bad:'빨간 곳이 서보가 들어갈 길을 막아요. 옆으로 옮겨요.'}],
+   screw:['나사 구멍',{ok:'딱 맞아요',warn:'조금 어긋나요',bad:'막혔어요'},{warn:'나사 구멍이 조금 어긋났어요.',bad:'나사 구멍을 덮은 모양을 치워요.'}],
+   piece:['한 덩어리',{ok:'잘 붙었어요',bad:'떨어졌어요'},{bad:'빨간 네모 조각을 다리에 겹쳐요.'}],
+   plate:['한 판에 4개',{ok:'다 들어가요',bad:'너무 커요'},{bad:'다리를 줄여야 네 개가 들어가요.'}],
+   support:['서포트',{ok:'필요 없어요!',warn:'조금 필요해요',lots:'많이 필요해요'},{warn:'빨간 곳이 공중에 떠 있어서 주황 기둥이 받쳐요.',low:'판 밑으로 튀어나온 모양 때문에 다리가 통째로 떠요.'}]
+ };
+ const win3=document.createElement('div');
+ win3.id='dzWin';win3.className='dzOverlay';
+ const leg=(name,path)=>'<g data-leg="'+name+'"><path d="'+path+'"/></g>';
+ win3.innerHTML=`<header><span></span>${button('win-fold','─')}</header>
+ <section data-step="2"><div class="say" id="sayD"><span aria-live="polite"></span></div>
+ <div id="dzCards">${Object.entries(CARDS).map(([k,[name]])=>'<button type="button" class="card'+(k==='support'?' wide':'')+'" data-card="'+k+'" data-s="wait" aria-pressed="false">'+pic(k)+'<b>'+name+'</b><small></small>'+(k==='support'?'<span class="gauge"><i style="left:0"></i></span>':'')+'</button>').join('')}</div>
+ <div id="dzFix" hidden></div><details><summary>🔢 자세한 숫자</summary></details></section>
+ <section data-step="3"><div class="seg" role="group" aria-label="보고 있는 다리">${button('leg-stock','원래 다리')}${button('leg-mine','🦿 내 다리')}</div>
+ <svg id="dzMap" viewBox="0 0 160 118" aria-hidden="true">${leg('앞왼쪽','M64 46L38 36 24 14')}${leg('앞오른쪽','M96 46l26-10 14-22')}${leg('뒤왼쪽','M64 72L38 82 24 104')}${leg('뒤오른쪽','M96 72l26 10 14 22')}
+ <rect class="body" x="58" y="36" width="44" height="46" rx="8"/><circle class="eye" cx="71" cy="44" r="4"/><circle class="eye" cx="89" cy="44" r="4"/><text x="80" y="68">위에서 봄</text></svg>
+ <div class="say"><output id="fitResult" aria-live="polite"></output></div><progress id="fitBar" hidden></progress>
+ ${button('fit','🚶 걸으면서 부딪히나 보기','pri')}${button('cancel-fit','■ 멈추기')}${button('refit','🔄 바뀐 모양으로 다시 끼우기')}
+ <details hidden><summary>🔢 자세한 숫자</summary><output id="fitNums"></output></details>
+ ${button('apply-leg','')}</section>
+ <section data-step="4"><div class="tiles two">${button('plate',pic('plate')+'⬇ 한 판에 4개','big')}${button('stl',pic('mount')+'⬇ 왼쪽 다리 1개')}${button('mirror',pic('mount')+'⬇ 오른쪽 다리 1개')}</div>
+ <output id="fitD"></output><div class="say" id="supSay"><span></span>${button('less','✂️ 줄이기')}</div></section>`;
+ const inWin=q=>win3.querySelector(q),sections=[...win3.querySelectorAll('section')];
+ inWin('#sayD').append(cards[3].querySelector('#checkD'));
+ inWin('[data-step="2"] details').append(cards[3].querySelector('#reportD'));
+ inWin('[data-dz=mirror] .dzPic').style.transform='scaleX(-1)';
+ const foldWin=inWin('[data-dz=win-fold]');
+ foldWin.onclick=()=>{foldWin.textContent=win3.classList.toggle('fold')?'▢':'─';};
+ stages[1].innerHTML=`<article><h3>🏗 서포트가 뭐예요?</h3><div class="pics three">${figure('fall','공중에는<br>못 쌓아요')}${figure('prop','기둥을 세워<br>받쳐요')}${figure('scar','떼면 자국이<br>남아요')}</div></article>
+ <article><h3>✂️ 서포트 줄이기</h3><div class="pics three">${figure('down','바닥에<br>붙이기')}${figure('slope','비스듬히<br>잇기')}${figure('flip','뒤집거나<br>눕히기')}</div></article>
+ <article id="dzTilt"><h3>📐 몇 도까지 괜찮을까요?</h3><svg viewBox="0 0 160 92" aria-hidden="true"></svg><input type="range" min="10" max="90" value="30" step="5" aria-label="기울기"><output></output></article>`;
+ const tilt=stages[1].querySelector('#dzTilt'),tiltIn=tilt.querySelector('input');
+ tiltIn.oninput=()=>{      // 바닥에서 45° 보다 누우면 기둥이 선다
+   const a=+tiltIn.value,r=a*Math.PI/180,safe=a>=45,at=(l,h)=>[30+l*Math.cos(r)-h*Math.sin(r),82-l*Math.sin(r)-h*Math.cos(r)].map(v=>v.toFixed(1)).join(' ');
+   const tops=safe?[]:[44,57,70,83,96].filter(x=>x<28+72*Math.cos(r));
+   tilt.querySelector('svg').innerHTML='<path class="risk" d="M30 82H104A74 74 0 0 0 82.3 29.7Z"/><path class="safe" d="M30 82L82.3 29.7A74 74 0 0 0 30 8Z"/>'+
+     tops.map(x=>'<path class="post" d="M'+x+' '+(82-Math.tan(r)*(x-30)).toFixed(1)+'V82"/>').join('')+
+     '<path class="arm" d="M'+at(0,0)+'L'+at(72,0)+'L'+at(72,11)+'L'+at(0,11)+'Z"/><path class="bed" d="M8 82h144v4H8Z"/>'+
+     '<text x="98" y="22" fill="#7ee2a8" font-size="7">45°보다 서면 👍</text><text x="110" y="62" fill="#ff9a66" font-size="7">누우면 🏗</text>';
+   tilt.querySelector('output').textContent=a+'° — '+(safe?'서포트 없이 쌓여요 👍':'서포트가 서요 🏗');
+ };
+ tiltIn.oninput();
+ stages[1].append(cards[4]);
+ stages[2].innerHTML=`<article><h3>🔬 원래 다리와 견주기</h3><div class="pics">${button('walk',pic('walk')+'걷기 보기')}${button('dance',pic('dance')+'춤 보기')}${button('walk-compare',pic('lab')+'어느 쪽이 멀리 갈까?')}${button('edit-leg',pic('size')+'✏️ 다시 고치기')}</div></article>`;
+ stages[3].innerHTML=`<article><h3>🖨 뽑기 전에</h3><div class="pics three">${figure('spool','PLA로<br>뽑아요')}${figure('slice','미리 보기로<br>층을 봐요')}${figure('mount','뽑아서<br>끼워 봐요')}</div></article>`;
  settings.open=true;settings.firstElementChild.hidden=true;
  const canvas=document.createElement('canvas'),toggle=document.createElement('button');
  canvas.className='dzOverlay';
@@ -96,10 +124,10 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  toggle.type='button';toggle.dataset.dz='toggle-view';
  canvas.tabIndex=0;
  canvas.setAttribute('aria-label','날 윤곽 편집. 점 목록에서 고른 뒤 방향키로 이동하고 Delete로 지워요.');
- view.after(canvas,flow);
+ view.after(canvas,flow,win3);
  new ResizeObserver(()=>{if(flow.offsetHeight)view.parentElement.style.setProperty('--dzFlow',flow.offsetHeight+'px');}).observe(flow);
  function label(b){b.title=b.textContent;b.setAttribute('aria-label',b.title);}
- for(const box of [panel,flow,tools,library])box.querySelectorAll('button').forEach(label);
+ for(const box of [panel,flow,tools,library,win3])box.querySelectorAll('button:not(#supD)').forEach(label);
  /* 큰 STL 을 넣은 설계는 localStorage(약 5MB)에 안 들어간다 → IndexedDB 에 둔다. key_big 표시가 있으면 그쪽이 최신이다. */
  const bigKey=key+'_big';
  let loadingBig=false,bigTimer=0,bigJob=Promise.resolve();
@@ -156,7 +184,10 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      if(token!==ticket)return false;
    }
    const rebuild=hasHoles()&&(n===1||step===1);
-   step=n;
+   step=n;turn++;scene.film.clear();
+   win3.hidden=n===1;
+   for(const el of sections)el.hidden=+el.dataset.step!==n;
+   inWin('header span').textContent=['','🔍 점검','🦿 끼워 보기','🖨 출력'][n-1];
    stages.forEach((el,i)=>{
      el.hidden=i+1!==n;
      const b=btn('step'+(i+1));
@@ -167,18 +198,20 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    canvas.hidden=!flat;
    toggle.textContent=flat?'✔ 완료 — 3D로 돌아가기':'윤곽 고치기';label(toggle);
    const go=btn('next');
-   go.textContent=flat?'✔ 윤곽 완료':['🔍 점검하기','🦿 끼워 보기','🖨 출력하러 가기','⬇ 내 다리 STL 받기'][n-1];label(go);
+   go.textContent=flat?'✔ 윤곽 완료':['🔍 점검하기','🦿 끼워 보기','🖨 출력하러 가기','⬇ 한 판에 4개 받기'][n-1];label(go);
    desk.show(n===1,flat,n!==3);
-   if(rebuild||d.objects.some(o=>o.hidden))refresh();      // 숨긴 도형 알림은 단계마다 다르다
+   if(rebuild)refresh();else warn();      // 알림은 단계마다 다르다
    window.DesignTab?.syncMode?.();
-   paint();
+   paint();showSupport();
+   if(n===2&&$('#checkD').disabled)say('bad','🔧 ① 설계에서 모양을 고쳐 주세요');      // 까닭은 아래 막대에 나온다
+   else if(n===2)$('#checkD').click();
+   if(n===4)printStep();
  }
  toggle.onclick=()=>{if(!flat&&d.objects[0].locked)return;flat=!flat;goStep(1);};
- btn('next').onclick=async()=>{
+ btn('next').onclick=()=>{
    if(flat)return toggle.onclick();
-   if(step===4)return exportShape('stl');
-   if(await goStep(step+1)===false)return;
-   if(step===2&&!$('#checkD').disabled)$('#checkD').click();
+   if(step===4)return exportShape('plate');
+   goStep(step+1);
  };
  let ready=false;
  function exportShape(k){
@@ -195,6 +228,137 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    btn('next').disabled=step===4&&!valid;
    $('#fitD').textContent='';
  }
+
+ /* ── 점검 결과: 카드 다섯 장. 누르면 3D 에서 움직여 보인다 ── */
+ let turn=0,shown=false,found=null;
+ const cardOf=k=>inWin('[data-card='+k+']');
+ const wait=ms=>new Promise(done=>setTimeout(done,ms));
+ function say(state,words){const e=inWin('#sayD');if(state)e.dataset.s=state;else delete e.dataset.s;e.firstElementChild.textContent=words;}
+ function mark(k,state){
+   const e=cardOf(k);
+   e.dataset.s=state;e.classList.remove('play');void e.offsetWidth;e.classList.add('play');
+   e.querySelector('small').textContent=state==='wait'?'':CARDS[k][1][k==='support'&&found.support.level>1?'lots':state];
+   e.setAttribute('aria-label',CARDS[k][0]+' '+e.querySelector('small').textContent);
+   if(k==='support'&&state!=='wait')e.querySelector('i').style.left=[4,46,88][found.support.level]+'%';
+ }
+ function stale(){
+   turn++;found=null;scene.film.clear();say('','');
+   for(const k in CARDS)mark(k,'wait');
+   inWin('#dzFix').hidden=true;
+ }
+ function act(k){
+   for(const c in CARDS)cardOf(c).setAttribute('aria-pressed',c===k);
+   scene.film.play(k,found);
+ }
+ // 걸리는 도형을 찾아 바로 고치러 갈 수 있게 한다
+ function culprits(k){
+   const own=found.parts.filter(p=>p.o&&!p.o.hole&&p.o.type!=='blade'),ids=list=>[...new Set(list.map(p=>p.o.id))];
+   if(k==='servo')return found.servoIds;
+   if(k==='screw')return ids(own.filter(p=>p.bad));
+   if(k==='piece')return found.small?ids(own.filter(p=>Math.hypot(...DesignGeom.bounds(p.mesh).center.map((v,i)=>v-found.small.center[i]))<.5)):[];
+   if(k==='support'){
+     const low=ids(own.filter(p=>DesignGeom.bounds(p.mesh).min[2]<-.3));
+     if(low.length)return Object.assign(low,{low:true});
+     return [...found.support.owners].filter(([id])=>own.some(p=>p.o.id===id)).sort((a,b)=>b[1]-a[1]).map(([id])=>id);
+   }
+   return [];
+ }
+ function onBed(doc,ids){      // 방향은 그대로 두고 판에 닿게 내리거나 올린다
+   const done=new Set();let moved=false;
+   for(const o of doc.objects){
+     const key=o.group||o.id;
+     if(!ids.includes(o.id)||o.locked||o.type==='blade'||done.has(key))continue;
+     done.add(key);
+     const items=o.group?doc.objects.filter(p=>p.group===o.group):[o];
+     if(items.some(p=>p.locked||p.type==='blade'))continue;
+     const low=Math.min(...items.filter(p=>!p.hole).flatMap(p=>DesignShapes.shells(p)).map(m=>DesignGeom.bounds(m).min[2]));
+     if(!Number.isFinite(low)||Math.abs(low)<.01)continue;
+     for(const p of items)p.pos[2]-=low;
+     moved=true;
+   }
+   return moved;
+ }
+ function helps(k,ids){      // 판에 내려놓으면 정말 나아지는지 미리 해 본다
+   const copy=DesignDoc.copy(d);
+   if(!ids.length||!onBed(copy,ids))return false;
+   try{
+     const next=DesignShapes.build(copy,gen,mount);
+     return k==='piece'?DesignCheck.pieces(next.mesh).count===1:DesignSupport.compute(next.parts).area<.4*found.support.area;
+   }catch{return false;}
+ }
+ function advise(k){
+   const box=inWin('#dzFix'),state=cardOf(k).dataset.s,ids=state==='ok'?[]:culprits(k);
+   box.hidden=state==='ok';
+   if(box.hidden)return;
+   const words=CARDS[k][2],p=document.createElement('p');
+   p.textContent=words[ids.low?'low':state]||'';box.replaceChildren(p);
+   const add=(id,text,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.dataset.dz=id;b.className=cls;b.textContent=text;label(b);b.onclick=fn;box.append(b);};
+   const lift=['support','piece'].includes(k)&&helps(k,ids);
+   if(lift)add('fix-bed',k==='piece'?'⤓ 내려서 붙이기':'⤓ 판에 붙여서 없애기',()=>{onBed(d,ids);refresh();goStep(2);},'pri');
+   add('fix-go','✏️ 고치러 가기',()=>{if(ids.length){d.selection=ids;history.select();}goStep(1).then(()=>refresh());},lift?'':'pri');
+ }
+ function settle(){
+   for(const k in CARDS)if(cardOf(k).dataset.s==='wait')mark(k,found.state[k]);
+   const all=Object.values(found.state),bad=all.filter(v=>v==='bad').length,warn=all.filter(v=>v==='warn').length;
+   if(bad)say('bad','🔧 고칠 곳 '+bad+'개');
+   else if(warn)say('warn',warn===1&&found.state.support==='warn'?'👍 만들 수 있어요':'👀 살펴볼 곳 '+warn+'개');
+   else say('ok','🎉 모두 통과!');
+ }
+ function open(k){
+   if(!found)return;
+   turn++;settle();act(k);cardOf(k).classList.remove('play');void cardOf(k).offsetWidth;cardOf(k).classList.add('play');advise(k);
+ }
+ for(const k in CARDS)cardOf(k).onclick=()=>open(k);
+ async function report(result){
+   stale();found=result;
+   if(step!==2)return;
+   const mine=turn,order=Object.keys(CARDS);
+   if(!shown){      // 처음 한 번은 하나씩 차례로 보여 준다
+     shown=true;say('','살펴보는 중…');
+     for(const k of order){
+       act(k);await wait(scene.film.time(k)+120);
+       if(mine!==turn)return;
+       mark(k,found.state[k]);
+     }
+     const first=order.find(k=>found.state[k]==='bad');
+     if(!first||first==='support'){settle();advise('support');return;}
+   }
+   open(order.find(k=>found.state[k]==='bad')||order.find(k=>found.state[k]==='warn')||'support');
+ }
+ function printStep(){
+   const mesh=scene.combined(),el=inWin('#supSay');
+   if(!mesh){el.hidden=true;return;}
+   const s=DesignSupport.compute(built),fits=DesignCheck.stats(mesh).fits;
+   el.hidden=false;el.dataset.s=s.level?'warn':'ok';btn('less').hidden=!s.level;
+   el.firstElementChild.textContent=s.level?'🏗 뽑을 때 «서포트»를 켜요':'👍 «서포트»는 꺼도 돼요';
+   scene.film.play('plate',{mesh,fits});
+ }
+ btn('less').onclick=()=>goStep(2);
+ /* ① 설계 막대의 서포트 표시: 만드는 동안 바로 바뀐다 */
+ const chip=$('#supD');
+ let built=[],supTimer=0,posts=false;
+ function showSupport(){
+   clearTimeout(supTimer);
+   chip.hidden=step!==1||flat;
+   if(chip.hidden){scene.film.preview(null);return;}
+   supTimer=setTimeout(()=>{
+     if(step!==1||flat)return;
+     const s=DesignSupport.compute(built);
+     chip.dataset.s=['ok','warn','bad'][s.level];
+     chip.lastElementChild.textContent=['서포트 없음','서포트 조금','서포트 많음'][s.level];
+     chip.setAttribute('aria-pressed',posts);
+     scene.film.preview(posts?s.columns:null);
+   },drag===null&&!live?60:140);
+ }
+ chip.onclick=()=>{posts=!posts;showSupport();};
+ let trouble={};
+ function warn(){
+   const list=[trouble.broken];
+   if(step!==2)list.push(trouble.blocked?'❌ 서보와 나사 자리는 비워 주세요':trouble.servo);      // ② 에서는 점검 카드가 알려 준다
+   const away=[...new Set(d.objects.filter(o=>o.hidden).map(o=>o.name))];
+   if(step!==1&&away.length)list.push('👁 숨긴 도형('+away.join(', ')+')은 빠져요. ① 설계의 «모두 보이기»로 되돌려요.');
+   $('#warnD').textContent=list.filter(Boolean).join('\n');
+ }
  function refresh(){
    const p=points();
    DesignDoc.syncBlade(d);
@@ -207,15 +371,15 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    let result;
    try{
      result=DesignShapes.build(d,gen,mount,step===1);
-     $('#warnD').textContent=result.mesh.intrusion?'❌ 보호 구역을 침범했어요. STL을 받기 전에 창과 나사 구멍을 확인하세요.':'';
-     const away=d.objects.filter(o=>o.hidden);
-     if(step!==1&&away.length)$('#warnD').textContent+=($('#warnD').textContent?'\n':'')+'👁 숨긴 도형('+[...new Set(away.map(o=>o.name))].join(', ')+')은 끼워 보기와 STL에서 빠져요. 넣으려면 ① 설계에서 «👁 모두 보이기»를 눌러요.';
-   }catch(e){$('#warnD').textContent='⚠ '+e.message;}
+     trouble={blocked:result.mesh.intrusion};
+   }catch(e){trouble={broken:'⚠ '+e.message};}
+   built=result?.parts||[];
    const warning=scene.checkServo(result);
-   if(warning)$('#warnD').textContent+=$('#warnD').textContent?'\n'+warning:warning;
+   if(!trouble.broken&&!trouble.blocked)trouble.servo=warning;
+   warn();
    if(!live&&drag===null){const pending=step===1&&hasHoles();setDrawing(pending?undefined:result?.mesh,pending?()=>DesignShapes.build(d,gen,mount).mesh:null);output(!pending&&!!result&&!result.mesh.intrusion);}
    if(drag===null&&!live){history.commit();save();}
-   desk.render(result?.parts||[],live);paint();
+   desk.render(result?.parts||[],live);paint();showSupport();
  }
  function init(){
    selected=1;
@@ -332,7 +496,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  canvas.onlostpointercapture=()=>{drag=null;refresh();};
  init();goStep(1);loadBig();
  window.DesignTab={custom:()=>d.objects.length>1||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d)};
- return {uploaded(p){
+ return {report,stale,uploaded(p){
    const o=DesignDoc.fromMesh(p);
    o.params.origin=o.pos.slice();
    desk.placeNew(o);

@@ -1151,6 +1151,7 @@ neo.color(0, 0, 0)`,
     {sel:'#dzMine',mode:'design',skipIfHidden:true,txt:'<b>🦿 내 다리</b><br>꺼낸 모양이 여기에 모여요. 이름을 누르면 골라지고, 👁 는 숨기기, 🔓 는 잠그기예요.'},
     {sel:'#dzView',mode:'design',txt:'<b>3D 화면</b><br>고른 모양의 <b>흰 점</b>을 끌면 크기, <b>주황 화살표</b>는 높이, <b>굽은 화살표</b>는 회전이에요. 오른쪽 버튼으로 끌면 돌려 볼 수 있어요.'},
     {sel:'#dzEditBar',mode:'design',skipIfHidden:true,txt:'<b>복제 · 그룹 · 거울 · 정렬</b><br>모양을 고르면 켜져요. 빈 곳을 끌면 여러 개를 한꺼번에 고를 수 있어요.'},
+    {sel:'#supD',mode:'design',skipIfHidden:true,txt:'<b>🏗 서포트 표시</b><br>공중에 뜬 곳이 있으면 색이 바뀌어요. 누르면 기둥이 설 자리가 보여요. <b>초록</b>이 되게 만들어 봐요.'},
     {sel:'#dzFlow',mode:'design',txt:'<b>① 설계 → ② 점검 → ③ 끼워 보기 → ④ 출력</b><br>파란 단추를 누르면 다음 순서로 가요. 마지막에 3D 프린터용 파일(STL)을 받아요.'}
   ];
   TOURS.lib = [

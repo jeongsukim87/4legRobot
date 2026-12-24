@@ -235,7 +235,7 @@ const DesignCheck=(()=>{
         const lo=center.map((v,i)=>i===2&&!back&&!cable?b.min[i]:Math.max(b.min[i],v-size[i]/2));
         const hi=center.map((v,i)=>i===2&&back?b.max[i]:Math.min(b.max[i],v+size[i]/2));
         if(hi.every((v,i)=>v>lo[i]+1e-5)&&(coarse||intersectsBox(mesh,lo,hi)))
-          hits.push({back,center:hi.map((v,i)=>(v+lo[i])/2),size:hi.map((v,i)=>v-lo[i])});
+          hits.push({id:o.id,back,center:hi.map((v,i)=>(v+lo[i])/2),size:hi.map((v,i)=>v-lo[i])});
       }
     }
     return hits;
