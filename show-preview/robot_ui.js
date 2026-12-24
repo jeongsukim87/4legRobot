@@ -2185,7 +2185,7 @@
       pm('✅ 12개 값을 채웠어요. 위에 로봇 이름을 적고 «💾 보정값 목록에 저장»을 눌러요.'); try { el('calName').focus(); } catch (e) { }      // 새 저장 버튼 이름으로 안내해요.
       };
       el('calPaste').onkeydown = e => { if (e.key === 'Enter') el('calPasteGo').click(); };
-      el('calCopyNums').onclick = async () => { const t = cal.map(Math.round).join(', '); try { await navigator.clipboard.writeText(t); tst('값 12개를 복사했어요: ' + t); } catch (_) { el('calPaste').value = t; el('calPaste').select(); tst('값을 위 칸에 넣었어요. Ctrl+C 로 복사하세요'); } };
+      el('calCopyNums').onclick = async () => { const t = cal.map(Math.round).join(', '); try { await navigator.clipboard.writeText(t); tst('각도 12개를 복사했어요: ' + t); } catch (_) { el('calPaste').value = t; el('calPaste').select(); tst('값을 위 칸에 넣었어요. Ctrl+C 로 복사하세요'); } };
     }
     el('calStd').onclick = resetCal; el('calSave').onclick = saveNamed; el('calLoad').onclick = loadNamed; el('calDel').onclick = delNamed; el('calCopy').onclick = copyLine;
     el('calExport').onclick = exportCal; el('calImport').onclick = () => el('calFile').click(); el('calFile').onchange = e => { if (e.target.files[0]) importCal(e.target.files[0]); e.target.value = ''; };

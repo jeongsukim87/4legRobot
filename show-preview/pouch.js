@@ -413,7 +413,7 @@
     + '#pouchBox .pcSp::-webkit-inner-spin-button,#pouchBox .pcSp::-webkit-outer-spin-button{appearance:none;margin:0}'
     + '#pouchBox .pcSp.on{color:#ffd166;border-color:#5b86e0}'
     + '#pouchBox .pcCard button{padding:1px 5px;font-size:12px;min-width:0;line-height:1.4}'
-    + '#pouchBox .pcVisualCard>.pcRow:has(>.pcWaitPresets){flex-wrap:wrap}'
+    + '#pouchBox .pcVisualCard>.pcRow.hasPre{flex-wrap:wrap}'
     + '#pouchBox .pcWaitPresets{display:inline-flex;gap:3px;white-space:nowrap}'
     + '#pouchBox .pcWaitPresets button[aria-pressed="true"]{background:#24518a;color:#fff;border-color:var(--acc)}'
     + '#pouchBox .pcCard.open button[data-k="open"]{color:#ffd166;border-color:#5b86e0}'
@@ -1030,7 +1030,7 @@
           seconds.addEventListener('change',mark); mark();
           presets.append(preset);
         }
-        row.lastElementChild.before(duration,presets);
+        row.lastElementChild.before(duration,presets); row.classList.add('hasPre');
       }else if(!card.thumb && /\bWork\s*\(/.test(card.code)){
         const speed=pocketNumber('속도 ',card.sp,{min:MIN_SPEED,max:MAX_SPEED,step:'any',inputMode:'decimal'},
           value=>editPocket(cards,()=>{card.sp=value;},false),'1배');

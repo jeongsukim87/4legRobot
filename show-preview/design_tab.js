@@ -20,7 +20,7 @@
     body[data-mode=design] #main>#cv{height:100%}
     body[data-mode=design] #main>:is(#info,#mBadge,#pLoadBox,#pStabBox,#playBar){display:none!important}
     body[data-mode=design] #bar{z-index:10}
-    body[data-mode=design] #bar>:not(#layoutSideToggle,.dzBar,:has(#bTour)){display:none!important}
+    body[data-mode=design] #bar>:not(#layoutSideToggle,.dzBar,.tourGrp){display:none!important}
     body:not([data-mode=design]) #bar>.dzBar{display:none!important}
   `;
   style.textContent+=DesignPics.css;
@@ -242,7 +242,7 @@
     // 왼쪽 주머니가 가린 만큼 화면 가운데를 오른쪽으로 옮긴다
     const middle=-(stage.pad?.()||0)*h/(view.clientHeight||1)/cam.zoom;
     cam.left=middle-h*aspect; cam.right=middle+h*aspect; cam.top=h; cam.bottom=-h;
-    cam.updateProjectionMatrix();
+    cam.updateProjectionMatrix();cam.updateMatrixWorld();      // 재기 선·치수 글자가 지금 방향으로 그려지게 (한 박자 늦어 튀었다)
     stage.tick?.();stage.film.tick();
     const old=renderer.localClippingEnabled;
     renderer.localClippingEnabled=true;

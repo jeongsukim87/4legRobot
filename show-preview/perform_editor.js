@@ -359,7 +359,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     #shTl .tlHead{position:relative;gap:5px 8px}
     #shTl #tlSel{max-width:22%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #shTl.noSong #edFitLength{display:none}
-    #shTl:has(#edFitLength[open]){z-index:180}
+    #shTl.fitOpen:not(#_){z-index:180}
     #edFitLength{margin:0;padding:0;background:none;border:0;position:static}
     #edFitLength summary{display:flex;align-items:center;cursor:pointer;white-space:nowrap;list-style:none;padding:0}
     #edFitLength summary::-webkit-details-marker{display:none}

@@ -273,7 +273,7 @@
     body.missionFit #edFitLength summary span, body.missionOffset button[id^="edOff"] {
       outline:2px solid #ffd166; animation:missionGlow .8s ease-in-out infinite alternate;
     }
-    body:has(#shTl:not(.noSong) #edFitLength:not([hidden])) #shMis .missionNote { display:none }
+    body.fitAsk:not(#_) #shMis .missionNote { display:none }
     @media (prefers-reduced-motion:reduce) {
       body.missionFit #edFitLength summary span, body.missionOffset button[id^="edOff"] { animation:none }
     }`;
