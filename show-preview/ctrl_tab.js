@@ -341,14 +341,13 @@
     for (const [k,b] of buttons) {
       b.disabled = !!running;
       b.classList.toggle('playing',running?.key === k);
-      b.title = usb ? names.get(k) + ' 한 번 실행' : b.dataset.tip;
+      b.title = !usb ? b.dataset.tip : k === 'G' ? '누를 때마다 속도가 한 단계씩 바뀌어요' : names.get(k) + ' 한 번 실행';
     }
     $('ctFns').classList.toggle('direct',usb);
     for (const [i,f] of FNS.entries()) {
       const b = $('ctFns').children[i];
-      b.hidden = usb && f.id === 'G';
       b.querySelector('b').nextSibling.textContent = usb ? '' : ' · ' + f.how;
-      b.querySelector('small').textContent = usb && savedSlots()[f.id] ? '내 동작' : f.nm;
+      b.querySelector('small').textContent = usb && f.id !== 'G' && savedSlots()[f.id] ? '내 동작' : f.nm;
     }
   }
   function practice(message) {
@@ -382,6 +381,7 @@
   function press(key, demo) {
     if (!inCtrl() || running || drag) return;
     tryLive();      // 로봇이 연결돼 있으면 3D 조종기를 먼저 만지지 않아도 같이 움직인다
+    if (key === 'G' && direct) { speedUp(); return; }      // 속도 조절은 동작이 아니다 — 3D 조종기의 B 네 번과 같은 길로 (연결 전에는 아래 시범)
     const code = codeOf(key);
     if (buttons.get(key)?.classList.contains('diag')) {
       if (!code) {
@@ -512,12 +512,17 @@
     if (res === 'empty') { say(josa(names.get(key) || key, '은', '는') + ' 아직 비어 있어요 — 코드 탭에서 코드를 담으면 움직여요'); sayLater(3000); }
   }
   // 속도 단계를 한 칸 올린다(화면 로봇). 로봇이 연결돼 있으면 진짜 로봇의 단계도 같이 바꾼다
+  let spdWait = false;
   async function speedUp() {
+    if (spdWait) return;      // 앞의 답이 오기 전에 또 누르면 단계가 되돌아갔다
+    const link = window.RobotUI?.connected?.() ? window.RobotUI.link : null;
+    const why = link && window.RobotUI.padReady?.();
+    if (why) { say(why); sayLater(3000); return; }
     spd = (spd + 1) % 3;
     let tail = '';
-    const link = window.RobotUI?.connected?.() ? window.RobotUI.link : null;
     if (link?.spd) {
-      const r = await link.spd(spd);
+      let r = null; spdWait = true;
+      try { r = await link.spd(spd); } catch (_) { } finally { spdWait = false; }
       if (r === 'old') tail = ' · 로봇 프로그램이 예전 버전이라 화면만 바뀌었어요';
       else if (Number.isInteger(r)) { spd = r; tail = ' · 로봇도 같아요'; }
       else tail = ' · 로봇에는 전달하지 못했어요';
@@ -644,7 +649,7 @@
       if (!inCtrl() || (!direct && !window.RobotUI?.connected?.()) || e.isComposing || e.ctrlKey || e.altKey || e.metaKey ||
           e.target.closest?.('input,select,textarea,[contenteditable="true"]') ||
           Array.from(document.querySelectorAll('dialog[open], [aria-modal="true"], #coach')).some(x=>x.getClientRects().length)) return;
-      const key = keys[e.code] || (/^Key[A-F]$/.test(e.code) && e.code.slice(3));
+      const key = keys[e.code] || (/^Key[A-G]$/.test(e.code) && e.code.slice(3));
       if (!key && !(e.code==='Enter' && e.target.closest?.('#ctDirs,#ctFns'))) return;
       if (!key && !e.repeat) return;
       if (key && !e.repeat && !running) tryLive();
