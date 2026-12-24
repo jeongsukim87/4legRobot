@@ -1,27 +1,28 @@
 (() => {
   if (window.DESIGN_TAB_OFF === true) return;
-  const panel=document.getElementById('designPanel'), find=s=>panel.querySelector(s);
+  const panel=document.getElementById('designPanel'), find=s=>panel.querySelector(s)||document.querySelector('#main '+s);
   const style=document.createElement('style');
   style.textContent=`
-    #designPanel{font-size:14px;color:#eaf1ff;line-height:1.6}
-    #designPanel article{padding:12px;background:#182236;border:1px solid #384960;border-radius:12px;margin-bottom:9px}
-    #designPanel h3{font-size:15px;color:#aad5ff;margin:0 0 5px}
-    #designPanel [data-file],#designPanel input[type=file]{width:100%}
-    #designPanel label{display:block;margin:6px 0}
-    #designPanel input[type=range]{width:100%;vertical-align:middle}
-    #designPanel a{color:#9cd7ff}
-    #designPanel fieldset{min-width:0;border:1px solid #536683;border-radius:8px;margin:8px 0}
-    #designPanel output{display:block;white-space:pre-line;color:#ffe2b2}
+    #designPanel{font-size:13px;line-height:1.6}
+    #designPanel article{padding:8px 10px;background:#1a1f2b;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+    #designPanel h3{font-size:14px;margin:0 0 5px}
+    :is(#dzLibrary,#designPanel) :is([data-file],input[type=file]){width:100%;box-sizing:border-box}
+    :is(#designPanel,#toolsD,#dzLibrary) label{display:block;margin:6px 0}
+    :is(#designPanel,#toolsD) input[type=range]{width:100%;vertical-align:middle}
+    :is(#designPanel,#dzLibrary) a{color:#9cc8ff}
+    :is(#designPanel,#dzLibrary) output{display:block;white-space:pre-line;color:#ffe2b2}
     #bar #dzLegSwitch{white-space:nowrap;font-size:11px;padding:3px 5px;align-self:center}
     #bar #dzLegSwitch[aria-pressed=true]{background:#854210;color:white}
     #bar #dzLegSwitch[hidden],#bar #dzFitBar[hidden],body[data-mode=design] #dzView[hidden]{display:none!important}
-    #bar #dzFitBar{display:flex;flex-wrap:wrap;font-size:12px;color:white}
-    #dzFitBar button{font-size:12px;padding:4px}
-    #dzView{display:none}
+    #bar #dzFitBar{display:flex;flex-wrap:wrap}
+        #dzView{display:none}
+    body[data-mode=design] #main>[data-dz=restore-leg]{right:190px!important;bottom:calc(var(--dzFlow,60px) + 24px)!important}
     body[data-mode=design] #dzView{display:block;position:absolute;inset:0;touch-action:none;z-index:5;cursor:grab}
     body[data-mode=design] #main>#cv{height:100%}
     body[data-mode=design] #main>:is(#info,#mBadge,#pLoadBox,#pStabBox,#playBar){display:none!important}
-    body[data-mode=design] #bar>:not(#layoutSideToggle,#dzFitBar){display:none!important}
+    body[data-mode=design] #bar{z-index:10}
+    body[data-mode=design] #bar>:not(#layoutSideToggle,#dzFitBar,.dzBar,:has(#bTour)){display:none!important}
+    body:not([data-mode=design]) #bar>.dzBar{display:none!important}
   `;
   document.head.append(style);
   panel.innerHTML=`
@@ -34,10 +35,9 @@
     </article>
     <article><h3>틴커캐드</h3>
       <a href="https://www.tinkercad.com/" target="_blank" rel="noopener noreferrer">틴커캐드 열기 ↗</a> → 새 디자인 → 가져오기에서 lowerleg_base.stl을 골라요. mm, 100%로 열고 모터가 들어갈 창과 나사 구멍은 그대로 두세요. 발끝을 바꾼 뒤 내보내기에서 STL이나 OBJ를 골라요.</article>
-    <article><h3>내 STL · OBJ 겹쳐 보기</h3>
-      <span style="color:#84c4ff">파랑 · 기본</span>　<span style="color:#ffb775">주황 · 내 모양</span><br>
+    <article>
       파일은 이 컴퓨터에서만 열어요. 어디에도 보내지 않아요.
-      <label>여기나 3D 화면에 끌어 놓기 (20MB 이하)<input type="file" accept=".stl,.obj"></label>
+      파일을 여기나 3D 화면에 끌어 놓아도 돼요 (20MB 이하).<input type="file" accept=".stl,.obj" hidden>
       <output id="infoD" aria-live="polite"></output>
       <details id="settingsD"><summary>3D 보기 설정</summary><label><input type="checkbox" id="blueD"> 파랑 · 기본</label><label><input id="shadowG" type="checkbox" checked> 회색 · 참고 그림자</label>
       <label><input type="checkbox" data-dz="show-servo" checked> 서보 보기</label>
@@ -45,9 +45,7 @@
       <label><input id="wireD" type="checkbox"> 선으로 보기</label>
       <label>투명도 (날·파랑) <input id="alphaD" type="range" min="0" max="95" value="45"></label>
       <label>단면 높이 <span id="cutValue"></span><input id="cutD" type="range" min="0" max="17.3" step=".1" value="17.3"></label>
-      오른쪽 버튼을 누른 채 끌면 시점이 돌아가고, 휠로 확대해요 (휠 누르고 끌면 옮겨져요).<div class="dzRow">
-      <button id="resetD">위에서 보기</button> <button id="sideD">옆에서 보기</button>
-      <button id="zoomInD">확대</button> <button id="zoomOutD">축소</button></div></details>
+      오른쪽 버튼을 누른 채 끌면 시점이 돌아가고, 휠로 확대해요 (휠 누르고 끌면 옮겨져요).</details>
     </article>
     <article><h3>점검</h3>
       <div class="dzRow"><button disabled id="checkD">점검하기</button></div>
@@ -125,23 +123,11 @@
   view.id='dzView';
   document.getElementById('main').append(view);
   const world=new THREE.Scene(), cam=new THREE.OrthographicCamera(-60,60,60,-60,.1,5000);
-  world.background=new THREE.Color(0x101827);
+  world.background=new THREE.Color(0x1b2030);      // 다른 탭의 3D 화면과 같은 바탕
+  cam.up.set(0,0,1);
   const controls=new THREE.OrbitControls(cam,view);
   controls.mouseButtons={LEFT:-1,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.ROTATE}; controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};  // 다른 탭과 같게: 오른쪽 끌기=돌리기 · 휠 누르고 끌기=옮기기 · 휠=확대 · 왼쪽=선택·이동
-  const target=new THREE.Vector3(...box.center);
-  function look(side){
-    cam.position.copy(target).add(new THREE.Vector3(side?200:0,0,side?0:200));
-    controls.target.copy(target); cam.zoom=1; controls.update(); cam.updateProjectionMatrix();
-  }
-  find('#resetD').onclick=()=>look(false);
-  find('#sideD').onclick=()=>look(true);
-  function zoom(factor){
-    cam.zoom=Math.max(.1,Math.min(100,cam.zoom*factor));
-    cam.updateProjectionMatrix();
-  }
-  find('#zoomInD').onclick=()=>zoom(1.25);
-  find('#zoomOutD').onclick=()=>zoom(.8);
-  look(false);
+  controls.target.set(...box.center);cam.position.set(box.center[0]+100,box.center[1]-125,box.center[2]+115);controls.update();      // 처음 보는 방향은 design_editor 가 잡는다
   world.add(new THREE.HemisphereLight(0xffffff,0xaabbdd,1));
   const light=new THREE.DirectionalLight(0xffffff,.8);
   light.position.set(1,2,4); world.add(light);
@@ -177,7 +163,7 @@
       part.round?round:cube;
     if(part.mesh)geometry.computeVertexNormals();
     const obj=new THREE.Mesh(geometry,warning?red:new THREE.MeshLambertMaterial({
-      color:part.back?0xff942e:part.screw?0x003542:0x20e2cf,transparent:true,
+      color:part.back?0xff942e:part.screw?0x1a2740:0x7d93b8,transparent:true,
       opacity:part.screw ? .8 : .32,depthWrite:false,clippingPlanes:[plane]}));
     if(!part.mesh){obj.position.set(...part.center);obj.scale.set(...part.size);}
     obj.renderOrder=warning?8:part.screw?4:3;
@@ -208,8 +194,9 @@
     }
 
   }
-  panel.oninput=update;
-  panel.addEventListener('keydown',e=>{
+  const settingsBox=find('#settingsD'),fileInput=find('input[type=file]'),uploadCard=fileInput.closest('article');
+  panel.oninput=settingsBox.oninput=update;
+  for(const el of [panel,settingsBox])el.addEventListener('keydown',e=>{
     if(e.target.type==='range'||e.target.type==='number') e.stopPropagation();
   });
   update();
@@ -224,8 +211,11 @@
     const aspect=view.clientWidth/(view.clientHeight||1);
     if(!aspect)return;
     const h=Math.max(60,25/aspect);
-    cam.left=-h*aspect; cam.right=h*aspect; cam.top=h; cam.bottom=-h;
+    // 왼쪽 주머니가 가린 만큼 화면 가운데를 오른쪽으로 옮긴다
+    const middle=-(stage.pad?.()||0)*h/(view.clientHeight||1)/cam.zoom;
+    cam.left=middle-h*aspect; cam.right=middle+h*aspect; cam.top=h; cam.bottom=-h;
     cam.updateProjectionMatrix();
+    stage.tick?.();
     const old=renderer.localClippingEnabled;
     renderer.localClippingEnabled=true;
     try{renderer.render(world,cam);}finally{renderer.localClippingEnabled=old;}
@@ -235,17 +225,17 @@
     const dims=v=>v.map(x=>x.toFixed(1)).join(' × ');
     find('#infoD').textContent=label+' · 삼각형 '+(p.length/9).toLocaleString()+'개\n크기 '+dims(size)+' mm\n부피 '+(p.solids?C.stats(p).volume:G.volume(p)).toFixed(1)+' mm³'+(p===base?'':'\n기본과 차이 '+dims(size.map((x,i)=>x-box.size[i]))+' mm');
   }
-  info(base,'기본');
   function setDrawing(p,make=null){
     drawn=p;lazy=make;
     find('#checkD').disabled=!p;
     changed();
   }
+  const stage={world,cam,controls,model,update,checkServo,combined:current};
   const editor=DesignDraw(panel,view,base,setDrawing,kind=>{
     const p=current(),x=mount.origin[0];
     const mesh=kind==='plate'?DesignGen.join(DesignGen.arrange(p,x)):kind==='mirror'?C.mirror(p,x):p;
     download(kind==='stl'?'my_leg':'my_leg_'+kind,G.write(mesh,false,'Designed with 4Leg Spider Robot Studio'));
-  },{world,cam,controls,model,update,checkServo,combined:current});
+  },stage);
   const F=DesignFit, btn=id=>find('[data-dz="'+id+'"]');
   const stock={G:original,H:new Float32Array(decode(window.PARTS.find(p=>p.id==='H').data).buffer)};
   const shapes=()=>{
@@ -482,10 +472,10 @@
       offset=m?mount.origin:G.anchor(base,null);
       for(let i=0;i<p.length;i++) p[i]-=a[i%3];
       editor.uploaded(C.transform(p,[1,1,1],offset));
-    }catch(e){if(id!==loads)return; DesignTab.goStep(1); find("#uploadD").open=true; find('#infoD').textContent=e.message;}
+    }catch(e){if(id!==loads)return; DesignTab.goStep(1); editor.openFiles(); find('#infoD').textContent=e.message;}
   }
-  find('input[type=file]').onchange=e=>{load(e.target.files[0]); e.target.value='';};
-  for(const el of [panel,view]){
+  fileInput.onchange=e=>{load(e.target.files[0]); e.target.value='';};
+  for(const el of [panel,view,uploadCard]){
     el.ondragover=e=>e.preventDefault();
     el.ondrop=e=>{e.preventDefault(); e.stopPropagation(); load(e.dataTransfer.files[0]);};
   }
