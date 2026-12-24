@@ -14,6 +14,9 @@
 .mCard .top button{padding:1px 7px}.mCard .meta{display:flex;gap:6px;margin-top:4px}.mCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}
 .mCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}.mCard .story.who{display:flex;gap:7px;align-items:flex-start}.mCard .story .pxFace{width:36px;height:36px;border-width:1px}
 .mCard .goal{font-weight:700;color:#fff}
+.mCard .body{max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.mCard .mArt{margin:6px 0 2px;line-height:0}
+.mCard .say{margin-top:5px;padding:4px 7px;border-radius:6px;background:#3a2d10;border:1px solid #b5862c;font-size:12px;color:#ffd166;line-height:1.4}
 .mBadge{font-size:11px;font-weight:700;color:#e9fff3;background:#1f6b45;border:1px solid #3fbf7a;border-radius:9px;padding:0 6px;flex:none;white-space:nowrap}.mPick .row b .mBadge{margin-left:5px}.mCard .need{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 2px}
 .mCard .need span{padding:1px 8px;border-radius:10px;background:#1b2540;border:1px solid #3a4a6e;font-size:12px;color:#cfe0ff}.mCard .need span.ok{background:#16603f;border-color:#54debb;color:#fff}
 .mCard .hint{margin-top:5px;font-size:12px;color:#bfe3ff}.mCard .acts{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
@@ -108,9 +111,9 @@
     const hide = 'body:not([data-mode="' + o.mode + '"]) #' + o.btnId + ',body:not([data-mode="' + o.mode + '"]) #' + o.cardId + '{display:none!important}';
     const st = document.createElement('style'); st.textContent = hide; document.head.appendChild(st);
     const card = document.createElement('div'); card.id = o.cardId; card.className = 'mCard'; card.setAttribute('aria-live', 'polite'); main.appendChild(card);
-    const btn = document.createElement('button'); btn.type = 'button'; btn.id = o.btnId; btn.className = 'mBtn'; btn.title = (o.title || '이야기를 따라 미션을 풀며 익혀요. 아무 미션이나 골라 시작할 수 있어요.') + ' (오른쪽 클릭: 기록 초기화)';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.id = o.btnId; btn.className = 'mBtn'; btn.title = (o.title || '이야기를 따라 미션을 풀며 익혀요. 아무 미션이나 골라 시작할 수 있어요.') + ' (오른쪽 클릭: 처음부터 다시 하기)';
     const tour = $('bTabTour'); if (tour) tour.parentElement.insertBefore(btn, tour.nextSibling); else main.appendChild(btn);
-    let cur = -1, got = [], hintN = 0, finished = false, pick = null;
+    let cur = -1, got = [], hintN = 0, finished = false, notice = '', pick = null;
     const nDone = () => core().filter(m => doneSet.has(m.id)).length;
     const refreshBtn = () => { btn.textContent = cur >= 0 ? '🎯 미션 닫기' : '🎯 미션 (' + nDone() + '/' + core().length + ')'; btn.classList.toggle('on', cur >= 0); };
     const closePick = () => { pick?.remove(); pick = null; };
@@ -125,7 +128,7 @@
         c.list.forEach(m => { const b = document.createElement('button'); b.type = 'button'; b.textContent = String(MIS.indexOf(m) + 1); b.title = m.title; if (doneSet.has(m.id)) b.classList.add('done'); if (MIS.indexOf(m) === cur) b.classList.add('cur'); b.onclick = () => { closePick(); start(MIS.indexOf(m)); }; chips.appendChild(b); });
         row.appendChild(chips); pick.appendChild(row);
       });
-      const tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = '아무 미션이나 골라도 돼요. 힌트를 써도 괜찮아요.' + (chapters.some(c => c.optional) ? (o.optionalTip || ' ★ 는 진짜 로봇이 있을 때 하는 보너스예요.') : ''); pick.appendChild(tip);
+      const tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = '아무 미션이나 골라도 돼요. 힌트를 써도 괜찮아요.' + (chapters.some(c => c.optional) ? (o.optionalTip || ' ★ 는 안 해도 되는 선택 미션이에요.') : ''); pick.appendChild(tip);
       document.body.appendChild(pick);
       const r = btn.getBoundingClientRect(); pick.style.left = Math.max(8, Math.min(innerWidth - pick.offsetWidth - 8, r.left)) + 'px'; pick.style.top = (r.bottom + 6) + 'px';
     }
@@ -142,17 +145,22 @@
       if (m.badge) meta.querySelector('.mBadge').textContent = m.badge;
       top.querySelector('b').textContent = (cur + 1) + '. ' + m.title; meta.querySelector('.learn').textContent = m.chapter + (m.optional ? ' · 선택' : '');
       const f = document.createElement('button'); f.type = 'button'; f.textContent = fold ? '▾' : '▴'; f.title = '접기/펴기'; f.onclick = () => { card.classList.toggle('fold'); draw(); };
-      const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '미션 닫기 (🎯 미션에서 다시 열 수 있어요)'; x.onclick = () => start(-1);
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '미션 카드 닫기 (🎯 미션에서 다시 열 수 있어요)'; x.onclick = () => start(-1);
       top.append(f, x); card.append(top);
       const body = document.createElement('div'); body.className = 'body';
       const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; body.append(d); return d; };
       body.append(meta);
-      const sd = add('story', m.story); if (window.PixelFace) { sd.insertAdjacentHTML('afterbegin', window.PixelFace('dr')); sd.classList.add('who'); }
+      const sd = add('story', m.story); if (m.who !== false && window.PixelFace) { sd.insertAdjacentHTML('afterbegin', window.PixelFace(m.who || 'dr')); sd.classList.add('who'); }
       if (finished) add('goal', '🎉 성공! ' + m.done);
       else {
         add('goal', m.goal);
         if (m.note) add('missionNote', m.note);
+        if (m.art && window.MissionArt?.html) {
+          const artHtml = window.MissionArt.html(m.art);
+          if (artHtml) { const ad = document.createElement('div'); ad.className = 'mArt'; ad.innerHTML = artHtml; body.append(ad); }
+        }
         const need = document.createElement('div'); need.className = 'need'; m.checks.forEach((c, i) => { const s = document.createElement('span'); if (got[i]) s.className = 'ok'; s.textContent = (got[i] ? '✓ ' : '') + c; need.append(s); }); body.append(need);
+        if (notice) { const sn = add('say', notice); sn.setAttribute('role', 'status'); }
         m.hints.slice(0, hintN).forEach((h, i) => add('hint', '💡 ' + (i + 1) + '단계 · ' + h));
       }
       const acts = document.createElement('div'); acts.className = 'acts';
@@ -162,31 +170,41 @@
       const prev = MIS[cur - 1];      // 코드 탭 미션과 같이: ◀ 이전 · 건너뛰기/다음 미션 ▶ · ☰ 목록
       if (prev) act('', '◀ 이전 ' + cur, cur + '. ' + prev.title, () => start(cur - 1));
       if (next) act(finished ? 'pri' : '', (finished ? '다음 미션 ▶ ' : '건너뛰기 ▶ ') + (cur + 2), (cur + 2) + '. ' + next.title, () => start(cur + 1));
-      if (finished) act(next ? '' : 'pri', '✔ 미션 끝내기', '미션을 닫아요', () => start(-1));
+      if (finished) act(next ? '' : 'pri', next ? '카드 닫기' : '✔ 모든 미션 끝내기', '미션 카드를 닫아요', () => start(-1));
       act('list', '☰ 목록', '다른 미션 고르기', openPick);
       body.append(acts); card.append(body);
     }
-    function start(i) { closePick(); cur = i; got = i >= 0 ? MIS[i].checks.map(() => false) : []; hintN = 0; finished = false; card.classList.remove('fold'); draw(); if (i >= 0) o.onStart?.(i); else o.onStop?.(); }
+    function start(i) { closePick(); cur = i; got = i >= 0 ? MIS[i].checks.map(() => false) : []; hintN = 0; finished = false; notice = ''; card.classList.remove('fold'); draw(); if (i >= 0) o.onStart?.(i); else o.onStop?.(); }
+    function say(text) {
+      if (cur < 0 || finished) return;
+      const next = text ? String(text) : '';
+      if (notice === next) return;
+      notice = next;
+      draw();
+    }
     function update(arr) {
       if (cur < 0 || finished) return;
       let changed = false; arr.forEach((v, i) => { if (v && !got[i]) { got[i] = true; changed = true; } });
+      if (changed) notice = '';
       if (got.length && got.every(Boolean)) {
-        finished = true; const m = MIS[cur], fresh = !doneSet.has(m.id); doneSet.add(m.id); save(); changed = true;
+        finished = true; notice = ''; const m = MIS[cur], fresh = !doneSet.has(m.id); doneSet.add(m.id); save(); changed = true;
         const c = chapters.find(x => x.name === m.chapter);
         if (fresh) cheer(c?.list.every(x => doneSet.has(x.id)) ? c.name : m.title);
       }
       if (changed) draw();
     }
-    /* 오른쪽 클릭 → 미션 초기화 (완료 기록 지우기). 카드와 🎯 단추 둘 다에서 열린다 */
+    /* 오른쪽 클릭 → 처음부터 다시 하기 (완료 기록 지우기). 카드와 🎯 단추 둘 다에서 열린다 */
     let rs = null; const closeReset = () => { rs?.remove(); rs = null; };
     function askReset(e) {
       e.preventDefault(); closeReset(); closePick();
-      rs = document.createElement('div'); rs.className = 'mReset'; rs.setAttribute('role', 'dialog'); rs.setAttribute('aria-label', '미션 초기화');
-      rs.innerHTML = '<b>↺ 미션 초기화</b>' + (o.heading || '미션') + ' 완료 기록 ' + doneSet.size + '개를 지우고 처음부터 다시 해요.<div class="row"><button type="button" class="no">취소</button><button type="button" class="danger yes">↺ 초기화</button></div>';
+      rs = document.createElement('div'); rs.className = 'mReset'; rs.setAttribute('role', 'dialog'); rs.setAttribute('aria-label', '처음부터 다시 하기');
+      rs.innerHTML = doneSet.size > 0
+        ? '<b>↺ 처음부터 다시 하기</b>' + (o.heading || '미션') + ' 완료 기록 ' + doneSet.size + '개를 지우고 처음부터 다시 할까요?<div class="row"><button type="button" class="no">취소</button><button type="button" class="danger yes">↺ 다시 하기</button></div>'
+        : '<b>↺ 처음부터 다시 하기</b>아직 완료한 기록이 없어요.<div class="row"><button type="button" class="no">닫기</button></div>';
       document.body.appendChild(rs);
       rs.style.left = Math.max(8, Math.min(innerWidth - 258, e.clientX)) + 'px'; rs.style.top = Math.max(8, Math.min(innerHeight - rs.offsetHeight - 8, e.clientY)) + 'px';
       rs.querySelector('.no').onclick = closeReset;
-      rs.querySelector('.yes').onclick = () => { doneSet.clear(); save(); closeReset(); start(0); };
+      const yes = rs.querySelector('.yes'); if (yes) yes.onclick = () => { doneSet.clear(); save(); closeReset(); start(0); };
     }
     card.addEventListener('contextmenu', askReset); btn.addEventListener('contextmenu', askReset);
     document.addEventListener('pointerdown', e => { if (rs && !rs.contains(e.target)) closeReset(); }, true);
@@ -195,7 +213,7 @@
     document.addEventListener('pointerdown', e => { if (pick && !pick.contains(e.target) && e.target !== btn && !e.target.closest?.('.mCard .list')) closePick(); }, true);
     new MutationObserver(() => { if (document.body.dataset.mode !== o.mode && cur >= 0) start(-1); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
     refreshBtn();
-    return { start, update, current: () => cur, finished: () => finished };
+    return { start, update, say, current: () => cur, finished: () => finished };
   }
   window.MissionCard = { create, cheer };
 })();
