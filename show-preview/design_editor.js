@@ -75,6 +75,9 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  #dzProps .nums input{box-sizing:border-box;width:100%;padding:3px 5px;font-size:13px;appearance:textfield}
  #dzProps .more{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#dzProps .more button{flex:1 1 90px}
  #dzProps>div>label{display:block;margin-top:6px}
+ #dzProps .mini{margin-top:3px;flex-wrap:nowrap}#dzProps .mini button{flex:1 1 0;padding:2px 0;font-size:11.5px;min-height:0}
+ #dzProps .last{align-items:center;padding-top:7px;border-top:1px solid #2f3b57}#dzProps .last label{flex:1 0 auto;font-size:12.5px}
+ #dzProps .spot{margin-bottom:7px;border:1px solid #2f3b57;border-radius:7px}#dzProps .spot summary{padding:4px 8px;color:#a9b8d4;font-size:12px;cursor:pointer}#dzProps .spot .nums{margin:2px 8px 7px}
  #dzProps article{margin:0;padding:0;border:0;background:none}
  #bar .dzBar{position:relative}
  #bar .dzBar button,#bar .dzBar summary{white-space:nowrap}
@@ -111,6 +114,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  #bar #dzLook.some>summary{border-color:#7fb8ff;background:#2a5a96}
  #dzProps .smooth{display:grid;gap:2px;margin-top:7px}#dzProps .smooth input{width:100%}
  #dzProps .foot small{display:block;margin:6px 0;padding:6px 9px;border-radius:7px;background:#17362c;color:#c9f3e0;font-size:12.5px;line-height:1.45}#dzProps .foot button{width:100%;margin-top:8px}
+ #dzProps .rep{margin-top:9px;padding-top:7px;border-top:1px solid #2f3b57}#dzProps .rep>b{color:#a9b8d4;font-size:12px;font-weight:400}#dzProps .rep .wide{width:100%;margin-top:7px}
+ #dzProps .ways{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:4px}#dzProps .ways button{display:grid;justify-items:center;padding:3px 0 4px;font-size:11px;line-height:1.2}#dzProps .ways button[aria-pressed=true]{background:#2a5a96;border-color:#7fb8ff;font-weight:700}
+ #dzProps .ways svg{width:36px;height:28px;fill:#8fb8ee;stroke:#172033;stroke-width:.8}#dzProps .ways svg>:first-child{fill:#ffc872}
+ @media(prefers-reduced-motion:no-preference){#dzProps .ways button:hover svg>*{animation:dzPopIn 1.2s calc(var(--i)*.13s) both}}@keyframes dzPopIn{0%{opacity:0;transform:translateY(3px)}25%,100%{opacity:1;transform:none}}
  #dzProps .words{display:grid;gap:4px;margin:7px 0;font-weight:700}#dzProps .words input{box-sizing:border-box;width:100%;min-height:38px;padding:4px 9px;border:2px solid #7fb8ff;border-radius:8px;background:#fff;color:#111;font-size:18px}
  #dzDims{position:absolute;inset:0;z-index:7;overflow:hidden;pointer-events:none}
  #dzDims button,#dzDims input{position:absolute;left:0;top:0;box-sizing:border-box;min-width:0;padding:1px 6px;border:1px solid #7fb8ff;border-radius:6px;background:#141a2be8;color:#fff;font-size:12px;line-height:18px;pointer-events:auto}
@@ -286,6 +293,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    mirror:'<path d="M8 4v12H2.5Z"/><path d="M12 4v12h5.500Z"/><path d="M10 2v2.500m0 2V9m0 2v2.500m0 2V18" stroke-width="1.200"/>',
    align:'<path d="M3 2v16"/><rect x="6" y="4" width="11" height="4" rx="1"/><rect x="6" y="12" width="7" height="4" rx="1"/>',
    plane:'<path d="M6 11h12l-4 6H2Z"/><path d="M8.300 11l-4 6M13.700 11l-4 6" stroke-width=".9"/><path d="M11 2v5.500m0 0L8.700 5.200M11 7.500l2.300-2.300"/>',
+   ruler:'<rect x="1.500" y="6.500" width="17" height="7" rx="1"/><path d="M5 6.500v3M8.300 6.500v4M11.700 6.500v3M15 6.500v4"/>',
    snap:'<path d="M4 3v7a6 6 0 0 0 12 0V3h-4v7a2 2 0 0 1-4 0V3Z"/><path d="M4 6.500h4M12 6.500h4"/>',
    eye:'<path d="M1.500 10S4.500 4.500 10 4.500 18.500 10 18.500 10 15.500 15.500 10 15.500 1.500 10 1.500 10Z"/><circle cx="10" cy="10" r="2.500"/>',
    eyeOff:'<path d="M1.500 10S4.500 4.500 10 4.500 18.500 10 18.500 10 15.500 15.500 10 15.500 1.500 10 1.500 10Z"/><path d="M3.500 17l13-14"/>',
@@ -306,6 +314,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  const pick=lineButton(barPlane,'plane',()=>{picking=!picking;buttons();},'workplane','작업 평면 · W','모양을 붙일 면을 골라요. 비스듬한 면에도 붙일 수 있어요');
  alignPop.firstChild.innerHTML=drawn('align','<i>▾</i>');
  const attachButton=button(alignPop.lastChild,'면에 붙이기',drop,'고른 도형을 작업 평면(없으면 바닥)에 붙이기 (D)','to-workplane');
+ const gaugeButton=lineButton(barPlane,'ruler',()=>{hands.gauge();buttons();},'measure','재기 · M','두 곳을 차례로 누르면 거리를 알려 줘요');
  const reset=button(barPlane,'✕',()=>setPlane(null),'작업 평면 해제(바닥으로)','reset-workplane');
  const lookPop=pop(barMore,'','dzLook');explain(lookPop.firstChild,'보기','서보모터·부품·원래 다리를 숨기거나 보여요');
  const more=pop(barMore,'⋯','dzMore');explain(more.firstChild,'보기 설정','비치는 정도와 자른 면을 바꿔요');more.lastChild.append(settings);
@@ -336,6 +345,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    claw:'<path d="M9 2h14L16 30Z"/><path class="shade" d="M18 2h5l-7 28Z"/><path class="light" d="M9 2h5l2 28Z"/>',
    bumps:'<path class="shade" d="M1 24a5 5 0 0 1 10 0ZM11 24a5 5 0 0 1 10 0ZM21 24a5 5 0 0 1 10 0Z"/><path class="light" d="M2 23a4 4 0 0 1 7-2ZM12 23a4 4 0 0 1 7-2ZM22 23a4 4 0 0 1 7-2Z"/><path d="M1 24h30v4H1Z"/>',
    stl:'<path d="M5 3h15l7 7v19H5Z"/><path class="light" d="M20 3v7h7Z"/><path class="shade" d="M10 16h12v3H10zM10 22h12v3H10z"/>',
+   draw:'<path class="line shade" stroke-width="6" stroke-linecap="round" d="M4 26C8 12 13 12 16 19s8 4 9-3"/><path class="line light" stroke-width="6" stroke-linecap="round" d="M4 23C8 9 13 9 16 16s8 4 9-3"/><path d="M19 13L26 2l4 3-8 10-4 2Z"/><path class="shade" d="M19 13l3 2-4 2Z"/>',
    text:'<text x="16" y="25" text-anchor="middle" font-size="25" font-weight="800" font-family="sans-serif">가</text>',
    blade:leg('M9 8h14l-3 6-9 16-2-3Z'),
    p0:leg('M9 8h14L13 30H9Z'),p1:leg('M9 8h14q-1 12-9 22-4-1-3-4 4-9-2-18Z'),p2:leg('M9 8h14l-3 17q-4 5-8 0Z'),
@@ -373,7 +383,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  const SETS={
    base:{icon:'🧊',name:'기본',hint:'모양을 누르면 마우스에 붙어 와요. 판 위를 눌러 놓아요.',tiles:[
      ['box','상자',()=>[shape('box',[8,8,6])]],['cyl','원기둥',()=>[shape('cyl',[8,8,6])]],['sphere','구',()=>[shape('sphere',[8,8,8])]],
-     ['half','반구',()=>[shape('sphere',[8,8,6],{half:true},{name:'반구'})]],['cone','원뿔',()=>[shape('cone',[8,8,8])]],['wedge','쐐기',()=>[shape('wedge',[8,8,6])]]]},
+     ['half','반구',()=>[shape('sphere',[8,8,6],{half:true},{name:'반구'})]],['cone','원뿔',()=>[shape('cone',[8,8,8])]],['wedge','쐐기',()=>[shape('wedge',[8,8,6])]],['draw','✏️ 그려서 만들기']]},
    foot:{icon:'🐾',name:'발끝',hint:'누르면 다리 끝에 저절로 붙어요. 다른 발을 누르면 갈아 끼워져요.',tiles:[]},
    deco:{icon:'⭐',name:'꾸미기',hint:'글자나 무늬로 우리 모둠 표시를 해요.',tiles:[['text','글자',()=>[wordShape('로봇')]],...Object.entries(DesignDoc.decorations).map(([k,n])=>[k,n,flatDeco(k)])]},
    hole:{icon:'⭕',name:'구멍',hint:'겹친 곳을 파내요. 서보 자리는 팔 수 없어요.',tiles:
@@ -410,6 +420,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    get('#dzHint').textContent=set.hint;get('#dzHint').hidden=!set.hint;
    get('#dzLibrary').hidden=k!=='file';drawer.hidden=k==='file';
    for(const tile of set.tiles){
+     if(tile[0]==='draw'){button(drawer,tile[1],()=>{dropCarry(false);hands.start();},'판 위에 손으로 그려서 만들기','draw').className='wide';continue;}
      const b=button(drawer,'',e=>{if(b.dataset.dragged){delete b.dataset.dragged;return;}if(e.detail&&b.dataset.by!=='touch')return pickUp(tile,e);spawn(tile);refresh();typeWords(tile);},tile[1]+' 추가',(k==='hole'?'hole-':'')+tile[0]);
      b.innerHTML=icon(tile[0],k==='hole'?' hole':'')+'<span></span>';b.lastChild.textContent=tile[1];
      dragOut(b,tile);
@@ -432,6 +443,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    const now='foot-'+(DesignFeet.worn(d)?.params.style||'none');
    for(const b of drawer.querySelectorAll('[data-dz^="foot-"]'))b.setAttribute('aria-pressed',b.dataset.dz===now);
  }
+ let hands=null;
  const typeWords=tile=>{if(tile[0]==='text')props.querySelector('.words input')?.select();};      // 놓자마자 글자를 쓸 수 있게
  /* 틴커캐드처럼: 모양을 누르면 마우스에 붙어 다니고, 판 위를 누르면 놓인다. Esc 는 취소 (터치와 자판은 바로 놓는다) */
  let carry=null;
@@ -508,7 +520,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  function buttons(){
    const count=d.objects.filter(o=>o.hidden).length,many=movable();
    reveal.hidden=!count;
-   pick.setAttribute('aria-pressed',picking);
+   pick.setAttribute('aria-pressed',picking);gaugeButton.setAttribute('aria-pressed',hands?.mode()==='gauge');
    pick.innerHTML=drawn('plane',picking?'<span>붙일 면을 눌러요</span>':'');
    reset.hidden=!plane;
    attachButton.disabled=!many.length||many.some(o=>members(o).some(p=>!chosen(p)));
@@ -649,6 +661,13 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
      b.textContent=(shown?'👁 ':'🙈 ')+name;b.setAttribute('aria-pressed',shown);b.title=name+(shown?' 숨기기':' 보이기');b.setAttribute('aria-label',b.title);
    }
  };
+ /* 늘어놓기 그림: 첫 번째(진한 색)를 두고 나머지가 하나씩 나타난다 */
+ const WAYS=(()=>{
+   const sq=(x,y,i)=>'<rect x="'+x+'" y="'+y+'" width="8" height="8" rx="1.5" style="--i:'+i+'"/>',svg=s=>'<svg viewBox="0 0 40 32" aria-hidden="true">'+s+'</svg>';
+   return {'':svg(sq(16,12,0)),x:svg([3,16,29].map((x,i)=>sq(x,12,i)).join('')),y:svg([22,12,2].map((y,i)=>sq(16,y,i)).join('')),
+     z:svg([20,12,4].map((y,i)=>'<path d="M20 '+y+'l11 4.500-11 4.500L9 '+(y+4.5)+'Z" style="--i:'+i+'"/>').join('')),
+     o:svg([0,1,2,3,4,5].map(i=>'<circle cx="'+(20+11*Math.sin(i*Math.PI/3)).toFixed(1)+'" cy="'+(16-11*Math.cos(i*Math.PI/3)).toFixed(1)+'" r="3.600" style="--i:'+i+'"/>').join(''))};
+ })();
  function properties(){
    const list=get('.list');
    list.replaceChildren();info.replaceChildren();snap.value=d.snap;markFoot();
@@ -689,8 +708,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
        refresh();
      };
    }
+   /* 자리와 각도는 끌어서 맞추는 일이 많다. 숫자 칸은 접어 두고 필요할 때 편다 */
+   let into=info;
    function numbers(heading,cells){
-     const box=document.createElement('div');box.className='nums';info.append(box);
+     const box=document.createElement('div');box.className='nums';into.append(box);
      box.append(Object.assign(document.createElement('b'),{textContent:heading}));
      for(const [caption,name,value,set] of cells){
        const label=document.createElement('label');label.textContent=caption;box.append(label);
@@ -726,8 +747,11 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    }else{
      numbers('크기 mm',o.size.map((v,k)=>[['가로','세로','높이'][k],'크기 mm'+'XYZ'[k],v,n=>o.size[k]=Math.max(.1,n)]));
      const stl=o.type==='stl';
+     into=document.createElement('details');into.className='spot';into.open=!!state.spot;into.innerHTML='<summary>🔢 자리와 각도를 숫자로</summary>';info.append(into);
+     {const box=into;box.ontoggle=()=>{state.spot=box.open;remember();};}
      numbers('위치 mm',o.pos.map((v,k)=>k===2&&!stl?['바닥에서','바닥에서 높이 (mm)',clearance(o),n=>setClearance(o,n)]:['XYZ'[k],'위치 mm'+'XYZ'[k],v,n=>o.pos[k]=n]));
      if(!stl)numbers('회전 °',o.rot.map((v,k)=>['XYZ'[k]+'축','회전 °'+'XYZ'[k],v,n=>o.rot[k]=n]));
+     into=info;
      if(stl){
        numbers('크기 한꺼번에',[['확대 %','현재 크기 대비 확대 (%)',100,n=>{if(n>0)o.size=o.size.map(v=>v*n/100);}]]);
        const e=row();
@@ -738,10 +762,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
        ['개수','개수',o.params.count,n=>o.params.count=Math.max(1,Math.min(30,Math.round(n)))],
        ['간격','간격',o.params.spacing,n=>o.params.spacing=Math.max(.1,n)]]);
    }
-   function slider(id,name,min,max,value,words,set){
+   function slider(id,name,min,max,value,words,set,step=1){
      const box=document.createElement('label'),bar=document.createElement('input'),head=document.createElement('b');
      box.className='smooth';head.textContent=words(value);
-     Object.assign(bar,{type:'range',min,max,step:1,value});bar.dataset.dz=id;bar.setAttribute('aria-label',name);
+     Object.assign(bar,{type:'range',min,max,step,value});bar.dataset.dz=id;bar.setAttribute('aria-label',name);
      bar.oninput=()=>{set(+bar.value);head.textContent=words(+bar.value);refresh(true);};
      bar.onchange=()=>refresh();
      box.append(head,bar);return box;
@@ -756,16 +780,48 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
      title.after(box);
    }
    if(!o.group&&!o.params.vertices&&['cyl','sphere','cone'].includes(o.type)){
-     const e=row(),word=n=>'곡면 '+n+'면'+(n===64?' (기본)':'')+(o.type==='cyl'&&n<=8?' · 각진 기둥':'');
+     const e=row(),word=n=>'◯ 곡면 '+n+'면'+(o.type==='cyl'&&n<=8?' · 각진 기둥':'');e.classList.add('mini');
      e.before(slider('sides','곡면을 나눈 수',o.type==='sphere'?8:3,64,Math.min(64,o.params.sides||64),word,n=>o.params.sides=n));
      for(const [name,n] of [['각지게',o.type==='sphere'?12:6],['조금 각지게',o.type==='sphere'?24:16],['매끈하게',64]])button(e,name,()=>{o.params.sides=n;refresh();},name+' (곡면 '+n+'면)','sides-'+n);
+   }
+   /* 모서리 둥글게 · 이어 그리기 · 여러 개 늘어놓기 */
+   if(!o.group&&!o.params.vertices&&['box','cyl'].includes(o.type)){
+     const most=Math.max(1,Math.floor(Math.min(o.size[0],o.size[1])/2*2)/2);
+     info.append(slider('round','모서리 둥글게 (mm)',0,most,Math.min(most,o.params.round||0),n=>'◜ 모서리 '+(n?n+' mm 둥글게':'각지게'),n=>{if(n)o.params.round=n;else delete o.params.round;},.5));
+   }
+   if(o.type==='draw'&&!o.group&&!o.rot.some(Boolean)&&!o.mirror)button(row(),'✏️ 이어 그리기',()=>hands.start(o),'이 모양에 선을 더 그려 넣기','draw-more').className='pri';
+   if(!o.group&&!['foot','stl','ribs'].includes(o.type)){
+     const rep=o.params.rep?.n>1?o.params.rep:null,box=document.createElement('div');box.className='rep';
+     box.innerHTML='<b>여러 개 놓기</b><div class="ways"></div>';info.append(box);
+     for(const [way,name] of [['','하나'],['x','옆으로'],['y','길이로'],['z','위로'],['o','둥글게']]){
+       const b=button(box.lastChild,'',()=>{
+         const wide=Math.max(o.size[0],o.size[1]);
+         if(way)o.params.rep={n:rep?.n||(way==='o'?6:3),way,gap:+(way==='z'?o.size[2]:way==='o'?wide*1.3:o.size['xy'.indexOf(way)]+2).toFixed(1)};else delete o.params.rep;
+         refresh();
+       },way?name+' 여러 개 늘어놓기':'하나만 두기','rep-'+(way||'one'));
+       b.innerHTML=WAYS[way]+'<span>'+name+'</span>';b.setAttribute('aria-pressed',(rep?.way||'')===way);
+     }
+     if(rep){
+       const wide=rep.way==='o';
+       box.append(slider('rep-n','개수',2,12,rep.n,n=>'개수 '+n+'개',n=>o.params.rep={...o.params.rep,n}),
+         slider('rep-gap',wide?'둥근 크기 (mm)':'간격 (mm)',1,Math.max(30,Math.ceil(rep.gap)),rep.gap,n=>(wide?'둥근 크기 ':'간격 ')+n+' mm',n=>o.params.rep={...o.params.rep,gap:n},.5));
+       button(box,'✂️ 낱개로 나누기',()=>{
+         const made=DesignShapes.poses(o).map((q,i)=>{
+           const c=DesignDoc.copy({...d,objects:[o]}).objects[0];delete c.params.rep;
+           if(i){c.id=DesignDoc.object(o.type).id;c.name=o.name+' '+(i+1);}
+           c.pos=q.pos.slice();c.rot=q.rot.slice();if(o.mirror)c.pos[0]=2*o.pos[0]-c.pos[0];
+           return c;
+         });
+         d.objects.splice(d.objects.indexOf(o),1,...made);d.selection=made.map(c=>c.id);refresh();
+       },'하나씩 따로 옮기고 고칠 수 있게 나누기','rep-split').className='wide';
+     }
    }
    const caption=document.createElement('label'),ghost=document.createElement('input');
    ghost.type='checkbox';ghost.dataset.dz='transparent';ghost.setAttribute('aria-label','투명하게 보기');
    ghost.checked=items.every(p=>p.ghost);ghost.indeterminate=!ghost.checked&&items.some(p=>p.ghost);
    ghost.onchange=()=>{for(const p of items)p.ghost=ghost.checked;refresh();};
-   caption.append(ghost,' 투명하게 보기');info.append(caption);
-   const e=row();
+   caption.append(ghost,' 투명하게 보기');
+   const e=row();e.classList.add('last');e.append(caption);
    if(o.type==='sphere'&&!o.params.vertices&&!o.group)button(e,o.params.half?'구로 바꾸기':'반구로 바꾸기',()=>{o.params.half=!o.params.half;refresh();});
    button(e,'👁 숨기기',hide,'숨기기 (H)','hide');
  }
@@ -841,7 +897,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  let active=false,flat=false,parts=[],hits=[],handles=[],seen=false;
  function show(on,outline,visible=true){
    const changed=active!==on;
-   if(!on||outline)dropCarry(false);
+   if(!on||outline){dropCarry(false);hands.stop();}
    active=on;flat=outline;
    desk.hidden=!on||outline;dims.hidden=!on||outline;cube.hidden=!visible||outline;
    for(const e of [barEdit,barPlane])e.hidden=!on||outline;
@@ -1021,6 +1077,23 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
    const plane=new T.Plane().setFromNormalAndCoplanarPoint(axis,center);
    return ray.ray.intersectPlane(plane,new T.Vector3())?.sub(center);
  }
+ let before=null;      // 그리는 동안에는 위에서 보고, 마치면 보던 방향으로 돌아온다
+ hands=DesignHands({view,main,cam,T,d,refresh:()=>refresh(),undo:()=>restore(false),
+   pad:aspectPad,floor:e=>planePoint(e,plane?plane.point.z:0),
+   cast:e=>{pointer(e);return ray.intersectObjects(world.userData.edit,false)[0]||null;},
+   add(o){if(plane){place([o],true);o.params.at={pos:o.pos.slice(0,2),size:o.size.slice(0,2)};}d.objects.push(o);},
+   enter(still){
+     picking=false;select(null);buttons();if(still)return;
+     before={p:cam.position.clone(),t:controls.target.clone(),z:cam.zoom};look(new T.Vector3(0,0,1));
+   },
+   leave(was,o){
+     if(was==='draw'){
+       if(o)d.selection=[o.id];
+       if(before){cam.position.copy(before.p);controls.target.copy(before.t);cam.zoom=before.z;cam.updateProjectionMatrix();controls.update();}
+       before=null;
+     }
+     if(parts.length)render(parts);buttons();
+   }});
  let drag,band=null;
  // 빈 곳을 끌면 네모 안에 걸린 도형을 한꺼번에 고른다
  function bandSelect(){
@@ -1072,7 +1145,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
 
    if(!chosen(o)||o.type==='blade')return;
    drag={id:e.pointerId,start,grabZ,grab:hit&&!h?planePoint(e,grabZ):null,h:h?.userData,alt:e.altKey,x:e.clientX,y:e.clientY,
-     objects:(h?members(o):movable()).map(obj=>[obj,{spacing:obj.params.spacing,pos:obj.pos.slice(),size:obj.size.slice(),rot:obj.rot.slice()}])};
+     objects:(h?members(o):movable()).map(obj=>[obj,{spacing:obj.params.spacing,rep:obj.params.rep,pos:obj.pos.slice(),size:obj.size.slice(),rot:obj.rot.slice()}])};
    if(drag.h?.axis){drag.last=drag.first=ringVector(drag.h);drag.angle=drag.degrees=0;drag.step=15;render(parts,true);}
  },true);
  view.addEventListener('dblclick',e=>{
@@ -1128,6 +1201,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
        if(e.shiftKey)scale.fill(Math.max(...scale.filter((v,k)=>h.sign[k])));
        o.size=initial.size.map((v,k)=>v*scale[k]);
        if(initial.spacing)o.params.spacing=initial.spacing*scale[1];
+       if(initial.rep)o.params.rep={...initial.rep,gap:initial.rep.gap*scale[Math.max(0,'xyz'.indexOf(initial.rep.way))]};
        o.pos=initial.pos.map((v,k)=>{
          const anchor=pos[k]-(e.altKey?0:(h.sign[k]||(k===2?1:0))*size[k]/2);
          return anchor+(v-anchor)*scale[k];
@@ -1189,6 +1263,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
      else if(ctrl&&(key==='c'||e.code==='KeyC')&&movable().length&&!String(getSelection()))action=copy;
      else if(ctrl&&(key==='v'||e.code==='KeyV')&&clipboard.length)action=paste;
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyW')action=()=>pick.click();
+     else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyM')action=()=>gaugeButton.click();
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyD')action=()=>{if(!attachButton.disabled)drop();};
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyF')action=home;
      else if(key==='escape'&&(picking||d.selection.length))action=()=>{if(picking){picking=false;buttons();}else select(null);};
@@ -1232,7 +1307,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,l
  scene.pad=aspectPad;scene.look=look;scene.layers={overlay,grid};scene.colorOf=o=>o?COLORS[kindOf(o)]:0xadb7c5;
  scene.tick=()=>{
    if(!seen&&parts.length&&desk.offsetWidth){seen=true;home();}      // 탭을 처음 열 때 비스듬히 본다
-   tick();placeAlarm();
+   tick();hands.tick();placeAlarm();
  };
  return {alarm:setAlarm,show,render,buttons,placeNew,openFiles,clearPlane:()=>setPlane(null),plane:()=>plane,colorOf:o=>COLORS[kindOf(o)]};
 }

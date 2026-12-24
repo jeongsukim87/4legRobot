@@ -1,6 +1,6 @@
 const DesignDoc=(()=>{
  const decorations={star:'별',heart:'하트',hex:'육각형',bolt:'번개',ring:'고리'};
- const names={...decorations,text:'글자',foot:'발',box:'상자',cyl:'원기둥',sphere:'구',cone:'원뿔',wedge:'쐐기',ribs:'가로 결',blade:'뼈대',stl:'가져온 모양'};
+ const names={...decorations,text:'글자',draw:'그린 모양',foot:'발',box:'상자',cyl:'원기둥',sphere:'구',cone:'원뿔',wedge:'쐐기',ribs:'가로 결',blade:'뼈대',stl:'가져온 모양'};
  let seq=0;
  function object(type,pos,size,params={}){
    return {id:Date.now()+'-'+seq++,type,hole:false,ghost:false,name:names[type],pos,rot:[0,0,0],size,params};

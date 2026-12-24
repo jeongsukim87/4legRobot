@@ -28,6 +28,10 @@
       goal: '구멍 모양을 뼈대에 겹치고 «점검하기»를 눌러 뚫린 다리를 봐요.', checks: ['뼈대에 구멍 겹치기', '뚫린 다리 보기'], point: [tile('hole', 'hole-cyl'), ['[data-dz=next]']],
       hints: ['«구멍»에서 하나를 골라 노란 뼈대 위에 놓아요. 구멍 모양은 회색으로 비쳐 보여요.', '아래쪽 «🔍 점검하기»를 누르면 구멍이 뚫려요. 단단한 모양도 오른쪽에서 «구멍»으로 바꿀 수 있어요.'],
       done: '빈 곳만큼 가벼워져요. 너무 많이 파면 약해지니 조심해요.' },
+    { id: 'row', art: 'dz-row', chapter: B, title: '구멍을 줄지어 뚫기', story: '큰 구멍 하나보다 작은 구멍 여러 개가 튼튼해요.',
+      goal: '작은 구멍을 하나 놓고, «여러 개 놓기»로 네 개 넘게 늘려요.', checks: ['구멍 놓기', '4개로 늘리기'], point: [tile('hole', 'hole-cyl'), ['#dzProps .ways', '#dzProps']],
+      hints: ['«구멍»에서 하나를 골라 뼈대 위에 놓아요.', '오른쪽 «여러 개 놓기»에서 «길이로»를 누르고 개수를 4까지 밀어요. 간격도 바꿀 수 있어요.'],
+      done: '개수와 간격은 언제든 다시 바꿀 수 있어요.' },
     { id: 'group', art: 'dz-group', chapter: B, title: '둘을 하나로 묶기', story: '여러 조각을 한꺼번에 옮기고 싶을 때가 있어요.',
       goal: '모양을 하나 복제한 뒤, 두 개를 그룹으로 묶어요.', checks: ['복제하기', '그룹으로 묶기'], point: [['[data-dz=duplicate]'], ['[data-dz=group]']],
       hints: ['모양을 고르고 위쪽 복제 단추(겹친 네모)를 눌러요. Ctrl+D도 돼요.', 'Shift를 누른 채 두 모양을 차례로 누른 다음, 그룹 단추(네모와 동그라미)를 눌러요.'],
@@ -48,14 +52,22 @@
       goal: '다른 뼈대를 고르고, «윤곽 고치기»에서 점을 하나 옮겨요.', checks: ['다른 뼈대 고르기', '점 옮기기'], point: [tile('blade', 'preset-1'), ['[data-dz=edit-outline]', '[data-dz="cat-blade"]']],
       hints: ['«뼈대»에서 지금과 다른 모양을 눌러요.', '«✏️ 윤곽 고치기»를 누르고 주황 점을 끌어요. 다 하면 «✔ 윤곽 완료»를 눌러요.'],
       done: '이 뼈대는 나만의 모양이에요!' },
+    { id: 'draw', art: 'dz-draw', chapter: C, title: '손으로 그려서 만들기', story: '상자와 원기둥으로 만들기 어려운 모양은 직접 그려요.',
+      goal: '«✏️ 그려서 만들기»로 판에 그림을 그려 입체로 만들어요.', checks: ['그리기 켜기', '그려서 만들기'], point: [tile('base', 'draw'), ['#dzPen']],
+      hints: ['«기본» 맨 아래 «✏️ 그려서 만들기»를 눌러요. 위에서 본 모습으로 바뀌어요.', '판 위에서 누른 채 끌어 그려요. «✔ 다 그렸어요»를 누르면 입체로 보여요.'],
+      done: '나뭇잎, 물갈퀴, 깃털… 동물의 발을 보고 따라 그려도 좋아요.' },
     { id: 'text', art: 'dz-text', chapter: C, title: '모둠 이름 새기기', story: '어느 모둠의 다리인지 알아볼 수 있게 이름을 새겨요.',
       goal: '«꾸미기»에서 글자를 꺼내 모둠 이름으로 바꿔요.', checks: ['글자 놓기', '모둠 이름 쓰기'], point: [tile('deco', 'text'), ['#dzProps .words input', '#dzProps']],
       hints: ['«꾸미기»에서 «글자»를 눌러 판이나 다리 위에 놓아요.', '오른쪽 «글자 쓰기» 칸에 모둠 이름이나 로봇 이름을 써요. 너무 작으면 흐릿하게 뽑혀요.'],
       done: '다리 네 개 모두 글자가 똑바로 읽혀요.' },
-    { id: 'support', art: 'dz-down', chapter: D, title: '서포트 없애기', story: '공중에 뜬 곳은 받침 기둥(서포트)이 있어야 뽑혀요. 필름도 더 들고 자국도 남아요.',
+    { id: 'support', art: 'dz-down', chapter: D, title: '서포트 없애기', story: '공중에 뜬 곳은 받침 기둥(서포트)이 있어야 뽑혀요. 재료도 더 들고 자국도 남아요.',
       goal: '모양을 하나 공중에 띄워 서포트를 만들어 보고, 다시 없애요.', checks: ['서포트 생기게 하기', '«서포트 없음» 만들기'], point: [['#supD'], ['#dzAlign summary', '#supD']],
       hints: ['모양 위의 주황 뿔을 위로 끌면 떠올라요. 아래쪽 «서포트» 표시를 누르면 기둥이 보여요.', '정렬 단추를 눌러 «바닥에 붙이기»를 골라요. 비스듬히 이어도 기둥이 줄어요.'],
       done: '서포트가 없으면 빨리 뽑히고 겉도 매끈해요.' },
+    { id: 'strong', art: 'dz-strong', chapter: D, title: '튼튼한 다리', story: '걸을 때마다 발끝이 바닥을 밀어요. 약한 다리는 그때 부러져요.',
+      goal: '점검의 «튼튼함»이 원래 다리의 1.5배를 넘게 고쳐요.', checks: ['튼튼함 보기', '1.5배 넘기'], point: [['[data-card=strong]', '[data-dz=step2]'], ['#dzCards [data-card=strong]', '[data-dz=step2]']],
+      hints: ['아래쪽 «② 점검»을 누르고 «튼튼함» 카드를 눌러요. 붉은 곳이 힘을 많이 받아요.', '①로 돌아가 붉은 곳에 모양을 덧대거나 뼈대를 넓혀요. 다 고치면 다시 점검해요.'],
+      done: '무게도 같이 늘었나요? 가벼우면서 튼튼한 모양을 찾는 게 진짜 실력이에요.' },
     { id: 'try', art: 'dz-walk', chapter: D, title: '끼워서 걸어 보기', story: '다 만들었으면 로봇에 끼워 봐야죠!',
       goal: '점검한 다리를 로봇에 끼우고, 걸으면서 부딪히는지 봐요.', checks: ['점검하기', '끼워 보기', '걸으면서 부딪히나 보기'], point: [['[data-dz=step2]'], ['[data-dz=step3]'], ['[data-dz=fit]']],
       hints: ['아래쪽 «② 점검»을 눌러요. 빨간 카드가 있으면 눌러서 까닭을 봐요.', '«③ 끼워 보기»에서 «🚶 걸으면서 부딪히나 보기»를 눌러요.'],
@@ -77,6 +89,8 @@
     plane: '<path d="M20 58h60l20-18H40Z" fill="#ffb76b"/><path class="dmPlane" d="M34 42h56l12-12H46Z" fill="#ff2fd055" stroke="#ff7be5" stroke-width="1.5"/><path class="dmDrop" d="M60 14h16v16H60Z" fill="#8cc8ff"/>',
     foot: '<path d="M52 4h16l-3 34h-10Z" fill="#ffb76b"/><path class="dmF1" d="M55 36h10l16 20H39Z" fill="#63dfb2"/><path class="dmF2" d="M54 36h12l12 10-6 14-5-10-7 12-7-12-5 10-6-14Z" fill="#63dfb2"/>',
     outline: '<path class="dmLine" d="M42 8h36L70 60H50Z" fill="#ff852755" stroke="#ffac58" stroke-width="2"/><g fill="#fff"><circle cx="50" cy="60" r="4"/><circle class="dmDot" cx="70" cy="60" r="4"/></g>',
+    row: '<path d="M10 20h100v30H10Z" fill="#ffb76b"/><g fill="#141a2b"><circle cx="26" cy="35" r="7"/><circle class="dmN n1" cx="48" cy="35" r="7"/><circle class="dmN n2" cx="70" cy="35" r="7"/><circle class="dmN n3" cx="92" cy="35" r="7"/></g>',
+    draw: '<path class="sheet" d="M14 6h92v58H14Z"/><path class="dmInk" pathLength="100" d="M30 48C34 18 48 18 56 36s20 14 32-16" fill="none" stroke="#ffb76b" stroke-width="8" stroke-linecap="round"/>',
     text: '<path d="M18 22h84v32H18Z" fill="#ffb76b"/><text x="60" y="46" text-anchor="middle" font-size="22" font-weight="800" fill="#4a2c10">1모둠</text>',
   };
   const css = document.createElement('style');
@@ -92,6 +106,7 @@
  .dmBox{animation-name:dmShow}@keyframes dmShow{0%,55%{opacity:0}70%,100%{opacity:1}}
  .dmFlip{animation-name:dmFlip}@keyframes dmFlip{0%,20%{opacity:0}45%,100%{opacity:1}}
  .dmDrop{animation-name:dmDrop}@keyframes dmDrop{0%,20%{transform:translateY(-10px)}50%,100%{transform:translateY(9px)}}
+ .dmN{animation:dmFlip 3.4s infinite}.dmN.n2{animation-delay:.25s}.dmN.n3{animation-delay:.5s}.dmInk{stroke-dasharray:100;animation:dmInk 3.4s infinite}@keyframes dmInk{0%,10%{stroke-dashoffset:100}65%,100%{stroke-dashoffset:0}}
  .dmF1{animation-name:dmF1}.dmF2{animation-name:dmF2}@keyframes dmF1{0%,45%{opacity:1}50%,95%{opacity:0}}@keyframes dmF2{0%,45%{opacity:0}50%,95%{opacity:1}}
  .dmDot{animation-name:dmDot}@keyframes dmDot{0%,30%{transform:none}60%,100%{transform:translate(9px,-7px)}}
 }
@@ -123,6 +138,9 @@
     mirror: s => [fresh(s).some(o => o.mirror), !!flags.align],
     plane: s => [!!s.plane, fresh(s).some(o => seen[o.id].plane)],
     foot: s => { const f = own(s).find(o => o.type === 'foot'); if (f) flags['foot-' + f.params.style] = true; const n = Object.keys(flags).filter(k => k.startsWith('foot-')).length; return [n > 0, n > 1]; },
+    row: s => { const list = own(s).filter(o => o.hole); return [list.length > 0, list.some(o => (o.params.rep?.n || 1) >= 4)]; },
+    draw: s => { if (!$('dzPen').hidden) flags.pen = true; const made = fresh(s).some(o => o.type === 'draw'); return [!!flags.pen, made && $('dzPen').hidden]; },
+    strong: s => { if (s.step === 2 && s.strong) flags.seen = true; return [!!flags.seen, s.strong >= 1.5]; },
     outline: s => { const now = outline(s), preset = s.presets.some(p => JSON.stringify(p) === now); return [preset && now !== base.outline, !preset && now !== base.outline]; },
     text: s => { const list = own(s).filter(o => o.type === 'text'); return [list.length > 0, list.some(o => o.params.text.trim() && o.params.text !== '로봇' && base.words[o.id] !== o.params.text)]; },
     support: s => { if (s.support && s.support !== 'ok') flags.post = true; return [!!flags.post, !!flags.post && s.support === 'ok']; },
@@ -145,7 +163,7 @@
   const mc = window.MissionCard.create({ mode: 'design', key: 'design_mission_done', btnId: 'dzMisBtn', cardId: 'dzMis', heading: '설계 미션', missions: MIS,
     title: '모양 놓기부터 점검까지, 기능을 하나씩 해 보는 미션이에요', optionalTip: ' ★ 는 3D 프린터가 있을 때 하는 선택 미션이에요.',
     onStart(i) {
-      if (peek().step !== 1 && !['try', 'memo', 'print'].includes(MIS[i].id)) window.DesignTab.goStep(1);
+      if (peek().step !== 1 && !['strong', 'try', 'memo', 'print'].includes(MIS[i].id)) window.DesignTab.goStep(1);
       const s = peek();
       flags = {}; seen = {}; look(s);
       base = { ids: new Set(s.d.objects.map(o => o.id)), groups: new Set(s.d.objects.map(o => o.group).filter(Boolean)), dir: s.dir, outline: outline(s), words: Object.fromEntries(s.d.objects.filter(o => o.type === 'text').map(o => [o.id, o.params.text])) };

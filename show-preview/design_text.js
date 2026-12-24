@@ -53,10 +53,9 @@ const DesignText=(()=>{
  }
  const area=l=>l.reduce((s,a,i)=>{const b=l[(i+1)%l.length];return s+a[0]*b[1]-a[1]*b[0];},0)/2;
  const inside=([x,y],l)=>l.reduce((c,a,i)=>{const b=l[(i+1)%l.length];return (a[1]>y)!==(b[1]>y)&&x<a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1])?!c:c;},false);
- function make(words){
-   const text=clean(words),px=text&&pixels(text);
-   if(!px)return null;
-   const all=loops(px).map(slim).filter(l=>l.length>2&&Math.abs(area(l))>20);
+ /* 채워진 칸의 테두리를 따라 두께 1짜리 도형을 만든다 (글자와 손그림이 같이 쓴다) */
+ function solid(px,least=20){
+   const all=loops(px).map(slim).filter(l=>l.length>2&&Math.abs(area(l))>least);
    const solids=all.filter(l=>area(l)>0).map(loop=>({loop,holes:[],size:area(loop)})).sort((a,b)=>a.size-b.size);
    for(const l of all)if(area(l)<0)solids.find(s=>inside(l[0],s.loop))?.holes.push(l);
    if(!solids.length)return null;
@@ -76,7 +75,13 @@ const DesignText=(()=>{
      }
      cuts.push(vertices.length-from);
    }
+   return {vertices,cuts,lo,hi};
+ }
+ function make(words){
+   const text=clean(words),px=text&&pixels(text),made=px&&solid(px);
+   if(!made)return null;
+   const {vertices,cuts,lo,hi}=made;
    return {text,vertices,cuts,aspect:(hi[0]-lo[0])/(hi[1]-lo[1])};
  }
- return {make,clean,LIMIT};
+ return {make,solid,clean,LIMIT};
 })();

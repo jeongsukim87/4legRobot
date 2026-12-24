@@ -38,7 +38,7 @@ const DesignSupport=(()=>{
  // parts: [{mesh, o}] — o 가 없으면 서보 자리(고정), o.hole 이면 구멍
  function compute(parts){
    const solids=parts.filter(p=>!p.o?.hole&&p.mesh.length),holes=parts.filter(p=>p.o?.hole&&p.mesh.length);
-   const none={area:0,volume:0,level:0,columns:[],patches:[],owners:new Map(),cell:.5};
+   const none={area:0,volume:0,level:0,columns:[],patches:[],owners:new Map(),cell:.5,rows:[]};
    if(!solids.length)return none;
    const min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9];
    for(const p of solids){
@@ -68,6 +68,18 @@ const DesignSupport=(()=>{
        }
      });
    });
+   /* 다리 길이 방향으로 자른 단면들: 넓이와 휨에 버티는 정도(단면계수) */
+   const rows=[];
+   for(let j=0;j<g.ny;j++){
+     let n=0,sx=0,sz=0,xx=0,zz=0,x0=1e9,x1=-1,z0=1e9,z1=-1;
+     for(let k=0;k<g.nz;k++)for(let i=0,at=k*layer+j*g.nx;i<g.nx;i++,at++)if(full[at]===1){
+       n++;sx+=i;sz+=k;xx+=i*i;zz+=k*k;
+       if(i<x0)x0=i;if(i>x1)x1=i;if(k<z0)z0=k;if(k>z1)z1=k;
+     }
+     if(!n)continue;
+     const cx=sx/n,cz=sz/n,w=(sum,c,lo,hi)=>(sum-n*c*c+n/12)/(Math.max(hi-c,c-lo)+.5)*cell**3;
+     rows.push({y:g.y+j*cell,area:n*cell*cell,wx:w(xx,cx,x0,x1),wz:w(zz,cz,z0,z1)});
+   }
    const {nx,ny,nz}=g,bridge=Math.round(BRIDGE/cell),few=SMALL/cell**2;
    const mark=new Uint8Array(layer),columns=[],patches=[],owners=new Map();
    let area=0,volume=0;
@@ -115,8 +127,16 @@ const DesignSupport=(()=>{
        }
      }
    }
-   return {area,volume,level:!area?0:area<120&&volume<250?1:2,columns,patches,owners,cell};
+   return {area,volume,level:!area?0:area<120&&volume<250?1:2,columns,patches,owners,cell,rows};
  }
- return {compute};
+ /* 발끝을 땅에 대고 서 있을 때 어디가 가장 힘든지 어림한다. 위에서 누르는 힘 1, 옆으로 미는 힘 0.35 씩.
+    서보 자리는 단단히 잡혀 있다고 보고, 뾰족한 발끝 4 mm 는 뺀다. 숫자는 견줄 때만 뜻이 있다 */
+ function stress(rows,top){
+   if(!rows.length)return {list:[],max:0,y:0};
+   const foot=rows[0].y,list=rows.filter(r=>r.y>foot+4&&r.y<top).map(r=>({y:r.y,s:1/r.area+.35*(r.y-foot)*(1/r.wx+1/r.wz)}));
+   const worst=list.reduce((a,b)=>b.s>a.s?b:a,{s:0,y:foot});
+   return {list,max:worst.s,y:worst.y};
+ }
+ return {compute,stress};
 })();
 if(typeof module!=='undefined')module.exports=DesignSupport;

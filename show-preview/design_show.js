@@ -12,6 +12,7 @@ const DesignPics=(()=>{
    piece:'<g class="part"><path d="M16 22h42v9a6 6 0 1 1 0 12v9H16Z"/></g><g class="other"><path d="M58 22h46v30H58v-9a6 6 0 1 0 0-12Z"/></g>',
    plate:'<path class="sheet" d="M32 5h56v60H32Z"/><path class="grid" d="M46 5v60M60 5v60M74 5v60M32 20h56M32 35h56M32 50h56"/>'+
      [[36,8],[62,8],[36,38],[62,38]].map(([x,y],i)=>'<g transform="translate('+(x+(i%2?21:0))+' '+y+') scale('+(i%2?-.82:.82)+' .74)"><path class="mini m'+i+'" d="'+legPath+'"/></g>').join(''),
+   strong:'<path class="wall" d="M8 6h12v58H8Z"/><g class="beam"><path d="M20 24h74v13H20Z"/><path class="crack" d="M44 22l5 7-5 4 5 7"/></g><path class="push" d="M88 2v14m-6-6l6 7 6-7"/>',
    support:bed+'<g class="part"><path d="M22 62V20h64v11H44v31Z"/></g>'+posts([[54,32],[64,32],[74,32],[83,32]])+'<g class="head">'+nozzle+'</g>',
    /* 서포트가 뭐예요? */
    fall:bed+'<g class="part"><path d="M12 62V26h20v36Z"/></g><g class="strand"><path d="M32 26h58v7H32Z"/></g><g class="head">'+nozzle+'</g>',
@@ -21,6 +22,12 @@ const DesignPics=(()=>{
    down:bed+posts([[44,42],[54,42],[66,42],[76,42]])+'<g class="mover"><path d="M36 16h48v26H36Z"/></g>',
    slope:bed+'<g class="part"><path d="M20 62V14h18v48Z"/></g><g class="before"><path d="M38 14h52v10H38Z"/></g>'+posts([[50,25],[62,25],[74,25],[86,25]])+'<g class="after"><path d="M38 14h52v2L38 58Z"/></g>',
    flip:bed+posts([[32,27],[42,27],[78,27],[88,27]])+'<g class="mover"><path d="M24 14h72v12H66v36H54V26H24Z"/></g>',
+   sketch:'<path class="sheet" d="M14 6h92v58H14Z"/><path class="trail" pathLength="100" d="M30 48C34 18 48 18 56 36s20 14 32-16"/><g class="pen"><path class="hand" d="M0 0l3-11 12-12 7 7-12 12Z"/></g>',
+   many:'<path class="solid n0" d="M8 26h18v18H8Z"/><path class="solid n1" d="M36 26h18v18H36Z"/><path class="solid n2" d="M64 26h18v18H64Z"/><path class="solid n3" d="M92 26h18v18H92Z"/>',
+   /* 튼튼하게 만드는 법 */
+   wide:'<path class="sheet" d="M14 4h92v62H14Z"/><path class="weak" d="M46 4h28l-8 31 8 31H46l8-31Z"/><path class="wider" d="M42 4h36v62H42Z"/>',
+   thick:bed+'<g class="tall"><path class="solid" d="M26 50h68v12H26Z"/></g><path class="tip" d="M60 14l8 11H52Z"/>',
+   small:'<path class="solid" d="M14 18h92v34H14Z"/><circle class="one" cx="60" cy="35" r="14"/><g class="few"><circle cx="30" cy="35" r="6"/><circle cx="50" cy="35" r="6"/><circle cx="70" cy="35" r="6"/><circle cx="90" cy="35" r="6"/></g>',
    /* 이렇게 만들어요 */
    take:'<path class="sheet" d="M52 34l34-14 30 16-34 18Z"/><path class="bag" d="M4 10h34v50H4Z"/><path class="slot" d="M9 16h10v10H9ZM23 16h10v10H23ZM9 31h10v10H9Z"/><g class="toy"><path d="M22 30h14v14H22Z"/><path class="hand" d="M32 41l12 5-5 2-2 5Z"/></g>',
    size:'<g class="grow"><path d="M34 26h36v32H34Z"/></g><path class="dot" d="M31 55h6v6h-6ZM31 23h6v6h-6Z"/><g class="pull"><path class="dot" d="M67 23h6v6h-6Z"/><path class="hand" d="M72 28l12 5-5 2-2 5Z"/></g>',
@@ -47,6 +54,9 @@ const DesignPics=(()=>{
  .dzPic .other{fill:#ffd08f}.dzPic .sheet{fill:#22335c;stroke:#7fa4ff;stroke-width:1.5}.dzPic .grid{stroke:#3c5491;stroke-width:1;fill:none}
  .dzPic .mini{fill:#ffb76b}.dzPic .m1,.dzPic .m3{fill:#8cc8ff}
  .dzPic .bag{fill:#1c2741;stroke:#4a5d94;stroke-width:1.5}.dzPic .slot{fill:#6fb6ff}.dzPic .hand{fill:#fff;stroke:#1b2232;stroke-width:1.2}
+ .dzPic .wall{fill:#6d86b8}.dzPic .beam{fill:#ffb76b}.dzPic .push{fill:none;stroke:#59a2ff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.dzPic .crack{fill:none;stroke:#ff3b3b;stroke-width:3;opacity:0}[data-s=warn] .p-strong .crack,[data-s=bad] .p-strong .crack{opacity:1}[data-s=bad] .p-strong .beam{fill:#ff9a8a}
+ .dzPic .trail{fill:none;stroke:#ffb76b;stroke-width:8;stroke-linecap:round}.p-sketch .pen{transform:translate(88px,20px)}.p-many .solid{opacity:.62}.p-many .n0{opacity:1}
+ .dzPic .weak{fill:#ff8a80}.dzPic .wider{fill:#ffb76b}.dzPic .one{fill:#ff6b6b}.dzPic .few{fill:#141a2b}
  .dzPic .cone{fill:#ff8a1f}.dzPic .ghosted{fill:none;stroke:#8fa0c0;stroke-width:1.5;stroke-dasharray:4 3}.dzPic .raise{transform:translateY(-12px)}
  .dzPic .dot{fill:#fff;stroke:#1b2232}.dzPic .arc{fill:none;stroke:#59a2ff;stroke-width:4}.dzPic .tip{fill:#59a2ff}
  .dzPic .drill{fill:#919ba7aa;stroke:#d5dcea;stroke-width:1.5}.dzPic .gap{fill:#141a2b}
@@ -63,6 +73,7 @@ const DesignPics=(()=>{
  [data-s=bad] .p-plate .mini{transform:scale(1.45)}[data-s=bad] .p-plate .sheet{stroke:#ff6b6b}
  .p-support .head{transform:translate(98px,24px)}[data-s=wait] .dzPic{opacity:.38;filter:grayscale(1)}
  .p-fall .strand{transform-origin:32px 29px;transform:rotate(34deg)}.p-fall .head{transform:translate(92px,24px)}
+ .p-small .one{opacity:0}.p-thick .tall{transform:scaleY(2.2);transform-origin:0 62px}
  .p-slope .before{opacity:0}.p-slope .posts,.p-down .posts,.p-flip .posts{opacity:0}
  .p-down .mover{transform:translateY(20px)}.p-flip .mover{transform:rotate(180deg);transform-origin:60px 38px}
  .p-scar .posts{opacity:.25}.p-bore .drill{opacity:0}.p-mount .servo{transform:translateX(-37px)}
@@ -72,6 +83,9 @@ const DesignPics=(()=>{
   .play[data-s=bad] .p-piece .other{animation:dzFloat 1.8s ease-in-out infinite alternate}
   .play .p-plate .mini{animation:dzPop .4s ease-out backwards}.play .p-plate .m1{animation-delay:.15s}.play .p-plate .m2{animation-delay:.3s}.play .p-plate .m3{animation-delay:.45s}
   .play .p-support .posts path{animation:dzRise 1s ease-out backwards;transform-origin:0 62px}.play .p-support .head{animation:dzSweep 1.6s linear}
+  .play .p-strong .beam{animation:dzBend 1.1s ease-in-out 3 alternate;transform-origin:20px 30px}.play .p-strong .push{animation:dzPush 1.1s ease-in-out 3 alternate}
+  .p-sketch .trail{stroke-dasharray:100;animation:dzInk 3.4s infinite}.p-sketch .pen{animation:dzPen 3.4s infinite}.p-many .n1,.p-many .n2,.p-many .n3{animation:dzMany 3.4s infinite backwards}.p-many .n2{animation-delay:.3s}.p-many .n3{animation-delay:.6s}
+  .p-wide .wider,.p-small .few{animation:dzShow 4s infinite}.p-small .one{animation:dzGone 4s infinite}.p-thick .tall{animation:dzTall 4s infinite;transform-origin:0 62px}.p-thick .tip{animation:dzGone 4s infinite}
   .p-fall .strand{animation:dzFall 4s infinite}.p-fall .head{animation:dzHead 4s infinite}
   .p-prop .posts path{animation:dzPost 4s infinite;transform-origin:0 62px}.p-prop .strand{animation:dzLay 4s infinite;transform-origin:32px 0}
   .p-scar .posts{animation:dzOff 4s infinite}.p-scar .rough{animation:dzShow 4s infinite}
@@ -87,6 +101,9 @@ const DesignPics=(()=>{
   .p-dance .robot{animation:dzBob .5s infinite alternate;transform-origin:60px 60px}.p-dance .note{animation:dzBob .5s infinite alternate-reverse;transform-origin:96px 16px}
   .p-lab .run{animation:dzRun 3.4s infinite}.p-lab .two{animation-name:dzRun2}
  }
+ @keyframes dzInk{0%,10%{stroke-dashoffset:100}65%,to{stroke-dashoffset:0}}@keyframes dzPen{0%,10%{transform:translate(30px,48px)}28%{transform:translate(43px,24px)}42%{transform:translate(58px,39px)}55%{transform:translate(76px,42px)}65%,to{transform:translate(88px,20px)}}@keyframes dzMany{0%,8%{opacity:0;transform:translateX(-28px)}28%,90%{opacity:.62;transform:none}to{opacity:0}}
+ @keyframes dzTall{0%,30%{transform:none}60%,to{transform:scaleY(2.2)}}
+ @keyframes dzBend{to{transform:skewY(12deg)}}@keyframes dzPush{to{transform:translateY(17px)}}
  @keyframes dzUp{from{transform:translateY(34px)}}@keyframes dzStuck{0%{transform:translateY(34px)}40%,70%{transform:translateY(16px)}50%{transform:translate(2px,18px)}60%{transform:translate(-2px,18px)}to{transform:translateY(20px)}}
  @keyframes dzIn{from{transform:translateY(-34px)}}@keyframes dzJoin{from{transform:translateX(26px)}}@keyframes dzFloat{to{transform:translate(15px,-3px) rotate(3deg)}}
  @keyframes dzPop{from{transform:scale(0);opacity:0}}@keyframes dzRise{from{transform:scaleY(0)}}@keyframes dzSweep{0%{transform:translate(28px,58px)}50%{transform:translate(34px,32px)}75%{transform:translate(44px,18px)}to{transform:translate(98px,24px)}}
@@ -124,6 +141,8 @@ const DesignPics=(()=>{
  #dzCards .wide{grid-column:1/-1;grid-template-columns:46% 1fr;align-items:center;gap:0 10px;text-align:left}#dzCards .wide .dzPic{grid-row:1/4}
  #dzCards .gauge{position:relative;height:9px;border-radius:5px;background:linear-gradient(90deg,#3f9e6b 0 33%,#c79a2c 33% 66%,#c9543f 66%);margin-right:26px}
  #dzCards .gauge i{position:absolute;top:-4px;width:7px;height:17px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #0d1420;transition:left .5s}
+ #dzLayer{display:flex;align-items:center;gap:8px;padding:5px 9px;border:1px solid #3a4560;border-radius:9px;background:#0f1726;font-size:13px}#dzLayer input{flex:1;min-width:0}#dzLayer b{width:58px;text-align:right}#dzLayer button{padding:2px 9px}
+ #dzCards [data-card=strong] .gauge{background:linear-gradient(90deg,#c9543f 0 27%,#c79a2c 27% 45%,#3f9e6b 45%)}
  #dzCards .wide b,#dzCards .wide small{align-self:end}
  #dzFix{display:flex;flex-wrap:wrap;gap:6px}#dzFix p{flex:1 1 100%;margin:0;line-height:1.5}#dzFix button{flex:1 1 120px;min-height:34px}#dzFix .pri,#dzWin .pri{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}
  #dzWin details{color:#a9b8d4}#dzWin details output{display:block;white-space:pre-line;font-size:12px;line-height:1.55;color:#c8d3ea}#dzWin summary{cursor:pointer;font-size:12px}
@@ -258,6 +277,50 @@ function DesignShow({scene,view,mount,servo,backPlate,ghosts,marks,red}){
        });
        fly([.35,-1,1.25],{size:[w+50,h+40,8],center:[w/2,h/2,4]});
      },draw(k){this.legs.forEach((m,i)=>{const e=ease(k*2.2-i*.35);m.position.z=m.userData.z+70*(1-e);m.visible=e>0;});}},
+   /* 서보 자리를 잡고 발끝을 옆으로 민다. 힘을 많이 받는 곳일수록 붉고, 많이 휜다 */
+   strong:{time:2400,build(data){
+       scene.layers.overlay.visible=false;
+       const {list,stock,y:weak}=data.strong,src=data.mesh,out=[],color=[];
+       const lo=list[0]?.y??0,hi=list.at(-1)?.y??1,step=(hi-lo)/60||1,at=y=>list[Math.max(0,Math.min(list.length-1,Math.round((y-lo)/(hi-lo||1)*(list.length-1))))]?.s||0;
+       // 위에서부터 휜 정도를 쌓아 내려오면 그 높이에서 옆으로 얼마나 밀리는지 나온다
+       const bend=new Float32Array(61);let slope=0;
+       for(let i=59;i>=0;i--){slope+=at(lo+i*step)*step;bend[i]=bend[i+1]+slope*step;}
+       const top=bend[0]||1;this.shift=y=>{if(y>=hi)return 0;if(y<=lo)return 1+(lo-y)*slope/top;const q=(y-lo)/step,i=Math.floor(q);return (bend[i]+(bend[Math.min(60,i+1)]-bend[i])*(q-i))/top;};
+       const ok=new T.Color(0x57d08a),mid=new T.Color(0xffd45c),hot=new T.Color(0xff3b30),c=new T.Color();
+       const paint=y=>{const v=y>=hi?.2:at(y)/stock;if(v<.9)c.copy(ok).lerp(mid,Math.max(0,(v-.35)/.55));else c.copy(mid).lerp(hot,Math.min(1,(v-.9)/.9));color.push(c.r,c.g,c.b);};
+       // 길쭉한 삼각형은 4 mm 마다 나누어야 부드럽게 휜다
+       const work=[];for(let i=0;i<src.length;i+=9)work.push([0,3,6].map(k=>[src[i+k],src[i+k+1],src[i+k+2]]));
+       const split=src.length<9*40000;
+       while(work.length){
+         const t=work.pop(),dy=[0,1,2].map(k=>Math.abs(t[k][1]-t[(k+1)%3][1])),k=dy.indexOf(Math.max(...dy));
+         if(split&&dy[k]>4&&t[k][1]!==t[(k+1)%3][1]&&Math.min(...t.map(p=>p[1]))<hi){
+           const a=t[k],b=t[(k+1)%3],q=t[(k+2)%3],m=a.map((v,i)=>(v+b[i])/2);work.push([a,m,q],[m,b,q]);continue;
+         }
+         for(const p of t){out.push(...p);paint(p[1]);}
+       }
+       this.rest=new Float32Array(out);
+       const g=geometry(this.rest.slice());g.setAttribute('color',new T.BufferAttribute(new Float32Array(color),3));
+       this.leg=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));this.leg.frustumCulled=false;
+       const box=G.bounds(src);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+       for(let i=0;i<out.length;i+=3)if(Math.abs(out[i+1]-weak)<4){x0=Math.min(x0,out[i]);x1=Math.max(x1,out[i]);z0=Math.min(z0,out[i+2]);z1=Math.max(z1,out[i+2]);}
+       this.band=new T.Mesh(new T.BoxGeometry(Math.max(1,x1-x0)+3,2.5,Math.max(1,z1-z0)+3),new T.MeshBasicMaterial({color:0xff3b30,transparent:true,depthWrite:false}));
+       this.band.position.set((x0+x1)/2,weak,(z0+z1)/2);this.band.visible=data.strong.ratio<.9;this.mid=(x0+x1)/2;this.weak=weak;
+       const foot=out.reduce((m,v,i)=>i%3===1&&v<m[1]?[out[i-1],v,out[i+1]]:m,[0,1e9,0]);
+       const push=new T.Group(),head=new T.Mesh(new T.ConeGeometry(2.6,6,20),new T.MeshBasicMaterial({color:0x59a2ff})),rod=new T.Mesh(new T.CylinderGeometry(1,1,9,14),head.material);
+       head.rotation.z=rod.rotation.z=-Math.PI/2;head.position.x=-3.500;rod.position.x=-11;push.add(head,rod);push.position.set(foot[0]-3,foot[1]+2,Math.max(2,foot[2]));this.push=push;this.foot=push.position.x;
+       group.add(this.leg,this.band,push);
+       fly([.35,-.75,1.3],grow(box,6));
+     },draw(k,t){
+       const swing=calm.matches?.6:Math.sin(Math.min(1,k*1.5)*Math.PI/2)*(k<1?1:.62+.38*Math.cos((t-start-this.time)/420)),far=13*swing;
+       const p=this.leg.geometry.attributes.position,a=p.array,r=this.rest;
+       if(Math.abs(far-(this.last??-99))>.05){
+         this.last=far;
+         for(let i=0;i<a.length;i+=3)a[i]=r[i]+far*this.shift(r[i+1]);
+         p.needsUpdate=true;
+       }
+       this.push.position.x=this.foot+far;this.band.position.x=this.mid+far*this.shift(this.weak);
+       this.band.material.opacity=.28+.2*Math.sin(t/170);
+     }},
    support:{time:4200,bare:true,build(data){
        scene.layers.overlay.visible=false;
        const box=G.bounds(data.mesh);this.box=box;
@@ -309,12 +372,17 @@ function DesignShow({scene,view,mount,servo,backPlate,ghosts,marks,red}){
      for(const g of [servo,backPlate])for(const m of g.children)if(!marks().includes(m))m.visible=true;
      for(const {material:m} of world.userData.edit||[])Object.assign(m,{opacity:Math.min(m.opacity,now.glass),transparent:true,depthWrite:false});
    }
-   now?.draw(calm.matches?1:Math.min(1,(t-start)/now.time),t,now.data);
+   if(!now)return;
+   const k=now.hold??(calm.matches?1:Math.min(1,(t-start)/now.time));
+   now.draw(k,t,now.data);api.frame?.(k,now.box);
  }
  /* ① 설계에서 «서포트» 단추를 켜면 만드는 동안에도 기둥을 보여 준다 */
  function preview(list){
    drop(columns);columns=null;
    if(list?.length){columns=posts(list);world.add(columns);}
  }
- return {play,clear,tick,preview,time:name=>calm.matches?0:SCENES[name].time};
+ /* 층 밀대: 어느 층까지 쌓았는지 손으로 넘겨 본다 (null 이면 처음부터 다시 틀기) */
+ function seek(k){if(!now)return;now.hold=k===null?undefined:k;if(k===null)start=performance.now();}
+ const api={play,clear,tick,preview,seek,frame:null,time:name=>calm.matches?0:SCENES[name].time};
+ return api;
 }

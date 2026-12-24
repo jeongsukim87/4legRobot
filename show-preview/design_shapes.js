@@ -35,6 +35,46 @@ const DesignShapes=(()=>{
    if(!rounds.has(key))rounds.set(key,round(type,half,sides));
    return rounds.get(key);
  }
+ /* 모서리 둥글게(params.round): 옆 모서리와 윗모서리만 둥글린다. 바닥은 반듯해야 판에 잘 붙고 서포트도 안 생긴다 */
+ const softs=new Map();
+ function softened(type,[w,l,h],round,sides=64){
+   sides=Math.max(3,Math.min(64,Math.round(sides)||64));
+   const key=[type,w,l,h,round,sides].join();
+   if(softs.has(key))return softs.get(key);
+   const half=Math.min(w,l)/2,R=Math.min(round,half*.98),top=Math.min(R*.85,h*.9),N=6;
+   const ring=d=>type==='cyl'?Array.from({length:sides},(_,i)=>{const a=i*2*Math.PI/sides;return [(w/2-d)*Math.cos(a),(l/2-d)*Math.sin(a)];}):
+     [[1,1],[-1,1],[-1,-1],[1,-1]].flatMap(([x,y],q)=>Array.from({length:9},(_,i)=>{
+       const a=(q+i/8)*Math.PI/2;
+       return [x*(w/2-R)+(R-d)*Math.cos(a),y*(l/2-R)+(R-d)*Math.sin(a)];
+     }));
+   const rows=[[0,0]];
+   for(let k=0;k<=N;k++){const a=k/N*Math.PI/2;rows.push([top*(1-Math.cos(a)),h-top+top*Math.sin(a)]);}
+   const out=[],put=(...points)=>{for(const [x,y,z] of points)out.push(x/w,y/l,z/h-.5);};
+   let prev;
+   rows.forEach(([d,z],j)=>{
+     const now=ring(d).map(([x,y])=>[x,y,z]);
+     now.forEach((a,i)=>{
+       const k=(i+1)%now.length,b=now[k];
+       if(prev)put(prev[i],prev[k],b,prev[i],b,a);
+       if(!j)put([0,0,z],b,a);else if(j===rows.length-1)put([0,0,z],a,b);
+     });
+     prev=now;
+   });
+   if(softs.size>200)softs.clear();
+   softs.set(key,out);return out;
+ }
+ /* 여러 개 늘어놓기(params.rep): 첫 번째는 제자리에 두고, 나머지를 줄지어(x·y·z) 또는 둥글게(o) 놓는다 */
+ const repeats=o=>o.params.rep?.n>1&&!['blade','foot','stl','ribs'].includes(o.type);
+ function poses(o){
+   if(!repeats(o))return [o];
+   const {n,gap,way}=o.params.rep;
+   return Array.from({length:Math.min(12,Math.round(n))},(_,i)=>{
+     const pos=o.pos.slice(),rot=o.rot.slice(),k='xyz'.indexOf(way);
+     if(k>=0)pos[k]+=i*gap;
+     else{const deg=360*i/Math.min(12,Math.round(n)),a=deg*Math.PI/180;pos[0]-=gap*Math.sin(a);pos[1]+=gap*(Math.cos(a)-1);rot[2]+=deg;}
+     return {pos,rot};
+   });
+ }
  const radial=(n,radius,start=0)=>Array.from({length:n},(_,i)=>{
    const a=start+i*2*Math.PI/n,r=radius(i);
    return [r*Math.cos(a),r*Math.sin(a)];
@@ -77,12 +117,13 @@ const DesignShapes=(()=>{
  const hasText=doc=>doc.objects.some(o=>o.type==='text'&&!o.hidden);
  const twin=doc=>({...doc,objects:doc.objects.map(o=>o.type==='text'?{...o,flip:true}:o)});
  function shells(o){
-   const {params:p,type,size,pos,rot}=o;
+   const {params:p,type,size}=o;
    let arrays;
    // Imported vertices are already divided by baseSize, including in old drafts.
    if(p.vertices)arrays=split(p);
    else if(type==='foot')arrays=[foot(p,size)];
    else if(ornaments[type])arrays=[ornaments[type]];
+   else if(p.round>0&&(type==='box'||type==='cyl'))arrays=[softened(type,size,p.round,p.sides)];
    else if(type==='box'||type==='ribs'){
      const n=type==='box'?1:p.count||3;
      arrays=Array.from({length:n},(_,j)=>C.prism(square,-.5,.5).map((v,i)=>
@@ -91,7 +132,7 @@ const DesignShapes=(()=>{
      .map((v,i,a)=>i%3===1?-a[i+1]:i%3===2?a[i-1]:v)];
    else arrays=[smooth(type,p.half,p.sides)];
    if(o.flip)arrays=arrays.map(a=>C.mirror(Float32Array.from(a),0));
-   return arrays.map(a=>{
+   return poses(o).flatMap(({pos,rot})=>arrays.map(a=>{
      const q=new Float32Array(a.length);
      for(let i=0;i<a.length;i+=3){
        const v=size.map((s,k)=>s*a[i+k]);
@@ -102,8 +143,8 @@ const DesignShapes=(()=>{
        });
        for(let k=0;k<3;k++)q[i+k]=v[k]+pos[k];
      }
-     return o.mirror?C.mirror(q,pos[0]):q;
-   });
+     return o.mirror?C.mirror(q,o.pos[0]):q;
+   }));
  }
  // Test edges against triangles in both directions. Odd crossings detect containment.
  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -171,9 +212,9 @@ const DesignShapes=(()=>{
    // Keep a small clearance so touching the opening wall does not block it.
    const zones=C.pieces(C.template(mount,.03),true);
    const blocked=zones.map(()=>false);
-   // 구멍을 파는 계산은 면이 많은 구에서 아주 느려진다. 그때만 32면으로 (10 mm 구에서 0.02 mm 차이)
+   // 구멍을 파는 계산은 면이 많은 구에서 아주 느려진다. 여러 개로 늘어놓은 기둥도 그렇다. 그때만 32면으로 (10 mm 구에서 0.02 mm 차이)
    const cutting=!preview&&others.some(o=>o.hole&&!o.hidden);
-   const light=o=>cutting&&o.type==='sphere'&&!o.params.vertices&&(o.params.sides||64)>32?{...o,params:{...o.params,sides:32}}:o;
+   const light=o=>cutting&&(o.type==='sphere'||repeats(o)&&['cyl','cone'].includes(o.type))&&!o.params.vertices&&(o.params.sides||64)>32?{...o,params:{...o.params,sides:32}}:o;
    for(const o of others)if(!o.hidden)for(const mesh of shells(light(o))){
      const conflicts=zones.map(zone=>touches(mesh,zone));
      conflicts.forEach((v,i)=>{if(v)blocked[i]=true;});
@@ -220,6 +261,6 @@ const DesignShapes=(()=>{
    mesh.checkPieces=()=>pieces(parts.flatMap(p=>(p.o?.type==='stl'||holes.length&&p.o)?C.pieces(p.mesh,true):[p.mesh]));
    return {mesh,parts};
  }
- return {shells,build,touches,hasText,twin};
+ return {shells,build,touches,hasText,twin,poses,repeats};
 })();
 if(typeof module!=='undefined')module.exports=DesignShapes;
