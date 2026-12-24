@@ -127,7 +127,8 @@ const DesignCSG=(()=>{
        ring.forEach((p,i)=>tri(center,p,ring[(i+1)%ring.length]));
      }
    }
-   for(const count of edges.values())if(count!==1000001)fail();
+   // 모서리마다 오가는 면의 수가 같으면 닫힌 모양이다 (겹쳐 있던 덩어리는 한 모서리를 네 면이 나눠 쓰기도 한다)
+   for(const count of edges.values())if(count%1000000!==Math.floor(count/1000000))fail();
    return new Float32Array(out);
  }
  // 합치는 간격을 조금씩 넓혀 보고, 그래도 안 닫히면 구멍을 눈에 안 보일 만큼(0.002 mm 안팎) 옮겨 다시 해 본다.

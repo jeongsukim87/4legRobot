@@ -106,7 +106,8 @@
   function create(o) {
     const MIS = o.missions, core = () => MIS.filter(m => !m.optional);
     const load = () => { try { return JSON.parse(localStorage.getItem(o.key) || '[]'); } catch (_) { return []; } };
-    const doneSet = new Set(load().filter(id => MIS.some(m => m.id === id))), save = () => { try { localStorage.setItem(o.key, JSON.stringify([...doneSet])); } catch (_) { } };
+    const doneSet = new Set(load().filter(id => MIS.some(m => m.id === id))), save = () => { try { localStorage.setItem(o.key, JSON.stringify([...doneSet])); } catch (_) { } window.__markWorkDirty?.(); };
+    window.MissionCard.keys.push(o.key);      // 작업 파일에 완료 기록도 함께 담는다 (work_backup.js)
     const chapters = []; MIS.forEach(m => { let c = chapters.find(x => x.name === m.chapter); if (!c) chapters.push(c = { name: m.chapter, list: [], optional: !!m.optional }); c.list.push(m); });
     const hide = 'body:not([data-mode="' + o.mode + '"]) #' + o.btnId + ',body:not([data-mode="' + o.mode + '"]) #' + o.cardId + '{display:none!important}';
     const st = document.createElement('style'); st.textContent = hide; document.head.appendChild(st);
@@ -215,5 +216,5 @@
     refreshBtn();
     return { start, update, say, current: () => cur, finished: () => finished };
   }
-  window.MissionCard = { create, cheer };
+  window.MissionCard = { create, cheer, keys: [] };
 })();
