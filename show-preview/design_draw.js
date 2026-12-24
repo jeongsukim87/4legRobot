@@ -42,6 +42,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  @media(max-width:900px){#dzFlow .steps button{padding:6px 7px;font-size:12px}}
  </style>
  ${names.map((_,i)=>'<div id="dzStep'+(i+1)+'"></div>').join('')}
+ <details class="sbSec" id="shelfBox"></details>
  <details class="sbSec" id="memoBox"><summary>📝 설계 메모 · 참고한 동물</summary><label for="animalD">🐾 내가 참고한 동물 <small>(생체모방)</small></label><input id="animalD" type="text" maxlength="40" autocomplete="off" placeholder="예: 도마뱀붙이, 염소, 오리"><label for="memoD">✏️ 왜 이 모양으로 만들었나요?</label><textarea id="memoD" rows="3" placeholder="그 동물의 무엇을 따라 했는지, 어떻게 걷게 하고 싶은지 적어요"></textarea></details>
  ${button('clear','↺ 처음부터 다시')}`;
  const stages=names.map((_,i)=>$('#dzStep'+(i+1)));
@@ -96,7 +97,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  <details hidden><summary>🔢 자세한 숫자</summary><output id="fitNums"></output></details>
  ${button('apply-leg','')}</section>
  <section data-step="4"><div class="tiles two">${button('plate',pic('plate')+'⬇ 한 판에 4개','big')}${button('stl',pic('mount')+'⬇ 왼쪽 다리 1개')}${button('mirror',pic('mount')+'⬇ 오른쪽 다리 1개')}</div>
- <output id="fitD"></output><div class="say" id="supSay"><span></span>${button('less','✂️ 줄이기')}</div></section>`;
+ <output id="fitD"></output><div class="say" id="supSay"><span></span>${button('less','✂️ 줄이기')}</div>${button('card','📄 설계 카드 받기 (과제·인쇄용)')}</section>`;
  const inWin=q=>win3.querySelector(q),sections=[...win3.querySelectorAll('section')];
  inWin('#sayD').append(cards[3].querySelector('#checkD'));
  inWin('[data-step="2"] details').append(cards[3].querySelector('#reportD'));
@@ -156,8 +157,9 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      note('이 컴퓨터에만 저장돼요');
    }).catch(()=>note('⚠ 저장하지 못했어요. 파일 크기와 브라우저 저장 공간을 확인해 주세요.'));
  }
+ let frozen=false;      // 다른 작업을 여는 동안에는 지금 설계로 덮어쓰지 않는다
  function save(){
-   if(loadingBig)return;      // 큰 설계를 불러오기 전에 빈 설계로 덮어쓰지 않게
+   if(frozen||loadingBig)return;      // 큰 설계를 불러오기 전에 빈 설계로 덮어쓰지 않게
    clearTimeout(bigTimer);bigTimer=0;
    if(d.objects.reduce((n,o)=>n+(o.params.vertices?.length||0),0)<250000)try{
      localStorage.setItem(key,JSON.stringify(d));localStorage.removeItem(bigKey);
@@ -165,7 +167,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    }catch{}
    note('저장 중…');bigTimer=setTimeout(saveBig,400);
  }
- addEventListener('pagehide',()=>{if(bigTimer)saveBig();});
+ addEventListener('pagehide',()=>{if(bigTimer&&!frozen)saveBig();});
  async function loadBig(){
    if(!loadingBig)return;
    note('큰 설계를 불러오는 중…');
@@ -175,6 +177,21 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    if(!validDraft(doc)){note('⚠ 저장한 설계를 불러오지 못했어요.');return;}
    for(const k of Object.keys(d))delete d[k];
    Object.assign(d,doc);history.reset();init();goStep(step);
+ }
+ /* 왼쪽 위 «저장» 파일에 설계도 함께 담는다 (work_backup.js 가 부른다) */
+ async function pack(){
+   const kept=shelf.list(),plain=!window.DesignTab.custom()&&!d.memo&&!d.animal;
+   if(loadingBig){const doc=await bigStore('readonly',s=>s.get('now'));return {doc,shelf:structuredClone(kept)};}
+   return plain&&!kept.length?null:{doc:DesignDoc.copy(d),shelf:structuredClone(kept)};
+ }
+ async function unpack(data){
+   frozen=true;clearTimeout(bigTimer);bigTimer=0;await bigJob.catch(()=>{});
+   const doc=validDraft(data?.doc)?data.doc:null,kept=data?.shelf;
+   await bigStore('readwrite',s=>Array.isArray(kept)&&kept.length?s.put(kept,'shelf'):s.delete('shelf'));
+   for(const k of [key,bigKey,'design_draft_v1'])localStorage.removeItem(k);
+   if(!doc)return;
+   try{localStorage.setItem(key,JSON.stringify(doc));}
+   catch{await bigStore('readwrite',s=>s.put(doc,'now'));localStorage.setItem(bigKey,'1');}
  }
  const hasHoles=()=>d.objects.some(o=>o.hole&&!o.hidden);
  let ticket=0;
@@ -204,7 +221,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    toggle.textContent=flat?'✔ 완료 — 3D로 돌아가기':'윤곽 고치기';label(toggle);
    const go=btn('next');
    go.textContent=flat?'✔ 윤곽 완료':['🔍 점검하기','🦿 끼워 보기','🖨 출력하러 가기','⬇ 한 판에 4개 받기'][n-1];label(go);
-   desk.show(n===1,flat,n!==3);btn('parts').parentElement.hidden=n===4;      // 출력판에는 부품이 없다
+   desk.show(n===1,flat,n!==3);document.getElementById('dzLook').hidden=n===4;      // 출력판에는 부품이 없다
    if(rebuild)refresh();else warn();      // 알림은 단계마다 다르다
    window.DesignTab?.syncMode?.();
    paint();showSupport();
@@ -388,7 +405,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    if(!trouble.broken&&!trouble.blocked)trouble.servo=warning;
    warn();desk.alarm(step===1&&!flat?scene.clash:null);
    if(!live&&drag===null){const pending=step===1&&hasHoles();setDrawing(pending?undefined:result?.mesh,pending?()=>DesignShapes.build(d,gen,mount).mesh:null,DesignShapes.hasText(d)?()=>DesignShapes.build(DesignShapes.twin(d),gen,mount).mesh:null);output(!pending&&!!result&&!result.mesh.intrusion);}
-   if(drag===null&&!live){history.commit();save();}
+   if(drag===null&&!live){if(history.commit())window.__markWorkDirty?.();save();}
    desk.render(result?.parts||[],live);paint();showSupport();
  }
  function init(){
@@ -402,7 +419,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    setPreset(i){d.objects[0].params.points=structuredClone(gen.presets[i]);selected=1;},
    refresh(preview=false){live=preview;refresh();live=false;},
    restore(redo){history.restore(redo);init();if(d.objects[0].locked)flat=false;goStep(step);}});
- for(const [id,key] of [['#memoD','memo'],['#animalD','animal']])$(id).onchange=e=>{d[key]=e.target.value.trim();history.commit();save();desk.buttons();};
+ for(const [id,key] of [['#memoD','memo'],['#animalD','animal']])$(id).onchange=e=>{d[key]=e.target.value.trim();if(history.commit())window.__markWorkDirty?.();save();desk.buttons();};
  btn('clear').onclick=()=>{
    if(!confirm('설계와 메모를 처음부터 다시 할까요?'))return;
    Object.assign(d,DesignDoc.create(gen));flat=false;desk.clearPlane();init();goStep(1);
@@ -519,8 +536,18 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  };
  canvas.onpointermove=e=>{if(drag!==e.pointerId)return;let [x,y]=pos(e);if(!e.altKey){x=left+Math.round((x-left)/5)*5;y=Math.round(y/5)*5;}move(x,y);};
  canvas.onlostpointercapture=()=>{drag=null;refresh();};
+ const shelf=DesignShelf({d,box:$('#shelfBox'),gen,mount,colorOf:desk.colorOf,
+   store:list=>bigStore('readwrite',s=>s.put(structuredClone(list),'shelf')),changed:()=>window.__markWorkDirty?.(),
+   load(doc){
+     const copy=DesignDoc.copy(doc),keep={memo:copy.memo||d.memo,animal:copy.animal||d.animal};
+     Object.assign(d,copy,keep,{selection:[]});flat=false;desk.clearPlane();init();goStep(1);
+   }});
+ bigStore('readonly',s=>s.get('shelf')).then(shelf.set).catch(()=>{});
+ btn('card').onclick=()=>shelf.report();
  init();goStep(1);loadBig();
- window.DesignTab={custom:()=>d.objects.length>1||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d)};
+ window.DesignTab={custom:()=>d.objects.length>1||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d),pack,unpack,
+   /* 미션이 읽는 지금 모습 (바꾸지 않는다) */
+   peek:()=>({d,step,flat,built,presets:gen.presets,plane:desk.plane(),support:chip.hidden?'':chip.dataset.s,dir:scene.cam.position.clone().sub(scene.controls.target).normalize().toArray()})};
  return {report,stale,uploaded(p){
    const o=DesignDoc.fromMesh(p);
    o.params.origin=o.pos.slice();

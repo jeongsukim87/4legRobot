@@ -30,7 +30,7 @@ const DesignShapes=(()=>{
  }
  const rounds=new Map();      // 끌 때마다 다시 만들지 않게
  function smooth(type,half,sides=64){
-   sides=Math.max(type==='sphere'?8:3,Math.min(type==='sphere'?96:128,Math.round(sides)||64));
+   sides=Math.max(type==='sphere'?8:3,Math.min(64,Math.round(sides)||64));      // 128면은 구멍 계산이 서너 배 느리고 눈으로는 구별되지 않는다
    const key=[type,!!half,sides].join();
    if(!rounds.has(key))rounds.set(key,round(type,half,sides));
    return rounds.get(key);
@@ -187,7 +187,13 @@ const DesignShapes=(()=>{
        throw Error('도형이 너무 복잡해서 구멍을 뚫지 못했어요');
      const csg=typeof module==='undefined'?DesignCSG:require('./design_csg');
      parts=[parts[0]];
-     for(const p of solids){
+     // 가져온 파일은 여러 덩어리가 서로 겹쳐 있기도 하다. 한꺼번에 파면 실패하니 덩어리마다 판다
+     const lumps=solids.flatMap(p=>{
+       if(p.o.type!=='stl')return [p];
+       const list=C.pieces(p.mesh,true);
+       return list.length>1&&list.length<=40?list.map(mesh=>({...p,mesh})):[p];
+     });
+     for(const p of lumps){
        let mesh=p.mesh;
        const box=G.bounds(mesh),apart=(a,b)=>a.min.some((v,k)=>v>=b.max[k]||a.max[k]<=b.min[k]);
        const near=holes.filter(h=>!h.o.group||h.o.group===p.o.group).map(h=>({mesh:h.mesh,box:G.bounds(h.mesh)})).filter(h=>!apart(box,h.box));

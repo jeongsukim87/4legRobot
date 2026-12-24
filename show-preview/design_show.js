@@ -49,7 +49,7 @@ const DesignPics=(()=>{
  .dzPic .bag{fill:#1c2741;stroke:#4a5d94;stroke-width:1.5}.dzPic .slot{fill:#6fb6ff}.dzPic .hand{fill:#fff;stroke:#1b2232;stroke-width:1.2}
  .dzPic .cone{fill:#ff8a1f}.dzPic .ghosted{fill:none;stroke:#8fa0c0;stroke-width:1.5;stroke-dasharray:4 3}.dzPic .raise{transform:translateY(-12px)}
  .dzPic .dot{fill:#fff;stroke:#1b2232}.dzPic .arc{fill:none;stroke:#59a2ff;stroke-width:4}.dzPic .tip{fill:#59a2ff}
- .dzPic .drill{fill:#919ba7aa;stroke:#20ffff;stroke-width:1.5;stroke-dasharray:4 3}.dzPic .gap{fill:#141a2b}
+ .dzPic .drill{fill:#919ba7aa;stroke:#d5dcea;stroke-width:1.5}.dzPic .gap{fill:#141a2b}
  .dzPic .ring{fill:none;stroke:#ffb76b;stroke-width:12}.dzPic .core{fill:#3a4a78}.dzPic .yarn{fill:none;stroke:#ffb76b;stroke-width:4}
  .dzPic .rows path{stroke:#ffb76b;stroke-width:7;fill:none}.dzPic .limb{fill:none;stroke:#ffb76b;stroke-width:6;stroke-linejoin:round}
  .dzPic .note{fill:#ff9fd3}.dzPic .track{fill:none;stroke:#7fa4ff;stroke-width:2.5}.dzPic .run{fill:#ffb76b}.dzPic .run.two{fill:#8fa0c0;opacity:.6}

@@ -48,9 +48,9 @@ const DesignDoc=(()=>{
    let last=copy(doc);
    return {past,future,reset(){past.length=future.length=0;last=copy(doc);},select(){last.selection=doc.selection.slice();},
      commit(){
-       if(key(last)===key(doc))return;
+       if(key(last)===key(doc))return false;
        past.push(last);if(past.length>100)past.shift();
-       future.length=0;last=copy(doc);
+       future.length=0;last=copy(doc);return true;
      },
      restore(redo=false){
        const src=redo?future:past;
