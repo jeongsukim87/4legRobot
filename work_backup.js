@@ -3,7 +3,7 @@
   'use strict';
   const W = window.WorkStorage;
   const FMT = '4leg-work', VER = 1, DOCDB = 'robot_doc';
-  const SEAT_LOCAL = ['robot_gallery', 'robot_gallery_cid', 'robot_gallery_sent', 'robot_gallery_bag', 'robot_err_auto', 'fb_draft', 'fb_last'];
+  const SEAT_LOCAL = ['robot_gallery', 'robot_gallery_cid', 'robot_gallery_sent', 'robot_gallery_total', 'robot_gallery_bag', 'robot_err_auto', 'fb_draft', 'fb_last'];
   const SEAT_SESSION = ['fb_draft', 'fb_sent'];
   const $ = id => document.getElementById(id);
   const initialTime = Date.now();
@@ -36,6 +36,13 @@
     paint();
   }
   window.__markWorkDirty = markDirty;
+  setTimeout(() => {      // 설계를 작업에 함께 담기 전에 만들어 둔 다리도 한 번은 작업에 담는다
+    try {
+      if (localStorage.getItem('design_in_work')) return;
+      localStorage.setItem('design_in_work', '1');
+      if (window.DesignTab?.custom?.()) markDirty();
+    } catch (_) {}
+  }, 7000);
   function schedule() {
     clearTimeout(pending);
     if (!replacing && !conflict) pending = setTimeout(autoSave, 850);
@@ -106,7 +113,12 @@
     } catch (_) {
       warn.push('공연 작업·음악');
     }
-    return { edit: generation, draft: { id: work.id, rev: work.rev, name: work.name, dirty: work.dirty, ls: work.ls, idb }, warn };
+    /* 설계 탭의 다리와 미션 완료 기록도 작업에 함께 담는다 (2026-12-25) */
+    const extra = { missions: Object.fromEntries((window.MissionCard?.keys || []).map(key => [key, localStorage.getItem(key)]).filter(row => row[1])) };
+    if (window.DesignTab?.pack) {
+      try { extra.design = await window.DesignTab.pack(); } catch (_) { warn.push('설계'); }
+    }
+    return { edit: generation, draft: { ...extra, id: work.id, rev: work.rev, name: work.name, dirty: work.dirty, ls: { ...work.ls, ...window.__unsavedWork }, idb }, warn };
   }
   async function captureCurrent(includeAudio = true) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -129,7 +141,7 @@
     });
     return {
       format: FMT, version: VER, workId: draft.id, revision: draft.rev, savedAt: new Date().toISOString(), ls: draft.ls,
-      idb: await encode({ projects: list, audio: selected })
+      idb: await encode({ projects: list, audio: selected }), design: draft.design, missions: draft.missions
     };
   }
   async function collect(includeAudio = false) {
@@ -138,14 +150,20 @@
     Object.defineProperty(data, '_warn', { value: snapshot.warn });
     return data;
   }
+  async function putExtra(record) {      // 예전 파일에는 이 칸이 없다 — 그때는 지금 있는 것을 그대로 둔다
+    if ('design' in record) await window.DesignTab?.unpack?.(record.design);
+    if (record.missions) for (const key of window.MissionCard?.keys || []) {
+      if (typeof record.missions[key] === 'string') localStorage.setItem(key, record.missions[key]); else localStorage.removeItem(key);
+    }
+  }
   const summary = data => {
     const ls = data.ls, idb = data.idb || {};
     let cals = 0, pouch = 0;
     try { cals = Object.keys(JSON.parse(ls.robot_cal_saved || '{}')).length; } catch (_) {}
     try { pouch = JSON.parse(ls.robot_pouch || '[]').length; } catch (_) {}
-    return { 보정저장: cals, 초안: ls.robot_code_draft?.trim() ? 1 : 0, 코드칸: ls.robot_slot_code ? 1 : 0, 공연작업: idb.projects?.length || 0, 음악: idb.audio?.length || 0, 주머니: pouch, 설정: Object.keys(ls).length };
+    return { 보정저장: cals, 초안: ls.robot_code_draft?.trim() ? 1 : 0, 코드칸: ls.robot_slot_code ? 1 : 0, 공연작업: idb.projects?.length || 0, 음악: idb.audio?.length || 0, 주머니: pouch, 설정: Object.keys(ls).length, 설계: data.design ? 1 + (data.design.shelf?.length || 0) : 0 };
   };
-  const summaryText = s => '보정 ' + s.보정저장 + '개 · 공연 ' + s.공연작업 + '개 · 음악 ' + s.음악 + '개 · 코딩 초안 ' + (s.초안 ? '있음' : '없음') + ' · 코드 칸 ' + (s.코드칸 ? '있음' : '없음') + (s.주머니 ? ' · 주머니 ' + s.주머니 + '개' : '');
+  const summaryText = s => '보정 ' + s.보정저장 + '개 · 공연 ' + s.공연작업 + '개 · 음악 ' + s.음악 + '개 · 코딩 초안 ' + (s.초안 ? '있음' : '없음') + ' · 코드 칸 ' + (s.코드칸 ? '있음' : '없음') + (s.주머니 ? ' · 주머니 ' + s.주머니 + '개' : '') + (s.설계 ? ' · 설계 ' + s.설계 + '개' : '');
   function parse(text) {
     let data;
     try { data = JSON.parse(text); } catch (_) { throw new Error('작업 파일을 읽을 수 없어요'); }
@@ -208,6 +226,7 @@
           throw error;
         }
       } finally { db?.close(); }
+      await putExtra(record).catch(() => alert('설계는 열지 못했어요. 브라우저 저장 공간을 확인해 주세요.'));
     } catch (error) {
       replacing = false;
       window.__releaseShow?.();
@@ -340,6 +359,7 @@
     const forked = Boolean(latest && latest.rev > rev);
     if (forked) { id = W.sid(); rev = 0; }
     const record = { id, rev, name: options.name || '', ls: W.values(data.ls), idb: decode(data.idb || {}) };
+    for (const key of ['design', 'missions']) if (key in data) record[key] = data[key];
     record.ls.robot_file_audio = record.idb.audio?.length ? '1' : '0';
     await restore(record);
     return { ok: true, summary: summary(data), forked };
@@ -365,13 +385,14 @@
   async function onNew(seat = false) {
     await queue;
     await syncConflict();
+    window.__flushDraft?.(); window.__flushPouch?.();      // 방금 넣은 줄까지 담고 나서 새 작업으로
     if (!seat && (W.active.name || W.active.dirty || W.active.rev) && !confirm('이 탭에서 새 작업을 시작할까요? 아직 파일로 저장하지 않은 변경은 브라우저에 보관해요.')) return;
     const oldId = W.active.id;
-    if (seat || W.active.needsCommit) {
+    if (seat || W.active.needsCommit || window.DesignTab?.custom?.()) {
       const snapshot = await captureCurrent();
       if (snapshot.warn.length || !(await publish(snapshot, conflict)) || snapshot.edit !== edit) throw new Error('현재 작업을 보관하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
-    await restore({ id: W.sid(), rev: 0, name: '', ls: {} });
+    await restore({ id: W.sid(), rev: 0, name: '', ls: {}, design: null, missions: {} });
     if (seat) {
       leavingSeat = true;
       await handleFor(oldId, null);

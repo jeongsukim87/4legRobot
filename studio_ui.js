@@ -29,7 +29,7 @@
     '#wkBar .wkActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px}',
     '#wkMore .topOptions{display:grid;gap:4px}',
     '#wkBar button{min-width:0;min-height:28px;margin:0;padding:3px 4px;font-size:12px;white-space:normal}',
-    '#wkBox:not(:has(#wkList:not([hidden]),#wkConflict:not([hidden]),#wkNote:not(:empty))){display:none}#wkBox .wkTitle,#wkBox .wkBtns,#wkBox .wkSub:empty{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
+    '#wkBox.none:not(#_){display:none}#wkBox .wkTitle,#wkBox .wkBtns,#wkBox .wkSub:empty{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
     '#pRun2,#pStop2{display:none!important}',
     'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt,body[data-mode="show"] #pcode #musBox{display:none!important}',
     '',      // 네오픽셀 켜기는 3D 화면 위 💡 버튼으로 옮김 (2026-12-03)      // 공연 탭의 코드 칸은 «클립 코드» 만 — 동작 칸·도구는 코딩 탭에서
@@ -45,14 +45,16 @@
     '#side .ctFns{grid-template-columns:1fr 1fr!important}#side .ctFns button{padding:6px 7px!important;font-size:12.5px!important}',      // 기능 키 A~G 를 2칸으로 (공통검토 #69)
     '#side button small.btnSub{display:block;font-size:11px;font-weight:400;opacity:.85;margin-top:1px;white-space:normal}',
     '#hwSec .hwRow>b,#hwSec .hwRow>label,#mCtrlCode label{white-space:nowrap}#side .teamSel{min-width:64px}',      // 조립 탭 «코드 넣기»·«1 번» 이 글자 중간에서 꺾이지 않게 (공통검토 #73)
-    'body[data-mode="lib"] #bar{display:none!important}body[data-mode="asm"] #bar label:has(#angChk),body[data-mode="asm"] #bar label:has(#followChk),body[data-mode="robot"] #bar label:has(#followChk),body[data-mode="ctrl"] #bar label:has(#followChk){display:none!important}',      // 탭마다 쓰지 않는 3D 도구는 숨긴다 — 1024×768 에서 1~2줄 (공통검토 #70)
+    'body[data-mode="lib"] #bar{display:none!important}body[data-mode="asm"] #bar .angLbl:not(#_),body[data-mode="asm"] #bar .followLbl:not(#_),body[data-mode="robot"] #bar .followLbl:not(#_),body[data-mode="ctrl"] #bar .followLbl:not(#_){display:none!important}',      // 탭마다 쓰지 않는 3D 도구는 숨긴다 — 1024×768 에서 1~2줄 (공통검토 #70)
     '#wkBox .sbLink,#calGrid button[data-d],#side button[id^="edOff"]{min-height:28px}#calGrid button[data-d]{min-width:30px}',      // 작은 단추도 누르기 쉽게 28px 이상 (공통검토 #74)
     '#libList .libPack{margin:6px 0}#libList .libPack>summary{cursor:pointer;padding:5px 6px;font-weight:700;color:#cfe0ff}',
     '#calWiz .sbRow:last-child{position:sticky;bottom:0;z-index:25;padding:6px 4px;background:#141b2e;border-top:1px solid #2f3b5c}',      // 보정 안내의 이전/다음은 스크롤해도 아래에 붙어 있다
     '#pPhOff{display:none!important}',      // 물리 끄기는 사이드바(실험 탭)·위쪽 줄(다른 탭)의 단추 한 곳에서만
     '#exBox .sbExIn{white-space:normal;line-height:1.5;padding:6px}#exBox #songSel{display:block;width:100%;min-width:0;margin-top:6px}',
 
-    '@media (max-height:700px){#side .sbTitle{display:none}}'
+    '@container (max-width:350px){#sbTop .modeTabs{gap:2px;padding:3px}#sbTop .modeTabs button{padding:7px 0;font-size:13px;letter-spacing:-.4px}}',      // 창이 좁거나 화면을 키워도 «갤러리» 가 잘리지 않게
+    // 화면을 110% 넘게 키우거나 창이 낮으면 제목을 숨기지 않고 얇게 만든다 (휴대폰을 눕힌 만큼 낮을 때만 숨김)
+    '@media (max-height:700px){#side .sbTitle{margin:0 0 4px;padding:2px 8px;border-radius:9px}#side .sbTitle .tt{font-size:12.5px;line-height:1.5}}@media (max-height:430px){#side .sbTitle{display:none}}'
   ].join('\n');
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -164,7 +166,7 @@
 
   /* 5) 문구 */
   function labels() {
-    const set = $('calSetBtn'); if (set) { set.textContent = '✔ 이 로봇 값 저장'; if (!/목록/.test(set.title)) set.title = '이 브라우저의 로봇 목록에 저장해요 — ' + set.title; }      // 짧게, 괄호 설명은 마우스를 올리면 (공통검토 #73)
+    const set = $('calSetBtn'); if (set) { set.textContent = '💾 이 로봇 값 저장'; if (!/목록/.test(set.title)) set.title = '이 브라우저의 로봇 목록에 저장해요 — ' + set.title; }      // 짧게, 괄호 설명은 마우스를 올리면 (공통검토 #73)
     const burn = $('calSaveRobot'); if (burn && !burn.querySelector('small')) { burn.innerHTML = '🤖 로봇에 굽기<small class="btnSub">전원을 꺼도 유지</small>'; }      // 아래 한 줄은 늘 보이게 (공통검토 #73)
   }
 
@@ -180,7 +182,7 @@
   let autoFold = false;
   function labFold() {
     const lb = $('labBox'), tab = $('pPhTab'); if (!tab || typeof PH === 'undefined') return;
-    const open = !!(lb && lb.offsetParent !== null);
+    const open = !!(lb && lb.offsetParent !== null) || $('pLoadBox').offsetParent !== null;      /* 실험 창이나 힘 막대가 떠 있으면 물리 창을 접어 자리를 비운다 */
     if (open && !autoFold && !PH.hidePanel) { tab.click(); autoFold = true; }
     else if (!open && autoFold) { if (PH.hidePanel) tab.click(); autoFold = false; }
   }

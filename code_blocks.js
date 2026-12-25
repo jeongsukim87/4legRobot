@@ -12,7 +12,7 @@
 
   const waitStyles = document.createElement('style');
   waitStyles.textContent = '#codeBlocks .clipWaitPresets{display:none;gap:3px}'
-    + '#codeBlocks .codeBlock.is-open>.codeBlockRow:has(>.clipWaitPresets){flex-wrap:wrap}'
+    + '#codeBlocks .codeBlock.is-open>.codeBlockRow.hasPre{flex-wrap:wrap}'
     + '#codeBlocks .codeBlock.is-open>.codeBlockRow>.clipWaitPresets{display:inline-flex}'
     + '#codeBlocks .clipWaitPresets button{padding:1px 5px;font-size:12px;white-space:nowrap}'
     + '#codeBlocks .clipWaitPresets button[aria-pressed="true"]{background:#24518a;color:#fff;border-color:var(--acc)}';
@@ -688,7 +688,7 @@
     const menu=element('div','','clipPicker'), categories=element('div','','blockPaletteCategories');
     const items=element('div','','clipChoices');
     categories.setAttribute('role','group');
-    categories.setAttribute('aria-label','블록 갈래');
+    categories.setAttribute('aria-label','블록 종류');
     menu.setAttribute('role','group');
     menu.setAttribute('aria-label',replacement?'바꿀 동작 고르기':'추가할 블록 고르기');
     menu.append(categories,items);
@@ -1081,6 +1081,7 @@
         },value=>{
           changeClipSpeed(node,Number(value));
           changed('속도를 바꿨어요.');
+          render();      // 안쪽 블록이 새로 만들어졌으니 화면도 새로 잇는다
         },1);
         speed.classList.add('clipSpeed');
         speed.firstChild.textContent = '';      // «속도» 글씨는 빼고 칸만 (placeholder 1배 + 설명으로 충분)
@@ -1193,8 +1194,14 @@
         drawList(node.children, details, nextPath, indent);
       }
       row.append(remove);
+      /* CSS 의 :has( ) 대신 다는 표시 (느려져서 쓰지 않는다) */
+      const kid = (name, on) => row.classList.toggle(name, on);
+      kid('hasEnd', !!row.querySelector(':scope > .duringEnd')); kid('hasPre', !!row.querySelector(':scope > .clipWaitPresets'));
+      kid('clap', !!heading.getAttribute('aria-label')?.startsWith('👏'));
+      editor.classList.toggle('onlyActs', [...editor.children].every(e => e.classList.contains('codeBlockActions')));
     });
     drawSlot(list, list.length, path, ordered);
+    ordered.classList.toggle('noBlocks', !ordered.querySelector(':scope > .codeBlock'));
     parent.append(ordered);
   }
   let playingClip = null, indexedSource = null, playingSpans = [], loopSpans = [], roundBadges = new Map();
@@ -1262,7 +1269,7 @@
     activeBlock = null;
     linkedBlock = null;
     area.replaceChildren();
-    if (!nodes.some(node => !isLightSetup(node) && (node.kind !== 'text' || node.raw.trim()))) area.append(element('p','왼쪽 목록에서 갈래를 누르고 첫 동작을 골라요.', 'codeCanvasEmpty'));
+    if (!nodes.some(node => !isLightSetup(node) && (node.kind !== 'text' || node.raw.trim()))) area.append(element('p','왼쪽 목록에서 블록 종류를 누르고 첫 동작을 골라요.', 'codeCanvasEmpty'));
     drawList(nodes, area);
   }
   function refresh() {
@@ -1352,6 +1359,7 @@
     if(!inText&&!fromPocket&&!['code','lab'].includes(document.body.dataset.mode))return;      // 코드 탭이면 3D 화면·왼쪽 칸을 누른 뒤에도 된다 (글 입력칸 안은 그 칸의 되돌리기)
     if(restoreClip(fromPocket,redo))event.preventDefault();
   });
+  window.pouchStep=reapply=>restoreClip(true,Boolean(reapply));
   window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply),true);
   function selectedBlock(target){
     if(!visible()||!['code','lab'].includes(document.body.dataset.mode)||document.querySelector('#pouchBox.editingMine'))return null;
@@ -1770,7 +1778,7 @@
       const position=blockPositions.get(block);
       commands.unshift(
         ['🧩 내 블록으로 저장',()=>saveBlock(position),true],
-        ['📄 복사',()=>copyBlock(position),true],
+        ['📋 복사',()=>copyBlock(position),true],
         ['⧉ 복제하기',()=>duplicateBlock(position),!text.readOnly]
       );
       if(replaceActions.has(block))commands.unshift(['🔁 동작 바꾸기',replaceActions.get(block),!text.readOnly]);
