@@ -840,7 +840,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div id="labAsk"></div>
       <button id="pLoad" type="button">🩺 내 동작, 어느 다리가 힘들까?</button>
       <details class="sbSub"><summary>⚙ 설정 더 보기</summary>
-        <button id="bPhys2" class="sbBig sbPhys" type="button" title="중력·마찰을 계산하는 물리 모드를 켜고 끕니다. 넘어지거나 미끄러지는지 볼 수 있어요">물리 모드 켜기 / 끄기</button>
+        <button id="bPhys2" class="sbBig sbPhys" type="button">물리 모드 켜기 / 끄기</button>
+        <div data-how="phys" style="padding:0 8px"></div>
         <div class="sbRow2 sbAna"><button id="bLab" class="sbLab" title="실험 창을 열고 닫아요">🔬 과학 실험실</button></div>
         <div class="sbRow sbOpt" style="padding:0 8px"><span>위험선 <input id="pLimit" type="number" value="50" style="width:48px">%</span><span title="서보모터가 낼 수 있는 최대 힘(kgf·cm)">서보 최대 힘 <input id="pStall" type="number" step="0.1" value="2.2" style="width:50px"></span><span>미끄럼 막는 정도 μ(클수록 덜 미끄러워요) <input id="pMu" type="number" step="0.05" value="0.3" style="width:50px"></span></div>
         <div class="sbRow sbOpt" style="padding:0 8px 6px"><label><input type="checkbox" id="pStab"> 안정 영역 보기</label><label title="안전하게 줄이기가 넘어질 듯한 줄도 줄입니다"><input type="checkbox" id="pStabLim"> 넘어짐도 막기</label></div>
@@ -4503,7 +4504,6 @@ window.syncSideInert=()=>{ const app=$('#app'), side=$('#side'); if(!app||!side)
   angChk:'켜면 모터 12개의 각도 상자를 모두 보여 줍니다. 끄면 마우스를 올린 다리의 상자 3개만 보여요',
   pBasic:'화면 로봇을 기본 자세로 돌려요. 코드는 바뀌지 않아요.',
   pAsm:'조립할 때의 자세(다리를 수평으로 편 자세)로 놓습니다',
-  pPhys:'중력·마찰을 계산하는 물리 모드를 켜고 끕니다. 넘어지거나 미끄러지는지 볼 수 있어요',
   pGround:'로봇의 가장 낮은 곳이 바닥에 닿도록 높이를 맞춥니다' };
   for(const id in T){ const e=document.getElementById(id); if(!e)continue; const l=e.closest('label')||(e.parentElement&&e.parentElement.tagName==='SPAN'?e.parentElement:null);
     if(!e.title)e.title=T[id]; if(l&&!l.title)l.title=T[id]; }
@@ -6250,8 +6250,8 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=h1224"></script>
-<script src="show-preview/how_strip.js?v=m1226"></script>
-<script src="show-preview/tutorial.js?v=m1226"></script>
+<script src="show-preview/how_strip.js?v=m1227"></script>
+<script src="show-preview/tutorial.js?v=m1227"></script>
 <script src="show-preview/motion_dict.js?v=neo1218"></script>
 <script src="show-preview/pouch.js?v=m1225"></script>
 <script src="show-preview/code_blocks.js?v=m1225"></script>
@@ -6365,7 +6365,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 </style>
 <script src="show-preview/music_cut.js?v=a1224"></script>
 <script src="show-preview/usb_owner.js?v=usb329a"></script>
-<script src="show-preview/perform_editor.js?v=m1225"></script>
+<script src="show-preview/perform_editor.js?v=m1227"></script>
 <script src="show-preview/show_mission.js?v=m1225"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
 <script src="show-preview/robot_ui.js?v=m1225"></script>

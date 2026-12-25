@@ -131,6 +131,7 @@
     fix: [['padUp', '조종기 <b>B</b><br>한 번'], ['padDown', '조종기 <b>B</b><br>빠르게 5번'], ['botUp', '로봇 <b>B</b><br>한 번'], ['botDown', '로봇 <b>A</b><br>한 번']],
     lvl: [['lvlBad', '점이 밖이면<br>기울었어요'], ['gauge', '점이 가운데면<br>수평이에요']],
     share12: [['twelve', '다리 4 × 모터 3<br>= 각도 <b>12개</b>'], ['send12', '이 컴퓨터에서<br>복사하고'], ['take12', '다른 컴퓨터에<br>붙여 넣어요']],
+    phys: [['heavy', '진짜처럼<br>무거워지고'], ['fall', '균형을 잃으면<br>넘어지고'], ['slip', '바닥이 미끄러우면<br>미끄러져요']],
     why: [['center', '몸 가운데가 발 안에<br>있어야 안 넘어져요'], ['feet', '네 발이 다 닿아야<br>안 흔들려요'], ['angle', '첫 각도가 틀리면<br>옆으로 휘어요'], ['both', '화면에서 본 춤이<br>그대로 나와요']],
   };
   const pic = name => PICS[name] ? '<svg class="hsPic" viewBox="0 0 72 46" aria-hidden="true">' + PICS[name] + '</svg>' : '';
@@ -210,9 +211,29 @@
 @keyframes hsQ2{0%{opacity:0}20%{opacity:1}}@keyframes hsQ3{0%{opacity:0}40%{opacity:1}}@keyframes hsQ4{0%{opacity:0}60%{opacity:1}}@keyframes hsC1{0%{opacity:1}20%{opacity:0}}@keyframes hsC2{0%{opacity:0}20%{opacity:1}40%{opacity:0}}@keyframes hsC3{0%{opacity:0}40%{opacity:1}60%{opacity:0}}
 @keyframes hsTiltin{0%,15%{transform:rotate(-10deg)}55%,100%{transform:none}}@keyframes hsMid{0%,15%{transform:translate(-8px,3px)}55%,100%{transform:none}}@keyframes hsDrag{0%,15%,100%{transform:none}40%,80%{transform:translate(2px,-7px)}}@keyframes hsSkid{0%,10%{transform:none}70%,100%{transform:translateX(26px)}}
 @keyframes hsBlink{0%,100%{opacity:.25}50%{opacity:1}}@keyframes hsBar{0%,100%{transform:scaleY(.3)}50%{transform:none}}@keyframes hsRock{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+#physTip{position:fixed;z-index:1400;width:min(374px,calc(100vw - 16px));box-sizing:border-box;padding:9px 11px 5px;border:1px solid #4a5f8f;border-radius:10px;background:#1c283c;color:#dbe5fb;font-size:13px;line-height:1.5;word-break:keep-all;box-shadow:0 8px 24px #0009;pointer-events:none}#physTip[hidden]{display:none}#physTip b{color:#ffd166;margin-right:4px}#pPhBox .phHead b{cursor:help}
 #ctPad .hsRow{margin:5px 6px}@media (max-height:820px){body[data-mode=show] #shMis .hsTip{display:none}}body.runBusy :is(#side,.mCard) .hsPic *{animation-play-state:paused!important}.gifHelp{margin:4px 0;padding:2px 6px;font-size:13px;line-height:1.5;color:#b9c8e6}.gifHelp>summary{cursor:pointer;font-size:13px;font-weight:400}body.bannerOn:not(#_) #side #ctPad .hsRow{display:none}#ctState[hidden]{display:none}
 #tutBanner{margin:0 0 8px;padding:9px 10px;border:1px solid #3a4a78;border-radius:9px;background:#1c283c}#tutBanner .tbRow{display:flex;gap:6px}#tutBanner .tbRow button{flex:1 1 0;min-width:0}`;
   document.head.append(st);
   for (const e of document.querySelectorAll('[data-how]')) { e.innerHTML = row(SETS[e.dataset.how]); if (e.dataset.how === 'why') e.firstChild.classList.add('two'); }
+  /* «물리 모드» 가 무슨 뜻인지: 이름에 마우스를 올리거나(키보드로 고르거나) 휴대폰에서 켜면 그림으로 보여 준다 */
+  (() => {
+    const SEL = '#pPhys,#edPhys,#pPhBox .phHead b', box = document.createElement('div'); let at = null, timer = 0, touch = false;
+    box.id = 'physTip'; box.setAttribute('role', 'tooltip'); box.hidden = true;
+    box.innerHTML = '<b>물리 모드</b> 진짜처럼 무거워지고, 넘어지고, 미끄러져요' + row(SETS.phys); document.body.append(box);
+    const hide = () => { clearTimeout(timer); at = null; box.hidden = true; };
+    const show = (e, wait, stay) => { clearTimeout(timer); at = e; timer = setTimeout(() => {
+      if (at !== e || !e.getClientRects().length) return hide();
+      box.hidden = false; const r = e.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+      box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; box.style.top = (r.bottom + h + 14 < innerHeight ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
+      if (stay) timer = setTimeout(hide, stay); }, wait); };
+    const hit = ev => ev.target.closest?.(SEL);
+    document.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; const e = hit(ev); if (e ? e !== at : at) e ? show(e, 250) : hide(); });
+    document.addEventListener('pointerdown', ev => { touch = ev.pointerType === 'touch'; if (at && !hit(ev)) hide(); }, true);
+    document.addEventListener('click', ev => { const e = touch && hit(ev); if (e) show(e, 60, 6000); });
+    document.addEventListener('focusin', ev => { const e = hit(ev); if (e?.matches(':focus-visible')) show(e, 0); }); document.addEventListener('focusout', ev => { if (hit(ev)) hide(); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape') hide(); }); addEventListener('blur', hide);
+    document.getElementById('pPhys')?.setAttribute('aria-describedby', 'physTip');
+  })();
   window.HowStrip = { pic, row, tip, mission, tabs: TABS, html: tab => TABS[tab] ? row(TABS[tab]) : '' };
 })();
