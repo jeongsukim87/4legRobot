@@ -39,9 +39,9 @@
       파일은 이 컴퓨터에서만 열어요. 어디에도 보내지 않아요.
       파일을 여기나 3D 화면에 끌어 놓아도 돼요 (20MB 이하).<input type="file" accept=".stl,.obj" hidden>
       <output id="infoD" aria-live="polite"></output>
-      <details id="settingsD"><summary>3D 보기 설정</summary><label><input type="checkbox" id="blueD"> 파랑 · 기본</label><label><input id="shadowG" type="checkbox" checked> 회색 · 참고 그림자</label>
-      <label><input type="checkbox" data-dz="show-servo" checked> 서보모터 보기</label>
-      <label><input type="checkbox" data-dz="show-servo-back" checked> 뒷부품 보기</label>
+      <details id="settingsD"><summary>3D 보기 설정</summary><label><input type="checkbox" id="blueD"> 기본 모델 겹쳐 보기 (파랑)</label>
+      <!-- 위쪽 «👁 보기» 가 켜고 끄는 값. 여기서는 보이지 않게 둔다 -->
+      <label hidden><input id="shadowG" type="checkbox" checked></label><label hidden><input type="checkbox" data-dz="show-servo" checked></label><label hidden><input type="checkbox" data-dz="show-servo-back" checked></label>
       <label><input id="wireD" type="checkbox"> 선으로 보기</label>
       <label>내 다리 투명하게 <input id="alphaD" type="range" min="0" max="95" value="0"></label>
       <label>단면 높이 <span id="cutValue"></span><input id="cutD" type="range" min="0" max="17.3" step=".1" value="17.3"></label>

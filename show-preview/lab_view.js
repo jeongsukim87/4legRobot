@@ -167,12 +167,34 @@
   /* 바람 힘(N) = ½ × 공기 밀도 × 저항 × 옆 넓이 × 속도² — 옆 넓이 약 120cm² 로 어림 */
   const windN = v => .5 * 1.2 * 1.1 * .012 * v * v;
   const windName = v => v < 1 ? '바람 없음' : v < 6 ? '산들바람' : v < 11 ? '나뭇가지가 흔들려요' : v < 17 ? '우산이 뒤집혀요' : v < 33 ? '태풍' : '아주 센 태풍';
-  let windRaf = 0;
+  let windRaf = 0, blow0 = null;      /* blow0: 이번 바람의 {처음 자리, 끝났는지} */
+  const GONE = 350;      /* 이만큼(mm) 밀리면 «휙!» 하고 멈춘 뒤 제자리로 — 두면 3 m 밖 바닥 끝에서 떨어졌다 (2026-12-25) */
+  const windSay = document.createElement('div'); windSay.id = 'windSay'; windSay.hidden = true; $('#main').append(windSay);
+  function windStop() { cancelAnimationFrame(windRaf); PH.slow = 1; windG.visible = false; windSay.hidden = true; blow0 = null; wipe(windG); }
+  function blow() { labRebuild(); labCenter(); wind(LAB.wind); }
   function wind(v) {
-    PH.wind = windN(v) * 1e5; const on = v >= 1 && LAB.open && LAB.exp === 'wind'; windG.visible = on; cancelAnimationFrame(windRaf); if (!on) { wipe(windG); return; }
-    if (!windG.children.length) for (let i = 0; i < 16; i++) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 46, 0)]), new THREE.LineBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .75 })); l.userData = { x: (i % 4 - 1.5) * 62, z: 14 + (i * 37 % 100), y: i * 53 % 420 }; windG.add(l); }
-    let last = performance.now();
-    const f = now => { if (!windG.visible) return; const dt = Math.min(.05, (now - last) / 1000), p = PH.body ? PH.body.rb.translation() : { x: 0, y: 0 }; last = now; windG.children.forEach(l => { const u = l.userData; u.y = (u.y + dt * (90 + LAB.wind * 26)) % 420; l.position.set(p.x * 10 + u.x, p.y * 10 + u.y - 230, PH.floor * 10 + u.z); }); windRaf = requestAnimationFrame(f); };
+    windStop(); PH.wind = windN(v) * 1e5; if (v < 1 && PH.on && PH.start && LAB.open && LAB.exp === 'wind' && !LAB.busy) { const p = PH.body.rb.translation(); if (Math.hypot(p.x - PH.start.x, p.y - PH.start.y) * 10 > 30) { labRebuild(); labCenter(); } }      /* 바람을 끄면 제자리로 */
+    if (!(v >= 1 && LAB.open && LAB.exp === 'wind')) return;
+    if (PH.on && PH.start && !LAB.busy) { const p = PH.body.rb.translation(); if (Math.hypot(p.x - PH.start.x, p.y - PH.start.y) * 10 > 30) { labRebuild(); labCenter(); } }      /* 밀려난 채로 바람을 바꾸면 처음 자리부터 다시 */
+    const long = 26 + v * 3, streak = new THREE.BoxGeometry(1.5, long, 1.5);
+    for (let i = 0; i < 22; i++) { const l = new THREE.Mesh(streak, new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .2 + i % 3 * .2, depthWrite: false })); l.userData = { x: (i % 6 - 2.5) * 52, z: 14 + (i * 37 % 120), y: i * 53 % 520 }; windG.add(l); }
+    const home = new THREE.Mesh(new THREE.RingGeometry(96, 101, 48), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: .85, side: THREE.DoubleSide, depthWrite: false })); home.userData.home = true; windG.add(home);
+    windG.visible = true; let last = performance.now(), hold = 0;
+    const f = now => {
+      if (!windG.visible) return; windRaf = requestAnimationFrame(f); const dt = Math.min(.05, (now - last) / 1000); last = now;
+      if (!PH.on || !PH.body || LAB.busy) { PH.slow = 1; windSay.hidden = true; return; }
+      if (blow0?.start !== PH.start) { blow0 = { start: PH.start, gone: false }; PH.wind = windN(LAB.wind) * 1e5; PH.slow = 1; }      /* 바닥·짐을 바꿔 새로 섰으면 처음부터 */
+      const p = PH.body.rb.translation(), s = PH.start, far = Math.hypot(p.x - s.x, p.y - s.y) * 10, z = PH.floor * 10, sp = PH.body.rb.linvel(), fast = Math.hypot(sp.x, sp.y) * 10;
+      if (!blow0.gone) PH.slow = far > 12 ? Math.min(1, 260 / Math.max(1, fast)) : 1;      /* 휙 사라지지 않게, 빨리 밀릴수록 느린 화면으로 */
+      if (far > GONE && !blow0.gone) { blow0.gone = true; hold = now + 1900; PH.slow = 0; PH.wind = 0; }
+      if (blow0.gone && now > hold && !blow0.back) { labRebuild(); labCenter(); blow0 = { start: PH.start, gone: true, back: true }; PH.wind = 0; PH.slow = 1; windG.children.forEach(l => { l.visible = !!l.userData.home; }); return; }
+      if (!blow0.back) windG.children.forEach(l => { l.visible = true; });
+      windG.children.forEach(l => { const u = l.userData; if (u.home) { l.position.set(s.x * 10, s.y * 10, z + 1); return; } u.y = (u.y + dt * (90 + LAB.wind * 26)) % 520; l.position.set(p.x * 10 + u.x, p.y * 10 + u.y - 260, z + u.z); });
+      const say = blow0.back ? '🌬 이 바람은 못 버텨요' : blow0.gone ? '💨 휙! 밀려났어요' : far > 12 ? '💨 ' + (far / 10).toFixed(0) + ' cm 밀렸어요' : '💪 버티고 있어요';
+      if (windSay.textContent !== say) windSay.textContent = say; windSay.className = blow0.gone ? 'bad' : far > 12 ? 'slip' : 'good'; windSay.hidden = false;
+      const c = $('#cv').getBoundingClientRect(), m = windSay.parentElement.getBoundingClientRect(), q = new THREE.Vector3(p.x * 10, p.y * 10, p.z * 10 + 95).project(camera);
+      windSay.style.left = c.left - m.left + (q.x + 1) / 2 * c.width + 'px'; windSay.style.top = Math.max(70, c.top - m.top + (1 - q.y) / 2 * c.height) + 'px';
+    };
     windRaf = requestAnimationFrame(f);
   }
   function hideMarks() { floorG.visible = false; wind(0); }
@@ -186,7 +208,7 @@
     cancelAnimationFrame(ringRaf); let last = 0;
     const f = now => {
       if (LD.view !== V || !shown()) { rings.hidden = true; return; } ringRaf = requestAnimationFrame(f);
-      const off = !PH.on || !PH.joints || PH.seeking; rings.classList.toggle('off', off); if (off) return;
+      const off = !PH.on || !PH.joints || !!PH.seeking;      /* 값이 undefined 면 toggle 이 매번 뒤집어 깜박였다 (2026-12-25) */ rings.classList.toggle('off', off); if (off) return;
       const R = renderer.domElement, W = R.clientWidth, H = R.clientHeight, text = now - last > 200; if (text) last = now;
       const live = PH.run && !PH.paused && PH.run.code === V.code, val = k => live ? PH.joints[k].tqs / PHF : V.sel != null ? V.LV[V.sel][k] : V.peak[k];
       const clip = live && PH.clip?.run === PH.run, hs = k => clip ? V.LV[PH.clip.k][k] : live ? 0 : val(k); let hot = -1, hv = 0; for (let k = 0; k < 12; k++) if (hs(k) > hv) { hv = hs(k); hot = k; }      /* 움직이는 동안 이름표가 이리저리 튀지 않게 */
@@ -237,6 +259,7 @@
   function select(k) { const V = LD.view; if (!V) return; V.sel = k; const fx = $('#ldFix'); if (fx) fx.hidden = k == null; document.querySelectorAll('#ldBars button').forEach((b, i) => b.classList.toggle('sel', i === k)); if (k != null) document.querySelector('#ldBars [data-ln="' + k + '"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 
   const st = document.createElement('style'); st.textContent = `
+#windSay{position:absolute;z-index:20;transform:translate(-50%,-100%);padding:7px 14px;border-radius:20px;background:#12352a;border:1px solid #4fd19a;color:#d9ffec;font-size:16px;font-weight:700;white-space:nowrap;pointer-events:none}#windSay[hidden]{display:none}#windSay.slip{background:#3d2f10;border-color:#ffb84d;color:#ffe7bd}#windSay.bad{background:#47191b;border-color:#ff7a6b;color:#ffe0db;font-size:20px}
 .lvNote{margin:2px 8px 7px;padding:5px 9px;border-radius:8px;background:#13233f;color:#a9c4f5;font-size:12px;line-height:1.4}
 .lvAsks{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 8px}.lvAsk{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px 8px;border:1px solid #33425f;border-radius:10px;background:#101a30;color:#dbe5fb;font-size:12.5px;line-height:1.3;cursor:pointer;word-break:keep-all}
 .lvAsk .hsPic{max-height:52px}.lvAsk:hover{border-color:#7fa4ff}.lvAsk.on{border-color:#7fa4ff!important;background:#22386b!important;color:#fff!important;box-shadow:0 0 0 1px #7fa4ff}.lvRest{margin:7px 0 0}.lvRest summary{padding:4px 10px;color:#9fb4e6;font-size:12.5px;cursor:pointer}.lvRest .lvAsks{margin-top:5px}
@@ -263,7 +286,7 @@
 #ldEmpty{margin:0 8px 8px;padding:8px 10px;border:1px solid #c08a2a;border-radius:10px;background:#1d1a10;color:#ffe0a3;font-size:12.5px}#ldEmpty>div{display:flex;gap:6px;margin-top:6px}#ldEmpty button{flex:1;padding:7px 4px;font-size:12.5px}#ldEmpty button[hidden]{display:none}#ldEmpty .pri{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}
 #labSec .lvSet{margin:6px 8px 8px;padding:8px 10px;border:1px solid #2d3b5c;border-radius:10px;background:#0f1728;font-size:12.5px}#labSec .lvSet h5{margin:0 0 6px;color:#cfe0ff;font-size:13px}#labSec .lvSet>button,#labSec .lvSet #pSafeUndo{width:100%;margin:4px 0}#labSec .lvSetRow{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0}#labSec .lvSet label{display:inline-flex;align-items:center;gap:5px}#labSec .lvSet input[type=number]{width:52px}#labSec .lvSet .rbNote{margin:4px 0 0;padding:0}
 `; document.head.append(st);
-  window.LabView = { reveal, empty, page, pick, tag, ask, mark, floor, wind, windN, windName, hideMarks, load: show, select, replay, ASK, GUESS };
+  window.LabView = { reveal, empty, page, pick, tag, ask, mark, floor, wind, blow, windN, windName, hideMarks, load: show, select, replay, ASK, GUESS };
   ask();
   const pl = $('#pLoad'); if (pl) pl.innerHTML = pic('hot') + '<span>내 동작, 어느 다리가 힘들까?<small>코드를 돌려 모터 힘을 재요</small></span>';
 })();

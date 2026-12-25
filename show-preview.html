@@ -36,6 +36,7 @@ body:is([data-mode=code],[data-mode=show]) #codeModeRow.on:not(#_){display:block
 body[data-mode=show] :is(#pouchInputTool,#pouchInputBox){display:none!important}
 body:is([data-mode=code],[data-mode=lab]) #codeModeRow.on:not(#_){display:block}
 #pouchBox.min #codeModeRow{display:none!important}
+#codeModeRow.on{background:none!important}      /* 공용 «.on» 파란색이 줄 전체에 깔리던 것 (2026-12-25) */
 #codeModeRow #codeEditorModes{margin:0;gap:0;flex-wrap:nowrap;background:#10192a;border:1px solid #3a4a6a;border-radius:999px;padding:2px}
 #codeModeRow #codeEditorModes button{flex:1 1 auto;white-space:nowrap;border-radius:999px;padding:3px 8px;font-size:13px;font-weight:700;border-color:transparent;background:transparent;color:#aab7d6}
 #codeModeRow .modeIco{display:inline-block;width:1.3em;text-align:center;font-size:1.15em;line-height:1;color:transparent;text-shadow:0 0 0 #8ab4ff}      /* 다른 블록 묶음 아이콘처럼 한 가지 색으로 */
@@ -161,7 +162,6 @@ body.codeCanvasAvailable #sbOutBox{display:none}      /* 블록 화면: 다리�
 .pcWork>#codeBlocks .codeBlock:not(.ctxOpen)>.codeBlockEditor.onlyActs{display:none}
 .pcWork>#codeBlocks #codeBlockStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .codeClipSlot.topSlot:not(:last-child){min-height:0!important;height:0;padding-block:0}.codeClipSlot.topSlot:not(:last-child)>.clipSlotButton{display:none!important}      /* 맨 위 ＋ 는 없애되 자리는 남긴다 — 맨 위로 옮길 때 파란 줄이 보이게 (2026-12-10 선생님) */
-body:not([data-mode="lab"]) :is(#pPhBox,#compactPhysics){display:none!important}       /* 물리 모드 설명 칸은 실험실에서만 보인다 (물리는 그대로 돈다) */
 .codeClipSlot.dropHere::after,#pouchBox :is(.pcDropBefore,.pcDropAfter,.pcDropEmpty)::after{
   content:"";position:absolute;pointer-events:none;z-index:3;inset-inline:3px;height:4px;border-radius:4px;
   background:#91e5ff;box-shadow:0 0 0 1px #162a3d,0 0 6px #50cfff80
@@ -410,13 +410,8 @@ button.sm{padding:1px 7px}
 /* 💡 네오픽셀 버튼 (3D 화면 위, 코딩·공연·실험 탭에서만) — 2026-12-03 사이드바 체크를 옮겨 왔다 */
 #neoGrp{display:none}body[data-mode="code"] #neoGrp,body[data-mode="show"] #neoGrp,body[data-mode="lab"] #neoGrp{display:flex}#neoRow{display:none!important}
 #bNeo.on{background:#f5c542!important;border-color:#ffe08a!important;color:#2a1d00!important;box-shadow:0 0 8px #ffd54a99}
-@keyframes phFlash{0%,100%{box-shadow:0 0 0 0 #ffd27a00}50%{box-shadow:0 0 0 4px #ffd27acc;background:#5a4410}}#pPhOff.flash{animation:phFlash .6s 4}
-#pPhBox{transition:transform .28s ease}
-#pPhScroll{overflow-y:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:6px}
-#pPhBox.hide{transform:translateX(calc(100% + 8px))}
-.phTab{position:absolute;left:-30px;top:12px;width:30px;height:64px;padding:0;border-radius:10px 0 0 10px;background:#171c28ee;border:1px solid #3a4560;border-right:0;color:#cfe0ff;font-size:15px;cursor:pointer}
-.phTab:hover{background:#243553}
-#pPhBox.hide .phTab{height:auto;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0}.phTab .phTabS{writing-mode:vertical-rl;font-size:13px;font-weight:700;letter-spacing:1px}
+@keyframes phFlash{0%,100%{box-shadow:0 0 0 0 #ffd27a00}50%{box-shadow:0 0 0 4px #ffd27acc;background:#5a4410}}
+#pPhBox{margin-top:6px}#pPhDet>summary{cursor:pointer;color:#b9d1ff;padding:4px 0}#pPhNums{line-height:1.6}#pPhNums td,#pPhNums th{padding:2px 3px}#pbPhys{font-size:12px;font-weight:700;text-align:center}#pbPhys[hidden]{display:none}#pbPhys.ok{color:#8ff0b0}#pbPhys.mid{color:#ffd166}#pbPhys.bad{color:#ff9a8a}body[data-mode=lab] #pbPhys:not([hidden])~#pbTarget:not(.usb){display:none}
 #shTimeDet{position:relative}
 #shTimeDet>summary{list-style:none;cursor:pointer;padding:4px 9px;border:1px solid #465779;border-radius:6px;background:#253249}
 #shTimeDet>summary::-webkit-details-marker{display:none}
@@ -528,6 +523,8 @@ body.devmode .nodev{display:none}
 #side .sbEx>summary{font-weight:700;color:#cfe0ff}#side .sbEx .sbExIn{padding:2px 2px 6px}
 #exPick{position:fixed;z-index:1000;width:250px;background:#1d2740;border:2px solid #4f9cff;border-radius:10px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;box-shadow:0 8px 24px #000a}
 #exPick .exT{grid-column:1/-1;font-size:13px;line-height:1.45;color:#e8ecf5}#exPick .exT span{color:#9aa6c4;font-size:12px}#exPick button{padding:6px 4px;font-size:13px}
+body.blocksOn #side :is(#bBig,#exUndo),body[data-mode=lab] #side #bToShow{display:none}      /* 블록 화면은 주머니의 ↶ 로 되돌린다 · 실험 탭은 공연을 만드는 곳이 아니다 */
+#pouchBox.min #pouchMin{font-size:0}#pouchBox.min #pouchMin::after{content:'▢';font-size:15px;line-height:1}      /* 접힌 뒤에는 «펼치기» */
 #side #exUndo{background:#3d2a0e;border-color:#a8741f;color:#ffd27a}
 #side .sbLineSee{display:block;font-size:12px;color:#b8c3de;margin:0 0 4px}
 #side .sbLink{background:none;border:none;color:#8fb3ff;font-size:12px;text-decoration:underline;cursor:pointer;margin:2px 0 6px;padding:2px}
@@ -587,7 +584,6 @@ body.devmode .nodev{display:none}
 #side #calLine{width:100%;font-size:12px}
 .playBar .rbChip{background:#1b2232;color:#9aa6c4;border:1px dashed #4a5878;font-size:12.5px}.playBar .rbChip:hover{color:#fff;border-color:#4f9cff}
 .playBar .rbPlayLb{display:flex;align-items:center;gap:4px;font-size:12.5px;color:#cfd8ee;white-space:nowrap;padding:0 4px}
-.phHead{display:flex;align-items:center;gap:6px;margin-bottom:2px}.phHead b{color:#e8ecf5}.phHead #pPhT{color:#9aa6c0}.phHead #pPhMore{margin-left:auto;padding:2px 8px;font-size:12px}
 #side .taWrap{position:relative}
 #side #pHl{position:absolute;margin:0;overflow:hidden;pointer-events:none;box-sizing:border-box;font:12px/1.4 Consolas,monospace;padding:6px;white-space:pre;color:#e8ecf5;background:#0e121a;border:1px solid transparent;border-radius:6px;tab-size:8}
 #side textarea#pText{position:relative;z-index:1;background:transparent;color:transparent;caret-color:#e8ecf5;tab-size:8}
@@ -675,12 +671,11 @@ body:not(.devmode) #rbSteps li[data-s="5"]{display:none!important}
 
 #layoutSideToggle{display:none}
 #touchLegs[hidden]{display:none!important}
-#compactPouch.none:not(#_),#compactTools>#compactPhysics.none:not(#_){display:none}
+#compactPouch.none:not(#_){display:none}
 body:not([data-mode="code"]):not([data-mode="show"]):not([data-mode="lab"]) #compactPouch{display:none}
 #compactTools{margin:6px 0}
-#compactPouch #pouchBox,#compactTools #pPhBox{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;transform:none!important;margin:5px 0}
-#compactTools #pPhBox #pPhScroll{display:block;max-height:none!important;overflow:visible}
-#compactTools #pPhTab,#compactPouch .pcResize,#compactPouch .pcWinB:not(.pcUndo){display:none!important}
+#compactPouch #pouchBox{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;transform:none!important;margin:5px 0}
+#compactPouch .pcResize,#compactPouch .pcWinB:not(.pcUndo){display:none!important}
 #compactPouch #pouchBox{display:flex;max-height:none}
 #compactPouch #pouchBox.min .pcBody{display:flex!important}      /* 큰 화면에서 ─ 로 접어 둔 주머니가 좁은 화면에서 안 보이던 것 (#260) */
 #compactPouch #pouchBox .pcBody{height:clamp(260px,calc(100dvh - 110px),490px)!important;max-height:none}
@@ -862,6 +857,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
           <div data-how="phys"></div>
           <div class="lvSetRow"><label title="클수록 덜 미끄러워요 (플라스틱 발과 책상은 0.25~0.4)">미끄럼 막는 정도 <input id="pMu" type="number" step="0.05" value="0.3"></label><label title="서보모터가 낼 수 있는 최대 힘(kgf·cm)">서보 최대 힘 <input id="pStall" type="number" step="0.1" value="2.2"></label></div>
           <label><input type="checkbox" id="pStab"> 안정 영역 보기</label>
+          <div id="pPhBox" style="display:none"></div>
         </div>
         <div class="lvSet"><h5>🪶 힘 줄이기</h5>
           <div class="lvSetRow"><label>위험선 <input id="pLimit" type="number" value="50">%</label><label title="힘 줄이기가 넘어질 듯한 줄도 줄여요"><input type="checkbox" id="pStabLim"> 넘어짐도 막기</label></div>
@@ -1356,8 +1352,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </div>
     <div id="pLoadBox" style="display:none;position:absolute;right:12px;top:150px;z-index:23;width:380px;max-width:92%;background:#171c28f2;border:1px solid #3a4560;border-radius:12px;padding:10px 12px;font-size:12px"></div>
     <div id="pStabBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;font-size:13px;background:#171c28dd;border:1px solid #3a4560;border-radius:10px;padding:6px 12px;pointer-events:none"></div>
-    <div id="pPhBox" style="display:none;position:absolute;right:8px;top:64px;z-index:22;width:288px;max-width:44%;font-size:12px;background:#171c28ee;border:1px solid #3a4560;border-radius:10px;padding:8px 12px"></div>
-    <div id="playBar" class="playBar"><div class="pbMain"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행해요">▶ 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 가요">⏸ 일시정지</button><button id="pStop" title="실행을 끝내요">■ 중지</button></div><div class="pbTools"><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (진짜 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div></div><div class="pbStats"><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div><span id="pbTarget"></span></div></div>
+    <div id="playBar" class="playBar"><div class="pbMain"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행해요">▶ 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 가요">⏸ 일시정지</button><button id="pStop" title="실행을 끝내요">■ 중지</button></div><div class="pbTools"><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (진짜 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div></div><div class="pbStats"><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div><span id="pbPhys" hidden></span><span id="pbTarget"></span></div></div>
     <div id="info"><h4 id="iname">부품을 클릭하세요</h4><div id="ibody"></div></div>
   </div>
 </div>
@@ -3507,7 +3502,7 @@ $('#pLoad').onclick=async()=>{ if(!ensureRobot())return; if(!/Work\s*\(/.test($(
 $('#pSafe').onclick=async()=>{ if(!ensureRobot())return; LD.limitPct=Number($('#pLimit').value)||50; const prev=$('#pText').value; const r=await ldLighten(prev); if($('#pText').value!==prev||document.body.dataset.mode!=='lab'){ toast('화면이나 코드가 바뀌어서 줄이지 않았어요'); return; } if(r.why||r.code===prev){ toast(r.why||'이미 위험선 아래예요 — 바꿀 곳이 없어요'); return; }      /* 바뀐 게 없으면 되돌리기·다시 분석을 하지 않는다 (공통검토 #105) */ $('#pText').value=r.code; if(r.code!==prev){ try{ $('#pText').dispatchEvent(new Event('input',{bubbles:true})); }catch(e){} } window.__safePrev={prev,after:r.code}; $('#pSafeUndoRow').style.display=''; toast(r.from!=null?'🪶 가장 힘든 순간 '+Math.round(r.from)+'% → '+Math.round(r.to)+'%'+(r.to>LD.limitPct?' · 더 줄이려면 동작을 바꿔 봐요':''):'🪶 힘든 동작을 조금 줄였어요'); await ldAnalyzeAndShow(r.code); };
 $('#pSafeUndo').onclick=async()=>{ const saved=window.__safePrev, ta=$('#pText'); if(!saved||ta.readOnly||document.body.dataset.mode!=='lab')return; if(ta.value!==saved.after&&!confirm('줄인 뒤에 고친 내용이 사라져요. 줄이기 전 코드로 돌아갈까요?'))return; ta.value=saved.prev; window.__safePrev=null; $('#pSafeUndoRow').style.display='none'; try{ $('#pText').dispatchEvent(new Event('input',{bubbles:true})); }catch(e){} toast('원래 코드로 되돌렸어요'); try{ await ldAnalyzeAndShow($('#pText').value); }catch(e){} };
 $('#pLimit').onchange=()=>{ LD.limitPct=Number($('#pLimit').value)||50; };
-$('#pMu').onchange=()=>{ const v=Math.max(0.05,Math.min(1.2,Number($('#pMu').value)||0.3)); LD.mu=v; if(typeof PH!=='undefined')PH.mu=v; const b=$('#pPhMu'); if(b)b.value=v; };      // 물리 부하 분석이 시작할 때 PH.mu 로 덮어써서 입력이 무시됐다 (공통검토 #96)
+$('#pMu').onchange=()=>{ const v=Math.max(0.05,Math.min(1.2,Number($('#pMu').value)||0.3)); LD.mu=v; if(typeof PH!=='undefined')PH.mu=v; if(typeof PH!=='undefined'&&PH.on){ labSetMu(v); phReset(); } };      // 물리 부하 분석이 시작할 때 PH.mu 로 덮어써서 입력이 무시됐다 (공통검토 #96)
 $('#pStall').onchange=()=>{ const v=Number($('#pStall').value); LD.stall=v>0?Math.max(0.1,v):2.2; $('#pStall').value=LD.stall; };      // 음수를 넣으면 NaN 으로 로봇이 사라졌다 (공통검토 #109)
 
 /* ---------- 물리 모드 (Rapier 물리엔진) — 2026-11-21 ----------
@@ -3843,19 +3838,16 @@ function phFollow(){        // 로봇이 어느 정도(6cm) 이상 멀어지면 
   else if(!PH.slope)grid.position.set(0,0,PH.floorMm);
 }
 function phUi(m){
-  const dyn=$('#pPhDyn'); if(!dyn)return; const col=PH.state==='넘어짐'?'#c0392b':/안정/.test(PH.state)||PH.state==='서 있음'?'#2f7d4f':'#c8a21a';
+  phBar(m); phOverlay(m); const dyn=$('#pPhDyn'); if(!dyn||!dyn.offsetParent)return;      /* 숫자는 «설정 더 보기» 를 펼쳤을 때만 그린다 */
   const mc=ldStabClass(m.margin,m.bodyTouch), inside=m.margin>=0, fw=m.fwd, rt=m.right;
-  const tt=$('#pPhT'); if(tt)tt.textContent='('+PH.sim.toFixed(1)+'초)'; let h=''; phTabPaint(col);
-  h+='<div style="margin:4px 0"><b style="color:'+({'#c0392b':'#ff9a8a','#2f7d4f':'#8ff0b0'}[col]||'#ffd166')+';font-size:15px">'+PH.state+'</b> · 기울기 '+m.tilt.toFixed(0)+'° · 닿은 발 '+m.feet+'개'+(m.bodyTouch?' + 몸통':'')+'</div>';
-  if(PH.detail){ h+='<div>이동 <b>'+(fw>=0?'앞 ':'뒤 ')+Math.abs(fw).toFixed(0)+'mm</b> · <b>'+(rt>=0?'오른쪽 ':'왼쪽 ')+Math.abs(rt).toFixed(0)+'mm</b> · 방향 <b>'+(m.yaw>=0?'왼쪽 ':'오른쪽 ')+Math.abs(m.yaw).toFixed(0)+'° 회전</b> · 발 미끄러짐 합계 '+PH.slipRun.toFixed(0)+'mm</div>';
+  let h='<div>기울기 <b>'+m.tilt.toFixed(0)+'°</b> · 닿은 발 <b>'+m.feet+'개</b>'+(m.bodyTouch?' + 몸통':'')+'</div>';
+  h+='<div>이동 <b>'+(fw>=0?'앞 ':'뒤 ')+Math.abs(fw).toFixed(0)+'mm</b> · <b>'+(rt>=0?'오른쪽 ':'왼쪽 ')+Math.abs(rt).toFixed(0)+'mm</b> · 방향 <b>'+(m.yaw>=0?'왼쪽 ':'오른쪽 ')+Math.abs(m.yaw).toFixed(0)+'° 회전</b> · 발 미끄러짐 합계 '+PH.slipRun.toFixed(0)+'mm</div>';
   h+='<div style="margin-bottom:4px">무게중심 높이 <b>'+m.comH.toFixed(0)+'mm</b> · 지지 여유 <b style="color:'+mc+'">'+(m.margin<-999?'발·몸통 안 닿음':m.margin.toFixed(0)+'mm'+(inside?'':' ('+m.dir+'으로 기욺)'))+'</b></div>';
   h+='<table style="border-collapse:collapse;font-size:12px;width:100%"><tr><th></th>'+LDJ.map(j=>'<th>'+j+'</th>').join('')+'</tr>';
   Object.keys(JAXES).forEach(tag=>{ h+='<tr><td style="color:#9aa6c0;padding:0 4px">'+tag+'</td>'+[0,1,2].map(j=>{ const J=PH.joints.find(x=>x.tag===tag&&x.j===j), pct=J.peak/PHF/LD.stall*100; const c=pct>=95?'#c0392b':pct>=LD.limitPct?'#e0702c':pct>=LD.limitPct*0.6?'#c8a21a':'#2f7d4f'; return '<td style="text-align:center;border:1px solid #3a4560;background:'+c+'33">'+(J.peak/PHF).toFixed(2)+' <span style="color:#9aa6c0">'+Math.round(pct)+'%</span></td>'; }).join('')+'</tr>'; });
-  h+='</table><div style="color:#9aa6c0;font-size:12px;margin-top:3px">서보 힘: 최근 1초 최대(kgf·cm) · 95% 이상 = 힘이 모자람</div>'; }
-  else { let best=null; PH.joints.forEach(J=>{ const pct=J.peak/PHF/LD.stall*100; if(!best||pct>best.p)best={p:pct,n:J.name}; });      // 간단히: 가장 힘든 서보 하나만
-    const c=best.p>=95?'#ff6a5a':best.p>=LD.limitPct?'#ffb020':'#7dff9a'; h+='<div>가장 힘든 모터: <b style="color:'+c+'">'+best.n+' '+Math.round(best.p)+'%</b></div>'; }
-  dyn.innerHTML=h; phChart(); phOverlay(m);
-  const S=PH.summary, sm=$('#pPhSum'); if(sm){ if(!S)sm.innerHTML=''; else if(!PH.detail)sm.innerHTML='<div style="margin-top:6px;border-top:1px solid #3a4560;padding-top:4px;line-height:1.55"><b style="color:#ffd27a">마지막 실행</b> ('+S.dur.toFixed(1)+'초) · 끝 상태 <b>'+S.end+'</b> · 이동 '+(S.fwd>=0?'앞 ':'뒤 ')+Math.abs(S.fwd).toFixed(0)+'mm</div>';
+  h+='</table><div style="color:#9aa6c0;font-size:12px;margin-top:3px">서보 힘: 최근 1초 최대(kgf·cm) · 95% 이상 = 힘이 모자람</div>';
+  dyn.innerHTML=h; phChart();
+  const S=PH.summary, sm=$('#pPhSum'); if(sm){ if(!S)sm.innerHTML=''; 
     else sm.innerHTML='<div style="margin-top:6px;border-top:1px solid #3a4560;padding-top:4px;line-height:1.55"><b style="color:#ffd27a">마지막 실행 요약 ('+S.dur.toFixed(1)+'초)</b><br>'
     +'이동 '+(S.fwd>=0?'앞 ':'뒤 ')+Math.abs(S.fwd).toFixed(0)+'mm, '+(S.right>=0?'오른쪽 ':'왼쪽 ')+Math.abs(S.right).toFixed(0)+'mm · 회전 '+(S.yaw>=0?'왼쪽 ':'오른쪽 ')+Math.abs(S.yaw).toFixed(0)+'° · 끝 상태 <b>'+S.end+'</b><br>'
     +'발 미끄러짐 합계 <b>'+S.slip.toFixed(0)+'mm</b> (이동 거리의 '+(Math.hypot(S.fwd,S.right)>1?(S.slip/Math.hypot(S.fwd,S.right)).toFixed(1)+'배':'—')+')<br>'
@@ -3864,20 +3856,24 @@ function phUi(m){
     +'지지 여유 최저 '+S.mgMin.toFixed(0)+'mm · 무게중심이 지지 영역 밖이었던 시간 '+S.out.toFixed(0)+'%<br>'
     +'서보 힘 큰 순서: '+S.top.map(j=>j.n+' '+j.v.toFixed(2)+'('+Math.round(j.v/LD.stall*100)+'%)').join(' · ')+(S.sat.length?'<br><span style="color:#ff8a7a">힘이 모자란 서보: '+S.sat.join(', ')+'</span>':'')+'</div>'; }
 }
+/* 물리 모드 카드는 없앴다 (2026-12-25 선생님) — «서 있나 · 얼마나 움직였나» 한 줄만 실행 막대에, 숫자는 실험 탭 «⚙ 설정 더 보기» 에 */
+function phBar(m){
+  const el=$('#pbPhys'); if(!el)return; const on=!!m&&PH.on&&document.body.dataset.mode==='lab'; if(el.hidden===on)el.hidden=!on; if(!on)return;
+  const st=PH.state||'', [c,s]=st==='넘어짐'?['bad','🔴 넘어졌어요']:/몸통/.test(st)?['mid','🟡 몸통이 바닥에 닿았어요']:/두 다리/.test(st)?['mid','🟡 두 다리로 일어섰어요']:(PH.run&&!PH.paused)||/이동 중/.test(st)?['ok','🟢 움직이는 중']:['ok','🟢 서 있어요'];
+  const f=m.fwd/10, r=m.right/10, d=Math.hypot(f,r), way=Math.abs(f)>=Math.abs(r)?(f>=0?'앞으로':'뒤로'):(r>=0?'오른쪽으로':'왼쪽으로'), txt=s+(d>=1?' · '+way+' '+Math.round(d)+' cm':'');
+  if(el.className!==c)el.className=c; if(el.textContent!==txt)el.textContent=txt;
+}
 function phFrame(now){
   if(!PH.on)return;
   if(typeof gifBusy!=='undefined'&&gifBusy){ PH.last=now; PH.raf=requestAnimationFrame(phFrame); return; }      // GIF 를 찍는 동안은 GIF 가 장면을 맡는다 — 디버그 선을 다시 켜고 카메라를 끌던 것 (공통검토 #143)
   const dtReal=Math.min(0.05,(now-PH.last)/1000||0.016); PH.last=now;
   const mc=(PH.run&&!PH.paused&&!PH.seeking&&PH.clip?.run!==PH.run&&typeof musClock==='function')?musClock():null;       // 음악과 함께 재생 중이면 유튜브 재생 시간이 시계 (광고·버퍼링·일시정지 동안은 기다린다)
-  if(PH.paused||PH.seeking)PH.acc=0; else if(mc!=null)PH.acc=Math.max(0,Math.min(0.25,mc-(PH.sim-PH.run.t0))); else PH.acc+=dtReal*PH.speed*(PH.run&&PH.clip?.run===PH.run?PH.clip.sp:1); let n=0; while(PH.acc>=PH.dt&&n<(mc!=null?(document.body.dataset.mode==='show'?90:260):64)){ phApplyRun(); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; PH.acc-=PH.dt; phLogTick(); n++; }
+  if(PH.paused||PH.seeking)PH.acc=0; else if(mc!=null)PH.acc=Math.max(0,Math.min(0.25,mc-(PH.sim-PH.run.t0))); else PH.acc+=dtReal*PH.speed*(PH.slow??1)*(PH.run&&PH.clip?.run===PH.run?PH.clip.sp:1); let n=0; while(PH.acc>=PH.dt&&n<(mc!=null?(document.body.dataset.mode==='show'?90:260):64)){ phApplyRun(); phControl(PH.dt); PH.world.step(); PH.sim+=PH.dt; PH.acc-=PH.dt; phLogTick(); n++; }
   if(PH.showLite){
     if(n){phSync();phFollow();if(PH.run)showRemember();}
     PH.uiT+=dtReal;
     if(PH.uiT>.25){
       const m=phMeasure();phUpdateState(m,PH.uiT);
-      const dyn=$('#pPhDyn'), tt=$('#pPhT');
-      if(tt)tt.textContent='('+PH.sim.toFixed(1)+'초)';
-      if(dyn)dyn.textContent='공연 · '+PH.state+' · 바닥에 닿은 발 '+m.feet+'개';
       PH.uiT=0;
     }
     PH.raf=requestAnimationFrame(phFrame);return;
@@ -3896,40 +3892,19 @@ async function phOn_(silent, requestedMotion){
   const activatedMotion = motionTok;
   if(typeof ldOverlayOff==='function'){ const c=$('#pStab'); if(c&&c.checked){c.checked=false; ldOverlayOff();} }
   if($('#pman').style.display==='block')endManual();
-  LD.mu=PH.mu; phBuild(); PH.on=true; const box=$('#pPhBox'), o=PH.opt, ck=(id,t,v)=>'<label style="white-space:nowrap"><input type="checkbox" id="'+id+'"'+(v?' checked':'')+'> '+t+'</label>';
-  box.innerHTML='<div id="pPhScroll"><div class="phHead"><b>물리 모드</b> <span id="pPhT"></span><button id="pPhMore" type="button" title="서보 12개 힘 표 · 그래프 · 자세한 측정값을 보이거나 숨겨요">자세히 ▾</button></div><div id="pPhDyn"></div><div style="margin:5px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button id="pPhReset" title="로봇을 처음 자세로 다시 세우고 기록을 지워요">처음 자세로</button><button id="pPhOff" title="끄면 코드가 물리 없이 단순 재생돼요">물리 끄기</button></div>'
-    +'<div id="pPhDet"><div style="margin:2px 0 6px;font-size:12px">미끄럼 막는 정도 μ <input id="pPhMu" title="바닥 마찰계수 μ — 클수록 덜 미끄러져요" type="number" step="0.05" min="0.05" max="1.2" value="'+PH.mu+'" style="width:54px"> <span style="color:#9aa6c0">책상 0.25~0.4</span></div><div style="display:flex;gap:12px;flex-wrap:wrap;margin:2px 0 6px;font-size:12px">'+ck('pPhTrail','이동 자국 보기',o.trail)+ck('pPhSlip','발 미끄러짐 표시',o.slip)+'</div>'
-    +'<canvas id="pPhChart" width="306" height="96" style="width:100%;border-radius:6px"></canvas><div style="font-size:12px;line-height:1.75;color:#b8c3de;margin-top:3px"><span style="white-space:nowrap"><b style="color:#e8ecf5">━</b> 무게중심 높이</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff9a3c">━</b> 기울기</span> &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">━</b> 지지 여유</span> &nbsp;<span style="white-space:nowrap"><b style="color:#c0392b">▬</b> 몸통이 바닥에 닿음</span><br>발 색 &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">●</b> 붙어 있음</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ffcf6a">●</b> 조금 미끄러짐</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff6a5a">●</b> 많이 미끄러짐</span></div></div><div id="pPhSum"></div></div>';
-  $('#pPhTrail').parentElement.title='몸통이 지나간 길을 바닥에 선으로 남겨요'; $('#pPhSlip').parentElement.title='발이 미끄러지면 발 색을 노랑·빨강으로 바꿔 보여 줘요';
-  box.insertAdjacentHTML('beforeend','<button id="pPhTab" class="phTab" title="물리 모드 접기">▶</button>');   // 화면을 가릴 때: 옆으로 쓱 접고, 다시 누르면 나온다
-  { const tab=$('#pPhTab'), setHide=(h,keep)=>{ PH.hidePanel=h; box.classList.toggle('hide',h); tab.title=h?'물리 모드 펼치기':'물리 모드 접기'; phTabPaint(); if(keep)try{ WorkStorage.setItem('robot_phHide',h?'1':'0'); }catch(_){} };
-    if(PH.hidePanel==null){ let v=null; try{ v=WorkStorage.getItem('robot_phHide'); }catch(_){}      /* 처음 한 번만 펼쳐 보여 주고, 그다음부터는 접힌 채로 — 접기·펼치기를 누르면 그대로 기억 (2026-12-06 선생님: 볼 때마다 닫아 버린다) */
-      PH.hidePanel=v==='1'; if(v==null)try{ WorkStorage.setItem('robot_phHide','1'); }catch(_){} }
-    setHide(!!PH.hidePanel); tab.onclick=()=>setHide(!PH.hidePanel,true); }
-  $('#pPhReset').onclick=()=>phReset(); $('#pPhOff').onclick=()=>{ PH.userOff=true; phOff(); }; $('#pPhMu').onchange=e=>{ labSetMu(e.target.value); phReset(); };      /* 위 칸(#pMu)처럼 0.05~1.2 로 자르고 두 칸을 맞춘다 (공통검토 #172) */
-  { const mb=$('#pPhMore'), det=$('#pPhDet'), set=d=>{ PH.detail=d; det.style.display=d?'':'none'; mb.textContent=d?'간단히 ▴':'자세히 ▾'; try{WorkStorage.setItem('robot_phDetail',d?'1':'0');}catch(_){} phFitBox(); };      // 처음엔 «간단히»: 상태·기울기·가장 힘든 서보만
-    if(PH.detail==null){ try{ PH.detail=WorkStorage.getItem('robot_phDetail')==='1'; }catch(_){ PH.detail=false; } } set(!!PH.detail); mb.onclick=()=>set(!PH.detail); }
+  LD.mu=PH.mu; phBuild(); PH.on=true; const box=$('#pPhBox'), o=PH.opt, ck=(id,t,v,tip)=>'<label title="'+tip+'"><input type="checkbox" id="'+id+'"'+(v?' checked':'')+'> '+t+'</label>';
+  box.innerHTML='<button id="pPhReset" type="button" title="로봇을 처음 자세로 다시 세우고 기록을 지워요">↺ 로봇 다시 세우기</button><div class="lvSetRow">'+ck('pPhTrail','지나간 길 보기',o.trail,'몸통이 지나간 길을 바닥에 선으로 남겨요')+ck('pPhSlip','발 미끄러짐 보기',o.slip,'발이 미끄러지면 발 색을 노랑·빨강으로 바꿔 보여 줘요')+'</div>'
+    +'<details id="pPhDet"'+(PH.detail?' open':'')+'><summary>📊 자세한 숫자</summary><div id="pPhNums"><div id="pPhDyn"></div><canvas id="pPhChart" width="306" height="96" style="width:100%;border-radius:6px"></canvas><div style="font-size:12px;line-height:1.75;color:#b8c3de;margin-top:3px"><span style="white-space:nowrap"><b style="color:#e8ecf5">━</b> 무게중심 높이</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff9a3c">━</b> 기울기</span> &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">━</b> 지지 여유</span> &nbsp;<span style="white-space:nowrap"><b style="color:#c0392b">▬</b> 몸통이 바닥에 닿음</span><br>발 색 &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">●</b> 붙어 있음</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ffcf6a">●</b> 조금 미끄러짐</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff6a5a">●</b> 많이 미끄러짐</span></div><div id="pPhSum"></div></div></details>';
+  $('#pPhReset').onclick=()=>phReset(); $('#pPhDet').ontoggle=e=>{ PH.detail=e.target.open; };
   $('#pPhTrail').onchange=e=>{ PH.opt.trail=e.target.checked; }; $('#pPhSlip').onchange=e=>{ PH.opt.slip=e.target.checked; };
-  box.style.display='block'; phFitBox(); $('#pPhys').classList.add('on'); PH.last=performance.now(); cancelAnimationFrame(PH.raf); PH.raf=requestAnimationFrame(phFrame);      /* 앞 루프를 취소 — 두 루프가 돌면 2배속 (공통검토 #106) */ if(!silent)toast('물리 모드 시작 — 중력·마찰(μ '+PH.mu+')이 적용돼요');
+  box.style.display='block'; $('#pPhys').classList.add('on'); PH.last=performance.now(); cancelAnimationFrame(PH.raf); PH.raf=requestAnimationFrame(phFrame);      /* 앞 루프를 취소 — 두 루프가 돌면 2배속 (공통검토 #106) */ if(!silent)toast('물리 모드 시작 — 중력·마찰(μ '+PH.mu+')이 적용돼요');
   return activatedMotion;
 }
-/* 접힌 탭에도 «서 있음 / 넘어짐» 을 세로 글씨로 — 펼치지 않아도 결과를 본다 */
-function phTabPaint(col){ const tab=$('#pPhTab'); if(!tab)return; if(!PH.hidePanel){ if(tab.textContent!=='▶')tab.textContent='▶'; delete tab.dataset.k; return; }
-  const st=PH.state||'', c=col||(st==='넘어짐'?'#ff6a5a':/안정|서 있음/.test(st)?'#7dff9a':'#ffd166'), k=st+'|'+c; if(tab.dataset.k===k)return; tab.dataset.k=k;
-  tab.innerHTML='<span style="color:'+(st?(c==='#c0392b'?'#ff6a5a':c==='#2f7d4f'?'#7dff9a':c==='#c8a21a'?'#ffd166':c):'inherit')+'">◀</span>'; tab.title='물리 모드 펼치기'+(st?' — 지금: '+st:''); }      // 접힌 띠에는 화살표만(글씨 없이) — 상태는 화살표 색과 마우스를 올렸을 때 글로 (2026-12-06 선생님)
-function phFitBox(){ const box=$('#pPhBox'), sc=$('#pPhScroll'), main=$('#main'); if(!box||!sc||!main||box.style.display==='none')return;      // 노트북처럼 화면이 낮으면 창이 아래로 잘린다 → 화면 안에 맞추고 넘치는 만큼만 창 안에서 스크롤
-  if(box.closest('#compactTools'))return;
-  const bar=$('#bar');
-  box.style.top=(bar.offsetTop+bar.offsetHeight+8)+'px';
-  const dk=parseFloat(getComputedStyle(main).getPropertyValue('--dock'))||0, pb=$('#playBar'), pbH=pb&&pb.offsetParent?pb.offsetHeight+18:0;      // 아래 부하 창·재생 막대 위에서 멈춘다
-  sc.style.maxHeight=Math.max(120,main.clientHeight-dk-pbH-box.offsetTop-28)+'px'; }
-setInterval(phFitBox,700);
-addEventListener('resize',phFitBox);
 function phOff(silent){
   showCache=null;
   StudioMatrix.cancel();
   neoCancel();
-  PH.on=false; PH.run=null; PH.paused=false;      /* 실행 표시가 남아 갤러리 그림이 «준비 중» 에서 멈췄다 */ cancelAnimationFrame(PH.raf); try{ if(typeof labVisClear==='function')labVisClear(); }catch(e){}      /* 물리를 꺼도 짐·발판이 남았다 (공통검토 #107) */ if(PH.sg)PH.sg.visible=false; if(grid.material)grid.material.opacity=1; if(PH.ov){ PH.ov.matrix.identity(); } grid.visible=$('#gridChk')?$('#gridChk').checked:true; $('#pPhBox').style.display='none'; $('#pPhys').classList.remove('on'); if(PH.ov)PH.ov.visible=false; grid.position.set(0,0,0);
+  PH.on=false; PH.run=null; PH.paused=false;      /* 실행 표시가 남아 갤러리 그림이 «준비 중» 에서 멈췄다 */ cancelAnimationFrame(PH.raf); try{ if(typeof labVisClear==='function')labVisClear(); }catch(e){}      /* 물리를 꺼도 짐·발판이 남았다 (공통검토 #107) */ if(PH.sg)PH.sg.visible=false; if(grid.material)grid.material.opacity=1; if(PH.ov){ PH.ov.matrix.identity(); } grid.visible=$('#gridChk')?$('#gridChk').checked:true; $('#pPhBox').style.display='none'; phBar(); $('#pPhys').classList.remove('on'); if(PH.ov)PH.ov.visible=false; grid.position.set(0,0,0);
   try{ if(typeof pcStop==='function'){ pcStop(); PC.run=null; PC.snaps=[]; } }catch(e){}      /* 미리 계산 저장(많으면 40MB)도 물리를 끌 때 비운다 (공통검토 #194) */
   try{ PH.world.free(); }catch(e){} PH.world=null; flatten(); resetFlatCache(); ensureFlat(); applyD(new Array(12).fill(0)); if(!silent)toast('물리 모드 끔');
 }
@@ -5008,7 +4983,7 @@ function labRestore(state){
   PH.cargo={m:cargo[0],x:cargo[1],y:cargo[2],pos:null};
   PH.mu=LD.mu=mu;
   LD.stall=m[1]; PH_OMEGA=Math.PI/3/m[2]; PH_IS=m[3];
-  ['pMu','pPhMu','pStall'].forEach(id=>{ const input=$('#'+id); if(input)input.value=id==='pStall'?m[1]:mu; });
+  ['pMu','pStall'].forEach(id=>{ const input=$('#'+id); if(input)input.value=id==='pStall'?m[1]:mu; });
   labHistClear(); labRebuild(); LabView.hideMarks(); if(LAB.exp==='wind')LabView.wind(wind);
 }
 const LAB_RUNEXP=['grav','mu','tip','mass','motor','speed','energy','slope'];          // «동작을 돌려서 표에 쌓는» 실험들
@@ -5078,7 +5053,7 @@ function labVisuals(){ labVisClear(); if(!PH.on)return; const T=LAB_TIPS.find(t=
   if(PH.cargo.m>0&&PH.cargo.pos){ const host=items.find(i=>/^P /.test(i.name))||items.find(i=>/^R /.test(i.name)); if(host){ const s=16+Math.cbrt(PH.cargo.m/200)*16, m=new THREE.Mesh(new THREE.BoxGeometry(s,s,s*0.8),new THREE.MeshLambertMaterial({color:0xe8772e})); m.userData.labVis=true; m.userData.bar=true; m.position.copy(PH.cargo.pos).multiplyScalar(10); host.obj.attach(m); } } }
 function labRebuild(){ labVisClear(); if(PH.on){ phReset(true); labApplyTargets(); } LAB.trail=[]; labVisuals(); }      // 짐 상자를 먼저 떼고 몸을 다시 만든다 — 옛 상자 크기로 충돌 상자가 부풀었다 (공통검토 #107)
 /* ---------- 값 바꾸기 ---------- */
-function labSetMu(v){ v=Math.max(0.05,Math.min(1.2,Number(v)||0.3)); PH.mu=v; LD.mu=v; const a=$('#pMu'),b=$('#pPhMu'); if(a)a.value=v; if(b)b.value=v; labRebuild(); labRender(); }
+function labSetMu(v){ v=Math.max(0.05,Math.min(1.2,Number(v)||0.3)); PH.mu=v; LD.mu=v; const a=$('#pMu'); if(a)a.value=v; labRebuild(); labRender(); }
 function labSetG(name){ LAB.gName=name; PH.gK=LAB_G[name]/9.81; labRebuild(); labRender(); }
 function labSetMass(k){ PH.massK=k; labRebuild(); labRender(); }
 function labSetTip(id){ LAB.tip=id; const T=LAB_TIPS.find(t=>t[0]===id); PH.tipK=T[2]; PH.padR=T[3]; labRebuild(); labRender(); }
@@ -5250,7 +5225,7 @@ function labRender(){ LabView.mark(); if(!LAB.open)return; const b=labBox(), e=L
   if(e==='torque'){ mode='scan'; ctl=row('벌리기',sld('labPose',0,100,5,LAB.pose,'다리 벌리기 (%)')+' <b id="labPoseV">'+LAB.pose+'%</b>'); }
   const load=(g=[0,100,200])=>row('짐',g.map(m=>chip(PH.cargo.m===m,m?m+'g':'없음','labSetCargo('+m+',0,0)')).join('')), ground=()=>row('바닥',LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0],'labSetMu('+a[1]+')')).join(''));
   if(e==='grav') ctl=row('장소',Object.keys(LAB_G).map(k=>chip(LAB.gName===k,({지구:'🌍',달:'🌙',화성:'🔴',목성:'🪐'})[k]+' '+k,"labSetG('"+k+"')")).join(''))+load([0,200,400]);
-  if(e==='wind'){ mode='scan'; ctl=row('바람',sld('labWind',0,40,1,LAB.wind,'옆바람 세기 (m/s)')+' <b id="labWindV">'+LAB.wind+' m/s</b>')+row('','<span class="lvUnit" id="labWindN">🌬 '+LabView.windName(LAB.wind)+'</span>'+act('↺ 로봇 제자리로','labRebuild();labCenter()'))+ground()+load()+row('다리',chip(!LAB.pose,'그대로','labSetPose(0);labRender()')+chip(LAB.pose>0,'벌리기','labSetPose(100);labRender()')); }
+  if(e==='wind'){ mode='scan'; ctl=row('바람',sld('labWind',0,40,1,LAB.wind,'옆바람 세기 (m/s)')+' <b id="labWindV">'+LAB.wind+' m/s</b>')+row('','<span class="lvUnit" id="labWindN">🌬 '+LabView.windName(LAB.wind)+'</span>'+act('🌬 제자리에서 다시 불기','LabView.blow()'))+ground()+load()+row('다리',chip(!LAB.pose,'그대로','labSetPose(0);labRender()')+chip(LAB.pose>0,'벌리기','labSetPose(100);labRender()')); }
   if(e==='slope'){ mode='scan'; const edge=LAB.rows.some(r=>r.exp==='slope'&&r.slide!=null)&&labHoldAngle();      /* 재기 전에 보여 주면 «내 생각» 의 답을 미리 알려 준다 */
     ctl=row('비탈',sld('labSl',0,45,1,LAB.slope,'비탈 각도 (도)')+' <b id="labSlV">'+LAB.slope+'°</b>')+ground()+row('',(edge?chip(LAB.slope===edge,'⚖ '+edge+'°까지 버텨요','labSetSlope('+edge+')'):'')+act('👁 옆에서 보기','labSideView()')); }
   if(e==='mu') ctl=ground();
@@ -5305,7 +5280,7 @@ function labBadge(){ const b=$('#bLab'); if(!b)return; const n=labChanged().leng
 $('#bLab').onclick=()=>{ LAB.open?labClose():labOpen(); };
 $('#pStop').addEventListener('click',()=>{ const had=LAB.pending||LAB.armed; LAB.pending=null; LAB.armed=null; if(had)labRender(); });      // 멈추면 버튼도 바로 대기 상태로
 $('#pRun').addEventListener('click',()=>{ if(!LAB.open||LAB.busy||LAB.pending||!LAB_RUNEXP.includes(LAB.exp))return; const t=$('#pText').value; if(runBlocked(t,labRunDelay(),true))return; labArm({exp:LAB.exp,set:labSettingText(),code:labNameOf(t)}); },true);      // 하단 실행도 같은 점검 — 실제로 시작되면(phRun) 표에 쌓는다. 안내 글은 실행 쪽(runMotion)이 띄운다       // 이 탭이 열려 있을 때 사이드바에서 돌린 실행도 표에 쌓는다
-document.addEventListener('change',e=>{ if(!LAB.open)return; if(e.target.id==='pMu'||e.target.id==='pPhMu'){ const v=Number(e.target.value); if(v)labSetMu(v); } if(e.target.id==='pStall'){ const v=Number(e.target.value), M=LAB_MOTORS.find(x=>x[1]===v); if(M)labSetMotor(M[0]); } });
+document.addEventListener('change',e=>{ if(!LAB.open)return; if(e.target.id==='pStall'){ const v=Number(e.target.value), M=LAB_MOTORS.find(x=>x[1]===v); if(M)labSetMotor(M[0]); } });
 /* ---------- 서보 선 홈 위치 표시 (선 정리 설계용) — 2026-11-22 ----------
    · 1·4·7·10번(아랫다리) 서보 선은 관절 3개를 건너 보드까지 가므로, «관절 축 위»에서 홈으로 잡아 주면 길이 변화가 15mm 로 줄어든다 (모델 계산)
    · 점 4개를 다리마다 찍고 직선으로 잇는다: ① 서보 선 출구 → ② 무릎(관절) 축 → ③ 어깨 축 → ④ 보드 소켓
@@ -5831,14 +5806,13 @@ function fitCompactPouch(){      // 1024×600 같은 낮은 화면: 코드 탭�
 new MutationObserver(()=>{ if(document.body.dataset.mode==='code')setTimeout(fitCompactPouch,150); }).observe(document.body,{attributes:true,attributeFilter:['data-mode']});
 const compactScreen=matchMedia('(max-width:760px), (max-width:900px) and (orientation:portrait), (max-width:1200px) and (max-height:680px) and (orientation:landscape)');
 const shortLandscape=matchMedia('(max-width:1200px) and (max-height:680px) and (orientation:landscape), (max-width:760px) and (orientation:landscape)');
-const compactTools=document.createElement('div'), compactPouch=document.createElement('details'), compactPhysics=document.createElement('details');
-compactTools.id='compactTools'; compactTools.dataset.mode='code show lab'; compactPouch.id='compactPouch'; compactPhysics.id='compactPhysics';
+const compactTools=document.createElement('div'), compactPouch=document.createElement('details');
+compactTools.id='compactTools'; compactTools.dataset.mode='code show lab'; compactPouch.id='compactPouch';
 compactPouch.innerHTML='<summary>코드 주머니</summary>';
-compactPhysics.innerHTML='<summary>물리 설정</summary>';
-compactTools.append(compactPouch,compactPhysics);
+compactTools.append(compactPouch);
 $('#pcode').after(compactTools);
 function dockCompactTools(){
-  const side=$('#side'), rocker=$('#layoutSideToggle'), pouch=$('#pouchBox'), phys=$('#pPhBox');
+  const side=$('#side'), rocker=$('#layoutSideToggle'), pouch=$('#pouchBox');
   if(!shortLandscape.matches){
     $('#app').classList.remove('sideClosed'); rocker.textContent='옆 패널 접기'; rocker.setAttribute('aria-expanded','true');
   }
@@ -5849,11 +5823,9 @@ function dockCompactTools(){
     const toolRow = pocketButton.closest('.codeEditorTools') || pocketButton; if (toolRow.nextElementSibling !== compactPouch) toolRow.after(compactPouch);      /* 주머니 단추가 «크게 보기» 와 한 줄에 있어서 그 줄 아래에 편다 */
   } else if (compactPouch.parentElement !== compactTools) compactTools.prepend(compactPouch);
   const pouchParent = compact && !paired ? compactPouch : $('#main');
-  const physParent = compact ? compactPhysics : $('#main');
   if(pouch && pouch.parentElement !== pouchParent) pouchParent.appendChild(pouch);
-  if(phys.parentElement !== physParent) physParent.appendChild(phys);
   document.body.classList.toggle('compactScr',compactScreen.matches); window.syncSideInert(); fitCompactPouch();
-  resize(); phFitBox();
+  resize();
 }
 $('#layoutSideToggle').onclick=()=>{
   const collapsed=$('#app').classList.toggle('sideClosed');
@@ -6301,21 +6273,21 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=h1224"></script>
-<script src="show-preview/how_strip.js?v=k1225"></script>
+<script src="show-preview/how_strip.js?v=wg1225"></script>
 <script src="show-preview/tutorial.js?v=lb1225"></script>
 <script src="show-preview/motion_dict.js?v=neo1218"></script>
-<script src="show-preview/pouch.js?v=m1225"></script>
+<script src="show-preview/pouch.js?v=wg1225"></script>
 <script src="show-preview/code_blocks.js?v=m1225"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
 <script src="show-preview/gallery.js?v=k1225"></script>
-<script src="show-preview/lab_view.js?v=lb1225"></script>
+<script src="show-preview/lab_view.js?v=wg1225"></script>
  <script src="show-preview/missions.js?v=k1225"></script>
 <script src="show-preview/feedback.js?v=a1224"></script>
 <script src="errors.js?v=a1224"></script>
-<script src="show-preview/studio_ui.js?v=m1226"></script>
+<script src="show-preview/studio_ui.js?v=wg1225"></script>
 <script src="show-preview/design_geom.js?v=dz20_1220"></script>
 <script src="show-preview/design_data.js?v=dz1_1219"></script>
-<script src="show-preview/design_check.js?v=g1224"></script>
+<script src="show-preview/design_check.js?v=wg1225"></script>
 <script src="show-preview/design_gen.js?v=k1225"></script>
 <script src="show-preview/design_doc.js?v=i1225"></script>
 <script src="show-preview/design_csg.js?v=h1224"></script>
@@ -6327,15 +6299,15 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/design_bend.js?v=k1225"></script>
 <script src="show-preview/design_support.js?v=i1225"></script>
 <script src="show-preview/design_show.js?v=k1225"></script>
-<script src="show-preview/design_editor.js?v=k1225"></script>
+<script src="show-preview/design_editor.js?v=wg1225"></script>
 <script src="show-preview/design_shelf.js?v=i1225"></script>
-<script src="show-preview/design_draw.js?v=k1225"></script>
+<script src="show-preview/design_draw.js?v=wg1225"></script>
 <script src="show-preview/design_fit.js?v=a1224"></script>
 <script src="show-preview/design_race.js?v=k1225"></script>
-<script src="show-preview/design_tab.js?v=k1225"></script>
+<script src="show-preview/design_tab.js?v=wg1225"></script>
 <script src="show-preview/ctrl_tab.js?v=m1225"></script>
 <script src="show-preview/mission_art.js?v=m1224"></script>
-<script src="show-preview/mission_card.js?v=k1225"></script>
+<script src="show-preview/mission_card.js?v=wg1225"></script>
 <script src="show-preview/ctrl_mission.js?v=m1225"></script>
 <script src="show-preview/lab_mission.js?v=lb1225"></script>
 <script src="show-preview/design_mission.js?v=k1225"></script>
@@ -6439,7 +6411,6 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
     [()=>id('shTl'),'fitOpen',()=>!!id('edFitLength')?.open],
     [()=>id('codeModeRow'),'on',()=>shown('codeEditorModes')&&id('codeModeRow').contains(id('codeEditorModes'))],
     [()=>id('compactPouch'),'none',()=>!id('compactPouch').contains(id('pouchBox'))],
-    [()=>id('compactPhysics'),'none',()=>!(block('pPhBox')&&id('compactPhysics').contains(id('pPhBox')))],
     [()=>id('shSecMulti'),'yt',()=>shown('multiNotice')],
     [()=>id('wkBox'),'none',()=>!shown('wkList')&&!shown('wkConflict')&&!id('wkNote')?.firstChild],
     [()=>id('fitResult')?.parentElement,'none',()=>!id('fitResult').firstChild],

@@ -84,7 +84,7 @@
       const mr = main.getBoundingClientRect();
       d.style.right = (innerWidth - mr.right + 16) + 'px';
       let top = mr.top + 56;
-      const obstacles = [...document.querySelectorAll('#main > button, .mCard, #msnCard, #msnBoard, #pPhBox')]
+      const obstacles = [...document.querySelectorAll('#main > button, .mCard, #msnCard, #msnBoard')]
         .map(el => el.getBoundingClientRect()).sort((a, b) => a.top - b.top);
       for (const r of obstacles) {
         if (r.width && r.right > mr.right - d.offsetWidth - 24 && r.top < top + d.offsetHeight + 6) top = Math.max(top, r.bottom + 12);
@@ -129,16 +129,8 @@
     const tour = $('bTabTour'); if (tour) tour.parentElement.insertBefore(btn, tour.nextSibling); else main.appendChild(btn);
     let cur = -1, got = [], hintN = 0, finished = false, notice = '', pick = null;
     /* 코드 주머니가 떠 있으면 그 옆 빈 곳에 놓는다 (코드 탭 미션 카드와 같은 자리). 왼쪽 창 안에 들어간 카드는 그대로 */
-    let pushed = false;
     const place = () => {
       const low = cur >= 0 && o.mode !== 'design' && window.PhoneSeat(card);
-      const phys = $('pPhBox');      // 물리 모드 표시와 겹치면 표시를 카드 아래로 내린다
-      if (phys && (cur >= 0 || pushed) && document.body.dataset.mode === o.mode) {
-        const now = parseFloat(phys.style.marginTop) || 0, a = card.getBoundingClientRect(), b = phys.getBoundingClientRect();
-        const need = cur >= 0 && a.width && b.width && a.right > b.left && b.right > a.left && a.bottom > b.top - now ? Math.round(a.bottom + 8 - (b.top - now)) : 0;
-        if (need !== now) phys.style.marginTop = need ? need + 'px' : '';
-        pushed = need > 0;
-      }
       if (cur < 0 || document.hidden || low) return;
       const box = $('pouchBox'), m = main.getBoundingClientRect(), p = card.parentElement === main && box && box.offsetParent && box.parentElement === main ? box.getBoundingClientRect() : null;
       let left = '', width = '';

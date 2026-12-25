@@ -516,8 +516,8 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  };
  /* 윤곽 화면의 모눈 간격: 3D 의 스냅 칸과 같은 모양으로 위 단추 줄에 둔다 */
  let cell=[.5,1,2,5].includes(+localStorage.dzCell)?+localStorage.dzCell:5;
- {const box=document.querySelector('#dzMoreBar label[data-tip^="스냅"]').cloneNode(true),pick=box.querySelector('select');
-  for(const e of box.children)e.hidden=false;
+ {const from=document.querySelector('#dzMoreBar .dzSnap'),box=document.createElement('label'),pick=document.createElement('select');
+  box.append(from.querySelector('svg').cloneNode(true),pick);
   pick.replaceChildren(...[.5,1,2,5].map(n=>new Option(n+' mm',n)));pick.value=cell;pick.id='cellD';pick.setAttribute('aria-label','모눈 간격');
   box.dataset.tip='모눈 간격\n점을 끌 때 이 간격으로 딱딱 붙어요';
   pick.onchange=()=>{cell=+pick.value;try{localStorage.dzCell=cell;}catch(e){}paint();};

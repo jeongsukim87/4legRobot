@@ -248,7 +248,7 @@
   for (const e of document.querySelectorAll('[data-how]')) { e.innerHTML = row(SETS[e.dataset.how]); if (e.dataset.how === 'why') e.firstChild.classList.add('two'); }
   /* «물리 모드» 가 무슨 뜻인지: 이름에 마우스를 올리거나(키보드로 고르거나) 휴대폰에서 켜면 그림으로 보여 준다 */
   (() => {
-    const SEL = '#pPhys,#edPhys,#pPhBox .phHead b', box = document.createElement('div'); let at = null, timer = 0, touch = false;
+    const SEL = '#pPhys,#edPhys', box = document.createElement('div'); let at = null, timer = 0, touch = false;
     box.id = 'physTip'; box.setAttribute('role', 'tooltip'); box.hidden = true;
     box.innerHTML = '<b>물리 모드</b> 진짜처럼 무거워지고, 넘어지고, 미끄러져요' + row(SETS.phys); document.body.append(box);
     const hide = () => { clearTimeout(timer); at = null; box.hidden = true; };
