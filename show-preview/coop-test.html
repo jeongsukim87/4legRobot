@@ -1,0 +1,209 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>같이 만들기 시험</title>
+<style>
+body{font:17px/1.6 "Malgun Gothic",sans-serif;margin:0;background:#f3f6fb;color:#1d2b3e}main{max-width:760px;margin:auto;padding:20px}h1{font-size:24px;margin:0 0 12px}
+section{background:#fff;border-radius:14px;padding:16px 18px;margin:0 0 14px;box-shadow:0 1px 4px #0001}button{font:inherit;padding:8px 16px;border:0;border-radius:10px;background:#2563c9;color:#fff;cursor:pointer}button.sub{background:#e3eaf5;color:#1d2b3e}
+input,textarea{font:inherit;padding:8px;border:1px solid #b9c5d6;border-radius:8px;box-sizing:border-box}input{width:120px;text-align:center;font-size:22px;letter-spacing:4px}textarea{width:100%;height:84px}
+#way{font-size:20px;font-weight:700}.part{border-top:1px solid #e3eaf5;padding:10px 0}.part b{display:inline-block;min-width:90px}table{border-collapse:collapse}td{padding:2px 14px 2px 0}[hidden]{display:none!important}
+#song{display:flex;gap:4px;margin:0 0 6px}#song i{flex:1;font-style:normal;text-align:center;padding:9px 2px;border-radius:8px;font-size:14px;line-height:1.35;background:#eceff4;color:#6b7788}#song i.on{background:#dbe8ff;color:#1b4b9e}#song i.fin{background:#d5f2de;color:#1c6b3a}#song i.me{outline:3px solid #2563c9}
+#warn{position:sticky;top:0;z-index:5;background:#ffe9b8;color:#6b4700;border-radius:10px;padding:10px 16px;margin:0 0 12px;font-weight:700}dialog{border:0;border-radius:16px;padding:22px 24px;max-width:420px;font:inherit;box-shadow:0 10px 40px #0004}dialog::backdrop{background:#0006}dialog p{margin:0 0 16px}dialog h2{font-size:20px;margin:0 0 8px}
+.go{display:flex;align-items:center;margin:8px 0 2px;font-size:15px}.go span{padding:3px 10px;border-radius:99px;background:#eceff4;color:#8a94a3;white-space:nowrap}.go u{flex:0 0 34px;height:4px;background:#e0e5ec;text-decoration:none;border-radius:2px;overflow:hidden;position:relative}
+.go .ok{background:#d5f2de;color:#1c6b3a}.go .now{background:#ffe9b8;color:#7a5200;font-weight:700}.go .no{background:#ffdcd6;color:#a12b17;font-weight:700}.go u.full{background:#7fcb98}.go u.run::after{content:"";position:absolute;inset:0;width:14px;background:#f0a500;border-radius:2px;animation:r 1s linear infinite}@keyframes r{from{left:-14px}to{left:34px}}.why{font-size:15px;min-height:24px;color:#4b5a6e}@media(prefers-reduced-motion:reduce){.go u.run::after{animation:none;left:10px}}
+</style><main><h1>👥 같이 만들기 시험</h1>
+<div id="warn" hidden></div><dialog id="ask"><h2></h2><p></p><button id="stay">기다릴게요</button> &nbsp; <button id="leave" class="sub">그래도 나갈래요</button></dialog>
+<section id="post" hidden><b>📮 우편함 주소</b><p>구글에서 «배포» 한 뒤 나온 주소를 붙여 넣어 주세요. 이 컴퓨터에만 기억해요.</p><p><input id="addr" style="width:100%;font-size:15px;letter-spacing:0;text-align:left" placeholder="https://script.google.com/macros/s/…/exec" aria-label="우편함 주소"></p><p><button id="addrGo">확인하기</button> <span id="addrSay" role="status"></span></p></section>
+<section id="door"><div id="again"></div><p>한 사람이 방을 열고, 다른 컴퓨터에서 같은 번호로 들어와요.</p><p><button id="open">👑 방 열기</button> &nbsp; <input id="no" maxlength="4" inputmode="numeric" placeholder="0000" aria-label="방 번호"> <button id="join" class="sub">들어가기</button></p><p><button id="share" class="sub">🔗 두 번째 컴퓨터에 보낼 링크 복사</button> <button id="readdr" class="sub">📮 주소 바꾸기</button> <span id="shareSay" role="status"></span></p></section>
+<section id="room" hidden><p>방 번호 <b id="num" style="font-size:26px"></b> · <span id="me"></span></p><p id="way"></p><p id="who"></p><p><button id="cut" class="sub" hidden>🔌 직접 연결 끊어 보기</button> <button id="out" class="sub">🚪 방 나가기</button></p></section>
+<section id="work" hidden><div id="song"></div></section>
+<section id="log" hidden><b>잰 값</b><table id="nums"></table><button id="copy" class="sub">📋 결과 복사</button></section></main>
+<script>
+/* 공연 «같이 만들기» — 인터넷 웹으로 파트를 주고받는 규칙 (설계_같이만들기.md 4장)
+   원본은 방장 컴퓨터. 길은 둘이고 규칙은 하나다.
+     직접  : 크롬끼리 바로 (빠름)        우편함: 구글이 잠깐 맡아 둠 (어디서나 됨)
+   직접이 끊기면 그 자리에서 우편함으로 간다.
+
+   1. 칸마다 쓰는 사람이 한 명 → 둘이 같은 곳에 써서 덮는 일이 없다
+   2. 글마다 커지는 번호 → 다른 길로 늦게 온 옛 글이 새 글을 덮지 못한다
+   3. 목차와 파트가 한 칸에 → 반만 바뀐 곡을 보는 일이 없다
+   4. 방장이 저장한 것이 확인돼야 «저장됨»
+   5. 자리 주인은 방장이 기억한다 → 우편함이 비워져도 남의 파트를 물려받지 않는다        */
+(function (root) {
+  const TAB = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xedb88320 : n >>> 1; return n >>> 0; });
+  const crc = s => { let c = ~0; for (let i = 0; i < s.length; i++) { const x = s.charCodeAt(i); c = TAB[(c ^ x) & 255] ^ c >>> 8; c = TAB[(c ^ x >> 8) & 255] ^ c >>> 8; } return (~c >>> 0).toString(36); };
+  const mark = (id, code) => crc(id + '\n' + code) + '.' + code.length, SEATS = 7;                          // 방장 0 + 대원 1~6
+
+  /* ── 우편함 (구글 스크립트에 그대로 들어간다). store = {getAll(이름들), put(이름, 글자)} */
+  function mailbox(store, p, now) {
+    const key = i => 'coop.' + p.room + '.' + i, keys = []; for (let i = 0; i < 7; i++) keys.push(key(i), key(i) + 't');
+    const all = store.getAll(keys), box = i => all[key(i)] ? JSON.parse(all[key(i)]) : null;
+    if (p.drop !== undefined && p.drop !== p.k) { const b = box(p.drop); if (b && b.who === p.who) store.put(key(p.drop), ''); }      // 자리를 옮기면 예전 칸을 비운다
+    let mine = box(p.k); if (mine && mine.who !== p.who) return { busy: true };
+    if (p.d !== undefined && (!mine || p.n > mine.n)) { mine = { who: p.who, n: p.n, d: p.d }; store.put(key(p.k), JSON.stringify(mine)); }
+    store.put(key(p.k) + 't', String(now)); const age = {}; for (let i = 0; i < 7; i++) if (i !== p.k && (p.k === 0 || i === 0) && all[key(i) + 't']) age[i] = Math.round((now - all[key(i) + 't']) / 1000);      // 마지막으로 다녀간 지 몇 초
+    const out = {}; for (let i = 0; i < 7; i++) { const b = i === p.k || (p.k !== 0 && i !== 0) ? null : box(i); if (b && b.n !== (p.seen || {})[i]) out[i] = { n: b.n, d: b.d }; }
+    return { n: mine ? mine.n : 0, out: out, age: age };
+  }
+
+  class Side {
+    constructor(o, k) { Object.assign(this, { k, mail: o.mail, now: o.now, room: o.room, who: o.who, id: crc('자리' + o.who), n: 0, sent: '', last: {}, saving: null }); this.ways = { mail: { seen: {}, there: -1 }, fast: { seen: {}, there: -1 } }; }
+    box() { const d = JSON.stringify(this.pack()); if (d !== this.sent) { this.n = Math.max(this.n + 1, this.now()); this.sent = d; } return d; }
+    letter(way) { const d = this.box(); return { room: this.room, k: this.k, who: this.who, seen: way.seen, ...(this.drop === undefined ? {} : { drop: this.drop }), ...(way.there !== this.n ? { n: this.n, d } : {}) }; }
+    read(way, r) {
+      way.there = r.n; if (r.n > this.n) { this.n = r.n; this.sent = ''; }                                      // 내 시계가 뒤로 갔으면 번호를 따라잡는다
+      for (const [i, b] of Object.entries(r.out)) if (this.open(+i, b.n, b.d) !== false) way.seen[i] = b.n;
+    }
+    open(i, n, d) { if (n <= (this.last[i] || 0)) return true; let v; try { v = JSON.parse(d); } catch { return false; } if (this.take(i, v) === false) return false; this.last[i] = n; this.quiet = this.now(); return true; }      // 다른 길로 늦게 온 옛 글은 버린다
+    async byMail() { await this.saving; const k = this.k, r = await this.mail(this.letter(this.ways.mail)); this.miss = r ? 0 : Math.min((this.miss || 0) + 1, 4); if (!r || this.dead || k !== this.k) return false; if (r.busy) { this.busy?.(); return false; } this.drop = undefined; this.age = r.age || {}; this.read(this.ways.mail, r); return true; }
+    get dirty() { this.box(); return this.ways.mail.there !== this.n; }
+    /* 구글이 붐벼 자꾸 실패하면 2·4·8·16초로 물러났다가, 한 번 되면 바로 제 속도로 */
+    slow(ms) { return this.miss > 1 ? Math.max(ms, 1000 * 2 ** this.miss) : ms; }
+    calm() { return this.now() - (this.quiet ||= this.now()) < 60000 ? 2500 : 6000; }
+  }
+
+  /* ── 방장 */
+  class Host extends Side {
+    constructor(o) { super(o, 0); Object.assign(this, { people: o.people || {}, alts: o.alts || [], onsave: o.onsave || (() => { }), sig: {}, near: new Set(), parts: new Map(o.parts.map(p => [p.id, { rev: 1, owner: 0, author: 0, ...p, h: mark(p.id, p.code) }])) }); }
+    pack() { return { people: this.people, sig: this.sig, parts: [...this.parts].map(([id, p]) => [id, p.rev, p.owner, p.h, p.code, p.done || 0]) }; }
+    keep(id, code) { const s = this.onsave(id, code); if (s?.then) this.saving = Promise.all([this.saving, s]); }
+    set(id, code, author = 0) { const p = this.parts.get(id), h = mark(id, code); if (p.h !== h) { Object.assign(p, { code, h, author, rev: p.rev + 1, done: 0 }); this.keep(id, code); } }
+    give(id, k) { const p = this.parts.get(id); if (p.owner !== k) p.done = 0; p.owner = k; }
+    take(k, v) {
+      const me = this.people[k] ||= { id: v.id, name: v.name, ask: 0, got: {} }; if (me.id !== v.id) return;                    // 이미 주인이 있는 자리
+      for (const [id, base, h, code, e] of v.mine) {
+        const p = this.parts.get(id); if (!p || mark(id, code) !== h || (me.got[id] || 0) >= e) continue; me.got[id] = e; if (p.h === h) continue;
+        if (p.owner === k && (p.author === k || p.h === base)) this.set(id, code, k); else { this.alts.push({ id, k, code }); this.keep(id, code); }                  // 덮어쓰지 않고 «다른 안» 으로
+      }
+      /* 부탁: 1 맡기 · 0 놓기 · 2 다 했어요 · 3 다시 할게요. 고친 글 다음에 본다 — «다 했어요» 뒤에 또 고쳤으면 다시 «만드는 중» */
+      for (const [id, on, no] of v.asks) {
+        if (me.ask >= no) continue; me.ask = no; const p = this.parts.get(id); if (!p) continue;
+        if (on === 1) { if (!p.owner) this.give(id, k); } else if (p.owner === k) { if (on === 0) this.give(id, 0); else p.done = +(on === 2 && no > (me.got[id] || 0)); }
+      }
+      if (v.sig) this.onsig?.(k, v.sig);
+    }
+    /* 직접 이어진 대원이 말을 걸면: 받고 → 저장하고 → 새 곡을 바로 답한다 */
+    async serve(k, p) { const who = this.people[k]; if (!who || who.id !== crc('자리' + p.who)) return null; if (p.d !== undefined) this.open(k, p.n, p.d); await this.saving; const d = this.box(); return { n: this.last[k] || 0, out: p.seen[0] === this.n ? {} : { 0: { n: this.n, d } } }; }
+    sync() { return this.byMail(); }
+    /* 모두 직접이면 우편함은 사본만 남기러 뜸하게 */
+    next() { const far = Object.keys(this.people).some(k => !this.near.has(+k)) || !Object.keys(this.people).length; return this.slow(far ? this.dirty ? 50 : this.calm() : 8000); }
+  }
+
+  /* ── 대원 */
+  class Member extends Side {
+    constructor(o) { super(o, o.k || 1 + Math.floor((o.rnd || Math.random)() * 6)); Object.assign(this, { name: o.name || '', parts: new Map(), mine: new Map(o.mine || []), asks: o.asks || [], ask: o.ask || 0, alts: 0, note: {}, sure: !!o.k, sig: null, fast: null }); }
+    pack() { return { id: this.id, name: this.name, asks: this.asks, sig: this.sig, mine: [...this.mine].map(([id, m]) => [id, m.base, m.h, m.code, m.e]) }; }
+    stamp() { return this.ask = Math.max(this.ask + 1, this.now()); }
+    edit(id, code) { const old = this.mine.get(id); this.mine.set(id, { base: old ? old.base : this.parts.get(id)?.h, h: mark(id, code), code, e: this.stamp() }); }
+    /* 학생에게 보여 줄 말: 내 파트가 지금 어디까지 갔나 */
+    state(id) {
+      const n = this.note[id]; if (!this.mine.has(id)) return n ? n.ok ? 'done' : 'alt' : 'same';      // 반영됨 · 다른 안으로 보관 · 고친 것 없음
+      if (this.fast) return 'send'; if (this.miss > 1) return 'offline'; if (this.age?.[0] > 25) return 'away';                  // 보내는 중 · 인터넷 끊김 · 방장이 자리를 비움
+      return this.ways.mail.there === this.n && !this.dirty ? 'box' : 'send';                                                                          // 우편함에 도착해 방장을 기다림
+    }
+    claim(id, on = 1) { this.asks.push([id, on, this.stamp()]); }
+    move(taken) { const free = [1, 2, 3, 4, 5, 6].map(i => (this.k + i - 1) % 6 + 1).find(i => i !== this.k && !taken(i)); this.full = !free; if (!free) return; this.drop = this.k; this.k = free; this.sure = false; this.ways.mail.there = this.ways.fast.there = -1; this.fast = null; }
+    busy() { if (!this.sure) this.move(i => this.people?.[i]); }
+    take(i, v) {
+      const next = new Map(); for (const [id, rev, owner, h, code, done] of v.parts) { if (mark(id, code) !== h) return false; next.set(id, { rev, owner, h, code, done }); }      // 하나라도 깨졌으면 통째로 다시
+      this.parts = next; this.people = v.people; const me = v.people[this.k];
+      if (me && me.id !== this.id) return this.move(j => v.people[j]) || true; if (!me) return true; this.sure = true;
+      this.ask = Math.max(this.ask, me.ask); this.asks = this.asks.filter(a => a[2] > me.ask);
+      for (const [id, m] of this.mine) if ((me.got[id] || 0) >= m.e) { const put = next.get(id)?.h === m.h; if (!put) this.alts++; this.note[id] = { ok: put, at: this.now() }; this.mine.delete(id); }                    // 방장이 저장한 것을 확인
+      if (v.sig[this.k]) this.onsig?.(v.sig[this.k]);
+    }
+    /* 직접이 되면 직접, 대답이 없으면 그 자리에서 우편함으로 */
+    async sync() {
+      if (this.fast) { const f = this.fast, r = await f(this.letter(this.ways.fast)); if (this.dead) return false; if (r) { this.read(this.ways.fast, r); return 'fast'; } if (this.fast === f) this.fast = null; }
+      return await this.byMail() && 'mail';
+    }
+    next() { return this.fast ? 300 : this.slow(this.mine.size || this.asks.length || this.sig || !this.sure ? 1000 : this.calm()); }
+  }
+  const api = { Host, Member, mailbox, mark, SEATS }; if (typeof module !== 'undefined') module.exports = api; else root.Coop = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script><script>
+/* 크롬끼리 바로 잇기 (WebRTC). 초대 글자는 우편함이 대신 날라 준다. 바깥 서버(STUN)는 쓰지 않아 같은 네트워크 안에서만 이어진다.
+   막힌 곳에서는 조용히 포기하고 우편함으로 계속 간다. */
+(function (root) {
+  const CFG = { iceServers: [] }, wait = ms => new Promise(r => setTimeout(r, ms));
+  const ready = pc => Promise.race([new Promise(r => { if (pc.iceGatheringState === 'complete') r(); else pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r()); }), wait(3000)]);
+  const down = (pc, ch, f) => { let once = 0; const go = () => { if (!once++) { try { pc.close(); } catch { } f(); } }; ch.addEventListener('close', go); pc.addEventListener('connectionstatechange', () => /failed|closed/.test(pc.connectionState) && go()); return go; };
+
+  function host(h, say = () => { }) {
+    const seen = {}, live = {};
+    h.onsig = async (k, s) => {
+      if (seen[k] === s.no) return; seen[k] = s.no; live[k]?.();
+      const pc = new RTCPeerConnection(CFG);
+      pc.ondatachannel = ({ channel: ch }) => {
+        const end = down(pc, ch, () => { if (live[k] === end) { delete live[k]; h.near.delete(k); say('끊김', k); } }); live[k] = end;
+        ch.onmessage = async e => { const { i, p } = JSON.parse(e.data); const r = p.k === k ? await h.serve(k, p) : null; if (ch.readyState === 'open') ch.send(JSON.stringify({ i, r })); };
+        ch.onopen = () => { h.near.add(k); delete h.sig[k]; say('직접', k); };
+      };
+      try { await pc.setRemoteDescription({ type: 'offer', sdp: s.s }); await pc.setLocalDescription(await pc.createAnswer()); await ready(pc); h.sig[k] = { no: s.no, s: pc.localDescription.sdp }; } catch { pc.close(); }
+      setTimeout(() => { if (h.sig[k]?.no === s.no) delete h.sig[k]; if (pc.connectionState !== 'connected') pc.close(); }, 60000);
+    };
+  }
+
+  function member(m, say = () => { }) {
+    let tries = 0, stop = false, on = true, now = null;
+    async function dial() {
+      const pc = new RTCPeerConnection(CFG), ch = pc.createDataChannel('c'), no = m.now(), asks = new Map(); let i = 0, done;
+      const over = new Promise(r => done = r), end = down(pc, ch, () => { for (const f of asks.values()) f(null); if (m.fast === ask) m.fast = null; done(); }); now = end;
+      const ask = p => new Promise(ok => { if (ch.readyState !== 'open') return ok(null); const n = ++i, t = setTimeout(() => { asks.delete(n); ok(null); end(); }, 2000); asks.set(n, r => { clearTimeout(t); asks.delete(n); ok(r); }); try { ch.send(JSON.stringify({ i: n, p })); } catch { asks.get(n)?.(null); } });
+      ch.onmessage = e => { const { i: n, r } = JSON.parse(e.data); asks.get(n)?.(r); };
+      const opened = new Promise(r => ch.onopen = () => r(true));
+      await pc.setLocalDescription(await pc.createOffer()); await ready(pc); m.sig = { no, s: pc.localDescription.sdp };
+      m.onsig = async s => { if (s.no !== no || pc.signalingState !== 'have-local-offer') return; try { await pc.setRemoteDescription({ type: 'answer', sdp: s.s }); } catch { end(); } };
+      const ok = await Promise.race([opened, over, wait(60000)]); m.sig = null; if (ok !== true) { end(); return false; }
+      while (!m.sure) await wait(200);      // 자리가 정해진 뒤에 쓴다
+      m.fast = ask; tries = 0; say('직접'); await over; say('우편함'); return true;
+    }
+    (async () => { while (!stop) { if (!on || !root.RTCPeerConnection) { await wait(1000); continue; } let ok = false; try { ok = await dial(); } catch { } if (!ok) tries++; if (tries === 2) say('막힘'); await wait(tries > 1 ? 300000 : 5000); } })();      // 두 번 안 되면 막힌 곳으로 보고 5분에 한 번만
+    return { stop() { stop = true; now?.(); }, set(v) { on = v; if (!v) now?.(); else tries = 0; } };
+  }
+  root.CoopLink = { host, member };
+})(window);
+</script><script>
+const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), OK = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]{20,}\/exec$/, H = decodeURIComponent((location.hash.match(/^#m=(.+)/) || [])[1] || ''), T = { mail: [], saveFast: [], saveMail: [] }; let MAIL = Q.get('mail') || (OK.test(H) ? H : '') || localStorage.getItem('coopMail') || '', me, link, how = '우편함', t0 = 0, times = {};
+const mid = a => a.length ? (a.slice().sort((x, y) => x - y)[a.length >> 1] / 1000).toFixed(2) + '초 (' + a.length + '번)' : '아직';
+const secret = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(36).padStart(2, '0')).join('');
+async function mail(p) { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000), s = performance.now(); try { const r = await (await fetch(MAIL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(p), signal: c.signal })).json(); T.mail.push(performance.now() - s); return r.bad ? null : r; } catch { return null; } finally { clearTimeout(t); } }
+/* 가려진 탭에서도 느려지지 않는 시계 */
+const W = new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])']))), wake = new Map(); let wid = 0; W.onmessage = e => { wake.get(e.data)?.(); wake.delete(e.data); }; const nap = ms => new Promise(r => { wake.set(++wid, r); W.postMessage([wid, ms]); });
+/* ✏️ 고침 ─ 📤 보냄 ─ 👑 반영됨 */
+const SAY = { edit: ['now', '', '', ''], send: ['ok', 'now', '', ''], box: ['ok', 'ok', 'now', '방장 컴퓨터가 가져가는 중이에요.'], offline: ['ok', 'no', '', '아직 반영 안 됐어요. 인터넷이 끊겼어요. 다시 이어지면 저절로 보내요.'], away: ['ok', 'ok', 'no', '아직 반영 안 됐어요. 방장이 자리를 비웠어요. 돌아오면 저절로 반영돼요.'], done: ['ok', 'ok', 'ok', ''], alt: ['ok', 'ok', 'no', '파트 주인이 바뀌어서 «다른 안»으로 따로 두었어요. 방장에게 말해 보세요.'], host: ['', '', '', ''] };
+function steps(d, s, at) {
+  const key = s + (at || ''); if (d.dataset.s === key) return; d.dataset.s = key; const g = d.querySelector('.go'), v = SAY[s]; g.hidden = !v || s === 'host'; d.querySelector('.why').textContent = v ? s === 'done' && at ? new Date(at).toLocaleTimeString('ko') + '에 방장 컴퓨터에 저장됐어요.' : v[3] : ''; if (!v) return;
+  g.innerHTML = ['✏️ 고침', v[1] === 'no' ? '📤 못 보냄' : '📤 보냄', v[2] === 'ok' ? '👑 반영됨 ✔' : '👑 반영'].map((t, i) => (i ? '<u class="' + (v[i] === 'ok' ? 'full' : v[i] === 'now' ? 'run' : '') + '"></u>' : '') + '<span class="' + v[i] + '">' + t + '</span>').join('');
+}
+/* 아직 반영 안 된 것: 고치는 중이거나 방장이 저장하지 않은 파트. 방장은 대원이 남아 있는지 */
+const typing = new Set(), left = () => me ? [...new Set([...typing, ...(me.mine?.keys() || [])])].sort((a, b) => a - b) : [];
+const worry = () => { if (!me || gone) return ''; const p = left(); if (me instanceof Coop.Host) { const n = Object.keys(me.people).filter(k => me.near.has(+k) || me.age?.[k] < 60).length; return n ? '대원 ' + n + '명이 아직 방에 있어요. 방을 닫으면 대원들이 고친 것이 반영되지 않아요.' : ''; } return p.length ? '파트 ' + p.join(', ') + '번이 아직 반영 안 됐어요.' : ''; };
+let gone = false; addEventListener('beforeunload', e => { flush(); keep(); if (worry()) { e.preventDefault(); e.returnValue = ''; } });
+/* 닫혀도 다시 이어서 하게 이 컴퓨터에 남겨 둔다 */
+const late = new Map(), flush = () => { for (const f of [...late.values()]) f(); };
+function keep() { if (!me || gone) return; const h = me instanceof Coop.Host; try { localStorage.setItem('coop.' + me.who, JSON.stringify({ at: Date.now(), h, room: me.room, who: me.who, ...(h ? { people: me.people, alts: me.alts, parts: [...me.parts].map(([id, p]) => ({ id, ...p })) } : { k: me.sure ? me.k : 0, mine: [...me.mine], asks: me.asks, ask: me.ask }) })); } catch { } }
+function draw() {
+  const w = me instanceof Coop.Host ? '' : worry(); $('warn').hidden = !w; $('warn').textContent = '⏳ ' + w + (me.miss > 1 ? ' 창을 닫지 말고 인터넷을 확인해 주세요.' : ' 창을 닫지 말고 잠깐 기다려 주세요.'); keep();
+  const host = me instanceof Coop.Host; $('num').textContent = me.room.slice(4); $('me').textContent = host ? '👑 방장' : '대원 ' + me.k;
+  $('way').textContent = host ? '' : !me.sure ? '⏳ 방장을 찾는 중' : me.fast ? '⚡ 직접 연결' : me.miss > 1 ? '⚠️ 인터넷이 끊겼어요. 쓰던 것은 이 컴퓨터에 남아 있어요.' : '📮 우편함으로 가는 중' + (how === '막힘' ? ' (이 네트워크는 직접 연결이 막혀 있어요)' : ''); $('cut').hidden = host || !me.fast;
+  if (host) $('who').textContent = Object.keys(me.people).length ? Object.keys(me.people).map(k => '대원 ' + k + (me.near.has(+k) ? ' ⚡' : ' 📮')).join('   ') : '아직 아무도 없어요';
+  for (const [id, p] of me.parts) { let d = $('p' + id); if (!d) { d = document.createElement('div'); d.className = 'part'; d.id = 'p' + id; d.innerHTML = '<b>파트 ' + id + '</b><span></span> <button class="sub">맡기</button> <button class="sub fin"></button><textarea></textarea><div class="go"></div><div class="why"></div>'; d.querySelector('.fin').onclick = () => { if (host) me.parts.get(id).done = +!me.parts.get(id).done; else me.claim(id, me.parts.get(id).done ? 3 : 2); draw(); }; $('work').append(d); d.querySelector('button').onclick = () => { me.claim(id); draw(); }; let t; d.querySelector('textarea').oninput = e => { clearTimeout(t); const box = e.target; box.dataset.on = 1; typing.add(id); steps(d, 'edit'); const send = () => { clearTimeout(t); late.delete(id); typing.delete(id); const v = box.value; delete box.dataset.on; if (host) me.set(id, v); else { me.edit(id, v); times[id] = [performance.now(), !!me.fast]; } draw(); }; late.set(id, send); t = setTimeout(send, 600); draw(); }; }
+    const own = host ? p.owner === 0 : p.owner === me.k, box = d.querySelector('textarea'), wait = !host && me.mine.has(id); box.readOnly = !own; d.querySelector('button').hidden = host || p.owner !== 0; if (!box.dataset.on) { const v = wait ? me.mine.get(id).code : p.code; if (box.value !== v) box.value = v; steps(d, !own ? '' : host ? 'host' : me.state(id), !host && me.note[id]?.at); }
+    d.querySelector('span').textContent = !own ? p.owner ? '대원 ' + p.owner + ' 것 (보기만)' : '아직 비어 있어요' : '내 파트'; const fin = d.querySelector('.fin'); fin.hidden = !own || host && !p.code.trim(); fin.textContent = p.done ? '↩ 다시 할게요' : '🙌 다 했어요'; }
+  $('song').innerHTML = [...me.parts].map(([id, p]) => { const mine = host ? 0 : me.k; return '<i class="' + (p.done ? 'fin' : p.owner ? 'on' : '') + (p.owner && p.owner === mine ? ' me' : '') + '">파트 ' + id + '<br>' + (p.done ? '🙌 다 했어요' : p.owner ? '✏️ 만드는 중' : '비어 있음') + '</i>'; }).join('');
+  if (!host) for (const id in times) if (!me.mine.has(+id)) { const [s, f] = times[id]; (f && me.fast ? T.saveFast : T.saveMail).push(performance.now() - s); delete times[id]; }
+  $('nums').innerHTML = '<tr><td>📮 우편함 한 번 다녀오기<td>' + mid(T.mail) + (host ? '' : '<tr><td>⚡ 직접일 때 저장까지<td>' + mid(T.saveFast) + '<tr><td>📮 우편함일 때 저장까지<td>' + mid(T.saveMail) + '<tr><td>직접 연결되기까지<td>' + (T.up ? (T.up / 1000).toFixed(1) + '초' : how === '막힘' ? '막힘' : '아직'));
+}
+async function start(o) { me = o; for (const i of ['room', 'work', 'log']) $(i).hidden = false; $('door').hidden = true; t0 = performance.now(); if (me instanceof Coop.Host) CoopLink.host(me); else link = CoopLink.member(me, s => { how = s; if (s === '직접') T.up ||= performance.now() - t0; draw(); }); if (Q.has('nolink')) link?.set(false); draw(); while (!gone) { await me.sync(); if (gone) break; draw(); const t = Date.now(), f = me.fast; while (Date.now() - t < me.next() && me.fast === f) await nap(me.fast ? 300 : 200); } }
+const base = no => ({ mail, now: () => Date.now(), room: 'test' + no, who: secret() });
+$('out').onclick = () => { flush(); const w = worry(); if (!w) return leave(); $('ask').querySelector('h2').textContent = '아직 나가면 안 돼요'; $('ask').querySelector('p').textContent = w; $('ask').showModal(); };
+const leave = () => { keep(); gone = true; me.dead = true; link?.stop(); location.reload(); };
+$('stay').onclick = () => $('ask').close(); $('leave').onclick = leave;
+for (const k of Object.keys(localStorage).filter(k => k.startsWith('coop.'))) { let s; try { s = JSON.parse(localStorage.getItem(k)); } catch { } if (!s || Date.now() - s.at > 6 * 36e5) { localStorage.removeItem(k); continue; } const b = document.createElement('button'), n = s.mine?.length; b.textContent = '↩ ' + s.room.slice(4) + '번 방에 이어서 (' + (s.h ? '방장' : '대원 ' + (s.k || '')) + (n ? ' · 아직 반영 안 된 파트 ' + n + '개' : '') + ')'; b.onclick = () => start(s.h ? new Coop.Host({ ...base(''), ...s }) : new Coop.Member({ ...base(''), ...s })); $('again').append(b, document.createElement('p')); }
+$('open').onclick = () => start(new Coop.Host({ ...base(String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000)), parts: [1, 2, 3, 4].map(id => ({ id, code: '// 파트 ' + id })) }));
+$('join').onclick = () => /^\d{4}$/.test($('no').value) && start(new Coop.Member(base($('no').value))); $('cut').onclick = () => { link.set(false); draw(); setTimeout(() => link.set(true), 20000); }; $('copy').onclick = () => navigator.clipboard.writeText($('nums').innerText);
+/* 우편함 주소: 저장소에는 적지 않는다. 붙여 넣거나 링크(# 뒤 — 서버로 가지 않는 자리)로 받는다 */
+if (OK.test(H)) { localStorage.setItem('coopMail', H); history.replaceState(null, '', location.pathname + location.search); }
+const seat = () => { $('post').hidden = !!MAIL; $('door').hidden = !MAIL; }; seat();
+$('addrGo').onclick = async () => { const v = $('addr').value.trim(), say = t => $('addrSay').textContent = t; if (/\/dev$/.test(v)) return say('⚠️ 끝이 /dev 인 주소는 시험용이라 안 돼요. 끝이 /exec 인 주소를 복사해 주세요.'); if (!OK.test(v)) return say('⚠️ https://script.google.com 으로 시작하고 /exec 로 끝나야 해요.'); say('⏳ 확인하는 중…'); MAIL = v; const r = await mail({ room: 'check' + secret().slice(0, 6), k: 1, who: secret(), seen: {} }); T.mail.length = 0; if (!r) { MAIL = ''; return say('⚠️ 우편함이 대답하지 않아요. 배포할 때 «액세스 권한이 있는 사용자»를 «모든 사용자»로 골랐는지 봐 주세요.'); } localStorage.setItem('coopMail', v); say(''); seat(); };
+$('share').onclick = async () => { await navigator.clipboard.writeText(location.origin + location.pathname + '#m=' + encodeURIComponent(MAIL)); $('shareSay').textContent = '✔ 복사했어요. 두 번째 컴퓨터에서 열어 주세요.'; };
+$('readdr').onclick = () => { localStorage.removeItem('coopMail'); MAIL = ''; seat(); };
+</script></html>
