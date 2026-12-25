@@ -1138,11 +1138,9 @@ neo.color(0, 0, 0)`,
   ];
 
   TOURS.lab = [
-    { sel: '#bPhys2', mode: 'lab', open: ['#labSec'], txt: '<b>🔬 ① 물리 모드</b><br>중력과 마찰을 계산해서 로봇이 <b>넘어지거나 미끄러지는지</b> 보여 줘요. 켜고 코드를 ▶ 실행해 봐요.' },
-    { sel: '#pLoad', mode: 'lab', txt: '<b>② 부하 분석</b><br>로봇이 움직일 때 <b>각 모터가 드는 힘(토크)</b>을 표로 보여 줘요. 무리가 가는 곳은 빨갛게 표시돼요.' },
-    { sel: '#bLab', mode: 'lab', txt: '<b>③ 과학 실험실</b><br>무게중심·중력·바닥 재질·로봇 무게를 바꿔 가며 결과를 표로 비교해요. <b>가설을 세우고 확인</b>하는 활동에 써요.' },
-    { sel: '#pSafe', mode: 'lab', open: ['#pSafe'], skipIfHidden: true, txt: '<b>④ 안전하게 줄이기</b><br>모터가 드는 힘이 안전 기준(기본 50%)을 넘지 않게 각도를 자동으로 줄여 줘요.<br><small>«부하 분석 설정» 안에 있어요 · «↶ 줄이기 되돌리기»로 되돌려요</small>' },
-    { sel: '#pcode', mode: 'lab', txt: '<b>분석할 코드</b><br>분석하는 코드는 이 입력창의 코드예요. 코드를 고치고 다시 분석하면 어떻게 달라지는지 비교할 수 있어요.' }
+    { sel: '#labAsk', mode: 'lab', open: ['#labSec'], txt: '<b>🔬 궁금한 그림을 눌러요</b><br>진짜 로봇 없이 화면 속에서 마음껏 실험해요.' },
+    { sel: '#pLoad', mode: 'lab', txt: '<b>🩺 내 동작 살펴보기</b><br>내가 만든 동작에서 어느 모터가 가장 힘든지 로봇 몸에 표시해 줘요.' },
+    { sel: '#pcode', mode: 'lab', txt: '<b>살펴볼 코드</b><br>여기 있는 코드로 힘을 재요. 고치고 다시 재면 달라져요.' }
   ];
 
   if ($('#libTab')) TOURS.all.splice(TOURS.all.findIndex(s=>s.sel==='#bFeedback'),0,{sel:'#libTab',always:true,txt:'<b>📁 자료</b><br>조립 영상과 프로그램은 여기서 받아요.'});

@@ -835,10 +835,13 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <section id="designPanel" data-mode="design" style="display:none"></section>
     <details id="labSec" class="sbSec" data-mode="lab" open>
-      <summary>🔬 실험 · 분석 (물리 · 부하 · 과학 실험실)</summary>
-      <button id="bPhys2" class="sbBig sbPhys" type="button" title="중력·마찰을 계산하는 물리 모드를 켜고 끕니다. 넘어지거나 미끄러지는지 볼 수 있어요">물리 모드 켜기 / 끄기</button>
-      <div class="sbRow2 sbAna"><button id="pLoad">부하 분석</button><button id="bLab" class="sbLab" title="무게중심·중력·바닥 재질·로봇 무게를 바꿔 보며 결과를 표로 비교합니다">🔬 과학 실험실</button></div>
-      <details class="sbSub"><summary>부하 분석 설정</summary>
+      <summary>🔬 무엇이 궁금해요?</summary>
+      <div class="lvNote">🖥 화면 속 가상 실험이에요. 실제 로봇과 다를 수 있어요.</div>
+      <div id="labAsk"></div>
+      <button id="pLoad" type="button">🩺 내 동작, 어느 다리가 힘들까?</button>
+      <details class="sbSub"><summary>⚙ 설정 더 보기</summary>
+        <button id="bPhys2" class="sbBig sbPhys" type="button" title="중력·마찰을 계산하는 물리 모드를 켜고 끕니다. 넘어지거나 미끄러지는지 볼 수 있어요">물리 모드 켜기 / 끄기</button>
+        <div class="sbRow2 sbAna"><button id="bLab" class="sbLab" title="실험 창을 열고 닫아요">🔬 과학 실험실</button></div>
         <div class="sbRow sbOpt" style="padding:0 8px"><span>위험선 <input id="pLimit" type="number" value="50" style="width:48px">%</span><span title="서보모터가 낼 수 있는 최대 힘(kgf·cm)">서보 최대 힘 <input id="pStall" type="number" step="0.1" value="2.2" style="width:50px"></span><span>미끄럼 막는 정도 μ(클수록 덜 미끄러워요) <input id="pMu" type="number" step="0.05" value="0.3" style="width:50px"></span></div>
         <div class="sbRow sbOpt" style="padding:0 8px 6px"><label><input type="checkbox" id="pStab"> 안정 영역 보기</label><label title="안전하게 줄이기가 넘어질 듯한 줄도 줄입니다"><input type="checkbox" id="pStabLim"> 넘어짐도 막기</label></div>
         <div style="padding:0 8px 2px"><button id="pSafe" style="width:100%">안전하게 줄이기</button></div>
@@ -3327,15 +3330,15 @@ LD.phTok=0;
 async function ldPhysAttach(R){     // 정적 결과를 먼저 보여 준 뒤, 물리엔진으로 곡 전체를 자동으로 돌려 같은 표에 채운다
   const tok=++LD.phTok; phAnTok++; if(LD.phP)await LD.phP.catch(()=>{}); if(tok!==LD.phTok)return;
   R.mode='static'; R.physState='run'; R.physPct=0; R.phys=null;
-  LD.phP=phAnalyze(R.code,R.tags,p=>{ if(tok!==LD.phTok)return; R.physPct=Math.round(p*100); const e=$('#pLdProg'); if(e)e.textContent='물리 계산 중 '+R.physPct+'%'; });
+  LD.phP=phAnalyze(R.code,R.tags,p=>{ if(tok!==LD.phTok)return; R.physPct=Math.round(p*100); const e=$('#pLdProg'); if(e)e.textContent=R.physPct+'%'; });
   const r=await LD.phP; if(tok!==LD.phTok)return; R.physState='done'; R.phys=r; if(r.ok)R.mode='phys'; if($('#pLoadBox').style.display!=='none')ldShow(R);
 }
 function ldHeadTick(){      // 물리 모드에서 코드를 실행하는 동안, 분석 표 위에 «지금 이 단계» 빨간 선(재생 헤드)을 움직인다
   const hd=$('#pLdHead'), V=LD.view, run=(typeof PH!=='undefined')?PH.run:null; if(!hd||!V)return;
   if(!run||!run.wr||run.code!==V.code){ hd.style.display='none'; const pb0=$('#pLdPause'); if(pb0)pb0.textContent='▶ 실행'; const nw=$('#pLdNow'); if(nw)nw.textContent=''; V.lastK=-1; return; }
   const t=PH.sim-run.t0, seq=run.seq, sg=seq.find(x=>t>=x.t0&&t<x.t1)||(t>=run.end?seq[seq.length-1]:seq[0]), k=sg.w, r=run.wr[k], f=Math.max(0,Math.min(1,(t-r.t0)/Math.max(1e-6,r.t1-r.t0)));
-  const x=116+(k+f)*(V.cw+1); hd.style.display='block'; hd.style.left=x+'px'; const pb=$('#pLdPause'); if(pb)pb.textContent=PH.paused?'▶ 계속':'⏸ 일시정지';
-  const sc=$('#pLdScroll'); if(sc&&(k!==V.lastK||!PH.paused)&&!(performance.now()-(V.userScroll||-1e9)<4000)&&(x<sc.scrollLeft+110||x>sc.scrollLeft+sc.clientWidth-60)){ sc.scrollLeft=Math.max(0,x-sc.clientWidth*0.35); V.auto=sc.scrollLeft; }   // 화면 밖으로 나가면 따라간다
+  const x=(k+f)*V.step; hd.style.display='block'; hd.style.left=x+'px'; if(V.sel!=null&&!PH.paused)LabView.select(null); const pb=$('#pLdPause'); if(pb)pb.textContent=PH.paused?'▶ 계속':'⏸ 일시정지';
+  const sc=$('#pLdScroll'); if(sc&&(k!==V.lastK||!PH.paused)&&!(performance.now()-(V.userScroll||-1e9)<4000)&&(x<sc.scrollLeft+10||x>sc.scrollLeft+sc.clientWidth-60)){ sc.scrollLeft=Math.max(0,x-sc.clientWidth*0.35); V.auto=sc.scrollLeft; }   // 화면 밖으로 나가면 따라간다
   if(k!==V.lastK||V.pz!==!!PH.paused){ V.lastK=k; V.pz=!!PH.paused; const nw=$('#pLdNow'); if(nw)nw.textContent=(PH.paused?'⏸ ':'▶ ')+(k+1)+'/'+run.wr.length+'단계 · 코드 '+((V.R.stepLn[k]||0)+1)+'번 줄';
     const rg=ldWorkRanges(V.code).find(q=>q.ln===V.R.stepLn[k]), ta=$('#pText'); if(rg&&ta){ ta.setSelectionRange(rg.s,rg.e); const lines=ta.value.split('\n').length; ta.scrollTop=Math.max(0,(rg.ln-2)*(ta.scrollHeight/lines)); } }
 }
@@ -3363,6 +3366,8 @@ function ldDock(h){ const m=$('#main'); m.style.setProperty('--dock',h+'px'); tr
       if(LAB.busy){ $('#labWrap').style.display='none'; }
       else { if(LAB.pending||LAB.armed)$('#pStop').click(); labClose(); }
     }
+    if(was!=='lab'&&now==='lab'&&typeof PH!=='undefined'&&!PH.on&&!PH.userOff&&ensureRobot())phOn(true);
+    if(now==='lab'&&typeof LAB!=='undefined')LAB.unfold||=window.pouchFold?.(); else if(was==='lab'&&LAB.unfold){ LAB.unfold(); LAB.unfold=null; }      /* 실험 탭은 들어오면 바로 실험할 수 있게 */
     if(was!=='lab'&&now==='lab'&&typeof LAB!=='undefined'&&LAB.open&&LAB.busy)$('#labWrap').style.display='block';
     if((now==='asm'||now==='robot')&&typeof PH!=='undefined'&&PH.on){ try{ stopMotion(); phOff(true); PH.run=null; }catch(e){} }      /* 보정 탭: 물리가 켜진 채면 각도만 바뀌고 화면 로봇이 안 따라왔다 */
     was=now; }).observe(document.body,{attributes:true,attributeFilter:['data-mode']}); }   // 3D 화면을 분석 창 위쪽으로 줄여서 로봇이 가려지지 않게
@@ -3379,9 +3384,9 @@ function ldShow(R){
   bd='<span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><span id="pLdProg" style="color:#ffd27a;font-size:12px">'+status+'</span><button id="pLdPause" title="실행 · 일시정지 · 계속">▶ 실행</button><b id="pLdNow" style="color:#7dff9a;font-size:12px"></b></span>'+bd;
   h=h.replace('BADGES',bd).replace('justify-content:space-between;','gap:14px;flex-wrap:wrap;');
   const top=h; h='';
-  h+='<div style="font-size:12px;color:#9aa6c0;margin-bottom:4px">칸 하나 = 동작 한 단계(반복문은 펼쳐서 셈). 색 = 최대 토크('+LD.stall+'kgf·cm)의 몇 %인지 · 칸을 누르면 코드의 그 줄이 선택돼요</div>';
+  h+='<div style="font-size:12px;color:#9aa6c0;margin-bottom:4px">칸 하나 = 동작 한 단계(반복문은 펼쳐서 셈). 색 = 최대 토크('+LD.stall+'kgf·cm)의 몇 %인지 · 칸을 누르면 그 순간으로 가요</div>';
   h+='<div style="display:flex;gap:10px;font-size:12px;margin-bottom:4px;flex-wrap:wrap">'+[['#1f3a2c','12% 미만'],['#2f8a58','여유'],['#d3ab1f',Math.round(LD.limitPct*0.6)+'%~'],['#e8772e','위험선 '+LD.limitPct+'%~'],['#d93a2b','95%~ 힘 모자람']].map(a=>'<span><i style="display:inline-block;width:10px;height:10px;background:'+a[0]+';margin-right:3px;vertical-align:-1px"></i>'+a[1]+'</span>').join('')+'</div>';
-  h+='<div id="pLdScroll" style="overflow-x:auto;padding-bottom:4px"><div id="pLdHeat" style="display:inline-block;min-width:100%;position:relative"><div id="pLdHead" style="display:none;position:absolute;top:0;bottom:0;left:116px;width:2px;background:#ff4d4d;box-shadow:0 0 6px #ff4d4d;pointer-events:none;z-index:3"><i style="position:absolute;top:-1px;left:-5px;border:6px solid transparent;border-top-color:#ff4d4d"></i></div>';
+  h+='<div style="overflow-x:auto;padding-bottom:4px"><div id="pLdHeat" style="display:inline-block;min-width:100%;position:relative">';
   h+='<div style="display:flex;margin-left:116px;font-size:9px;color:#9aa6c0;height:11px">'+Array.from({length:N},(_,i)=>'<span style="display:inline-block;width:'+cw+'px;margin-right:1px;overflow:visible;white-space:nowrap">'+((i+1)%5===0?(i+1):'')+'</span>').join('')+'</div>';
   const cell=(i,bg,tip)=>'<span data-ln="'+i+'" title="'+tip+'" style="display:inline-block;width:'+cw+'px;height:13px;margin-right:1px;background:'+bg+';cursor:pointer"></span>';
   if(PHY)h+='<div style="display:flex;align-items:center;margin-bottom:3px"><span class="ldName" style="width:116px;flex:none;position:sticky;left:0;z-index:4;background:#171c28;font-size:12px;color:#ffd27a">넘어짐 여부</span><span style="white-space:nowrap">'+st.map((x,i)=>cell(i,ldPhCell(x),(i+1)+'번째 · '+ldPhTip(x))).join('')+'</span></div>';
@@ -3396,22 +3401,16 @@ function ldShow(R){
   const segs=[]; let cur=null;
   for(let i=0;i<N;i++){ const bad=tqBad[i]||stBad[i]; if(bad){ if(!cur){cur={a:i,b:i};segs.push(cur);} else cur.b=i; } else cur=null; }
   segs.forEach(sg=>{ let wp=0,wn='',wl=0,wm=1e9,wd='',wb=0,wf=0,wt=0,wpa=0,w2=0; for(let i=sg.a;i<=sg.b;i++){ LV[i].forEach((v,k)=>{ const p=v/LD.stall*100; if(p>wp){wp=p;wn=rows[k].name;wl=i;} }); if(stBad[i]){ if(PHY){ if(st[i].fell)wf=1; if(st[i].partial)wpa=1; if(st[i].twoUp)w2=1; wt=Math.max(wt,st[i].tilt); wm=0; } else if(st[i].margin<wm){wm=st[i].margin;wd=st[i].dir;wb=st[i].body;} } } Object.assign(sg,{wp,wn,wl,wm,wd,wb,wf,wt,wpa,w2,tq:wp>=LD.limitPct,sb:wm<1e9}); });
-  h+='<div style="margin-top:6px;font-weight:700;color:#ffd27a">문제 구간 ('+segs.length+'곳) <span style="font-weight:400;color:#9aa6c0;font-size:12px">— 누르면 코드가 선택돼요</span></div>';
+  h+='<div style="margin-top:6px;font-weight:700;color:#ffd27a">문제 구간 ('+segs.length+'곳) <span style="font-weight:400;color:#9aa6c0;font-size:12px">— 누르면 그 순간으로 가요</span></div>';
   if(!segs.length) h+='<div style="color:#7dff9a;margin:3px 0">위험선 아래이고 넘어질 줄도 없어요 👍</div>';
   else h+='<div style="margin-top:3px">'+segs.map(sg=>'<div data-ln="'+(sg.tq?sg.wl:sg.a)+'" style="cursor:pointer;display:flex;gap:8px;align-items:center;padding:3px 6px;margin-bottom:2px;border-radius:6px;background:#ffffff0d">'
     +'<b style="min-width:64px">'+(sg.a===sg.b?(sg.a+1)+'번째':(sg.a+1)+'~'+(sg.b+1)+'번째')+'</b>'
     +(sg.tq?'<span style="padding:1px 7px;border-radius:9px;background:'+ldPctColor(sg.wp)+'">'+sg.wn+' '+Math.round(sg.wp)+'%</span>':'')
     +(sg.sb?(PHY?'<span style="padding:1px 7px;border-radius:9px;background:'+(sg.wf||sg.wpa||sg.w2?'#d93a2b':'#e8772e')+'">'+[sg.wf?'넘어짐':'',sg.wpa?'몸통 일부만 닿음':'',sg.w2?'두 다리 동시에 듦':''].filter(Boolean).join(' · ')+(sg.wf||sg.wpa||sg.w2?'':'많이 기욺')+' · 최대 기울기 '+sg.wt.toFixed(0)+'°</span>':'<span style="padding:1px 7px;border-radius:9px;background:'+(sg.wm<0?'#d93a2b':'#e8772e')+'">'+(sg.wm<0?'넘어짐('+sg.wd+')':'넘어짐 위험')+' 여유 '+sg.wm.toFixed(0)+'mm</span>'):'')+'</div>').join('')+'</div>';
   h+='<div style="color:#9aa6c0;font-size:12px;margin-top:6px;line-height:1.5">'+(PHY?'<span title="물리 엔진(중력·마찰 μ='+LD.mu+')으로 곡 전체를 돌려 잰 값 · 서보 힘은 최대 토크에서 잘려요">물리로 잰 값이에요 · 100% = 힘 모자람</span>'+(R.phys.fellAt>=0?'<br><span style="color:#ffcf6a" title="흐린 칸은 정적 계산(발이 땅을 미는 힘으로 어림, 속도·충격 없음)이에요">⚠ '+(R.phys.fellAt+1)+'번째 단계에서 넘어졌어요 — 그 뒤 흐린 칸은 참고용</span>':''):'<span title="정적 계산: 어깨는 마찰 μ='+LD.mu+'로 어림, 속도·충격 없음">물리 계산 전 임시 값이에요</span>')+'</div>';
-  const side=h, dockH=Math.round(Math.max(300,Math.min(innerHeight*0.45,440)));
-  box.innerHTML='<div style="padding:8px 14px 4px;border-bottom:1px solid #3a4560">'+top+'</div><div class="ldBody"><div class="ldHeatPane">'+heat+'</div><div class="ldSide">'+side+'</div></div>';
-  box.style.cssText='display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;height:'+dockH+'px;z-index:23;background:#171c28;border-top:2px solid #c08a2a;font-size:12px';
-  ldDock(dockH);
-  $('#pLoadClose').onclick=()=>{ box.style.display='none'; ldDock(0); LD.req=(LD.req||0)+1; if(R&&R.physState==='run'){ LD.phTok++; phAnTok++; R.physState='cancel'; toast('부하 분석을 멈췄어요'); } };      // 닫으면 물리 계산도 멈춘다 (공통검토 #52)
-  { box.classList.remove('ldHide'); const tab=document.createElement('button'); tab.className='ldTab'; tab.textContent='▼'; tab.title='부하 분석 내리기'; box.appendChild(tab);       // 오른쪽 위 삼각형: 누르면 분석 창이 아래로 내려가고 3D 화면이 다시 넓어진다
-    tab.onclick=()=>{ const h=!box.classList.contains('ldHide'); box.classList.toggle('ldHide',h); tab.textContent=h?'▲':'▼'; tab.title=h?'부하 분석 올리기':'부하 분석 내리기'; ldDock(h?0:dockH); }; }
-  LD.view={cw,code,R,lastK:-1}; { const sc=$('#pLdScroll'); sc.addEventListener('scroll',()=>{ const V=LD.view; if(V&&Math.abs(sc.scrollLeft-(V.auto??-99))>2)V.userScroll=performance.now(); }); }      /* 직접 스크롤하는 동안과 그 뒤 4초는 빨간 선을 따라가지 않는다 */ ldHeadTick();
-  box.onclick=e=>{ const t=e.target.closest('[data-ln]'); if(t){ const k=Number(t.dataset.ln); if(LD.view)LD.view.userScroll=0; ldSelectLine(code,R.stepLn[k]);
+  LabView.load({R,LV,REF,heat,side:h,bad:tqBad.map((_,i)=>stBad[i]&&!!(st[i].fell||st[i].partial||st[i].twoUp)),rows:rows.map(r=>({...r,part:r.name.split(' · ')[1]}))}); const sc=$('#pLdScroll'); sc.addEventListener('scroll',()=>{ const V=LD.view; if(V&&Math.abs(sc.scrollLeft-(V.auto??-99))>2)V.userScroll=performance.now(); });      /* 직접 스크롤하는 동안과 그 뒤 4초는 따라가지 않는다 */ ldHeadTick();
+  $('#pLoadClose').onclick=()=>{ box.style.display='none'; box.classList.remove('tall','open'); ldDock(0); LD.req=(LD.req||0)+1; if(R&&R.physState==='run'){ LD.phTok++; phAnTok++; R.physState='cancel'; toast('힘 재기를 멈췄어요'); } };      // 닫으면 물리 계산도 멈춘다 (공통검토 #52)
+  box.onclick=e=>{ const t=e.target.closest('[data-ln]'); if(t){ const k=Number(t.dataset.ln); LabView.select(k); if(LD.view)LD.view.userScroll=0;
       if(typeof PH!=='undefined'&&PH.on&&PH.ready){ const nw=$('#pLdNow'); if(nw)nw.textContent='⏳ '+(k+1)+'번째 단계로 이동 중…'; phSeek(R.code,k,R.phys&&R.phys.snaps,p=>{ const n=$('#pLdNow'); if(n)n.textContent='⏳ 이동 중 '+Math.round(p*100)+'%'; }).then(()=>{ if(LD.view)LD.view.lastK=-1; ldHeadTick(); }); }   // 물리 모드: 그 지점으로 가서 멈춘다
       else ldPlayStep(R,k); } };
   const pb=$('#pLdPause'); if(pb)pb.onclick=()=>{ if(PH.run&&PH.run.code===R.code){ PH.paused=!PH.paused; ldHeadTick(); } else runMotion(R.code,Number($('#pDelay').value)||25); };   // 실행 중이면 일시정지/계속, 아니면 이 코드를 처음부터 실행
@@ -3462,7 +3461,7 @@ function ldOverlayTick(){
   $('#pStabBox').innerHTML='<b style="color:'+ldStabClass(st.margin,bd)+'">'+ldStabText(st.margin,bd)+'</b> · 여유 '+st.margin.toFixed(0)+'mm · 닿은 발 '+cn.feet.length+'개'+(bd?' + 몸통 바닥면':cn.body.length?' + 몸통 일부(기운 것)':'')+(st.margin<0?' · <span style="color:#ff8a7a">'+st.dir+'으로 넘어짐</span>':'');
 }
 $('#pStab').onchange=e=>{ if(e.target.checked){ if(ensureRobot())ldOverlayOn(); } else ldOverlayOff(); };
-$('#pLoad').onclick=async()=>{ if(!ensureRobot())return; toast('부하 계산 중… 잠시만요'); await ldAnalyzeAndShow($('#pText').value); };
+$('#pLoad').onclick=async()=>{ if(!ensureRobot())return; if(!/Work\s*\(/.test($('#pText').value)){ toast('먼저 «코드» 탭에서 동작을 만들어요 — 그 동작의 힘을 재 줘요'); return; } PH.userOff=false; if(LAB.open)labClose(); if(!PH.on)await phOn(true); await ldAnalyzeAndShow($('#pText').value); };
 $('#pSafe').onclick=async()=>{ if(!ensureRobot())return; LD.limitPct=Number($('#pLimit').value)||50; toast('안전하게 줄이는 중…'); const prev=$('#pText').value; const r=await ldLimit(prev); if($('#pText').value!==prev||document.body.dataset.mode!=='lab'){ toast('화면이나 코드가 바뀌어서 줄이지 않았어요'); return; } if(r.why||r.code===prev){ toast(r.why||'이미 위험선 아래예요 — 바꿀 곳이 없어요'); return; }      /* 바뀐 게 없으면 되돌리기·다시 분석을 하지 않는다 (공통검토 #105) */ $('#pText').value=r.code; if(r.code!==prev){ try{ $('#pText').dispatchEvent(new Event('input',{bubbles:true})); }catch(e){} } window.__safePrev={prev,after:r.code}; $('#pSafeUndoRow').style.display=''; toast(r.why||(r.report.length?('줄인 곳: '+r.report.join(' · ')):'이미 위험선 아래예요 — 바꿀 곳이 없어요')); await ldAnalyzeAndShow(r.code); };
 $('#pSafeUndo').onclick=async()=>{ const saved=window.__safePrev, ta=$('#pText'); if(!saved||ta.readOnly||document.body.dataset.mode!=='lab')return; if(ta.value!==saved.after&&!confirm('줄인 뒤에 고친 내용이 사라져요. 줄이기 전 코드로 돌아갈까요?'))return; ta.value=saved.prev; window.__safePrev=null; $('#pSafeUndoRow').style.display='none'; try{ $('#pText').dispatchEvent(new Event('input',{bubbles:true})); }catch(e){} toast('원래 코드로 되돌렸어요'); try{ await ldAnalyzeAndShow($('#pText').value); }catch(e){} };
 $('#pLimit').onchange=()=>{ LD.limitPct=Number($('#pLimit').value)||50; };
@@ -3614,6 +3613,7 @@ function phTargets(D){ return PH.joints.map(J=>(simAngle(J.m,D)-simAngle(J.m,D_R
 const showParent=new THREE.Quaternion(), showChild=new THREE.Quaternion(), showRelative=new THREE.Quaternion();
 function phControl(dt){
   const lite=PH.showLite;
+  if(PH.wind)PH.body.rb.applyImpulse({x:0,y:PH.wind*dt,z:0},true);      /* 실험 탭의 옆바람 */
   let Itot=0;
   PH.joints.forEach(J=>{
     const qp=J.parent.rotation(), qc=J.child.rotation(), Qp=showParent.set(qp.x,qp.y,qp.z,qp.w), Qc=showChild.set(qc.x,qc.y,qc.z,qc.w), rel=showRelative.copy(Qp).invert().multiply(Qc);
@@ -4182,7 +4182,7 @@ $('#bAppendWork').onclick=()=>{ const d=poseDelta(); if(!d.some(v=>v!==0)){ toas
 $('#pRun').addEventListener('click',()=>{ POSE.base=null; POSE.insertW=null; });
 $('#angChk').onchange=e=>{ angOn=e.target.checked; };
 $('#angChk').addEventListener('click',()=>{ if(window.RobotUI?.angHook.on()||typeof PH==='undefined'||!PH.on)return;       // 물리 모드에서는 각도 상자가 숨겨져 있다 — 왜 안 보이는지, 어떻게 하면 되는지 알려 준다
-  const lab=document.body.dataset.mode==='lab'; toast('물리 모드를 꺼야 다리를 끌어서 각도를 조절할 수 있어요 — '+(lab?'왼쪽 «물리 모드 켜기 / 끄기»':'3D 위쪽 줄의 «물리 모드»')+' 를 눌러 꺼 주세요'); clearTimeout(toast.t); toast.t=setTimeout(()=>{ $('#toast').style.display='none'; },5000); const b=$(lab?'#bPhys2':'#pPhys'); if(b){ b.classList.add('flash'); setTimeout(()=>b.classList.remove('flash'),2600); } });      // 숨은 «물리 끄기» 를 가리켰다 (공통검토 #55)
+  const lab=document.body.dataset.mode==='lab'; toast('물리 모드를 꺼야 다리를 끌어서 각도를 조절할 수 있어요 — '+(lab?'왼쪽 «물리 모드 켜기 / 끄기»':'3D 위쪽 줄의 «물리 모드»')+' 를 눌러 꺼 주세요'); if(lab)$('#bPhys2')?.closest('details.sbSub')?.setAttribute('open',''); clearTimeout(toast.t); toast.t=setTimeout(()=>{ $('#toast').style.display='none'; },5000); const b=$(lab?'#bPhys2':'#pPhys'); if(b){ b.classList.add('flash'); setTimeout(()=>b.classList.remove('flash'),2600); } });      // 숨은 «물리 끄기» 를 가리켰다 (공통검토 #55)
 buildAngleBoxes(); angRefresh(true); poseOutput(); requestAnimationFrame(angTick);
 
 $('#followChk').onchange=e=>{ PH.opt.follow=e.target.checked; if(!e.target.checked&&typeof grid!=='undefined'&&PH.on)grid.position.set(0,0,PH.floorMm); };   // 로봇 따라가기 켜기·끄기 (끄면 화면은 가만히, 로봇만 움직인다)
@@ -4939,7 +4939,7 @@ async function prepareNeoForCode(code) {
    실험 11개: 무게중심 · 짐 얹기 · 토크(다리 벌리기) · 중력 · 경사면 · 바닥 재질 · 발끝 모양 · 로봇 무게 · 서보 고르기 · 관성(속도) · 에너지·열
    · «값을 바꾼다 → 물리엔진이 재서 표에 쌓는다 → 비교해서 이유를 생각한다» 흐름 하나로 통일
    · 전류·열은 실측이 아니라 «추정»이다 (전원 5V · 서보 멈춤 전류 · 배터리 1800mAh 를 가정) */
-const LAB={fast:false,open:false,hide:false,exp:'com',rows:[],pending:null,timer:0,busy:false,gName:'지구',tip:'basic',motor:'MG90S',delay:25,pose:0,slope:0,lifts:[0,0,0,0],trail:[],hist:{mg:1e9,tilt:0,out:0},
+const LAB={fast:false,open:false,hide:false,exp:'com',rows:[],pending:null,timer:0,busy:false,gName:'지구',tip:'basic',motor:'MG90S',delay:25,pose:0,slope:0,wind:0,guess:{},lifts:[0,0,0,0],trail:[],hist:{mg:1e9,tilt:0,out:0},
   codeBy:{slope:'앞으로 걷기 2번',grav:'서서 벌리기',mu:'앞으로 걷기 2번',tip:'앞으로 걷기 2번',mass:'서서 벌리기',motor:'일어나 만세',speed:'일어나 만세',energy:'서서 벌리기'}};
 const LAB_G={'지구':9.81,'달':1.62,'화성':3.71,'목성':24.8}, LAB_MU=[['얼음',0.05],['유리',0.15],['책상',0.3],['고무 매트',0.8]], LAB_MASS=[0.5,1,1.5,2];
 const LAB_TIPS=[['basic','기본 끝',1,0],['wide','넓은 발판',1,1.2],['rubber','고무 캡',2.2,0],['rubberwide','넓은 고무 발판',2.2,1.2]];     // [이름, 마찰 배율 k, 발판 반쪽 크기(cm)]
@@ -4948,18 +4948,17 @@ const LAB_DELAYS=[[5,'아주 빠르게'],[15,'빠르게'],[20,'조금 빠르게'
 const LAB_LEGS=[['앞왼쪽',40,-80],['앞오른쪽',-80,0],['뒤왼쪽',-40,80],['뒤오른쪽',80,0]];       // [이름, 허벅지 각도, 아랫다리 각도] — 100% 일 때 발이 뜨도록 물리 모드에서 재서 정함
 const LAB_SPREAD=[[0,0,0,0,0,45,0,0,0,0,0,-45],[-108,-72,0,108,72,0,108,72,0,-108,-72,0]];       // 서서 벌리기 동작의 «준비»와 «벌리기» 단계
 const LAB_CODES=[['서서 벌리기','서서 벌리기 · 부하 변화 큼'],['앞으로 걷기 2번','앞으로 걷기 2번 · 마찰 비교 (경사에서는 오르막)'],['뒤로 걷기 2번','뒤로 걷기 2번 · (경사에서는 내리막)'],['앞으로 기어가기','앞으로 기어가기 · 몸을 낮춰 천천히 전진'],['오른쪽으로 이동','오른쪽으로 이동 · 옆걸음'],['왼쪽으로 이동','왼쪽으로 이동 · 옆걸음'],['장애물 넘어가기','장애물 넘어가기'],['높은 곳 잔해물 치우기','높은 곳 잔해물 치우기 · 한 다리로 쓸기'],['일어나 만세','일어나 만세 · 힘·중력에 민감'],['손인사 1','손인사 1 · 한 다리 들기'],['앉았다 서기','앉았다 서기 · 기본 동작']];
-const LAB_EXPS=[['com','⚖️ 무게중심'],['cargo','🎯 중심 맞추기'],['torque','📐 토크'],['grav','🌍 중력'],['slope','⛰ 경사면'],['mu','🧊 바닥 재질'],['tip','🦶 발끝 모양'],['mass','🏋 로봇 무게'],['motor','⚙️ 서보 고르기'],['speed','🏃 관성·속도'],['energy','🔋 에너지·열']];
-const LAB_CORE=['com','cargo','mu','slope','tip','torque'];
+const LAB_EXPS=[['com','⚖️ 무게중심'],['cargo','🎯 중심 맞추기'],['torque','📐 토크'],['grav','🌍 중력'],['slope','⛰ 경사면'],['mu','🧊 바닥 재질'],['tip','🦶 발끝 모양'],['mass','🏋 로봇 무게'],['motor','⚙️ 서보 고르기'],['speed','🏃 관성·속도'],['energy','🔋 에너지·열'],['wind','🌬️ 바람']];
 const LAB_SETTINGS=new Map();
 let labInitialized=false;
-const LAB_DEFAULT={gName:'지구',tip:'basic',motor:'MG90S',delay:25,pose:0,slope:0,lifts:[0,0,0,0],mu:0.3,massK:1,cargo:[0,0,0],fast:false};
+const LAB_DEFAULT={gName:'지구',tip:'basic',motor:'MG90S',delay:25,pose:0,slope:0,wind:0,lifts:[0,0,0,0],mu:0.3,massK:1,cargo:[0,0,0],fast:false};
 function labRemember(){
-  const {gName,tip,motor,delay,pose,slope,lifts,fast}=LAB;
-  LAB_SETTINGS.set(LAB.exp,{gName,tip,motor,delay,pose,slope,lifts:lifts.slice(),fast,mu:PH.mu,massK:PH.massK,cargo:[PH.cargo.m,PH.cargo.x,PH.cargo.y]});
+  const {gName,tip,motor,delay,pose,slope,wind,lifts,fast}=LAB;
+  LAB_SETTINGS.set(LAB.exp,{gName,tip,motor,delay,pose,slope,wind,lifts:lifts.slice(),fast,mu:PH.mu,massK:PH.massK,cargo:[PH.cargo.m,PH.cargo.x,PH.cargo.y]});
 }
 function labRestore(state){
-  const {gName,tip,motor,delay,pose,slope,lifts,fast,mu,massK,cargo}=state;
-  Object.assign(LAB,{gName,tip,motor,delay,pose,slope,lifts:lifts.slice(),fast,cmBase:null,legRes:null});
+  const {gName,tip,motor,delay,pose,slope,wind=0,lifts,fast,mu,massK,cargo}=state;
+  Object.assign(LAB,{gName,tip,motor,delay,pose,slope,wind,lifts:lifts.slice(),fast,cmBase:null,legRes:null});
   const t=LAB_TIPS.find(row=>row[0]===tip), m=LAB_MOTORS.find(row=>row[0]===motor);
   PH.gK=LAB_G[gName]/9.81; PH.massK=massK; PH.tipK=t[2]; PH.padR=t[3];
   PH.slope=LAB.exp==='slope'?slope:0;
@@ -4967,7 +4966,7 @@ function labRestore(state){
   PH.mu=LD.mu=mu;
   LD.stall=m[1]; PH_OMEGA=Math.PI/3/m[2]; PH_IS=m[3];
   ['pMu','pPhMu','pStall'].forEach(id=>{ const input=$('#'+id); if(input)input.value=id==='pStall'?m[1]:mu; });
-  labHistClear(); labRebuild();
+  labHistClear(); labRebuild(); LabView.hideMarks(); if(LAB.exp==='wind')LabView.wind(wind);
 }
 const LAB_RUNEXP=['grav','mu','tip','mass','motor','speed','energy','slope'];          // «동작을 돌려서 표에 쌓는» 실험들
 const labCode=n=>n==='cur'?$('#pText').value:/^song:/.test(n)?SONGS[+n.slice(5)].t:n==='앞으로 걷기 2번'?[MACROS['앞으로 걷기'],MACROS['앞으로 걷기']].join('\n'):n==='뒤로 걷기 2번'?[MACROS['뒤로 걷기'],MACROS['뒤로 걷기']].join('\n'):MACROS[n];
@@ -4985,13 +4984,15 @@ const LAB_EASY_UNITS={
   motor:'서보가 낼 수 있는 가장 큰 토크는 kgf·cm로 나타내요.',
   speed:'한 단계가 걸리는 시간은 밀리초(ms)로 나타내요.',
   energy:'전류는 암페어(A), 사용한 에너지는 줄(J)로 나타내요.',
+  wind:'바람 빠르기는 m/s, 미는 힘은 뉴턴(N)으로 나타내요.',
 };
-const LAB_EASY={com:['발이 닿은 점들을 이은 모양 안에 ● (무게중심)이 있어야 서 있어요','다리를 들면 그 모양이 작아져요 → ● 가 밖으로 나가면 넘어져요','왼쪽 다리를 들 때 더 잘 기울어요 (왼쪽 발이 더 넓게 벌어져 있어서)'],cargo:['짐을 얹으면 ● (무게중심)이 짐 쪽으로 옮겨 가요','들 다리의 «반대쪽» 에 짐을 얹으면 넘어지지 않아요','짐 하나로 네 다리를 모두 들 수는 없어요 — 하나를 얻으면 하나를 포기해요'],torque:['다리를 벌릴수록 발이 서보에서 멀어져요','멀리 있는 무게일수록 들기 힘들어요 (긴 막대 끝의 물건이 더 무겁게 느껴지는 것처럼)','너무 벌리면 서보 힘이 모자라요'],grav:['중력이 작은 곳에서는 몸을 받치는 데 힘이 덜 들어요','같은 동작으로 달과 지구의 최대 부하를 비교해 보세요'],slope:['비탈이 가파를수록 미끄러지기 쉬워요','바닥이 미끄러울수록(얼음) 더 낮은 비탈에서도 미끄러져요','걸을 때는 발을 번갈아 들어서, 서 있을 때보다 더 쉽게 밀려요'],mu:['바닥이 미끄러우면(얼음) 발이 헛돌아 앞으로 덜 가요','제자리 춤은 오히려 얼음에서 몸이 더 밀려날 수 있어요','고무 매트처럼 거친 바닥은 발을 잘 붙잡아 줘요'],tip:['발을 넓게 만들어도 미끄러운 정도는 거의 그대로예요','하지만 넓은 발은 넘어지지 않게 도와줘요','고무 캡처럼 «재질» 을 바꾸면 덜 미끄러워요'],mass:['로봇이 무거워져도 서보 힘은 그대로예요','그래서 무거울수록 서보가 더 힘들어요','같은 만큼 다리를 벌릴 때 최대 부하가 어떻게 달라졌나요?'],motor:['힘센 서보는 무거운 몸을 받쳐 줄 수 있어요','약한 서보는 힘이 모자라 일어나다 뒤집혀요','힘센 서보는 대개 더 크고 무겁고 느려요'],speed:['가만히 버티는 동작은 빠르든 느리든 드는 힘이 비슷해요','일어나 만세는 «반동» 으로 일어서요 — 빠를수록 서보가 더 세게 일해요','느리게 하면 몸이 더 뒤로 젖혀져요'],energy:['서보가 힘을 많이 쓸수록 전기를 많이 써요','전기를 많이 쓰면 배터리가 빨리 닳고 서보가 뜨거워져요','이 값은 실제로 잰 것이 아니라 «추정» 이에요']};      /* «왜 그럴까?» 쉬운 설명 — 🎓 자세히 = LAB_TXT (공식·측정값, 고등학생용) (공통검토 #75) */
+const LAB_EASY={wind:['바람은 로봇을 옆으로 밀고, 발과 바닥 사이의 마찰이 버텨요','마찰은 «무게»와 «바닥 재질»이 정해요 → 짐을 싣거나 거친 바닥이면 더 잘 버텨요','다리를 벌려도 무게와 바닥은 그대로예요 → 밀리는 건 거의 똑같아요'],com:['발이 닿은 점들을 이은 모양 안에 ● (무게중심)이 있어야 서 있어요','다리를 들면 그 모양이 작아져요 → ● 가 밖으로 나가면 넘어져요','왼쪽 다리를 들 때 더 잘 기울어요 (왼쪽 발이 더 넓게 벌어져 있어서)'],cargo:['짐을 얹으면 ● (무게중심)이 짐 쪽으로 옮겨 가요','들 다리의 «반대쪽» 에 짐을 얹으면 넘어지지 않아요','짐 하나로 네 다리를 모두 들 수는 없어요 — 하나를 얻으면 하나를 포기해요'],torque:['다리를 벌릴수록 발이 서보에서 멀어져요','멀리 있는 무게일수록 들기 힘들어요 (긴 막대 끝의 물건이 더 무겁게 느껴지는 것처럼)','너무 벌리면 서보 힘이 모자라요'],grav:['중력이 작은 곳에서는 몸을 받치는 데 힘이 덜 들어요','같은 동작으로 달과 지구의 최대 부하를 비교해 보세요'],slope:['비탈이 가파를수록 미끄러지기 쉬워요','바닥이 미끄러울수록(얼음) 더 낮은 비탈에서도 미끄러져요','걸을 때는 발을 번갈아 들어서, 서 있을 때보다 더 쉽게 밀려요'],mu:['바닥이 미끄러우면(얼음) 발이 헛돌아 앞으로 덜 가요','제자리 춤은 오히려 얼음에서 몸이 더 밀려날 수 있어요','고무 매트처럼 거친 바닥은 발을 잘 붙잡아 줘요'],tip:['발을 넓게 만들어도 미끄러운 정도는 거의 그대로예요','하지만 넓은 발은 넘어지지 않게 도와줘요','고무 캡처럼 «재질» 을 바꾸면 덜 미끄러워요'],mass:['로봇이 무거워져도 서보 힘은 그대로예요','그래서 무거울수록 서보가 더 힘들어요','같은 만큼 다리를 벌릴 때 최대 부하가 어떻게 달라졌나요?'],motor:['힘센 서보는 무거운 몸을 받쳐 줄 수 있어요','약한 서보는 힘이 모자라 일어나다 뒤집혀요','힘센 서보는 대개 더 크고 무겁고 느려요'],speed:['가만히 버티는 동작은 빠르든 느리든 드는 힘이 비슷해요','일어나 만세는 «반동» 으로 일어서요 — 빠를수록 서보가 더 세게 일해요','느리게 하면 몸이 더 뒤로 젖혀져요'],energy:['서보가 힘을 많이 쓸수록 전기를 많이 써요','전기를 많이 쓰면 배터리가 빨리 닳고 서보가 뜨거워져요','이 값은 실제로 잰 것이 아니라 «추정» 이에요']};      /* «왜 그럴까?» 쉬운 설명 — 🎓 자세히 = LAB_TXT (공식·측정값, 고등학생용) (공통검토 #75) */
 function labWhyLv(){ try{ return localStorage.getItem('lab_why_lv')==='full'?'full':'easy'; }catch(e){ return 'easy'; } }
 function labSetWhyLv(v){ try{ localStorage.setItem('lab_why_lv',v); }catch(e){} labRender(); }
 const LAB_TXT={
+ wind:['바람에 안 밀리려면 무엇을 바꿔야 할까?',['바람이 미는 힘 F = ½ × 공기 밀도 × 저항 × 옆 넓이 × 속도² — 바람이 2배 빨라지면 힘은 4배','버티는 힘(최대 마찰) = μ × 무게 → F 가 이보다 커지면 미끄러져요','다리를 벌리면 «넘어지기»는 어려워지지만 «미끄러지기»는 그대로예요','옆 넓이는 약 120cm², 짐을 실어도 넓이는 그대로라고 어림했어요']],
  com:['다리를 들면 무게중심은 어디로 갈까? 언제 넘어질까?',['발이 닿은 점 3개 이상이 만드는 다각형 = 지지 영역','● 무게중심이 그 안에 있어야 서 있을 수 있어요','다리를 들면 다각형이 삼각형으로 줄어요 → ● 가 밖으로 나가면 기울어요','왼쪽 다리를 들면 오른쪽보다 쉽게 기울어요 — 기본 자세에서 왼쪽 발이 앞뒤로 ±87mm 벌어져 있고 오른쪽은 ±44mm 라서, 남는 삼각형이 오른쪽으로 치우쳐요','발이 4개 닿아도 기울 수 있어요 — 움직이는 순간 균형이 한 번 깨졌기 때문이에요 (아래 «가장 위험했던 순간»으로 확인)']],
- cargo:['짐을 어디에 얹으면 다리를 하나 들어도 넘어지지 않을까?',['무게중심 이동 = 짐 무게 × 원래 로봇 중심에서 짐까지의 거리 ÷ 전체 무게 — 식으로 예측해 보고 측정값과 비교해요','다리를 들면 지지 영역이 삼각형으로 줄어요 → ● 가 삼각형 안에 있어야 서 있어요','앞다리를 들 땐 짐을 «뒤쪽», 뒷다리를 들 땐 «앞쪽» 으로 — 들려는 다리의 반대쪽으로 옮기면 ● 가 삼각형 안으로 들어가요','왼쪽 다리는 짐을 «오른쪽» 으로도 옮겨야 해요 (기본 자세에서 왼쪽 발이 더 넓게 벌어져 있어서) — 200g 을 뒤 60 · 오른 30 에 얹으면 앞왼쪽 다리도 들 수 있어요','짐 하나로 4개 다리를 모두 들 수는 없어요 (측정한 위치 15곳에서는 최대 2개) — 설계는 «타협»이에요']],
+ cargo:['짐을 어디에 얹으면 다리를 하나 들어도 넘어지지 않을까?',['무게중심 이동 = 짐 무게 × 원래 로봇 중심에서 짐까지의 거리 ÷ 전체 무게 — 식으로 예측해 보고 측정값과 비교해요','다리를 들면 지지 영역이 삼각형으로 줄어요 → ● 가 삼각형 안에 있어야 서 있어요','앞다리를 들 땐 짐을 «뒤쪽», 뒷다리를 들 땐 «앞쪽» 으로 — 들려는 다리의 반대쪽으로 옮기면 ● 가 삼각형 안으로 들어가요','왼쪽 다리는 짐을 «오른쪽» 으로도 옮겨야 해요 (기본 자세에서 왼쪽 발이 더 넓게 벌어져 있어서) — 200g 을 뒤 60 · 오른 40 에 얹으면 앞왼쪽 다리도 들 수 있어요','짐 하나로 4개 다리를 모두 들 수는 없어요 (측정한 위치 15곳에서는 최대 2개) — 설계는 «타협»이에요']],
  torque:['다리를 벌릴수록 서보는 왜 더 힘들까?',['토크 = 힘 × 팔 길이','다리를 옆으로 벌리면 팔 길이(관절~발의 수평 거리)가 늘어요','같은 무게도 서보가 더 세게 돌려야 해요 → 부하(%)가 올라가요','최대 토크(2.2kgf·cm)에 가까워지면 더 못 벌려요']],
  grav:['달에서는 로봇이 얼마나 가벼울까? 서보는 얼마나 편할까?',['무게는 질량에 중력을 곱한 값이에요. 중력이 클수록 몸을 받치는 데 더 큰 힘이 필요해요','같은 동작으로 실험한 뒤 최대 부하를 비교해 보세요']],
  slope:['몇 도에서 미끄러질까? 겨우 버티는 비탈에서 걸으면 어떻게 될까?',['경사에서 미끄러뜨리는 힘 = m·g·sinθ, 붙잡는 마찰력 = μ·m·g·cosθ → tanθ > μ 이면 미끄러져요 (임계각 θ = arctan μ: μ 0.3 → 16.7°, μ 0.8 → 38.7°)','가만히 서 있을 때: μ 0.3 은 15° 에서 천천히 밀리기 시작하고(1.5초에 141mm) 20° 에서 크게 미끄러져요','걸으면 임계각보다 훨씬 아래에서도 밀려요 (μ 0.3 · 걷기 2번): 평지 앞 79mm → 8° 앞 41mm → 12° 뒤로 22mm → 15° 2.7m 미끄러져 내려와요','내리막으로 걸으면(뒤로 걷기) 더 빨리 밀려요: 8° 에서 뒤로 116mm, 12° 에서 202mm','이유(추정): 걸을 때는 발이 번갈아 들려서, 땅에 닿은 발이 버텨야 할 마찰이 순간적으로 모자라요']],
@@ -5021,7 +5022,7 @@ function labMass(){ return PH.bodies?PH.bodies.reduce((a,g)=>a+g.st.M,0):0; }
 const labShort=t=>(t||'').length>13?(t||'').slice(0,12)+'…':(t||'');
 const labSleep=()=>new Promise(r=>setTimeout(r,0));
 function labTargetD(){ const D=new Array(12).fill(0); LAB.lifts.forEach((pct,i)=>{ if(pct>0){ const L=LAB_LEGS[i], Jt=PH.joints.find(J=>J.tag===L[0]&&J.j===1), Js=PH.joints.find(J=>J.tag===L[0]&&J.j===2); if(Jt)D[Jt.m]+=L[1]*pct/100; if(Js)D[Js.m]+=L[2]*pct/100; } });
-  if(LAB.exp==='torque'&&LAB.pose>0)for(let i=0;i<12;i++)D[i]+=(LAB_SPREAD[0][i]+LAB_SPREAD[1][i])*LAB.pose/100; return D; }
+  if((LAB.exp==='torque'||LAB.exp==='wind')&&LAB.pose>0)for(let i=0;i<12;i++)D[i]+=(LAB_SPREAD[0][i]+LAB_SPREAD[1][i])*LAB.pose/100; return D; }
 function labApplyTargets(){ if(!PH.on||PH.run||!PH.joints)return; const z=phTargets(labTargetD()); PH.joints.forEach((J,k)=>{ J.target=z[k]; }); }
 function labHistClear(){ LAB.trail=[]; LAB.hist={mg:1e9,tilt:0,out:0}; }
 /* 3D 모양: 발끝 판·고무 캡, 짐 상자 — 로봇 부품에 «붙여서» 같이 움직이게 한다 */
@@ -5032,7 +5033,7 @@ function labVisuals(){ labVisClear(); if(!PH.on)return; const T=LAB_TIPS.find(t=
       if(wide){ g=new THREE.BoxGeometry(T[3]*20,T[3]*20,3); h=1.5; } else { g=new THREE.CylinderGeometry(4.5,3.2,7,16); g.rotateX(Math.PI/2); h=3.5; }
       const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:col})); m.userData.labVis=true; m.userData.bar=true; m.position.set(c.x,c.y,lo+h); it.obj.attach(m); }); }
   if(PH.cargo.m>0&&PH.cargo.pos){ const host=items.find(i=>/^P /.test(i.name))||items.find(i=>/^R /.test(i.name)); if(host){ const s=16+Math.cbrt(PH.cargo.m/200)*16, m=new THREE.Mesh(new THREE.BoxGeometry(s,s,s*0.8),new THREE.MeshLambertMaterial({color:0xe8772e})); m.userData.labVis=true; m.userData.bar=true; m.position.copy(PH.cargo.pos).multiplyScalar(10); host.obj.attach(m); } } }
-function labRebuild(){ labVisClear(); if(PH.on){ phReset(); labApplyTargets(); } LAB.trail=[]; labVisuals(); }      // 짐 상자를 먼저 떼고 몸을 다시 만든다 — 옛 상자 크기로 충돌 상자가 부풀었다 (공통검토 #107)
+function labRebuild(){ labVisClear(); if(PH.on){ phReset(true); labApplyTargets(); } LAB.trail=[]; labVisuals(); }      // 짐 상자를 먼저 떼고 몸을 다시 만든다 — 옛 상자 크기로 충돌 상자가 부풀었다 (공통검토 #107)
 /* ---------- 값 바꾸기 ---------- */
 function labSetMu(v){ v=Math.max(0.05,Math.min(1.2,Number(v)||0.3)); PH.mu=v; LD.mu=v; const a=$('#pMu'),b=$('#pPhMu'); if(a)a.value=v; if(b)b.value=v; labRebuild(); labRender(); }
 function labSetG(name){ LAB.gName=name; PH.gK=LAB_G[name]/9.81; labRebuild(); labRender(); }
@@ -5073,7 +5074,7 @@ function labReset(){
   labRender(); labVisuals(); labBadge();
 }
 function labChanged(){ const a=[]; if(LAB.gName!=='지구')a.push('🌍 '+LAB.gName+' g'+LAB_G[LAB.gName]); if(Math.abs(PH.mu-0.3)>1e-6)a.push('🧊 μ '+PH.mu); if(PH.massK!==1)a.push('🏋 무게 ×'+PH.massK); if(LAB.tip!=='basic')a.push('🦶 '+LAB_TIPS.find(t=>t[0]===LAB.tip)[1]); if(PH.cargo.m>0)a.push('🎯 짐 '+PH.cargo.m+'g '+labPosTxt(PH.cargo.x,PH.cargo.y));
-  if(LAB.motor!=='MG90S')a.push('⚙️ '+LAB.motor); if(LAB.delay!==25)a.push('🏃 delay '+LAB.delay+'ms'); if(LAB.slope>0&&LAB.exp==='slope')a.push('⛰ '+LAB.slope+'°'); if(LAB.pose>0&&LAB.exp==='torque')a.push('📐 벌리기 '+LAB.pose+'%'); LAB.lifts.forEach((p,i)=>{ if(p)a.push('⚖️ '+LAB_LEGS[i][0]+' '+p+'%'); }); return a; }
+  if(LAB.motor!=='MG90S')a.push('⚙️ '+LAB.motor); if(LAB.delay!==25)a.push('🏃 delay '+LAB.delay+'ms'); if(LAB.slope>0&&LAB.exp==='slope')a.push('⛰ '+LAB.slope+'°'); if(LAB.pose>0&&(LAB.exp==='torque'||LAB.exp==='wind'))a.push('📐 벌리기 '+LAB.pose+'%'); LAB.lifts.forEach((p,i)=>{ if(p)a.push('⚖️ '+LAB_LEGS[i][0]+' '+p+'%'); }); return a; }
 function labChips(){ const el=$('#labChg'); if(!el)return; const a=labChanged(); el.innerHTML=a.length?a.map(t=>'<span class="labChg">'+t+'</span>').join(''):'<span class="lbDim">기본값</span>'; }
 function labSettingText(){
   const tip=LAB_TIPS.find(t=>t[0]===LAB.tip)[1];
@@ -5082,11 +5083,12 @@ function labSettingText(){
   if(LAB.exp==='com')settings.push(LAB.lifts.map((p,i)=>p?LAB_LEGS[i][0]+' '+p+'%':'').filter(Boolean).join(' · ')||'다리 모두 내림');
   if(LAB.exp==='slope')settings.push('경사 '+PH.slope+'°');
   if(LAB.exp==='speed')settings.push('한 단계 '+LAB.delay+'ms');
-  if(LAB.exp==='torque')settings.push('벌리기 '+LAB.pose+'%');
+  if(LAB.exp==='torque'||(LAB.exp==='wind'&&LAB.pose))settings.push('벌리기 '+LAB.pose+'%');
+  if(LAB.exp==='wind')settings.push('바람 '+LAB.wind+'m/s ('+LabView.windN(LAB.wind).toFixed(1)+'N, 어림)');
   return settings.join(' · ');
 }
 /* ---------- 실험 실행 · 기록 ---------- */
-function labDone(S){ if(!LAB.pending||!S)return; const top=S.top&&S.top[0]; LAB.rows.push({exp:LAB.pending.exp,set:LAB.pending.set,code:LAB.pending.code,fwd:S.fwd,right:S.right,slip:S.slip,tilt:S.tilt,load:top?top.v/LD.stall*100:0,loadAbs:top?top.v:0,mg:S.mgMin,end:S.end,en:S.en,dur:S.dur}); LAB.pending=null; labRender(); }
+function labDone(S){ if(!LAB.pending||!S)return; const top=S.top&&S.top[0]; LAB.rows.push({exp:LAB.pending.exp,tag:LAB.pending.tag,set:LAB.pending.set,code:LAB.pending.code,fwd:S.fwd,right:S.right,slip:S.slip,tilt:S.tilt,load:top?top.v/LD.stall*100:0,loadAbs:top?top.v:0,mg:S.mgMin,end:S.end,en:S.en,dur:S.dur}); LAB.pending=null; labRender(); }
 async function labRun(){ if(LAB.busy||!ensureRobot())return; PH.userOff=false; if(!PH.on)await phOn(true); LAB.lifts=[0,0,0,0]; LAB.pose=0; labRebuild(); const c=LAB.codeBy[LAB.exp], text=labCode(c); if(c!=='cur'){ if(typeof exMine==='function'&&exMine())window.EXPREVIEW=true; else { showCode(text); if(typeof exMark==='function')exMark(); } }      // 내가 쓴 코드가 있으면 입력창은 그대로 두고 실험 코드만 돌린다
   const delay=LAB.exp==='speed'?LAB.delay:(Number($('#pDelay').value)||25);
   if(runBlocked(text,delay)){ LAB.pending=null; LAB.armed=null; labRender(); return; }      // 고칠 곳이 있으면 시작하지 않는다 (안내는 runBlocked 가 띄운다)
@@ -5094,38 +5096,54 @@ async function labRun(){ if(LAB.busy||!ensureRobot())return; PH.userOff=false; i
   if(LAB.fast)return labRunFast(text,delay);
   try{ const r=runMotion(text,delay); if(r&&r.catch)r.catch(()=>{ LAB.pending=null; LAB.armed=null; labRender(); }); }catch(e){ LAB.pending=null; LAB.armed=null; labRender(); } }
 /* 실험 기록은 «실행이 진짜 시작됐을 때» 만 — 시작 전에 걸러지면(빈 코드·틀린 줄·로봇 없음) 버튼이 «실행 중…» 으로 남지 않는다 */
-function labArm(info){ LAB.armed=info; clearTimeout(LAB.armT); LAB.armT=setTimeout(()=>{ if(LAB.armed===info){ LAB.armed=null; labRender(); } },15000); }
+function labArm(info){ info.tag=LabView.tag(info.exp); LAB.armed=info; clearTimeout(LAB.armT); LAB.armT=setTimeout(()=>{ if(LAB.armed===info){ LAB.armed=null; labRender(); } },15000); }
 { const _phRun=phRun; phRun=function(code,delay){ const a=LAB.armed, r0=PH.run; LAB.armed=null; const r=_phRun.apply(this,arguments); if(a&&PH.run&&PH.run!==r0){ LAB.pending=a; labRender(); } return r; }; }
 async function labRunFast(text,delay){ LAB.busy=true; LAB.stopReq=false; PH.paused=true; labRender(); let n=0;       // 화면에 그리지 않고 곧바로 계산한다 (긴 곡도 빨리 끝난다). 끝나면 labDone 이 표에 쌓는다
   try{ phRun(text,delay); PH.paused=true; if(!PH.run){ LAB.pending=null; return; }      /* phRun 이 paused 를 풀어 화면 루프가 같이 돌았다 (공통검토 #109) */
     while(PH.run&&LAB.pending){ phStepN(500); n+=500; if(n%5000===0&&PH.run){ const b=$('#labRunBtn'); if(b)b.textContent='⚡ 계산 중… '+Math.max(0,PH.sim-PH.run.t0).toFixed(0)+'초 / '+PH.run.end.toFixed(0)+'초'; await labSleep(); if(LAB.stopReq){ LAB.pending=null; toast('측정을 멈췄어요'); break; } } } }
   catch(e){ LAB.pending=null; try{ toast('실험을 끝까지 하지 못했어요 — 다시 눌러 주세요'); }catch(_){} }
   finally{ PH.paused=false; LAB.busy=false; LAB.pending=null; PH.run=null; labFinishDisplay(); } }
-function labSnap(){ if(!PH.on||!PH.body){ toast('물리 모드가 아직 켜지지 않았어요 — 잠시 뒤 다시 눌러 주세요'); return; } const m=phMeasure(), {mg,ok,state}=labSupport(m); LAB.rows.push({exp:LAB.exp,set:labSettingText(),h:m.comH,mg,ok,state,tilt:m.tilt}); labRender(); }
+function labSnap(){ if(!PH.on||!PH.body){ toast('물리 모드가 아직 켜지지 않았어요 — 잠시 뒤 다시 눌러 주세요'); return; } const m=phMeasure(), {mg,ok,state}=labSupport(m); LAB.rows.push({exp:LAB.exp,tag:LabView.tag('com'),set:labSettingText(),h:m.comH,mg,ok,state,tilt:m.tilt}); labRender(); }
 async function labSteps(n){ for(let i=0;i<n;i++){ if(!PH.on||!PH.world)throw new Error('물리 모드가 꺼져 측정을 멈췄어요'); if(LAB.stopReq)throw new Error('측정을 멈췄어요'); phControl(PH.dt);      /* 측정 중 물리가 꺼지면 TypeError 로 죽었다 (공통검토 #108 #119) */ PH.world.step(); PH.sim+=PH.dt; PH.nextLog=1e9; if(i%400===399)await labSleep(); } }
-async function labLegsTest(){ const res=[]; for(let i=0;i<4;i++){ LAB.lifts=[0,0,0,0]; phReset(); await labSteps(300); LAB.lifts[i]=100; labApplyTargets(); await labSteps(1500);       // 다리를 «하나씩» 100% 들어 서 있을 수 있는지 잰다 (발 3개 이상 · 몸통이 안 닿음 · 무게중심이 발 삼각형 안 · 기울기 8° 미만)
+async function labLegsTest(){ const res=[]; for(let i=0;i<4;i++){ LAB.lifts=[0,0,0,0]; phReset(true); await labSteps(300); LAB.lifts[i]=100; labApplyTargets(); await labSteps(1500);       // 다리를 «하나씩» 100% 들어 서 있을 수 있는지 잰다 (발 3개 이상 · 몸통이 안 닿음 · 무게중심이 발 삼각형 안 · 기울기 8° 미만)
     const m=phMeasure(), F=labFeet(), st=F.length>=3?ldStab(m.cg,F):null, mgF=st?st.margin*10:-9999; res.push({ok:m.feet>=3&&!m.bodyTouch&&mgF>=0&&m.tilt<8,tilt:m.tilt,mg:mgF,feet:m.feet}); } return res; }
 async function labScan(kind){ if(LAB.busy)return; if(!ensureRobot())return; PH.userOff=false; if(!PH.on)await phOn(true); LAB.busy=true; LAB.stopReq=false; const wasPaused=PH.paused; PH.paused=true; labRender();
-  const keepSlope=LAB.slope, keepLifts=LAB.lifts.slice(), keepPose=LAB.pose;      /* 측정 도중 멈춰도 되돌린다 (공통검토 #192) */
-  try{ if(kind==='slope'){ for(const a of [0,5,10,15,20,25,30,35,40]){ PH.slope=a; phReset(); await labSteps(300); const p0=phPos(PH.body.rb); await labSteps(1500); const p1=phPos(PH.body.rb), m=phMeasure();
-        LAB.rows.push({exp:'slope',set:labSettingText(),slide:(p1.x-p0.x)*10,tilt:m.tilt,state:PH.state,theory:Math.atan(PH.mu*PH.tipK)*180/Math.PI}); labRender(); }
+  const keepSlope=LAB.slope, keepLifts=LAB.lifts.slice(), keepPose=LAB.pose; LabView.hideMarks();      /* 측정 도중 멈춰도 되돌린다 (공통검토 #192) */
+  try{ if(kind==='slope'){ labRunId=Date.now(); LAB.rows=LAB.rows.filter(r=>r.exp!=='slope'||r.slide==null); for(const a of [0,5,10,15,20,25,30,35,40]){ if(LAB.rows.filter(r=>r.exp==='slope'&&r.run===labRunId&&Math.abs(r.slide)>15).length>1)break; PH.slope=a; phReset(true); await labSteps(300); const p0=phPos(PH.body.rb); await labSteps(1500); const p1=phPos(PH.body.rb), m=phMeasure();
+        LAB.rows.push({exp:'slope',run:labRunId,tag:a+'°',set:labSettingText(),slide:(p1.x-p0.x)*10,tilt:m.tilt,state:PH.state,theory:Math.atan(PH.mu*PH.tipK)*180/Math.PI}); labRender(); }
       }
-    if(kind==='legs'){ const r=await labLegsTest(); LAB.legRes=r; LAB.rows.push({exp:'cargo',set:labSettingText(),legs:r.map(x=>x.ok),n:r.filter(x=>x.ok).length}); }
-    if(kind==='torque'){ LAB.lifts=[0,0,0,0]; for(const pc of [0,20,40,60,80,100]){ LAB.pose=pc; phReset(); PH.joints.forEach((J,k)=>{ J.tqs=0; }); const z=phTargets(labTargetD()); PH.joints.forEach((J,k)=>{ J.target=z[k]; }); await labSteps(1400); const m=phMeasure(); let best={v:0,n:''}; PH.joints.forEach(J=>{ const v=J.tqs/PHF; if(v>best.v)best={v,n:J.name}; });
+    if(kind==='legs'){ const r=await labLegsTest(); LAB.legRes=r; LAB.rows.push({exp:'cargo',tag:LabView.tag('cargo'),set:labSettingText(),legs:r.map(x=>x.ok),n:r.filter(x=>x.ok).length}); }
+    if(kind==='com'){ const r=await labLegsTest(); LAB.rows=LAB.rows.filter(x=>x.exp!=='com'); r.forEach((x,i)=>LAB.rows.push({exp:'com',tag:LAB_LEGS[i][0]+' 들기',set:LAB_LEGS[i][0]+' 100%',h:null,mg:x.mg<-900?null:x.mg,ok:x.ok,state:x.ok?'안정':'기욺',tilt:x.tilt})); }
+    if(kind==='wind'||kind==='wind4'){ const keep={mu:PH.mu,pose:LAB.pose,m:PH.cargo.m}; if(kind==='wind4')LAB.rows=LAB.rows.filter(x=>x.exp!=='wind');      /* 1.5초 동안 15mm 넘게 안 밀리는 가장 센 바람을 반씩 좁혀 찾는다 */
+      try{ for(const c of kind==='wind'?[{}]:[{},{pose:100},{m:200},{mu:0.8}]){ if(kind==='wind4'){ PH.mu=c.mu||0.3; LAB.pose=c.pose||0; PH.cargo.m=c.m||0; }
+        let lo=0,hi=40; for(let i=0;i<6;i++){ const v=(lo+hi)/2; PH.wind=0; phReset(true); labApplyTargets(); await labSteps(700); const p0=phPos(PH.body.rb); PH.wind=LabView.windN(v)*1e5; await labSteps(1500); const p1=phPos(PH.body.rb), m=phMeasure(); if(Math.hypot(p1.x-p0.x,p1.y-p0.y)*10<15&&m.tilt<25&&!m.bodyTouch)lo=v; else hi=v; }
+        LAB.rows.push({exp:'wind',tag:LabView.tag('wind'),set:labSettingText(),v:lo,n:LabView.windN(lo)}); labRender(); } }
+      finally{ PH.wind=0; PH.mu=keep.mu; PH.cargo.m=keep.m; LAB.pose=keep.pose; } }
+    if(kind==='torque'){ LAB.lifts=[0,0,0,0]; for(const pc of [0,20,40,60,80,100]){ LAB.pose=pc; phReset(true); PH.joints.forEach((J,k)=>{ J.tqs=0; }); const z=phTargets(labTargetD()); PH.joints.forEach((J,k)=>{ J.target=z[k]; }); await labSteps(1400); const m=phMeasure(); let best={v:0,n:''}; PH.joints.forEach(J=>{ const v=J.tqs/PHF; if(v>best.v)best={v,n:J.name}; });
         const ys=m.hull.map(h=>h[1]*10), wid=ys.length?Math.max(...ys)-Math.min(...ys):0;
-        LAB.rows.push({exp:'torque',set:labSettingText(),wid,load:best.v/LD.stall*100,loadAbs:best.v,top:best.n,end:PH.state}); labRender(); }
+        LAB.rows.push({exp:'torque',tag:'벌리기 '+pc+'%',set:labSettingText(),wid,load:best.v/LD.stall*100,loadAbs:best.v,top:best.n,end:PH.state}); labRender(); }
       } }
   catch(e){ try{ toast((e&&e.message)||'측정을 끝까지 하지 못했어요'); }catch(_){} }      /* 물리를 끄면 잡히지 않은 오류로 끝났다 (공통검토 #192) */
-  finally{ if(kind==='slope')PH.slope=keepSlope; LAB.lifts=keepLifts; LAB.pose=keepPose; PH.paused=wasPaused; LAB.busy=false; labRebuild(); labFinishDisplay(); } }
+  finally{ if(kind==='slope')PH.slope=keepSlope; LAB.lifts=keepLifts; LAB.pose=keepPose; PH.paused=wasPaused; LAB.busy=false; labRebuild(); if(LAB.exp==='wind')LabView.wind(LAB.wind); labCenter(); labFinishDisplay(); } }
+/* 고를 수 있는 값을 차례로 모두 돌려 한 번에 견준다 */
+let labRunId=0;
+const LAB_ALL={ grav:()=>Object.keys(LAB_G).map(k=>()=>{ LAB.gName=k; PH.gK=LAB_G[k]/9.81; }), mu:()=>LAB_MU.map(a=>()=>{ PH.mu=LD.mu=a[1]; }), tip:()=>LAB_TIPS.map(t=>()=>{ LAB.tip=t[0]; PH.tipK=t[2]; PH.padR=t[3]; }), mass:()=>LAB_MASS.map(k=>()=>{ PH.massK=k; }), motor:()=>LAB_MOTORS.map(m=>()=>{ LAB.motor=m[0]; LD.stall=m[1]; PH_OMEGA=Math.PI/3/m[2]; PH_IS=m[3]; }), speed:()=>LAB_DELAYS.map(d=>()=>{ LAB.delay=d[0]; }), energy:()=>['서서 벌리기','앞으로 걷기 2번','일어나 만세'].map(c=>()=>{ LAB.codeBy.energy=c; }) };
+async function labAll(){
+  if(LAB.busy||LAB.all||LAB.pending||LAB.armed||!ensureRobot())return; const e=LAB.exp; if(!LAB_ALL[e])return;
+  PH.userOff=false; if(!PH.on)await phOn(true); labRemember(); const code=LAB.codeBy[e]; LAB.all=true; LAB.rows=LAB.rows.filter(r=>r.exp!==e); LAB.lifts=[0,0,0,0]; LAB.pose=0;
+  try{ for(const set of LAB_ALL[e]()){ set(); labRebuild(); const text=labCode(LAB.codeBy[e]), delay=e==='speed'?LAB.delay:(Number($('#pDelay').value)||25); if(runBlocked(text,delay))break; labArm({exp:e,set:labSettingText(),code:labCodeName(LAB.codeBy[e])}); await labRunFast(text,delay); if(LAB.stopReq||!PH.on)break; } }
+  finally{ LAB.all=false; LAB.pending=null; LAB.armed=null; LAB.codeBy[e]=code; labRestore(LAB_SETTINGS.get(e)); labCenter(); labFinishDisplay(); }
+}
 /* ---------- 표 ---------- */
 function labTable(){ const e=LAB.exp, R=LAB.rows.filter(r=>r.exp===e); if(!R.length)return '<div class="labNote">아직 기록이 없어요. 값을 바꿔 가며 기록을 쌓아 비교해 보세요.</div>';
   const f=(v,d)=>v==null?'—':Number(v).toFixed(d||0), best=(k,min)=>{ const a=R.map(r=>r[k]).filter(v=>v!=null&&isFinite(v)); return a.length>1?(min?Math.min(...a):Math.max(...a)):null; }, fb=v=>(v>=0?'앞 ':'뒤 ')+Math.abs(Math.round(v)), rl=v=>(v>=0?'오른 ':'왼 ')+Math.abs(Math.round(v)), tb=(head,rows)=>'<table class="labTb"><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.join('')+'</table>';
   if(e==='cargo'){ return tb(['짐','앞왼쪽','앞오른쪽','뒤왼쪽','뒤오른쪽','성공'],R.map(r=>'<tr><td>'+r.set+'</td>'+r.legs.map(o=>'<td class="'+(o?'lbBest':'lbBad')+'">'+(o?'✅':'❌')+'</td>').join('')+'<td><b>'+r.n+'/4</b></td></tr>'))+'<div class="labNote">✅ = 그 다리를 끝까지 들어도 서 있음 · ❌ = 기울거나 몸통이 바닥에 닿음</div>'; }
-  if(e==='com'){ const bm=Math.max(...R.filter(r=>r.ok).map(r=>r.mg)); return tb(['설정','무게중심 높이','지지 여유','상태'],R.map(r=>'<tr><td>'+r.set+'</td><td>'+f(r.h)+'mm</td><td'+(r.ok&&r.mg===bm?' class="lbBest"':'')+'>'+(r.mg==null?'—':f(r.mg)+'mm')+'</td><td>'+r.state+'</td></tr>')); }
+  if(e==='com'){ const bm=Math.max(...R.filter(r=>r.ok).map(r=>r.mg)); return tb(['설정','무게중심 높이','지지 여유','상태'],R.map(r=>'<tr><td>'+r.set+'</td><td>'+(r.h==null?'—':f(r.h)+'mm')+'</td><td'+(r.ok&&r.mg===bm?' class="lbBest"':'')+'>'+(r.mg==null?'—':f(r.mg)+'mm')+'</td><td>'+r.state+'</td></tr>')); }
   if(e==='slope'){ const sc=R.filter(r=>r.slide!=null), wk=R.filter(r=>r.slide==null); let h=''; const bs2=wk.length>1?Math.min(...wk.map(r=>r.slip)):null, bl2=wk.length>1?Math.min(...wk.map(r=>r.load)):null;
     if(sc.length)h+=tb(['경사','미끄러진 거리(1.5초)','판정','이론 임계각'],sc.map(r=>'<tr><td>'+r.set+'</td><td>'+f(Math.abs(r.slide))+'mm</td><td'+(Math.abs(r.slide)>15?' class="lbBad"':'')+'>'+(Math.abs(r.slide)>15?'미끄러짐':'버팀')+'</td><td>'+f(r.theory,1)+'°</td></tr>'))+'<div class="labNote">빨강 = 1.5초 동안 15mm 넘게 미끄러진 경사 · 이론값은 tanθ = μ 일 때의 각도예요</div>';
     if(wk.length)h+='<div class="labSec" style="margin-top:8px">경사에서 걷기 결과</div>'+tb(['경사 · μ','동작','앞뒤(mm)','옆(mm)','미끄러짐','최대 부하','끝 상태'],wk.map(r=>'<tr><td>'+r.set+'</td><td>'+labShort(r.code)+'</td><td>'+fb(r.fwd)+'</td><td>'+rl(r.right)+'</td><td>'+f(r.slip)+'mm</td><td>'+f(r.load)+'%</td><td>'+r.end+'</td></tr>'))+'<div class="labNote">앞 + = 오르막(올라감) · 뒤 − = 내리막(미끄러져 내려옴)</div>';
     return h||'<div class="labNote">아직 기록이 없어요.</div>'; }
+  if(e==='wind')return tb(['조건','버틴 바람','미는 힘(어림)'],R.map(r=>'<tr><td>'+r.tag+'</td><td>'+f(r.v,1)+'m/s</td><td>'+f(r.n,2)+'N</td></tr>'))+'<div class="labNote">1.5초 동안 15mm 넘게 안 밀린 가장 센 바람이에요</div>';
   if(e==='torque'){ const bl=best('load',true); return tb(['설정','발 사이 폭','최대 서보 힘','부하','가장 힘든 서보'],R.map(r=>'<tr><td>'+r.set+'</td><td>'+f(r.wid)+'mm</td><td>'+f(r.loadAbs,2)+'kgf·cm</td><td'+(r.load===bl?' class="lbBest"':'')+'>'+f(r.load)+'%</td><td>'+r.top+'</td></tr>')); }
   if(e==='energy'){ const bm=(()=>{ const a=R.map(r=>r.en?.mAh).filter(v=>v!=null&&isFinite(v)); return a.length>1?Math.min(...a):null; })(); const rows=R.map(r=>{ const n=r.en; if(!n)return '<tr><td>'+r.set+'</td><td colspan="6">값 없음</td></tr>'; const min=n.avgA>0?1800/(n.avgA*1000)*60:0; return '<tr><td>'+r.set+'</td><td>'+labShort(r.code)+'</td><td>'+f(n.avgA,2)+'A / '+f(n.peakA,1)+'A</td><td'+(n.mAh===bm?' class="lbBest"':'')+'>'+f(n.mAh,2)+'</td><td>'+f(min)+'분</td><td>'+n.hotN.replace('쪽','')+' +'+f(n.hotT)+'℃</td><td>'+f(n.mechJ*1000,0)+'mJ</td></tr>'; }); return tb(['설정','동작','전류 평균/최대','쓴 전기(mAh)','연속 사용','가장 뜨거운 서보(60초 연속)','기계 일'],rows)+'<div class="labNote">※ 추정값 · 연속 사용 = 이 동작만 계속할 때 1800mAh 배터리가 버티는 시간 · 열은 60초 동안 이어서 했을 때 오르는 온도</div>'; }
   const bs=best('slip',true), bl=best('load',true), cells=r=>'<tr><td>'+r.set+'</td><td>'+labShort(r.code)+'</td><td>'+fb(r.fwd)+'</td><td>'+rl(r.right)+'</td><td'+(r.slip===bs?' class="lbBest"':'')+'>'+f(r.slip)+'mm</td><td'+(r.load===bl?' class="lbBest"':'')+'>'+f(r.load)+'%</td><td>'+f(r.tilt)+'°</td><td>'+r.end+'</td></tr>';
@@ -5140,7 +5158,7 @@ function labSupport(m){
 }
 function labMap(m,support){ const c=$('#labMap'); if(!c)return; const g=c.getContext('2d'), W=c.width, H=c.height, k=1.15, cx=W/2, cy=H/2+8, o=m.pos;       // 위에서 본 지도: 위쪽이 로봇 앞(−x), 왼쪽이 로봇 왼쪽(−y)
   const P=(x,y)=>[cx+(y-o.y)*10*k, cy+(x-o.x)*10*k],  {F,stF,mg:mgF,state:msg,ok}=support, nF=m.feet, RED='#e0483a';
-  const col=ok?'#35b36a':m.bodyTouch?'#e0a82a':RED;
+  const col=ok?'#35b36a':m.bodyTouch?'#e0a82a':RED; LabView.floor(m,support,col);
   const h=LAB.hist; h.mg=Math.min(h.mg,nF<3?-100:mgF); h.tilt=Math.max(h.tilt,m.tilt); if(col===RED)h.out+=0.2;
   g.clearRect(0,0,W,H); g.fillStyle='#0e121a'; g.fillRect(0,0,W,H); g.strokeStyle='#243050'; g.lineWidth=1; for(let i=-4;i<=4;i++){ g.beginPath(); g.moveTo(cx+i*50,0); g.lineTo(cx+i*50,H); g.stroke(); g.beginPath(); g.moveTo(0,cy+i*50); g.lineTo(W,cy+i*50); g.stroke(); }
   const poly=(hull,fill,stroke,dash,w)=>{ if(!hull||hull.length<2)return; g.beginPath(); hull.forEach((q,i)=>{ const p=P(q[0],q[1]); i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); }); if(hull.length>2)g.closePath(); if(fill){ g.fillStyle=fill; g.fill(); } g.setLineDash(dash||[]); g.strokeStyle=stroke; g.lineWidth=w||2; g.stroke(); g.setLineDash([]); };
@@ -5164,53 +5182,53 @@ function labLive(){ const el=$('#labLive'); if(!el)return; const M=labMass(), g=
     h+='<br>무게중심 높이 <b>'+m.comH.toFixed(0)+'mm</b> · 지지 여유 <b style="color:'+marginColor+'">'+(margin==null||margin<-999?'—':margin.toFixed(0)+'mm ('+(inside?'안쪽':'바깥쪽')+')')+'</b> · 상태 <b>'+(support?support.state:PH.state)+'</b>';
     if(e==='cargo'){ const pr=$('#labPred'); if(pr){ const mc=PH.cargo.m, {x:cx,y:cy}=labCargoOffset(), Mt=labMass(), dx=mc*cx/Mt, dy=mc*cy/Mt, still=LAB.lifts.every(v=>!v);
         if(mc===0&&still)LAB.cmBase=m.cg.clone(); const b=LAB.cmBase, mx=b&&still?(m.cg.x-b.x)*10:null, my=b&&still?(m.cg.y-b.y)*10:null, w=(v,a,bk)=>(v<0?a:bk)+' '+Math.abs(v).toFixed(1)+'mm';
-        pr.innerHTML='<b>무게중심 이동 = 짐 무게 × 원래 로봇 중심에서 짐까지의 거리 ÷ 전체 무게</b><br>앞뒤: '+mc+'g × '+w(cx,'앞','뒤')+' ÷ '+Mt.toFixed(0)+'g = <b>'+w(dx,'앞','뒤')+'</b> <span class="lbDim">(식)</span>'+(mx!=null&&mc>0?' → 측정 <b>'+w(mx,'앞','뒤')+'</b>':'')+'<br>좌우: '+mc+'g × '+w(cy,'왼쪽','오른쪽')+' ÷ '+Mt.toFixed(0)+'g = <b>'+w(dy,'왼','오른')+'</b> <span class="lbDim">(식)</span>'+(my!=null&&mc>0?' → 측정 <b>'+w(my,'왼','오른')+'</b>':'')+(still?'':'<br><span class="lbDim">※ 다리를 들고 있으면 다리 무게도 같이 움직여서 측정값이 식과 달라져요</span>'); } }
-    if(e==='com'||e==='cargo'){ labMap(m,support); const H=LAB.hist; h+='<br>기울기 <b>'+m.tilt.toFixed(0)+'°</b> · 닿은 발 <b>'+m.feet+'개</b><br><span class="lbDim">지금까지 가장 위험했던 순간</span> 지지 여유 <b style="color:'+(H.mg<0?'#ff7a6a':'#9dffc0')+'">'+(H.mg>1e8?'—':H.mg<=-100?'평면 없음':Math.round(H.mg)+'mm')+'</b> · 최대 기울기 <b>'+H.tilt.toFixed(0)+'°</b> · 위험했던 시간 <b>'+H.out.toFixed(1)+'초</b> <button class="labMini" onclick="labHistClear()">기록 지우기</button>'; }
+        pr.innerHTML='<b>짐을 실으면 무게중심이 옮겨 가요</b><br>앞뒤: '+mc+'g × '+w(cx,'앞','뒤')+' ÷ '+Mt.toFixed(0)+'g = <b>'+w(dx,'앞','뒤')+'</b> <span class="lbDim">(식)</span>'+(mx!=null&&mc>0?' → 측정 <b>'+w(mx,'앞','뒤')+'</b>':'')+'<br>좌우: '+mc+'g × '+w(cy,'왼쪽','오른쪽')+' ÷ '+Mt.toFixed(0)+'g = <b>'+w(dy,'왼','오른')+'</b> <span class="lbDim">(식)</span>'+(my!=null&&mc>0?' → 측정 <b>'+w(my,'왼','오른')+'</b>':'')+(still?'':'<br><span class="lbDim">※ 다리를 들고 있으면 다리 무게도 같이 움직여서 측정값이 식과 달라져요</span>'); } }
+    if(e==='com'||e==='cargo'){ labMap(m,support); { const o=$('#labSay'), t=support.ok?'✅ 서 있어요':m.bodyTouch?'❌ 몸이 바닥에 닿았어요':'❌ ●이 초록 모양 밖으로 나갔어요'; if(o&&o.textContent!==t){ o.textContent=t; o.classList.toggle('no',!support.ok); } } const H=LAB.hist; h+='<br>기울기 <b>'+m.tilt.toFixed(0)+'°</b> · 닿은 발 <b>'+m.feet+'개</b><br><span class="lbDim">지금까지 가장 위험했던 순간</span> 지지 여유 <b style="color:'+(H.mg<0?'#ff7a6a':'#9dffc0')+'">'+(H.mg>1e8?'—':H.mg<=-100?'평면 없음':Math.round(H.mg)+'mm')+'</b> · 최대 기울기 <b>'+H.tilt.toFixed(0)+'°</b> · 위험했던 시간 <b>'+H.out.toFixed(1)+'초</b> <button class="labMini" onclick="labHistClear()">기록 지우기</button>'; }
     if(e==='torque'||e==='motor'||e==='speed'){ h+='<br><span class="lbDim">서보 힘 (지금, kgf·cm · 최대 '+LD.stall+')</span><table class="labTb labTq">'+LAB_LEGS.map(l=>'<tr><td>'+l[0]+'</td>'+[0,1,2].map(j=>{ const J=PH.joints.find(x=>x.tag===l[0]&&x.j===j), v=J.tqs/PHF, pc=v/LD.stall*100; return '<td style="background:'+(pc>=95?'#c0392b66':pc>=50?'#e0702c55':pc>=30?'#c8a21a44':'#2f7d4f44')+'">'+v.toFixed(2)+' <span class="lbDim">'+Math.round(pc)+'%</span></td>'; }).join('')+'</tr>').join('')+'</table>'; }
     if(e==='energy'){ let I=0; PH.joints.forEach(J=>{ I+=PH_I0+(PH_IS-PH_I0)*Math.min(1,J.tq/J.tmax); }); h+='<br>지금 전체 전류 <b>'+I.toFixed(2)+'A</b> (추정) → 이 상태로 계속하면 배터리 약 <b>'+(1800/(I*1000)*60).toFixed(0)+'분</b>'; }
     if(e==='slope'){ h+='<br>경사 <b>'+LAB.slope+'°</b> · 이론 임계각 arctan(μ) = <b>'+(Math.atan(mu)*180/Math.PI).toFixed(1)+'°</b> '+(LAB.slope>Math.atan(mu)*180/Math.PI?'<b style="color:#ff7a6a">→ 미끄러지는 각도</b>':'→ 버티는 각도')+' <span class="lbDim">(내리막 = 로봇 뒤쪽)</span>'; } }
   el.innerHTML=h; }
 /* ---------- 화면 ---------- */
-function labRunBlock(e,busy){ return '<div class="labSec" style="margin-top:6px">경사에서 걷기</div><div class="labRow">실험 동작 <select id="labCode">'+'<option value="cur"'+(LAB.codeBy[e]==='cur'?' selected':'')+'>✏️ 입력창 코드 그대로 (직접 만든 코드·음악)</option>'+LAB_CODES.map(c=>'<option value="'+c[0]+'"'+(LAB.codeBy[e]===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'<optgroup label="🎵 춤 예제 코드 (끝까지 돌려 기록)">'+SONGS.map((x,k)=>'<option value="song:'+k+'"'+(LAB.codeBy[e]==='song:'+k?' selected':'')+'>'+x.n+'</option>').join('')+'</optgroup></select></div><label class="labFastLb"><input type="checkbox" id="labFast"'+(LAB.fast?' checked':'')+busy+'> ⚡ 빠르게 측정 <span class="lbDim">(화면에 그리지 않고 계산)</span></label><button id="labRunBtn" class="pri" onclick="labRun()"'+busy+' title="실험을 실행하고 결과표에 기록해요">📊 이 경사에서 걷기'+(LAB.pending&&!LAB.busy?' (실행 중…)':'')+'</button>'; }
-function labRender(){ if(!LAB.open)return; const b=labBox(), e=LAB.exp, T=LAB_TXT[e], busy=LAB.busy?' disabled':'';
+/* 걸어 볼 동작 고르기 + 해 보기 단추 */
+function labRunBlock(e,busy){ return '<div class="labRow">동작 <select id="labCode"><option value="cur"'+(LAB.codeBy[e]==='cur'?' selected':'')+'>✏️ 내가 만든 코드</option>'+LAB_CODES.map(c=>'<option value="'+c[0]+'"'+(LAB.codeBy[e]===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'<optgroup label="🎵 춤 예제 코드">'+SONGS.map((x,k)=>'<option value="song:'+k+'"'+(LAB.codeBy[e]==='song:'+k?' selected':'')+'>'+x.n+'</option>').join('')+'</optgroup></select></div>'+'<div class="lvRun"><button id="labRunBtn" class="pri" onclick="labRun()"'+busy+'>'+(LAB.pending&&!LAB.busy?'움직이는 중…':'▶ 이 값으로 해 보기')+'</button>'+(LAB_ALL[e]?'<button type="button" id="labAllBtn" onclick="labAll()"'+busy+'>'+(LAB.all?'⏳ 견주는 중…':'⚡ 한 번에 다 견주기')+'</button>':'')+'</div>'; }
+function labRender(){ LabView.mark(); if(!LAB.open)return; const b=labBox(), e=LAB.exp, busy=LAB.busy||LAB.all?' disabled':'';
   const active=document.activeElement;
   const focusKey=b.contains(active)?active.dataset.labFocus:undefined;
   const focusId=b.contains(active)&&active.id;
   let optionIndex=0;
-  const advancedOpen=Boolean(b.querySelector('.labAdvanced[open]'))||!LAB_CORE.includes(e);
-  const tab=([id,name])=>'<button type="button" data-lab-focus="experiment-'+id+'" class="'+(id===e?'on':'')+'" aria-pressed="'+(id===e)+'" onclick="labSetExp(\''+id+'\')"'+busy+'>'+name+'</button>';
-  const core=LAB_CORE.map(id=>LAB_EXPS.find(x=>x[0]===id)).map(tab).join('');
-  const advanced=LAB_EXPS.filter(x=>!LAB_CORE.includes(x[0])).map(tab).join('');
   const chip=(on,txt,fn)=>'<button type="button" class="labChip'+(on?' on':'')+'" data-lab-focus="condition-'+e+'-'+optionIndex+++'" aria-pressed="'+Boolean(on)+'" onclick="'+fn+'"'+busy+'>'+txt+'</button>', sld=(id,min,max,step,val,label,extra)=>'<input type="range" '+(extra||'')+' id="'+id+'" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'+busy+'>';
   let ctl='', mode='run';
-  if(e==='com'){ mode='snap'; ctl=LAB_LEGS.map((l,i)=>'<div class="labRow labLegRow"><span class="labLegN">'+l[0]+'</span>'+sld('labLift'+i,0,100,5,LAB.lifts[i],l[0]+' 다리 들기 (%)','data-leg="'+i+'"')+'<b id="labLiftV'+i+'">'+LAB.lifts[i]+'%</b></div>').join('')+'<div class="labRow"><button onclick="labLiftsDown()">↺ 다리 모두 내리기</button><span class="lbDim">다리마다 따로 조절돼요</span></div><canvas id="labMap" width="320" height="190" style="width:100%;border-radius:6px"></canvas><div class="labKeys"><span><i style="--c:#fff" class="dot"></i>바닥에 닿은 발</span><span><i style="--c:#7fe3ff"></i>무게중심이 간 길</span><span><i style="--c:#ef4444"></i>벗어난 길</span><span title="기댄 것이라 안정으로 치지 않아요"><i style="--c:#8693b3" class="dash"></i>몸통이 닿은 면</span></div>'; }
-  if(e==='cargo'){ mode='scan'; const lr=LAB.legRes, legBox=lr?'<div class="labLegRes">'+LAB_LEGS.map((l,k)=>'<div class="'+(lr[k].ok?'ok':'no')+'"><b>'+l[0]+'</b><br>'+(lr[k].ok?'✅ 서 있음':'❌ 기욺')+'<br><span>여유 '+(lr[k].mg<-900?'—':Math.round(lr[k].mg)+'mm')+'</span></div>').join('')+'</div><div class="labNote">다리 4개를 «하나씩» 끝까지 들어 본 결과 · 성공 <b>'+lr.filter(x=>x.ok).length+'/4</b></div>':'<div class="labNote">아직 안 재 봤어요 — 아래 «다리 4개 하나씩 들어 보기»를 누르면 4개를 차례로 들어 봐요</div>';
-    ctl='<div class="labGoal">🎯 도전: 다리를 하나 들어도 넘어지지 않게 짐을 얹어 보세요!<br><span>먼저 앞왼쪽 다리 → 되면 뒤왼쪽 다리까지 (기본 자세에서 왼쪽 다리는 들면 넘어져요)</span></div>'
+  if(e==='com'){ mode='snap'; ctl='<div class="lvLegs">'+LAB_LEGS.map((l,i)=>'<div class="labRow labLegRow"><span class="labLegN">'+l[0]+'</span>'+sld('labLift'+i,0,100,5,LAB.lifts[i],l[0]+' 다리 들기 (%)','data-leg="'+i+'"')+'<b id="labLiftV'+i+'">'+LAB.lifts[i]+'%</b></div>').join('')+'</div><div id="labSay" class="lvState"></div><button type="button" class="labChip" onclick="labLiftsDown()">↺ 다리 모두 내리기</button>'; }
+  if(e==='cargo'){ mode='scan'; const lr=LAB.legRes, legBox=lr?'<div class="labLegRes">'+LAB_LEGS.map((l,k)=>'<div class="'+(lr[k].ok?'ok':'no')+'"><b>'+l[0]+'</b><br>'+(lr[k].ok?'✅ 서 있음':'❌ 기욺')+'<br><span>여유 '+(lr[k].mg<-900?'—':Math.round(lr[k].mg)+'mm')+'</span></div>').join('')+'</div><div class="labNote">다리 4개를 «하나씩» 끝까지 들어 본 결과 · 성공 <b>'+lr.filter(x=>x.ok).length+'/4</b></div>':'';
+    ctl=''
      +'<div class="labRow">짐 무게 '+sld('labCm',0,200,10,PH.cargo.m,'짐 무게 (g)')+' <b id="labCmV">'+PH.cargo.m+'g</b></div><div class="labRow">앞 ◀ ▶ 뒤 '+sld('labCx',-60,60,10,PH.cargo.x,'짐의 앞뒤 위치 (mm)')+' <b id="labCxV">'+(PH.cargo.x<0?'앞 ':PH.cargo.x>0?'뒤 ':'')+(PH.cargo.x?Math.abs(PH.cargo.x)+'mm':'가운데')+'</b></div><div class="labRow">왼 ◀ ▶ 오른 '+sld('labCy',-60,60,10,PH.cargo.y||0,'짐의 왼쪽·오른쪽 위치 (mm)')+' <b id="labCyV">'+((PH.cargo.y||0)<0?'왼 ':(PH.cargo.y||0)>0?'오른 ':'')+((PH.cargo.y||0)?Math.abs(PH.cargo.y)+'mm':'가운데')+'</b></div>'
-     +'<div id="labPred" class="labPred"></div><div class="labRow">직접 들어 보기 '+LAB_LEGS.map((l,k)=>chip(LAB.lifts[k]>0,l[0].replace('쪽',''),'labSetLift('+k+','+(LAB.lifts[k]>0?0:100)+');labRender()')).join('')+'</div><canvas id="labMap" width="320" height="190" style="width:100%;border-radius:6px"></canvas><div class="labNote">주황 상자 = 짐 (몸통 위 3cm) · ● 무게중심이 초록 삼각형 안에 있어야 서 있어요</div>'+legBox; }
-  if(e==='torque'){ mode='scan'; ctl='<div class="labRow">다리 벌리기 '+sld('labPose',0,100,5,LAB.pose,'다리 벌리기 (%)')+' <b id="labPoseV">'+LAB.pose+'%</b></div><div class="labNote">100% = «서서 벌리기» 동작의 가장 넓게 벌린 자세</div>'; }
-  if(e==='grav') ctl='<div class="labRow">'+Object.keys(LAB_G).map(k=>chip(LAB.gName===k,k+' '+LAB_G[k],"labSetG('"+k+"')")).join('')+'</div>';
+     +'<div id="labPred" class="labPred"></div><div class="labRow">직접 들어 보기 '+LAB_LEGS.map((l,k)=>chip(LAB.lifts[k]>0,l[0].replace('쪽',''),'labSetLift('+k+','+(LAB.lifts[k]>0?0:100)+');labRender()')).join('')+'</div><div id="labSay" class="lvState"></div><div class="labNote">🟧 짐 · ● 무게중심이 초록 모양 안에 있으면 서 있어요</div>'+legBox; }
+  if(e==='torque'){ mode='scan'; ctl='<div class="labRow">다리 벌리기 '+sld('labPose',0,100,5,LAB.pose,'다리 벌리기 (%)')+' <b id="labPoseV">'+LAB.pose+'%</b></div>'; }
+  const load=(g=[0,100,200])=>'<div class="labRow">짐 '+g.map(m=>chip(PH.cargo.m===m,m?m+'g':'없음','labSetCargo('+m+',0,0)')).join('')+'</div>', ground=()=>'<div class="labRow">바닥 '+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0],'labSetMu('+a[1]+')')).join('')+'</div>';
+  if(e==='grav') ctl='<div class="labRow">'+Object.keys(LAB_G).map(k=>chip(LAB.gName===k,({지구:'🌍',달:'🌙',화성:'🔴',목성:'🪐'})[k]+' '+k,"labSetG('"+k+"')")).join('')+'</div>'+load([0,200,400]);
+  if(e==='wind'){ mode='scan'; ctl='<div class="labRow">바람 '+sld('labWind',0,40,1,LAB.wind,'옆바람 세기 (m/s)')+' <b id="labWindV">'+LAB.wind+' m/s</b></div><div class="lvUnit" id="labWindN">🌬 '+LabView.windName(LAB.wind)+'</div>'+ground()+load()+'<div class="labRow">다리 '+chip(!LAB.pose,'그대로','labSetPose(0);labRender()')+chip(LAB.pose>0,'벌리기','labSetPose(100);labRender()')+' '+chip(false,'↺ 제자리로','labRebuild();labCenter()')+'</div>'; }
   if(e==='slope'){ mode='scan'; const ca=labCritAngle(), edge=Math.min(45,Math.ceil(ca)-1);
-    ctl='<div class="labRow">경사 '+sld('labSl',0,45,1,LAB.slope,'경사 각도 (도)')+' <b id="labSlV">'+LAB.slope+'°</b></div><div class="labRow">'+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0]+' '+a[1],'labSetMu('+a[1]+')')).join('')+'</div><div class="labRow">'+chip(LAB.slope===edge,'⚖ 이론값 아래에서 실험('+edge+'°)','labSetSlope('+edge+')')+'<button class="labChip" onclick="labSideView()">👁 옆에서 보기</button></div><div class="labNote">비탈이 실제로 기울어져 보여요 · 내리막은 로봇 뒤쪽 · 이론 임계각 arctan(μ) = '+ca.toFixed(1)+'° — 로봇이 움직이면 이 각도 아래에서도 밀릴 수 있어요</div>'; }
-  if(e==='mu') ctl='<div class="labRow">'+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0]+' '+a[1],'labSetMu('+a[1]+')')).join('')+'</div><div class="labRow">직접 입력 μ <input type="number" id="labMu" step="0.05" min="0.05" max="1.2" value="'+PH.mu+'" style="width:64px"> <span class="lbDim">부하 분석 설정의 μ 와 같은 값</span></div>';
-  if(e==='tip') ctl='<div class="labRow">'+LAB_TIPS.map(t=>chip(LAB.tip===t[0],t[1],"labSetTip('"+t[0]+"')")).join('')+'</div><div class="labRow">바닥 '+LAB_MU.map(a=>chip(Math.abs(PH.mu-a[1])<1e-6,a[0]+' '+a[1],'labSetMu('+a[1]+')')).join('')+'</div><div class="labNote">고무 캡은 마찰이 약 2.2배 · 넓은 발판은 24mm 정사각형 판 (3D 화면에 보여요)</div>';
+    ctl='<div class="labRow">경사 '+sld('labSl',0,45,1,LAB.slope,'경사 각도 (도)')+' <b id="labSlV">'+LAB.slope+'°</b></div>'+ground()+'<div class="labRow">'+chip(LAB.slope===edge,'⚖ 겨우 버티는 '+edge+'°','labSetSlope('+edge+')')+'<button class="labChip" onclick="labSideView()">👁 옆에서 보기</button></div>'; }
+  if(e==='mu') ctl=ground()+'<div class="labRow"><label>직접 넣기 μ <input type="number" id="labMu" step="0.05" min="0.05" max="1.2" value="'+PH.mu+'" style="width:64px"></label> <span class="lbDim">클수록 덜 미끄러워요</span></div>';
+  if(e==='tip') ctl='<div class="labRow">'+LAB_TIPS.map(t=>chip(LAB.tip===t[0],t[1],"labSetTip('"+t[0]+"')")).join('')+'</div>'+ground();
   if(e==='mass') ctl='<div class="labRow">'+LAB_MASS.map(k=>chip(PH.massK===k,'×'+k,'labSetMass('+k+')')).join('')+'</div>';
-  if(e==='motor') ctl='<div class="labRow">'+LAB_MOTORS.map(x=>chip(LAB.motor===x[0],x[0]+' '+x[1],"labSetMotor('"+x[0]+"')")).join('')+'</div><div class="labNote">숫자 = 최대 토크(kgf·cm) · 부하 분석 설정의 «서보 최대 힘»과 같은 값이에요</div>';
-  if(e==='speed') ctl='<div class="labRow">'+LAB_DELAYS.map(x=>chip(LAB.delay===x[0],x[1]+' '+x[0]+'ms','labSetDelay('+x[0]+')')).join('')+'</div><div class="labNote">delay 가 작을수록 동작이 빨라요 (한 단계 시간 = (속도+1) × delay)</div>';
-  if(e==='energy') ctl='<div class="labNote">동작을 골라 실행하면 전류·전기·열을 어림해 줘요. 앞에서 바꾼 중력·무게도 함께 계산돼요.</div>';
-  let run=''; if(mode==='snap')run='<button class="pri" onclick="labSnap()"'+busy+'>📌 지금 값 기록</button>';
-  else { if(mode==='run'||e==='torque'||e==='slope'){ } if(mode==='run')run='<div class="labRow">실험 동작 <select id="labCode">'+'<option value="cur"'+(LAB.codeBy[e]==='cur'?' selected':'')+'>✏️ 입력창 코드 그대로 (직접 만든 코드·음악)</option>'+LAB_CODES.map(c=>'<option value="'+c[0]+'"'+(LAB.codeBy[e]===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'<optgroup label="🎵 춤 예제 코드 (끝까지 돌려 기록)">'+SONGS.map((x,k)=>'<option value="song:'+k+'"'+(LAB.codeBy[e]==='song:'+k?' selected':'')+'>'+x.n+'</option>').join('')+'</optgroup></select></div><label class="labFastLb"><input type="checkbox" id="labFast"'+(LAB.fast?' checked':'')+busy+'> ⚡ 빠르게 측정 <span class="lbDim">(화면에 그리지 않고 계산 — 긴 곡에 좋아요)</span></label><button id="labRunBtn" class="pri" onclick="labRun()"'+busy+'>📊 이 설정으로 실험 실행 (결과표에 기록)'+(LAB.pending&&!LAB.busy?' (실행 중…)':'')+'</button><div class="labNote">화면 아래 «실행»으로 돌려도 이 탭이 열려 있으면 기록돼요</div>';
-    else run='<button class="pri" onclick="labScan(\''+(e==='cargo'?'legs':e)+'\')"'+busy+'>'+(LAB.busy?'측정 중… (잠시만요)':e==='slope'?'▶ 0~40° 자동 측정':e==='cargo'?'▶ 다리 4개 하나씩 들어 보기':'▶ 0~100% 자동 측정')+'</button>'+(LAB.busy?' <button type="button" onclick="LAB.stopReq=true">■ 멈추기</button>':''); }
-  if(e==='slope')run+=labRunBlock(e,busy);
-  if(LAB.busy&&!/LAB\.stopReq=true/.test(run))run+=' <button type="button" onclick="LAB.stopReq=true">■ 멈추기</button>';      // 빠른 측정·경사 걷기에도 멈추기 (Codex 전체 검토 #8)
-  b.innerHTML='<div class="labHead"><b>🔬 과학 실험실</b><span id="labChg" class="labChgBox"></span><button class="labHeadReset" onclick="labReset()"'+busy+' title="이 실험의 값을 처음(기본값)으로 되돌려요">↺ 처음 값으로</button><button onclick="labClose()" aria-label="창 닫기" title="창 닫기 — 바꾼 값과 기록은 그대로 남아요">✕</button></div><div class="labTabs">'+core+'</div><details class="labAdvanced"'+(advancedOpen?' open':'')+'><summary>심화 실험</summary><div class="labTabs">'+advanced+'</div></details>'
-   +'<div class="labQ">❓ '+T[0]+'</div><div class="labSec">① 바꿀 값</div>'+ctl+'<div class="labSec">② 지금 상태</div><div id="labLive" class="labLive"></div><div class="labSec">③ 실험하기</div>'+run
-   +'<div class="labSec">④ 결과 비교표</div>'+labTable()+'<div class="labSec">⑤ 왜 그럴까? <span class="labWhyLv">설명: <button type="button" class="'+(labWhyLv()==='easy'?'on':'')+'" onclick="labSetWhyLv(\'easy\')">🧒 쉽게</button><button type="button" class="'+(labWhyLv()==='full'?'on':'')+'" onclick="labSetWhyLv(\'full\')" title="공식과 측정값까지 (고등학생용)">🎓 자세히</button></span></div><div class="labNote">지금 조건: <span id="labCurrentSetting">'+labSettingText()+'</span></div><ul class="labWhy">'+(labWhyLv()==='easy'&&LAB_EASY[e]?[...LAB_EASY[e],LAB_EASY_UNITS[e]]:T[1]).map(t=>'<li>'+t+'</li>').join('')+'</ul>'
-   +'<div class="labFoot"><button onclick="LAB.rows=LAB.rows.filter(r=>r.exp!==LAB.exp);labRender()">기록 지우기</button></div>';
+  if(e==='motor') ctl='<div class="labRow">'+LAB_MOTORS.map(x=>chip(LAB.motor===x[0],x[0]+' '+x[1],"labSetMotor('"+x[0]+"')")).join('')+'</div><div class="labNote">숫자 = 가장 세게 돌리는 힘(kgf·cm)</div>';
+  if(e==='speed') ctl='<div class="labRow">'+LAB_DELAYS.map(x=>chip(LAB.delay===x[0],x[1]+' '+x[0]+'ms','labSetDelay('+x[0]+')')).join('')+'</div>';
+  if(e==='energy') ctl='<div class="labNote">🔋 1800mAh 배터리로 어림해요.</div>';
+  let run='';
+  const scanBtn=(kind,txt,main)=>'<button type="button"'+(main?' class="pri"':'')+' onclick="labScan(\''+kind+'\')"'+busy+'>'+(LAB.busy?'⏳ 재는 중…':txt)+'</button>';
+  if(e==='com')run='<div class="lvRun"><button class="pri" onclick="labSnap()"'+busy+'>📌 이 자세 적어 두기</button>'+scanBtn('com','⚡ 네 다리 하나씩 들기')+'</div>';
+  else if(e==='wind')run='<div class="lvRun">'+scanBtn('wind','▶ 얼마나 버틸까?',true)+scanBtn('wind4','⚡ 한 번에 다 견주기')+'</div>';
+  else if(mode==='scan')run='<div class="lvRun">'+scanBtn(e==='cargo'?'legs':e,e==='slope'?'▶ 비탈을 점점 세우기':e==='cargo'?'▶ 네 다리 하나씩 들기':'▶ 점점 벌려 보기',true)+'</div>';
+  else run=labRunBlock(e,busy);
+  if(e==='slope')run+='<div class="lvUnit" style="margin-top:8px">이 비탈에서 걸어 보기</div>'+labRunBlock(e,busy);
+  if(LAB.busy||LAB.all)run+='<div class="lvRun"><button type="button" onclick="LAB.stopReq=true">■ 멈추기</button></div>';
+  b.innerHTML=LabView.page(e,ctl,run,busy);
   const q=(id,fn)=>{ const el=$('#'+id); if(el)fn(el); };
   document.querySelectorAll('#labBox input[data-leg]').forEach(el=>{ el.oninput=ev=>labSetLift(Number(el.dataset.leg),Number(ev.target.value)); });
   q('labMu',el=>el.onchange=ev=>labSetMu(ev.target.value)); q('labCode',el=>el.onchange=ev=>{ LAB.codeBy[LAB.exp]=ev.target.value; LAB.fast=/^song:/.test(ev.target.value); labRender(); }); q('labFast',el=>el.onchange=ev=>{ LAB.fast=ev.target.checked; });
   q('labPose',el=>el.oninput=ev=>labSetPose(Number(ev.target.value)));
+  q('labWind',el=>{ el.oninput=ev=>{ LAB.wind=Number(ev.target.value); $('#labWindV').textContent=LAB.wind+' m/s'; $('#labWindN').textContent='🌬 '+LabView.windName(LAB.wind); LabView.wind(LAB.wind); }; });
   q('labSl',el=>{ el.oninput=ev=>{ $('#labSlV').textContent=ev.target.value+'°'; }; el.onchange=ev=>labSetSlope(Number(ev.target.value)); });
   const cg=()=>{ const m=Number($('#labCm').value), x=Number($('#labCx').value), y=Number($('#labCy').value); $('#labCmV').textContent=m+'g'; $('#labCxV').textContent=(x<0?'앞 ':x>0?'뒤 ':'')+(x?Math.abs(x)+'mm':'가운데'); $('#labCyV').textContent=(y<0?'왼 ':y>0?'오른 ':'')+(y?Math.abs(y)+'mm':'가운데'); return [m,x,y]; };
   ['labCm','labCx','labCy'].forEach(id=>q(id,el=>{ el.oninput=cg; el.onchange=()=>labSetCargo(...cg()); }));
@@ -5228,15 +5246,15 @@ labPhone.addEventListener('change',labSeat);
 async function labOpen(){
   if(!labInitialized){ labInitialized=true; labRestore(LAB_DEFAULT); }
   LAB.open=true; labBadge(); labWrap(); labSeat(); labSetHide(false);
-  if(!LAB.unfold&&$('#main').clientWidth<1250)LAB.unfold=window.pouchFold?.();      // 주머니와 실험실이 로봇을 양쪽에서 가려, 여는 동안 주머니를 접어 둔다
+  LAB.unfold||=window.pouchFold?.();      // 주머니와 실험실이 로봇을 양쪽에서 가려, 여는 동안 주머니를 접어 둔다
   $('#labWrap').style.display='block'; $('#bLab').classList.add('on');
   PH.userOff=false; labRender();
   if(!PH.on&&ensureRobot())await phOn(true);
   if(!LAB.open||document.body.dataset.mode!=='lab')return;
-  labVisuals(); labRender();
+  labVisuals(); labRender(); if(LAB.exp==='wind')LabView.wind(LAB.wind);
   clearInterval(LAB.timer); LAB.timer=setInterval(()=>{ if(!LAB.busy)labLive(); },200);
 }
-function labClose(){ if(LAB.busy){ toast('측정 중이에요 — ■ 멈추기 를 누르거나 끝난 뒤 닫아 주세요'); return; } LAB.open=false; labVisClear(); $('#labWrap').style.display='none'; $('#bLab').classList.remove('on'); clearInterval(LAB.timer); labBadge(); LAB.unfold?.(); LAB.unfold=null; }      // 닫아도 바꾼 값·기록은 그대로 둔다 (잘못 눌러도 손해가 없게) — 되돌리기는 «↺ 처음 값으로»
+function labClose(){ if(LAB.busy){ toast('측정 중이에요 — ■ 멈추기 를 누르거나 끝난 뒤 닫아 주세요'); return; } LAB.open=false; LabView.hideMarks(); LabView.mark(); labVisClear(); $('#labWrap').style.display='none'; $('#bLab').classList.remove('on'); clearInterval(LAB.timer); labBadge(); }      // 닫아도 바꾼 값·기록은 그대로 둔다 (잘못 눌러도 손해가 없게) — 되돌리기는 «↺ 처음 값으로»
 function labBadge(){ const b=$('#bLab'); if(!b)return; const n=labChanged().length; b.textContent=(n&&!LAB.open)?'🔬 과학 실험실 · '+n:'🔬 과학 실험실'; b.title=(n&&!LAB.open)?'바꾼 값 '+n+'개가 그대로 유지되고 있어요 (실험실을 열어 «처음 값으로» 되돌릴 수 있어요)':'무게중심·중력·바닥 재질·로봇 무게를 바꿔 보며 결과를 표로 비교합니다';      /* 짧게 — 바꾼 값 개수는 숫자 배지로 (공통검토 #73) */ b.classList.toggle('dirty',n>0&&!LAB.open); }
 $('#bLab').onclick=()=>{ LAB.open?labClose():labOpen(); };
 $('#pStop').addEventListener('click',()=>{ const had=LAB.pending||LAB.armed; LAB.pending=null; LAB.armed=null; if(had)labRender(); });      // 멈추면 버튼도 바로 대기 상태로
@@ -6231,17 +6249,18 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=h1224"></script>
-<script src="show-preview/how_strip.js?v=m1225"></script>
-<script src="show-preview/tutorial.js?v=m1225"></script>
+<script src="show-preview/how_strip.js?v=m1226"></script>
+<script src="show-preview/tutorial.js?v=m1226"></script>
 <script src="show-preview/motion_dict.js?v=neo1218"></script>
 <script src="show-preview/pouch.js?v=m1225"></script>
 <script src="show-preview/code_blocks.js?v=m1225"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
 <script src="show-preview/gallery.js?v=m1225"></script>
+<script src="show-preview/lab_view.js?v=m1226"></script>
  <script src="show-preview/missions.js?v=k1225"></script>
 <script src="show-preview/feedback.js?v=a1224"></script>
 <script src="errors.js?v=a1224"></script>
-<script src="show-preview/studio_ui.js?v=m1225"></script>
+<script src="show-preview/studio_ui.js?v=m1226"></script>
 <script src="show-preview/design_geom.js?v=dz20_1220"></script>
 <script src="show-preview/design_data.js?v=dz1_1219"></script>
 <script src="show-preview/design_check.js?v=g1224"></script>
@@ -6264,7 +6283,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/mission_art.js?v=m1224"></script>
 <script src="show-preview/mission_card.js?v=k1225"></script>
 <script src="show-preview/ctrl_mission.js?v=m1225"></script>
-<script src="show-preview/lab_mission.js?v=m1224"></script>
+<script src="show-preview/lab_mission.js?v=m1226"></script>
 <script src="show-preview/design_mission.js?v=m1225"></script>
 <script src="show-preview/cal_mission.js?v=j1225"></script>
 <script type="module" src="show_tab.js?v=13"></script>

@@ -1,0 +1,219 @@
+/* 🔬 실험 탭 화면 — 궁금한 것 고르기 → 내 생각 → 해 보기 → 알아낸 것.
+   계산은 show-preview.html 의 과학 실험실(LAB·PH)과 부하 분석(LD)이 하고, 여기서는 «보여 주는 일»만 한다. */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s), pic = n => window.HowStrip ? HowStrip.pic(n) : '';
+  const has = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0; };
+  const jo = (w, a, b) => w + (has(w) ? a : b);
+
+  /* ---------- 궁금한 것 ---------- */
+  const ASK = [
+    ['com', 'lift', '다리를 들면<br>넘어질까?'], ['cargo', 'cargo', '짐은 어디에<br>실어야 할까?'],
+    ['grav', 'moon', '달에서는<br>힘이 덜 들까?'], ['mu', 'ice', '얼음 위도<br>걸을 수 있을까?'],
+    ['slope', 'hill', '비탈 몇 도에서<br>미끄러질까?'], ['wind', 'wind', '바람에<br>안 밀리려면?'],
+    ['torque', 'spread', '다리를 벌리면<br>더 힘들까?'], ['tip', 'foot', '발끝을<br>바꾸면?'],
+    ['mass', 'heavy', '몸이<br>무거워지면?'], ['motor', 'motor', '센 모터를<br>달면?'],
+    ['speed', 'fast', '빨리 움직이면<br>더 힘들까?'], ['energy', 'battery', '배터리는<br>얼마나 갈까?']
+  ];
+  const FIRST = 6;
+  /* q 물음 · c 고를 답 · a 화면 속 실험에서 나온 답(번호) · need 견줄 기록 수 */
+  const GUESS = {
+    com: { q: '어느 쪽 다리를 들면 더 잘 넘어질까요?', c: ['왼쪽', '오른쪽', '똑같아요'], a: 0 },
+    cargo: { q: '앞다리를 들려면 짐을 어디에 실을까요?', c: ['앞쪽', '가운데', '뒤쪽'], a: 2 },
+    grav: { q: '달에서는 다리 힘이 어떨까요?', c: ['훨씬 덜 들어요', '똑같아요', '더 들어요'], a: 0 },
+    mu: { q: '얼음 위에서는 얼마나 갈까요?', c: ['더 멀리', '똑같이', '조금만'], a: 2 },
+    slope: { q: '책상 비탈, 몇 도쯤에서 미끄러질까요?', c: ['5°', '15°', '30°'], a: 1 },
+    wind: { q: '바람을 버티는 데 소용없는 것은?', c: ['다리 벌리기', '짐 싣기', '거친 바닥'], a: 0 },
+    torque: { q: '다리를 벌릴수록 힘이 어떨까요?', c: ['덜 들어요', '똑같아요', '더 들어요'], a: 2 },
+    tip: { q: '발판만 넓히면 덜 미끄러질까요?', c: ['훨씬 덜', '거의 그대로'], a: 1 },
+    mass: { q: '몸무게가 2배면 힘도 더 들까요?', c: ['그대로', '더 들어요'], a: 1 },
+    motor: { q: '센 모터를 달면 어떨까요?', c: ['힘이 남아요', '똑같아요'], a: 0 },
+    speed: { q: '빨리 움직이면 힘이 어떨까요?', c: ['덜 들어요', '똑같아요', '더 들어요'], a: 2 },
+    energy: { q: '계속 움직이면 배터리는?', c: ['10분쯤', '2시간쯤', '하루 종일'], a: 1 }
+  };
+  const GOAL = {
+    cargo: '앞왼쪽 다리를 들어도 안 넘어지는 짐 자리를 찾아요', grav: '달나라 배달부! 힘 50%를 안 넘기고 가장 무거운 짐을 날라요',
+    slope: '얼음 언덕 탐험대! 바닥을 바꿔 더 가파른 비탈에서 버텨요', wind: '태풍(17 m/s)에도 안 밀리는 로봇을 만들어요'
+  };
+  const BASE = { grav: '지구', mu: '책상', tip: '기본 끝', mass: '무게 ×1', motor: 'MG90S', speed: '보통', wind: '그대로' };      // 견줄 때 기준
+  /* 견줄 값: 무엇을 막대로 그릴까 */
+  const load = { name: '가장 힘든 모터가 쓴 힘', unit: '%', get: r => r.load, max: 100, color: v => ldPctColor(v), less: '힘이 덜 들어요' };
+  const go = { name: '앞으로 간 거리', unit: 'mm', get: r => Math.max(0, r.fwd), more: '더 멀리 가요' };
+  const METRIC = {
+    torque: load, grav: load, mass: load, motor: load, speed: load, mu: go, tip: go,
+    slope: { name: '미끄러진 거리', unit: 'mm', get: r => r.slide == null ? null : Math.abs(r.slide), color: v => v > 15 ? '#d93a2b' : '#2f8a58' },
+    wind: { name: '버틴 바람', unit: 'm/s', get: r => r.v, more: '더 센 바람을 버텨요' },
+    energy: { name: '배터리로 움직이는 시간', unit: '분', get: r => r.en && r.en.avgA > 0 ? 1800 / (r.en.avgA * 1000) * 60 : null, more: '더 오래 가요' }
+  };
+  const muName = () => LAB_MU.find(a => Math.abs(PH.mu - a[1]) < 1e-6)?.[0] || '미끄럼 ' + PH.mu;
+  const cargoName = () => PH.cargo.m ? '짐 ' + PH.cargo.m + 'g' : '';
+  function tag(e) {
+    const up = LAB.lifts.map((p, i) => p >= 50 ? LAB_LEGS[i][0] : '').filter(Boolean);
+    return ({
+      com: () => up.length ? up.join('·') + ' 들기' : '네 발로 서기', cargo: () => PH.cargo.m ? PH.cargo.m + 'g ' + labPosTxt(PH.cargo.x, PH.cargo.y).replaceAll('mm', '') : '짐 없음',
+      torque: () => '벌리기 ' + LAB.pose + '%', grav: () => [LAB.gName, cargoName()].filter(Boolean).join(' · '), mu: muName, tip: () => LAB_TIPS.find(t => t[0] === LAB.tip)[1],
+      mass: () => '무게 ×' + PH.massK, motor: () => LAB.motor, speed: () => LAB_DELAYS.find(d => d[0] === LAB.delay)?.[1] || LAB.delay + 'ms',
+      slope: () => LAB.slope + '° 걷기', energy: () => labShort(labCodeName(LAB.codeBy.energy)),
+      wind: () => [PH.mu !== .3 && muName(), LAB.pose > 0 && '다리 벌리기', cargoName()].filter(Boolean).join(' · ') || '그대로'
+    })[e]();
+  }
+
+  /* ---------- 오른쪽 실험 창 ---------- */
+  const rowsOf = e => LAB.rows.filter(r => r.exp === e);
+  function bars(e, rows) {
+    const M = METRIC[e], shown = rows.filter(r => M.get(r) != null && isFinite(M.get(r))).slice(-8); if (!shown.length) return '';
+    const top = M.max || Math.max(1, ...shown.map(M.get));
+    return '<div class="lvUnit">' + M.name + '</div>' + shown.map(r => { const v = M.get(r); return '<div class="lvBar"><b>' + (r.tag || '') + '</b><span><i style="width:' + Math.max(2, Math.min(100, v / top * 100)).toFixed(0) + '%;background:' + (M.color ? M.color(v) : '#4c82f0') + '"></i></span><em>' + (r.end === '넘어짐' ? '🚩 ' : '') + Math.round(v) + M.unit + '</em></div>'; }).join('');
+  }
+  function find(e, rows) {
+    if (e === 'com') { const bad = rows.filter(r => !r.ok), good = rows.filter(r => r.ok); return bad.length && good.length ? '무게중심 ●이 발 사이 모양 밖으로 나가면 넘어져요.' : ''; }
+    if (e === 'cargo') {
+      const b = rows.find(r => r.tag === '짐 없음') || rows[0], l = rows.at(-1); if (rows.length < 2 || b === l) return '';
+      const diff = (x, y) => LAB_LEGS.filter((_, i) => x.legs[i] && !y.legs[i]).map(a => a[0]).join('·'), gain = diff(l, b), lost = diff(b, l);
+      return gain ? '이제 ' + gain + ' 다리를 들 수 있어요!' + (lost ? ' 대신 ' + lost + ' 다리를 들면 넘어져요.' : '') : lost ? lost + ' 다리를 들면 넘어지게 됐어요.' : '아직 그대로예요. 짐을 더 무겁게, 더 멀리 옮겨 봐요.';
+    }
+    if (e === 'slope') { const s = rows.filter(r => r.slide != null), k = s.find(r => Math.abs(r.slide) > 15); return k ? k.tag + '부터 미끄러졌어요.' : s.length > 3 ? '끝까지 안 미끄러졌어요!' : ''; }
+    const M = METRIC[e], a = rows.filter(r => M.get(r) != null && isFinite(M.get(r))).slice(-8).sort((x, y) => M.get(x) - M.get(y)); if (a.length < 2 || a[0].tag === a.at(-1).tag) return '';
+    const lo = a[0], hi = a.at(-1), best = M.less ? lo : hi, base = a.find(r => r.tag === BASE[e]), other = base && base !== best ? base : M.less ? hi : lo;
+    if (Math.abs(M.get(hi) - M.get(lo)) < Math.max(2, M.get(hi) * .06)) return '바꿔도 거의 똑같았어요.';
+    return '«' + best.tag + '»일 때 «' + other.tag + '»보다 ' + (M.less || M.more) + '. (' + Math.round(M.get(best)) + ' ↔ ' + Math.round(M.get(other)) + M.unit + ')';
+  }
+  function found(e) {
+    const rows = rowsOf(e), g = GUESS[e], mine = LAB.guess?.[e], say = find(e, rows);
+    let h = '';
+    if (e === 'com') h = rows.slice(-8).map(r => '<div class="lvBar two"><b>' + r.tag + '</b><em class="' + (r.ok ? 'ok' : 'no') + '">' + (r.ok ? '✅ 서 있어요' : '❌ 넘어져요') + '</em></div>').join('');
+    else if (e === 'cargo') h = (rows.length ? '<div class="lvUnit">앞왼쪽 · 앞오른쪽 · 뒤왼쪽 · 뒤오른쪽</div>' : '') + rows.slice(-6).map(r => '<div class="lvBar two"><b>' + r.tag + '</b><em>' + r.legs.map((o, i) => '<span title="' + LAB_LEGS[i][0] + '">' + (o ? '✅' : '❌') + '</span>').join(' ') + '</em></div>').join('');
+    else { h = bars(e, rows); if (e === 'slope') { const w = rows.filter(r => r.slide == null); if (w.length) h += '<div class="lvUnit">비탈에서 걸은 거리 (위로 +)</div>' + w.slice(-4).map(r => '<div class="lvBar two"><b>' + r.tag + '</b><em>' + Math.round(r.fwd) + 'mm</em></div>').join(''); } }
+    const done = say && mine != null && (e !== 'slope' || Math.abs(PH.mu - .3) < 1e-6);
+    return '<section class="lvStep"><h4><i>3</i>알아낸 것' + (rows.length ? '<button type="button" class="labMini" onclick="LAB.rows=LAB.rows.filter(r=>r.exp!==LAB.exp);labRender()">지우기</button>' : '') + '</h4>'
+      + (h || '<div class="lvEmpty">' + pic('compare') + '<span>해 보면 여기에<br>결과가 나란히 쌓여요</span></div>')
+      + (say ? '<p class="lvSay">💡 ' + say + '</p>' : rows.length ? '<p class="lvHint">값을 바꿔 한 번 더 해 보면 견줄 수 있어요.</p>' : '')
+      + (done ? '<p class="lvMine ' + (mine === g.a ? 'ok' : '') + '">' + (mine === g.a ? '👏 내 생각과 같았어요!' : '🔎 내 생각과 달랐어요. 새로 알아냈네요!') + '</p>' : '') + '</section>';
+  }
+  function page(e, ctl, run, busy) {
+    const b = $('#labBox'), open = k => b.querySelector('.lvMore[data-k="' + k + '"][open]') ? ' open' : '', g = GUESS[e], mine = LAB.guess?.[e], card = ASK.find(a => a[0] === e);
+    return '<div class="lvHead">' + pic(card[1]) + '<b>' + card[2].replace('<br>', ' ') + '</b><button type="button" class="labHeadReset" onclick="labReset()"' + busy + ' title="바꾼 값을 처음으로 되돌려요">↺ 처음 값</button><button type="button" class="lvX" onclick="labClose()" aria-label="창 닫기" title="닫기 (기록은 남아요)">✕</button></div>'
+      + '<section class="lvStep"><h4><i>1</i>내 생각</h4><p class="lvQ">' + g.q + '</p><div class="lvPick">' + g.c.map((t, i) => '<button type="button" data-lab-focus="guess-' + e + i + '" class="' + (mine === i ? 'on' : '') + '" aria-pressed="' + (mine === i) + '" onclick="LabView.pick(' + i + ')">' + t + '</button>').join('') + '</div></section>'
+      + '<section class="lvStep"><h4><i>2</i>해 보기</h4>' + ctl + run + (GOAL[e] ? '<p class="lvGoal">🎯 ' + GOAL[e] + '</p>' : '') + '</section>' + found(e)
+      + '<details class="lvMore" data-k="why"' + open('why') + '><summary>💡 왜 그럴까? · 숫자로 보기</summary>' + why(e) + map(e) + '<div id="labLive" class="labLive"></div><div class="labNote">지금 조건: <span id="labCurrentSetting">' + labSettingText() + '</span></div><span id="labChg" class="labChgBox"></span></details>'
+      + '<details class="lvMore" data-k="tb"' + open('tb') + '><summary>📋 표로 보기</summary>' + labTable() + '</details>';
+  }
+  const map = e => /^c/.test(e) ? '<canvas id="labMap" width="320" height="190"></canvas><div class="labKeys"><span><i style="--c:#fff" class="dot"></i>닿은 발</span><span><i style="--c:#7fe3ff"></i>무게중심이 간 길</span><span><i style="--c:#ef4444"></i>벗어난 길</span></div>' : '';
+  function why(e) {
+    const easy = labWhyLv() === 'easy';
+    return '<div class="labWhyLv"><button type="button" class="' + (easy ? 'on' : '') + '" onclick="labSetWhyLv(\'easy\')">쉽게</button><button type="button" class="' + (easy ? '' : 'on') + '" onclick="labSetWhyLv(\'full\')">자세히</button></div><ul class="labWhy">' + (easy && LAB_EASY[e] ? LAB_EASY[e] : LAB_TXT[e][1]).map(t => '<li>' + t + '</li>').join('') + '</ul>';
+  }
+  function pick(i) { (LAB.guess ||= {})[LAB.exp] = i; labRender(); }
+
+  /* ---------- 왼쪽: 궁금한 것 카드 ---------- */
+  function ask() {
+    const el = $('#labAsk'); if (!el) return;
+    const card = a => '<button type="button" class="lvAsk" data-e="' + a[0] + '">' + pic(a[1]) + '<span>' + a[2] + '</span></button>';
+    el.innerHTML = '<div class="lvAsks">' + ASK.slice(0, FIRST).map(card).join('') + '</div><details class="lvRest"><summary>실험 ' + (ASK.length - FIRST) + '개 더 보기</summary><div class="lvAsks">' + ASK.slice(FIRST).map(card).join('') + '</div></details>';
+    el.onclick = async ev => { const b = ev.target.closest('.lvAsk'); if (!b) return; if (b.dataset.e === LAB.exp && LAB.open) { labSetHide(false); return; } labSetExp(b.dataset.e); if (LAB.exp !== b.dataset.e) return; if (!LAB.open) await labOpen(); else labSetHide(false); if (labPhone.matches) $('#labWrap').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  }
+  function mark() { document.querySelectorAll('.lvAsk').forEach(b => { const on = LAB.open && b.dataset.e === LAB.exp; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+
+  /* ---------- 3D 바닥에 그리는 발 사이 모양과 무게중심 · 바람 ---------- */
+  const floorG = new THREE.Group(), windG = new THREE.Group(); floorG.visible = windG.visible = false; scene.add(floorG, windG);
+  function wipe(g) { while (g.children.length) { const c = g.children[0]; g.remove(c); disposeTree(c); } }
+  function floor(m, support, col) {
+    if (!support) { floorG.visible = false; return; }
+    wipe(floorG); floorG.visible = true; const z = PH.floor * 10 + 1.2, H = support.stF?.hull || [], c = new THREE.Color(col);
+    if (H.length > 2) {
+      const s = new THREE.Shape(H.map(p => new THREE.Vector2(p[0] * 10, p[1] * 10))), f = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .32, side: THREE.DoubleSide, depthWrite: false })); f.position.z = z; floorG.add(f);
+      const pts = H.concat([H[0]]).map(p => new THREE.Vector3(p[0] * 10, p[1] * 10, z + .3)); floorG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: c })));
+    }
+    const b = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true })); b.renderOrder = 998; b.position.set(m.cg.x * 10, m.cg.y * 10, z + 1); floorG.add(b);
+    floorG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(m.cg.x * 10, m.cg.y * 10, z), new THREE.Vector3(m.cg.x * 10, m.cg.y * 10, m.cg.z * 10)]), new THREE.LineBasicMaterial({ color: c })));
+  }
+  /* 바람 힘(N) = ½ × 공기 밀도 × 저항 × 옆 넓이 × 속도² — 옆 넓이 약 120cm² 로 어림 */
+  const windN = v => .5 * 1.2 * 1.1 * .012 * v * v;
+  const windName = v => v < 1 ? '바람 없음' : v < 6 ? '산들바람' : v < 11 ? '나뭇가지가 흔들려요' : v < 17 ? '우산이 뒤집혀요' : v < 33 ? '태풍' : '아주 센 태풍';
+  let windRaf = 0;
+  function wind(v) {
+    PH.wind = windN(v) * 1e5; const on = v >= 1 && LAB.open && LAB.exp === 'wind'; windG.visible = on; cancelAnimationFrame(windRaf); if (!on) { wipe(windG); return; }
+    if (!windG.children.length) for (let i = 0; i < 16; i++) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 46, 0)]), new THREE.LineBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .75 })); l.userData = { x: (i % 4 - 1.5) * 62, z: 14 + (i * 37 % 100), y: i * 53 % 420 }; windG.add(l); }
+    let last = performance.now();
+    const f = now => { if (!windG.visible) return; const dt = Math.min(.05, (now - last) / 1000), p = PH.body ? PH.body.rb.translation() : { x: 0, y: 0 }; last = now; windG.children.forEach(l => { const u = l.userData; u.y = (u.y + dt * (90 + LAB.wind * 26)) % 420; l.position.set(p.x * 10 + u.x, p.y * 10 + u.y - 230, PH.floor * 10 + u.z); }); windRaf = requestAnimationFrame(f); };
+    windRaf = requestAnimationFrame(f);
+  }
+  function hideMarks() { floorG.visible = false; wind(0); }
+
+  /* ---------- 🩺 내 동작 점검: 힘을 로봇 몸에 바로 표시 ---------- */
+  const rings = document.createElement('div'); rings.id = 'ldRings'; rings.hidden = true; $('#main').append(rings);
+  let ringRaf = 0; const v3 = new THREE.Vector3(), q4 = new THREE.Quaternion();
+  function ringsOn(V) {
+    rings.innerHTML = V.rows.map((r, k) => '<button type="button" data-k="' + k + '" title="' + r.part + '"><b></b><span>' + r.part + '</span></button>').join(''); rings.hidden = false;
+    rings.onclick = e => { const b = e.target.closest('button'); if (b) choose(V.joint === +b.dataset.k ? null : +b.dataset.k); };
+    cancelAnimationFrame(ringRaf); let last = 0;
+    const f = now => {
+      if (LD.view !== V || !shown()) { rings.hidden = true; return; } ringRaf = requestAnimationFrame(f);
+      const off = !PH.on || !PH.joints || PH.seeking; rings.classList.toggle('off', off); if (off) return;
+      const R = renderer.domElement, W = R.clientWidth, H = R.clientHeight, text = now - last > 120; if (text) last = now;
+      const live = PH.run && !PH.paused && PH.run.code === V.code, val = k => live ? PH.joints[k].tqs / PHF : V.sel != null ? V.LV[V.sel][k] : V.peak[k];
+      let hot = -1, hv = 0; for (let k = 0; k < 12; k++) if (val(k) > hv) { hv = val(k); hot = k; }
+      PH.joints.forEach((J, k) => {
+        const el = rings.children[k], a = J.jt.anchor1(), t = J.parent.translation(), q = J.parent.rotation(); if (!el) return;
+        v3.set(a.x, a.y, a.z).applyQuaternion(q4.set(q.x, q.y, q.z, q.w)).add(t).multiplyScalar(10).project(camera);
+        const p = val(k) / LD.stall * 100, s = 18 + Math.min(100, p) * .3; el.style.transform = 'translate(' + ((v3.x + 1) / 2 * W - s / 2).toFixed(1) + 'px,' + ((1 - v3.y) / 2 * H - s / 2).toFixed(1) + 'px)';
+        if (!text) return; el.style.width = el.style.height = s.toFixed(0) + 'px'; el.style.background = ldPctColor(p) + 'e0'; const n = Math.round(p); el.firstChild.textContent = n >= 12 ? n + '%' : '';
+        el.classList.toggle('hot', k === hot && n >= 12); el.classList.toggle('me', V.joint === k);
+      });
+    };
+    ringRaf = requestAnimationFrame(f);
+  }
+  const shown = () => { const b = $('#pLoadBox'); return b && b.style.display !== 'none' && !b.classList.contains('ldHide') && /^(lab|code)$/.test(document.body.dataset.mode); };
+  function choose(k) { const V = LD.view; V.joint = k; drawBars(V); }
+  function drawBars(V) {
+    const el = $('#ldBars'), k = V.joint; if (!el) return;
+    el.innerHTML = V.LV.map((v, i) => { const p = (k == null ? Math.max(...v) : v[k]) / LD.stall * 100; return '<button type="button" data-ln="' + i + '" class="' + (V.REF(i) ? 'dim ' : '') + (V.sel === i ? 'sel' : '') + '" title="' + (i + 1) + '번째 동작 · ' + Math.round(p) + '%"><i style="height:' + Math.max(3, Math.min(100, p)).toFixed(0) + '%;background:' + ldPctColor(p) + '"></i>' + (V.bad[i] ? '<em>🚩</em>' : '') + (V.step > 24 ? '<u>' + (i + 1) + '</u>' : '') + '</button>'; }).join('');
+    $('#ldWho').innerHTML = k == null ? '가장 힘든 모터 기준' : '<b>' + V.rows[k].part + '</b>만 보는 중 <button type="button" id="ldAllJ">모두 보기</button>'; const b = $('#ldAllJ'); if (b) b.onclick = () => choose(null);
+  }
+  /* ctx: R, rows(이름·번호), LV(동작마다 12개 힘), REF(i)=참고값, bad(i)=넘어짐, heat·side = 예전 표 */
+  function show(ctx) {
+    const { R, LV, rows, REF, bad, heat, side } = ctx, box = $('#pLoadBox'), N = LV.length, wait = R.physState === 'run';
+    let hk = 0, hi = 0, hv = -1; LV.forEach((v, i) => { if (!REF(i)) v.forEach((x, k) => { if (x > hv) { hv = x; hk = k; hi = i; } }); });
+    const p = Math.round(hv / LD.stall * 100), part = rows[hk].part, fell = R.phys?.ok ? R.phys.fellAt : -1, level = p >= 95 ? ['🔴', '힘이 모자라요'] : p >= LD.limitPct ? ['🟠', '조금 무리예요'] : ['🟢', '아직 여유 있어요'];
+    const say = wait ? '<span class="ldWait">⏳ 로봇을 움직여 보며 힘을 재고 있어요 <span id="pLdProg">' + (R.physPct || 0) + '%</span></span>'
+      : level[0] + ' <b>' + (hi + 1) + '번째 동작</b>에서 <b>' + jo(part, '이', '가') + '</b> 가장 힘들어요. 낼 수 있는 힘의 <b style="color:' + (p >= LD.limitPct ? '#ffb27a' : '#8ff0b0') + '">' + p + '%</b>를 써요 · ' + level[1] + (fell >= 0 ? ' · 🚩 <b>' + (fell + 1) + '번째</b>에서 넘어져요' : '');
+    const cw = Math.max(9, Math.min(84, Math.floor((($('#main').clientWidth || 900) - 40) / N) - 2)), full = Math.round(Math.max(300, Math.min(innerHeight * .48, 440))), small = 186;
+    box.innerHTML = '<div class="ldTop"><p class="ldSay">' + say + '</p><div class="ldBtns">' + (wait ? '' : '<button type="button" id="ldHot" class="pri">🔥 가장 힘든 순간 보기</button>') + '<button type="button" id="pLdPause">▶ 실행</button>' + (!wait && p >= LD.limitPct && document.body.dataset.mode === 'lab' ? '<button type="button" id="ldEase">🪶 힘 줄이기</button>' : '') + '<button type="button" id="ldMoreB" aria-expanded="false">📋 표로 보기</button><button type="button" id="pLoadClose" aria-label="닫기" title="닫기">✕</button></div></div>'
+      + '<div id="pLdScroll" class="ldStrip' + (wait ? ' wait' : '') + '"><div class="ldIn" style="--cw:' + cw + 'px;--lim:' + LD.limitPct + '%"><div id="ldBars"></div><div id="pLdHead" class="ldHead"></div></div></div>'
+      + '<div class="ldFoot"><span id="ldWho"></span><b id="pLdNow"></b><button type="button" id="ldFix" hidden>🧩 이 동작 코드 고치기</button><span class="ldKey"><i style="background:#2f8a58"></i>여유<i style="background:#d3ab1f"></i>보통<i style="background:#e8772e"></i>무리<i style="background:#d93a2b"></i>힘 모자람 🚩넘어짐</span></div>'
+      + '<div class="ldBody" hidden><div class="ldHeatPane">' + heat + '</div><div class="ldSide">' + side + '</div></div>';
+    box.style.cssText = 'display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;height:' + small + 'px;z-index:23;background:#171c28;border-top:2px solid #3d5aa8;font-size:12px'; box.classList.remove('ldHide', 'tall'); box.classList.add('open'); ldDock(small);
+    const old = LD.view, V = LD.view = { step: cw + 2, code: R.code, R, LV, rows, REF, bad, peak: rows.map((_, k) => Math.max(...LV.map((v, i) => REF(i) ? 0 : v[k]))), sel: null, joint: old?.code === R.code ? old.joint : null, hot: hi, lastK: -1 };
+    drawBars(V); ringsOn(V);
+    const more = $('#ldMoreB'); more.onclick = () => { const b = box.querySelector('.ldBody'), on = b.hidden; b.hidden = !on; box.classList.toggle('tall', on); more.setAttribute('aria-expanded', on); more.textContent = on ? '📋 표 접기' : '📋 표로 보기'; const h = on ? full : small; box.style.height = h + 'px'; ldDock(h); };
+    if ($('#ldHot')) $('#ldHot').onclick = () => { V.hotSeen = true; box.querySelector('#ldBars [data-ln="' + hi + '"]')?.click(); };
+    $('#ldFix').onclick = () => ldSelectLine(V.code, R.stepLn[V.sel]);
+    if ($('#ldEase')) $('#ldEase').onclick = () => $('#pSafe').click();
+  }
+  function select(k) { const V = LD.view; if (!V) return; V.sel = k; const fx = $('#ldFix'); if (fx) fx.hidden = k == null; document.querySelectorAll('#ldBars button').forEach((b, i) => b.classList.toggle('sel', i === k)); if (k != null) document.querySelector('#ldBars [data-ln="' + k + '"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+
+  const st = document.createElement('style'); st.textContent = `
+.lvNote{margin:2px 8px 7px;padding:5px 9px;border-radius:8px;background:#13233f;color:#a9c4f5;font-size:12px;line-height:1.4}
+.lvAsks{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 8px}.lvAsk{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px 8px;border:1px solid #33425f;border-radius:10px;background:#101a30;color:#dbe5fb;font-size:12.5px;line-height:1.3;cursor:pointer;word-break:keep-all}
+.lvAsk .hsPic{max-height:52px}.lvAsk:hover{border-color:#7fa4ff}.lvAsk.on{border-color:#7fa4ff!important;background:#22386b!important;color:#fff!important;box-shadow:0 0 0 1px #7fa4ff}.lvRest{margin:7px 0 0}.lvRest summary{padding:4px 10px;color:#9fb4e6;font-size:12.5px;cursor:pointer}.lvRest .lvAsks{margin-top:5px}
+#labSec #pLoad{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:10px 8px 6px;padding:7px 10px;border:1px solid #c08a2a;border-radius:10px;background:#2a2410;color:#ffe0a3;font-size:13px;font-weight:700;line-height:1.35;text-align:left;cursor:pointer;word-break:keep-all}#labSec #pLoad:hover{background:#3a3114}#labSec #pLoad .hsPic{flex:0 0 76px;width:76px}#labSec #pLoad small{display:block;font-weight:400;color:#c9b06a;font-size:12px}
+#labBox .lvHead{display:flex;align-items:center;gap:8px;margin-bottom:6px}#labBox .lvHead .hsPic{flex:0 0 62px;width:62px}#labBox .lvHead b{flex:1;color:#ffd27a;font-size:15px;line-height:1.3;word-break:keep-all}#labBox .lvHead .labHeadReset{padding:3px 8px;border:1px solid #5b86e0;border-radius:6px;background:#22346a;color:#cfe0ff;font-size:12px;white-space:nowrap}#labBox .lvX{padding:2px 6px;border:0;background:none;color:#aab;font-size:16px}
+#labBox .lvStep{margin:0 0 8px;padding:8px 10px;border:1px solid #2d3b5c;border-radius:10px;background:#0f1728}#labBox .lvStep h4{display:flex;align-items:center;gap:6px;margin:0 0 5px;color:#cfe0ff;font-size:13px}#labBox .lvStep h4 i{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#4c82f0;color:#fff;font-style:normal;font-size:12px}#labBox .lvStep h4 .labMini{margin-left:auto}
+#labBox .lvQ{margin:0 0 5px;font-size:13px}#labBox .lvPick{display:flex;gap:5px}#labBox .lvPick button{flex:1;padding:6px 3px;border-radius:8px;font-size:12.5px;word-break:keep-all}#labBox .lvPick button.on{border-color:#7ee2a8;background:#1d5a3b;color:#fff}
+#labBox .lvGoal{margin:7px 0 0;padding:5px 8px;border-radius:7px;background:#2a2410;color:#ffd27a;font-size:12px}#labBox .lvRun{display:flex;gap:6px;margin-top:7px}#labBox .lvRun button{flex:1;padding:8px 6px;border-radius:8px;font-size:12.5px;word-break:keep-all}
+#labBox .lvLegs{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#labBox .lvLegs .labLegRow{display:grid;grid-template-columns:1fr auto;gap:0 4px;margin:0}#labBox .lvLegs input{grid-column:1/3;grid-row:2;width:100%;min-width:0}#labBox .lvState{margin:5px 0;padding:6px 9px;border-radius:8px;background:#17351f;color:#bff5cf;font-size:13px;font-weight:700}#labBox .lvState.no{background:#43201c;color:#ffc2b8}#labBox .lvMore #labMap{display:block;width:calc(100% - 18px);border-radius:6px}
+#labBox .lvUnit{margin:2px 0 4px;color:#8fa6d8;font-size:12px}#labBox .lvBar{display:grid;grid-template-columns:86px 1fr 58px;align-items:center;gap:6px;margin:3px 0;font-size:12px}#labBox .lvBar b{font-weight:600;line-height:1.25;word-break:keep-all}#labBox .lvBar span i{display:block;height:13px;border-radius:4px;transition:width .4s}#labBox .lvBar em{font-style:normal;text-align:right;white-space:nowrap}#labBox .lvBar.two{grid-template-columns:1fr auto}#labBox .lvBar .ok{color:#8ff0b0}#labBox .lvBar .no{color:#ff9a8a}
+#labBox .lvEmpty{display:flex;align-items:center;gap:10px;color:#93a4c9;font-size:12px}#labBox .lvEmpty .hsPic{width:84px;flex:0 0 84px;opacity:.75}#labBox .lvSay{margin:7px 0 0;padding:6px 9px;border-radius:8px;background:#17351f;color:#bff5cf;font-size:13px;line-height:1.45;word-break:keep-all}#labBox .lvHint,#labBox .lvMine{margin:6px 0 0;color:#a9b8da;font-size:12px}#labBox .lvMine{color:#ffd27a}#labBox .lvMine.ok{color:#8ff0b0}
+#labBox .lvMore{margin:4px 0;border:1px solid #263250;border-radius:8px}#labBox .lvMore summary{padding:5px 9px;color:#9fb4e6;font-size:12.5px;cursor:pointer}#labBox .lvMore>:not(summary){margin-left:9px;margin-right:9px}#labBox .lvMore .labWhyLv{margin:0 9px 4px}#labBox .lvMore[data-k=tb]{overflow-x:auto}
+#ldRings{position:absolute;inset:0;z-index:12;overflow:hidden;pointer-events:none}#ldRings[hidden],#ldRings.off button{display:none}#ldRings button{position:absolute;left:0;top:0;display:grid;place-items:center;padding:0;border:2px solid #fffc;border-radius:50%;color:#fff;pointer-events:auto;cursor:pointer;transition:width .15s,height .15s}#ldRings b{font-size:11px;text-shadow:0 1px 2px #000}#ldRings span{position:absolute;bottom:calc(100% + 4px);display:none;padding:2px 7px;border-radius:7px;background:#0b1220ee;font-size:12px;white-space:nowrap}#ldRings button:hover{z-index:3}#ldRings :is(button:hover,.me,.hot) span{display:block}#ldRings .me{border-color:#7fe3ff;box-shadow:0 0 0 3px #7fe3ff88}
+#ldRings .hot{z-index:2;box-shadow:0 0 0 4px #ffb76b66}@media (prefers-reduced-motion:no-preference){#ldRings .hot{animation:ldHot 1.2s ease-in-out infinite}@keyframes ldHot{50%{box-shadow:0 0 0 9px #ffb76b22}}}
+#pLoadBox .ldTop{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px 14px 4px}#pLoadBox .ldSay{flex:1 1 320px;margin:0;color:#e9eef8;font-size:14px;line-height:1.45;word-break:keep-all}#pLoadBox .ldBtns{display:flex;gap:6px;flex-wrap:wrap}#pLoadBox .ldBtns button{padding:6px 10px;border-radius:8px;font-size:12.5px}
+#pLoadBox .ldStrip{flex:0 0 96px;overflow-x:auto;overflow-y:hidden;padding:0 14px}#pLoadBox .ldStrip.wait{opacity:.35}#pLoadBox .ldIn{position:relative;display:inline-block;height:82px;padding-top:10px;box-sizing:border-box}#pLoadBox .ldIn::before{content:'위험선';position:absolute;z-index:1;left:0;right:-52px;bottom:calc((100% - 10px)*var(--lim)/100%);height:0;border-top:1px dashed #ffb27a99;color:#ffb27a;font-size:11px;line-height:13px;text-align:right;pointer-events:none}#pLoadBox .ldIn{margin-right:56px}
+#pLoadBox #ldBars{display:flex;gap:2px;height:100%}#pLoadBox #ldBars button{position:relative;display:flex;align-items:flex-end;width:var(--cw);height:100%;padding:0;border:0;border-radius:3px;background:#ffffff0c;cursor:pointer}#pLoadBox #ldBars i{display:block;width:100%;border-radius:3px 3px 0 0}#pLoadBox #ldBars button:hover{background:#ffffff26}#pLoadBox #ldBars .sel{outline:2px solid #7fe3ff}#pLoadBox #ldBars .dim{opacity:.4}#pLoadBox #ldBars u{position:absolute;left:0;right:0;bottom:2px;color:#fff;font-size:11px;text-align:center;text-decoration:none;text-shadow:0 1px 2px #000}#pLoadBox #ldBars em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px}
+#pLoadBox .ldHead{display:none;position:absolute;z-index:3;top:0;bottom:0;left:0;width:2px;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none}#pLoadBox .ldFoot{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;padding:2px 14px 6px;color:#9aa6c0}#pLoadBox .ldFoot>b{color:#8ff0b0}#pLoadBox .ldFoot button{padding:1px 8px;font-size:12px}#pLoadBox .ldKey{margin-left:auto}#pLoadBox .ldKey i{display:inline-block;width:10px;height:10px;margin:0 3px 0 9px;border-radius:3px}#pLoadBox .ldBody[hidden]{display:none}#pLoadBox .ldBody{flex:1;min-height:0}body:is([data-mode=lab],[data-mode=code]) #pLoadBox.tall~#playBar{display:none}@media (max-width:900px) and (orientation:portrait){body:is([data-mode=lab],[data-mode=code]) #pLoadBox.open~#playBar{display:none}#pLoadBox .ldTop{gap:5px;padding:6px 10px 2px}#pLoadBox .ldSay{font-size:13px;flex-basis:100%}#pLoadBox .ldBtns button{padding:4px 8px}#pLoadBox .ldKey{display:none}}
+#labBox #labCode{flex:1;min-width:0;max-width:100%}
+`; document.head.append(st);
+  window.LabView = { page, pick, tag, ask, mark, floor, wind, windN, windName, hideMarks, load: show, select, ASK, GUESS };
+  ask();
+  const pl = $('#pLoad'); if (pl) pl.innerHTML = pic('hot') + '<span>내 동작, 어느 다리가 힘들까?<small>코드를 돌려 모터 힘을 재요</small></span>';
+})();
