@@ -182,7 +182,7 @@
   let autoFold = false;
   function labFold() {
     const lb = $('labBox'), tab = $('pPhTab'); if (!tab || typeof PH === 'undefined') return;
-    const open = !!(lb && lb.offsetParent !== null);
+    const open = !!(lb && lb.offsetParent !== null) || $('pLoadBox').offsetParent !== null;      /* 실험 창이나 힘 막대가 떠 있으면 물리 창을 접어 자리를 비운다 */
     if (open && !autoFold && !PH.hidePanel) { tab.click(); autoFold = true; }
     else if (!open && autoFold) { if (PH.hidePanel) tab.click(); autoFold = false; }
   }

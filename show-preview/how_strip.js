@@ -54,6 +54,19 @@
     frame: `<rect x="12" y="4" width="48" height="38" rx="3" fill="${D}" stroke="${O}" stroke-width="3"/><g class="blink">${at(17, 9, .62, robot())}</g>`,
     stage: `<path d="M4 38h64" stroke="${L}" stroke-width="4" stroke-linecap="round"/><path class="blink" d="M36 2L16 37h40Z" fill="${O}22"/>${at(15, 12, .66, `<g class="bob">${robot()}</g>`)}`,
     offline: `<path d="M20 34a9 9 0 0 1 1-18 13 13 0 0 1 25-2 10 10 0 0 1 6 20Z" fill="${D}" stroke="${L}" stroke-width="2"/><path class="blink" d="M30 20l12 10M42 20L30 30" stroke="${R}" stroke-width="3" stroke-linecap="round"/>`,
+    lift: legs.slice(0, 3).join('') + body + `<g class="wave">${leg('M48 20L58 14L66 24')}</g>` + floor + `<circle class="blink" cx="36" cy="41" r="4" fill="${O}"/>`,
+    cargo: at(8, 11, .8, robot()) + `<g class="drop"><rect x="29" y="4" width="15" height="12" rx="2" fill="${O}"/><path d="M36.500 4v12" stroke="#a8642a" stroke-width="2"/></g><path d="M8 41h56" stroke="#4a5f8f" stroke-width="2"/>`,
+    moon: `<circle cx="36" cy="70" r="34" fill="#7d88a8"/><circle cx="22" cy="42" r="3" fill="#66708e"/><circle cx="52" cy="43" r="2.500" fill="#66708e"/><path d="M8 8v4M6 10h4M62 14v4M60 16h4" stroke="${W}"/><g class="hopUp">${at(15, 13, .58, robot())}</g>`,
+    ice: `<path d="M4 38h64" stroke="#9fe3ff" stroke-width="6" stroke-linecap="round"/><g class="skid">${at(2, 12, .62, robot())}</g><path class="blink" d="M56 8v12M51 11l10 6M61 11l-10 6" stroke="#9fe3ff" stroke-width="2" stroke-linecap="round"/>`,
+    hill: `<path d="M4 12L68 43H4Z" fill="${D}" stroke="${L}" stroke-width="1.500"/><g transform="rotate(25.800 4 12)"><g class="skid">${at(3, -12, .56, robot())}</g></g>`,
+    wind: `<g class="tiltin">${at(24, 9, .72, robot())}</g><path d="M20 39h48" stroke="#4a5f8f" stroke-width="2"/><g class="go" fill="none" stroke="#bfe6ff" stroke-width="2.500" stroke-linecap="round"><path d="M3 12h14q5 0 5-4t-4-4"/><path d="M3 20h20"/><path d="M3 28h13"/></g>`,
+    spread: `<g class="fromR">${leg('M28 22L17 14L6 30')}</g><g class="fromL">${leg('M44 22L55 14L66 30')}</g>` + body + floor + `<path class="blink" d="M20 36h32M24 32l-5 4 5 4M48 32l5 4-5 4" fill="none" stroke="${O}" stroke-width="2.500"/>`,
+    foot: `<path d="M34 2L26 20L34 34" fill="none" stroke="${W}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path class="s2" d="M20 33h28v6H20Z" fill="${O}"/><path d="M8 41h56" stroke="#4a5f8f" stroke-width="2"/>`,
+    heavy: at(8, 13, .8, `<g class="tiltin">${robot()}</g>`) + `<g class="drop"><path d="M28 3h17l4 13H24Z" fill="#8fa3cf"/><text x="36.500" y="13" style="font:800 8px system-ui;fill:#141a2b;text-anchor:middle">kg</text></g><path d="M8 43h56" stroke="#4a5f8f" stroke-width="2"/>`,
+    motor: `<rect x="8" y="15" width="30" height="24" rx="3" fill="${B}"/><path d="M5 20h36" stroke="${L}" stroke-width="3"/><circle cx="30" cy="13" r="5" fill="${W}"/><g class="turnR"><path d="M14 13h32" stroke="${W}" stroke-width="5" stroke-linecap="round"/></g><path class="blink" d="M58 10l-7 14h7l-3 14 11-18h-7l4-10Z" fill="${O}"/>`,
+    fast: `<g class="stroll">${at(6, 11, .62, robot())}</g><path class="blink" d="M2 16h9M2 24h6M2 32h9" stroke="${O}" stroke-width="2.500" stroke-linecap="round"/><path d="M6 38h60" stroke="#4a5f8f" stroke-width="2"/>`,
+    battery: `<rect x="10" y="12" width="46" height="24" rx="4" fill="none" stroke="${W}" stroke-width="3"/><rect x="57" y="19" width="5" height="10" rx="1.500" fill="${W}"/><path class="s3" d="M15 17h9v14h-9Z" fill="${G}"/><path class="s2" d="M27 17h9v14h-9Z" fill="${G}"/><path d="M39 17h9v14h-9Z" fill="${G}" class="late"/>`,
+    guess: at(-4, 10, .82, robot()) + `<path d="M2 41h48" stroke="#4a5f8f" stroke-width="2"/><g class="bob"><circle cx="57" cy="14" r="12" fill="${W}"/><text x="57" y="20" style="font:800 17px system-ui;fill:${B};text-anchor:middle">?</text></g>`,
     look: card(5, 6) + card(27, 6) + card(49, 6) + card(5, 26) + card(27, 26) + card(49, 26) + `<rect class="hop" x="5" y="6" width="17" height="15" rx="2" fill="${G}55" stroke="${G}" stroke-width="2"/>`,
     bag: `<g class="into">${card(8, 6, B)}</g><path d="M34 24h28l-3 18H37Z" fill="${O}"/><path d="M41 24q0-9 7-9t7 9" fill="none" stroke="${O}" stroke-width="3"/>`,
     share: `<g class="up">${card(27, 17, B)}${arrow('M35.500 4l7 8h-4v4h-6v-4h-4Z')}</g><path d="M14 30v11h43V30" fill="none" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>`,
@@ -104,7 +117,7 @@
     show: [['song', '음악을<br>고르고'], ['cut', '구간을<br>나누고'], ['clip', '동작을<br>채우고'], ['dance', '함께<br>재생해요']],
     design: [['make', '모양을<br>만들고'], ['check', '점검<br>하고'], ['wear', '로봇에<br>끼워 보고'], ['print', '3D로<br>뽑아요']],
     gallery: [['look', '작품을<br>구경하고'], ['bag', '담아서<br>써 보고'], ['share', '내 것도<br>자랑해요']],
-    lab: [['fall', '물리를<br>켜고'], ['load', '힘든 곳을<br>찾고'], ['compare', '값을 바꿔<br>견줘요']],
+    lab: [['guess', '먼저<br>짐작하고'], ['wind', '화면 속에서<br>해 보고'], ['compare', '결과를<br>견줘요']],
   };
   /* 왼쪽 창 설명 칸에 넣는 그림: <div data-how="이름"> */
   const SETS = {
@@ -132,14 +145,14 @@
     code: { '[data-block-category="이동"]': [['run', '실행하면<br>로봇이 움직여요']], '[data-block-category="불빛"]': [['light', '«불빛»은<br>조명 색'], ['face', '«표정»은<br>얼굴 그림']], '[data-block-category="쉬기"]': [['rest', '«쉬기»는<br>잠깐 멈춤'], ['again', '«반복»은<br>되풀이']], '[data-block-category="내 블록"]': [['bag', '담아 두고<br>꺼내 써요']], '#slotBox': [['slots', '칸마다<br>담아 두고'], ['flash', '한꺼번에<br>로봇에 넣어요']] },
     show: { '#practiceSong': [['song', '박자에 맞춰<br>연습해요']], '#shSecEd': [['cut', '노래를<br>구간으로 나누고'], ['clip', '구간마다<br>클립을 넣어요']], '#cutWhy': [['clip', '구간마다<br>만들어서'], ['join', '이어<br>붙이면'], ['dance', '노래에<br>딱 맞아요!']] },
     gallery: { '#galTabs': [['look', '보고 싶은 곳을<br>누르면'], ['frame', '작품이<br>나와요']], '#galKinds': [['walk', '🤖 동작은<br>로봇 움직임'], ['song', '🎭 공연은<br>음악과 함께']], '#galList': [['look', '그림을 누르면<br>크게 보고'], ['bag', '«담기»는<br>코드 주머니로'], ['make', '«가져오기»는<br>내가 고쳐요']], '#galDevice': [['stage', '만든 공연을<br>담아 두고'], ['saveTo', '이 컴퓨터에만<br>남아요']], '#galBrag': [['share', '친구들에게<br>보내요']] },
-    lab: { '#bPhys2': [['fall', '중심이 쏠리면<br>넘어지고'], ['slip', '바닥이 미끄러우면<br>미끄러져요']], '#pLoad': [['load', '모터마다<br>힘을 재고'], ['hot', '무리한 곳은<br>빨갛게']], '#bLab': [['compare', '값을 바꾸면<br>결과가 달라져요']] },
+    lab: { '#labAsk': [['guess', '짐작하고'], ['lift', '해 보고'], ['compare', '견줘요']], '#pLoad': [['load', '모터마다<br>힘을 재고'], ['hot', '힘든 곳은<br>크고 빨갛게']] },
   };
   const tip = (tour, sel) => { const k = Object.keys(TIPS[tour] || {}).find(k => String(sel).endsWith(k)); if (!k) return ''; const list = TIPS[tour][k]; return list.length === 4 ? row(list).replace('hsRow', 'hsRow two cmp') : row(list); };
   /* 미션 카드에 넣는 작은 그림 (미션에 따로 그림이 없을 때) */
   const MISSION = {
     robot: { link: 'plug link', save: 'pose saveTo', burn: 'burnTo keepNew' },
     ctrl: { blank: 'pick walk' },      // 나머지는 3D 조종기가 화살표로 시범을 보인다
-    lab: { physics: 'fall' },
+    lab: { lift: 'lift', ice: 'ice', hot: 'hot' },
     show: { beat: 'song run', merge: 'join', first: 'pick clip run', repeat: 'again', offset: 'clip', second: 'cut clip', save: 'bag', robot: 'plug both', multiGuide: 'trio', multiTeam: 'number trio', concert: 'song trio' }
   };
   const mission = (tab, id) => MISSION[tab]?.[id] ? '<div class="hsTip">' + MISSION[tab][id].split(' ').map(pic).join('') + '</div>' : '';
@@ -166,6 +179,7 @@
  .hsPic :is(.pw,.pBefore,.pAfter,.pDim){animation:hsPw 5.4s ease-in-out infinite}.hsPic .pBefore{animation-name:hsBefore}.hsPic .pAfter{animation-name:hsAfter}.hsPic .pDim{animation-name:hsDim}
  .hsPic :is(.q2,.q3,.q4,.c1,.c2,.c3,.c4){animation:hsQ2 4.8s steps(1) infinite}.hsPic .q3{animation-name:hsQ3}.hsPic .q4,.hsPic .c4{animation-name:hsQ4}.hsPic .c1{animation-name:hsC1}.hsPic .c2{animation-name:hsC2}.hsPic .c3{animation-name:hsC3}
  .hsPic .tiltin{animation:hsTiltin 3.6s ease-in-out infinite;transform-origin:center bottom}.hsPic .toMid{animation:hsMid 3.6s ease-in-out infinite}.hsPic .dragUp{animation:hsDrag 3.6s ease-in-out infinite}.hsPic .skid{animation:hsSkid 2.8s ease-out infinite}
+ .hsPic .hopUp{animation:hsHopUp 2.6s ease-in-out infinite}@keyframes hsHopUp{0%,12%,88%,100%{transform:none}50%{transform:translateY(-9px)}}
  .hsPic .bob{animation:hsBob 1.1s ease-in-out infinite;transform-origin:center}.hsPic .wave{animation:hsWave 1.1s ease-in-out infinite;transform-origin:0 41%}
  .hsPic .hue{animation:hsHue 3.6s linear infinite}.hsPic .smile{animation:hsSmile 2.4s steps(1) infinite}.hsPic .oh{animation:hsOh 2.4s steps(1) infinite}.hsPic .stopgo{animation:hsGoStop 3.6s infinite}.hsPic .hand{animation:hsHand 3.6s linear infinite;transform-origin:50% 100%}.hsPic .turnR{animation:hsHand 3.6s linear infinite;transform-origin:center}
  .hsPic .blink{animation:hsBlink 1.4s infinite}.hsPic .bar{animation:hsBar 1.3s ease-in-out infinite;transform-origin:center}.hsPic .rock{animation:hsRock 1.2s ease-in-out infinite;transform-origin:50% 100%}
