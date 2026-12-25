@@ -70,6 +70,11 @@ window.ShowCut=(()=>{
       keep.push({...r,start:sec(start),end:sec(end),off:Math.round(sec(shift(u)-start)*1000)});
     }
     if(!keep.length)throw Error('구간을 하나 이상 남겨 주세요.');
+    const tail=keep.at(-1);      // 시간표는 0.05초 이하 마지막 구간을 못 둔다 — 여기서 미리 앞 구간에 합쳐 편집 결과와 같게
+    if(keep.length>1 && tail.end-tail.start<=.051){
+      if(tail.code.trim())throw Error('«'+tail.name+'»이 너무 짧아져요. 조금 더 남기거나 구간 전체를 골라 주세요.');
+      keep.pop();keep.at(-1).end=tail.end;
+    }
     const motors=delta.flatMap((d,i)=>Math.abs(d)>.01?['M'+(i+1)+' '+Math.abs(d)+'°']:[]);
     if(motors.length)notes.push('자세 차이 · '+motors.join(', '));
     if(gone.some(r=>r.leds.length))notes.push('불빛이나 표정이 달라질 수 있어요.');
@@ -243,7 +248,11 @@ window.ShowCut=(()=>{
         menu.style.top=d.scrollTop+Math.min(d.clientHeight-menu.offsetHeight-6,e.clientY-r.top)+'px';
       };
       d.onpointerdown=e=>{if(!menu.contains(e.target))menu.hidden=true};
-      $('time').oninput=()=>{stop();cursor=clamp(frame(Number($('time').value)||0));paint()};
+      $('time').oninput=()=>{      // 숫자로 옮겨도 그 시각의 조각을 고른다 — 앞에 고른 조각이 지워졌다
+        stop();cursor=clamp(frame(Number($('time').value)||0));
+        selected=boundaries().findIndex(t=>t>cursor)-1;if(selected<0)selected=current.cuts.length;
+        selection();
+      };
       $('time').onblur=()=>{$('time').value=sec(cursor).toFixed(2)};
       $('play').onclick=toggle;$('stop').onclick=()=>{stop();cursor=0;paint()};
       $('split').onclick=split;$('delete').onclick=remove;$('undo').onclick=undo;

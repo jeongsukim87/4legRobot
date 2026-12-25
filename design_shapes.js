@@ -2,20 +2,22 @@ const DesignShapes=(()=>{
  const G=typeof module==='undefined'?DesignGeom:require('./design_geom');
  const C=typeof module==='undefined'?DesignCheck:require('./design_check');
  const D=typeof module==='undefined'?DesignGen:require('./design_gen');
+ const Feet=typeof module==='undefined'?DesignFeet:require('./design_feet');
  const square=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];
- function round(type,half){
-   const out=[],sphere=type==='sphere',n=sphere?(half?8:16):1;
+ // sides: 둘레를 몇 면으로 나눌지. 많을수록 매끄럽고, 6이면 육각기둥이 된다
+ function round(type,half,sides=64){
+   const out=[],sphere=type==='sphere',n=sphere?Math.max(2,Math.round(sides/(half?4:2))):1;
    let prev;
    for(let j=0;j<=n;j++){
      const angle=Math.PI*(half?j/2/n:j/n-.5);
      const z=sphere?(half?Math.sin(angle)-.5:Math.sin(angle)/2):j-.5;
      const radius=sphere?Math.cos(angle)/2:type==='cone'&&j?0:.5;
-     const ring=Array.from({length:32},(_,i)=>{
-       const a=i*Math.PI/16,r=radius<1e-8?0:radius;
+     const ring=Array.from({length:sides},(_,i)=>{
+       const a=i*2*Math.PI/sides,r=radius<1e-8?0:radius;
        return [r*Math.cos(a),r*Math.sin(a),z];
      });
      ring.forEach((a,i)=>{
-       const k=(i+1)%32,b=ring[k];
+       const k=(i+1)%sides,b=ring[k];
        if(prev){
          if(prev[i][2]!==-.5||!sphere||half)out.push(...prev[i],...prev[k],...b);
          if(radius>1e-8)out.push(...prev[i],...b,...a);
@@ -25,6 +27,53 @@ const DesignShapes=(()=>{
      prev=ring;
    }
    return out;
+ }
+ const rounds=new Map();      // 끌 때마다 다시 만들지 않게
+ function smooth(type,half,sides=64){
+   sides=Math.max(type==='sphere'?8:3,Math.min(64,Math.round(sides)||64));      // 128면은 구멍 계산이 서너 배 느리고 눈으로는 구별되지 않는다
+   const key=[type,!!half,sides].join();
+   if(!rounds.has(key))rounds.set(key,round(type,half,sides));
+   return rounds.get(key);
+ }
+ /* 모서리 둥글게(params.round): 옆 모서리와 윗모서리만 둥글린다. 바닥은 반듯해야 판에 잘 붙고 서포트도 안 생긴다 */
+ const softs=new Map();
+ function softened(type,[w,l,h],round,sides=64){
+   sides=Math.max(3,Math.min(64,Math.round(sides)||64));
+   const key=[type,w,l,h,round,sides].join();
+   if(softs.has(key))return softs.get(key);
+   const half=Math.min(w,l)/2,R=Math.min(round,half*.98),top=Math.min(R*.85,h*.9),N=6;
+   const ring=d=>type==='cyl'?Array.from({length:sides},(_,i)=>{const a=i*2*Math.PI/sides;return [(w/2-d)*Math.cos(a),(l/2-d)*Math.sin(a)];}):
+     [[1,1],[-1,1],[-1,-1],[1,-1]].flatMap(([x,y],q)=>Array.from({length:9},(_,i)=>{
+       const a=(q+i/8)*Math.PI/2;
+       return [x*(w/2-R)+(R-d)*Math.cos(a),y*(l/2-R)+(R-d)*Math.sin(a)];
+     }));
+   const rows=[[0,0]];
+   for(let k=0;k<=N;k++){const a=k/N*Math.PI/2;rows.push([top*(1-Math.cos(a)),h-top+top*Math.sin(a)]);}
+   const out=[],put=(...points)=>{for(const [x,y,z] of points)out.push(x/w,y/l,z/h-.5);};
+   let prev;
+   rows.forEach(([d,z],j)=>{
+     const now=ring(d).map(([x,y])=>[x,y,z]);
+     now.forEach((a,i)=>{
+       const k=(i+1)%now.length,b=now[k];
+       if(prev)put(prev[i],prev[k],b,prev[i],b,a);
+       if(!j)put([0,0,z],b,a);else if(j===rows.length-1)put([0,0,z],a,b);
+     });
+     prev=now;
+   });
+   if(softs.size>200)softs.clear();
+   softs.set(key,out);return out;
+ }
+ /* 여러 개 늘어놓기(params.rep): 첫 번째는 제자리에 두고, 나머지를 줄지어(x·y·z) 또는 둥글게(o) 놓는다 */
+ const repeats=o=>o.params.rep?.n>1&&!['blade','foot','stl','ribs'].includes(o.type);
+ function poses(o){
+   if(!repeats(o))return [o];
+   const {n,gap,way}=o.params.rep;
+   return Array.from({length:Math.min(12,Math.round(n))},(_,i)=>{
+     const pos=o.pos.slice(),rot=o.rot.slice(),k='xyz'.indexOf(way);
+     if(k>=0)pos[k]+=i*gap;
+     else{const deg=360*i/Math.min(12,Math.round(n)),a=deg*Math.PI/180;pos[0]-=gap*Math.sin(a);pos[1]+=gap*(Math.cos(a)-1);rot[2]+=deg;}
+     return {pos,rot};
+   });
  }
  const radial=(n,radius,start=0)=>Array.from({length:n},(_,i)=>{
    const a=start+i*2*Math.PI/n,r=radius(i);
@@ -48,20 +97,42 @@ const DesignShapes=(()=>{
      return [16*Math.sin(a)**3,13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a)];
    }))
  };
+ const feet=new Map();
+ function foot({style,n,neck},[w,l]){
+   const key=[style,n,w,l,neck].join();
+   if(!feet.has(key)){
+     if(feet.size>200)feet.clear();
+     feet.set(key,decoration(Feet.outline(style,w,l,n,neck)));
+   }
+   return feet.get(key);
+ }
+ // 글자는 획마다 떨어져 있을 수 있어 덩어리별로 나눈다. 점 목록은 바뀌지 않으니 한 번만 나눈다.
+ const pieceCache=new WeakMap();
+ function split(p){
+   if(!p.cuts)return [p.vertices];
+   if(!pieceCache.has(p.vertices)){let at=0;pieceCache.set(p.vertices,p.cuts.map(n=>p.vertices.slice(at,at+=n)));}
+   return pieceCache.get(p.vertices);
+ }
+ /* 오른쪽 다리는 왼쪽을 거울처럼 뒤집어 만든다. 글자만 제자리에서 미리 뒤집어 두면 자리와 기울기는 거울처럼 가고 글은 바로 읽힌다 */
+ const hasText=doc=>doc.objects.some(o=>o.type==='text'&&!o.hidden);
+ const twin=doc=>({...doc,objects:doc.objects.map(o=>o.type==='text'?{...o,flip:true}:o)});
  function shells(o){
-   const {params:p,type,size,pos,rot}=o;
+   const {params:p,type,size}=o;
    let arrays;
    // Imported vertices are already divided by baseSize, including in old drafts.
-   if(p.vertices)arrays=[p.vertices];
+   if(p.vertices)arrays=split(p);
+   else if(type==='foot')arrays=[foot(p,size)];
    else if(ornaments[type])arrays=[ornaments[type]];
+   else if(p.round>0&&(type==='box'||type==='cyl'))arrays=[softened(type,size,p.round,p.sides)];
    else if(type==='box'||type==='ribs'){
      const n=type==='box'?1:p.count||3;
      arrays=Array.from({length:n},(_,j)=>C.prism(square,-.5,.5).map((v,i)=>
        i%3===1?v+(j-(n-1)/2)*(p.spacing||2)/size[1]:v));
    }else if(type==='wedge')arrays=[C.prism([[-.5,-.5],[.5,-.5],[-.5,.5]],-.5,.5)
      .map((v,i,a)=>i%3===1?-a[i+1]:i%3===2?a[i-1]:v)];
-   else arrays=[round(type,p.half)];
-   return arrays.map(a=>{
+   else arrays=[smooth(type,p.half,p.sides)];
+   if(o.flip)arrays=arrays.map(a=>C.mirror(Float32Array.from(a),0));
+   return poses(o).flatMap(({pos,rot})=>arrays.map(a=>{
      const q=new Float32Array(a.length);
      for(let i=0;i<a.length;i+=3){
        const v=size.map((s,k)=>s*a[i+k]);
@@ -72,8 +143,8 @@ const DesignShapes=(()=>{
        });
        for(let k=0;k<3;k++)q[i+k]=v[k]+pos[k];
      }
-     return o.mirror?C.mirror(q,pos[0]):q;
-   });
+     return o.mirror?C.mirror(q,o.pos[0]):q;
+   }));
  }
  // Test edges against triangles in both directions. Odd crossings detect containment.
  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -141,7 +212,10 @@ const DesignShapes=(()=>{
    // Keep a small clearance so touching the opening wall does not block it.
    const zones=C.pieces(C.template(mount,.03),true);
    const blocked=zones.map(()=>false);
-   for(const o of others)if(!o.hidden)for(const mesh of shells(o)){
+   // 구멍을 파는 계산은 면이 많은 구에서 아주 느려진다. 여러 개로 늘어놓은 기둥도 그렇다. 그때만 32면으로 (10 mm 구에서 0.02 mm 차이)
+   const cutting=!preview&&others.some(o=>o.hole&&!o.hidden);
+   const light=o=>cutting&&(o.type==='sphere'||repeats(o)&&['cyl','cone'].includes(o.type))&&!o.params.vertices&&(o.params.sides||64)>32?{...o,params:{...o.params,sides:32}}:o;
+   for(const o of others)if(!o.hidden)for(const mesh of shells(light(o))){
      const conflicts=zones.map(zone=>touches(mesh,zone));
      conflicts.forEach((v,i)=>{if(v)blocked[i]=true;});
      parts.push({o,mesh,bad:conflicts.includes(true)});
@@ -154,18 +228,29 @@ const DesignShapes=(()=>{
        throw Error('도형이 너무 복잡해서 구멍을 뚫지 못했어요');
      const csg=typeof module==='undefined'?DesignCSG:require('./design_csg');
      parts=[parts[0]];
-     for(const p of solids){
+     // 가져온 파일은 여러 덩어리가 서로 겹쳐 있기도 하다. 한꺼번에 파면 실패하니 덩어리마다 판다
+     const lumps=solids.flatMap(p=>{
+       if(p.o.type!=='stl')return [p];
+       const list=C.pieces(p.mesh,true);
+       return list.length>1&&list.length<=40?list.map(mesh=>({...p,mesh})):[p];
+     });
+     for(const p of lumps){
        let mesh=p.mesh;
-       for(const h of holes){
-         if(h.o.group&&h.o.group!==p.o.group)continue;
-         if(!mesh.length)break;
-         const a=G.bounds(mesh),b=G.bounds(h.mesh);
-         if(a.min.some((v,k)=>v>=b.max[k]||a.max[k]<=b.min[k]))continue;
-         try{mesh=csg.subtract(mesh,h.mesh);}
+       const box=G.bounds(mesh),apart=(a,b)=>a.min.some((v,k)=>v>=b.max[k]||a.max[k]<=b.min[k]);
+       const near=holes.filter(h=>!h.o.group||h.o.group===p.o.group).map(h=>({mesh:h.mesh,box:G.bounds(h.mesh)})).filter(h=>!apart(box,h.box));
+       // 서로 떨어진 구멍은 한 번에 판다. 하나씩 파면 앞에서 잘게 나뉜 면을 또 자르느라 느리고 자주 실패했다
+       const rounds=[];
+       for(const h of near){const r=rounds.find(r=>r.every(q=>apart(q.box,h.box)));if(r)r.push(h);else rounds.push([h]);}
+       const cut=list=>{for(const m of list)if(mesh.length)mesh=csg.subtract(mesh,m);};
+       try{
+         try{cut(rounds.map(r=>D.join(r.map(h=>h.mesh))));}
          catch(error){
-           if(error instanceof RangeError)throw Error('도형이 너무 복잡해서 구멍을 뚫지 못했어요');
-           throw error;
+           if(error instanceof RangeError||near.length===rounds.length)throw error;
+           mesh=p.mesh;cut(near.map(h=>h.mesh));
          }
+       }catch(error){
+         if(error instanceof RangeError)throw Error('도형이 너무 복잡해서 구멍을 뚫지 못했어요');
+         throw error;
        }
        if(mesh.length)parts.push({...p,mesh});
      }
@@ -176,6 +261,6 @@ const DesignShapes=(()=>{
    mesh.checkPieces=()=>pieces(parts.flatMap(p=>(p.o?.type==='stl'||holes.length&&p.o)?C.pieces(p.mesh,true):[p.mesh]));
    return {mesh,parts};
  }
- return {shells,build,touches};
+ return {shells,build,touches,hasText,twin,poses,repeats};
 })();
 if(typeof module!=='undefined')module.exports=DesignShapes;

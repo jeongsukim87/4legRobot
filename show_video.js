@@ -228,7 +228,7 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
           }
           if(data===1){
             if(holdPlayback){player.pauseVideo();return;}
-            if(!running){if(pending===null)position=Math.max(0,player.getCurrentTime()-v.start);if(document.body.dataset.mode==='show')play();else player.pauseVideo();return;}
+            if(!running){if(pending===null)position=Math.max(0,player.getCurrentTime()-v.start);if(document.body.dataset.mode!=='show'||play()===false)player.pauseVideo();return;}      // 코드에 고칠 곳이 있어 시작하지 않으면 영상도 멈춘다
             note.textContent='공연 구간 '+fmt(v.start)+' ~ '+fmt(v.end);
           }else if(data===3)note.textContent='영상을 기다리고 있어요…';
           else if(data===2 && running && player.getPlayerState()===2){running=false;update();}

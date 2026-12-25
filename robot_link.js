@@ -4,6 +4,7 @@
    통신 약속은 설계_로봇실시간연결.md §5, 로봇 쪽은 로봇펌웨어/main.ts [7구역] */
 import { createUSBConnection } from './microbit-connection.js';
 
+const STOP_ACK_FW = 26122401;      /* 이 날짜부터 로봇이 STOP 을 받자마자 답한다 */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- 가짜 로봇 (펌웨어 main.ts 의 [7구역]을 그대로 흉내) ---------- */
@@ -104,6 +105,7 @@ class MockRobot {
         this.emit('SX,12,' + this.slotRun.n + ',' + Math.round(performance.now() - this.slotRun.start));
         this.slotRun = null;
       }
+      this.emit('OK,0,' + this.free() + ',STOP');
       this.armed=null; this.waitInput=null;
       this.stopFlag = true; this.q = []; this.running = false; this.busy = false; clearTimeout(this.timer); setTimeout(() => this.emit('STOPPED'), 5 * (this.delay + 9.3)); }
     else if (c === 'ACC') {                    // 가짜 센서: 앞 = -y, 위 = -z (마이크로비트가 얼굴을 위로 놓였을 때), 왼쪽 = -x
@@ -288,7 +290,8 @@ export class RobotLink {
       const info = { ver: +p[1], limit: +p[2], cal: p.slice(3, 15).map(Number) };
       this.firmware = info; this.limit = info.limit; if (this.waitHello) { this.waitHello(info); this.waitHello = null; }
     } else if (c === 'OK') {
-      if (/^\d+$/.test(p[1]) && this.waitAck && !this.waitAck.armed && this.waitAck.n === Number(p[1])) { this.free = +p[2]; const w = this.waitAck; this.waitAck = null; w.res({ n: +p[1], free: this.free }); }
+      if (/^\d+$/.test(p[1]) && this.waitAck && !this.waitAck.armed && this.waitAck.n === Number(p[1]) && (!p[3] || !this.waitAck.cmd || p[3] === this.waitAck.cmd)) {      /* 새 로봇 코드는 번호 없는 명령에 이름도 붙여 답한다 — 늦게 온 GO 의 답을 FIN 의 답으로 보지 않는다 */
+        this.free = +p[2]; const w = this.waitAck; this.waitAck = null; w.res({ n: +p[1], free: this.free }); }
     } else if (/^ARMED,(?:L|S|LS|0)$/.test(line)) {
       if(this.waitAck?.armed===p[1]){
         const w=this.waitAck; this.waitAck=null; w.res(p[1]);
@@ -376,7 +379,7 @@ export class RobotLink {
       }
       let p = null, timer = null;
       let mine = null;      /* 자기 것만 지운다 — 앞 명령의 타이머가 다음 명령의 대기를 지웠다 (공통검토 #169) */
-      if (ack) p = new Promise((res, rej) => { mine = { res, rej, n, armed:text.startsWith('ARM,')?text.split(',')[1]:null }; this.waitAck = mine; timer = setTimeout(() => { if (this.waitAck === mine) { this.waitAck = null; if (n === 0) this.needsHello = true; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
+      if (ack) p = new Promise((res, rej) => { mine = { res, rej, n, tok, cmd: n === 0 ? text.split(',')[0] : null, armed:text.startsWith('ARM,')?text.split(',')[1]:null }; this.waitAck = mine; timer = setTimeout(() => { if (this.waitAck === mine) { this.waitAck = null; if (n === 0) this.needsHello = true; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
       if (p) p.catch(() => {});
       this._traceTx(text);
       this.emit('tx', text);
@@ -389,7 +392,7 @@ export class RobotLink {
       /* 새 로봇 코드: 대답이 늦으면 같은 줄을 다시 보낸다. 로봇은 방금 받은 줄이면 대답만 하고 또 움직이지 않는다.
          예전 로봇 코드: 다시 보내면 두 번 움직이므로, 빈 줄만 보내 묵은 줄을 읽게 한다 (2026-12-23 통신 기록). */
       let kicks = 0, nudge = null;
-      const safe = this.firmware?.ver >= 26122301 && (/^[WPCBJHMNRU],/.test(text) || /^(GO|FIN|SLOTCHK)$/.test(text));
+      const safe = this.firmware?.ver >= 26122301 && (/^[WPCBJHMNRU],/.test(text) || /^(GO|FIN|SLOTCHK)$/.test(text) || (text === 'STOP' && this.firmware.ver >= STOP_ACK_FW));
       const waits = [300, 400, 600, 1000, 1500];
       const kick = () => {
         if (this.waitAck !== mine || ++kicks > (safe ? 6 : 50) || (tok !== undefined && tok !== this.tok)) return;
@@ -400,7 +403,9 @@ export class RobotLink {
       /* 예전 코드는 한 번 밀리면 다음 줄도 계속 밀린다 — 그때는 바로 밀어 준다 */
       if (safe) nudge = setTimeout(kick, waits[0]);
       else if (!this.mock && !(this.firmware?.ver >= 26122301)) nudge = setTimeout(kick, this.lagging ? 20 : 180);
-      try { const r = await p; this.lagging = !safe && kicks > 0; return r; } finally { clearTimeout(timer); clearTimeout(nudge); }
+      try { const r = await p; this.lagging = !safe && kicks > 0;
+        if (safe && kicks && n === 0 && this.firmware?.ver < STOP_ACK_FW) await sleep(250);      /* 이름 없이 답하는 코드: 다시 보낸 줄의 늦은 답이 다음 명령에 섞이지 않게 */
+        return r; } finally { clearTimeout(timer); clearTimeout(nudge); }
     }, text === 'STOP');
   }
 
@@ -553,6 +558,7 @@ export class RobotLink {
     const w = this.watch;
     if (!w) return;
     this.watch = null;
+    clearInterval(this.waitPing);
     clearTimeout(w.timer);
     const summary = reason + ' · 보낸 단계 ' + w.tx + ' · 수신 확인 ' + w.ack + ' · 시작 확인 ' + w.run;
     // A command can be queued hundreds of messages before its RUN report.
@@ -573,6 +579,12 @@ export class RobotLink {
   _armProgress(w, ms) {
     clearTimeout(w.timer);
     w.timer = null;
+    clearInterval(this.waitPing);
+    /* 로고·소리를 기다리는 동안 «컴퓨터 여기 있어요» 를 알린다. 끊기면 로봇이 남은 동작을 버린다 */
+    if (ms === Infinity) this.waitPing = setInterval(() => {
+      if (this.watch !== w || this.tok !== w.tok) { clearInterval(this.waitPing); return; }
+      this.hello(900).catch(() => {});
+    }, 2500);
     if (ms === Infinity) return; // U waits for a sensor without a fixed duration.
     w.timer = setTimeout(() => {
       if (this.watch !== w || this.tok !== w.tok) return;
@@ -785,5 +797,16 @@ export class RobotLink {
     }
     return false;
   }
-  async stop() { this._finishTrace('정지 요청'); this.tok++; this.finishTimedGroup?.resolve(false); this.waitRun.splice(0).forEach(wake => wake()); if (this.ready) await this.send('STOP', false); }
+  async stop() { this._finishTrace('정지 요청'); this.tok++; this.finishTimedGroup?.resolve(false); this.waitRun.splice(0).forEach(wake => wake()); 
+    if (!this.ready) return;
+    /* 답을 기다리던 앞 명령은 그만 기다린다 — 답이 사라졌을 때 STOP 이 최대 6초 뒤에 나갔다 */
+    const w = this.waitAck; if (w && w.tok !== undefined) { this.waitAck = null; w.res(null); }
+    const sure = this.firmware?.ver >= STOP_ACK_FW;
+    try { await this.send('STOP', sure, 2500); }
+    catch (e) {
+      if (!sure || !this.ready) throw e;
+      this.emit('stopUnsure');      /* 여러 번 보내도 답이 없다 — 화면이 «전원을 꺼 주세요» 라고 알린다 */
+      throw e;
+    }
+  }
 }

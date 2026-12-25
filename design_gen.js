@@ -25,10 +25,25 @@
    }
    return new Float32Array(out);
  }
- function plate(p,t,hole){
+ /* root: 마지막 변(위쪽)에서 서보 자리 안으로 들어가는 꽂이 {depth, high}. 겉은 딱 맞닿고 속에서 이어진다 */
+ function plate(p,t,hole,root){
    const out=[];
-   for(const loop of [p,hole||[]])for(const [a,b] of pairs(loop))
-     out.push(...a,0,...b,0,...b,t,...a,0,...b,t,...a,t);
+   for(const loop of [p,hole||[]]){
+     const edges=pairs(loop);
+     if(root&&loop===p)edges.pop();
+     for(const [a,b] of edges)out.push(...a,0,...b,0,...b,t,...a,0,...b,t,...a,t);
+   }
+   if(root){
+     const [r,y]=p.at(-1),l=p[0][0],e=.2,top=y+root.depth,high=root.high-e;
+     const outer=[[r,0],[l,0],[l,t],[r,t]],inner=[[r-e,e],[l+e,e],[l+e,high],[r-e,high]],at=([x,z],v)=>[x,v,z];
+     for(let i=0;i<4;i++){
+       const j=(i+1)%4,[a,b,c,q]=[at(outer[i],y),at(outer[j],y),at(inner[j],y),at(inner[i],y)];
+       out.push(...a,...b,...c,...a,...c,...q);
+       out.push(...q,...c,...at(inner[j],top),...q,...at(inner[j],top),...at(inner[i],top));
+     }
+     const cap=inner.map(v=>at(v,top));
+     out.push(...cap[0],...cap[1],...cap[2],...cap[0],...cap[2],...cap[3]);
+   }
    // Bridge the clockwise opening to the outer loop for ear clipping.
    const q=hole?[p[0],...hole,hole[0],...p]:p.slice();
    while(q.length>2){
@@ -92,7 +107,9 @@
        }
      });
      const hole=JSON.stringify(p)===JSON.stringify(presets[0])?[[-71,47],[-59.686,47],[-71,4.773]]:null;
-     const shells=[mount,plate(p,h,hole)];
+     // 저장된 점은 서보 자리 1 mm 안쪽까지 가지만, 겉모양은 서보 자리 바닥에서 딱 끝낸다
+     const flush=p.map((v,i)=>i&&i<p.length-1?v:[v[0],cut]);
+     const shells=[mount,plate(flush,h,hole,{depth:top-cut,high:Math.min(h,thickness)})];
      const tip=Math.min(...p.map(v=>v[1]));
      for(const {type,size,count,side,distance} of stamps){
        if(!(size>=1&&size<=6&&Number.isInteger(count)&&count>=1&&count<=5&&distance>=0&&[0,1,2,3].includes(type)))throw Error('도장 크기와 개수를 확인해 주세요.');
@@ -118,12 +135,13 @@
    }
    return {presets,limits,top,thickness,build};
  }
- function arrange(p,x){
-   const {size:[w,h]}=G.bounds(p);
+ // right: 뒤집기 전 오른쪽 다리 (글자가 있으면 왼쪽과 다르다)
+ function arrange(p,x,right=p){
+   const [w,h]=G.bounds(p).size.map((v,k)=>Math.max(v,G.bounds(right).size[k]));
    const cols=[4,2,1].find(n=>n*(w+5)<=255&&4/n*(h+5)<=255);
    if(!cols)throw Error('5 mm씩 띄우면 판에 들어가지 않아요.');
    return Array.from({length:4},(_,i)=>{
-     const a=i<2?p:C.mirror(p,x),{min}=G.bounds(a);
+     const a=i<2?p:C.mirror(right,x),{min}=G.bounds(a);
      return C.transform(a,[1,1,1],[i%cols*(w+5)-min[0],Math.floor(i/cols)*(h+5)-min[1],-min[2]]);
    });
  }

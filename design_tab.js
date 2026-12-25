@@ -1,28 +1,29 @@
 (() => {
   if (window.DESIGN_TAB_OFF === true) return;
-  const panel=document.getElementById('designPanel'), find=s=>panel.querySelector(s);
+  const panel=document.getElementById('designPanel'), find=s=>panel.querySelector(s)||document.querySelector('#main '+s);
   const style=document.createElement('style');
   style.textContent=`
-    #designPanel{font-size:14px;color:#eaf1ff;line-height:1.6}
-    #designPanel article{padding:12px;background:#182236;border:1px solid #384960;border-radius:12px;margin-bottom:9px}
-    #designPanel h3{font-size:15px;color:#aad5ff;margin:0 0 5px}
-    #designPanel [data-file],#designPanel input[type=file]{width:100%}
-    #designPanel label{display:block;margin:6px 0}
-    #designPanel input[type=range]{width:100%;vertical-align:middle}
-    #designPanel a{color:#9cd7ff}
-    #designPanel fieldset{min-width:0;border:1px solid #536683;border-radius:8px;margin:8px 0}
-    #designPanel output{display:block;white-space:pre-line;color:#ffe2b2}
-    #bar #dzLegSwitch{white-space:nowrap;font-size:11px;padding:3px 5px;align-self:center}
+    #designPanel{font-size:13px;line-height:1.6}
+    #designPanel article{padding:8px 10px;background:#1a1f2b;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+    #designPanel h3{font-size:14px;margin:0 0 5px}
+    :is(#dzLibrary,#designPanel) :is([data-file],input[type=file]){width:100%;box-sizing:border-box}
+    :is(#designPanel,#toolsD,#dzLibrary) label{display:block;margin:6px 0}
+    :is(#designPanel,#toolsD) input[type=range]{width:100%;vertical-align:middle}
+    :is(#designPanel,#dzLibrary) a{color:#9cc8ff}
+    :is(#designPanel,#dzLibrary) output{display:block;white-space:pre-line;color:#ffe2b2}
     #bar #dzLegSwitch[aria-pressed=true]{background:#854210;color:white}
-    #bar #dzLegSwitch[hidden],#bar #dzFitBar[hidden],body[data-mode=design] #dzView[hidden]{display:none!important}
-    #bar #dzFitBar{display:flex;flex-wrap:wrap;font-size:12px;color:white}
-    #dzFitBar button{font-size:12px;padding:4px}
+    #bar #dzLegSwitch[hidden],body[data-mode=design] #dzView[hidden]{display:none!important}
     #dzView{display:none}
+    body[data-mode=design] #main>[data-dz=restore-leg]{right:190px!important;bottom:calc(var(--dzFlow,60px) + 24px)!important}
+    @media(max-width:900px){body[data-mode=design] #main>[data-dz=restore-leg]{right:10px!important;bottom:auto!important;top:56px}}
     body[data-mode=design] #dzView{display:block;position:absolute;inset:0;touch-action:none;z-index:5;cursor:grab}
     body[data-mode=design] #main>#cv{height:100%}
     body[data-mode=design] #main>:is(#info,#mBadge,#pLoadBox,#pStabBox,#playBar){display:none!important}
-    body[data-mode=design] #bar>:not(#layoutSideToggle,#dzFitBar){display:none!important}
+    body[data-mode=design] #bar{z-index:10}
+    body[data-mode=design] #bar>:not(#layoutSideToggle,.dzBar,.tourGrp){display:none!important}
+    body:not([data-mode=design]) #bar>.dzBar{display:none!important}
   `;
+  style.textContent+=DesignPics.css;
   document.head.append(style);
   panel.innerHTML=`
     <article><h3>기본 파일 받기</h3>
@@ -34,29 +35,23 @@
     </article>
     <article><h3>틴커캐드</h3>
       <a href="https://www.tinkercad.com/" target="_blank" rel="noopener noreferrer">틴커캐드 열기 ↗</a> → 새 디자인 → 가져오기에서 lowerleg_base.stl을 골라요. mm, 100%로 열고 모터가 들어갈 창과 나사 구멍은 그대로 두세요. 발끝을 바꾼 뒤 내보내기에서 STL이나 OBJ를 골라요.</article>
-    <article><h3>내 STL · OBJ 겹쳐 보기</h3>
-      <span style="color:#84c4ff">파랑 · 기본</span>　<span style="color:#ffb775">주황 · 내 모양</span><br>
+    <article>
       파일은 이 컴퓨터에서만 열어요. 어디에도 보내지 않아요.
-      <label>여기나 3D 화면에 끌어 놓기 (20MB 이하)<input type="file" accept=".stl,.obj"></label>
+      파일을 여기나 3D 화면에 끌어 놓아도 돼요 (20MB 이하).<input type="file" accept=".stl,.obj" hidden>
       <output id="infoD" aria-live="polite"></output>
       <details id="settingsD"><summary>3D 보기 설정</summary><label><input type="checkbox" id="blueD"> 파랑 · 기본</label><label><input id="shadowG" type="checkbox" checked> 회색 · 참고 그림자</label>
-      <label><input type="checkbox" data-dz="show-servo" checked> 서보 보기</label>
-      <label><input type="checkbox" data-dz="show-servo-back" checked> 서보 뒷부품 보기</label>
+      <label><input type="checkbox" data-dz="show-servo" checked> 서보모터 보기</label>
+      <label><input type="checkbox" data-dz="show-servo-back" checked> 뒷부품 보기</label>
       <label><input id="wireD" type="checkbox"> 선으로 보기</label>
-      <label>투명도 <input id="alphaD" type="range" min="0" max="95" value="45"></label>
+      <label>내 다리 투명하게 <input id="alphaD" type="range" min="0" max="95" value="0"></label>
       <label>단면 높이 <span id="cutValue"></span><input id="cutD" type="range" min="0" max="17.3" step=".1" value="17.3"></label>
-      오른쪽 버튼을 누른 채 끌면 시점이 돌아가고, 휠로 확대해요 (휠 누르고 끌면 옮겨져요).<div class="dzRow">
-      <button id="resetD">위에서 보기</button> <button id="sideD">옆에서 보기</button>
-      <button id="zoomInD">확대</button> <button id="zoomOutD">축소</button></div></details>
+      오른쪽 버튼을 누른 채 끌면 시점이 돌아가고, 휠로 확대해요 (휠 누르고 끌면 옮겨져요).</details>
     </article>
-    <article><h3>점검</h3>
-      <div class="dzRow"><button disabled id="checkD">점검하기</button></div>
-      <output aria-live="polite" id="reportD"></output>
-      참고용입니다. 최종 확인은 출력물을 끼워 보는 것!</article>
-    <article><h3>비교하고 생각하기</h3>
-      <b>내 발도장</b> · 발끝에서 1 mm와 3 mm 안쪽을 잘랐어요. 바닥에 닿는 모양이에요. 넓다고 덜 미끄러지는 건 아니에요 — 실험으로 확인해요.
-      <div style="overflow:auto"><table id="tableD" style="width:100%;table-layout:fixed;min-width:290px;text-align:center;font-size:12px"></table></div>
-      길이와 무게의 %는 원형 대비예요.
+    <article><button disabled id="checkD">🔄 다시</button><output aria-live="polite" id="reportD"></output></article>
+    <article><h3>⚖ 원래 다리와 견주기</h3>
+      <div id="dzBars"></div>
+      <details><summary>🔢 표로 보기</summary><div style="overflow:auto"><table id="tableD" style="width:100%;table-layout:fixed;min-width:290px;text-align:center;font-size:12px"></table></div>
+      발도장은 발끝에서 1 mm·3 mm 안쪽을 자른 모양이에요. %는 원형과 견준 값이에요.</details>
     </article>`;
   panel.querySelectorAll('button').forEach(b=>{b.type='button'; b.title=b.textContent; b.setAttribute('aria-label',b.title);});
   const G=DesignGeom, decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -77,19 +72,32 @@
     download('lowerleg_'+k,k==='base'?bytes:k==='holes'?
       G.write(C.template(mount),false,'4Leg Spider Robot Studio hole template'):G.write(original,k==='H'));
   };
-  function current(){return drawn;}
+  function current(){solid();return drawn;}
+  let usual=0;      // 원래 다리가 가장 힘든 곳의 값 (견주는 기준)
+  function strength(support){
+    if(!usual)usual=DesignSupport.stress(DesignSupport.compute([{mesh:C.transform(original,[1,1,1],G.align(base,original))}]).rows,mount.win.min[1]-1.5).max;
+    const mine=DesignSupport.stress(support.rows,mount.win.min[1]-1.5);
+    return {...mine,stock:usual,ratio:mine.max?usual/mine.max:0};
+  }
+  const grade=a=>a.some(x=>x.signal==='❌')?'bad':a.some(x=>x.signal==='⚠️')?'warn':'ok';
   find('#checkD').onclick=()=>{
-    const p=current(),s=C.stats(p),parts=C.pieces(p);
-    const lines=C.inspect(mount,p).map(({values,blocked,signal},i)=>
-      signal+' '+(i?'나사 '+i+' 중심·지름':'창 왼쪽·아래·오른쪽·위')+' 차이 '+xyz(values)+' mm'+
-      (blocked?' · 막혔거나 구멍을 못 찾았어요':signal==='⚠️'?' · 조금 어긋나요, 헐렁/빡빡할 수 있어요':signal==='❌'?' · 다시 맞춰 주세요':''));
-    lines.push(parts.count===1?'✅ 한 덩어리예요':'❌ 떨어진 조각이 '+parts.count+'개 있어요(공중에 떠 있는 부분?)\n가장 작은 조각 크기 '+xyz(parts.small.size)+' mm · 중심 '+xyz(parts.small.center)+' mm',
-      (s.fits?'✅ 4개 한 판 OK':'❌ 4개 한 판 안 돼요')+' (250 × 250 mm, 날을 눕혀 계산)',
-      'PLA 무게 '+fmt(s.weight)+' g (꽉 찼을 때 최대치)',
-      '아래로 45° 넘게 기운 면 '+fmt(s.over)+'% · 지금 방향에서 −Z가 아래예요. 서포트가 필요할 수 있어요.');
-    if(s.approximate)lines.push("겹친 부분이 있어 무게가 조금 크게 나올 수 있어요");
+    const p=current();
+    if(!p)return;
+    const s=C.stats(p),parts=C.pieces(p),fits=C.inspect(mount,p),support=DesignSupport.compute(lastParts),strong=strength(support);
+    const lines=fits.map(({values,blocked,signal},i)=>
+      signal+' '+(i?'나사 '+i+' 중심·지름':'창 왼쪽·아래·오른쪽·위')+' 차이 '+xyz(values)+' mm'+(blocked?' · 막혔거나 구멍을 못 찾았어요':''));
+    lines.push(parts.count===1?'✅ 한 덩어리예요':'❌ 떨어진 조각 '+parts.count+'개 · 가장 작은 조각 '+xyz(parts.small.size)+' mm',
+      (s.fits?'✅':'❌')+' 4개 한 판 (250 × 250 mm)',
+      (support.level?'⚠️':'✅')+' 서포트가 받칠 넓이 '+Math.round(support.area)+' mm² · 부피 '+Math.round(support.volume)+' mm³',
+      (strong.ratio>=.9?'✅':'⚠️')+' 튼튼함은 원래 다리의 '+strong.ratio.toFixed(1)+'배 · 가장 힘든 곳은 발끝에서 '+Math.round(strong.y-support.rows[0]?.y)+' mm (어림한 값)',
+      'PLA 무게 '+fmt(s.weight)+' g (꽉 찼을 때 최대치)');
+    if(s.approximate)lines.push('겹친 부분이 있어 무게가 조금 크게 나올 수 있어요');
     if(p.servoBlocked)lines.unshift(servoWarning);
+    lines.push('계산으로 살펴본 값이에요. 마지막 확인은 출력해서 끼워 보는 것!');
     find('#reportD').textContent=lines.join('\n');
+    editor.report({mesh:p,parts:lastParts,support,strong,fits:s.fits,small:parts.count>1?parts.small:null,servoIds:hitIds,
+      screws:fits.slice(1).map(x=>grade([x])),
+      state:{servo:p.servoBlocked?'bad':grade(fits.slice(0,1)),screw:grade(fits.slice(1)),piece:parts.count===1?'ok':'bad',plate:s.fits?'ok':'bad',strong:strong.ratio>=.9?'ok':strong.ratio>=.55?'warn':'bad',support:support.level?'warn':'ok'}});
   };
   function drawPrint(canvas,cut,scale){
     const ctx=canvas.getContext('2d');
@@ -112,6 +120,11 @@
         '<canvas width="140" height="84" style="width:100%;display:block" aria-label="'+names[i]+' '+d+' mm"></canvas>'+fmt(s.prints[j].area))).join('')+
       row('길이 mm',s=>relative(s.size[1],refs[0].size[1]))+row('부피 mm³',s=>fmt(s.volume))+
       row('무게 g',s=>relative(s.weight,refs[0].weight))+row('무게중심 x y z (mm)',s=>s.center.map(fmt).join('<br>'));
+    const own=data[2]||null,bar=(name,unit,value)=>{
+      const a=value(refs[0]),b=own?value(own):0,max=Math.max(a,b)||1,row=(v,cls,who)=>'<div><i class="'+cls+'" style="width:'+(100*v/max)+'%"><em>'+who+' '+(+v.toFixed(1))+unit+'</em></i></div>';
+      return '<div class="bar"><span>'+name+'</span>'+row(a,'','원래')+(own?row(b,'me','내 것'):'<div></div>')+'</div>';
+    };
+    find('#dzBars').innerHTML=bar('📏 길이',' mm',s=>s.size[1])+bar('⚖ 무게',' g',s=>s.weight)+bar('👣 발바닥',' mm²',s=>s.prints[0].area);
     const scale=Math.min(...data.map(s=>Math.min(130/s.size[0],76/s.size[2])));
     panel.querySelectorAll('#tableD canvas').forEach((c,i)=>drawPrint(c,data[i%data.length].prints[Math.floor(i/data.length)],scale));
   }
@@ -125,23 +138,11 @@
   view.id='dzView';
   document.getElementById('main').append(view);
   const world=new THREE.Scene(), cam=new THREE.OrthographicCamera(-60,60,60,-60,.1,5000);
-  world.background=new THREE.Color(0x101827);
+  world.background=new THREE.Color(0x1b2030);      // 다른 탭의 3D 화면과 같은 바탕
+  cam.up.set(0,0,1);
   const controls=new THREE.OrbitControls(cam,view);
   controls.mouseButtons={LEFT:-1,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.ROTATE}; controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};  // 다른 탭과 같게: 오른쪽 끌기=돌리기 · 휠 누르고 끌기=옮기기 · 휠=확대 · 왼쪽=선택·이동
-  const target=new THREE.Vector3(...box.center);
-  function look(side){
-    cam.position.copy(target).add(new THREE.Vector3(side?200:0,0,side?0:200));
-    controls.target.copy(target); cam.zoom=1; controls.update(); cam.updateProjectionMatrix();
-  }
-  find('#resetD').onclick=()=>look(false);
-  find('#sideD').onclick=()=>look(true);
-  function zoom(factor){
-    cam.zoom=Math.max(.1,Math.min(100,cam.zoom*factor));
-    cam.updateProjectionMatrix();
-  }
-  find('#zoomInD').onclick=()=>zoom(1.25);
-  find('#zoomOutD').onclick=()=>zoom(.8);
-  look(false);
+  controls.target.set(...box.center);cam.position.set(box.center[0]+100,box.center[1]-125,box.center[2]+115);controls.update();      // 처음 보는 방향은 design_editor 가 잡는다
   world.add(new THREE.HemisphereLight(0xffffff,0xaabbdd,1));
   const light=new THREE.DirectionalLight(0xffffff,.8);
   light.position.set(1,2,4); world.add(light);
@@ -156,7 +157,15 @@
   }
   const ref=model(original,0x959ca8,0), blue=model(base,0x238cff,1);
   ref.position.set(...G.align(base,original));
-  let drawn, offset, serial=0;
+  Object.assign(ref.material,{polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2});      // 내 다리와 겹친 면이 얼룩지지 않게
+  let drawn, offset, loads=0, lazy=null;
+  // 구멍 도형은 ① 설계에서는 계산을 미룬다. 다른 탭에서 내 다리를 쓸 때 그때 뚫는다.
+  function solid(){
+    if(drawn||!lazy)return;
+    const make=lazy;lazy=null;
+    try{drawn=make();checkServoOf(drawn);}catch(e){toast('⚠ '+e.message);}
+  }
+  const checkServoOf=p=>{if(marks.length)p.servoBlocked=true;};
   const servoWarning='❌ 서보가 들어갈 길에 도형이 걸려요';
   const assembly=C.servoParts(mount,new Float32Array(decode(window.PARTS.find(p=>p.id==='L').data).buffer));
   const servo=new THREE.Group(),backPlate=new THREE.Group();
@@ -170,7 +179,7 @@
       part.round?round:cube;
     if(part.mesh)geometry.computeVertexNormals();
     const obj=new THREE.Mesh(geometry,warning?red:new THREE.MeshLambertMaterial({
-      color:part.back?0xff942e:part.screw?0x003542:0x20e2cf,transparent:true,
+      color:part.back?0xff942e:part.screw?0x1a2740:0x7d93b8,transparent:true,
       opacity:part.screw ? .8 : .32,depthWrite:false,clippingPlanes:[plane]}));
     if(!part.mesh){obj.position.set(...part.center);obj.scale.set(...part.size);}
     obj.renderOrder=warning?8:part.screw?4:3;
@@ -179,46 +188,62 @@
     return obj;
   }
   assembly.forEach(p=>guide(p));
-  let marks=[];
+  let marks=[],lastParts=[],hitIds=[],hitServo=false,hitBack=false;
   function checkServo(result){
     for(const mark of marks)mark.parent.remove(mark);
     const hits=C.servoHits(result?.parts||[],assembly);
     marks=hits.map(hit=>guide(hit,true));
+    lastParts=result?.parts||[];hitIds=[...new Set(hits.map(h=>h.id))];
     if(result)result.mesh.servoBlocked=!!hits.length;
-    return hits.length?servoWarning:'';
+    hitBack=hits.some(h=>h.back);hitServo=hits.some(h=>!h.back);
+    // 걸린 자리 이름과 그 위치 (3D 화면의 경고 말풍선이 쓴다). 나사 구멍만 막은 때는 도형 자리를 알려 준다
+    const bad=lastParts.find(p=>p.bad),place=hitServo&&hitBack?'서보모터와 뒷부품 자리예요':hitServo?'서보모터 자리예요':hitBack?'뒷부품 자리예요':bad?'서보와 나사가 들어갈 자리예요':'';
+    stage.clash=place?{place,spot:hits.length?hits.reduce((a,h)=>h.size[0]*h.size[1]*h.size[2]>a.size[0]*a.size[1]*a.size[2]?h:a).center:G.bounds(bad.mesh).center}:null;
+    return hits.length?'❌ 여기는 '+place+' — 비워 주세요':'';
   }
   function update(){
-    servo.visible=find('[data-dz="show-servo"]').checked;
-    backPlate.visible=find('[data-dz="show-servo-back"]').checked;
+    for(const [group,id] of [[servo,'show-servo'],[backPlate,'show-servo-back']]){
+      const on=find('[data-dz="'+id+'"]').checked||(group===servo?hitServo:hitBack);      // 숨겨도 걸리면 보여 준다
+      group.visible=true;
+      for(const part of group.children)part.visible=on||marks.includes(part);      // 걸리는 자리(빨강)는 부품을 숨겨도 보인다
+    }
     blue.visible=find('#blueD').checked;
     ref.visible=find('#shadowG').checked;
     plane.constant=+find('#cutD').value;
     find('#cutValue').textContent=plane.constant>box.max[2]?'전체':plane.constant+' mm';
     if(plane.constant>box.max[2])plane.constant=1e6;
     for(const mesh of [ref,blue,...(world.userData.edit||[])]) if(mesh){
-      mesh.material.opacity=mesh.userData.shapeOpacity ?? (1-find('#alphaD').value/100)*(mesh===ref ? .55 : mesh.userData.hole ? .38 : 1);
-      mesh.material.wireframe=find('#wireD').checked;
+      const m=mesh.material,solid=1-find('#alphaD').value/100;
+      m.opacity=mesh.userData.hole||mesh===ref ? .34*solid : Math.min(solid,mesh.userData.shapeOpacity??1);
+      m.transparent=m.opacity<1;m.depthWrite=!m.transparent;      // 속이 찬 모양은 뒤가 비치지 않게
+      m.wireframe=find('#wireD').checked;
     }
+    world.userData.partsChanged?.();
 
   }
-  panel.oninput=update;
-  panel.addEventListener('keydown',e=>{
+  const settingsBox=find('#settingsD'),fileInput=find('input[type=file]'),uploadCard=fileInput.closest('article');
+  panel.oninput=settingsBox.oninput=update;
+  for(const el of [panel,settingsBox])el.addEventListener('keydown',e=>{
     if(e.target.type==='range'||e.target.type==='number') e.stopPropagation();
   });
   update();
   compare();
   window.drawDesign=(renderer,scene,camera)=>{
     if(view.hidden){
-      if(preview===undefined)return renderer.render(scene,camera);
-      try{displayLegs(preview);renderer.render(scene,camera);}
-      finally{displayLegs(fittedLegs);}
+      const w=view.parentElement.clientWidth,h=view.parentElement.clientHeight,pad=stage.pad?.()||0;
+      if(pad)camera.setViewOffset(w,h,-pad/2,0,w,h);      // 왼쪽 창에 로봇이 가리지 않게 옆으로 민다
+      try{if(preview!==undefined)displayLegs(preview);renderer.render(scene,camera);}
+      finally{if(preview!==undefined)displayLegs(fittedLegs);if(pad)camera.clearViewOffset();}
       return;
     }
     const aspect=view.clientWidth/(view.clientHeight||1);
     if(!aspect)return;
     const h=Math.max(60,25/aspect);
-    cam.left=-h*aspect; cam.right=h*aspect; cam.top=h; cam.bottom=-h;
-    cam.updateProjectionMatrix();
+    // 왼쪽 주머니가 가린 만큼 화면 가운데를 오른쪽으로 옮긴다
+    const middle=-(stage.pad?.()||0)*h/(view.clientHeight||1)/cam.zoom;
+    cam.left=middle-h*aspect; cam.right=middle+h*aspect; cam.top=h; cam.bottom=-h;
+    cam.updateProjectionMatrix();cam.updateMatrixWorld();      // 재기 선·치수 글자가 지금 방향으로 그려지게 (한 박자 늦어 튀었다)
+    stage.tick?.();stage.film.tick();
     const old=renderer.localClippingEnabled;
     renderer.localClippingEnabled=true;
     try{renderer.render(world,cam);}finally{renderer.localClippingEnabled=old;}
@@ -228,23 +253,32 @@
     const dims=v=>v.map(x=>x.toFixed(1)).join(' × ');
     find('#infoD').textContent=label+' · 삼각형 '+(p.length/9).toLocaleString()+'개\n크기 '+dims(size)+' mm\n부피 '+(p.solids?C.stats(p).volume:G.volume(p)).toFixed(1)+' mm³'+(p===base?'':'\n기본과 차이 '+dims(size.map((x,i)=>x-box.size[i]))+' mm');
   }
-  info(base,'기본');
-  function setDrawing(p){
-    serial++;
-    drawn=p;
+  let makeRight=null,rightLeg=null;
+  // 글자가 있으면 오른쪽 다리는 따로 만든다 (뒤집었을 때 글자가 바로 읽히게)
+  function right(){
+    if(!makeRight)return current();
+    rightLeg??=makeRight();
+    if(rightLeg.intrusion)throw Error('오른쪽 다리에서는 글자가 서보 자리에 걸려요. 글자를 조금 옮겨 주세요.');
+    return rightLeg;
+  }
+  function setDrawing(p,make=null,twin=null){
+    drawn=p;lazy=make;makeRight=twin;rightLeg=null;
     find('#checkD').disabled=!p;
     changed();
   }
+  const stage={world,cam,controls,model,update,checkServo,combined:current,right};
+  stage.film=DesignShow({scene:stage,view,mount,servo,backPlate,ghosts:[ref,blue],marks:()=>marks,red});
   const editor=DesignDraw(panel,view,base,setDrawing,kind=>{
     const p=current(),x=mount.origin[0];
-    const mesh=kind==='plate'?DesignGen.join(DesignGen.arrange(p,x)):kind==='mirror'?C.mirror(p,x):p;
+    const mesh=kind==='plate'?DesignGen.join(DesignGen.arrange(p,x,right())):kind==='mirror'?C.mirror(right(),x):p;
     download(kind==='stl'?'my_leg':'my_leg_'+kind,G.write(mesh,false,'Designed with 4Leg Spider Robot Studio'));
-  },{world,cam,controls,model,update,checkServo,combined:current});
+  },stage);
+  window.DesignTab.strong=support=>strength(support).ratio;
   const F=DesignFit, btn=id=>find('[data-dz="'+id+'"]');
   const stock={G:original,H:new Float32Array(decode(window.PARTS.find(p=>p.id==='H').data).buffer)};
   const shapes=()=>{
     const p=current();
-    return {G:F.place(p,base,stock.G),H:F.place(p,base,stock.H,true)};
+    return {G:F.place(p,base,stock.G),H:F.place(right(),base,stock.H,true)};
   };
   const badge=document.createElement('button');
   badge.dataset.dz='restore-leg';
@@ -254,17 +288,29 @@
   view.parentNode.append(badge);
   const result=find('#fitResult');
   let job=0;
+  const nums=find('#fitNums'),progress=find('#fitBar'),map=find('#dzMap');
+  let still=null,painted=[];
+  function paint(tags){      // 부딪힌 다리를 빨갛게
+    for(const [mesh,old] of painted){mesh.material.dispose();mesh.material=old;}
+    painted=[];
+    for(const it of items)if(/^P_[GH]$/.test(it.key)&&tags.has(legTagOf(it.name))){
+      const mesh=it.obj.children[0],old=mesh.material;
+      mesh.material=new THREE.MeshLambertMaterial({color:0xff4040,side:THREE.DoubleSide});painted.push([mesh,old]);
+    }
+  }
   function cancel(){
     job++;
-    btn('cancel-fit').hidden=true;
-    result.textContent='';
+    btn('cancel-fit').hidden=progress.hidden=true;btn('fit').hidden=false;
+    result.textContent='';delete result.parentElement.dataset.s;nums.textContent='';nums.parentElement.hidden=true;
+    map.querySelectorAll('g').forEach(g=>{delete g.dataset.s;});
+    paint(new Set());
+    if(still){const d=still;still=null;applyD(d);}      // 점검하며 걷던 로봇을 원래 자세로
   }
-  const bar=document.getElementById('dzFitBar'), topBtn=id=>bar.querySelector('#dz'+id);
   // undefined follows the global selection, null previews stock legs.
   const legSwitch=document.getElementById('dzLegSwitch');
   let made=false;
   try{made=localStorage.getItem('dzLegMade')==='1';}catch{}
-  let preview, fitting=false;
+  let preview, fitting=false, outdated=false;
   function dispose(parts){
     if(parts)for(const part of Object.values(parts)){part._g.dispose();part._e.dispose();}
   }
@@ -281,7 +327,6 @@
     if(active!==fitting){
       fitting=active;
       view.hidden=active;
-      bar.hidden=!active;
       clearPreview();
       if(active){
         orbit.enabled=true;
@@ -302,28 +347,28 @@
     if(reason()||!ready())return;
     clearPreview();preview=makeLegs();sync();
   }
-  topBtn('Compare').onclick=compareLegs;
-  topBtn('Again').onclick=refit;
-  topBtn('Check').onclick=fit;
+  const mine=()=>preview===undefined?!!fittedLegs:!!preview;
+  btn('leg-stock').onclick=()=>{if(mine())compareLegs();};
+  btn('leg-mine').onclick=()=>{if(!mine())compareLegs();};
   function sync(dirty=false){
     const blocked=reason();
-    bar.querySelector('span').textContent=blocked||(preview?'내 다리 미리보기 중':preview===null?'원래 다리 미리보기 중':fittedLegs?'내 다리 적용 중 (모든 탭)':PH.run?'실행을 멈춘 뒤 바꿔요':'원래 다리');
-    topBtn('Compare').disabled=topBtn('Again').disabled=!!blocked;
-    topBtn('Check').disabled=!drawn;
+    if(dirty&&fittedLegs)outdated=true;
+    btn('leg-stock').setAttribute('aria-pressed',!mine());btn('leg-mine').setAttribute('aria-pressed',mine());
+    btn('leg-stock').disabled=btn('leg-mine').disabled=!!blocked;
     if(!made&&!blocked&&(fitting||fittedLegs||DesignTab.custom())){
       made=true;
       try{localStorage.setItem('dzLegMade','1');}catch{}
     }
-    legSwitch.hidden=!(fittedLegs||made&&!blocked)||!['code','show','lab','ctrl'].includes(MODE.cur);
+    legSwitch.hidden=!(fittedLegs||made&&(!blocked||lazy))||!['code','show','lab','ctrl'].includes(MODE.cur);
     legSwitch.setAttribute('aria-pressed',!!fittedLegs);
-    legSwitch.title=fittedLegs?'내 다리 적용 중 · 원래 다리로 되돌리기':'원래 다리 · 내 다리로 바꾸기';
+    legSwitch.textContent=fittedLegs?'↶ 원래 다리로 바꾸기':'🦿 내 다리로 바꾸기';
+    legSwitch.title=fittedLegs?'지금은 내 다리예요. 원래 다리로 되돌려요':'설계 탭에서 만든 다리로 바꿔 끼워요';
     badge.hidden=fitting||!legSwitch.hidden||!fittedLegs;
-    topBtn('Apply').disabled=btn('apply-leg').disabled=!!blocked&&!fittedLegs;
+    btn('apply-leg').disabled=!!blocked&&!fittedLegs;
     btn('fit').disabled=!drawn;
-    btn('refit').hidden=!!blocked;
-    if(dirty&&fittedLegs&&!blocked)result.textContent='설계가 바뀌었어요. 다시 끼우기를 눌러 주세요.';
+    btn('refit').hidden=!!blocked||!fittedLegs||!outdated;
     const b=btn('apply-leg');
-    b.title=b.textContent=topBtn('Apply').textContent=fittedLegs?'되돌리기':'전체 적용';
+    b.title=b.textContent=fittedLegs?'↶ 원래 다리로 되돌리기':'✔ 다른 탭에서도 이 다리 쓰기';
     b.setAttribute('aria-label',b.title);
     b.setAttribute('aria-pressed',!!fittedLegs);
   }
@@ -338,7 +383,7 @@
   function swap(next){
     clearPreview();
     const old=fittedLegs;
-    fittedLegs=next;
+    fittedLegs=next;outdated=false;
     displayLegs(next);
     dispose(old);
     sync();
@@ -363,11 +408,12 @@
     return next;
   }
   function applyLeg(){
+    solid();
     return !reason()&&ready()&&swap(makeLegs());
   }
   function restoreLeg(){return fittedLegs?ready()&&swap(null):true;}
   badge.onclick=restoreLeg;
-  legSwitch.onclick=topBtn('Apply').onclick=btn('apply-leg').onclick=()=>fittedLegs?restoreLeg():applyLeg();
+  legSwitch.onclick=btn('apply-leg').onclick=()=>fittedLegs?restoreLeg():applyLeg();
   btn('refit').onclick=refit;
   btn('edit-leg').onclick=()=>DesignTab.goStep(1);
   for(const [id,mode] of [['walk','code'],['dance','show'],['walk-compare','lab']])
@@ -411,7 +457,8 @@
     cancel();
     if(!drawn)return;
     const token=job;
-    btn('cancel-fit').hidden=false;
+    btn('cancel-fit').hidden=progress.hidden=false;btn('fit').hidden=true;
+    const act=!PH.on&&!PH.run&&ready();      // 화면 로봇도 같이 걷는다
     try{
       const parts=shapes(), meshes=fitScene(parts),legs=meshes.filter(x=>x.id&&x.tag);
       if(LEGTAGS.some(t=>!legs.some(x=>x.tag===t)||!jointPoints(t)))throw Error('조립 탭에서 네 다리를 먼저 완성해 주세요.');
@@ -426,10 +473,13 @@
         frames.push(pose.map((x,i)=>(x+end[i])/2),end);
         pose=end;
       }
-      let standing='',height='',count=0,worst=0;
+      let standing='',height='',count=0,worst=0,gap=0,bump=null;
       const hit=new Set();
+      progress.max=frames.length-1;
+      if(act)still=curD.slice();
       for(const [i,d] of frames.entries()){
-        result.textContent='걷기 점검 중 '+i+' / '+(frames.length-1);
+        progress.value=i;
+        if(act)applyD(d);
         await new Promise(requestAnimationFrame);
         if(token!==job)return;
         const fk=phFK(d),tags=new Set();
@@ -440,34 +490,41 @@
             if(leg===other)continue;
             const mat=inv.clone().multiply(other.world);
             const depth=F.overlap(other.points,mat.elements,solids[leg.id],refs[leg.id]);
-            if(depth){tags.add(leg.tag);worst=Math.max(worst,depth);}
+            if(depth){tags.add(leg.tag);if(depth>worst){worst=depth;bump=d;}}
           }
         }
+        paint(tags);tags.forEach(t=>hit.add(t));
+        map.querySelectorAll('g').forEach(g=>{g.dataset.s=hit.has(g.dataset.leg)?'bad':'ok';});
         if(i===0){
           standing=tags.size?'❌ 서 있을 때 겹쳐요 · '+[...tags].join(', '):'✅ 서 있을 때 새 겹침을 찾지 못했어요.';
           const low=(t,p)=>Math.min(...legs.filter(x=>x.tag===t).map(x=>F.bottom(p[x.id],x.world.elements)));
           const z=LEGTAGS.map(t=>low(t,parts)),diff=z.map((v,k)=>v-low(LEGTAGS[k],stock));
-          const gap=Math.max(...z)-Math.min(...z);
+          gap=Math.max(...z)-Math.min(...z);
           height=(gap>1?'⚠️':'✅')+' 네 발 높이 차이 '+fmt(gap)+' mm'+(gap>1?' · 몸이 기울 수 있어요':'')+'\n원래 발끝보다 '+diff.map((v,k)=>LEGTAGS[k]+' '+fmt(Math.abs(v))+' mm '+(v<0?'낮음':'높음')).join(', ');
-        }else if(tags.size){count++;tags.forEach(t=>hit.add(t));}
+        }else if(tags.size)count++;
       }
-      result.textContent=[standing,(count?'❌':'✅')+' 걸을 때 '+count+'/'+(frames.length-1)+'장 겹침 '+[...hit].join(', '),'가장 깊이 겹친 곳 약 '+fmt(worst)+' mm',height].join('\n');
+      if(act&&bump){applyD(bump);paint(hit);}      // 가장 깊이 부딪힌 자세에서 멈춘다
+      else if(act){applyD(still);still=null;}
+      result.textContent=hit.size?(hit.size===LEGTAGS.length?'네':[...hit].join(', '))+' 다리가 부딪혀요':gap>1?'안 부딪혀요. 다리 길이가 달라 몸이 기울 수 있어요':'부딪히지 않고 잘 걸어요!';
+      result.parentElement.dataset.s=hit.size?'bad':gap>1?'warn':'ok';
+      nums.parentElement.hidden=false;
+      nums.textContent=[standing,(count?'❌':'✅')+' 걸을 때 '+count+'/'+(frames.length-1)+'장 겹침 '+[...hit].join(', '),'가장 깊이 겹친 곳 약 '+fmt(worst)+' mm',height,'원래도 맞닿는 곳은 빼고 약 1 mm 간격으로 살펴봤어요.'].join('\n');
       return {count,worst,standing,height};
     }catch(e){result.textContent='⚠️ '+e.message;}
-    finally{if(job===token)btn('cancel-fit').hidden=true;}
+    finally{if(job===token){btn('cancel-fit').hidden=progress.hidden=true;btn('fit').hidden=false;}}
   }
   btn('fit').onclick=fit;
   btn('cancel-fit').onclick=cancel;
   Object.assign(DesignTab,{applyLeg,restoreLeg,fit,syncMode});
-  onShapeChange=()=>{clearPreview();cancel();sync(true);};
+  onShapeChange=()=>{clearPreview();cancel();sync(true);editor.stale();};
   cancel();syncMode();
   async function load(file){
     if(!file)return;
-    const id=++serial;
+    const id=++loads;      // 읽는 동안 도형을 만져도 가져오기는 이어진다
     try{
       if(file.size>G.maxBytes) throw Error('20MB 이하의 파일을 골라 주세요.');
       const buf=await file.arrayBuffer();
-      if(id!==serial)return;
+      if(id!==loads)return;
       const p=/\.obj$/i.test(file.name)?G.readObj(new TextDecoder().decode(buf)):G.read(buf);
       const m=G.mount(p), a=G.anchor(p,m||null);
       info(p,'내 모양');
@@ -475,10 +532,10 @@
       offset=m?mount.origin:G.anchor(base,null);
       for(let i=0;i<p.length;i++) p[i]-=a[i%3];
       editor.uploaded(C.transform(p,[1,1,1],offset));
-    }catch(e){if(id!==serial)return; DesignTab.goStep(1); find("#uploadD").open=true; find('#infoD').textContent=e.message;}
+    }catch(e){if(id!==loads)return; DesignTab.goStep(1); editor.openFiles(); find('#infoD').textContent=e.message;}
   }
-  find('input[type=file]').onchange=e=>{load(e.target.files[0]); e.target.value='';};
-  for(const el of [panel,view]){
+  fileInput.onchange=e=>{load(e.target.files[0]); e.target.value='';};
+  for(const el of [panel,view,uploadCard]){
     el.ondragover=e=>e.preventDefault();
     el.ondrop=e=>{e.preventDefault(); e.stopPropagation(); load(e.dataTransfer.files[0]);};
   }

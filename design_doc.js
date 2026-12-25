@@ -1,12 +1,13 @@
 const DesignDoc=(()=>{
  const decorations={star:'별',heart:'하트',hex:'육각형',bolt:'번개',ring:'고리'};
- const names={...decorations,box:'상자',cyl:'원기둥',sphere:'구',cone:'원뿔',wedge:'쐐기',ribs:'가로 결',blade:'날',stl:'가져온 모양'};
+ const names={...decorations,text:'글자',draw:'그린 모양',foot:'발',box:'상자',cyl:'원기둥',sphere:'구',cone:'원뿔',wedge:'쐐기',ribs:'가로 결',blade:'뼈대',stl:'가져온 모양'};
  let seq=0;
  function object(type,pos,size,params={}){
    return {id:Date.now()+'-'+seq++,type,hole:false,ghost:false,name:names[type],pos,rot:[0,0,0],size,params};
  }
  function syncBlade(doc){
    const blade=doc.objects[0],points=blade.params.points;
+   if(blade.name==='날')blade.name=names.blade;      // 예전에 저장한 설계의 이름
    for(let k=0;k<2;k++){
      const values=points.map(p=>p[k]),lo=Math.min(...values),hi=Math.max(...values);
      blade.pos[k]=(lo+hi)/2;blade.size[k]=hi-lo;
@@ -45,11 +46,11 @@ const DesignDoc=(()=>{
    const past=[],future=[];
    const key=d=>JSON.stringify(d,(k,v)=>k==='vertices'||k==='selection'?undefined:v);
    let last=copy(doc);
-   return {past,future,select(){last.selection=doc.selection.slice();},
+   return {past,future,reset(){past.length=future.length=0;last=copy(doc);},select(){last.selection=doc.selection.slice();},
      commit(){
-       if(key(last)===key(doc))return;
+       if(key(last)===key(doc))return false;
        past.push(last);if(past.length>100)past.shift();
-       future.length=0;last=copy(doc);
+       future.length=0;last=copy(doc);return true;
      },
      restore(redo=false){
        const src=redo?future:past;
