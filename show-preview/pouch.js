@@ -1717,7 +1717,7 @@
     else askPlace($('pouchLoad'),'<b>블록 '+cards.length+'개</b>를 어떻게 불러올까요?<br><span>주머니에 담아 둔 블록이 있어요</span>','담아 둔 블록 뒤에 붙여요','주머니를 입력창 코드로 바꿔요 (Ctrl+Z 로 되돌려요)',load,'주머니 바꾸기');
   };
 
-  const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
+  const roMsg = () => tst(window.CoopUI?.why() || '«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
   // 명령은 한 줄 단위다. 선택한 글자도 지우지 않고 삽입 지점만 정한다.
   function cursorPlace(ta){
     const pos=ta.selectionDirection==='backward'?ta.selectionStart:ta.selectionEnd;
