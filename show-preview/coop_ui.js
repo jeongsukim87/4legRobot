@@ -12,12 +12,13 @@
   const css = document.createElement('style'); css.textContent = `
 #coBtn{margin-left:auto}#shSecEd>summary{display:flex;align-items:center;gap:6px}#shSecEd>summary::before{flex:none}
 #coBar{margin:4px 6px 8px;padding:8px 10px;border-radius:9px;background:#1a2340;border:1px solid #4a5a88;font-size:13px}#coBar[hidden],#coStep[hidden],#coDlg [hidden]{display:none!important}
-#coBar .top{display:flex;align-items:center;gap:6px;white-space:nowrap}#coBar .top b{font-size:17px;letter-spacing:2px;color:#ffd166}#coBar .top button{margin-left:auto;padding:4px 7px;font-size:12px;white-space:nowrap;width:auto;flex:none}
+#coBar .top{display:flex;align-items:center;gap:6px;white-space:nowrap}#coBar .top b{font-size:16px;color:#ffd166}#coBar .top button{margin-left:auto;padding:4px 7px;font-size:12px;white-space:nowrap;width:auto;flex:none}
 #coBar .top .lk{margin-left:auto}#coBar .top .lk+button{margin-left:0}#coBar .who span.off{opacity:.45}#coBar .who{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}#coBar .who span{padding:3px 9px;border-radius:99px;color:#fff;white-space:nowrap}#coBar .say{margin-top:8px;padding:4px 8px;border-radius:7px;background:#17402b;color:#c9f7dc}#coBar .say.now{background:#5a4108;color:#fff0c9;font-weight:700}#coBar .try{margin-top:6px;color:#ffd9a0;font-size:12px}
 #coStep{display:flex;align-items:center;gap:0;font-size:12.5px;flex-wrap:wrap}#coStep button{margin-right:8px;padding:3px 10px!important}#coStep em{font-style:normal;padding:2px 9px;border-radius:99px;background:#232c42;color:#8f9cc0;white-space:nowrap}#coStep em.ok{background:#1f5a3c;color:#c9f7dc}#coStep em.now{background:#6b4d08;color:#ffe6a6}#coStep em.no{background:#6e2a22;color:#ffd3cb}
 #coStep u{width:22px;height:3px;background:#2c3a5a;position:relative;overflow:hidden;text-decoration:none}#coStep u.ok{background:#3f9c69}#coStep u.now::after{content:"";position:absolute;inset:0;width:10px;background:#ffd166;animation:coRun .9s linear infinite}@keyframes coRun{from{left:-10px}to{left:22px}}#coStep small{margin-left:8px;color:#cfe0ff}
 #coDlg{border:1px solid #4f9cff;border-radius:16px;padding:18px 20px;background:#121a2e;color:#e8ecf5;word-break:keep-all;width:min(560px,92vw);box-sizing:border-box}#coDlg::backdrop{background:#0009}#coDlg h2{margin:0;font-size:18px;display:flex;align-items:center}#coDlg h2 button{margin-left:auto}#coDlg p{margin:10px 0;font-size:14px;line-height:1.6}
 #coDlg .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}#coDlg .two>div{border:1px solid #3a4a78;border-radius:12px;padding:14px;text-align:center;background:#182240}#coDlg .two b{display:block;font-size:15px;margin:2px 0 4px}#coDlg .two small{display:block;color:#b8c5e6;font-size:12.5px;min-height:34px}#coDlg .big{font-size:30px}#coDlg .two button{width:100%;margin-top:8px;padding:9px}#coDlg input{width:100%;box-sizing:border-box;padding:7px;font-size:18px;letter-spacing:5px;text-align:center;background:#0d1322;color:#fff;border:1px solid #4a5a88;border-radius:8px}
+#coDlg h3{margin:16px 0 8px;font-size:15px}#coDlg .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:250px;overflow:auto}#coDlg .rooms p{grid-column:1/-1;margin:0;padding:14px;border:1px dashed #3a4a78;border-radius:12px;text-align:center;color:#b8c5e6}#coDlg .rooms button{display:flex;flex-direction:column;align-items:center;gap:2px;width:auto;margin:0;padding:12px 8px;border-radius:12px;background:#1d2c55;border:1px solid #4f6fc0;min-width:0}#coDlg .rooms button:hover{background:#294081}#coDlg .rooms i{font-size:34px;font-style:normal;line-height:1.2}#coDlg .rooms b{font-size:15px}#coDlg .rooms small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b8c5e6;font-size:12px}#coDlg .two.one{grid-template-columns:1fr}#coDlg .two.one small{min-height:0}#coDlg .hi{text-align:center;margin:18px 0}#coDlg .hi div{font-size:64px;line-height:1.2}#coDlg .hi b{font-size:20px}
 #coDlg svg{display:block;width:100%;height:auto;margin-top:12px}#coDlg .sub{margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:#b8c5e6}#coDlg details{margin-top:12px;font-size:13px}#coDlg details input{font-size:13px;letter-spacing:0;text-align:left;margin:6px 0}#coDlg pre{max-height:220px;overflow:auto;background:#0d1322;padding:10px;border-radius:8px;font-size:12px}#coDlg .pri{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}#coDlg .row{display:flex;gap:8px;justify-content:flex-end;background:none;padding:0;border:0}
 @keyframes coFly{0%{transform:translate(0,0);opacity:0}15%{opacity:1}80%{transform:translate(var(--x),var(--y));opacity:1}100%{transform:translate(var(--x),var(--y));opacity:0}}#coDlg .fly{animation:coFly 2.8s ease-in-out infinite}
 @media(max-width:520px){#coDlg .two{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){#coDlg .fly,#coStep u.now::after{animation:none}}`; document.head.append(css);
@@ -26,21 +27,49 @@
   const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'coBtn'; btn.textContent = '🤝 같이 만들기'; btn.title = '구간을 나눠 맡아 여러 컴퓨터에서 같이 만들어요';
   const bar = document.createElement('div'); bar.id = 'coBar'; bar.hidden = true; const step = document.createElement('span'); step.id = 'coStep'; step.hidden = true; const dlg = document.createElement('dialog'); dlg.id = 'coDlg'; document.body.append(dlg);
 
+  /* 방 이름: 번호 대신 그림으로 부른다 (번호는 안에서만 쓴다) */
+  const PLACE = '🍎 사과,🍌 바나나,🍇 포도,🍉 수박,🍓 딸기,🥕 당근,🌽 옥수수,🍄 버섯,🌵 선인장,🍩 도넛,🍪 쿠키,🌟 별,🌙 달,🌈 무지개,🚀 로켓,🚗 자동차,⛵ 돛단배,🎈 풍선,🎁 선물,🎸 기타,🥁 북,🏀 농구공,☂ 우산,🔔 종'.split(',').map(x => x.split(' ')), spot = no => PLACE[no % PLACE.length], call = no => spot(no).join(' ') + ' 방', word = no => spot(no)[1] + ' 방';
+  /* 편지가 가는 길: 우리 반 링크(갤러리와 같은 곳)가 먼저. 따로 만든 우편함은 그 초대 링크로 왔거나 반 연결이 없을 때만 */
+  let old = false; const onlyMail = () => { try { return sessionStorage.getItem('coopVia') === 'mail'; } catch { return false; } };
+  function way() {
+    const c = window.classLink?.(), u = MAIL(); if (u && (!c || old || onlyMail())) return { id: u, send: p => post(u, p) }; if (!c) return null;
+    const go = async p => { if (!c.local) return post(c.url, { ...p, ban: c.ban, key: c.key }); try { return await c.school(p); } catch { return null; } };
+    return { id: c.url + ' ' + c.ban, cls: c, send: async (p, open) => { const r = await go({ act: 'mail', mail: open === undefined ? p : { ...p, open } }); return r?.ok ? r : null; }, rooms: () => go({ act: 'rooms' }) };
+  }
   const MAIL = () => { try { const v = localStorage.getItem('coopMail') || ''; return OK.test(v) ? v : ''; } catch { return ''; } };
-  function show(title, html) { dlg.oncancel = null; dlg.innerHTML = `<h2><span></span><button type="button" data-x aria-label="닫기">✕</button></h2>${html}`; dlg.querySelector('h2 span').textContent = title; dlg.querySelector('[data-x]').onclick = () => { dlg.oncancel?.(); dlg.close(); }; if (!dlg.open) dlg.showModal(); return s => dlg.querySelector(s); }
+  let turn = 0; function show(title, html) { turn++; dlg.oncancel = null; dlg.innerHTML = `<h2><span></span><button type="button" data-x aria-label="닫기">✕</button></h2>${html}`; dlg.querySelector('h2 span').textContent = title; dlg.querySelector('[data-x]').onclick = () => { dlg.oncancel?.(); dlg.close(); }; if (!dlg.open) dlg.showModal(); return s => dlg.querySelector(s); }
+  const again = ($d, list) => { for (const s of list) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pri'; b.textContent = `↩ ${call(s.no)}에 이어서 ${s.host ? '(방장)' : ''}`; b.onclick = () => s.host ? openRoom(s) : joinRoom(s.no, s); $d('[data-again]').append(b); } $d('[data-again]').hidden = !list.length; };
+  const need = n => n < 2 ? `<p>${n ? '✂ 방을 열려면 먼저 시간표에서 구간을 나눠 두세요. 한 사람이 하나씩 맡아요.' : '🎵 방을 열려면 먼저 ① 음악을 고르고, ✂ 구간을 나눠 주세요.'}</p>` : '';
+  const tryOut = () => { dlg.close(); practice(true, String(1000 + Math.floor(Math.random() * 9000))); };
+  /* 초대 링크로 왔을 때: 어느 방인지 보여 주고 한 번만 누른다 */
+  function invited(no) { const $d = show('🤝 같이 만들기', `<div class="hi"><div>${spot(no)[0]}</div><b>${word(no)}</b></div><div class="row"><button type="button">다른 방 보기</button><button type="button" class="pri">🚪 들어가기</button></div>`), [a, b] = dlg.querySelectorAll('.row button'); a.onclick = () => door(); b.onclick = () => joinRoom(no); b.focus(); }
+  /* 우리 반 링크로 이어져 있을 때: 열린 방을 눌러 들어간다. 창이 열려 있는 동안 4초마다 새로 본다 */
+  async function classDoor(w) {
+    const n = secs().length, list = (await saved()).filter(s => s.via === w.id), $d = show('🤝 같이 만들기', `${PIC}<div data-again class="sub"></div><h3>🚪 우리 반에 열린 방</h3><div class="rooms" role="status"><p>⏳ 찾는 중이에요…</p></div><div class="two one"><div><b>👑 내가 방장 하기</b><small>친구들이 만든 구간이 내 컴퓨터에 모여요</small><button type="button" class="pri" data-open>방 열기</button></div></div>${need(n)}<div class="sub"><button type="button" data-try>🧪 혼자 연습해 보기</button></div>`), t = turn;
+    again($d, list); $d('[data-open]').disabled = $d('[data-try]').disabled = !n; $d('[data-open]').onclick = () => openRoom(); $d('[data-try]').onclick = tryOut;
+    for (let was = ''; dlg.open && t === turn; await nap(4000)) {
+      const r = await w.rooms(), box = $d('.rooms'); if (!dlg.open || t !== turn) return;
+      if (r && !r.ok && /알 수 없는 요청|반과 주소/.test(r.msg)) { old = true; if (MAIL()) return door(); box.innerHTML = '<p>🔧 아직 준비가 안 됐어요. 선생님이 우리 반 시트를 새 버전으로 바꾸면 쓸 수 있어요.</p>'; $d('[data-open]').disabled = true; return; }
+      const rooms = r?.ok ? r.rooms.filter(x => !list.some(s => s.host && s.no === x.no)) : null, key = JSON.stringify(rooms); if (key === was) continue; was = key;
+      if (!rooms) { box.innerHTML = '<p></p>'; box.firstChild.textContent = r?.msg || '📡 인터넷을 확인해 주세요. 이어지면 저절로 나와요.'; continue; }
+      box.innerHTML = rooms.length ? '' : '<p>아직 없어요. 방장이 방을 열면 여기에 나타나요.</p>';
+      for (const x of rooms) { const b = document.createElement('button'), s = document.createElement('small'); b.type = 'button'; b.innerHTML = `<i>${spot(x.no)[0]}</i><b>${word(x.no)}</b>`; s.textContent = '👥 ' + x.n + '명' + (x.song ? ' · 🎵 ' + x.song : ''); b.append(s); b.onclick = () => joinRoom(x.no); box.append(b); }
+    }
+  }
   async function door(want = '') {
-    const n = secs().length, real = !!MAIL(), old = real ? await saved() : [];
-    const $d = show('🤝 같이 만들기', `${PIC}<div data-again class="sub"></div><div class="two"><div><div class="big">👑</div><b>방 열기</b><small>친구들이 만든 구간이 내 컴퓨터에 모여요</small><button type="button" class="pri" data-open>방 열기</button></div><div><div class="big">🚪</div><b>들어가기</b><small><input inputmode="numeric" maxlength="4" placeholder="0000" aria-label="방 번호 네 자리"></small><button type="button" data-join>들어가기</button></div></div>${n < 2 ? `<p>${n ? '✂ 방을 열려면 먼저 시간표에서 구간을 나눠 두세요. 한 사람이 하나씩 맡아요.' : '🎵 방을 열려면 먼저 ① 음악을 고르고, ✂ 구간을 나눠 주세요.'}</p>` : ''}${real ? '<div class="sub"><button type="button" data-try>🧪 혼자 연습해 보기</button></div>' : '<p style="color:#ffd9a0">🧪 지금은 연습 방이에요. 친구 컴퓨터와 이으려면 선생님이 주신 «같이 만들기» 링크를 한 번 열어요.</p>'}<details><summary>📮 선생님: 우편함 주소</summary><input data-addr aria-label="우편함 주소" placeholder="https://script.google.com/macros/s/…/exec"><button type="button" data-addrgo>확인하기</button> <span data-say role="status"></span></details>`);
-    for (const s of old) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pri'; b.textContent = `↩ ${s.no}번 방에 이어서 ${s.host ? '(방장)' : ''}`; b.onclick = () => s.host ? openRoom(s) : joinRoom(s.no, s); $d('[data-again]').append(b); } $d('[data-again]').hidden = !old.length;
-    const num = $d('.two input'); num.value = want; $d('[data-open]').disabled = !n; $d('[data-join]').disabled = !real && !n; if ($d('[data-try]')) { $d('[data-try]').disabled = !n; $d('[data-try]').onclick = () => { dlg.close(); practice(true, String(1000 + Math.floor(Math.random() * 9000))); }; }
-    $d('[data-open]').onclick = () => { if (real) return openRoom(); dlg.close(); practice(true, String(1000 + Math.floor(Math.random() * 9000))); };
+    const w = way(); if (want && w) return invited(want); if (w?.cls) return classDoor(w);
+    const n = secs().length, real = !!w, old = real ? (await saved()).filter(s => s.via === w.id) : [];
+    const $d = show('🤝 같이 만들기', `${PIC}<div data-again class="sub"></div><div class="two"><div><div class="big">👑</div><b>방 열기</b><small>친구들이 만든 구간이 내 컴퓨터에 모여요</small><button type="button" class="pri" data-open>방 열기</button></div><div><div class="big">🚪</div><b>들어가기</b><small><input inputmode="numeric" maxlength="4" placeholder="0000" aria-label="방 번호 네 자리"></small><button type="button" data-join>들어가기</button></div></div>${need(n)}${real ? '<div class="sub"><button type="button" data-try>🧪 혼자 연습해 보기</button></div>' : '<p style="color:#ffd9a0">🧪 지금은 연습 방이에요. 친구 컴퓨터와 이으려면 선생님이 주신 <b>우리 반 링크</b>를 한 번 열어요.</p>'}<details><summary>📮 선생님: 우편함 주소</summary><input data-addr aria-label="우편함 주소" placeholder="https://script.google.com/macros/s/…/exec"><button type="button" data-addrgo>확인하기</button> <span data-say role="status"></span></details>`);
+    again($d, old);
+    const num = $d('.two input'); num.value = want; $d('[data-open]').disabled = !n; $d('[data-join]').disabled = !real && !n; if ($d('[data-try]')) { $d('[data-try]').disabled = !n; $d('[data-try]').onclick = tryOut; }
+    $d('[data-open]').onclick = () => { if (real) return openRoom(); tryOut(); };
     const join = () => { if (!/^\d{4}$/.test(num.value)) { num.focus(); num.placeholder = '네 자리'; return; } if (real) return joinRoom(num.value); dlg.close(); practice(false, num.value); }; $d('[data-join]').onclick = join; num.onkeydown = e => { if (e.key === 'Enter' && !$d('[data-join]').disabled) join(); }; if (want) $d('[data-join]').classList.add('pri');
     $d('[data-addrgo]').onclick = async () => {
       const v = $d('[data-addr]').value.trim(), say = t => { const e = $d('[data-say]'); if (e) e.textContent = t; }; if (/\/dev$/.test(v)) return say('⚠ 끝이 /exec 인 주소를 복사해 주세요.'); if (!OK.test(v)) return say('⚠ https://script.google.com 으로 시작하고 /exec 로 끝나야 해요.');
       say('⏳ 확인하는 중…'); if (!await post(v, { room: 'check' + secret().slice(0, 6), k: 1, who: secret(), seen: {} })) return say('⚠ 우편함이 대답하지 않아요. 배포할 때 «모든 사용자»를 골랐는지 봐 주세요.'); localStorage.setItem('coopMail', v); door();
     };
   }
-  function ask(title, text, yes, no, f) { dlg.innerHTML = `<h2></h2><p></p><div class="row"><button type="button" class="pri"></button><button type="button"></button></div>`; dlg.querySelector('h2').textContent = title; dlg.querySelector('p').textContent = text; const [a, b] = dlg.querySelectorAll('.row button'); a.textContent = yes; b.textContent = no; a.onclick = () => dlg.close(); b.onclick = () => { dlg.close(); f(); }; dlg.showModal(); }
+  function ask(title, text, yes, no, f) { turn++; dlg.innerHTML = `<h2></h2><p></p><div class="row"><button type="button" class="pri"></button><button type="button"></button></div>`; dlg.querySelector('h2').textContent = title; dlg.querySelector('p').textContent = text; const [a, b] = dlg.querySelectorAll('.row button'); a.textContent = yes; b.textContent = no; a.onclick = () => dlg.close(); b.onclick = () => { dlg.close(); f(); }; dlg.showModal(); }
 
   /* ───── 진짜 방 ─────
      내 화면의 구간(ShowCoop.secs)과 규칙(net.me)을 맞춘다. shown = 마지막으로 서로 같았던 내용 → 이것과 다르면 «내가 고친 것».
@@ -59,44 +88,47 @@
     return out.sort((a, b) => b.at - a.at);
   }
   function keep(N, out = 0) {
-    const m = N.me, v = { host: N.host, no: N.no, who: m.who, out, ...(N.host ? { people: m.people, alts: m.alts, parts: [...m.parts].map(([id, p]) => ({ id, ...p })), show: E().snapshot() } : { k: m.sure ? m.k : 0, mine: [...m.mine], asks: m.asks, ask: m.ask, before: N.before?.name || '', show: N.in ? E().snapshot() : null }) }, t = JSON.stringify(v);
+    const m = N.me, v = { host: N.host, no: N.no, via: N.via.id, who: m.who, out, ...(N.host ? { people: m.people, alts: m.alts, parts: [...m.parts].map(([id, p]) => ({ id, ...p })), show: E().snapshot() } : { k: m.sure ? m.k : 0, mine: [...m.mine], asks: m.asks, ask: m.ask, before: N.before?.name || '', show: N.in ? E().snapshot() : null }) }, t = JSON.stringify(v);
     if (N.kept === t && now() - N.keptAt < 60000) return true; try { localStorage.setItem(KEEP + m.who, JSON.stringify({ at: now(), ...v })); N.kept = t; N.keptAt = now(); return true; } catch { return false; }
   }
-  const base = (N, url) => ({ mail: p => post(url, p), now, room: 'show' + N.no, who: N.who });
+  /* 방장은 편지마다 «우리 반에 열린 방» 에 보일 것을 같이 적는다. 닫을 때는 지운다 */
+  const sign = N => !N.host || !N.me ? undefined : N.me.over ? null : { song: N.me.about?.n || '', n: 1 + Object.values(N.me.people).filter(p => !p.bye).length };
+  const base = N => ({ mail: p => N.via.send(p, sign(N)), now, room: 'show' + N.no, who: N.who });
   const waitBox = (title, text) => { const $d = show(title, '<p></p><div class="row"><button type="button">그만두기</button></div>'); $d('p').textContent = text; return $d; };
   const oops = (title, text) => { const $d = show(title, '<p></p><div class="row"><button type="button" class="pri">알겠어요</button></div>'); $d('p').textContent = text; $d('.row button').onclick = () => dlg.close(); };
 
   async function openRoom(s) {
-    const url = MAIL(), N = { host: true, no: s?.no, who: s?.who || secret(), shown: new Map(), typed: new Map(), at: new Map() }; let stop = false; const $d = waitBox('👑 방 열기', '⏳ 방을 여는 중이에요…'); $d('.row button').onclick = () => { stop = true; dlg.close(); }; dlg.oncancel = () => { stop = true; };
+    const N = { host: true, via: way(), no: s?.no, who: s?.who || secret(), shown: new Map(), typed: new Map(), at: new Map() }; let stop = false; const $d = waitBox('👑 방 열기', '⏳ 방을 여는 중이에요…'); $d('.row button').onclick = () => { stop = true; dlg.close(); }; dlg.oncancel = () => { stop = true; };
     N.free = await hold(N.who); if (!N.free) return oops('👑 방 열기', '이 방은 다른 창에서 열려 있어요.');
     try {
       if (s && !E().same(s.show)) { await E().backup('이어서 열기 전 작업 ' + stamp()); await E().back({ state: s.show }); }
       await E().key();
     } catch (e) { N.free(); return oops('👑 방 열기', e.say || '곡을 준비하지 못했어요. 다시 해 주세요.'); }
+    const used = new Set(s || !N.via.cls ? [] : ((await N.via.rooms())?.rooms || []).map(r => spot(r.no)));      // 다른 방과 그림이 겹치지 않게
     for (let i = 0; i < 6 && !stop; i++) {
-      let clash = false; if (!s) N.no = String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000);
-      N.me = new Host({ ...base(N, url), parts: s?.parts || secs().map(x => ({ id: x.id, code: E().body(x) })), people: s?.people, alts: s?.alts, about: E().about(), busy: () => { clash = true; }, onsave: (id, body, alt) => { if (!alt) { E().write([{ id, body }]); N.shown.set(id, body); } if (!keep(N)) return new Promise(r => setTimeout(r, 2500)); } });
+      let clash = false; if (!s) for (let j = 0; j < 200; j++) { N.no = String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000); if (!used.has(spot(N.no))) break; }
+      N.me = new Host({ ...base(N), parts: s?.parts || secs().map(x => ({ id: x.id, code: E().body(x) })), people: s?.people, alts: s?.alts, about: E().about(), busy: () => { clash = true; }, onsave: (id, body, alt) => { if (!alt) { E().write([{ id, body }]); N.shown.set(id, body); } if (!keep(N)) return new Promise(r => setTimeout(r, 2500)); } });
       for (const [id, p] of N.me.parts) N.shown.set(id, p.code); scan(N, true);
-      if (await N.me.sync()) { if (stop) break; dlg.oncancel = null; dlg.close(); N.link = window.CoopLink.host(N.me); net = N; room = { host: true, no: N.no, me: 0, people: new Map(), parts: new Map() }; keep(N); tick(N, true); if (s) window.toast?.('↩ ' + N.no + '번 방을 이어서 열었어요'); return run(N); }
+      if (await N.me.sync()) { if (stop) break; dlg.oncancel = null; dlg.close(); N.link = window.CoopLink.host(N.me); net = N; room = { host: true, no: N.no, me: 0, people: new Map(), parts: new Map() }; keep(N); tick(N, true); if (s) window.toast?.('↩ ' + call(N.no) + '을 이어서 열었어요'); return run(N); }
       if (!clash) break; if (s) { s = null; N.who = secret(); }
     }
-    N.free(); if (!stop) oops('👑 방 열기', '우편함에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.');
+    N.free(); if (!stop) oops('👑 방 열기', '연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.');
   }
   const stamp = () => new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\s/g, ' ');
 
   async function joinRoom(no, s) {
-    s ||= (await saved(true)).find(x => !x.host && x.no === no);
-    const url = MAIL(), N = { host: false, no, who: s?.who || secret(), shown: new Map(), typed: new Map(), at: new Map(), own: new Set(), old: s }; const $d = waitBox('🚪 ' + no + '번 방', '⏳ 방장을 찾는 중이에요…'), quit = () => { N.gone = N.me && (N.me.dead = true); N.link?.stop(); N.free?.(); }; $d('.row button').onclick = () => { quit(); dlg.close(); }; dlg.oncancel = quit;
-    N.free = await hold(N.who); if (!N.free) return oops('🚪 ' + no + '번 방', '이 방은 다른 창에서 열려 있어요.');
-    N.me = new Member({ ...base(N, url), k: s?.k, mine: s?.mine, asks: s?.asks, ask: s?.ask }); N.link = window.CoopLink.member(N.me);
-    N.lost = setTimeout(() => { if (!N.in && !N.gone && dlg.open) $d('p').textContent = N.me.miss > 1 ? '📡 우편함에 연결되지 않아요. 인터넷을 확인해 주세요. 이어지면 저절로 들어가요.' : '아직 못 찾았어요. 방 번호가 맞는지, 방장이 방을 열어 두었는지 확인해 주세요. 찾으면 저절로 들어가요.'; }, 15000);
+    const via = way(); s ||= (await saved(true)).find(x => !x.host && x.no === no && x.via === via.id);
+    const N = { host: false, no, via, who: s?.who || secret(), shown: new Map(), typed: new Map(), at: new Map(), own: new Set(), old: s }; const $d = waitBox(call(no), '⏳ 방장을 찾는 중이에요…'), quit = () => { N.gone = N.me && (N.me.dead = true); N.link?.stop(); N.free?.(); }; $d('.row button').onclick = () => { quit(); dlg.close(); }; dlg.oncancel = quit;
+    N.free = await hold(N.who); if (!N.free) return oops(call(no), '이 방은 다른 창에서 열려 있어요.');
+    N.me = new Member({ ...base(N), k: s?.k, mine: s?.mine, asks: s?.asks, ask: s?.ask }); N.link = window.CoopLink.member(N.me);
+    N.lost = setTimeout(() => { if (!N.in && !N.gone && dlg.open) $d('p').textContent = N.me.miss > 1 ? '📡 연결되지 않아요. 인터넷을 확인해 주세요. 이어지면 저절로 들어가요.' : '아직 못 찾았어요. ' + (via.cls ? '' : '방 번호가 맞는지, ') + '방장이 방을 열어 두었는지 확인해 주세요. 찾으면 저절로 들어가요.'; }, 15000);
     return run(N);
   }
 
   async function run(N) {
     while (!N.gone) {
       await N.me.sync(); if (N.gone) break;
-      if (!N.host) { if (N.me.full && !N.in) { N.gone = N.me.dead = true; N.link.stop(); N.free(); return oops('🚪 ' + N.no + '번 방', '방이 가득 찼어요. 대원은 6명까지 들어갈 수 있어요.'); } try { if (await settle(N) === false) return; } catch (e) { N.gone = N.me.dead = true; N.link.stop(); N.free(); if (net === N) { net = room = null; paint(); E().refresh(); } return oops('🚪 ' + N.no + '번 방', e.say || '방장의 곡을 여는 데 실패했어요. 다시 들어와 주세요.'); } }
+      if (!N.host) { if (N.me.full && !N.in) { N.gone = N.me.dead = true; N.link.stop(); N.free(); return oops(call(N.no), '방이 가득 찼어요. 대원은 6명까지 들어갈 수 있어요.'); } try { if (await settle(N) === false) return; } catch (e) { N.gone = N.me.dead = true; N.link.stop(); N.free(); if (net === N) { net = room = null; paint(); E().refresh(); } return oops(call(N.no), e.say || '방장의 곡을 여는 데 실패했어요. 다시 들어와 주세요.'); } }
       if (N.in || N.host) tick(N);
       const t = now(), f = N.me.fast; while (!N.gone && N.me.fast === f && now() - t < N.me.next()) { await nap(150); if (!N.gone && (N.in || N.host)) { scan(N); tick(N); } }
     }
@@ -115,14 +147,14 @@
   }
   /* 대원: 방장이 보낸 곡을 화면에 맞춘다 */
   async function settle(N) {
-    const m = N.me; if (!m.sure || !m.about) return; if (m.over && !N.in && !N.old) { N.gone = m.dead = true; N.link.stop(); N.free(); oops('🚪 ' + N.no + '번 방', '이 방은 방장이 닫았어요.'); return false; }
+    const m = N.me; if (!m.sure || !m.about) return; if (m.over && !N.in && !N.old) { N.gone = m.dead = true; N.link.stop(); N.free(); oops(call(N.no), '이 방은 방장이 닫았어요.'); return false; }
     const own = new Set([...m.parts].filter(([, p]) => p.owner === m.k).map(([id]) => id)), rows = f => m.about.s.filter(x => m.parts.has(x[0])).map(([id, name, start, end]) => ({ id, name, start, end, body: f(id) }));
     if (!N.in) {
       if (dlg.open && dlg.querySelector('p')) dlg.querySelector('p').textContent = '🎵 곡을 펼치는 중이에요…'; clearTimeout(N.lost); dlg.oncancel = e => e?.preventDefault(); dlg.querySelectorAll('button').forEach(b => b.disabled = true);
       const first = rows(id => own.has(id) && m.mine.get(id)?.code || m.parts.get(id).code);
       N.before = N.old?.show && E().same(N.old.show) ? N.old.before ? { name: N.old.before } : null : await E().backup('같이 만들기 전 작업 ' + stamp()); if (N.gone) return false;
       net = N; room = { host: false, no: N.no, me: m.k, people: new Map(), parts: new Map() }; await E().open(m.about, first); for (const r of first) N.shown.set(r.id, r.body); N.own = own; N.in = true; clearTimeout(N.lost); dlg.oncancel = null; if (dlg.open) dlg.close(); tick(N, true);
-      window.toast?.('🤝 ' + N.no + '번 방에 들어왔어요. 만들던 곡은 «저장한 작업»에 있어요'); return;
+      window.toast?.('🤝 ' + call(N.no) + '에 들어왔어요. 만들던 곡은 «저장한 작업»에 있어요'); return;
     }
     if (N.last !== m.n + '.' + m.last[0] || [...own].join() !== [...N.own].join()) {
       N.last = m.n + '.' + m.last[0]; const now1 = new Map(secs().map(s => [s.id, E().body(s)]));
@@ -151,7 +183,7 @@
     else if (!closed) { N.me.bye = 1; await Promise.race([N.me.sync(), nap(4000)]); }      // 나간다고 알리면서 남은 것도 보낸다
     N.me.dead = true; N.link.stop(); if (N.host) localStorage.removeItem(KEEP + N.who);
     if (!N.host) {
-      const left = N.me.mine.size, name = '같이 만든 곡 ' + N.no + ' (' + new Date().toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) + ')'; let ok = true;
+      const left = N.me.mine.size, name = '같이 만든 곡 · ' + word(N.no) + ' (' + stamp() + ')'; let ok = true;
       try { await E().backup(name); room = net = null; if (await E().back(N.before)) { if (N.before) await E().forget(N.before.name); } else ok = false; if (closed) localStorage.removeItem(KEEP + N.who); } catch { ok = false; }
       room = net = null; oops(closed ? '👑 방장이 방을 닫았어요' : '🚪 방에서 나왔어요', '같이 만든 곡은 «저장한 작업»에 «' + name + '»으로 남겨 두었어요.' + (ok ? N.before ? ' 화면은 들어오기 전에 만들던 곡으로 돌아왔어요.' : '' : ' 들어오기 전에 만들던 곡도 «저장한 작업»에 있어요.') + (closed && left ? ' ⚠ 마지막에 고친 것은 방장에게 가지 못했어요. 이 컴퓨터의 «' + name + '»에는 들어 있어요.' : ''));
     }
@@ -167,7 +199,8 @@
     yes.disabled = !s; yes.onclick = () => { const was = E().body(s); m.set(id, a.code); a.code = was; a.k = 0; N0(id); end(); }; no.onclick = () => { m.alts.splice(m.alts.indexOf(a), 1); end(); };
   }
   const N0 = id => { const c = net.me.parts.get(id).code; net.shown.set(id, c); E().write([{ id, body: c }]); };
-  async function invite() { const u = location.origin + location.pathname + '#coop=' + encodeURIComponent(MAIL()) + '&room=' + room.no; try { await navigator.clipboard.writeText(u); window.toast?.('🔗 복사했어요. 친구에게 보내 주세요'); } catch { const $d = show('🔗 초대 링크', '<p>이 주소를 복사해서 친구에게 보내 주세요.</p><input readonly>'); $d('input').value = u; $d('input').select(); } }
+  /* 초대 링크에는 방까지 들어 있다. 반 링크로 이어진 방이면 우리 반 연결도 같이 되니 링크 하나로 끝난다 */
+  async function invite() { const c = net.via.cls, at = location.origin + location.pathname, u = c ? at + '?' + new URLSearchParams({ gal: c.url, ban: c.ban }) + '#' + new URLSearchParams({ gkey: c.key, room: room.no }) : at + '#' + new URLSearchParams({ coop: net.via.id, room: room.no }); try { await navigator.clipboard.writeText(u); window.toast?.('🔗 복사했어요. 친구에게 보내 주세요'); } catch { const $d = show('🔗 초대 링크', '<p>이 주소를 복사해서 친구에게 보내 주세요.</p><input readonly>'); $d('input').value = u; $d('input').select(); } }
 
   /* 연습 방: 가짜 친구가 구간을 맡고 다 했다고 한다. 곡과 코드는 바꾸지 않는다 */
   function practice(host, no) {
@@ -185,12 +218,12 @@
   }
   function leave() {
     const b = busy(), others = room.host ? [...room.people].filter(([k, p]) => k && !p.off).length : 0, bye = net ? () => out() : () => { timers.forEach(clearTimeout); timers = []; for (const p of room.parts.values()) clearTimeout(p.t); room = null; paint(); E().refresh(); };
-    if (b.length) ask('아직 나가면 안 돼요', '«' + b.map(s => s.name).join('», «') + '» 반영이 아직 안 끝났어요.', '기다릴게요', '그래도 나갈래요', bye); else if (net?.me.alts?.length) ask('«다른 안»이 ' + net.me.alts.length + '개 남아 있어요', '방을 닫으면 «다른 안»은 사라져요. 구간을 눌러 «📄 다른 안»에서 먼저 볼 수 있어요.', '먼저 볼게요', '그래도 닫을래요', bye); else if (others) ask('친구 ' + others + '명이 아직 방에 있어요', '방을 닫으면 친구들이 고친 것이 반영되지 않아요.', '계속 할게요', '그래도 닫을래요', bye); else if (net && !room.host) ask('방에서 나갈까요?', '맡은 구간은 그대로 있어요. 같은 번호로 다시 들어오면 이어서 할 수 있어요.', '계속 할게요', '나갈래요', bye); else bye();
+    if (b.length) ask('아직 나가면 안 돼요', '«' + b.map(s => s.name).join('», «') + '» 반영이 아직 안 끝났어요.', '기다릴게요', '그래도 나갈래요', bye); else if (net?.me.alts?.length) ask('«다른 안»이 ' + net.me.alts.length + '개 남아 있어요', '방을 닫으면 «다른 안»은 사라져요. 구간을 눌러 «📄 다른 안»에서 먼저 볼 수 있어요.', '먼저 볼게요', '그래도 닫을래요', bye); else if (others) ask('친구 ' + others + '명이 아직 방에 있어요', '방을 닫으면 친구들이 고친 것이 반영되지 않아요.', '계속 할게요', '그래도 닫을래요', bye); else if (net && !room.host) ask('방에서 나갈까요?', '맡은 구간은 그대로 있어요. 같은 방에 다시 들어오면 이어서 할 수 있어요.', '계속 할게요', '나갈래요', bye); else bye();
   }
   function paint() {
     if (!room) btn.textContent = '🤝 같이 만들기'; btn.hidden = !!room; bar.hidden = !room; document.body.classList.toggle('coOn', !!room);
     const b = busy(); if (room) {
-      bar.innerHTML = `<div class="top">🤝 <span><b>${room.no}</b>번 방</span>${net && room.host ? '<button type="button" class="lk">🔗 초대</button>' : ''}<button type="button" class="bye">🚪 나가기</button></div><div class="who">${[...room.people].sort((a, b) => a[0] - b[0]).map(([k, p]) => `<span class="${p.off ? 'off' : ''}" style="background:${p.color}" title="${k === room.me ? '나' : p.off ? '자리를 비웠어요' : k === 0 || room.host ? WAY[p.way][1] : ''}">${p.icon} ${p.name}${k === room.me ? ' (나)' : p.off ? ' 💤' : room.host || k === 0 ? ' ' + WAY[p.way][0] : ''}</span>`).join('')}</div><div class="say${b.length || room.trouble ? ' now' : ''}">${room.trouble ? room.trouble : b.length ? '⏳ 반영 중이에요. 창을 닫지 마세요' : room.host ? '👑 친구들 구간이 여기에 저장돼요' : '✔ 내가 고친 것은 모두 반영됐어요'}</div>${room.practice ? '<div class="try">🧪 연습 방 · 친구는 가짜예요</div>' : ''}`; bar.querySelector('.bye').onclick = leave; if (bar.querySelector('.lk')) bar.querySelector('.lk').onclick = invite;
+      bar.innerHTML = `<div class="top"><span data-no="${room.no}"><b>${call(room.no)}</b>${net && !net.via.cls ? ` · ${room.no}번` : ''}</span>${net && room.host && !net.via.cls?.local ? '<button type="button" class="lk">🔗 초대</button>' : ''}<button type="button" class="bye">🚪 나가기</button></div><div class="who">${[...room.people].sort((a, b) => a[0] - b[0]).map(([k, p]) => `<span class="${p.off ? 'off' : ''}" style="background:${p.color}" title="${k === room.me ? '나' : p.off ? '자리를 비웠어요' : k === 0 || room.host ? WAY[p.way][1] : ''}">${p.icon} ${p.name}${k === room.me ? ' (나)' : p.off ? ' 💤' : room.host || k === 0 ? ' ' + WAY[p.way][0] : ''}</span>`).join('')}</div><div class="say${b.length || room.trouble ? ' now' : ''}">${room.trouble ? room.trouble : b.length ? '⏳ 반영 중이에요. 창을 닫지 마세요' : room.host ? '👑 친구들 구간이 여기에 저장돼요' : '✔ 내가 고친 것은 모두 반영됐어요'}</div>${room.practice ? '<div class="try">🧪 연습 방 · 친구는 가짜예요</div>' : ''}`; bar.querySelector('.bye').onclick = leave; if (bar.querySelector('.lk')) bar.querySelector('.lk').onclick = invite;
     }
     foot(); E()?.redraw();
   }
@@ -221,7 +254,7 @@
   addEventListener('pagehide', () => { if (net && !net.gone) { scan(net, true); keep(net); } });
   /* 링크(# 뒤 — 서버로 가지 않는 자리)로 받은 우편함 주소와 방 번호 */
   let want = '';
-  { const h = new URLSearchParams(location.hash.slice(1)), u = h.get('coop') || ''; if (h.has('coop')) { history.replaceState(history.state, '', location.pathname + location.search); if (OK.test(u) && (!MAIL() || MAIL() === u || confirm('다른 «같이 만들기» 링크예요. 이 링크로 바꿀까요?'))) { try { localStorage.setItem('coopMail', u); } catch { } want = /^\d{4}$/.test(h.get('room')) ? h.get('room') : 'open'; } } }
-  function mount() { const sum = $('shSecEd')?.querySelector('summary'), head = $('tlSel'); if (!sum || !head || !window.ShowCoop) return setTimeout(mount, 300); btn.onclick = e => { e.preventDefault(); e.stopPropagation(); door(); }; sum.append(btn); sum.after(bar); head.after(step); paint(); saved().then(l => { if (l.length && !room) { btn.textContent = '↩ ' + l[0].no + '번 방에 이어서'; } }); if (want) { document.querySelector('#modeTabs [data-m="show"]')?.click(); $('shSecEd').open = true; setTimeout(() => door(want === 'open' ? '' : want), 400); } }
+  { const h = new URLSearchParams(location.hash.slice(1)), u = h.get('coop') || ''; if (h.has('coop') || h.has('room')) { const no = h.get('room'); h.delete('coop'); h.delete('room'); history.replaceState(history.state, '', location.pathname + location.search + (h.size ? '#' + h : '')); if (!u) want = /^\d{4}$/.test(no) ? no : 'open'; else if (OK.test(u) && (!MAIL() || MAIL() === u || confirm('다른 «같이 만들기» 링크예요. 이 링크로 바꿀까요?'))) { try { localStorage.setItem('coopMail', u); sessionStorage.setItem('coopVia', 'mail'); } catch { } want = /^\d{4}$/.test(no) ? no : 'open'; } } }
+  function mount() { const sum = $('shSecEd')?.querySelector('summary'), head = $('tlSel'); if (!sum || !head || !window.ShowCoop) return setTimeout(mount, 300); btn.onclick = e => { e.preventDefault(); e.stopPropagation(); door(); }; sum.append(btn); sum.after(bar); head.after(step); paint(); saved().then(l => { if (l.length && !room) { btn.textContent = '↩ ' + call(l[0].no) + '에 이어서'; } }); if (want) { document.querySelector('#modeTabs [data-m="show"]')?.click(); $('shSecEd').open = true; setTimeout(() => door(want === 'open' ? '' : want), 400); } }
   mount();
 })();
