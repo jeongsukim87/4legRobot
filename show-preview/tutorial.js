@@ -67,7 +67,7 @@
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 저장하기</b><br>«💾 저장»으로 파일을 만들고 다음에 «📂 열기»로 이어 가요.<br><small>⚠ 브라우저 기록을 지우면 작업이 사라질 수 있어요.</small>' },
     { sel: '#cv', center: true, w: 410, example: 'mouse3d', txt: '<b>🖱 3D 화면 조작</b><br>오른쪽 버튼을 누르고 끌면 화면이 돌아가요. 휠을 굴리면 커지거나 작아져요.<br><small>휠을 누르고 끌면 화면이 옮겨져요.</small>' },
     { sel: '#cv', center: true, w: 400, example: 'homePose', txt: '<b>기본 자세가 출발점</b><br>로봇은 어떤 동작을 하고 나면 기본 자세로 돌아와야 다음 동작을 할 수 있어요. 그래서 동작 사이에 «기본 자세»가 필요해요.' },
-    { sel: '#pPhys', mode: 'code', always: true, w: 380, example: 'floor', txt: '<b>⚙ 물리 모드</b><br>켜면 로봇이 진짜처럼 무거워지고, 넘어지고, 미끄러져요. 바닥에는 발을 이은 선과 무게중심 점이 그려져요.' },
+    { sel: '#pPhys', mode: 'code', always: true, w: 380, example: 'floor', txt: '<b>⚖️ 물리 모드</b><br>켜면 로봇이 진짜처럼 무거워지고, 넘어지고, 미끄러져요. 바닥에는 발을 이은 선과 무게중심 점이 그려져요.' },
     { sel: '#bFeedback', always: true, txt: '<b>💬 후기 보내기</b><br>여러분의 후기가 더 좋은 로봇 스튜디오를 만들어요.' },
     { sel: '#bTabTour', mode: 'asm', last: true, w: 340, go: { label: '🔧 로봇 만들러 가기', run: () => start('asm') }, txt: () => say('dr', '<b>막히면 이 단추를 눌러요 💡</b><br>지금 탭에서 할 일을 순서대로 알려 줘요.<br>자, 이제 ' + jo('«' + rname() + '»', '을', '를') + ' 만들러 가 볼까요?') }
   ];
@@ -1139,7 +1139,7 @@ neo.color(0, 0, 0)`,
 
   TOURS.lab = [
     { sel: '#labAsk', mode: 'lab', open: ['#labSec'], txt: '<b>🔬 궁금한 그림을 눌러요</b><br>진짜 로봇 없이 화면 속에서 마음껏 실험해요.' },
-    { sel: '#pcode', mode: 'lab', txt: '<b>⌨ 살펴볼 동작</b><br>코드 탭에서 만든 동작이 여기에 보여요. 비어 있으면 코드 탭에서 먼저 골라 와요.' },
+    { sel: '#pcode', mode: 'lab', txt: '<b>⌨ 살펴볼 동작</b><br>코드 탭에서 만든 동작이 여기에 보여요. 비어 있으면 코드 탭에서 만들거나 예제로 해 봐요.' },
     { sel: '#pLoad', mode: 'lab', txt: '<b>🩺 내 동작 살펴보기</b><br>누르면 어느 모터가 가장 힘든지 로봇 몸에 표시해 줘요. 동작을 고치고 다시 재면 달라져요.' }
   ];
 
