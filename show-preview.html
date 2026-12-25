@@ -3367,7 +3367,8 @@ function ldDock(h){ const m=$('#main'); m.style.setProperty('--dock',h+'px'); tr
       else { if(LAB.pending||LAB.armed)$('#pStop').click(); labClose(); }
     }
     if(was!=='lab'&&now==='lab'&&typeof PH!=='undefined'&&!PH.on&&!PH.userOff&&ensureRobot())phOn(true);
-    if(now==='lab'&&typeof LAB!=='undefined')LAB.unfold||=window.pouchFold?.(); else if(was==='lab'&&LAB.unfold){ LAB.unfold(); LAB.unfold=null; }      /* 실험 탭은 들어오면 바로 실험할 수 있게 */
+    if(now==='lab'&&typeof LAB!=='undefined')setTimeout(()=>{ if(document.body.dataset.mode==='lab')LAB.unfold||=window.pouchFold?.(); },60);      /* 주머니가 켜진 «뒤에» 접는다 */
+    else if(was==='lab'&&LAB.unfold){ LAB.unfold(); LAB.unfold=null; }      /* 실험 탭은 들어오면 바로 실험할 수 있게 */
     if(was!=='lab'&&now==='lab'&&typeof LAB!=='undefined'&&LAB.open&&LAB.busy)$('#labWrap').style.display='block';
     if((now==='asm'||now==='robot')&&typeof PH!=='undefined'&&PH.on){ try{ stopMotion(); phOff(true); PH.run=null; }catch(e){} }      /* 보정 탭: 물리가 켜진 채면 각도만 바뀌고 화면 로봇이 안 따라왔다 */
     was=now; }).observe(document.body,{attributes:true,attributeFilter:['data-mode']}); }   // 3D 화면을 분석 창 위쪽으로 줄여서 로봇이 가려지지 않게
