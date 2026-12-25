@@ -286,6 +286,8 @@
       parent.postMessage({type:'robot-school-gallery',channel:bridgeChannel,id,payload},bridgeOrigin);
     });
   }
+  /* 공연 «같이 만들기» 도 우리 반 연결을 그대로 쓴다 */
+  window.classLink = () => connected ? { url: room.url, ban: room.ban, key: room.key, local: !!room.localOnly, school: callSchool } : null;
   const template = document.getElementById('galleryTab');
   template.replaceWith(template.content);
   const panel = document.createElement('section');
