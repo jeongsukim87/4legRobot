@@ -52,7 +52,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  flow.innerHTML='<output role="alert" id="warnD"></output><div class="row"><div class="steps" role="group" aria-label="설계 순서">'+names.map((n,i)=>button('step'+(i+1),'①②③④'[i]+' '+n)).join('')+'</div>'+button('next','','runBtn')+'<button type="button" id="supD" aria-pressed="false" title="지금 모양에 서포트가 설 자리를 3D로 보여 줘요"><i></i><span></span></button><button type="button" id="liveD" title="지금 다리의 무게와 튼튼함이에요. 누르면 어디가 약한지 보여 줘요"><i></i><span></span></button><span class="pbTxt" id="saveNote" role="img"></span></div>';
  const {pic,figure}=DesignPics;
  stages[0].innerHTML=`<details class="sbSec" open><summary>📐 이렇게 만들어요</summary><div class="pics three">
- ${figure('take','판에<br>놓고')}${figure('size','점을 끌어<br>키우고')}${figure('turn','화살표로<br>돌려요')}${figure('bore','구멍을<br>겹쳐 파고')}${figure('many','여러 개로<br>늘리고')}${figure('sketch','손으로<br>그려요')}</div>
+ ${figure('take','판에<br>놓고')}${figure('size','점을 끌어<br>키우고')}${figure('turn','화살표로<br>돌려요')}${figure('bore','구멍을<br>뚫어요')}${figure('many','여러 개로<br>늘려요')}${figure('sketch','손으로<br>그려요')}</div>
  <p class="goal">⭐ <b>서포트가 안 생기게</b> 만드는 게 중요해요.<br>모양을 판에 붙이거나 비스듬히 이어 봐요.</p></details>
  <details class="sbSec"><summary>⌨️ 마우스와 단축키</summary><div class="keys">${[
    ['🖱 오른쪽 끌기','돌려 보기'],['🧊 방향 상자 끌기','돌려 보기'],['🖱 휠','확대·축소'],['🖱 휠 누르고 끌기','옮겨 보기'],['🖱 빈 곳 끌기','여러 개 고르기'],['Shift','크기 바꿀 때 비율 그대로'],['Alt','크기 바꿀 때 가운데 기준'],['Shift · Ctrl','돌릴 때 45°씩'],
@@ -68,7 +68,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  <b>점</b>을 끌면 모양이 바뀌어요.<br><b>선</b>을 두 번 누르면 점이 생겨요.<br><b>파란 곳</b>은 서보 자리라 그대로 둬요.
  <label>점 선택 <select id="pointD"></select></label>
  <div class="more">${button('add-point','＋ 점 추가')} ${button('delete-point','점 삭제')}</div>
- <div class="more">${button('outline-done','✔ 완료 — 3D로 돌아가기','pri')}</div>
+ <div class="more">${button('outline-done','✔ 윤곽 완료','pri')}</div>
  <details><summary>더 알아보기</summary>모눈 간격은 위쪽 자석 칸에서 바꿔요. 끌면 모눈에 붙고 Alt를 누르면 자유롭게 움직여요. 방향키로 한 칸, Shift와 함께 0.1 mm씩 움직여요. 기본형을 고치면 안쪽도 채워져요.</details>`;
  const library=document.createElement('div');library.id='uploadD';
  library.innerHTML=button('import-model','📂 STL · OBJ 파일 가져오기','pri')+'<details><summary>틴커캐드에서 만들어 오기</summary></details>';
@@ -81,7 +81,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    screw:['나사 구멍',{ok:'딱 맞아요',warn:'조금 어긋나요',bad:'막혔어요'},{warn:'나사 구멍이 조금 어긋났어요.',bad:'나사 구멍을 덮은 모양을 치워요.'}],
    piece:['한 덩어리',{ok:'잘 붙었어요',bad:'떨어졌어요'},{bad:'빨간 네모 조각을 다리에 겹쳐요.'}],
    plate:['한 판에 4개',{ok:'다 들어가요',bad:'너무 커요'},{bad:'다리를 줄여야 네 개가 들어가요.'}],
-   strong:['튼튼함',{ok:'튼튼해요',warn:'조금 약해요',bad:'약해요'},{warn:'붉은 곳이 힘을 많이 받아요. 거기를 넓혀 봐요.',bad:'붉은 곳이 너무 가늘어요. 넓히거나 구멍을 옮겨요.'}],
+   strong:['튼튼함',{ok:'튼튼해요',warn:'조금 약해요',bad:'약해요'},{warn:'노랗거나 붉은 곳이 힘을 많이 받아요. 거기를 넓혀 봐요.',bad:'붉은 곳이 너무 가늘어요. 넓히거나 구멍을 옮겨요.'}],
    support:['서포트',{ok:'필요 없어요!',warn:'조금 필요해요',lots:'많이 필요해요'},{warn:'빨간 곳이 공중에 떠 있어서 주황 기둥이 받쳐요.',low:'판 밑으로 튀어나온 모양 때문에 다리가 통째로 떠요.'}]
  };
  const WIDE=['strong','support'],win3=document.createElement('div');
@@ -109,7 +109,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  foldWin.onclick=()=>{foldWin.textContent=win3.classList.toggle('fold')?'▢':'─';};
  stages[1].innerHTML=`<article><h3>🏗 서포트가 뭐예요?</h3><div class="pics three">${figure('fall','공중에는<br>못 쌓아요')}${figure('prop','기둥을 세워<br>받쳐요')}${figure('scar','떼면 자국이<br>남아요')}</div></article>
  <article><h3>✂️ 서포트 줄이기</h3><div class="pics three">${figure('down','바닥에<br>붙이기')}${figure('slope','비스듬히<br>잇기')}${figure('flip','뒤집거나<br>눕히기')}</div></article>
- <article><h3>💪 튼튼하게 만들기</h3><div class="pics three">${figure('wide','붉은 곳을<br>넓게')}${figure('thick','더<br>두껍게')}${figure('small','구멍은<br>작게 여러 개')}</div></article>
+ <article><h3>💪 튼튼하게 만들기</h3><div class="pics three">${figure('wide','약한 곳을<br>넓게')}${figure('thick','더<br>두껍게')}${figure('small','구멍은<br>작게 여러 개')}</div></article>
  <article id="dzTilt"><h3>📐 몇 도까지 괜찮을까요?</h3><svg viewBox="0 0 160 92" aria-hidden="true"></svg><input type="range" min="10" max="90" value="30" step="5" aria-label="기울기"><output></output></article>`;
  const tilt=stages[1].querySelector('#dzTilt'),tiltIn=tilt.querySelector('input');
  tiltIn.oninput=()=>{      // 바닥에서 45° 보다 누우면 기둥이 선다
@@ -123,8 +123,10 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  };
  tiltIn.oninput();
  stages[1].append(cards[4]);
- stages[2].innerHTML=`<article><h3>🔬 원래 다리와 견주기</h3><div class="pics">${button('walk',pic('walk')+'걷기 보기')}${button('dance',pic('dance')+'춤 보기')}${button('walk-compare',pic('lab')+'어느 쪽이 멀리 갈까?')}${button('edit-leg',pic('size')+'✏️ 다시 고치기')}</div></article>`;
- stages[3].innerHTML=`<article><h3>🖨 뽑기 전에</h3><div class="pics three">${figure('spool','PLA로<br>뽑아요')}${figure('slice','미리 보기로<br>층을 봐요')}${figure('mount','뽑아서<br>끼워 봐요')}</div></article>`;
+ stages[2].innerHTML=`<article id="dzAsk"><h3>🦿 새 다리, 정말 좋아졌을까?</h3><div class="pics three">${button('ask-fit',pic('walk')+'<b>① 부딪히나?</b><small>걸어 보며 살펴요</small>')}${button('walk-compare',pic('lab')+'<b>② 멀리 가나?</b><small>다른 다리와 견줘요</small>')}${button('edit-leg',pic('size')+'<b>③ 다시 고치기</b><small>고치고 또 재요</small>')}</div></article>
+ <article id="dzRace"></article>
+ <details class="sbSec" id="dzUse"><summary>💃 이 다리로 코드·공연 해 보기</summary><div class="pics">${button('walk',pic('walk')+'코드 탭에서 걷기')}${button('dance',pic('dance')+'공연 탭에서 춤추기')}</div></details>`;
+ stages[3].innerHTML=`<article><h3>🖨 뽑기 전에</h3><div class="pics three">${figure('spool','재료는<br>PLA로 골라요')}${figure('slice','미리 보기로<br>층을 봐요')}${figure('mount','뽑아서<br>끼워 봐요')}</div></article>`;
  settings.open=true;settings.firstElementChild.hidden=true;
  const canvas=document.createElement('canvas'),toggle=document.createElement('button');
  canvas.className='dzOverlay';
@@ -222,7 +224,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    });
    if(n!==1)flat=false;
    canvas.hidden=!flat;
-   toggle.textContent=flat?'✔ 완료 — 3D로 돌아가기':'윤곽 고치기';label(toggle);
+   toggle.textContent=flat?'✔ 윤곽 완료':'윤곽 고치기';label(toggle);
    const go=btn('next');
    go.textContent=flat?'✔ 윤곽 완료':['🔍 점검하기','🦿 끼워 보기','🖨 출력하러 가기','⬇ 한 판에 4개 받기'][n-1];label(go);
    desk.show(n===1,flat,n!==3);document.getElementById('dzLook').hidden=n===4;      // 출력판에는 부품이 없다
@@ -332,6 +334,18 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    const words=CARDS[k][2],p=document.createElement('p');
    p.textContent=words[ids.low?'low':state]||'';box.replaceChildren(p);
    const add=(id,text,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.dataset.dz=id;b.className=cls;b.textContent=text;label(b);b.onclick=fn;box.append(b);};
+   if(k==='piece'&&state!=='ok'){
+     const lone=DesignBend.strays(found.parts);
+     if(lone.length){      // 지울지 붙일지는 늘 묻는다. 저절로 지우지 않는다
+       const names=[...new Set(lone.map(o=>o.name))].join(', '),count=new Set(lone.map(o=>o.group||o.id)).size,keys=lone.map(o=>o.id);
+       p.textContent='🧩 떨어진 조각이 '+count+'개 있어요 ('+names+'). 어떻게 할까요?';
+       const copy=DesignDoc.copy(d),can=DesignBend.attach(copy,keys,gen,mount);
+       if(can)add('fix-join','🧲 다리에 붙이기',()=>{DesignBend.attach(d,keys,gen,mount);d.selection=keys;refresh();goStep(2);toast('🧲 가까운 다리 쪽으로 옮겨 붙였어요. ↶ 를 누르면 되돌아가요');},'pri');
+       if(lone.some(o=>!o.locked))add('fix-drop','🗑 지우기',()=>{const gone=lone.filter(o=>!o.locked).map(o=>o.id);d.objects=d.objects.filter(o=>!gone.includes(o.id));d.selection=[];refresh();goStep(2);toast('🗑 떨어진 조각을 지웠어요. ↶ 를 누르면 되돌아가요');});
+       add('fix-go','✏️ 직접 고치기',()=>{d.selection=keys;history.select();goStep(1).then(()=>refresh());});
+       return;
+     }
+   }
    const lift=['support','piece'].includes(k)&&helps(k,ids);
    if(lift)add('fix-bed',k==='piece'?'⤓ 내려서 붙이기':'⤓ 판에 붙여서 없애기',()=>{onBed(d,ids);refresh();goStep(2);},'pri');
    add('fix-go','✏️ 고치러 가기',()=>{if(ids.length){d.selection=ids;history.select();}goStep(1).then(()=>refresh());},lift?'':'pri');
@@ -438,6 +452,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  const desk=DesignEditor({scene,view,d,history,mount,tools,toggle,library,settings,presets:shapeNames,
    setPreset(i){d.objects[0].params.points=structuredClone(gen.presets[i]);selected=1;},
    refresh(preview=false){live=preview;refresh();live=false;},
+   bend:{amount:()=>DesignBend.amount(d,gen),range:()=>DesignBend.range(d,gen),set(mm){const r=DesignBend.set(d,gen,mm);$('#symD').checked=d.sym;return r;}},
    restore(redo){history.restore(redo);init();if(d.objects[0].locked)flat=false;goStep(step);}});
  for(const [id,key] of [['#memoD','memo'],['#animalD','animal']])$(id).onchange=e=>{d[key]=e.target.value.trim();if(history.commit())window.__markWorkDirty?.();save();desk.buttons();};
  btn('clear').onclick=()=>{
@@ -535,13 +550,13 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      c.fillStyle='#63dfb230';c.fill();c.strokeStyle='#63dfb2';c.lineWidth=1.2/scale;c.stroke();
    }
    /* 뼈대는 서보 자리 안으로 1 mm 들어가 한 덩어리로 붙는다. 겹친 선이 헷갈리지 않게 서보 자리를 위에 덮어 그린다 */
-   c.beginPath();c.rect(left+5,47.125,20,34.875);
+   c.beginPath();c.rect(gen.presets[0][0][0],47.125,20,34.875);
    {const [x,y]=win.min,[u,v]=win.max;c.moveTo(x,y);c.lineTo(x,v);c.lineTo(u,v);c.lineTo(u,y);c.closePath();}
    c.fillStyle='#3d567f';c.fill('evenodd');c.strokeStyle='#8fbcff';c.lineWidth=1.5/scale;c.stroke();
    c.save();c.setTransform(1,0,0,1,0,0);c.font='12px sans-serif';c.fillStyle='#9fd0ffcc';c.fillText('┈ 점선 = 원래 다리 모양',14,h-14);
    c.font='bold 13px sans-serif';c.fillStyle='#cfe2ff';c.textBaseline='middle';
-   c.fillText('🔒 서보 자리',ox+(left+25)*scale+12,oy-64*scale);
-   c.fillStyle='#ffc58a';c.fillText('← 한 덩어리로 붙어요',ox+(left+25)*scale+12,oy-47.125*scale);c.restore();
+   c.fillText('🔒 서보 자리',ox+gen.presets[0].at(-1)[0]*scale+12,oy-64*scale);
+   c.fillStyle='#ffc58a';c.fillText('← 한 덩어리로 붙어요',ox+gen.presets[0].at(-1)[0]*scale+12,oy-47.125*scale);c.restore();
    points().forEach(([x,y],i,p)=>{
      if(!i||i===p.length-1)return;      // 서보 자리에 붙는 두 점은 못 옮긴다
      c.beginPath();c.arc(x,y,(i===selected?7:5)/scale,0,7);
@@ -580,7 +595,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  window.DesignTab={custom:()=>d.objects.length>1||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d),pack,unpack,
    /* 미션이 읽는 지금 모습 (바꾸지 않는다) */
    peek:()=>({d,step,flat,built,strong:found?.strong.ratio||0,presets:gen.presets,plane:desk.plane(),support:chip.hidden?'':chip.dataset.s,dir:scene.cam.position.clone().sub(scene.controls.target).normalize().toArray()})};
- return {report,stale,uploaded(p){
+ return {report,stale,d,gen,mount,names:shapeNames,kept:shelf.list,uploaded(p){
    const o=DesignDoc.fromMesh(p);
    o.params.origin=o.pos.slice();
    desk.placeNew(o);

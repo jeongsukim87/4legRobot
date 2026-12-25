@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const $ = s => document.querySelector(s), pic = n => window.HowStrip ? HowStrip.pic(n) : '';
-  const has = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0; };
+  const has = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 ? c % 28 > 0 : /[lmnr013678]$/i.test(w); };
   const jo = (w, a, b) => w + (has(w) ? a : b);
 
   /* ---------- 궁금한 것 ---------- */
@@ -16,32 +16,32 @@
     ['speed', 'fast', '빨리 움직이면<br>더 힘들까?'], ['energy', 'battery', '배터리는<br>얼마나 갈까?']
   ];
   const FIRST = 6;
-  /* q 물음 · c 고를 답 · a 화면 속 실험에서 나온 답(번호) · need 견줄 기록 수 */
+  /* q 물음 · c 고를 답 · r 답마다 뜻(늘었다·같다·줄었다). 맞았는지는 정해 두지 않고 real() 이 실제로 잰 값으로 가린다 */
   const GUESS = {
-    com: { q: '어느 쪽 다리를 들면 더 잘 넘어질까요?', c: ['왼쪽', '오른쪽', '똑같아요'], a: 0 },
-    cargo: { q: '앞다리를 들려면 짐을 어디에 실을까요?', c: ['앞쪽', '가운데', '뒤쪽'], a: 2 },
-    grav: { q: '달에서는 다리 힘이 어떨까요?', c: ['훨씬 덜 들어요', '똑같아요', '더 들어요'], a: 0 },
-    mu: { q: '얼음 위에서는 얼마나 갈까요?', c: ['더 멀리', '똑같이', '조금만'], a: 2 },
-    slope: { q: '책상 비탈, 몇 도쯤에서 미끄러질까요?', c: ['5°', '15°', '30°'], a: 1 },
-    wind: { q: '바람을 버티는 데 소용없는 것은?', c: ['다리 벌리기', '짐 싣기', '거친 바닥'], a: 0 },
-    torque: { q: '다리를 벌릴수록 힘이 어떨까요?', c: ['덜 들어요', '똑같아요', '더 들어요'], a: 2 },
-    tip: { q: '발판만 넓히면 덜 미끄러질까요?', c: ['훨씬 덜', '거의 그대로'], a: 1 },
-    mass: { q: '몸무게가 2배면 힘도 더 들까요?', c: ['그대로', '더 들어요'], a: 1 },
-    motor: { q: '센 모터를 달면 어떨까요?', c: ['힘이 남아요', '똑같아요'], a: 0 },
-    speed: { q: '빨리 움직이면 힘이 어떨까요?', c: ['덜 들어요', '똑같아요', '더 들어요'], a: 2 },
-    energy: { q: '계속 움직이면 배터리는?', c: ['10분쯤', '2시간쯤', '하루 종일'], a: 1 }
+    com: { q: '어느 쪽 다리를 들면 더 잘 넘어질까요?', c: ['왼쪽', '오른쪽', '똑같아요'] },
+    cargo: { q: '앞다리를 들려면 짐을 어디에 실을까요?', c: ['앞쪽', '가운데', '뒤쪽'] },
+    grav: { q: '달에서는 힘이 얼마나 들까요?', c: ['훨씬 덜 들어요', '똑같아요', '더 들어요'], r: ['down', 'same', 'up'] },
+    mu: { q: '책상보다 얼음 위에서 더 멀리 갈까요?', c: ['더 멀리 가요', '똑같아요', '덜 가요'], r: ['up', 'same', 'down'] },
+    slope: { q: '책상을 기울이면 몇 도쯤에서 미끄러질까요?', c: ['5°', '15°', '30°'] },
+    wind: { q: '바람을 버틸 때 도움이 가장 적은 것은 뭘까요?', c: ['다리 벌리기', '짐 싣기', '거친 바닥'] },
+    torque: { q: '다리를 넓게 벌리면 힘이 어떻게 될까요?', c: ['덜 들어요', '똑같아요', '더 들어요'], r: ['down', 'same', 'up'] },
+    tip: { q: '발판만 넓히면 더 멀리 갈까요?', c: ['더 멀리 가요', '거의 똑같아요'], r: ['up', 'same'] },
+    mass: { q: '몸무게가 2배가 되면 힘이 더 들까요?', c: ['똑같아요', '더 들어요'], r: ['same', 'up'] },
+    motor: { q: '센 모터로 바꾸면 어떻게 될까요?', c: ['힘에 여유가 생겨요', '똑같아요'], r: ['down', 'same'] },
+    speed: { q: '빨리 움직이면 힘이 어떻게 될까요?', c: ['덜 들어요', '똑같아요', '더 들어요'], r: ['down', 'same', 'up'] },
+    energy: { q: '쉬지 않고 움직이면 배터리가 얼마나 갈까요?', c: ['10분쯤', '2시간쯤', '하루 종일'] }
   };
   const GOAL = {
-    cargo: '앞왼쪽 다리를 들어도 안 넘어지는 짐 자리를 찾아요', grav: '달나라 배달부! 힘 50%를 안 넘기고 가장 무거운 짐을 날라요',
-    slope: '얼음 언덕 탐험대! 바닥을 바꿔 더 가파른 비탈에서 버텨요', wind: '태풍(17 m/s)에도 안 밀리는 로봇을 만들어요'
+    cargo: '앞왼쪽 다리를 들어도 안 넘어지는 짐 자리를 찾아요', grav: '달나라 배달부! 모터 힘 50% 안에서 가장 무거운 짐을 날라요',
+    slope: '비탈길 탐험대! 바닥을 바꿔 더 가파른 비탈에서 버텨요', wind: '태풍(17 m/s)에도 안 밀리는 로봇을 만들어요'
   };
-  const BASE = { grav: '지구', mu: '책상', tip: '기본 끝', mass: '무게 ×1', motor: 'MG90S', speed: '보통', wind: '그대로', torque: '벌리기 0%' };      // 견줄 때 기준
+  const BASE = { grav: '지구', mu: '책상', tip: '기본 발끝', mass: '무게 ×1', motor: 'MG90S', speed: '보통', wind: '그대로', torque: '벌리기 0%' };      // 견줄 때 기준
   const FOCUS = { grav: '달', mu: '얼음', tip: '넓은 발판', mass: '무게 ×2', motor: 'MG996R', speed: '아주 빠르게', wind: '다리 벌리기', torque: '벌리기 100%' };      // «내 생각» 에서 물어본 것
   /* 견줄 값: 무엇을 막대로 그릴까 */
-  const load = { name: '가장 힘든 모터가 쓴 힘', unit: '%', get: r => r.load, max: 100, color: v => ldPctColor(v), less: '힘이 덜 들어요', up: '힘이 더 들어요', down: '힘이 덜 들어요' };
-  const go = { name: '앞으로 간 거리', unit: 'mm', get: r => Math.max(0, r.fwd), more: '더 멀리 가요', up: '더 멀리 가요', down: '조금만 가요' };
+  const load = { name: '가장 힘든 모터가 쓴 힘 (낼 수 있는 힘의 몇 %)', unit: '%', get: r => r.load, max: 100, color: v => ldPctColor(v), less: '힘이 덜 들어요', up: '힘이 더 들어요', down: '힘이 덜 들어요' };
+  const go = { name: '앞으로 간 거리', unit: 'mm', get: r => Math.max(0, r.fwd), more: '더 멀리 가요', up: '더 멀리 가요', down: '덜 가요' };
   const METRIC = {
-    torque: load, grav: load, mass: load, motor: load, speed: load, mu: go, tip: go,
+    torque: load, grav: load, mass: load, motor: { ...load, less: '힘에 여유가 있어요', down: '힘에 여유가 있어요' }, speed: load, mu: go, tip: go,
     slope: { name: '미끄러진 거리', unit: 'mm', get: r => r.slide == null ? null : Math.abs(r.slide), color: v => v > 15 ? '#d93a2b' : '#2f8a58' },
     wind: { name: '버틴 바람', unit: 'm/s', get: r => r.v, more: '더 센 바람을 버텨요', up: '더 센 바람을 버텨요', down: '더 약한 바람에 밀려요' },
     energy: { name: '배터리로 움직이는 시간', unit: '분', get: r => r.en && r.en.avgA > 0 ? 1800 / (r.en.avgA * 1000) * 60 : null, more: '더 오래 가요' }
@@ -64,7 +64,28 @@
   function bars(e, rows) {
     const M = METRIC[e], shown = rows.filter(r => M.get(r) != null && isFinite(M.get(r))).slice(-8); if (!shown.length) return '';
     const top = M.max || Math.max(1, ...shown.map(M.get));
-    return '<div class="lvUnit">' + M.name + '</div>' + shown.map(r => { const v = M.get(r); return '<div class="lvBar"><b>' + (r.tag || '') + '</b><span><i style="width:' + Math.max(2, Math.min(100, v / top * 100)).toFixed(0) + '%;background:' + (M.color ? M.color(v) : '#4c82f0') + '"></i></span><em>' + (r.end === '넘어짐' ? '🚩 ' : '') + Math.round(v) + M.unit + '</em></div>'; }).join('');
+    return '<div class="lvUnit">' + M.name + '</div>' + shown.map(r => { const v = M.get(r); return '<div class="lvBar"><b>' + (r.tag || '') + '</b><span><i style="width:' + Math.max(2, Math.min(100, v / top * 100)).toFixed(0) + '%;background:' + (M.color ? M.color(v) : '#4c82f0') + '"></i></span><em>' + (r.end === '넘어짐' ? '🚩 ' : '') + Math.round(v) + M.unit + '</em></div>'; }).join('') + (shown.some(r => r.end === '넘어짐') ? '<div class="lvUnit">🚩 넘어졌어요</div>' : '');
+  }
+  const topic = t => '«' + t + '»' + (has(t) ? '은' : '는'), pair = (x, y, M) => ' (' + Math.round(x) + M.unit + ' ↔ ' + Math.round(y) + M.unit + ')';
+  const near = (x, y) => Math.abs(x - y) < Math.max(2, Math.max(x, y) * .06);
+  /* 실제로 잰 결과가 고를 답의 몇 번째인가. 견줄 기록이 모자라면 null, 고를 답에 없는 결과면 -1 */
+  function real(e, rows) {
+    const M = METRIC[e], last = t => rows.findLast(r => r.tag === t), val = r => { const v = r && M ? M.get(r) : null; return v != null && isFinite(v) ? v : null; };
+    const nearest = (v, list) => list.reduce((b, x, i) => Math.abs(x - v) < Math.abs(list[b] - v) ? i : b, 0);
+    if (e === 'com') {
+      const n = LAB_LEGS.map(l => last(l[0] + ' 들기')); if (n.some(r => !r)) return null;
+      const bad = w => n.filter((r, i) => LAB_LEGS[i][0].endsWith(w) && !r.ok).length, l = bad('왼쪽'), r = bad('오른쪽'); return l > r ? 0 : r > l ? 1 : 2;
+    }
+    if (e === 'cargo') {
+      const front = r => r.legs[0] + r.legs[1], base = rows.find(r => !r.m), tried = rows.filter(r => r.m); if (!base || !tried.length) return null;
+      const best = Math.max(...tried.map(front)); if (best <= front(base)) return null;
+      const spots = [...new Set(tried.filter(r => front(r) === best).map(r => r.x < 0 ? 0 : r.x > 0 ? 2 : 1))]; return spots.length === 1 ? spots[0] : null;
+    }
+    if (e === 'slope') { const k = rows.find(r => r.slide != null && Math.abs(r.slide) > 15); return k ? nearest(parseFloat(k.tag), [5, 15, 30]) : null; }
+    if (e === 'wind') { const v = ['그대로', '다리 벌리기', '짐 200g', '고무 매트'].map(t => val(last(t))); if (v.includes(null)) return null; const up = v.slice(1).map(x => x - v[0]); return up.indexOf(Math.min(...up)); }
+    if (e === 'energy') { const v = val(rows.at(-1)); return v ? nearest(Math.log(v), [10, 120, 1440].map(Math.log)) : null; }
+    const x = val(last(FOCUS[e])), y = val(last(BASE[e])); if (x == null || y == null) return null;
+    return GUESS[e].r.indexOf(near(x, y) ? 'same' : x > y ? 'up' : 'down');
   }
   function find(e, rows) {
     if (e === 'com') { const bad = rows.filter(r => !r.ok), good = rows.filter(r => r.ok); return bad.length && good.length ? '무게중심 ●이 발 사이 모양 밖으로 나가면 넘어져요.' : ''; }
@@ -75,11 +96,11 @@
     }
     if (e === 'slope') { const s = rows.filter(r => r.slide != null), k = s.find(r => Math.abs(r.slide) > 15); return k ? k.tag + '부터 미끄러졌어요.' : s.length > 3 ? '끝까지 안 미끄러졌어요!' : ''; }
     const M = METRIC[e], a = rows.filter(r => M.get(r) != null && isFinite(M.get(r))).slice(-8).sort((x, y) => M.get(x) - M.get(y)); if (a.length < 2 || a[0].tag === a.at(-1).tag) return '';
-    const near = (x, y) => Math.abs(x - y) < Math.max(2, Math.max(x, y) * .06), F = a.findLast(r => r.tag === FOCUS[e]), B = a.findLast(r => r.tag === BASE[e]);
-    if (F && B) { const x = M.get(F), y = M.get(B), n = ' (' + Math.round(x) + ' ↔ ' + Math.round(y) + M.unit + ')'; return near(x, y) ? '«' + F.tag + '»: «' + B.tag + '»' + '일 때와 거의 같아요.' + n : '«' + F.tag + '»일 때 «' + B.tag + '»보다 ' + (x > y ? M.up : M.down) + '.' + n; }      // 물어본 것에 바로 답한다
+    const F = a.findLast(r => r.tag === FOCUS[e]), B = a.findLast(r => r.tag === BASE[e]);
+    if (F && B) { const x = M.get(F), y = M.get(B), n = pair(x, y, M); return topic(F.tag) + ' ' + (near(x, y) ? '«' + B.tag + '»' + (has(B.tag) ? '과' : '와') + ' 거의 같아요.' : '«' + B.tag + '»보다 ' + (x > y ? M.up : M.down) + '.') + n; }      // 물어본 것에 바로 답한다
     const lo = a[0], hi = a.at(-1), best = M.less ? lo : hi, base = a.find(r => r.tag === BASE[e]), other = base && base !== best ? base : M.less ? hi : lo;
     if (near(M.get(hi), M.get(lo))) return '바꿔도 거의 똑같았어요.';
-    return '«' + best.tag + '»일 때 «' + other.tag + '»보다 ' + (M.less || M.more) + '. (' + Math.round(M.get(best)) + ' ↔ ' + Math.round(M.get(other)) + M.unit + ')';
+    return topic(best.tag) + ' «' + other.tag + '»보다 ' + (M.less || M.more) + '.' + pair(M.get(best), M.get(other), M);
   }
   function found(e) {
     const rows = rowsOf(e), g = GUESS[e], mine = LAB.guess?.[e], say = find(e, rows);
@@ -87,11 +108,11 @@
     if (e === 'com') h = rows.slice(-8).map(r => '<div class="lvBar two"><b>' + r.tag + '</b><em class="' + (r.ok ? 'ok' : 'no') + '">' + (r.ok ? '✅ 서 있어요' : '❌ 넘어져요') + '</em></div>').join('');
     else if (e === 'cargo') h = (rows.length ? '<div class="lvUnit">앞왼쪽 · 앞오른쪽 · 뒤왼쪽 · 뒤오른쪽</div>' : '') + rows.slice(-6).map(r => '<div class="lvBar two"><b>' + r.tag + '</b><em>' + r.legs.map((o, i) => '<span title="' + LAB_LEGS[i][0] + '">' + (o ? '✅' : '❌') + '</span>').join(' ') + '</em></div>').join('');
     else { h = bars(e, rows); if (e === 'slope') { const w = rows.filter(r => r.slide == null); if (w.length) h += '<div class="lvUnit">비탈에서 걸은 거리 (위로 +)</div>' + w.slice(-4).map(r => '<div class="lvBar two"><b>' + r.tag + '</b><em>' + Math.round(r.fwd) + 'mm</em></div>').join(''); } }
-    const done = say && mine != null && (e !== 'slope' || Math.abs(PH.mu - .3) < 1e-6);
+    const fact = mine == null || e === 'slope' && Math.abs(PH.mu - .3) > 1e-6 ? null : real(e, rows), done = fact != null;
     return '<section class="lvStep"><h4><i>3</i>알아낸 것' + (rows.length ? '<button type="button" class="labMini" onclick="LAB.rows=LAB.rows.filter(r=>r.exp!==LAB.exp);labRender()">지우기</button>' : '') + '</h4>'
       + (h || '<div class="lvEmpty">' + pic('compare') + '<span>해 보면 여기에<br>결과가 나란히 쌓여요</span></div>')
       + (say ? '<p class="lvSay">💡 ' + say + '</p>' : rows.length ? '<p class="lvHint">값을 바꿔 한 번 더 해 보면 견줄 수 있어요.</p>' : '')
-      + (done ? '<p class="lvMine ' + (mine === g.a ? 'ok' : '') + '">' + (mine === g.a ? '👏 내 생각과 같았어요!' : '🔎 내 생각과 달랐어요. 새로 알아냈네요!') + '</p>' : '') + '</section>';
+      + (done ? '<p class="lvMine ' + (mine === fact ? 'ok' : '') + '">' + (mine === fact ? '👏 내 생각과 같았어요!' : '🔎 내 생각과 달랐어요. 새로 알아냈네요!') + '</p>' : '') + '</section>';
   }
   function page(e, ctl, run, busy) {
     const b = $('#labBox'), open = k => b.querySelector('.lvMore[data-k="' + k + '"][open]') ? ' open' : '', g = GUESS[e], mine = LAB.guess?.[e], card = ASK.find(a => a[0] === e);
@@ -211,6 +232,7 @@
 #labBox .lvStep{margin:0 0 8px;padding:8px 10px;border:1px solid #2d3b5c;border-radius:10px;background:#0f1728}#labBox .lvStep h4{display:flex;align-items:center;gap:6px;margin:0 0 5px;color:#cfe0ff;font-size:13px}#labBox .lvStep h4 i{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#4c82f0;color:#fff;font-style:normal;font-size:12px}#labBox .lvStep h4 .labMini{margin-left:auto}
 #labBox .lvQ{margin:0 0 5px;font-size:13px}#labBox .lvPick{display:flex;gap:5px}#labBox .lvPick button{flex:1;padding:6px 3px;border-radius:8px;font-size:12.5px;word-break:keep-all}#labBox .lvPick button.on{border-color:#7ee2a8;background:#1d5a3b;color:#fff}
 #labBox .lvGoal{margin:7px 0 0;padding:5px 8px;border-radius:7px;background:#2a2410;color:#ffd27a;font-size:12px}#labBox .lvRun{display:flex;gap:6px;margin-top:7px}#labBox .lvRun button{flex:1;padding:8px 6px;border-radius:8px;font-size:12.5px;word-break:keep-all}
+#labBox .lvFour{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#labBox .lvFour .labChip{margin:0;padding-inline:2px}
 #labBox .lvLegs{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#labBox .lvLegs .labLegRow{display:grid;grid-template-columns:1fr auto;gap:0 4px;margin:0}#labBox .lvLegs input{grid-column:1/3;grid-row:2;width:100%;min-width:0}#labBox .lvState{margin:5px 0;padding:6px 9px;border-radius:8px;background:#17351f;color:#bff5cf;font-size:13px;font-weight:700}#labBox .lvState.no{background:#43201c;color:#ffc2b8}#labBox .lvMore #labMap{display:block;width:calc(100% - 18px);border-radius:6px}
 #labBox .lvUnit{margin:2px 0 4px;color:#8fa6d8;font-size:12px}#labBox .lvBar{display:grid;grid-template-columns:86px 1fr 58px;align-items:center;gap:6px;margin:3px 0;font-size:12px}#labBox .lvBar b{font-weight:600;line-height:1.25;word-break:keep-all}#labBox .lvBar span i{display:block;height:13px;border-radius:4px;transition:width .4s}#labBox .lvBar em{font-style:normal;text-align:right;white-space:nowrap}#labBox .lvBar.two{grid-template-columns:1fr auto}#labBox .lvBar .ok{color:#8ff0b0}#labBox .lvBar .no{color:#ff9a8a}
 #labBox .lvEmpty{display:flex;align-items:center;gap:10px;color:#93a4c9;font-size:12px}#labBox .lvEmpty .hsPic{width:84px;flex:0 0 84px;opacity:.75}#labBox .lvSay{margin:7px 0 0;padding:6px 9px;border-radius:8px;background:#17351f;color:#bff5cf;font-size:13px;line-height:1.45;word-break:keep-all}#labBox .lvHint,#labBox .lvMine{margin:6px 0 0;color:#a9b8da;font-size:12px}#labBox .lvMine{color:#ffd27a}#labBox .lvMine.ok{color:#8ff0b0}

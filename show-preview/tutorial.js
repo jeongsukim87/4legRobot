@@ -67,7 +67,7 @@
     { sel: '#wkBar', w: 340, txt: '<b>💾 내 작업 저장하기</b><br>«💾 저장»으로 파일을 만들고 다음에 «📂 열기»로 이어 가요.<br><small>⚠ 브라우저 기록을 지우면 작업이 사라질 수 있어요.</small>' },
     { sel: '#cv', center: true, w: 410, example: 'mouse3d', txt: '<b>🖱 3D 화면 조작</b><br>오른쪽 버튼을 누르고 끌면 화면이 돌아가요. 휠을 굴리면 커지거나 작아져요.<br><small>휠을 누르고 끌면 화면이 옮겨져요.</small>' },
     { sel: '#cv', center: true, w: 400, example: 'homePose', txt: '<b>기본 자세가 출발점</b><br>로봇은 어떤 동작을 하고 나면 기본 자세로 돌아와야 다음 동작을 할 수 있어요. 그래서 동작 사이에 «기본 자세»가 필요해요.' },
-    { sel: '#pPhys', mode: 'code', always: true, w: 380, example: 'floor', txt: '<b>⚙ 물리 모드</b><br>켜면 로봇이 진짜처럼 무거워지고, 넘어지고, 미끄러져요. 바닥에는 아래 그림 같은 선과 점이 그려져요.' },
+    { sel: '#pPhys', mode: 'code', always: true, w: 380, example: 'floor', txt: '<b>⚙ 물리 모드</b><br>켜면 로봇이 진짜처럼 무거워지고, 넘어지고, 미끄러져요. 바닥에는 발을 이은 선과 무게중심 점이 그려져요.' },
     { sel: '#bFeedback', always: true, txt: '<b>💬 후기 보내기</b><br>여러분의 후기가 더 좋은 로봇 스튜디오를 만들어요.' },
     { sel: '#bTabTour', mode: 'asm', last: true, w: 340, go: { label: '🔧 로봇 만들러 가기', run: () => start('asm') }, txt: () => say('dr', '<b>막히면 이 단추를 눌러요 💡</b><br>지금 탭에서 할 일을 순서대로 알려 줘요.<br>자, 이제 ' + jo('«' + rname() + '»', '을', '를') + ' 만들러 가 볼까요?') }
   ];
@@ -75,16 +75,16 @@
   TOURS.asm = [
     { sel: '#bManC', also: ['#bMan'], pulse: true, mode: 'asm', txt: () => log(1, '로봇 탄생', '') + '<b>🔧 ① 조립 설명서</b><br>«▶ 조종기 조립 설명서»나 «▶ 로봇 조립 설명서»를 눌러요. 3D로 보며 직접 조립해 봐요.' },
     { sel: '#cnBox', mode: 'asm', txt: '<b>🔌 ② 마이크로비트 연결</b><br>마이크로비트를 USB로 <b>하나만</b> 꽂고 «연결»을 눌러요. 한 번 연결하면 다음부터는 저절로 이어져요.' },
-    { sel: '#hwSec .teamSel', mode: 'asm', w: 340, txt: '<b>📡 ③ 우리 번호(모둠 번호) 고르기</b><br>프로그램을 넣기 <b>전에</b> 옆 모둠과 다른 번호를 골라요.' },
+    { sel: '#hwSec .teamSel', mode: 'asm', w: 340, txt: '<b>📡 ③ 우리 번호(모둠 번호) 고르기</b><br>우리 조종기와 로봇은 <b>같은 번호</b>, 옆 모둠과는 <b>다른 번호</b>로 정해요. 프로그램을 넣기 <b>전에</b> 골라요.' },
     { sel: '#hwFlashCtrl', also: ['#hwFlashRobot'], pulse: true, mode: 'asm', art: 'oneboard', txt: '<b>🔌 ④ 프로그램 넣기</b><br>한 번에 하나씩 꽂아 연결한 뒤, 조종기용은 «🎮 조종기 프로그램 넣기», 로봇용은 «🤖 로봇 프로그램 넣기»를 따로 눌러요.' },
-    { sel: tabBtn('robot'), mode: 'asm', last: true, w: 320, go: { label: '▶ 로봇 조립 설명서 열기', click: '#bMan' }, txt: '<b>이제 로봇을 만들어요</b><br>아래 단추로 조립 설명서를 열어요. 완성하고 프로그램을 넣었다면 다음은 «🎚 보정» 탭이에요.' }
+    { sel: tabBtn('robot'), mode: 'asm', last: true, w: 320, go: { label: '▶ 로봇 조립 설명서 열기', click: '#bMan' }, txt: '<b>이제 로봇을 만들어요</b><br>아직 조립 전이면 아래 단추로 설명서를 열어요. 조립하고 프로그램까지 넣었으면 위쪽 «🎚 보정» 탭으로 가요.' }
   ];
 
   TOURS.robot = [
     { sel: '#whySec', mode: 'robot', open: ['#whySec'], txt: () => log(2, '첫 시운전', '') + '<b>❓ 왜 맞출까요?</b><br>' + jo('«' + rname() + '»', '이', '가') + ' 반듯하게 서도록, 실제 로봇과 화면 로봇의 기본 자세를 같게 맞춰요.' },
     { sel: '#cnBox', mode: 'robot', txt: '<b>🔌 로봇 연결 확인</b><br>«로봇 연결됨»이 보이면 준비 끝이에요.' },
     { sel: '#rbFlash', mode: 'robot', skipIfHidden: true, txt: '<b>🤖 로봇 프로그램은 «알아듣는 귀»예요</b><br>처음 한 번만 넣으면 돼요.' },
-    { sel: '#calFollow', mode: 'robot', ring: 'label', example: 'calDrag', w: 360, txt: '<b>🦿 다리 맞추기</b><br>허리·허벅지·무릎을 움직이고 싶은 방향으로 끌어 봐요. 연결한 진짜 로봇이 움직여요. 이 칸을 켜면 화면 로봇도 함께 움직여요.' },
+    { sel: '#calFollow', mode: 'robot', ring: 'label', example: 'calDrag', w: 360, txt: '<b>🦿 다리 맞추기</b><br>화면에서 로봇의 허리·허벅지·무릎을 끌면 연결한 진짜 로봇이 움직여요. 여기 표시된 칸을 켜면 화면 로봇도 함께 움직여요.' },
     { sel: '#calSaved', mode: 'robot', w: 360, txt: '<b>💾 저장과 🤖 굽기는 달라요</b><br>다 맞췄으면 <b>«🤖 로봇에 굽기»</b>까지 눌러요.' },
     { sel: '#calShare', mode: 'robot', open: ['#calShare'], w: 360, txt: '<b>🔁 로봇 값 옮기기</b><br>이 로봇을 <b>다른 컴퓨터</b>에 연결할 때 써요. 값은 로봇마다 달라서, 친구 로봇의 값은 내 로봇에 맞지 않아요.' },
     { sel: '#lvlSec', mode: 'robot', open: ['#lvlSec'], skipIfHidden: true, txt: '<b>⚖ 수평 확인 (참고용)</b><br>몸통이 <b>±3° 안</b>이면 충분해요.' },
@@ -1044,7 +1044,7 @@ neo.color(0, 0, 0)`,
       } },
     { sel:'#slotBox', mode:'code', open:['#slotDet'], txt:'<b>내 코드를 진짜 로봇에 넣기</b><br>코드 칸을 고르고 «⬇ 칸에 담기»로 컴퓨터에 저장해요. «🤖 로봇에 넣기»를 누르면 저장한 모든 칸이 진짜 로봇에 들어가요.' },
     { example: "error", sel: '#pRun', mode: 'code', last: true, w: 395,
-      txt: '<b>오류를 고치고 실행하기</b><br>오류가 있으면 입력창 아래에 알려 줘요. 예시에서는 500 뒤에 <code>)</code>가 빠졌어요.' }
+      txt: '<b>오류를 고치고 실행하기</b><br>오류가 있으면 입력창 아래에 알려 줘요. 예: <code>basic.pause(500</code> → 끝에 <code>)</code>가 빠졌어요.' }
   ];
 
   const videoSong = () => $('#ytLive')?.hidden === false;
@@ -1067,7 +1067,7 @@ neo.color(0, 0, 0)`,
       {sel:'#shSecEd',tip:'#cutWhy',mode:'show',open:['#shSecEd'],
         txt:'<b>왜 나눌까요?</b>'},
       {sel:'#shSecMusic',mode:'show',example:'showTimeline',last:true,
-        txt:'<b>음악을 불러오면 시간표가 생겨요.</b><br>한 칸이 한 구간이에요.'+
+        txt:'<b>음악을 불러오면 시간표가 생겨요</b><br>한 칸이 한 구간이에요.'+
           '<div class="tourTimeline" style="display:flex;background:#233e65;border-radius:6px;overflow:hidden;margin-top:8px">'+
           ['걷기','점프','인사'].map(label=>'<span style="flex:1;text-align:center;padding:6px;background:#21655f;color:white;border:1px solid #a2efe0">'+label+'</span>').join('')+'</div>'}
     ];
@@ -1130,7 +1130,7 @@ neo.color(0, 0, 0)`,
   ];
 
   TOURS.gallery = [
-    {sel:'#galTabs',mode:'gallery',txt:'<b>어디 작품을 볼까요?</b><br>«우리 반»과 «우리 학교»는 선생님이 준 링크로 한 번 열면 보여요.'},
+    {sel:'#galTabs',mode:'gallery',txt:'<b>누구의 작품을 볼까요?</b><br>우리 반과 우리 학교 작품은 선생님이 알려 준 링크로 들어오면 볼 수 있어요.'},
     {sel:'#galKinds',mode:'gallery',skipIfHidden:true,txt:'<b>🤖 동작 · 🎭 공연</b>'},
     {sel:'#galList',mode:'gallery',skipIfHidden:true,txt:'<b>마음에 드는 작품을 써 봐요</b><br>친구의 원래 작품은 그대로예요.'},
     {sel:'#galDevice',mode:'gallery',txt:'<b>💾 내 공연 보관함</b>'},
@@ -1139,23 +1139,23 @@ neo.color(0, 0, 0)`,
 
   TOURS.lab = [
     { sel: '#labAsk', mode: 'lab', open: ['#labSec'], txt: '<b>🔬 궁금한 그림을 눌러요</b><br>진짜 로봇 없이 화면 속에서 마음껏 실험해요.' },
-    { sel: '#pLoad', mode: 'lab', txt: '<b>🩺 내 동작 살펴보기</b><br>내가 만든 동작에서 어느 모터가 가장 힘든지 로봇 몸에 표시해 줘요.' },
-    { sel: '#pcode', mode: 'lab', txt: '<b>살펴볼 코드</b><br>여기 있는 코드로 힘을 재요. 고치고 다시 재면 달라져요.' }
+    { sel: '#pcode', mode: 'lab', txt: '<b>⌨ 살펴볼 동작</b><br>코드 탭에서 만든 동작이 여기에 보여요. 비어 있으면 코드 탭에서 먼저 골라 와요.' },
+    { sel: '#pLoad', mode: 'lab', txt: '<b>🩺 내 동작 살펴보기</b><br>누르면 어느 모터가 가장 힘든지 로봇 몸에 표시해 줘요. 동작을 고치고 다시 재면 달라져요.' }
   ];
 
   if ($('#libTab')) TOURS.all.splice(TOURS.all.findIndex(s=>s.sel==='#bFeedback'),0,{sel:'#libTab',always:true,txt:'<b>📁 자료</b><br>조립 영상과 프로그램은 여기서 받아요.'});
   /* 설계 안내: 긴 문장 대신 움직이는 그림과 한 줄씩 (그림은 design_show.js 의 DesignPics) */
-  const dzPics = (...list) => '<div class="dzTour">' + list.map(([name, words]) => '<figure>' + (typeof DesignPics === 'undefined' ? '' : DesignPics.pic(name)) + '<figcaption>' + words + '</figcaption></figure>').join('') + '</div>';
+  const dzPics = (...list) => '<div class="dzTour' + (list.length > 3 ? ' four' : '') + '">' + list.map(([name, words]) => '<figure>' + (typeof DesignPics === 'undefined' ? '' : DesignPics.pic(name)) + '<figcaption>' + words + '</figcaption></figure>').join('') + '</div>';
   const dzLines = (...list) => '<div class="dzLines">' + list.map(([key, words]) => '<b>' + key + '</b><span>' + words + '</span>').join('') + '</div>';
   if ($('#designPanel') && window.DESIGN_TAB_OFF!==true) TOURS.design = [
     {sel:'#dzDesk',mode:'design',txt:()=>'<b>🧰 모양 주머니</b><br>여기서 모양을 꺼내 로봇 다리를 만들어요.'+dzPics(['take','모양을 누르고<br>판에 놓아요'],['sketch','손으로 그려도<br>돼요'])+'<small>왼쪽의 «발끝», «꾸미기»를 누르면 다른 모양이 나와요.</small>'},
     {sel:'#dzMine',mode:'design',skipIfHidden:true,txt:()=>'<b>🦿 내 다리</b><br>꺼낸 모양이 여기에 모여요.'+dzLines(['이름','누르면 그 모양을 골라요'],['👁','잠깐 숨겨요'],['🔓','안 움직이게 잠가요'])},
-    {sel:'#dzView',mode:'design',txt:()=>'<b>✋ 모양 바꾸기</b><br>먼저 모양을 한 번 눌러요. 그다음 끌어 봐요.'+dzPics(['size','<b>흰 점</b><br>크기'],['lift','<b>주황 화살표</b><br>높이'],['turn','<b>굽은 화살표</b><br>돌리기'])+'<small>다른 쪽에서 보려면 오른쪽 아래 <b>방향 상자</b>를 끌어요.</small>'},
+    {sel:'#dzView',mode:'design',txt:()=>'<b>✋ 모양 바꾸기</b><br>먼저 모양을 한 번 눌러요. 그다음 끌어 봐요.'+dzPics(['size','<b>흰 점</b><br>가로·세로'],['high','<b>하늘색 점</b><br>높이'],['lift','<b>주황 화살표</b><br>위로 띄우기'],['turn','<b>굽은 화살표</b><br>돌리기'])+'<small>다른 쪽에서 보려면 글자가 적힌 <b>방향 상자</b>를 끌어요.</small>'},
     {sel:'#dzLook',mode:'design',skipIfHidden:true,txt:()=>'<b>👀 보이는 것 고르기</b><br>비쳐 보이는 서보모터와 원래 다리는 견주어 보라고 있는 거예요.<br>가려서 안 보이면 여기를 눌러 <b>«내 다리만 보기»</b>를 골라요.'},
-    {sel:'#dzEditBar',mode:'design',skipIfHidden:true,txt:()=>'<b>🧩 한 번에 하기</b><br>모양을 고르면 단추가 켜져요.'+dzLines(['복제','똑같은 것을 하나 더'],['그룹','여러 개를 하나로 묶기'],['거울','반대쪽에도 하나 더'],['정렬','줄 맞추기'])+'<small>빈 곳에서 끌면 여러 개를 한꺼번에 골라요. 자 모양 단추로는 길이를 재요.</small>'},
+    {sel:'#dzEditBar',mode:'design',skipIfHidden:true,txt:()=>'<b>🧩 한 번에 하기</b><br>모양을 고르면 단추가 켜져요.'+dzLines(['복제','똑같은 것을 하나 더'],['그룹','두 개를 골라 하나로 묶기'],['거울','반대쪽에도 하나 더'],['정렬','줄 맞추기'])+'<small>빈 곳에서 끌면 여러 개를 한꺼번에 골라요. 자 모양 단추로는 길이를 재요.</small>'},
     {sel:'#dzProps',mode:'design',skipIfHidden:true,txt:()=>'<b>🎛 고른 모양 바꾸기</b>'+dzPics(['bore','<b>구멍</b><br>파내기'],['many','<b>여러 개 놓기</b><br>줄지어 늘리기'])+'<small>모서리를 둥글게 깎거나, 크기를 숫자로 적을 수도 있어요.</small>'},
     {sel:'#supD',mode:'design',skipIfHidden:true,txt:()=>'<b>🏗 서포트 표시</b><br>공중에 뜬 곳은 기둥(서포트)으로 받쳐야 뽑을 수 있어요.'+dzPics(['prop','기둥이 생겨요'],['scar','떼면 자국이 남아요'])+'그래서 <b>서포트가 안 생기게</b> 만드는 게 중요해요.<br>여기가 <b>초록</b>이면 잘하고 있는 거예요!'},
-    {sel:'#liveD',mode:'design',skipIfHidden:true,txt:()=>'<b>⚖ 무게와 💪 튼튼함</b><br>고칠 때마다 숫자가 바로 바뀌어요.'+dzPics(['strong','발끝을 밀면 휘어요'],['small','구멍은 작게 여러 개'])+'<b>가벼우면서 튼튼하게!</b> 누르면 약한 곳이 붉게 보여요.'},
+    {sel:'#liveD',mode:'design',skipIfHidden:true,txt:()=>'<b>⚖ 무게와 💪 튼튼함</b><br>고칠 때마다 숫자가 바로 바뀌어요.'+dzPics(['strong','발끝을 밀면 휘어요'],['small','구멍은 작게 여러 개'])+'<b>가벼우면서 튼튼하게!</b> 누르면 힘든 곳이 노랗거나 붉게 보여요.'},
     {sel:'#shelfBox',mode:'design',skipIfHidden:true,txt:()=>'<b>📸 설계 모아 두기</b><br>모양을 바꾸기 전에 사진처럼 모아 둬요. 언제든 다시 꺼내 견줄 수 있어요.'+dzLines(['꺼내기','그 설계로 돌아가기'],['설계 카드 받기','과제로 낼 한 장'])},
     {sel:'#dzFlow',mode:'design',txt:()=>'<b>➡ 이 순서로 해요</b>'+dzLines(['① 설계','모양 만들기'],['② 점검','잘 맞고 튼튼한지 보기'],['③ 끼워 보기','로봇에 달고 걸어 보기'],['④ 출력','3D 프린터 파일 받기'])+'<b>파란 단추</b>를 누르면 다음으로 가요.'}
   ];
