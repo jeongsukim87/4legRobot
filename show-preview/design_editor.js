@@ -98,7 +98,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
  #bar .dzPop>div{position:absolute;z-index:30;top:calc(100% + 8px);left:0;width:236px;padding:10px;border:1px solid #526688;border-radius:8px;background:#1c2638;box-shadow:0 4px 12px #0009;font-size:13px;line-height:1.5;color:#e8ecf5}
  #bar .dzPop .cells{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px}
  #bar #dzMore>div{left:auto;right:0}
- #dzMore label{display:block;margin:6px 0}#dzMore input[type=range]{width:100%}
+ #bar .dzSnap{display:flex;align-items:center;gap:4px}#bar .dzSnap[hidden]{display:none}#bar .dzSnap.off select{opacity:.45}
+ #bar #dzMore label{display:block;margin:7px 0;white-space:nowrap}#bar #dzMore label[hidden]{display:none}#dzMore input[type=range]{display:block;width:100%;margin-top:3px}
  #dzCube{position:absolute;right:18px;bottom:calc(var(--dzFlow,60px) + 24px);z-index:8;display:flex;align-items:flex-end;gap:10px}
  #dzCube .box{width:62px;height:62px;perspective:260px;margin:12px}
  #dzCube .box,#dzCube .spin button{cursor:grab;touch-action:none}#dzCube .box.held,#dzCube .box.held button{cursor:grabbing}
@@ -335,7 +336,14 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
  const snap=document.createElement('select');
  for(const n of [.1,.5,1,5])snap.add(new Option(n+' mm',n));
  snap.setAttribute('aria-label','스냅 간격');
- const magnet=document.createElement('label');magnet.innerHTML=drawn('snap');magnet.append(snap);magnet.dataset.tip='스냅 간격\n끌 때 이 간격으로 딱딱 붙어요';barMore.prepend(magnet);
+ /* 자석(스냅): 누르면 켜고 끈다. 끄면 0.01 mm 로 두어 자유롭게 움직인다 */
+ const FREE=.01;let step1=1;const magnet=document.createElement('span');magnet.className='dzSnap';barMore.prepend(magnet);
+ const magnetButton=button(magnet,'',()=>{d.snap=d.snap<.1?step1:FREE;refresh();},'자석','snap');magnetButton.innerHTML=drawn('snap');magnet.append(snap);
+ function showSnap(){
+   const on=d.snap>=.1;if(on)step1=d.snap;
+   snap.value=step1;magnet.classList.toggle('off',!on);magnetButton.setAttribute('aria-pressed',on);magnetButton.removeAttribute('title');
+   explain(magnetButton,on?'자석 켜짐':'자석 꺼짐',on?'끌면 '+step1+' mm씩 딱딱 움직여요. 누르면 꺼져요':'자유롭게 움직여요. 누르면 다시 켜져요');
+ }
  snap.onchange=()=>{d.snap=+snap.value;refresh();};
  button(barFlat,'↶ 되돌리기',()=>restore(false),'되돌리기 Ctrl+Z');button(barFlat,'↷ 다시 하기',()=>restore(true),'다시 하기 Ctrl+Shift+Z');
  /* ── 주머니: 갈래와 도형 ── */
@@ -714,7 +722,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
  })();
  function properties(){
    const list=get('.list');
-   list.replaceChildren();info.replaceChildren();snap.value=d.snap;markFoot();
+   list.replaceChildren();info.replaceChildren();showSnap();markFoot();
    function rowFor(o,header,inner){
      const items=header?members(o):[o],open=expanded.has(o.group);
      const row=document.createElement('div');list.append(row);
@@ -950,7 +958,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
    active=on;flat=outline;
    desk.hidden=!on||outline;dims.hidden=!on||outline;cube.hidden=!visible||outline;
    for(const e of [barEdit,barPlane])e.hidden=!on||outline;
-   barMore.hidden=!visible||outline;snap.hidden=snap.previousElementSibling.hidden=!on;
+   barMore.hidden=!visible||outline;magnet.hidden=!on;      // ① 설계에서만 (그림만 남아 있었다)
    barFlat.hidden=!on||!outline;tools.hidden=!outline;
    grid.visible=overlay.visible=!outline;
    if(!on||outline)picking=false;
@@ -1321,7 +1329,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
      else if(!ctrl&&(key==='delete'||key==='backspace'))action=remove;
      else if(!ctrl&&delta&&!field&&movable().length)action=()=>{
        for(const o of movable()){
-         const step=delta[1]*(e.shiftKey?.1:d.snap);
+         const step=delta[1]*(e.shiftKey?.1:d.snap<.1?step1:d.snap);
          if(delta[0]===2&&!o.group&&o.type!=='stl')setClearance(o,clearance(o)+step);
          else o.pos[delta[0]]+=step;
        }

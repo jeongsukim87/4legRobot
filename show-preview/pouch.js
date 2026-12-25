@@ -526,6 +526,7 @@
   const place = (x, y) => { box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.right = 'auto'; fit(); };
   const showWin = on => { box.classList.toggle('off', !on); dock.classList.toggle('on', on); lsw({ off: !on }); paintDock(); };
   const paintDock = () => {
+    { const m = $('pouchMin'), min = box.classList.contains('min'); if (m) { m.title = min ? '펼치기' : '접기'; m.setAttribute('aria-label', min ? '주머니 창 펼치기' : '주머니 창 접기'); } }
     const isOpen = box.parentElement.matches('details') ? box.parentElement.open : !box.classList.contains('off') && !box.classList.contains('min');
     dock.textContent = '👝 코드 주머니' + (bag.length && !document.body.classList.contains('codeCanvasAvailable') ? ' (' + bag.length + ')' : '');
     dock.setAttribute('aria-expanded', String(isOpen));
@@ -1248,7 +1249,9 @@
     const step=redo=>{      /* 주머니 창의 ↶↷ — 주머니에서 한 일이 더 나중이면 주머니를 되돌린다 */
       if(box.classList.contains('editingMine')){ tst('내 블록 만들기를 마친 뒤 되돌릴 수 있어요.'); return; }
       applyEdit();
-      if(!window.pouchStep?.(redo)) tst(redo?'다시 할 것이 없어요.':'되돌릴 것이 없어요.');
+      const code=$('pText'), before=code.value, swap=$('exUndo'), did=window.pouchStep?.(redo);
+      if(!redo&&swap&&!swap.hidden&&code.value===before){ swap.click(); return; }      /* 예제·새 코드로 통째로 바꾼 것도 여기서 되돌린다 — 블록 화면에는 «되돌리기» 단추가 없다 */
+      if(!did) tst(redo?'다시 할 것이 없어요.':'되돌릴 것이 없어요.');
     };
     $('pouchUndo').onclick=()=>step(false); $('pouchRedo').onclick=()=>step(true);
     box.addEventListener('pointerdown',e=>{      /* 블록 화면: 고르는 창 밖(편집 칸 등)을 누르면 창을 닫는다 */
