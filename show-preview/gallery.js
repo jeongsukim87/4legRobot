@@ -40,9 +40,9 @@
       border-radius:8px;padding:5px 8px}
     #galReplay button {margin-left:8px}
     #galPanel {font-size:15px;overflow-wrap:anywhere;min-width:0}
-    #galPanel :is(button,select,summary) {font-size:14px;min-height:44px;cursor:pointer}
-    #galPanel .galOpenBtn{display:block;width:100%;min-height:32px;padding:6px 10px;font-size:13px;line-height:1.3}
-    #galPanel summary {line-height:44px}
+    #galPanel :is(button,select,summary) {font-size:13px;min-height:32px;cursor:pointer}
+    #galPanel .galOpenBtn{display:block;width:100%;min-height:32px;padding:5px 10px;font-size:13px;line-height:1.3}
+    #galPanel summary {line-height:32px}
     #galPanel .galRow {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
     #galPanel [aria-pressed=true] {outline:2px solid #64aaff;outline-offset:-2px}
     #galWin {position:absolute;z-index:30;left:2%;top:2%;width:96%;height:96%;max-width:100%;max-height:100%;
@@ -81,18 +81,18 @@
     .galCard{border:1px solid #33425f;transition:border-color .15s,transform .15s}.galCard:hover,.galCard:focus-visible{border-color:#74baff;transform:translateY(-2px)}
     .galCard>span,.galCard>small{color:#a9bbdc;font-size:12.5px}
     #galPanel #galTabs{display:flex;flex-direction:column;gap:3px;margin:8px 0}
-    #galTabs button{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 10px;border:0;border-left:7px solid var(--cat);border-radius:0 8px 8px 0;background:#161e30;color:var(--cat);font-size:14px;text-align:left}
+    #galTabs button{display:flex;align-items:center;gap:8px;min-height:33px;padding:0 10px;border:0;border-left:5px solid var(--cat);border-radius:0 8px 8px 0;background:#161e30;color:var(--cat);font-size:13px;text-align:left}
     #galTabs button:hover{background:color-mix(in srgb,var(--cat) 14%,#161e30)}
     #galTabs button[aria-pressed=true]{background:color-mix(in srgb,var(--cat) 26%,#161e30);font-weight:700;outline:0}
     #galTabs i{font-style:normal;width:22px;text-align:center}#galTabs small{margin-left:auto;color:#8fa3c8;font-size:11.5px;font-weight:400}
     #galPanel #galDevice{margin-top:9px}
-    #galBrag{margin:9px 0 6px}#galBrag>summary{list-style:none;min-height:42px;line-height:42px!important;border-radius:9px;background:#4c9bff;color:#fff;font-weight:700;text-align:center}#galBrag>summary::-webkit-details-marker{display:none}
+    #galBrag{margin:7px 0 6px}#galBrag>summary{list-style:none;min-height:33px;line-height:33px!important;border-radius:9px;background:#4c9bff;color:#fff;font-weight:700;text-align:center}#galBrag>summary::-webkit-details-marker{display:none}
     #galBrag>div{display:flex;gap:6px;margin-top:6px}#galBrag>div button{flex:1}
     #galPanel #galSent>summary{padding:0 10px;font-size:13px;color:#b9c8e6}
     #galTop{min-height:36px}#galKinds,#galChips{display:flex;gap:4px;min-width:0}#galKinds{padding:3px;border-radius:10px;background:#0f1728}#galKinds button{min-width:84px;border:0;background:none}#galKinds button[aria-pressed=true]{background:#2f6fc4;outline:0;font-weight:700}
     #galChips{overflow-x:auto;scrollbar-width:none}#galChips[hidden]{display:none}#galChips button{border-radius:99px;padding:4px 12px;white-space:nowrap}#galChips button[aria-pressed=true]{background:#e8f1ff;color:#17305c;outline:0}
     .galGap{flex:1}.galHide{display:none!important}#galPager{justify-content:center;margin-top:12px}
-    .galBlank{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:max(24px,9vh) 12px;text-align:center}.galBlank .hsPic{width:min(250px,62vw)!important;height:auto!important;max-width:none!important}.galBlank p{margin:0;font-size:16px;word-break:keep-all}.galBlank div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.galBlank button{min-height:40px;padding:6px 16px}.galBlank button:first-child{background:#4c9bff;border-color:#4c9bff;color:#fff}
+    .galBlank{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:max(24px,9vh) 12px;text-align:center}.galBlank .hsPic{width:min(250px,62vw)!important;height:auto!important;max-width:none!important}.galBlank p{margin:0;font-size:16px;word-break:keep-all}.galBlank div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.galBlank button{min-height:33px;padding:4px 14px}.galBlank button:first-child{background:#4c9bff;border-color:#4c9bff;color:#fff}
     #galWin.blank #galStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     #galNow,#galNowActs{display:none}#galWin.fold :is(#galNow,#galNowActs){display:flex;align-items:center;gap:8px}#galNow small{color:#a9bbdc}
     .galOnlyPhone{display:none!important}
@@ -102,6 +102,7 @@
     }
     body[data-mode=gallery] #galWin.fold{left:10px!important;right:auto!important;top:8px!important;bottom:auto!important;max-width:calc(100% - 20px)}
     body[data-mode=gallery] #galWin.fold #galExit{display:none}body.galWatch #bar{visibility:hidden}
+    #galWin.galHome{animation:galHome .35s ease-out}@keyframes galHome{from{opacity:0;transform:scale(.97)}}
     #galWin.fold #galBack{background:#4c9bff;border-color:#4c9bff;color:#fff}
     @media(max-width:699px){
       .galOnlyPhone{display:block!important}#galBody #galTabs{display:flex;gap:6px;margin:0 -10px 8px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
@@ -277,7 +278,7 @@
     bridgeRequests.get(d.id)?.(d.result);
   });
   function callSchool(payload) {
-    if (!bridgeOrigin) throw Object.assign(new Error(),{galleryMessage:'학교 계정으로 로그인한 뒤 선생님이 준 학교 갤러리 링크를 다시 열어 주세요.'});
+    if (!bridgeOrigin) throw Object.assign(new Error(),{galleryMessage:'학교 계정으로 로그인한 뒤 선생님이 알려 준 학교 갤러리 링크를 다시 열어 주세요.'});
     return new Promise((resolve,reject) => {
       const id = ++bridgeId;
       const timer = setTimeout(() => { bridgeRequests.delete(id); reject(new Error('timeout')); },15000);
@@ -294,7 +295,7 @@
   /* 왼쪽은 «어디 작품을 볼까», 오른쪽은 작품만 (2026-12-25 — 코덱스·안티와 같이 정함) */
   const places = document.createElement('nav');
   places.id = 'galTabs';
-  places.setAttribute('aria-label','어디 작품을 볼까요');
+  places.setAttribute('aria-label','누구의 작품을 볼까요');
   places.innerHTML = [['galClass','#6fb1ff','🧑‍🤝‍🧑','우리 반'],['galSchool','#c3a0ff','🏫','우리 학교'],['galWorld','#5fd6c4','🌏','모두의 갤러리'],['galDict','#ffd06b','📚','동작 사전'],['galDevice','#ff9fc6','💾','내 공연 보관함']]
     .map(([id,color,icon,name]) => `<button type="button" id="${id}" style="--cat:${color}"><i>${icon}</i><span>${name}</span><small></small></button>`).join('');
   const brag = document.createElement('details');
@@ -365,8 +366,8 @@
     if (error?.galleryMessage) return error.galleryMessage;
     if (navigator.onLine === false) return '갤러리는 인터넷 연결이 필요해요. 연결한 뒤 다시 눌러 보세요.';
     if (school) return room?.localOnly
-      ? '학교 계정으로 로그인했는지 확인하고 선생님이 준 반 링크를 다시 열어 보세요.'
-      : '갤러리에 연결하지 못했어요. 인터넷을 확인하고 선생님이 준 최신 반 링크를 다시 열어 보세요.';
+      ? '학교 계정으로 로그인했는지 확인하고 선생님이 알려 준 우리 반 링크를 다시 열어 보세요.'
+      : '갤러리에 연결하지 못했어요. 인터넷을 확인하고 선생님이 알려 준 새 우리 반 링크를 다시 열어 보세요.';
     return '모두의 갤러리에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 보세요.';
   }
   async function timedFetch(input, init, read, ms = 15000) {
@@ -448,6 +449,19 @@
       console.error(error);
     }
     if (!watch.returnToList || watching !== watch) return;
+    if (document.body.classList.contains('galWatch')) {      // 마지막 자세를 잠깐 보여 주고 돌아간다. 3D 화면을 돌려 보는 중이면 손을 뗄 때까지 기다린다
+      const say = win.querySelector('#galNow small');
+      if (say) say.textContent = '👏 끝! 곧 목록으로 돌아가요';
+      let until = performance.now() + 1300, held = false;
+      const view = renderer.domElement, hold = () => { held = true; }, free = () => { if (held) { held = false; until = performance.now() + 1300; } };
+      view.addEventListener('pointerdown', hold); view.addEventListener('wheel', hold, {passive:true}); view.addEventListener('wheel', free, {passive:true});
+      addEventListener('pointerup', free); addEventListener('pointercancel', free);
+      while (watching === watch && (held || performance.now() < until)) await new Promise(requestAnimationFrame);
+      view.removeEventListener('pointerdown', hold); view.removeEventListener('wheel', hold); view.removeEventListener('wheel', free);
+      removeEventListener('pointerup', free); removeEventListener('pointercancel', free);
+      if (watching !== watch) return;
+      win.classList.add('galHome'); setTimeout(() => win.classList.remove('galHome'), 400);
+    }
     const focus = document.activeElement;
     fold(false, false);
     fit();
@@ -829,7 +843,7 @@
     }
     /* 공연도 동작처럼 움직이는 그림으로: 구간의 동작을 차례로 이어서 보여 준다 */
     const moves=st.secs.map(sec=>sec.code).filter(Boolean).join('\n'),take=()=>card.querySelector('.pri').click();
-    const watch=()=>{nowBar(item.name,'🔇 음악 없이 동작만 보여요',[['🎭 가져오기',take]]);fold(true);playCardPreview({item:{name:item.name,code:moves},card,returnToList:false});};
+    const watch=()=>{nowBar(item.name,'🔇 음악 없이 동작만 보여요',[['🎭 가져오기',take]]);fold(true);playCardPreview({item:{name:item.name,code:moves},card,returnToList:true});};
     card.onclick=e=>{if(!e.target.closest('footer'))watch();};
     card.onkeydown=e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();watch();}};
     cards.set(card,{item:{code:moves},key:'show:'+codeHash(moves),art:card.querySelector('.galArt')});observer.observe(card);
@@ -886,7 +900,7 @@
   }
   function drawBlank() {
     const world = ['🌏 모두의 갤러리 보기', () => jump('galWorld')], dict = ['📚 동작 사전 보기', () => jump('galDict')], show = ['✨ 내 작품 자랑하기', () => { brag.open = true; brag.querySelector('button').focus(); }];
-    if (mood === 'off') blank('invite','선생님이 준 우리 반 링크(또는 QR)로 한 번 열면 보여요', world, dict);
+    if (mood === 'off') blank('invite','선생님이 알려 준 링크나 QR로 들어오면 우리 반 작품이 보여요', world, dict);
     else if (mood === 'error') blank('offline','작품을 불러오지 못했어요', ['🔄 다시 불러오기', () => load(true)], dict);
     else if (kind === 'galDevice') blank('stage','공연을 만들고 «📤 자랑»에서 여기에 담아 둬요', ['🎭 공연 만들러 가기', () => document.querySelector('#modeTabs [data-m="show"]').click()]);
     else if (artworks.length && category.value !== '전체' && kind === 'galMotion') blank('frame','이 종류는 아직 없어요', ['전체 보기', () => { category.value = '전체'; category.onchange(); }]);
@@ -929,7 +943,7 @@
     const fromDictionary = source === 'dict';
     const fromWorld = source === 'world';
     const small = win.classList.contains('pouchPair') || Boolean(dictInsert);      // 코드 탭의 좁은 사전 창
-    const returnToList = small;      // 좁은 창에서만 다 보면 저절로 목록으로. 갤러리에서는 «← 목록으로» 를 누를 때까지 그대로 둔다
+    const returnToList = true;      // 다 보면 저절로 목록으로 돌아온다 (2026-12-25 선생님)
     const pouchOnly = fromWorld || (fromDictionary && win.classList.contains('pouchPair'));
     for (const item of visible.slice(pageIndex * size, (pageIndex + 1) * size)) {
       if(!fromDictionary && kind!=='galMotion'){showCard(item);continue;}
@@ -1005,7 +1019,7 @@
     if(kind!=='galMotion'){category.parentElement.hidden=sort.parentElement.hidden=true;}
     if(kind==='galDevice'){refresh.hidden=true;mood='ok';draw();return;}
     if (key === 'world' && !WORLD_CSV) { status.textContent = '모두의 갤러리는 준비 중이에요'; return; }
-    if (key !== 'world' && !connected) { status.textContent = '선생님이 준 최신 우리 반 링크(또는 QR)를 열어 주세요.'; mood = 'off'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
+    if (key !== 'world' && !connected) { status.textContent = '선생님이 알려 준 새 링크나 QR로 들어와 주세요.'; mood = 'off'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
     status.textContent = '작품을 불러오는 중이에요';
     refresh.disabled = true;
     try {
@@ -1045,7 +1059,7 @@
   new ResizeObserver(fitPairBottom).observe(playBar);
   function setWindowTitle(dictionary){
     win.setAttribute('aria-label',dictionary?'동작 사전':'갤러리');
-    win.querySelector('#galBar strong').textContent=dictionary?'📚 동작 사전':'🖼 갤러리';
+    win.querySelector('#galBar strong').textContent=dictionary?'📚 동작 사전':kind==='galDevice'?'💾 내 공연 보관함':PLACE[source];
   }
   function setPouchPair(enabled){
     const parent=win.parentElement;
@@ -1323,7 +1337,7 @@
     if (!checkRoom()) return;
     sharingShow=show;
     if (!connected && !sharingShow) {
-      toast('선생님이 준 우리 반 링크(또는 QR)로 한 번 열어 주세요');
+      toast('선생님이 알려 준 링크나 QR로 들어와 주세요');
       return;
     }
     team = Number.parseInt(window.TeamNo?.get(), 10) || 0;
@@ -1343,7 +1357,7 @@
       document.getElementById('galWorldUse').hidden=!connected||!!room?.localOnly;
     }
     count();
-    error.textContent = sharingShow?'유튜브 구간과 동작 코드를 함께 담아요.'+(!connected?' 반에 보내려면 선생님이 준 링크로 열어요.':''):'';
+    error.textContent = sharingShow?'유튜브 구간과 동작 코드를 함께 담아요.'+(!connected?' 우리 반에 보내려면 선생님이 알려 준 링크로 들어와요.':''):'';
     dialog.showModal();
     fields.motion.focus();
   }

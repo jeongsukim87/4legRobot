@@ -232,8 +232,9 @@
     if(view.hidden){
       const w=view.parentElement.clientWidth,h=view.parentElement.clientHeight,pad=stage.pad?.()||0;
       if(pad)camera.setViewOffset(w,h,-pad/2,0,w,h);      // 왼쪽 창에 로봇이 가리지 않게 옆으로 민다
-      try{if(preview!==undefined)displayLegs(preview);renderer.render(scene,camera);}
-      finally{if(preview!==undefined)displayLegs(fittedLegs);if(pad)camera.clearViewOffset();}
+      const seen=race.busy?undefined:racing??preview;
+      try{if(seen!==undefined)displayLegs(seen);renderer.render(scene,camera);}
+      finally{if(seen!==undefined)displayLegs(fittedLegs);if(pad)camera.clearViewOffset();}
       return;
     }
     const aspect=view.clientWidth/(view.clientHeight||1);
@@ -276,6 +277,14 @@
   window.DesignTab.strong=support=>strength(support).ratio;
   const F=DesignFit, btn=id=>find('[data-dz="'+id+'"]');
   const stock={G:original,H:new Float32Array(decode(window.PARTS.find(p=>p.id==='H').data).buffer)};
+  /* 어떤 설계든 두 짝의 다리로 만든다 (달리기 시합용) */
+  function pairOf(doc){
+    if(!doc)return {mesh:null,G:stock.G,H:stock.H};
+    DesignDoc.syncBlade(doc);DesignFeet.sync(doc);
+    const make=x=>{const p=DesignShapes.build(x,editor.gen,editor.mount).mesh;if(p.intrusion)throw Error('서보 자리에 걸려요');return p;};
+    const mesh=make(doc);
+    return {mesh,G:F.place(mesh,base,stock.G),H:F.place(DesignShapes.hasText(doc)?make(DesignShapes.twin(doc)):mesh,base,stock.H,true)};
+  }
   const shapes=()=>{
     const p=current();
     return {G:F.place(p,base,stock.G),H:F.place(right(),base,stock.H,true)};
@@ -306,6 +315,11 @@
     paint(new Set());
     if(still){const d=still;still=null;applyD(d);}      // 점검하며 걷던 로봇을 원래 자세로
   }
+  const race=DesignRace({box:find('#dzRace'),d:editor.d,gen:editor.gen,names:editor.names,kept:editor.kept,cancelFit:()=>cancel(),
+    legs(doc){const two=pairOf(doc),parts=makeLegs(two),s=C.stats(two.mesh||original);return {parts,size:G.bounds(two.mesh||original).size[1],weight:s.weight,drop:()=>dispose(parts)};},
+    /* 인자 없이 부르면 지금 다리로 돌아가는 함수를 준다 */
+    wear(parts){if(!arguments.length){const old=fittedLegs;return ()=>{fittedLegs=old;displayLegs(old);};}fittedLegs=parts;displayLegs(parts);},
+    show(parts){racing=parts;},changed:()=>sync()});
   // undefined follows the global selection, null previews stock legs.
   const legSwitch=document.getElementById('dzLegSwitch');
   let made=false;
@@ -314,6 +328,7 @@
   function dispose(parts){
     if(parts)for(const part of Object.values(parts)){part._g.dispose();part._e.dispose();}
   }
+  let racing;      // 달리기 시합에서 3D 로 보고 있는 다리
   function clearPreview(){dispose(preview);preview=undefined;}
   function reason(){
     return !drawn?'유효한 설계가 없어요':drawn.intrusion?'보호 구역을 침범했어요':'';
@@ -332,12 +347,14 @@
         orbit.enabled=true;
         if(!PH.run)ensureRobot();
         if(!fittedLegs&&!reason()&&ready())preview=makeLegs();
-      }else cancel();
+        race.preview();
+      }else{race.stop();cancel();}
     }
     sync();
   }
   function compareLegs(){
     if(reason()||!ready())return;
+    race.stop();cancel();      // 다른 다리의 결과가 남아 있지 않게
     if(preview!==undefined)clearPreview();
     else preview=fittedLegs?null:makeLegs();
     sync();
@@ -354,7 +371,7 @@
     const blocked=reason();
     if(dirty&&fittedLegs)outdated=true;
     btn('leg-stock').setAttribute('aria-pressed',!mine());btn('leg-mine').setAttribute('aria-pressed',mine());
-    btn('leg-stock').disabled=btn('leg-mine').disabled=!!blocked;
+    btn('leg-stock').disabled=btn('leg-mine').disabled=!!blocked||race.busy;
     if(!made&&!blocked&&(fitting||fittedLegs||DesignTab.custom())){
       made=true;
       try{localStorage.setItem('dzLegMade','1');}catch{}
@@ -364,8 +381,8 @@
     legSwitch.textContent=fittedLegs?'↶ 원래 다리로 바꾸기':'🦿 내 다리로 바꾸기';
     legSwitch.title=fittedLegs?'지금은 내 다리예요. 원래 다리로 되돌려요':'설계 탭에서 만든 다리로 바꿔 끼워요';
     badge.hidden=fitting||!legSwitch.hidden||!fittedLegs;
-    btn('apply-leg').disabled=!!blocked&&!fittedLegs;
-    btn('fit').disabled=!drawn;
+    btn('apply-leg').disabled=!!blocked&&!fittedLegs||race.busy;
+    btn('fit').disabled=btn('ask-fit').disabled=!drawn||race.busy;
     btn('refit').hidden=!!blocked||!fittedLegs||!outdated;
     const b=btn('apply-leg');
     b.title=b.textContent=fittedLegs?'↶ 원래 다리로 되돌리기':'✔ 다른 탭에서도 이 다리 쓰기';
@@ -381,7 +398,7 @@
     }
   }
   function swap(next){
-    clearPreview();
+    race.stop();clearPreview();
     const old=fittedLegs;
     fittedLegs=next;outdated=false;
     displayLegs(next);
@@ -395,9 +412,10 @@
     if(ldOv?.visible)ldOverlayOn();
     return true;
   }
-  function makeLegs(){
+  function makeLegs(two=shapes()){
     const next={};
-    for(const [id,p] of Object.entries(shapes())){
+    for(const id of ['G','H']){
+      const p=two[id];
       const g=new THREE.BufferGeometry();
       g.setAttribute('position',new THREE.BufferAttribute(p,3));
       g.computeVertexNormals();
@@ -416,8 +434,10 @@
   legSwitch.onclick=btn('apply-leg').onclick=()=>fittedLegs?restoreLeg():applyLeg();
   btn('refit').onclick=refit;
   btn('edit-leg').onclick=()=>DesignTab.goStep(1);
-  for(const [id,mode] of [['walk','code'],['dance','show'],['walk-compare','lab']])
-    btn(id).onclick=()=>setMode(mode,true);
+  for(const [id,mode] of [['walk','code'],['dance','show']])
+    btn(id).onclick=()=>{if(fittedLegs||applyLeg())setMode(mode,true);};      // 내 다리를 끼운 채로 간다
+  btn('ask-fit').onclick=()=>btn('fit').click();
+  btn('walk-compare').onclick=()=>{find('#dzRace').scrollIntoView({block:'start',behavior:'smooth'});if(!race.busy)race.start();};
 
   // Sample obstacle surfaces once, then move samples into each leg's local frame.
   function samples(geo){
@@ -453,14 +473,16 @@
     }
     return meshes;
   }
+  const GRAZE=1.5;      // 약 1 mm 간격으로 살피니 그보다 얕게 스치는 것은 부딪힌 것으로 세지 않는다 (기본 뼈대도 옆 부품에 0.9 mm 스친다)
   async function fit(){
-    cancel();
+    race.stop();cancel();
     if(!drawn)return;
+    const own=mine();
     const token=job;
     btn('cancel-fit').hidden=progress.hidden=false;btn('fit').hidden=true;
     const act=!PH.on&&!PH.run&&ready();      // 화면 로봇도 같이 걷는다
     try{
-      const parts=shapes(), meshes=fitScene(parts),legs=meshes.filter(x=>x.id&&x.tag);
+      const parts=own?shapes():stock, meshes=fitScene(parts),legs=meshes.filter(x=>x.id&&x.tag);
       if(LEGTAGS.some(t=>!legs.some(x=>x.tag===t)||!jointPoints(t)))throw Error('조립 탭에서 네 다리를 먼저 완성해 주세요.');
       const solids={},refs={};
       for(const id of ['G','H']){
@@ -490,7 +512,7 @@
             if(leg===other)continue;
             const mat=inv.clone().multiply(other.world);
             const depth=F.overlap(other.points,mat.elements,solids[leg.id],refs[leg.id]);
-            if(depth){tags.add(leg.tag);if(depth>worst){worst=depth;bump=d;}}
+            if(depth>=GRAZE){tags.add(leg.tag);if(depth>worst){worst=depth;bump=d;}}
           }
         }
         paint(tags);tags.forEach(t=>hit.add(t));
@@ -505,10 +527,10 @@
       }
       if(act&&bump){applyD(bump);paint(hit);}      // 가장 깊이 부딪힌 자세에서 멈춘다
       else if(act){applyD(still);still=null;}
-      result.textContent=hit.size?(hit.size===LEGTAGS.length?'네':[...hit].join(', '))+' 다리가 부딪혀요':gap>1?'안 부딪혀요. 다리 길이가 달라 몸이 기울 수 있어요':'부딪히지 않고 잘 걸어요!';
+      result.textContent=(own?'내 다리: ':'원래 다리: ')+(hit.size?(hit.size===LEGTAGS.length?'네':[...hit].join(', '))+' 다리가 부딪혀요':gap>1?'안 부딪혀요. 다리 길이가 달라 몸이 기울 수 있어요':'부딪히지 않고 잘 걸어요!');
       result.parentElement.dataset.s=hit.size?'bad':gap>1?'warn':'ok';
       nums.parentElement.hidden=false;
-      nums.textContent=[standing,(count?'❌':'✅')+' 걸을 때 '+count+'/'+(frames.length-1)+'장 겹침 '+[...hit].join(', '),'가장 깊이 겹친 곳 약 '+fmt(worst)+' mm',height,'원래도 맞닿는 곳은 빼고 약 1 mm 간격으로 살펴봤어요.'].join('\n');
+      nums.textContent=[standing,(count?'❌':'✅')+' 걸을 때 '+count+'/'+(frames.length-1)+'장 겹침 '+[...hit].join(', '),'가장 깊이 겹친 곳 약 '+fmt(worst)+' mm',height,'원래도 맞닿는 곳과 '+GRAZE+' mm보다 얕게 스치는 곳은 빼고, 약 1 mm 간격으로 살펴봤어요.'].join('\n');
       return {count,worst,standing,height};
     }catch(e){result.textContent='⚠️ '+e.message;}
     finally{if(job===token){btn('cancel-fit').hidden=progress.hidden=true;btn('fit').hidden=false;}}
@@ -516,7 +538,7 @@
   btn('fit').onclick=fit;
   btn('cancel-fit').onclick=cancel;
   Object.assign(DesignTab,{applyLeg,restoreLeg,fit,syncMode});
-  onShapeChange=()=>{clearPreview();cancel();sync(true);editor.stale();};
+  onShapeChange=()=>{race.stop();clearPreview();cancel();sync(true);editor.stale();};
   cancel();syncMode();
   async function load(file){
     if(!file)return;
