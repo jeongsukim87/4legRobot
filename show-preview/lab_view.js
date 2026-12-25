@@ -119,7 +119,7 @@
     return '<div class="lvHead">' + pic(card[1]) + '<b>' + card[2].replace('<br>', ' ') + '</b><button type="button" class="labHeadReset" onclick="labReset()"' + busy + ' title="바꾼 값을 처음으로 되돌려요">↺ 처음 값</button><button type="button" class="lvX" onclick="labClose()" aria-label="창 닫기" title="닫기 (기록은 남아요)">✕</button></div>'
       + '<section class="lvStep"><h4><i>1</i>내 생각</h4><p class="lvQ">' + g.q + '</p><div class="lvPick">' + g.c.map((t, i) => '<button type="button" data-lab-focus="guess-' + e + i + '" class="' + (mine === i ? 'on' : '') + '" aria-pressed="' + (mine === i) + '" onclick="LabView.pick(' + i + ')">' + t + '</button>').join('') + '</div></section>'
       + '<section class="lvStep"><h4><i>2</i>해 보기</h4>' + ctl + run + (GOAL[e] ? '<p class="lvGoal">🎯 ' + GOAL[e] + '</p>' : '') + '</section>' + found(e)
-      + '<details class="lvMore" data-k="why"' + open('why') + '><summary>💡 왜 그럴까? · 숫자로 보기</summary>' + why(e) + (e === 'cargo' ? '<div id="labPred" class="labPred"></div>' : '') + map(e) + '<div id="labLive" class="labLive"></div><div class="labNote">지금 조건: <span id="labCurrentSetting">' + labSettingText() + '</span></div><span id="labChg" class="labChgBox"></span></details>'
+      + '<details class="lvMore" data-k="why"' + open('why') + '><summary>💡 왜 그럴까? · 숫자로 보기</summary>' + why(e) + (e === 'mu' ? '<div class="labRow"><label>미끄럼 막는 정도 μ <input type="number" id="labMu" step="0.05" min="0.05" max="1.2" value="' + PH.mu + '" style="width:64px"></label> <span class="lbDim">클수록 덜 미끄러워요</span></div>' : '') + (e === 'cargo' ? '<div id="labPred" class="labPred"></div>' : '') + map(e) + '<div id="labLive" class="labLive"></div><div class="labNote">지금 조건: <span id="labCurrentSetting">' + labSettingText() + '</span></div><span id="labChg" class="labChgBox"></span></details>'
       + '<details class="lvMore" data-k="tb"' + open('tb') + '><summary>📋 표로 보기</summary>' + labTable() + '</details>';
   }
   const map = e => /^c/.test(e) ? '<canvas id="labMap" width="320" height="190"></canvas><div class="labKeys"><span><i style="--c:#fff" class="dot"></i>닿은 발</span><span><i style="--c:#7fe3ff"></i>무게중심이 간 길</span><span><i style="--c:#ef4444"></i>벗어난 길</span></div>' : '';
@@ -128,6 +128,19 @@
     return '<div class="labWhyLv"><button type="button" class="' + (easy ? 'on' : '') + '" onclick="labSetWhyLv(\'easy\')">쉽게</button><button type="button" class="' + (easy ? '' : 'on') + '" onclick="labSetWhyLv(\'full\')">자세히</button></div><ul class="labWhy">' + (easy && LAB_EASY[e] ? LAB_EASY[e] : LAB_TXT[e][1]).map(t => '<li>' + t + '</li>').join('') + '</ul>';
   }
   function pick(i) { (LAB.guess ||= {})[LAB.exp] = i; labRender(); }
+
+  /* 새 결과가 생기면 «알아낸 것» 이 보이게 창을 내린다 */
+  function reveal() {
+    const b = $('#labBox'), s = b?.querySelector('section:last-of-type'); if (!s) return; if (labPhone.matches) { s.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+    const r = s.getBoundingClientRect(), B = b.getBoundingClientRect(), d = Math.min(r.bottom - B.bottom + 8, r.top - B.top - 8); if (d > 0) b.scrollBy({ top: d, behavior: 'smooth' });
+  }
+  /* 만든 동작이 없을 때: 막다른 안내 대신 갈 곳 두 곳 */
+  function empty() {
+    let el = $('#ldEmpty'); if (!el) { el = document.createElement('div'); el.id = 'ldEmpty'; $('#pLoad').after(el); }
+    el.innerHTML = '<b>아직 만든 동작이 없어요</b><div><button type="button" class="pri">▶ 예제로 해 보기</button><button type="button">⌨ 동작 만들러 가기</button></div>'; const [ex, go] = el.querySelectorAll('button');
+    ex.hidden = typeof exMine === 'function' && exMine(); ex.onclick = () => { showCode(labCode('일어나 만세')); if (typeof exMark === 'function') exMark(); el.remove(); $('#pLoad').click(); };
+    go.onclick = () => { el.remove(); $('#modeTabs button[data-m="code"]').click(); }; el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
 
   /* ---------- 왼쪽: 궁금한 것 카드 ---------- */
   function ask() {
@@ -243,9 +256,14 @@
 #pLoadBox .ldStrip{flex:0 0 96px;overflow-x:auto;overflow-y:hidden;padding:0 14px}#pLoadBox .ldStrip.wait{opacity:.35;pointer-events:none}#pLoadBox{color-scheme:dark;scrollbar-width:thin}#pLoadBox *{scrollbar-width:thin}#pLoadBox .ldWait{display:block}#pLoadBox .ldWait::after{content:'';display:block;height:7px;margin-top:5px;border-radius:4px;background:linear-gradient(#5b9bff,#5b9bff) 0/var(--pg) 100% no-repeat #ffffff1c}#pLoadBox:not(.tall) #pLdPause{display:none}#pLoadBox .ldIn{position:relative;display:inline-block;height:82px;padding-top:10px;box-sizing:border-box}#pLoadBox .ldIn::before{content:'위험선';position:absolute;z-index:1;left:0;right:-52px;bottom:calc((100% - 10px)*var(--lim)/100%);height:0;border-top:1px dashed #ffb27a99;color:#ffb27a;font-size:11px;line-height:13px;text-align:right;pointer-events:none}#pLoadBox .ldIn{margin-right:56px}
 #pLoadBox #ldBars{display:flex;gap:2px;height:100%}#pLoadBox #ldBars button{position:relative;display:flex;align-items:flex-end;width:var(--cw);height:100%;padding:0;border:0;border-radius:3px;background:#ffffff0c;cursor:pointer}#pLoadBox #ldBars i{display:block;width:100%;border-radius:3px 3px 0 0}#pLoadBox #ldBars button:hover{background:#ffffff26}#pLoadBox #ldBars .sel{outline:2px solid #7fe3ff}#pLoadBox #ldBars .dim{opacity:.4}#pLoadBox #ldBars u{position:absolute;left:0;right:0;bottom:2px;color:#fff;font-size:11px;text-align:center;text-decoration:none;text-shadow:0 1px 2px #000}#pLoadBox #ldBars em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px}
 #pLoadBox .ldHead{display:none;position:absolute;z-index:3;top:0;bottom:0;left:0;width:2px;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none}#pLoadBox .ldFoot{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;padding:2px 14px 6px;color:#9aa6c0}#pLoadBox .ldFoot>b{color:#8ff0b0}#pLoadBox .ldFoot button{padding:1px 8px;font-size:12px}#pLoadBox .ldKey{margin-left:auto}#pLoadBox .ldKey i{display:inline-block;width:10px;height:10px;margin:0 3px 0 9px;border-radius:3px}#pLoadBox .ldBody[hidden]{display:none}#pLoadBox .ldBody{flex:1;min-height:0}body:is([data-mode=lab],[data-mode=code]) #pLoadBox.tall~#playBar{display:none}@media (max-width:900px) and (orientation:portrait){body:is([data-mode=lab],[data-mode=code]) #pLoadBox.open~#playBar{display:none}#pLoadBox:not(.tall) #pLdPause{display:block}#main.ldOpen #bar{display:none}#pLoadBox #pLoadClose{position:absolute;right:6px;top:5px}#pLoadBox .ldSay{padding-right:34px}#pLoadBox .ldTop{gap:5px;padding:6px 10px 2px}#pLoadBox .ldSay{font-size:13px;flex-basis:100%}#pLoadBox .ldBtns button{padding:4px 8px}#pLoadBox .ldKey{display:none}}
-#labBox #labCode{flex:1;min-width:0;max-width:100%}
+#labBox #labCode{flex:1;min-width:0;max-width:100%}#labBox{color-scheme:dark}
+#labBox .lvK{display:grid;grid-template-columns:38px minmax(0,1fr);gap:0 6px;align-items:start;margin:5px 0}#labBox .lvK.wide{grid-template-columns:72px minmax(0,1fr)}#labBox .lvK>span{padding-top:5px;color:#9fb4e6;font-size:12px;white-space:nowrap}#labBox .lvK>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:28px}
+#labBox .labChip.act{border-style:dashed;background:none;color:#b9c8ee}#labBox .lvLine{display:flex;gap:6px;align-items:center}#labBox .lvLine .lvState{flex:1}#labBox .lvWalk{margin:7px 0 0}#labBox .lvWalk>div{padding-bottom:8px}
+#labSec #bLab{display:block;width:calc(100% - 16px);margin:8px 8px 0;padding:6px 10px;border:1px dashed #ffd27a;border-radius:9px;background:none;color:#ffe0a3;font-size:12.5px;cursor:pointer}#labSec #bLab[hidden]{display:none}
+#ldEmpty{margin:0 8px 8px;padding:8px 10px;border:1px solid #c08a2a;border-radius:10px;background:#1d1a10;color:#ffe0a3;font-size:12.5px}#ldEmpty>div{display:flex;gap:6px;margin-top:6px}#ldEmpty button{flex:1;padding:7px 4px;font-size:12.5px}#ldEmpty button[hidden]{display:none}#ldEmpty .pri{background:#4f9cff;border-color:#4f9cff;color:#fff;font-weight:700}
+#labSec .lvSet{margin:6px 8px 8px;padding:8px 10px;border:1px solid #2d3b5c;border-radius:10px;background:#0f1728;font-size:12.5px}#labSec .lvSet h5{margin:0 0 6px;color:#cfe0ff;font-size:13px}#labSec .lvSet>button,#labSec .lvSet #pSafeUndo{width:100%;margin:4px 0}#labSec .lvSetRow{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0}#labSec .lvSet label{display:inline-flex;align-items:center;gap:5px}#labSec .lvSet input[type=number]{width:52px}#labSec .lvSet .rbNote{margin:4px 0 0;padding:0}
 `; document.head.append(st);
-  window.LabView = { page, pick, tag, ask, mark, floor, wind, windN, windName, hideMarks, load: show, select, replay, ASK, GUESS };
+  window.LabView = { reveal, empty, page, pick, tag, ask, mark, floor, wind, windN, windName, hideMarks, load: show, select, replay, ASK, GUESS };
   ask();
   const pl = $('#pLoad'); if (pl) pl.innerHTML = pic('hot') + '<span>내 동작, 어느 다리가 힘들까?<small>코드를 돌려 모터 힘을 재요</small></span>';
 })();
