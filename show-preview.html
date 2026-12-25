@@ -4411,7 +4411,7 @@ const CODEDRAFT={v:null};      // 공연 탭에 있는 동안 맡아 두는 코�
 window.clearStudioCode=()=>{
   const ta=$('#pText'), prev=ta.value;
   if(ta.readOnly){
-    toast('«📜 전체 코드»는 보기만 해요. 시간표에서 고칠 구간을 먼저 골라 주세요.');
+    toast(window.CoopUI?.why()||'«📜 전체 코드»는 보기만 해요. 시간표에서 고칠 구간을 먼저 골라 주세요.');
     return;
   }
   if(prev.trim()&&!confirm('입력창의 코드를 모두 지울까요?'))return;
@@ -6272,11 +6272,11 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
- <script src="show-preview/work_backup.js?v=h1224"></script>
+ <script src="show-preview/work_backup.js?v=co1226"></script>
 <script src="show-preview/how_strip.js?v=wg1225"></script>
 <script src="show-preview/tutorial.js?v=lb1225"></script>
 <script src="show-preview/motion_dict.js?v=neo1218"></script>
-<script src="show-preview/pouch.js?v=wg1225"></script>
+<script src="show-preview/pouch.js?v=co1226"></script>
 <script src="show-preview/code_blocks.js?v=m1225"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
 <script src="show-preview/gallery.js?v=k1225"></script>
@@ -6390,8 +6390,10 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 </style>
 <script src="show-preview/music_cut.js?v=a1224"></script>
 <script src="show-preview/usb_owner.js?v=usb329a"></script>
-<script src="show-preview/perform_editor.js?v=co1225"></script>
-<script src="show-preview/coop_ui.js?v=lb1225"></script>
+<script src="show-preview/perform_editor.js?v=co1226"></script>
+<script src="show-preview/coop.js?v=co1226"></script>
+<script src="show-preview/coop_link.js?v=co1226"></script>
+<script src="show-preview/coop_ui.js?v=co1226"></script>
 <script src="show-preview/show_mission.js?v=m1225"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
 <script src="show-preview/robot_ui.js?v=m1225"></script>
