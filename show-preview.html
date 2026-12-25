@@ -477,6 +477,7 @@ body.devmode .nodev{display:none}
 #side .sbOutHead{font-size:13px;font-weight:700;color:#ffd166;margin:0}
 #side .sbOutBox #outWork{margin:3px 0}#side .sbOutBox .sbRow2{margin:0}
 #side .sbRow2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+#side .howCap{margin:10px 0 0;color:#dbe5fb;font-size:13px;line-height:1.45;word-break:keep-all}#side .howCap b{color:#ffd166}#side .howCap+[data-how] .hsRow{margin-top:5px}
 #side .batMore{margin:0;padding:2px 10px 8px;list-style:none;font-size:13px;line-height:1.55;color:#c8d3ea;word-break:keep-all}#side .batMore li+li{margin-top:7px}#side .batMore b{display:block;color:#ffd27a}#side .batMore .fire b{color:#ff8d7f}
 #side .sbSub{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:#10141d}
 #side .sbSub>summary{cursor:pointer;padding:5px 8px;font-size:12px;color:var(--dim)}
@@ -766,12 +767,12 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div class="hwRow"><button id="hwFlashCtrl" class="hwDl" type="button" disabled title="먼저 맨 위 «🔌 연결» 을 눌러 주세요">🎮 조종기 프로그램 넣기</button></div>
       <div class="hwRow"><button id="hwFlashRobot" class="hwDl" type="button" disabled title="먼저 맨 위 «🔌 연결» 을 눌러 주세요">🤖 로봇 프로그램 넣기</button></div>
       <div id="hwMsg" class="hwStat" style="display:none"></div>
-      <div data-how="put"></div>
+      <div class="howCap">👇 조종기와 로봇에 <b>프로그램을 넣는 순서</b>예요</div><div data-how="put"></div>
     </details>
     <details id="batSec" class="sbSec" open data-mode="asm">
-      <summary>🔋 배터리 안전</summary>
-      <div data-how="bat"></div>
-      <details class="sbSub"><summary>더 자세히 — 충전 · 보관 · 불꽃 · 버리기</summary>
+      <summary>⚠️ 조립할 때 주의할 점</summary>
+      <div class="howCap">🔋 <b>배터리</b>를 다룰 때 꼭 지켜요</div><div data-how="bat"></div>
+      <details class="sbSub"><summary>배터리 더 자세히 — 충전 · 보관 · 불꽃 · 버리기</summary>
         <ul class="batMore">
           <li><b>충전</b>인증받은 충전기를 쓰고, 자리를 비우거나 자는 동안 충전하지 않아요. 침대·소파 위나 불에 타기 쉬운 것 옆은 피하고, 다 되면 바로 뽑아요</li>
           <li><b>보관</b>스위치를 끄고 배터리 선을 빼서, 햇빛이 없고 서늘하고 마른 곳에 둬요</li>
