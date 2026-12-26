@@ -298,7 +298,7 @@
   const result=find('#fitResult');
   let job=0;
   const nums=find('#fitNums'),progress=find('#fitBar'),map=find('#dzMap');
-  let still=null,painted=[];
+  let painted=[];
   function paint(tags){      // 부딪힌 다리를 빨갛게
     for(const [mesh,old] of painted){mesh.material.dispose();mesh.material=old;}
     painted=[];
@@ -313,7 +313,6 @@
     result.textContent='';delete result.parentElement.dataset.s;nums.textContent='';nums.parentElement.hidden=true;
     map.querySelectorAll('g').forEach(g=>{delete g.dataset.s;});
     paint(new Set());
-    if(still){const d=still;still=null;applyD(d);}      // 점검하며 걷던 로봇을 원래 자세로
   }
   const race=DesignRace({box:find('#dzRace'),d:editor.d,gen:editor.gen,names:editor.names,kept:editor.kept,cancelFit:()=>cancel(),
     legs(doc){const two=pairOf(doc),parts=makeLegs(two),s=C.stats(two.mesh||original);return {parts,size:G.bounds(two.mesh||original).size[1],weight:s.weight,drop:()=>dispose(parts)};},
@@ -480,7 +479,7 @@
     const own=mine();
     const token=job;
     btn('cancel-fit').hidden=progress.hidden=false;btn('fit').hidden=true;
-    const act=!PH.on&&!PH.run&&ready();      // 화면 로봇도 같이 걷는다
+    const poses=[];let walking=false;      // 자세마다 부딪힌 다리. 걷는 모습에 빨갛게 칠한다
     try{
       const parts=own?shapes():stock, meshes=fitScene(parts),legs=meshes.filter(x=>x.id&&x.tag);
       if(LEGTAGS.some(t=>!legs.some(x=>x.tag===t)||!jointPoints(t)))throw Error('조립 탭에서 네 다리를 먼저 완성해 주세요.');
@@ -495,14 +494,12 @@
         frames.push(pose.map((x,i)=>(x+end[i])/2),end);
         pose=end;
       }
-      let standing='',height='',count=0,worst=0,gap=0,bump=null;
+      let standing='',height='',count=0,worst=0,gap=0,clock=0;
       const hit=new Set();
       progress.max=frames.length-1;
-      if(act)still=curD.slice();
       for(const [i,d] of frames.entries()){
         progress.value=i;
-        if(act)applyD(d);
-        await new Promise(requestAnimationFrame);
+        if(performance.now()-clock>24){await new Promise(requestAnimationFrame);clock=performance.now();}
         if(token!==job)return;
         const fk=phFK(d),tags=new Set();
         for(const x of meshes)x.world=x.tag?fk[x.tag].G[x.group].clone().multiply(x.local):x.local;
@@ -512,10 +509,10 @@
             if(leg===other)continue;
             const mat=inv.clone().multiply(other.world);
             const depth=F.overlap(other.points,mat.elements,solids[leg.id],refs[leg.id]);
-            if(depth>=GRAZE){tags.add(leg.tag);if(depth>worst){worst=depth;bump=d;}}
+            if(depth>=GRAZE){tags.add(leg.tag);worst=Math.max(worst,depth);}
           }
         }
-        paint(tags);tags.forEach(t=>hit.add(t));
+        poses.push({d,tags});tags.forEach(t=>hit.add(t));
         map.querySelectorAll('g').forEach(g=>{g.dataset.s=hit.has(g.dataset.leg)?'bad':'ok';});
         if(i===0){
           standing=tags.size?'❌ 서 있을 때 겹쳐요 · '+[...tags].join(', '):'✅ 서 있을 때 새 겹침을 찾지 못했어요.';
@@ -525,18 +522,37 @@
           height=(gap>1?'⚠️':'✅')+' 네 발 높이 차이 '+fmt(gap)+' mm'+(gap>1?' · 몸이 기울 수 있어요':'')+'\n원래 발끝보다 '+diff.map((v,k)=>LEGTAGS[k]+' '+fmt(Math.abs(v))+' mm '+(v<0?'낮음':'높음')).join(', ');
         }else if(tags.size)count++;
       }
-      if(act&&bump){applyD(bump);paint(hit);}      // 가장 깊이 부딪힌 자세에서 멈춘다
-      else if(act){applyD(still);still=null;}
       result.textContent=(own?'내 다리: ':'원래 다리: ')+(hit.size?(hit.size===LEGTAGS.length?'네':[...hit].join(', '))+' 다리가 부딪혀요':gap>1?'안 부딪혀요. 다리 길이가 달라 몸이 기울 수 있어요':'부딪히지 않고 잘 걸어요!');
       result.parentElement.dataset.s=hit.size?'bad':gap>1?'warn':'ok';
       nums.parentElement.hidden=false;
       nums.textContent=[standing,(count?'❌':'✅')+' 걸을 때 '+count+'/'+(frames.length-1)+'장 겹침 '+[...hit].join(', '),'가장 깊이 겹친 곳 약 '+fmt(worst)+' mm',height,'원래도 맞닿는 곳과 '+GRAZE+' mm보다 얕게 스치는 곳은 빼고, 약 1 mm 간격으로 살펴봤어요.'].join('\n');
+      walking=true;walk(token,own,parts,poses,hit);
       return {count,worst,standing,height};
     }catch(e){result.textContent='⚠️ '+e.message;}
-    finally{if(job===token){btn('cancel-fit').hidden=progress.hidden=true;btn('fit').hidden=false;}}
+    finally{if(job===token&&!walking){btn('cancel-fit').hidden=progress.hidden=true;btn('fit').hidden=false;}}
   }
+  /* 살펴본 다리로 진짜처럼 앞으로 걷는다. 부딪히는 순간에는 그 다리가 빨갛다 */
+  async function walk(token,own,parts,poses,hit){
+    const said=result.textContent,legs=makeLegs(own?parts:stock);let last='';
+    const look=d=>{
+      let best=null,least=Infinity;
+      for(const p of poses){const n=p.d.reduce((s,v,i)=>s+Math.abs(v-d[i]),0);if(n<least){least=n;best=p;}}
+      const now=[...best.tags].join();if(now!==last){last=now;paint(best.tags);}
+    };
+    progress.hidden=true;result.textContent=said+' 🚶';
+    let got=null;
+    try{got=await race.solo(legs,look);}catch(e){if(job===token)toast('⚠ '+e.message);}
+    if(job===token){
+      btn('cancel-fit').hidden=true;btn('fit').hidden=false;
+      result.textContent=got?.fell?'🙃 걷다가 넘어졌어요. 다리 길이와 발 모양을 살펴봐요':said+(got?' '+Math.round(Math.abs(got.far))+' mm '+(got.far<0?'뒤로':'앞으로')+' 걸었어요':'');
+      if(got?.fell)result.parentElement.dataset.s='bad';
+      paint(hit);
+    }
+    if(walked)dispose(walked);walked=legs;
+  }
+  let walked=null;
   btn('fit').onclick=fit;
-  btn('cancel-fit').onclick=cancel;
+  btn('cancel-fit').onclick=()=>{race.stop();cancel();};
   Object.assign(DesignTab,{applyLeg,restoreLeg,fit,syncMode});
   onShapeChange=()=>{race.stop();clearPreview();cancel();sync(true);editor.stale();};
   cancel();syncMode();

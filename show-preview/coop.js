@@ -63,7 +63,7 @@
 
   /* ── 방장 */
   class Host extends Side {
-    constructor(o) { super(o, 0); Object.assign(this, { people: o.people || {}, alts: o.alts || [], onsave: o.onsave || (() => { }), busy: o.busy, about: o.about, over: 0, sig: {}, near: new Set(), drops: new Map(), spoke: Object.fromEntries(Object.keys(o.people || {}).map(k => [k, o.now()])), n: o.n ? o.n + 1000 : 0, parts: new Map(o.parts.map(p => [p.id, { rev: 1, owner: 0, author: 0, ...p, h: mark(p.id, p.code) }])) }); }
+    constructor(o) { super(o, 0); Object.assign(this, { people: o.people || {}, alts: o.alts || [], onsave: o.onsave || (() => { }), oncut: o.oncut, busy: o.busy, about: o.about, over: 0, sig: {}, near: new Set(), drops: new Map(), spoke: Object.fromEntries(Object.keys(o.people || {}).map(k => [k, o.now()])), n: o.n ? o.n + 1000 : 0, parts: new Map(o.parts.map(p => [p.id, { rev: 1, owner: 0, author: 0, ...p, h: mark(p.id, p.code) }])) }); }
     /* about: 곡 이름·구간 자리처럼 방장만 바꾸는 것 · over: 방장이 방을 닫았다 */
     pack() { return { id: this.id, about: this.about, over: this.over, people: this.people, sig: this.sig, parts: [...this.parts].map(([id, p]) => [id, p.rev, p.owner, p.h, p.code, p.done || 0]) }; }
     hello() { return { id: this.id, over: this.over, people: Object.fromEntries(Object.entries(this.people).map(([k, p]) => [k, { id: p.id, bye: p.bye }])), sig: this.over ? {} : this.sig }; }
@@ -101,18 +101,18 @@
         const p = this.parts.get(id); if (mark(id, code) !== h || (me.got[id] || 0) >= e) continue; me.got[id] = e; if (p?.h === h) continue;
         if (p && p.owner === k && (p.author === k || p.h === base)) this.set(id, code, k); else { this.alts.push({ id, k, code }); this.keep(id, code, true); }                  // 덮어쓰지 않고 «다른 안» 으로
       }
-      /* 부탁: 1 맡기 · 0 놓기 · 2 다 했어요 · 3 다시 할게요. 고친 글 다음에 본다 — «다 했어요» 뒤에 또 고쳤으면 다시 «만드는 중» */
-      for (const [id, on, no] of v.asks) {
+      /* 부탁: 1 맡기 · 0 놓기 · 2 다 했어요 · 3 다시 할게요 · 4 맡은 구간을 t초에서 한 번 더 나누기 · 5 나눈 것을 다시 합치기. 고친 글 다음에 본다 — «다 했어요» 뒤에 또 고쳤으면 다시 «만드는 중» */
+      for (const [id, on, no, t] of v.asks) {
         if (me.ask >= no) continue; me.ask = no; const p = this.parts.get(id); if (!p) continue;
-        if (on === 1) { if (!p.owner) this.give(id, k); } else if (p.owner === k) { if (on === 0) this.give(id, 0); else p.done = +(on === 2 && no > (me.got[id] || 0)); }
+        if (on === 1) { if (!p.owner) this.give(id, k); } else if (p.owner === k) { if (on === 0) this.give(id, 0); else if (on > 3) this.oncut?.(id, k, on === 4 ? Number(t) : null); else p.done = +(on === 2 && no > (me.got[id] || 0)); }
       }
       if (v.sig) this.onsig?.(k, v.sig);
     }
     /* 직접 이어진 대원이 말을 걸면: 받고 → 저장하고 → 새 곡을 바로 답한다 */
     async serve(k, p) { const who = this.people[k], id = crc('자리' + p.who); if (!who || who.id !== id && (!who.bye || p.d === undefined)) return null; this.spoke[k] = this.now(); if (p.d !== undefined && !this.open(k, p.n, p.d, id)) return null; await this.saving; if (this.unsaved && !this.over) return null; const d = this.box(); return { n: this.last[k] || 0, out: p.seen[0] === this.n ? {} : { 0: { n: this.n, d } } }; }
     async sync() { const ok = await this.byMail(); if (ok && this.slim) this.sweep(); return ok; }
-    /* 모두 직접이면 우편함은 사본만 남기러 뜸하게 */
-    next() { if (this.unsaved) return 2500; const here = Object.keys(this.people).filter(k => !this.people[k].bye), far = !here.length || here.some(k => !this.near.has(+k)); return this.slow(far ? this.dirty ? 50 : this.calm() : 8000); }
+    /* 모두 직접이면 우편함은 사본만 남기러 뜸하게. 이어져 있어도 3초 말이 없으면 끊긴 친구다 — 곧 우편함으로 다시 두드린다 */
+    next() { if (this.unsaved) return 2500; const here = Object.keys(this.people).filter(k => !this.people[k].bye), far = !here.length || here.some(k => !this.near.has(+k) || this.now() - (this.spoke[k] || 0) > 3000); return this.slow(far ? this.dirty ? 50 : this.calm() : 8000); }
   }
 
   /* ── 대원 */
@@ -135,7 +135,7 @@
       if (this.fast) return 'send'; if (this.slim || this.miss > 1) return 'offline'; if (this.age?.[0] > 25) return 'away';                  // 보내는 중 · 인터넷 끊김 · 방장이 자리를 비움
       return this.ways.mail.there === this.n && !this.dirty ? 'box' : 'send';                                                                          // 우편함에 도착해 방장을 기다림
     }
-    claim(id, on = 1) { this.asks.push([id, on, this.stamp()]); }
+    claim(id, on = 1, t) { this.asks.push([id, on, this.stamp(), ...(t == null ? [] : [t])]); }
     move(taken) { const free = [1, 2, 3, 4, 5, 6].map(i => (this.k + i - 1) % 6 + 1).find(i => i !== this.k && !(this.now() - this.rejected.get(i) < 60000) && !taken(i)); this.full = !free; if (!free) { this.people = {}; return; }      // 다음에는 옛 명단을 믿지 않고 다시 두드려 본다
       this.k = free; this.sent = ''; this.sure = false; this.last = {}; this.heard = {}; this.hs = ''; for (const w of Object.values(this.ways)) { w.there = -1; w.seen = {}; } this.fast = null; }      // 방장 편지도 새 자리에서 다시 읽는다
     busy() { if (this.bye) return; this.sure = false; this.held = 0; this.rejected.set(this.k, this.now()); this.move(i => this.people?.[i] && !this.people[i].bye && this.people[i].id !== this.id); }

@@ -56,10 +56,10 @@
       goal: '«✏️ 그려서 만들기»로 판에 그림을 그려 입체로 만들어요.', checks: ['그리기 켜기', '그려서 만들기'], point: [tile('base', 'draw'), ['#dzPen']],
       hints: ['«기본» 맨 아래 «✏️ 그려서 만들기»를 눌러요. 위에서 본 모습으로 바뀌어요.', '판 위에서 누른 채 끌어 그려요. «✔ 다 그렸어요»를 누르면 입체로 보여요.'],
       done: '나뭇잎, 물갈퀴, 깃털… 동물의 발을 보고 따라 그려도 좋아요.' },
-    { id: 'text', art: 'dz-text', chapter: C, title: '모둠 이름 새기기', story: '어느 모둠의 다리인지 알아볼 수 있게 이름을 새겨요.',
-      goal: '«꾸미기»에서 글자를 꺼내 모둠 이름으로 바꿔요.', checks: ['글자 놓기', '모둠 이름 쓰기'], point: [tile('deco', 'text'), ['#dzProps .words input', '#dzProps']],
-      hints: ['«꾸미기»에서 «글자»를 눌러 다리 위에 놓아요.', '오른쪽 «글자 쓰기» 칸에 모둠 이름이나 로봇 이름을 써요. 너무 작으면 흐릿하게 뽑혀요.'],
-      done: '다리 네 개 모두 글자가 바르게 읽혀요.' },
+    { id: 'text', art: 'dz-text', chapter: C, title: '학번 새기기', story: '누구의 다리인지 알아볼 수 있게 학번을 새겨요.',
+      goal: '«학번 넣기»에 학번을 쓰고, 새긴 자리를 돌려 봐요.', checks: ['학번 쓰기', '돌려 보기'], point: [['#dzDrawer .tag input', '[data-dz="cat-name"]'], ['#dzCube']],
+      hints: ['«학번 넣기»를 누르고 칸에 숫자를 써요.', '방향 상자를 끌어 서보 자리 옆면을 봐요.'],
+      done: '뽑은 다리가 섞여도 주인을 찾을 수 있어요.' },
     { id: 'support', art: 'dz-down', chapter: D, title: '서포트 없애기', story: '공중에 뜬 곳은 받침 기둥(서포트)이 있어야 뽑혀요. 재료도 더 들고 자국도 남아요.',
       goal: '모양을 하나 공중에 띄워 서포트를 만들어 보고, 다시 없애요.', checks: ['서포트 생기게 하기', '«서포트 없음» 만들기'], point: [['#supD'], ['#dzAlign summary', '#supD']],
       hints: ['모양 위의 주황 화살표를 위로 끌면 떠올라요. 아래쪽 «서포트» 표시를 누르면 기둥이 보여요.', '정렬 단추에서 «바닥에 붙이기»를 골라요. 분홍 판이 켜져 있으면 위쪽 ✕로 먼저 꺼요.'],
@@ -145,7 +145,7 @@
     draw: s => { if (!$('dzPen').hidden) flags.pen = true; const made = fresh(s).some(o => o.type === 'draw'); return [!!flags.pen, made && $('dzPen').hidden]; },
     strong: s => { if (s.step === 2 && s.strong) flags.seen = true; return [!!flags.seen, s.strong >= 1.5]; },
     outline: s => { const now = outline(s), preset = s.presets.some(p => JSON.stringify(p) === now); return [preset && now !== base.outline, !preset && now !== base.outline]; },
-    text: s => { const list = own(s).filter(o => o.type === 'text'); return [list.length > 0, list.some(o => o.params.text.trim() && o.params.text !== '로봇' && base.words[o.id] !== o.params.text)]; },
+    text: s => { const a = Math.acos(Math.max(-1, Math.min(1, s.dir.reduce((t, v, i) => t + v * base.dir[i], 0)))); if (s.d.tag && a > .3) flags.turn = true; return [!!s.d.tag, !!s.d.tag && !!flags.turn]; },
     support: s => { if (s.support && s.support !== 'ok') flags.post = true; return [!!flags.post, !!flags.post && s.support === 'ok']; },
     try: s => { if (s.step === 2) flags.check = true; if (s.step === 3) flags.wear = true; return [!!flags.check, !!flags.wear, !!flags.walk]; },
     memo: s => [(s.d.animal || '').trim().length > 0, (s.d.memo || '').trim().length > 4],
@@ -169,7 +169,7 @@
       if (peek().step !== 1 && !['strong', 'try', 'memo', 'print'].includes(MIS[i].id)) window.DesignTab.goStep(1);
       const s = peek();
       flags = {}; seen = {}; look(s);
-      base = { ids: new Set(s.d.objects.map(o => o.id)), groups: new Set(s.d.objects.map(o => o.group).filter(Boolean)), dir: s.dir, outline: outline(s), words: Object.fromEntries(s.d.objects.filter(o => o.type === 'text').map(o => [o.id, o.params.text])) };
+      base = { ids: new Set(s.d.objects.map(o => o.id)), groups: new Set(s.d.objects.map(o => o.group).filter(Boolean)), dir: s.dir, outline: outline(s) };
       if (MIS[i].id === 'memo') $('memoBox').open = true;
       seat(); if (card().closest('#side')) card().scrollIntoView({ block: 'nearest' });
       clearInterval(timer); timer = setInterval(evaluate, 300);

@@ -44,7 +44,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  </style>
  ${names.map((_,i)=>'<div id="dzStep'+(i+1)+'"></div>').join('')}
  <details class="sbSec" id="shelfBox"></details>
- <details class="sbSec" id="memoBox"><summary>📝 설계 메모 · 참고한 동물</summary><label for="animalD">🐾 내가 참고한 동물 <small>(생체모방)</small></label><input id="animalD" type="text" maxlength="40" autocomplete="off" placeholder="예: 도마뱀붙이, 염소, 오리"><label for="memoD">✏️ 왜 이 모양으로 만들었나요?</label><textarea id="memoD" rows="3" placeholder="그 동물의 무엇을 따라 했는지, 어떻게 걷게 하고 싶은지 적어요"></textarea></details>
+ <details class="sbSec" id="memoBox"><summary>📝 설계 메모 · 참고한 동물<small id="memoOf"></small></summary><label for="animalD">🐾 내가 참고한 동물 <small>(생체모방)</small></label><input id="animalD" type="text" maxlength="40" autocomplete="off" placeholder="예: 도마뱀붙이, 염소, 오리"><label for="memoD">✏️ 왜 이 모양으로 만들었나요?</label><textarea id="memoD" rows="3" placeholder="그 동물의 무엇을 따라 했는지, 어떻게 걷게 하고 싶은지 적어요"></textarea></details>
  ${button('clear','↺ 처음부터 다시')}`;
  const stages=names.map((_,i)=>$('#dzStep'+(i+1)));
  const flow=document.createElement('div');
@@ -420,7 +420,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  }
  function refresh(){
    const p=points();
-   DesignDoc.syncBlade(d);DesignFeet.sync(d);
+   DesignDoc.syncBlade(d);DesignFeet.sync(d);d.tag??='';
    {const i=gen.presets.findIndex(q=>JSON.stringify(q)===JSON.stringify(p)),sel=$('#presetD');let o=sel.querySelector('[value=custom]');
    if(!o){o=new Option('내가 고친 모양','custom');o.hidden=true;sel.add(o);}
    sel.value=i<0?'custom':String(i);}
@@ -439,7 +439,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    if(!trouble.broken&&!trouble.blocked)trouble.servo=warning;
    warn();desk.alarm(step===1&&!flat?scene.clash:null);
    if(!live&&drag===null){const pending=step===1&&hasHoles();setDrawing(pending?undefined:result?.mesh,pending?()=>DesignShapes.build(d,gen,mount).mesh:null,DesignShapes.hasText(d)?()=>DesignShapes.build(DesignShapes.twin(d),gen,mount).mesh:null);output(!pending&&!!result&&!result.mesh.intrusion);}
-   if(drag===null&&!live){if(history.commit())window.__markWorkDirty?.();save();}
+   if(drag===null&&!live){if(history.commit())window.__markWorkDirty?.();save();shelf?.name();}
    desk.render(result?.parts||[],live);paint();showSupport();
  }
  function init(){
@@ -448,13 +448,13 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    $('#symD').checked=d.sym;$('#thickD').value=d.thickness;
    refresh();
  }
- let live=false;
- const desk=DesignEditor({scene,view,d,history,mount,tools,toggle,library,settings,presets:shapeNames,
+ let live=false,shelf=null;
+ const desk=DesignEditor({scene,view,d,gen,history,mount,tools,toggle,library,settings,presets:shapeNames,
    setPreset(i){d.objects[0].params.points=structuredClone(gen.presets[i]);selected=1;},
    refresh(preview=false){live=preview;refresh();live=false;},
    bend:{amount:()=>DesignBend.amount(d,gen),range:()=>DesignBend.range(d,gen),set(mm){const r=DesignBend.set(d,gen,mm);$('#symD').checked=d.sym;return r;}},
    restore(redo){history.restore(redo);init();if(d.objects[0].locked)flat=false;goStep(step);}});
- for(const [id,key] of [['#memoD','memo'],['#animalD','animal']])$(id).onchange=e=>{d[key]=e.target.value.trim();if(history.commit())window.__markWorkDirty?.();save();desk.buttons();};
+ for(const [id,key] of [['#memoD','memo'],['#animalD','animal']])$(id).onchange=e=>{d[key]=e.target.value.trim();if(history.commit())window.__markWorkDirty?.();save();shelf.memo(key);desk.buttons();};
  btn('clear').onclick=()=>{
    if(!confirm('설계와 메모를 처음부터 다시 할까요?'))return;
    Object.assign(d,DesignDoc.create(gen));flat=false;desk.clearPlane();init();goStep(1);
@@ -583,11 +583,11 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  };
  canvas.onpointermove=e=>{if(drag!==e.pointerId)return;let [x,y]=pos(e);if(!e.altKey){x=left+Math.round((x-left)/cell)*cell;y=Math.round(y/cell)*cell;}move(x,y);};
  canvas.onlostpointercapture=()=>{drag=null;refresh();};
- const shelf=DesignShelf({d,box:$('#shelfBox'),gen,mount,colorOf:desk.colorOf,
+ shelf=DesignShelf({d,box:$('#shelfBox'),gen,mount,colorOf:desk.colorOf,
    store:list=>bigStore('readwrite',s=>s.put(structuredClone(list),'shelf')),changed:()=>window.__markWorkDirty?.(),
    load(doc){
-     const copy=DesignDoc.copy(doc),keep={memo:copy.memo||d.memo,animal:copy.animal||d.animal};
-     Object.assign(d,copy,keep,{selection:[]});flat=false;desk.clearPlane();init();goStep(1);
+     const copy=DesignDoc.copy(doc);      // 메모는 설계마다 따로다
+     Object.assign(d,copy,{memo:copy.memo||'',animal:copy.animal||'',tag:copy.tag||'',selection:[]});flat=false;desk.clearPlane();init();goStep(1);
    }});
  bigStore('readonly',s=>s.get('shelf')).then(shelf.set).catch(()=>{});
  btn('card').onclick=()=>shelf.report();
@@ -598,7 +598,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    const why=window.RobotUI?.movingWhy?.();if(why){toast(why);return false;}
    document.getElementById('pStop').click();return true;
  }
- window.DesignTab={quiet,custom:()=>d.objects.length>1||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d),pack,unpack,
+ window.DesignTab={quiet,custom:()=>d.objects.length>1||!!d.tag||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d),pack,unpack,
    /* 미션이 읽는 지금 모습 (바꾸지 않는다) */
    peek:()=>({d,step,flat,built,strong:found?.strong.ratio||0,presets:gen.presets,plane:desk.plane(),support:chip.hidden?'':chip.dataset.s,dir:scene.cam.position.clone().sub(scene.controls.target).normalize().toArray()})};
  return {report,stale,d,gen,mount,names:shapeNames,kept:shelf.list,uploaded(p){

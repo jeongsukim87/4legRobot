@@ -483,8 +483,7 @@
           const point=part('tourPoint',x,r.top+(split?(18+y-6)/2:y+9));
           point.style.cssText+=';width:2px;height:2px';
           if(split){
-            await rightClick(point);
-            const choice=part('tourGhost',Math.min(x,innerWidth-190),rect(point).top+5,'✂ 여기서 구간 나누기');
+            const choice=part('tourGhost',Math.min(x,innerWidth-190),rect(point).top+5,'⌨ C 키 · 구간 나누기');
             await press(choice);choice.remove();
             const line=part('tourPoint',x,r.top);
             Object.assign(line.style,{width:'3px',height:(y+20)+'px',background:'#ffd166'});
@@ -1075,7 +1074,7 @@ neo.color(0, 0, 0)`,
     const steps=TOURS.show.filter(step=>!video || !['#shSecSend','#shTimeDet','#shSecMulti'].includes(step.sel));
     if(video){
       const split=steps.find(st=>st.example==='showSplit');
-      if(split)steps[steps.indexOf(split)]={...split,txt:'<b>✂ 구간과 클립</b><br>영상에는 소리 모양(파형)이 없어요. 시간표에서 음악이 바뀌는 곳을 오른쪽 클릭해 «여기서 구간 나누기»를 골라요.'};
+      if(split)steps[steps.indexOf(split)]={...split,txt:'<b>✂ 구간과 클립</b><br>영상에는 소리 모양(파형)이 없어요. 음악을 듣다가 바뀌는 곳에서 <kbd>C</kbd> 키를 누르면 구간이 나뉘어요. 오른쪽 클릭으로도 나눌 수 있어요.'};
       steps[0]={sel:'#ytChoose',mode:'show',open:['#shSecMusic'],
         txt:'<b>공연의 시작점</b><br>영상에서 고른 시작점이 시간표의 0초예요. «YouTube 구간 변경»에서 시작과 끝을 다시 정해요.'};
       steps[steps.findIndex(step=>step.sel==='#shSecSave')]={sel:'#shSecSave',mode:'show',open:['#shSecSave'],
@@ -1119,7 +1118,8 @@ neo.color(0, 0, 0)`,
   }
   TOURS.show = [
     { sel: '#shSecMusic', mode: 'show', open: ['#shSecMusic'], txt: '<b>🎵 음악에 어울리는 동작</b><br>음악을 들으며 로봇이 어떻게 움직일지 떠올려요. 북소리에 맞춰 한 걸음씩 걷는 건 어때요?' },
-    { sel: '#tlScroll', mode: 'show', example:'showSplit', txt: '<b>✂ 구간과 클립</b><br>음악이 바뀌는 곳에서 오른쪽 클릭으로 «여기서 구간 나누기»를 골라요. 구간에 넣는 로봇 동작을 클립이라고 해요.' },
+    { sel: '#tlScroll', mode: 'show', example:'showSplit', txt: '<b>✂ 구간과 클립</b><br>음악을 듣다가 바뀌는 곳에서 <kbd>C</kbd> 키를 누르면 구간이 나뉘어요. 오른쪽 클릭으로도 나눌 수 있어요. 구간에 넣는 로봇 동작을 클립이라고 해요.' },
+    { sel: '#tlFine', mode: 'show', w: 400, txt: '<b>🔎 조금씩 맞추기</b><br><kbd>←</kbd> <kbd>→</kbd> 빨간 선을 한 칸(0.05초)씩 옮겨요.<br><kbd>↑</kbd> <kbd>↓</kbd> 앞뒤 구간 경계로 가요.<br><kbd>Ctrl</kbd>+<kbd>←</kbd> <kbd>→</kbd> 구간 경계를 한 칸씩 옮겨요.<br><small>Shift를 같이 누르면 다섯 칸씩 움직여요.</small>' },
     { sel: '#shTl', mode: 'show', example:'showSelect', txt: '<b>시간표 읽는 법</b><br>가로는 시간이고 한 칸이 한 구간이에요. 구간을 고르고 «▶ 재생»을 누르면 그곳부터 들려요.' },
     { sel: '#pText', mode: 'show', w: 390, example:'showPause', blockTxt: '<b>동작 사이의 쉬기</b><br>«쉬기» 블록의 0.5초를 1초로 바꿔요. 다음 동작이 0.5초 늦게 시작돼요.', txt: '<b>동작 사이의 쉬기를 바꿔요</b><br>코드 주머니의 «쉬기»를 «📥 넣기»로 넣어요.<br><code>basic.pause(500)</code>의 500을 1000으로 바꾸면 다음 동작이 0.5초 늦어져요.' },
     { sel: '#edRepeat', mode: 'show', example:'showLoop', txt: '<b>🔁 구간 반복</b><br>고른 구간을 계속 들려줘요.<br>• 동작이 노래보다 늦으면 앞의 «쉬기»를 줄여요.<br>• 동작이 노래보다 빠르면 앞의 «쉬기»를 늘려요.' },
