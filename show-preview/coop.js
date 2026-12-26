@@ -7,7 +7,8 @@
    2. 글마다 커지는 번호 → 다른 길로 늦게 온 옛 글이 새 글을 덮지 못한다
    3. 목차와 파트가 한 칸에 → 반만 바뀐 곡을 보는 일이 없다
    4. 방장이 저장한 것이 확인돼야 «저장됨»
-   5. 자리 주인은 방장이 기억한다 → 우편함이 비워져도 남의 파트를 물려받지 않는다        */
+   5. 자리 주인은 방장이 기억한다 → 우편함이 비워져도 남의 파트를 물려받지 않는다
+   slim(모두의 우편함): 우편함은 서로 찾는 데만 쓴다. 곡 이름·코드·부탁은 직접 이어졌을 때만 간다. hello = 그때 우편함에 적는 전부 */
 (function (root) {
   const TAB = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xedb88320 : n >>> 1; return n >>> 0; });
   const crc = s => { let c = ~0; for (let i = 0; i < s.length; i++) { const x = s.charCodeAt(i); c = TAB[(c ^ x) & 255] ^ c >>> 8; c = TAB[(c ^ x >> 8) & 255] ^ c >>> 8; } return (~c >>> 0).toString(36); };
@@ -33,10 +34,16 @@
   }
 
   class Side {
-    constructor(o, k) { Object.assign(this, { k, mail: o.mail, now: o.now, room: o.room, who: o.who, id: crc('자리' + o.who), n: 0, sent: '', last: {}, saving: null }); this.ways = { mail: { seen: {}, there: -1 }, fast: { seen: {}, there: -1 } }; }
+    constructor(o, k) { Object.assign(this, { k, slim: !!o.slim, hn: 0, hs: '', heard: {}, mail: o.mail, now: o.now, room: o.room, who: o.who, id: crc('자리' + o.who), n: 0, sent: '', last: {}, saving: null }); this.ways = { mail: { seen: {}, there: -1 }, fast: { seen: {}, there: -1 } }; }
     box() { const d = JSON.stringify(this.pack()); if (d !== this.sent) { this.n = Math.max(this.n + 1, this.now()); this.sent = d; } return d; }
-    letter(way) { const d = this.box(); return { room: this.room, k: this.k, who: this.who, seen: way.seen, ...(this.bye ? { free: this.id } : {}), ...(way.there !== this.n ? { n: this.n, d } : {}) }; }
+    greeting() { const d = JSON.stringify(this.hello()); if (d !== this.hs) { this.hn = Math.max(this.hn + 1, this.now()); this.hs = d; } return d; }
+    letter(way) { if (this.slim && way === this.ways.mail) { const d = this.greeting(); return { room: this.room, k: this.k, who: this.who, seen: way.seen, ...(this.bye ? { free: this.id } : {}), ...(way.there !== this.hn ? { n: this.hn, d } : {}) }; } const d = this.box(); return { room: this.room, k: this.k, who: this.who, seen: way.seen, ...(this.bye ? { free: this.id } : {}), ...(way.there !== this.n ? { n: this.n, d } : {}) }; }
     read(way, r) {
+      if (this.slim && way === this.ways.mail) {
+        way.there = r.n; if (r.n > this.hn || r.n === this.hn && r.free && !this.bye) { this.hn = r.n; this.hs = ''; } this.prev = r.prev;
+        for (const [i, b] of Object.entries(r.out)) { const hear = (n, d) => { let v; try { v = JSON.parse(d); } catch { return; } if (n <= (this.heard[i] || 0) && v.id === this.people[i]?.id) return; this.heard[i] = n; this.quiet = this.now(); this.greet(+i, v); }; if (b.before && this.people[i]?.id === b.before.id) hear(b.before.n, b.before.d); hear(b.n, b.d); way.seen[i] = b.tag ?? b.n; }
+        return;
+      }
       way.there = r.n; if (r.n > this.n || r.n === this.n && r.free && !this.bye) { this.n = r.n; this.sent = ''; }      // 내 시계가 뒤로 갔거나 나가기와 번호가 겹치면 다시 보낸다
       this.prev = r.prev;
       for (const [i, b] of Object.entries(r.out)) {
@@ -46,7 +53,7 @@
     }
     open(i, n, d, id) { let v; try { v = JSON.parse(d); } catch { return false; } if (id && v.id !== id) return false; if (n <= (this.last[i] || 0) && !(i && this.people[i]?.bye && this.people[i].id !== v.id)) return true; if (this.take(i, v) === false) return false; this.last[i] = n; this.quiet = this.now(); return true; }      // 같은 사람의 늦게 온 옛 글만 버린다
     async byMail() { await this.saving; if (this.unsaved && !this.over) return false; const k = this.k, r = await this.mail(this.letter(this.ways.mail)); this.miss = r ? 0 : Math.min((this.miss || 0) + 1, 4); if (!r || this.dead || k !== this.k) return false; if (r.busy) { this.busy?.(); return false; } this.drop = undefined; this.age = r.age || {}; this.read(this.ways.mail, r); return true; }
-    get dirty() { this.box(); return this.ways.mail.there !== this.n; }
+    get dirty() { if (this.slim) { this.greeting(); return this.ways.mail.there !== this.hn; } this.box(); return this.ways.mail.there !== this.n; }
     /* 구글이 붐벼 자꾸 실패하면 2·4·8·16초로 물러났다가, 한 번 되면 바로 제 속도로 */
     slow(ms) { return this.miss > 1 ? Math.max(ms, 1000 * 2 ** this.miss) : ms; }
     calm() { return this.now() - (this.quiet ||= this.now()) < 60000 ? 2500 : 6000; }
@@ -57,6 +64,8 @@
     constructor(o) { super(o, 0); Object.assign(this, { people: o.people || {}, alts: o.alts || [], onsave: o.onsave || (() => { }), busy: o.busy, about: o.about, over: 0, sig: {}, near: new Set(), parts: new Map(o.parts.map(p => [p.id, { rev: 1, owner: 0, author: 0, ...p, h: mark(p.id, p.code) }])) }); }
     /* about: 곡 이름·구간 자리처럼 방장만 바꾸는 것 · over: 방장이 방을 닫았다 */
     pack() { return { about: this.about, over: this.over, people: this.people, sig: this.sig, parts: [...this.parts].map(([id, p]) => [id, p.rev, p.owner, p.h, p.code, p.done || 0]) }; }
+    hello() { return { over: this.over, people: Object.fromEntries(Object.entries(this.people).map(([k, p]) => [k, { id: p.id, bye: p.bye }])), sig: this.sig }; }
+    greet(k, v) { const j = +Object.keys(this.people).find(i => +i !== k && this.people[i].id === v.id), at = this.people[k]; if (j) { if (at && !at.bye) return; if (at) this.shift(k, 0); this.shift(j, k); } this.take(k, { ...v, mine: [], asks: [] }); }
     keep(id, code, alt = false) { const s = this.onsave(id, code, alt); this.unsaved = s === false; if (s?.then) this.saving = Promise.all([this.saving, s]); }
     set(id, code, author = 0) { const p = this.parts.get(id), h = mark(id, code); if (p.h !== h) { Object.assign(p, { code, h, author, rev: p.rev + 1, done: 0 }); this.keep(id, code); } }
     add(id, code) { this.parts.set(id, { rev: 1, owner: 0, author: 0, code, h: mark(id, code) }); }
@@ -101,17 +110,23 @@
   class Member extends Side {
     constructor(o) { super(o, o.k || 1 + Math.floor((o.rnd || Math.random)() * 6)); Object.assign(this, { name: o.name || '', parts: new Map(), mine: new Map(o.mine || []), asks: o.asks || [], ask: o.ask || 0, alts: 0, note: {}, rejected: new Map(), sure: !!o.k, sig: null, fast: null }); }
     pack() { return { id: this.id, name: this.name, bye: this.bye, asks: this.asks, sig: this.sig, mine: [...this.mine].map(([id, m]) => [id, m.base, m.h, m.code, m.e]) }; }
+    hello() { return { id: this.id, bye: this.bye, sig: this.sig }; }
+    greet(i, v) {
+      this.people = v.people; this.over = v.over; const me = v.people[this.k]; if (!me) { this.hs = ''; return; }
+      if (me.id !== this.id) { this.sure = false; if (!me.bye && me.id !== this.prev) this.busy(); else this.held ||= this.now(); return; }
+      this.rejected.clear(); this.held = 0; this.sure = true; if (v.sig[this.k]) this.onsig?.(v.sig[this.k]);
+    }
     stamp() { return this.ask = Math.max(this.ask + 1, this.now()); }
     edit(id, code) { const old = this.mine.get(id); this.mine.set(id, { base: old ? old.base : this.parts.get(id)?.h, h: mark(id, code), code, e: this.stamp() }); }
     /* 학생에게 보여 줄 말: 내 파트가 지금 어디까지 갔나 */
     state(id) {
       const n = this.note[id]; if (!this.mine.has(id)) return n ? n.ok ? 'done' : 'alt' : 'same';      // 반영됨 · 다른 안으로 보관 · 고친 것 없음
-      if (this.fast) return 'send'; if (this.miss > 1) return 'offline'; if (this.age?.[0] > 25) return 'away';                  // 보내는 중 · 인터넷 끊김 · 방장이 자리를 비움
+      if (this.fast) return 'send'; if (this.slim || this.miss > 1) return 'offline'; if (this.age?.[0] > 25) return 'away';                  // 보내는 중 · 인터넷 끊김 · 방장이 자리를 비움
       return this.ways.mail.there === this.n && !this.dirty ? 'box' : 'send';                                                                          // 우편함에 도착해 방장을 기다림
     }
     claim(id, on = 1) { this.asks.push([id, on, this.stamp()]); }
     move(taken) { const free = [1, 2, 3, 4, 5, 6].map(i => (this.k + i - 1) % 6 + 1).find(i => i !== this.k && !(this.now() - this.rejected.get(i) < 60000) && !taken(i)); this.full = !free; if (!free) { this.people = {}; return; }      // 다음에는 옛 명단을 믿지 않고 다시 두드려 본다
-      this.k = free; this.sent = ''; this.sure = false; this.last = {}; for (const w of Object.values(this.ways)) { w.there = -1; w.seen = {}; } this.fast = null; }      // 방장 편지도 새 자리에서 다시 읽는다
+      this.k = free; this.sent = ''; this.sure = false; this.last = {}; this.heard = {}; this.hs = ''; for (const w of Object.values(this.ways)) { w.there = -1; w.seen = {}; } this.fast = null; }      // 방장 편지도 새 자리에서 다시 읽는다
     busy() { if (this.bye) return; this.sure = false; this.held = 0; this.rejected.set(this.k, this.now()); this.move(i => this.people?.[i] && !this.people[i].bye); }
     take(i, v) {
       const next = new Map(); for (const [id, rev, owner, h, code, done] of v.parts) { if (mark(id, code) !== h) return false; next.set(id, { rev, owner, h, code, done }); }      // 하나라도 깨졌으면 통째로 다시

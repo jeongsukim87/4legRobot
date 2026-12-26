@@ -35,7 +35,7 @@
       while (!m.sure) await wait(200);      // 자리가 정해진 뒤에 쓴다
       m.fast = ask; tries = 0; say('직접'); await over; say('우편함'); return true;
     }
-    (async () => { while (!stop) { if (!on || !root.RTCPeerConnection) { await wait(1000); continue; } let ok = false; try { ok = await dial(); } catch { } if (!ok) tries++; if (tries === 2) say('막힘'); await wait(tries > 1 ? 300000 : 5000); } })();      // 두 번 안 되면 막힌 곳으로 보고 5분에 한 번만
+    (async () => { while (!stop) { if (!on || !root.RTCPeerConnection) { await wait(1000); continue; } let ok = false; try { ok = await dial(); } catch { } if (!ok) tries++; if (tries === 2) say('막힘'); await wait(tries > 1 ? m.slim ? 15000 : 300000 : 5000); } })();      // 두 번 안 되면 막힌 곳으로 보고 5분에 한 번만
     return { stop() { stop = true; now?.(); }, set(v) { on = v; if (!v) now?.(); else tries = 0; } };
   }
   root.CoopLink = { host, member };

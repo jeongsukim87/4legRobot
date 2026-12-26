@@ -1185,6 +1185,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <tr><td>오류 «보내기»</td><td>오류 내용과 줄 번호. 사용자가 선택하면 주석을 뺀 오류 주변 코드</td><td>운영자의 구글 설문지</td><td>오류 수정</td></tr>
 <tr><td>«📤 자랑하기»</td><td>반, 모둠 번호, 동작 이름, 만든 사람(적은 경우), 종류, 코드(주석 제외), 다른 학교 공개 허락 여부, 이 컴퓨터를 나타내는 무작위 글자</td><td>담임 선생님의 구글 시트</td><td>우리 반·우리 학교 갤러리</td></tr>
 <tr><td>«👝 담기»</td><td>작품 id, 이 컴퓨터를 나타내는 무작위 글자</td><td>담임 선생님의 구글 시트</td><td>담은 수 세기(같은 작품 하루 한 번)</td></tr>
+<tr><td>공연 «🤝 같이 만들기»</td><td>곡 이름, 구간과 동작 코드, 맡은 구간, 이 컴퓨터를 나타내는 무작위 글자. 컴퓨터끼리 바로 이을 때 쓰는 네트워크 연결 정보</td><td>같은 방 친구의 컴퓨터. 우리 반 링크로 들어왔으면 담임 선생님의 구글 스크립트를 거침. 링크 없이 들어왔으면 운영자의 «모두의 우편함»에는 방 번호·연결 정보·무작위 글자만 가고 곡과 코드는 가지 않음</td><td>여러 컴퓨터에서 한 곡 만들기</td></tr>
 <tr><td>선생님의 «🌏 추천»</td><td>자동 별명, 동작 이름, 종류, 코드, 보낸 시트를 알아보는 짧은 표시(학교 이름 아님)</td><td>운영자의 «모두의 갤러리» 시트</td><td>모두의 갤러리</td></tr>
 </table>
 <p>오류 자동 전송을 켜면 오류 내용과 줄 번호를 보냅니다. 코드가 필요한 경우에는 주석을 뺀 전송 내용을 미리 보여 주고, 사용자가 코드를 함께 보내기로 선택했을 때만 보냅니다. 오류 자동 전송은 이 창 아래의 설정에서 끌 수 있습니다.</p>
@@ -1214,6 +1215,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <h3>4. 보유 기간 및 파기</h3>
 <p>후기와 오류 내용은 보낸 날로부터 1년이 지나면 지웁니다.</p>
 <p>«📤 자랑하기» 작품은 담임 선생님의 구글 시트에 저장되며, 보관과 삭제는 담임 선생님이 관리합니다. 새 학년을 시작할 때 선생님이 지난 작품을 보관 탭으로 옮기거나 지울 수 있습니다.</p>
+<p>«🤝 같이 만들기»에서 주고받은 내용은 구글 임시 보관함에 잠시 머물다 저절로 지워집니다. 우리 반 링크로는 최대 6시간, «모두의 우편함»은 최대 10분이며 방을 닫으면 비웁니다. 시트에는 저장하지 않습니다.</p>
 <p>«모두의 갤러리» 작품은 운영자가 관리합니다. 공개 중인 작품이나 저장된 사본에 대해서는 아래 9번 문의처로 연락해 주세요.</p>
 </section>
 <section>
@@ -1222,7 +1224,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <table>
 <tr><th>서비스</th><th>하는 일</th><th>처리될 수 있는 정보</th></tr>
 <tr><td>GitHub Pages (GitHub, Inc.)</td><td>본 프로그램 제공(호스팅)</td><td>IP 주소, 브라우저 정보 등 접속 기록</td></tr>
-<tr><td>Google 설문지·시트·Apps Script (Google LLC)</td><td>후기·오류 받기, 갤러리 작품 받기와 보여 주기</td><td>2번 표의 보내는 정보, 접속 기록</td></tr>
+<tr><td>Google 설문지·시트·Apps Script (Google LLC)</td><td>후기·오류 받기, 갤러리 작품 받기와 보여 주기, 같이 만들기 전달</td><td>2번 표의 보내는 정보, 접속 기록</td></tr>
 <tr><td>라이선스 배지(licensebuttons.net)</td><td>이용 허락 표시 그림 제공</td><td>그림을 불러올 때의 IP 주소 등 접속 기록</td></tr>
 <tr><td>YouTube 재생기(www.youtube.com/iframe_api)</td><td>음악 재생기 불러오기</td><td>재생기를 불러올 때의 접속 기록</td></tr>
 <tr><td>YouTube (youtube-nocookie.com)</td><td>예제 곡 음악 재생</td><td>음악을 재생할 때의 접속 기록</td></tr>
@@ -6405,9 +6407,9 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 <script src="show-preview/music_cut.js?v=a1224"></script>
 <script src="show-preview/usb_owner.js?v=usb329a"></script>
 <script src="show-preview/perform_editor.js?v=ev1226"></script>
-<script src="show-preview/coop.js?v=cm1226"></script>
-<script src="show-preview/coop_link.js?v=co1226"></script>
-<script src="show-preview/coop_ui.js?v=cm1226"></script>
+<script src="show-preview/coop.js?v=pb1226"></script>
+<script src="show-preview/coop_link.js?v=pb1226"></script>
+<script src="show-preview/coop_ui.js?v=pb1226"></script>
 <script src="show-preview/show_mission.js?v=m1225"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
 <script src="show-preview/robot_ui.js?v=ev1226"></script>
