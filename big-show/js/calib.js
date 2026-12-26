@@ -1,0 +1,146 @@
+/* 🎚 보정(로봇 한 대 화면) — 스튜디오 보정 탭과 같은 순서·같은 말로 기본 자세를 맞추고, 맞춘 값을 로봇 프로그램과 함께 넣는다.
+   로봇 쪽 약속은 firmware/show_cal.ts. 스튜디오 프로그램이 든 로봇을 꽂으면 그 안의 보정값을 읽어 온다. */
+import { confirmIdle, $, h, btn, toast } from './dom.js'; import { UsbLink, readyHex, isRobot } from './concert.js'; import { FakeBot } from './fake_robots.js'; import { okCal } from './generate.js'; import { robotHex } from './hex.js'; import { chipOf, keepChip, twinOf } from './chips.js';
+const LEGS = [['앞왼쪽', [3, 2, 1]], ['앞오른쪽', [6, 5, 4]], ['뒤왼쪽', [9, 8, 7]], ['뒤오른쪽', [12, 11, 10]]], JOINT = ['허리', '허벅지', '무릎'], HORN = 18, KEEP = 'bigshow.cal', PUT = 'bigshow.put', FW = 2;      // 서보 혼 한 칸 = 18° (MG90S 20톱니)
+/* 이 컴퓨터에서 확인한 «로봇 안에 든 것». 번호·역할·팀·보정값이 지금과 다르면 다시 넣어야 한다 */
+const stamp = r => [FW, r.no, r.role, r.team, ...r.cal.map(Math.round)].join(), putAll = () => { try { return JSON.parse(localStorage.getItem(PUT)) || {}; } catch { return {}; } };
+export const putDone = r => localStorage.setItem(PUT, JSON.stringify({ ...putAll(), [r.no]: stamp(r) }));
+/** 'same' 그대로 들어 있음 · 'old' 다시 넣어야 함 · '' 모름 */
+export const putState = r => { const p = putAll()[r.no]; return !p ? '' : p === stamp(r) ? 'same' : 'old'; };
+const zero = Array(12).fill(0), nameOf = i => { const [n, s] = LEGS.find(([, s]) => s.includes(i + 1)); return `${n} ${JOINT[s.indexOf(i + 1)]}`; }, sleep = ms => new Promise(r => setTimeout(r, ms)), same = (a, b) => a.every((v, i) => Math.round(v) === Math.round(b[i]));
+/* 점검 자세: 앉기 · 앞다리 하나씩 들기 (스튜디오와 같은 숫자) */
+const CHECK = [['앉기', [20, 40, 0, -20, -40, 0, -20, -40, 0, 20, 40, 0]], ['앞오른쪽 다리 들기', [0, 0, 0, -20, -80, 0, 0, 0, 0, 0, 0, 0]], ['앞왼쪽 다리 들기', [20, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]];
+const STEPS = [
+  ['준비', null, 'iso', () => [h('p', {}, '진짜 로봇을 화면의 ', h('b', {}, '목표 모양(기본 자세)'), '에 맞춰요. 목표 모양을 고정하려면 «화면 로봇도 같이 움직이기»를 꺼요.'), h('p', { class: 'small' }, '① 다리가 걸리지 않게 로봇의 몸통을 받쳐요. ② 손가락을 다리 관절에서 떼고 배터리를 켜요. ③ 아래 단추를 눌러요. 다리가 꺾이거나 떨리면 바로 배터리를 꺼요.')]],
+  ['허리', 0, 'top', () => [h('p', {}, '주황색 ', h('b', {}, '허리'), ' 4개를 맞춰요. 로봇을 ', h('b', {}, '위에서'), ' 보며 화면과 견줘요.'), h('p', { class: 'small' }, '오른쪽 다리 2개는 몸통과 직각, 왼쪽 다리 2개는 45°씩 벌려 앞·뒤로. 다리 방향은 허벅지 서보 위 나사에서 무릎 서보 아래 나사로 봐요.')]],
+  ['허벅지', 1, 'side', () => [h('p', {}, '주황색 ', h('b', {}, '허벅지'), ' 4개를 맞춰요. ', h('b', {}, '옆에서'), ' 봐요.'), h('p', { class: 'small' }, '허벅지 서보 위쪽 나사와 무릎 서보 아래쪽 나사가 같은 높이가 되게 해요.')]],
+  ['무릎', 2, 'side', () => [h('p', {}, '주황색 ', h('b', {}, '무릎'), ' 4개를 맞춰요. ', h('b', {}, '옆에서'), ' 봐요.'), h('p', { class: 'small' }, '아랫다리가 바닥과 수직이고, 발 4개가 모두 바닥에 닿게 해요.')]],
+  ['점검', null, 'iso', () => [h('p', {}, '로봇이 앉기와 앞다리 들기를 3초씩 해요. 화면 로봇과 같은 모양인지 봐요.'), h('p', { class: 'small' }, '맞지 않으면 «관절 숫자 12개 보기»를 펼쳐서 고쳐요. «이전»으로 돌아가 다시 맞춰도 돼요.')]],
+];
+
+export class Calib {
+  constructor({ stage, std, store, redraw, view, fake }) {
+    Object.assign(this, { stage, std, store, redraw, view, fake, state: 'off', link: null, step: 0, joint: null, follow: true, stood: false, extra: zero, busy: Promise.resolve(), head: h('div', { class: 'stack' }), steps: h('div', { class: 'stack', style: 'scroll-margin-top:22px' }), grid: h('div', { class: 'calGrid' }), warn: h('div', { class: 'stack' }) });
+    this.fold = h('details', { class: 'tune' }, h('summary', {}, '관절 숫자 12개 보기'), this.grid);
+    this.numbers = h('div', {}, this.fold);
+    let k = null; try { k = JSON.parse(localStorage.getItem(KEEP)); } catch { /* 없음 */ } this.robot = okCal(k?.cal) ? k : this.fresh(); this.rows = [];
+    for (const [leg, servos] of LEGS) this.grid.append(h('div', { class: 'calLeg' }, h('b', {}, leg + ' 다리'), servos.map((s, j) => this.#row(s - 1, j)))); setInterval(() => this.#ping(), 1500);
+  }
+  fresh() { return { no: null, name: '', role: 'A', cal: this.std.slice(), dirty: false }; }
+  get cal() { return this.robot.cal; }
+  get active() { return document.body.dataset.tab === 'cal'; }
+  get ready() { return this.state === 'on'; }
+  keep() { localStorage.setItem(KEEP, JSON.stringify(this.robot)); }
+  /** 화면 로봇의 자세 — player 가 그릴 때마다 묻는다 */
+  pose() { return { D: this.extra.map((v, i) => v + (this.follow || this.hold != null ? this.cal[i] - this.std[i] : 0)), ...(this.hold != null && { z: this.hold }) }; }
+  show() { if (this.active) this.stage.pose?.([{ ...this.pose(), idle: true }]); }
+
+  /* ---- 숫자 칸 ---- */
+  #row(i, j) {
+    const input = h('input', { type: 'number', min: 0, max: 180, step: 1, 'aria-label': `${nameOf(i)} (서보 ${i + 1}) 각도`, onfocus: () => this.stage.mark?.([this.#linkOf(i)]), onblur: () => this.#mark(), onchange: () => { if (input.value.trim() === '') this.paint(); else this.set(i, +input.value); } }), diff = h('span', { class: 'calDiff', title: '표준값과 차이' }), bar = h('i'), by = d => h('button', { type: 'button', 'aria-label': `${nameOf(i)} ${d > 0 ? '+' : '−'}${Math.abs(d)}도`, onclick: () => this.set(i, this.cal[i] + d) }, (d > 0 ? '+' : '−') + Math.abs(d));
+    const el = h('div', { class: 'calRow' }, h('span', { class: 'calJ' }, JOINT[j], h('small', {}, ' ' + (i + 1))), by(-5), by(-1), input, by(1), by(5), diff, h('div', { class: 'calBar', title: '0°~180° 가운데 지금 자리' }, bar)); this.rows[i] = { el, j, input, diff, bar }; return el;
+  }
+  #linkOf(i) { const leg = LEGS.findIndex(([, s]) => s.includes(i + 1)); return leg * 3 + LEGS[leg][1].indexOf(i + 1) + 1; }
+  #mark() { this.stage.mark?.(this.active && this.joint != null ? [0, 1, 2, 3].map(l => l * 3 + this.joint + 1) : []); }
+  set(i, v) { if (!Number.isFinite(v)) return this.paint(); const want = Math.round(v); v = Math.max(0, Math.min(180, want)); if (want !== v) toast('서보 각도는 0~180° 까지예요'); if (this.asking) { this.paint(); return toast('먼저 위에서 어떤 값으로 맞출지 골라 주세요', true); } this.cal[i] = v; this.robot.dirty = true; this.drop(); this.extra = zero; this.keep(); this.paint(); this.push(); }
+  paint() {
+    this.cal.forEach((v, i) => { const r = this.rows[i], d = Math.round(v - this.std[i]), m = Math.min(v, 180 - v); if (document.activeElement !== r.input || r.input.value !== '' && +r.input.value !== v) r.input.value = Math.round(v); r.input.className = m < 15 ? 'red' : m < 30 ? 'yel' : ''; r.diff.textContent = d ? (d > 0 ? '+' : '−') + Math.abs(d) : ''; r.bar.style.left = v / 1.8 + '%'; r.el.hidden = this.joint != null && r.j !== this.joint; });
+    const near = this.cal.map((v, i) => [i, v]).filter(([, v]) => Math.min(v, 180 - v) < 30); this.warn.replaceChildren(...(near.length ? [h('details', { class: 'calNear' }, h('summary', {}, `⚠ 끝에 가까운 서보 ${near.length}개`), near.map(([i, v]) => h('p', { class: 'small' }, `${nameOf(i)}(서보 ${i + 1}): 한쪽으로 ${Math.min(v, 180 - v)}° 밖에 못 움직여요. 같은 자세에서 값이 ${v}° → ${v < 90 ? v + HORN : v - HORN}° 가 되는 쪽으로 서보 혼을 한 칸 옮겨 끼워요.`)), h('p', { class: 'small dim' }, '전원을 끄고 옮겨요. 한 칸은 18°예요.'))] : [])); this.show();
+  }
+
+  /* ---- 로봇과 말하기: 한 번에 하나씩, 답을 받고 다음 것 ---- */
+  #line(l) { if (/^(OK|ERR|HB,|HI,|H,BIGSHOW)/.test(l)) this.answer?.(l); }
+  ask(text, want, wait = 1500) { const link = this.link, job = this.busy.then(() => link && link === this.link && new Promise(ok => { const t = setTimeout(() => { this.answer = null; ok(null); }, wait); this.answer = l => { if (!want.test(l)) return; clearTimeout(t); this.answer = null; ok(l); }; link.send(text); })); this.busy = job.catch(() => null); return job; }
+  /** 지금 값을 로봇에 보낸다. 끄는 동안 여러 번 불려도 마지막 값만 간다 */
+  async push() {
+    if (!this.ready || this.asking) return; this.again = true; if (this.pushing) return; this.pushing = true;
+    try { while (this.again && this.ready) { this.again = false; const cal = this.cal.map(Math.round), r = await this.ask('CALH,' + cal.join(','), /^(OK|ERR)/, 6000); if (r === 'ERR,BUSY') toast('로봇이 공연 중이에요. 공연을 멈추고 다시 해 주세요.', true); else if (!r && this.ready) this.#lost('로봇이 대답하지 않아요. 케이블을 보고 다시 연결해 주세요.'); } } finally { this.pushing = false; }
+  }
+  async #ping() { if (!this.ready || !this.active || this.flashing || this.pinging) return; this.pinging = true; try { const ok = await this.ask('PING', /^(OK|ERR)/); this.silent = ok ? 0 : (this.silent || 0) + 1; if (this.silent > 2 && this.ready) this.#lost('로봇이 대답하지 않아요. 케이블을 보고 다시 연결해 주세요.'); } finally { this.pinging = false; } }
+  #lost(m) { toast(m, true); this.close(); }
+
+  /* ---- 연결 ---- */
+  /** still = 값을 묻지 않고 연결만 (바로 프로그램을 넣을 때) */
+  async open(still) {
+    const fake = this.fake(); this.still = still;
+    await this.close(); this.state = 'opening'; this.frame(); const at = { line: l => this.#line(l), gone: m => this.#lost(m), who: '로봇', stuck: '로봇이 멈췄어요' }; this.link = fake ? new FakeBot(at) : new UsbLink(at);
+    try { await this.link.open(); await this.hello(3000); } catch (e) { await this.close(); throw e; } if (this.link && !still) await this.meet();
+  }
+  /** 꽂은 것이 무엇인지 알아본다 → on(공연 프로그램) · studio(스튜디오 프로그램) · none */
+  async hello(wait) {
+    const end = Date.now() + wait; let l = null; while (!l && Date.now() < end && this.link) l = await this.ask('HELLO', /^(HB,|HI,|H,BIGSHOW)/, 500);
+    if (!this.link) { this.state = 'off'; return this.info = null; }
+    this.wasCtrl = !!l?.startsWith('H,'); if (this.wasCtrl && this.still) throw new Error('이건 컨트롤러로 쓰던 마이크로비트예요. 로봇으로 바꾸려면 «② 연결»에서 먼저 연결해 주세요.');
+    const a = (l || '').split(','), cal = a.slice(-12).map(Number); this.info = l && okCal(cal) ? { cal, ...(a[0] === 'HB' && { fw: +a[1], no: +a[2], role: a[3] === '1' ? 'B' : 'A', team: +a[4] }) } : null; if (this.info?.fw === FW && this.info.no && !(this.link instanceof FakeBot)) putDone(this.info); if (this.info) isRobot(this.link); if (this.info?.no) keepChip(this.link.serial, { no: this.info.no, team: this.info.team }); const no = this.info?.no || chipOf(this.link.serial)?.no; this.past = no ? { no, robot: (await this.store.robots().catch(() => [])).find(r => r.no === no) } : null; if (!this.link) return null; this.silent = 0; this.state = a[0] === 'HB' ? 'on' : a[0] === 'HI' ? 'studio' : 'none'; return this.info;
+  }
+  /** 연결한 로봇의 값과 화면의 값이 다르면 어느 쪽을 쓸지 묻는다 — 마이크로비트를 다른 몸에 끼웠을 수도 있다 */
+  async meet() {
+    const i = this.info; this.asking = false;
+    if (i) { const list = await this.store.robots(), mine = i.no && list.find(r => r.no === i.no); if (!this.robot.dirty && mine && this.robot.id === mine.id) this.take(mine); else if (!this.robot.dirty && !this.robot.id) this.take({ ...this.fresh(), cal: i.cal.slice(), no: i.no && !mine ? i.no : this.robot.no, role: i.role || 'A' }); this.asking = !same(i.cal, this.cal) || !!(i.no && this.robot.no && i.no !== this.robot.no); }
+    await this.redraw(); if (this.ready && !this.asking) this.push();
+  }
+  /** 고르는 것은 보정값뿐이다. 번호는 지금 보고 있는 로봇의 것 그대로 — 여기서 번호까지 바꾸면 두 대가 같은 번호가 된다 */
+  async choose(robotSide) { const i = this.info; if (robotSide) { const kept = (await this.store.robots()).find(r => r.id === this.robot.id); this.robot.cal = i.cal.slice(); this.robot.dirty ||= !kept || !same(kept.cal, i.cal); this.keep(); } this.asking = false; await this.redraw(); this.push(); }
+  /** 로봇 안의 값과 화면의 값이 어디가 다른지 */
+  #gap(i) { const d = i ? i.cal.map((v, k) => [k, v, this.cal[k]]).filter(([, v, w]) => Math.round(v) !== Math.round(w)) : []; return d.length > 0 && h('p', { class: 'small' }, `다른 곳 ${d.length}개 (로봇 → 화면): ` + d.slice(0, 3).map(([k, v, w]) => `${nameOf(k)} ${Math.round(v)}° → ${Math.round(w)}°`).join(', ') + (d.length > 3 ? ' …' : '')); }
+  async close() { const l = this.link; this.link = null; this.state = 'off'; this.asking = false; this.stood = false; this.wasCtrl = false; this.answer = null; this.extra = zero; clearTimeout(this.checkT); this.checking = null; this.frame(); this.show(); await l?.close(); }
+  /** 넣기 전에 묻는다: 컨트롤러 · 다른 번호 로봇 · 같은 번호를 넣은 다른 마이크로비트 */
+  async sure() {
+    const no = this.robot.no, was = this.info?.no; if (this.wasCtrl) return confirmIdle('컨트롤러로 쓰던 마이크로비트예요. 컨트롤러 프로그램이 지워지고 로봇 프로그램이 들어가요. 바꿀까요?');
+    if (was && was !== no && this.past?.robot && !confirmIdle(`지금 꽂은 마이크로비트에는 ${was}번 로봇이 들어 있어요. ${no}번으로 바꿀까요? 다른 로봇을 꽂으려던 것이면 «취소»를 누르고 케이블을 바꿔 꽂아 주세요.`)) return false;
+    return was === no || !this.link?.serial || !twinOf(this.link.serial, no, (await this.store.show()).team) || confirmIdle(`${no}번은 다른 마이크로비트에도 넣었어요. 두 대를 함께 켜면 번호가 겹쳐요. ${no}번을 이 마이크로비트로 바꿔 쓸까요?`);
+  }
+  /** 공연 프로그램에 이 로봇의 번호·역할·보정값을 넣어 굽고, 로봇에게 다시 물어 확인한다 */
+  async flash() {
+    const r = { ...this.robot, cal: this.cal.map(Math.round), team: (await this.store.show()).team }; if (!r.no) throw new Error('먼저 로봇 번호를 골라 주세요'); this.stopCheck(); this.flashing = true; this.asking = false; this.state = 'flash'; this.frame();
+    try { const { RobotLink } = await import('../vendor/studio/robot_link.js'); await this.busy; await this.link.flash(await robotHex(await readyHex('robot'), r, RobotLink), toast); toast('로봇을 다시 켜는 중…'); await sleep(300); const i = await this.hello(10000); if (this.state !== 'on') throw new Error('프로그램은 넣었는데 로봇이 대답하지 않아요. USB 를 뽑았다 꽂고 다시 연결해 주세요.'); if (i.no !== r.no || i.role !== r.role || i.team !== r.team || !same(i.cal, r.cal)) throw new Error('로봇에 들어간 값이 화면과 달라요. 다시 한 번 넣어 주세요.'); } catch (e) { if (this.state === 'flash') await this.close(); throw e; } finally { this.flashing = false; this.frame(); }
+  }
+  take(r) { this.robot = { id: r.id, no: r.no, name: r.name || '', role: r.role || 'A', cal: r.cal.map(Number), dirty: false }; this.stood = false; this.extra = zero; this.keep(); }
+
+  /* ---- 따라 하기 ---- */
+  go(n) { this.step = Math.max(0, Math.min(STEPS.length - 1, n)); this.stopCheck(); this.joint = STEPS[this.step][1];
+    this.fold.open = false;
+    if (this.joint == null) {
+      this.fold.append(this.grid);
+      this.numbers.replaceChildren(this.fold);
+    } else this.numbers.replaceChildren(this.grid);
+    this.view(STEPS[this.step][2]); this.frame(); this.#mark(); this.paint(); }
+  /** 단계를 눌러 넘기면 숫자 칸까지 보이게 창을 올린다 */
+  turn(n) { this.go(n); if (n) this.steps.scrollIntoView({ block: 'start' }); }
+  stopCheck() { this.checking = null; if (this.extra !== zero) { this.extra = zero; this.push(); this.show(); } }
+  /** 값을 손대기 시작하면 하던 점검은 그만둔다 */
+  drop() { if (this.checking) { this.checking = null; this.frame(); } }
+  /** 멈춤: 점검을 그만두고, 움직이던 로봇은 그 자리에 세운다 */
+  halt() { const was = this.checking; this.checking = null; if (this.ready) this.link.send('STOP'); if (was) { toast(this.ready ? '점검을 멈췄어요. 로봇은 그 자리에 서 있어요' : '점검을 멈췄어요', this.ready); this.frame(); } }
+  /** 점검 자세를 3초씩. 로봇이 없으면 화면에서만 */
+  async check() {
+    if (this.asking) throw new Error('먼저 위에서 어떤 보정값으로 시작할지 골라 주세요'); if (this.ready) await this.push(); const run = this.checking = {}, say = m => { if (this.checking === run) toast(m); }; this.frame();
+    for (const [name, D] of [...CHECK, ['기본 자세', zero]]) { if (this.checking !== run) return; this.extra = D; this.show(); say(name); if (this.ready) { const r = await this.ask('POSE,' + D.join(',') + ',14', /^(OK|ERR)/, 6000); if (this.checking !== run) return; if (r === 'ERR,STOP') { this.checking = null; this.frame(); toast('멈춤을 눌러서 점검을 그만뒀어요. 로봇은 그 자리에 서 있어요', true); return; } if (r !== 'OK') { this.stopCheck(); this.frame(); throw new Error('로봇이 움직이지 못했어요. 연결과 배터리를 봐 주세요.'); } } if (D !== zero) await sleep(3000); }
+    if (this.checking === run) { this.checking = null; this.frame(); toast('끝났어요. 화면과 같은 모양이었나요?'); }
+  }
+
+  /* ---- 다리를 끌어서 맞추기 ---- */
+  bind(cv) {
+    let drag = null, over = 0; const tip = this.tip = h('div', { class: 'calTip', hidden: true }); $('main').append(tip);
+    const label = (e, i, more = '') => { const r = $('main').getBoundingClientRect(); tip.textContent = `${nameOf(i)} (서보 ${i + 1}) · ${Math.round(this.cal[i])}°${more}`; tip.hidden = false; tip.style.left = Math.max(8, Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 8)) + 'px'; tip.style.top = Math.max(8, Math.min(e.clientY - r.top + 16, r.height - tip.offsetHeight - 8)) + 'px'; }, on = () => this.active && !this.asking && !this.flashing && !this.checking;
+    cv.addEventListener('pointerdown', e => { if (e.button !== 0 || !on()) return; const D = this.pose().D, hit = this.stage.pick(e.clientX, e.clientY, D); if (!hit) return; e.stopImmediatePropagation(); e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch { /* 가짜 이벤트 */ } this.extra = zero; this.hold = this.stage.z; this.show(); const i = hit.m; drag = { i, from: this.cal[i], move: this.stage.grab(hit, e.clientX, e.clientY, this.pose().D, -this.cal[i], 180 - this.cal[i]) }; this.stage.mark([hit.link]); label(e, i); }, true);
+    cv.addEventListener('pointermove', e => { if (drag) { const v = Math.max(0, Math.min(180, Math.round(drag.from + drag.move(e.clientX, e.clientY, e.shiftKey ? .25 : 1)))), d = v - this.std[drag.i]; if (v !== this.cal[drag.i]) this.set(drag.i, v); label(e, drag.i, d ? ` (표준에서 ${d > 0 ? '+' : '−'}${Math.abs(d)})` : ''); return; } if (e.buttons || !on()) { tip.hidden = true; return; } const now = performance.now(); if (now - over < 80) return; over = now; const hit = this.stage.pick(e.clientX, e.clientY, this.pose().D); cv.style.cursor = hit ? 'grab' : ''; if (hit) label(e, hit.m); else tip.hidden = true; });
+    const end = () => { if (!drag) return; drag = null; this.hold = null; tip.hidden = true; this.#mark(); this.show(); }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', () => { if (!drag) { tip.hidden = true; cv.style.cursor = ''; } });
+  }
+
+  /* ---- 화면 ---- */
+  frame() {
+    const s = this.state, r = this.robot, i = this.info, usb = () => btn(s === 'opening' ? '연결하는 중…' : this.fake() ? '🔌 가짜 로봇 연결' : '🔌 로봇 연결', () => this.open(), 'pri big', { disabled: s === 'opening' }), put = () => btn(`⬇ ${r.no ? r.no + '번 로봇으로 ' : ''}공연 프로그램 넣기`, async () => { if (!await this.sure()) return; await this.flash(); toast('공연 프로그램을 넣었어요. 이제 맞춰요'); }, 'pri big');
+    const line = (dot, ...t) => h('div', { class: 'row' }, h('span', { class: 'dot ' + dot }), h('b', { class: 'grow' }, ...t), btn('연결 끊기', () => this.close(), 'small'));
+    this.head.replaceChildren(...{
+      off: [h('p', { class: 'small dim' }, '로봇 배터리는 끈 채로, 로봇에 끼운 마이크로비트를 USB 로 꽂고 눌러요. 그러면 값을 바꿀 때 진짜 로봇이 바로 따라 움직여요.'), h('div', { class: 'row' }, usb())], opening: [h('div', { class: 'row' }, usb())], flash: [h('p', { role: 'status' }, '프로그램을 넣는 중이에요. 케이블을 빼지 마세요.')],
+      none: [line('wait', this.wasCtrl ? '컨트롤러로 쓰던 마이크로비트예요. 로봇에 끼울 것이 맞나요?' : '빅 공연 프로그램이 없는 마이크로비트예요'), h('p', { class: 'small dim' }, '프로그램을 넣으면 보정과 공연을 모두 할 수 있어요. 안에 있던 다른 프로그램은 지워져요.'), put()],
+      studio: [line('wait', '로봇 스튜디오 프로그램이 들어 있어요'), h('p', { class: 'small dim' }, '이 로봇의 보정값을 읽었어요. 공연 프로그램을 넣으면 여기서 보정하고 공연해요. 스튜디오로 돌리려면 스튜디오 보정 탭에서 «로봇에 굽기»를 누르면 돼요.' + (this.asking ? ' 먼저 아래에서 시작할 값을 골라요.' : '')), !this.asking && put()],
+      on: [line('ok', i?.no ? i.no === r.no ? `${i.no}번 로봇과 연결됐어요` : `연결됐어요 — 지금은 ${i.no}번이 들어 있어요` : '로봇과 연결됐어요'), !this.asking && h('p', { class: 'small dim' }, '값을 바꾸면 진짜 로봇이 바로 움직여요.')],
+    }[s].filter(Boolean), ...(['none', 'studio', 'on'].includes(s) && this.past && this.past.no !== r.no ? [h('div', { class: 'row' }, h('p', { class: 'small grow' }, `${i?.no ? '' : '예전에 '}${this.past.no}번${this.past.robot ? ` «${this.past.robot.name}»` : ''}${i?.no ? '이 들어 있는' : '으로 쓰던'} 마이크로비트예요.`), this.past.robot && btn(`${this.past.no}번 화면으로`, () => this.goTo(this.past.robot)))] : []), ...(this.asking ? [h('div', { class: 'sbSec hint' }, h('b', {}, '어떤 보정값으로 시작할까요?'), i?.no && r.no && i.no !== r.no && h('p', { class: 'small' }, `마이크로비트에는 ${i.no}번이 들어 있어요. 어느 값을 골라도 ④에서 넣으면 `, h('b', {}, `${r.no}번`), '이 돼요.'), h('p', { class: 'small dim' }, '같은 로봇이면 «로봇 안의 값»을 골라요. 마이크로비트를 옮겨 끼웠다면 «화면의 값»을 골라요.'), this.#gap(i), h('div', { class: 'row' }, btn('로봇 안의 값', () => this.choose(true), 'pri big'), btn('화면의 값', () => this.choose(false), 'big')))] : []));
+    const [, joint, , body] = STEPS[this.step], last = this.step === STEPS.length - 1;
+    this.steps.replaceChildren(h('div', { class: 'calSteps' }, STEPS.map(([t], n) => h('button', { type: 'button', class: n === this.step ? 'on' : null, 'aria-current': n === this.step ? 'step' : null, onclick: () => this.turn(n) }, `${n + 1}. ${t}`))), h('div', { class: 'calSay' }, body(),
+      this.step === 0 && btn('🤖 로봇을 기본 자세로 서게 하기', async () => { if (!this.ready) throw new Error('먼저 위에서 로봇을 연결하고 공연 프로그램을 넣어 주세요'); if (this.asking) throw new Error('먼저 위에서 어떤 보정값으로 시작할지 골라 주세요'); await this.push(); this.stood = true; this.frame(); }, this.ready && !this.stood ? 'pri big' : 'big', { disabled: !this.ready, title: this.ready ? '' : '먼저 위에서 로봇을 연결해요' }), this.step === 0 && !this.ready && h('p', { class: 'small dim' }, '먼저 위 «② 연결»에서 로봇을 연결하고 공연 프로그램을 넣어야 누를 수 있어요.'), last && h('p', { class: 'small' }, '모양이 맞으면 아래 ④에서 «💾 저장하고 로봇에 넣기»를 눌러요. 그래야 공연할 수 있어요.'), last && (this.checking ? btn('⏹ 점검 멈추기', () => this.halt(), 'warn big') : btn('▶ 점검 자세 보기', () => { this.check().catch(e => { console.error(e); toast(e.message, true); }); }, 'big')), joint != null && h('p', { class: 'small dim' }, '화면 로봇의 다리를 끌거나 아래 숫자를 바꿔요. Shift 를 누르고 끌면 조금씩 움직여요.')),
+      h('div', { class: 'row' }, btn('◀ 이전', () => this.turn(this.step - 1), '', { disabled: !this.step }), h('span', { class: 'grow' }), !last && btn('다음 ▶', () => this.turn(this.step + 1), this.step || this.stood ? 'pri' : '')), h('label', { class: 'row small', title: '끄면 화면 로봇은 목표 모양 그대로 있어요' }, h('input', { type: 'checkbox', checked: this.follow, onchange: e => { this.follow = e.target.checked; this.show(); } }), '화면 로봇도 같이 움직이기 (방향 확인용)'));
+  }
+}

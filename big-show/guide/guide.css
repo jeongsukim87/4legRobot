@@ -1,0 +1,148 @@
+/* 사용법 — 빅 공연 화면과 같은 색. 읽는 글이라 글자는 더 크게 */
+:root { --bg:#161a22; --panel:#1f2430; --line:#323a4a; --fg:#e8ecf3; --dim:#a9b3c4; --acc:#4f9cff; --mark:#ff5ca8; --ok:#38b87c; --warn:#ff7676; color-scheme:dark; }
+* { box-sizing:border-box; } [hidden] { display:none !important; }
+html { scroll-behavior:auto; scroll-padding-top:64px; }
+body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.75 "Malgun Gothic",system-ui,sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
+header, main { max-width:920px; margin:0 auto; padding:0 20px; }
+header { padding-top:26px; padding-bottom:6px; }
+h1 { font-size:30px; line-height:1.3; margin:0 0 6px; }
+h2 { font-size:24px; line-height:1.4; margin:0 0 12px; }
+h3 { font-size:18px; margin:22px 0 6px; }
+p { margin:0 0 12px; } a { color:#8fc2ff; }
+ul, ol { padding-left:24px; margin:0 0 14px; } li { margin:4px 0; }
+.intro { color:var(--dim); margin-bottom:10px; }
+
+/* 처음 화면 전용: 앱 안 안내 한 줄 + 3x2 길 고르기 카드 */
+.coachNote { background:#18243a; border:1px solid #30476e; border-radius:10px; padding:9px 14px; margin:10px 0 16px; font-size:15px; color:#d7e7ff; }
+.askTitle { font-size:20px; margin:16px 0 10px; }
+.paths { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:0 0 14px; }
+.pathCard { display:flex; flex-direction:column; gap:4px; padding:14px 15px; background:var(--panel); border:1px solid var(--line); border-radius:12px; text-decoration:none; color:var(--fg); transition:border-color .15s, background .15s; }
+.pathCard:hover { border-color:var(--acc); background:#252c3b; }
+.pathCard.studentCard { background:#1a2233; border-color:#3c5480; }
+.pathCard.studentCard:hover { border-color:var(--acc); background:#212c42; }
+.pathCard b { font-size:16.5px; line-height:1.35; }
+.pathCard span { font-size:14.5px; color:var(--dim); line-height:1.45; }
+.pathCard .need { margin-top:auto; padding-top:6px; font-size:13px; color:#b8d6ff; line-height:1.4; }
+
+/* 차례 띠 + ← 처음으로 */
+.toc { position:sticky; top:0; z-index:5; display:flex; gap:6px; overflow-x:auto; padding:10px 0; background:var(--bg); border-bottom:1px solid var(--line); scrollbar-width:thin; }
+.toc a { flex:none; padding:4px 12px; border:1px solid var(--line); border-radius:99px; text-decoration:none; color:var(--fg); font-size:14px; background:var(--panel); }
+.toc a:hover { border-color:var(--acc); }
+.toc a.backHome { position:sticky; left:0; z-index:2; background:#1a2942; border-color:var(--acc); color:#cfe3ff; font-weight:700; }
+.toc a.backHome:hover { background:#23385c; }
+.toc a[aria-current=page] { background:var(--acc); border-color:var(--acc); color:#04101f; font-weight:700; }
+
+section { padding:24px 0 34px; }
+#student section { border-bottom:1px solid var(--line); }
+#student section:last-child { border:0; margin-bottom:48px; }
+.subHead { margin-top:28px; padding-top:16px; border-top:1px dashed var(--line); }
+.lead { color:var(--dim); margin-bottom:14px; }
+.n { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--mark); color:#1a0010; font-size:14px; font-weight:800; line-height:1; vertical-align:2px; }
+img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:10px; margin:10px 0 18px; cursor:zoom-in; }
+
+/* 따라 하기 단계 */
+.steps { list-style:none; padding:0; counter-reset:s; }
+.steps > li { counter-increment:s; margin:0 0 26px; }
+.steps h3 { margin:0 0 6px; }
+.steps h3::before { content:counter(s) '. '; color:var(--acc); }
+.ok { background:#132a22; border-left:4px solid var(--ok); border-radius:0 8px 8px 0; padding:8px 13px; margin:8px 0 12px; font-size:15.5px; }
+.warn { background:#331820; border-left:4px solid var(--warn); border-radius:0 8px 8px 0; padding:10px 14px; margin:10px 0 14px; }
+.tip { background:#14233f; border-left:4px solid var(--acc); border-radius:0 8px 8px 0; padding:10px 14px; margin:10px 0 14px; }
+.term { background:#1c2130; border:1px solid var(--line); border-radius:8px; padding:9px 13px; margin:8px 0 14px; font-size:15.5px; }
+.go { display:inline-block; background:var(--acc); color:#04101f; font-weight:700; text-decoration:none; border-radius:8px; padding:9px 18px; }
+
+/* 길 끝 다음으로 해 볼 것 */
+.nextBox { margin-top:28px; padding:16px 18px; background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+.nextBox h3 { margin:0 0 10px; font-size:15.5px; color:var(--dim); }
+.nextRow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; }
+.nextBtn { display:inline-block; padding:9px 15px; border-radius:9px; text-decoration:none; font-weight:700; font-size:15px; background:#253147; border:1px solid #3d5682; color:var(--fg); }
+.nextBtn:hover { border-color:var(--acc); background:#2c3b57; }
+.nextBtn.pri { background:var(--acc); border-color:var(--acc); color:#04101f; }
+.nextBtn.pri:hover { filter:brightness(1.08); }
+.helpLink { margin-left:auto; font-size:15px; padding:6px 4px; white-space:nowrap; }
+
+/* 전체 흐름 그림 */
+.flow { display:flex; align-items:stretch; gap:8px; margin:0 0 16px; }
+.flowStep { flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 10px; }
+.flowIco { font-size:26px; line-height:1.15; }
+.flowTxt { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1; width:100%; }
+.flowTxt b { font-size:16.5px; line-height:1.3; }
+.flowTxt span { font-size:14px; color:var(--dim); line-height:1.4; }
+.flowTxt .stopNote { margin-top:auto; padding:4px 8px; border-radius:6px; background:#152238; color:#9ec8ff; font-size:12.5px; line-height:1.35; }
+.flowArr { align-self:center; display:flex; flex-direction:column; align-items:center; justify-content:center; font-style:normal; font-size:13px; color:var(--acc); font-weight:700; line-height:1.25; }
+.flowArr::after { content:'→'; font-size:16px; }
+
+/* 화면 하나씩 알아보기 (접었다 펴는 칸) */
+.screenGrid { display:grid; grid-template-columns:1fr; gap:10px; margin-top:12px; }
+details.screenCard { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:0; margin:0; }
+details.screenCard[open] { border-color:var(--acc); }
+details.screenCard > summary { list-style:none; cursor:pointer; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding:14px 18px; font-size:17px; font-weight:700; color:#cfe3ff; }
+details.screenCard > summary::-webkit-details-marker { display:none; }
+details.screenCard > summary::after { content:'▸'; margin-left:auto; color:var(--acc); font-size:16px; padding-left:8px; }
+details.screenCard[open] > summary::after { content:'▾'; }
+details.screenCard > summary small { font-weight:400; font-size:14px; color:var(--dim); }
+.screenBody { padding:12px 18px 14px; border-top:1px dashed var(--line); }
+.screenBody h4 { margin:14px 0 6px; font-size:16px; color:var(--fg); padding-top:10px; border-top:1px dashed var(--line); }
+.screenBody h4:first-child { margin-top:0; padding-top:0; border-top:0; }
+.tri { list-style:none; padding:0; margin:0 0 6px; }
+.tri li { margin:5px 0; font-size:15.5px; line-height:1.6; }
+.tri b { color:#a8ceff; margin-right:6px; }
+.botParts { list-style:none; padding:0; margin:0 0 10px; display:grid; gap:4px; font-size:15px; color:var(--dim); }
+.botParts b { color:var(--fg); }
+
+table { width:100%; border-collapse:collapse; margin:0 0 16px; }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--dim); font-size:14px; }
+td:first-child { white-space:nowrap; font-weight:700; }
+
+details { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:0 14px; margin:8px 0; }
+summary { cursor:pointer; font-weight:700; padding:10px 0; }
+dt { font-weight:700; margin-top:10px; } dd { margin:0; color:var(--dim); }
+
+.check { list-style:none; padding:0; }
+.check label { display:flex; gap:10px; align-items:flex-start; padding:8px 10px; border-radius:8px; cursor:pointer; }
+.check label:hover { background:var(--panel); }
+.check input { width:20px; height:20px; margin-top:5px; flex:none; accent-color:var(--acc); }
+
+button { font:inherit; font-size:14px; color:var(--fg); background:#2a3242; border:1px solid var(--line); border-radius:6px; padding:2px 10px; cursor:pointer; }
+:focus-visible { outline:2px solid #ffd166; outline-offset:2px; }
+
+#big { max-width:98vw; max-height:98vh; padding:0; border:0; background:none; overflow:visible; }
+#big img { margin:0; max-height:98vh; width:auto; max-width:98vw; cursor:zoom-out; }
+#big .bigClose { position:fixed; top:12px; right:12px; z-index:2; padding:6px 12px; border-color:var(--acc); background:#10151fee; }
+#big::backdrop { background:#000c; }
+
+@media (min-width:601px) {
+  .toc { flex-wrap:wrap; }
+  html { scroll-padding-top:108px; }
+}
+@media (max-width:760px) {
+  .paths { grid-template-columns:repeat(2, 1fr); }
+}
+@media (max-width:720px) {
+  .flow { flex-direction:column; gap:4px; }
+  .flowStep { flex-direction:row; align-items:center; text-align:left; gap:10px; padding:8px 12px; border-radius:10px; }
+  .flowIco { font-size:21px; min-width:34px; text-align:center; flex:none; }
+  .flowIco.bots { font-size:14px; letter-spacing:-2px; min-width:42px; }
+  .flowTxt { flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 8px; text-align:left; }
+  .flowTxt b { font-size:15.5px; }
+  .flowTxt span { font-size:14px; }
+  .flowTxt .stopNote { margin-top:2px; padding:2px 7px; font-size:12px; }
+  .flowArr { flex-direction:row; gap:4px; padding:0; line-height:1.2; }
+  .flowArr::after { content:'↓'; font-size:15px; }
+}
+@media (max-width:600px) {
+  body { font-size:16px; }
+  h1 { font-size:25px; }
+  .paths { grid-template-columns:1fr; }
+  .helpLink { margin-left:0; }
+}
+@media print {
+  body { background:#fff; color:#000; }
+  .toc, .backHome, .nextBox, #clear { display:none !important; }
+  #homeDeck[hidden], #teacher[hidden], #student[hidden], main section[hidden] { display:block !important; }
+  .pathCard, .pathCard.studentCard, details.screenCard, .flowStep, details, .tip, .ok, .warn, .term, .coachNote { background:#fff; color:#000; border-color:#bbb; }
+  .pathCard span, .pathCard .need, .flowTxt span, .flowTxt .stopNote, .lead, .intro, dd, th, .botParts, details.screenCard > summary small { color:#333; }
+  details.screenCard > summary, .tri b { color:#000; }
+  section { border-bottom:1px solid #ccc; break-inside:avoid-page; }
+}
