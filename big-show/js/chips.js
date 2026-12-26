@@ -7,7 +7,7 @@ export const keepChip = (serial, v) => { if (serial) try { localStorage.setItem(
 export const allChips = all;
 /** 파일에서 불러온 기록을 보탠다. 이 브라우저의 기록이 더 새것이면 그대로 둔다 */
 export function addChips(more) {
-  const now = all(); for (const [s, v] of Object.entries(more || {}).slice(0, 60)) if (/^\w{8,64}$/.test(s) && v && +v.at > (+now[s]?.at || 0)) now[s] = v.ctrl ? { ctrl: true, at: +v.at } : { no: +v.no || 0, team: +v.team || 0, at: +v.at };
+  const now = all(); for (const [s, v] of Object.entries(more || {}).slice(0, 500)) if (/^\w{8,64}$/.test(s) && v && +v.at > (+now[s]?.at || 0)) now[s] = v.ctrl ? { ctrl: true, at: +v.at } : { no: +v.no || 0, team: +v.team || 0, at: +v.at };
   try { localStorage.setItem(KEY, JSON.stringify(now)); } catch { /* 자리가 없으면 적지 않는다 */ }
 }
 /** 같은 번호를 넣어 둔 다른 마이크로비트가 있는가 */

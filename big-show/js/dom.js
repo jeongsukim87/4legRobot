@@ -17,5 +17,5 @@ export async function copyText(text) {
   if (!ok) throw new Error('복사하지 못했어요. 직접 선택해서 Ctrl+C 로 복사해 주세요.');
 }
 /* 단추 하나 = 일 하나: 끝날 때까지 잠그고, 오류는 말로 알려 준다 */
-export const act = fn => async e => { e?.preventDefault?.(); const b = e?.submitter || e?.currentTarget; if (b?.tagName === 'BUTTON') b.disabled = true; try { await fn(e); } catch (x) { console.error(x); toast(x.message || String(x), true); } finally { if (b?.tagName === 'BUTTON') b.disabled = false; } };
+export const act = fn => async e => { e?.preventDefault?.(); const b = e?.submitter || e?.currentTarget; if (b?.tagName === 'BUTTON') b.disabled = true; try { await fn(e); } catch (x) { console.error(x); if (!x.told) toast(x.message || String(x), true); } finally { if (b?.tagName === 'BUTTON') b.disabled = false; } };
 export const btn = (label, fn, cls, more) => h('button', { type: 'button', class: cls, onclick: act(fn), ...more }, label);

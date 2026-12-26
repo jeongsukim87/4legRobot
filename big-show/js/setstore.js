@@ -65,18 +65,30 @@ export class SetStore extends SheetStore {
   get ban() { return this.#link.ban; }
   get roomId() { return this.#waiting ? undefined : this.#link.room; }
   get connected() { return !!this.#link.token; }
-  #keep() { this.#storage.setItem(SESSION, JSON.stringify(this.#link)); }
+  /** 들어가 있던 방이 닫혀 다시 열리기를 기다리는 중 */
+  get waiting() { return this.#waiting && !!this.#link.room; }
+  #keep(first) {
+    // 다른 탭에서 나간 방장을 이 탭이 되살리지 않게 한다.
+    if (this.isHost && !first && this.#kept()?.token !== this.#link.token) return;
+    this.#storage.setItem(SESSION, JSON.stringify(this.#link));
+  }
+  #kept() { return JSON.parse(this.#storage.getItem(SESSION) || 'null'); }
   _token() { return this.#link.token; }
   _request(act, body) { return { big: 1, room: this.roomId, ...super._request(act, body) }; }
-  _clearTicket() {
+  _clearTicket(leaving) {
     const previous = this.#link.token;
+    if (leaving && !this.isHost) this.#link.seat = newSeat();
     delete this.#link.token;
     delete this.#link.room;
     delete this.#link.nick;
     // 다른 탭에서 연 새 링크는 지우지 않는다.
-    if (JSON.parse(this.#storage.getItem(SESSION) || 'null')?.token !== previous) return;
+    if (this.#kept()?.token !== previous) return;
     if (this.isHost) this.#storage.removeItem(SESSION);
     else this.#keep();
+  }
+  async saveRobots(robots) {
+    const known = await this.robots();
+    await super.saveRobots(robots.map(r => ({ ...r, base: r.updated ?? known.find(x => x.id === r.id)?.updated })));
   }
   hasMusic() { return false; }
   async me() { return this.roomId ? super.me() : null; }
@@ -85,7 +97,7 @@ export class SetStore extends SheetStore {
       const { token } = await this._post('host', { host: this.#hostKey });
       this.#hostKey = null;
       this.#link.token = token;
-      this.#keep();
+      this.#keep(true);
     } else if (this.roomId) {
       const room = this.roomId;
       if (this.isHost) {
@@ -118,7 +130,7 @@ export class SetStore extends SheetStore {
     return info;
   }
   async enter(room) {
-    await this.flush();
+    await this._settle();
     const d = await this._post('pull', { room, have: {} });
     this._reset();
     this.#link.room = room;
@@ -126,7 +138,16 @@ export class SetStore extends SheetStore {
     this.#keep();
   }
   async otherRoom() {
-    await this.flush();
+    await this._settle();
+    this.#leaveRoom();
+  }
+  // 다른 창에서 방을 지웠으면 못 보낸 순서를 붙들지 않고 방 고르기로 돌아간다.
+  _gone() {
+    if (!this.roomId) return;
+    this.#leaveRoom();
+    this.onGone?.();
+  }
+  #leaveRoom() {
     this._reset();
     delete this.#link.room;
     if (!this.isHost) delete this.#link.token;
@@ -146,9 +167,8 @@ export class SetStore extends SheetStore {
     this.#keep();
   }
   async removeRoom() {
-    await this.flush();
     await this._post('removeRoom');
-    await this.otherRoom();
+    this.#leaveRoom();
   }
   // 맡은 사람이 바뀌는 사이에 다른 사람이 고친 본문도 함께 받는다.
   async #change(act, body) {

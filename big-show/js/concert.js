@@ -69,7 +69,7 @@ export class Concert {
   /** 이 로봇에서 눈여겨볼 것 */
   note({ r }) { return !r ? '' : [r.lost && `놓침 ${r.lost}`, r.worst > 80 && `늦음 ${Math.round(r.worst / 50) * 50}ms`, r.rssi < -85 && '신호 약함', r.restarts && `다시 켜짐 ${r.restarts}`].filter(Boolean).join(' · '); }
   paint() {
-    const on = this.state === 'on', bots = on ? this.robots() : [], here = bots.filter(b => b.here).length; $('liveGrp').hidden = !on; if (on) { $('liveSay').textContent = `🤖 ${here}/${bots.length || 0}대`; $('liveSay').classList.toggle('on', this.with); $('liveSay').setAttribute('aria-pressed', this.with); $('liveSay').setAttribute('aria-label', `로봇 ${here}/${bots.length || 0}대 — ${this.with ? '진짜 로봇도 함께 움직임' : '화면에서만 움직임'}`); }
+    const on = this.state === 'on', bots = on ? this.robots() : [], here = bots.filter(b => b.here).length; $('liveGrp').hidden = !on; if (on) { $('liveSay').textContent = `🤖 ${here}/${bots.length || 0}대`; $('liveSay').classList.toggle('on', this.with); $('liveSay').setAttribute('aria-pressed', this.with); $('liveSay').setAttribute('aria-label', `로봇 ${here}/${bots.length || 0}대 — ${this.with ? `${this.fake ? '가짜' : '진짜'} 로봇도 함께 움직임` : '화면에서만 움직임'}`); }
     this.player?.syncLive?.(this.on);
     const key = this.state + (this.state === 'off' && !this.roster().length ? ':empty' : ''); if (key !== this.key) { this.key = key; this.frame(); } this.onPaint?.();
     const line = on ? `${this.fake ? '가짜 로봇' : '로봇'} ${here}/${bots.length}대 응답` + (this.with ? '' : ' · 화면에서만 재생') : this.state === 'opening' ? '연결하는 중…' : this.state === 'flash' ? '프로그램을 넣는 중…' : '연결 안 됨 · 지금은 화면에서만 움직여요'; if (this.lineEl.textContent !== line) this.lineEl.textContent = line; if (!on) return;
@@ -81,7 +81,7 @@ export class Concert {
   /** 파일에서 불러온 «음악과 로봇 어긋남» */
   setAdjust(v) { this.adjust = v; localStorage.setItem('bigshow.adjust', v); if (this.live) this.live.adjust = v; this.tune = this.#tune(); this.frame(); }
   #tune() {
-    const out = h('span', { style: 'min-width:48px' }, this.adjust + 'ms'), bar = h('input', { type: 'range', min: -400, max: 400, step: 10, value: this.adjust, 'aria-label': '음악과 로봇 어긋남', style: 'flex:1;min-width:90px', oninput: () => { this.adjust = +bar.value; localStorage.setItem('bigshow.adjust', this.adjust); if (this.live) this.live.adjust = this.adjust; out.textContent = this.adjust + 'ms'; } });
+    const out = h('span', { style: 'min-width:48px' }, this.adjust + 'ms'), bar = h('input', { type: 'range', min: -400, max: 400, step: 10, value: this.adjust, 'aria-label': '음악과 로봇 어긋남', style: 'flex:1;min-width:90px', oninput: () => { this.adjust = +bar.value; localStorage.setItem('bigshow.adjust', this.adjust); if (this.live) this.live.adjust = this.adjust; out.textContent = this.adjust + 'ms'; this.onAdjust?.(); } });
     return h('details', { class: 'tune' }, h('summary', {}, '음악과 로봇이 어긋나면'), h('div', { class: 'row small' }, bar, out), h('p', { class: 'small dim' }, '로봇이 음악보다 빠르면 오른쪽, 늦으면 왼쪽으로 옮겨요. 공연장 스피커에 맞춰 한 번만 맞추면 모든 곡에 똑같이 쓰여요.'));
   }
   /* 컨트롤러 칸(로봇 탭)과 한 줄 상태(공연 탭) */
