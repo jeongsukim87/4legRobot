@@ -73,7 +73,7 @@ function DesignRace({box,d,gen,names,kept,legs,wear,show,cancelFit,changed}){
  async function start(){
    if(busy)return stop();
    stop();cancelFit();
-   if(PH.run)return toast('실행을 멈춘 뒤 눌러요');
+   if(!DesignTab.quiet())return;
    if(!ensureRobot())return;
    const mine=++token;busy=true;changed();
    lanes=entrants();draw();

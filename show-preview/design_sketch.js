@@ -72,21 +72,22 @@ function DesignHands(host){
  <button type="button" data-dz="pen-undo" title="마지막에 그린 선 지우기 (Ctrl+Z)">↶</button><button type="button" data-dz="pen-done" class="pri" title="그리기를 마쳐요 (Enter)">✔ 다 그렸어요</button>`;
  view.after(ink,bar);
  const by=k=>bar.querySelector('[data-dz=pen-'+k+']'),wide=bar.querySelector('input'),dot=bar.querySelector('i');
- let mode=null,fill=false,id=null,stroke=null;
+ let mode=null,fill=false,id=null,stroke=null,base=0;
  const mine=()=>d.objects.find(o=>o.id===id&&o.type==='draw');
+ const fresh=()=>(mine()?.params.strokes.length||0)>base;      // 이번에 그은 선이 있을 때만 되돌린다 (없으면 앞서 놓은 다른 모양이 사라졌다)
  function paint(){
    const n=+wide.value;
    by('line').setAttribute('aria-pressed',!fill);by('fill').setAttribute('aria-pressed',fill);
    wide.parentElement.style.visibility=fill?'hidden':'';dot.style.transform='scale('+(.25+n*.075)+')';bar.querySelector('label b').textContent=n+' mm';
-   by('undo').disabled=!mine();by('done').textContent=mine()?'✔ 다 그렸어요':'✕ 그만두기';by('done').title=mine()?'그리기를 마쳐요 (Enter)':'그리지 않고 돌아가요 (Esc)';
+   by('undo').disabled=!fresh();by('done').textContent=mine()?'✔ 다 그렸어요':'✕ 그만두기';by('done').title=mine()?'그리기를 마쳐요 (Enter)':'그리지 않고 돌아가요 (Esc)';
  }
  wide.oninput=paint;by('line').onclick=()=>{fill=false;paint();};by('fill').onclick=()=>{fill=true;paint();};
- by('undo').onclick=()=>{host.undo();paint();};by('done').onclick=()=>stop();
+ by('undo').onclick=()=>{if(fresh())host.undo();paint();};by('done').onclick=()=>stop();
  // 그리거나 재다가 다른 모양·작업 평면을 누르면 하던 것을 끝내고 그 일을 한다
  document.addEventListener('click',e=>{if(mode&&e.target.closest?.('#dzDrawer button:not([data-dz=draw]),#dzMine button,[data-dz=workplane]'))stop();},true);
  const show=on=>{ink.style.display=on?'':'none';ink.replaceChildren();};
  function start(o){
-   stop();mode='draw';id=o?.id||null;main.classList.add('dzSketching');bar.hidden=false;bar.style.setProperty('--dzPad',host.pad()+'px');show(true);host.enter();paint();
+   stop();mode='draw';id=o?.id||null;base=o?.params.strokes?.length||0;main.classList.add('dzSketching');bar.hidden=false;bar.style.setProperty('--dzPad',host.pad()+'px');show(true);host.enter();paint();
  }
  function stop(){
    if(!mode)return;
@@ -170,7 +171,7 @@ function DesignHands(host){
  window.addEventListener('keydown',e=>{
    if(!mode||document.body.dataset.mode!=='design'||e.target.closest?.('dialog,textarea'))return;
    if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();if(stroke){stroke=null;draft();}else stop();}
-   else if(mode==='draw'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')setTimeout(paint);
+   else if(mode==='draw'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){if(!e.shiftKey&&!fresh()){e.preventDefault();e.stopImmediatePropagation();}else setTimeout(paint);}
  },true);
  new MutationObserver(()=>{if(document.body.dataset.mode!=='design')stop();}).observe(document.body,{attributes:true,attributeFilter:['data-mode']});      // 다른 탭의 Enter 를 가로채지 않는다
  return {start,stop,gauge,tick,mode:()=>mode};

@@ -334,7 +334,7 @@
     return !drawn?'유효한 설계가 없어요':drawn.intrusion?'보호 구역을 침범했어요':'';
   }
   function ready(){
-    if(PH.run){toast('실행을 멈춘 뒤 바꿔요');return false;}
+    if(!DesignTab.quiet())return false;
     stopMotion();musStop();return true;
   }
   function syncMode(){

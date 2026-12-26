@@ -81,7 +81,7 @@
       const best = Math.max(...tried.map(front)); if (best <= front(base)) return null;
       const spots = [...new Set(tried.filter(r => front(r) === best).map(r => r.x < 0 ? 0 : r.x > 0 ? 2 : 1))]; return spots.length === 1 ? spots[0] : null;
     }
-    if (e === 'slope') { const k = rows.find(r => r.slide != null && Math.abs(r.slide) > 15); return k ? nearest(parseFloat(k.tag), [5, 15, 30]) : null; }
+    if (e === 'slope') { const k = rows.find(r => r.slide != null && Math.abs(r.slide) > 15); if (k && !k.plain) return null; return k ? nearest(parseFloat(k.tag), [5, 15, 30]) : null; }
     if (e === 'wind') { const v = ['그대로', '다리 벌리기', '짐 200g', '고무 매트'].map(t => val(last(t))); if (v.includes(null)) return null; const up = v.slice(1).map(x => x - v[0]); return up.indexOf(Math.min(...up)); }
     if (e === 'energy') { const v = val(rows.at(-1)); return v ? nearest(Math.log(v), [10, 120, 1440].map(Math.log)) : null; }
     const x = val(last(FOCUS[e])), y = val(last(BASE[e])); if (x == null || y == null) return null;
@@ -94,7 +94,7 @@
       const diff = (x, y) => LAB_LEGS.filter((_, i) => x.legs[i] && !y.legs[i]).map(a => a[0]).join('·'), gain = diff(l, b), lost = diff(b, l);
       return gain ? '이제 ' + gain + ' 다리를 들 수 있어요!' + (lost ? ' 대신 ' + lost + ' 다리를 들면 넘어져요.' : '') : lost ? lost + ' 다리를 들면 넘어지게 됐어요.' : '아직 그대로예요. 짐을 더 무겁게, 더 멀리 옮겨 봐요.';
     }
-    if (e === 'slope') { const s = rows.filter(r => r.slide != null), k = s.find(r => Math.abs(r.slide) > 15); return k ? k.tag + '부터 미끄러졌어요.' : s.length > 3 ? '끝까지 안 미끄러졌어요!' : ''; }
+    if (e === 'slope') { const s = rows.filter(r => r.slide != null), k = s.find(r => Math.abs(r.slide) > 15); const on = s[0]?.on ? s[0].on + '에서는 ' : ''; return k ? on + k.tag + '부터 미끄러졌어요.' : s.length > 3 ? on + '끝까지 안 미끄러졌어요!' : ''; }
     const M = METRIC[e], a = rows.filter(r => M.get(r) != null && isFinite(M.get(r))).slice(-8).sort((x, y) => M.get(x) - M.get(y)); if (a.length < 2 || a[0].tag === a.at(-1).tag) return '';
     const F = a.findLast(r => r.tag === FOCUS[e]), B = a.findLast(r => r.tag === BASE[e]);
     if (F && B) { const x = M.get(F), y = M.get(B), n = pair(x, y, M); return topic(F.tag) + ' ' + (near(x, y) ? '«' + B.tag + '»' + (has(B.tag) ? '과' : '와') + ' 거의 같아요.' : '«' + B.tag + '»보다 ' + (x > y ? M.up : M.down) + '.') + n; }      // 물어본 것에 바로 답한다
@@ -108,7 +108,7 @@
     if (e === 'com') h = rows.slice(-8).map(r => '<div class="lvBar two"><b>' + r.tag + '</b><em class="' + (r.ok ? 'ok' : 'no') + '">' + (r.ok ? '✅ 서 있어요' : '❌ 넘어져요') + '</em></div>').join('');
     else if (e === 'cargo') h = (rows.length ? '<div class="lvUnit">앞왼쪽 · 앞오른쪽 · 뒤왼쪽 · 뒤오른쪽</div>' : '') + rows.slice(-6).map(r => '<div class="lvBar two"><b>' + r.tag + '</b><em>' + r.legs.map((o, i) => '<span title="' + LAB_LEGS[i][0] + '">' + (o ? '✅' : '❌') + '</span>').join(' ') + '</em></div>').join('');
     else { h = bars(e, rows); if (e === 'slope') { const w = rows.filter(r => r.slide == null); if (w.length) h += '<div class="lvUnit">비탈에서 걸은 거리 (위로 +)</div>' + w.slice(-4).map(r => '<div class="lvBar two"><b>' + r.tag + '</b><em>' + Math.round(r.fwd) + 'mm</em></div>').join(''); } }
-    const fact = mine == null || e === 'slope' && Math.abs(PH.mu - .3) > 1e-6 ? null : real(e, rows), done = fact != null;
+    const fact = mine == null ? null : real(e, rows), done = fact != null;
     return '<section class="lvStep"><h4><i>3</i>알아낸 것' + (rows.length ? '<button type="button" class="labMini" onclick="LAB.rows=LAB.rows.filter(r=>r.exp!==LAB.exp);labRender()">지우기</button>' : '') + '</h4>'
       + (h || '<div class="lvEmpty">' + pic('compare') + '<span>해 보면 여기에<br>결과가 나란히 쌓여요</span></div>')
       + (say ? '<p class="lvSay">💡 ' + say + '</p>' : rows.length ? '<p class="lvHint">값을 바꿔 한 번 더 해 보면 견줄 수 있어요.</p>' : '')
@@ -148,7 +148,7 @@
     const card = a => '<button type="button" class="lvAsk" data-e="' + a[0] + '">' + pic(a[1]) + '<span>' + a[2] + '</span></button>';
     el.innerHTML = '<div class="lvAsks">' + ASK.slice(0, FIRST).map(card).join('') + '</div><details class="lvRest"><summary>실험 ' + (ASK.length - FIRST) + '개 <span class="m">더 보기</span><span class="l">접기</span></summary><div class="lvAsks">' + ASK.slice(FIRST).map(card).join('') + '</div></details>';
     el.onclick = async ev => { const b = ev.target.closest('.lvAsk'); if (!b) return; if (b.dataset.e === LAB.exp && LAB.open) { if (LAB.hide) labSetHide(false); else labClose(); return; }      // 열린 카드를 다시 누르면 닫힌다
-      labSetExp(b.dataset.e); if (LAB.exp !== b.dataset.e) return; if (!LAB.open) await labOpen(); else labSetHide(false); if (labPhone.matches) $('#labWrap').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+      labSetExp(b.dataset.e); if (LAB.exp !== b.dataset.e) return; if (!LAB.open) await labOpen(); else { labSetHide(false); $('#labWrap').style.display = 'block'; } if (labPhone.matches) $('#labWrap').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   }
   function mark() { document.querySelectorAll('.lvAsk').forEach(b => { const on = LAB.open && b.dataset.e === LAB.exp; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 
