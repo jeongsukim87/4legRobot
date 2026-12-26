@@ -44,6 +44,7 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
   }
   function studentScreen() {
     const panel = h('div'), list = h('div'), status = h('p', { class: 'empty', role: 'status' });
+    const out = h('div', { class: 'row', hidden: true }, h('span', { class: 'small dim grow' }, '선생님이 방을 다시 열면 쓰던 별명으로 들어가요.'), btn('나가기', () => leave('logout')));
     let last, picking = false, joining = false;
     async function check() {
       if (picking || store.busy || document.hidden || !panel.isConnected) return;
@@ -51,6 +52,7 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
         const rooms = await store.lobby();
         if (picking || !panel.isConnected || document.hidden) return;
         if (await store.resume(rooms)) return enter();
+        out.hidden = !store.waiting;
         status.hidden = !!rooms.length;
         status.textContent = rooms.length ? '' : '선생님이 방을 열면 여기에 나와요';
         const key = JSON.stringify(rooms.map(r => [r.room, r.title]));
@@ -81,7 +83,7 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
         btn('← 방 고르기', () => { if (!joining) return draw(); })));
     }
     status.textContent = '열린 방을 찾고 있어요.';
-    panel.append(box(store.ban + ' · 들어갈 방을 골라요', status, list,
+    panel.append(box(store.ban + ' · 들어갈 방을 골라요', status, list, out,
       btn('🔄', check, '', { 'aria-label': '열린 방 다시 보기' })));
     setTimeout(check);
     timer = setInterval(check, 5000);
@@ -105,14 +107,14 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
           toast('학생 링크를 복사했어요.');
         }, 'pri big', { id: 'classCopy' })),
       box('② 지금 방', h('b', {}, place(info.room) + ' · ' + show.title), note(info.open ? '방을 닫아도 들어온 학생은 계속 쓸 수 있어요.' : '방을 닫아 두었어요.'),
-        h('div', { class: 'row' }, btn(info.open ? '방 닫기' : '다시 열기', toggle),
+        h('div', { class: 'row', id: 'roomActions' }, btn(info.open ? '방 닫기' : '다시 열기', toggle),
           btn('다른 방으로', () => leave('otherRoom')), btn('방 지우기', remove, 'warn'))),
       box('③ 참여자 ' + members.length + '명', h('div', { class: 'cards', id: 'participants' },
         members.length ? members.map(u => card(false, null, h('b', { class: 'grow' }, u.nick), btn('내보내기', async () => {
           if (!confirmIdle('«' + u.nick + '» 학생을 내보낼까요? 맡았던 곡은 방에 남아요. 다른 사람이 맡을 수 있어요.')) return;
           await store.kick(u.id);
           await draw();
-        }, 'warn'))) : note('학생이 들어오면 별명이 여기에 나와요.'))),
+        }, 'warn', { 'aria-label': u.nick + ' 내보내기' }))) : note('학생이 들어오면 별명이 여기에 나와요.'))),
       box('④ 곡 나눠 맡기', h('div', { class: 'cards', id: 'assignments' },
         songs.length ? songs.map(song => card(false, null, h('b', { class: 't' }, song.title),
           h('select', { 'aria-label': song.title + ' 맡은 사람', onchange: act(async e => {

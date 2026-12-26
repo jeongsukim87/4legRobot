@@ -8,7 +8,7 @@ const take = step('.cards.tall button[aria-label$=" 가져오기"]', '마음에 
 const play = step('.tlBar .pri', '주변을 비우고 «▶ 재생»을 눌러요. 연결한 로봇도 움직일 수 있어요.', (_, state) => state.playing);
 const pause = step('.tlBar .pri', '춤을 잠깐 보고 «⏸ 멈춤»을 눌러요.', (_, state) => !state.playing);
 const emergency = step('#liveStop', '위험하면 «⛔ 비상 멈춤»을 눌러요. 무선이라 모두 멈췄는지 눈으로 확인해요.');
-const gallery = step('[data-pick=gallery]', '«🖼 갤러리»를 열어요. 공연만 나와서 올라온 공연이 없으면 비어 있어요.');
+const gallery = step('[data-pick=gallery]', '«🖼 갤러리»를 열어요. 공연만 나와서 올라온 공연이 없으면 비어 있어요.', null, 'songs');
 const share = step('.seg button:last-child', '«👀 학생 곡»을 열어요. 학생이 만든 곡을 모두 볼 수 있어요.', () => find('.seg button:last-child[aria-pressed=true]'));
 const friends = { ...share, txt: '«👀 친구 곡»을 열어요. 친구가 보여 준 곡만 나와요.' };
 const ctrl = '컨트롤러는 컴퓨터에 꽂아 로봇에 무선 신호를 보내는 마이크로비트예요.';
@@ -81,6 +81,7 @@ export const TOURS = {
 
 const setRoom = [
   step('#classCopy', '«🔗 링크 복사»를 눌러요. 이 반 학생에게만 보내요.'),
+  step('#roomActions', '«방 닫기»를 누르면 새로 들어올 수 없어요. «다시 열기»로 방을 열어요. 옮길 때는 «다른 방으로»를 눌러요. «방 지우기»는 되돌릴 수 없어요.'),
   step('#participants', '들어온 학생의 별명을 확인해요. 명단은 15초마다 다시 받아요.'),
   step('#assignments', '곡 옆에서 맡을 사람을 골라요. 곡이 없으면 «🎵 곡»에서 먼저 넣어요.')
 ];
@@ -189,7 +190,7 @@ function hint(current, student, state, inSet) {
 const paths = { first: 'path-look', others: 'path-others', bot: 'path-one', robots: 'path-many', room: 'path-class', student: 'student' };
 const link = path => h('a', { href: 'guide/' + path, target: '_blank', rel: 'noopener' }, '📖 그림 사용법');
 const button = (txt, onclick, props) => h('button', { type: 'button', onclick, ...props }, txt);
-export function coach({ goTab, blocked, screen, practice, inSet, status }) {
+export function coach({ goTab, blocked, screen, practice, alone = () => practice, inSet, status }) {
   const panel = h('div', { id: 'coach', role: 'region', 'aria-label': '따라 하기 안내' });
   const menu = h('div', { class: 'coachMenu', hidden: true });
   const welcome = h('div', { class: 'coachWelcome' }, h('span', {}, '처음이에요? 5분만 따라 해 봐요'),
@@ -210,19 +211,20 @@ export function coach({ goTab, blocked, screen, practice, inSet, status }) {
     const replacement = origin?.dataset.tour && find('[data-tour="' + origin.dataset.tour + '"][data-index="' + origin.dataset.index + '"]');
     (origin?.isConnected ? origin : replacement || find('#help'))?.focus({ preventScroll: true });
   }
+  const oneList = () => !student && (inSet || alone());
   function tour(name, from, index = 0, direction = 1) {
     clear();
     if (blocked()) return;
     origin = from;
     if (student && name === 'first') name = 'student';
-    const steps = [...(inSet && name === 'room' ? setRoom : TOURS[name])];
+    const skip = oneList() ? [mine, share, choose] : [];
+    const steps = (inSet && name === 'room' ? setRoom : TOURS[name]).filter(s => !skip.includes(s));
     if (!inSet && name === 'room') practice ? steps.splice(1) : steps.shift();
     if (inSet && name === 'student') steps.splice(-2, 2, allSongs, claim);
     if (student && name === 'others') {
       steps.splice(steps.indexOf(show));
       steps[steps.indexOf(share)] = inSet ? allSongs : friends;
     }
-    if (inSet && !student && name === 'others') steps[steps.indexOf(share)] = allSongs;
     const last = steps.length - 1;
     const before = imports;
     const count = () => document.querySelectorAll('#view .mv').length;
@@ -329,9 +331,9 @@ export function coach({ goTab, blocked, screen, practice, inSet, status }) {
         const n = '①②③④'.indexOf(title.textContent[0]);
         const index = name === 'bot' ? TOURS.bot.indexOf([robotName, robotLink, calibrate, putRobot][n]) :
           name === 'robots' && title.closest('.hub') ? TOURS.robots.indexOf(hub) :
-          name === 'others' ? TOURS.others.indexOf(choose) : name === 'room' ? (inSet ? [0, 0, 1, 2][n] : Math.max(n, 0)) : name === 'show' ? TOURS.show.indexOf(add) :
+          name === 'others' ? TOURS.others.indexOf(choose) : name === 'room' ? Math.max(n, 0) : name === 'show' ? TOURS.show.indexOf(add) :
           name === 'student' && n === 1 ? TOURS.student.indexOf(find(inSet ? '.card.sel' : '.more input[type=checkbox]') ? play : examples) :
-          n === 1 ? 4 : 0;
+          n === 1 ? (oneList() ? 3 : 4) : 0;
         title.append(button('?', null, { class: 'coachHelp', 'data-tour': name, 'data-index': index,
           'aria-label': title.textContent + ' 따라 하기' }));
       }

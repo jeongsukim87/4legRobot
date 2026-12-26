@@ -12,7 +12,7 @@ export class Player {
     const speed = v => [v, h('button', { type: 'button', class: v === 1 ? 'on' : null, 'aria-pressed': v === 1, onclick: () => this.setRate(v) }, { 1: '1배', .75: '¾배', .5: '½배' }[v])];
     this.speeds = [1, .75, .5].map(speed); this.time = h('span', { id: 'tlTime' }); this.name = h('span', { id: 'tlSel' }); this.cv = h('canvas', { tabIndex: 0, role: 'slider', 'aria-label': '재생 위치 — 화살표로 1초씩 옮겨요' }); this.playB = h('button', { type: 'button', class: 'pri', onclick: () => { Promise.resolve(this.toggle()).catch(x => { console.error(x); toast(x.message || String(x), true); }); } }, '▶ 재생'); this.loopB = h('button', { type: 'button', 'aria-pressed': false, title: '고른 구간만 되풀이해요', onclick: () => this.setLoop(!this.loop) }, '🔁 구간 반복');
     this.songB = btn('🎵 음원 넣기', () => this.onMusic?.(), '', { title: '유튜브 또는 내 음악 파일을 골라요' });
-    this.delay = h('input', { type: 'number', step: 50, min: -5000, max: 5000, title: '로봇이 음악보다 빠르면 +, 늦으면 − 로 맞춰요 (1000 = 1초)', 'aria-label': '로봇 시차 (밀리초)', oninput: () => { if (!this.music || this.delay.value === '' || Math.abs(+this.delay.value) > 5000) return; this.music.delay = (+this.delay.value || 0) / 1000; this.redraw = true; this.apply(); clearTimeout(this.delayT); const p = this.p, m = this.music; this.delayRun = () => Promise.resolve(p?.saveMusic?.(m, true)).catch(e => { console.error(e); toast('로봇 시차를 저장하지 못했어요. ' + (e.message || e), true); }); this.delayT = setTimeout(() => this.flushDelay(), 900); }, onchange: () => this.flushDelay(), onblur: () => {
+    this.delay = h('input', { type: 'number', step: 50, min: -5000, max: 5000, title: '로봇이 음악보다 빠르면 +, 늦으면 − 로 맞춰요 (1000 = 1초)', 'aria-label': '로봇 시차 (밀리초)', oninput: () => { if (!this.music || this.delay.value === '' || Math.abs(+this.delay.value) > 5000) return; this.music.delay = (+this.delay.value || 0) / 1000; this.redraw = true; this.apply(); clearTimeout(this.delayT); const p = this.p, m = this.music; this.delayRun = () => p?.saveMusic?.(m, true); this.delayT = setTimeout(() => this.flushDelay(), 900); this.onDelay?.(); }, onchange: () => this.flushDelay(), onblur: () => {
       if (this.delay.value === '' || Math.abs(+this.delay.value) > 5000) {
         this.delay.value = Math.round((this.music?.delay || 0) * 1000);
         toast('로봇 시차는 −5000부터 5000까지예요. 마지막으로 맞춘 값을 표시해요.', true);
@@ -28,7 +28,16 @@ export class Player {
   }
   setRate(v) { if (v !== 1 && this.live?.on) { toast('진짜 로봇과 함께할 때는 1배로만 움직여요'); return; } this.rate = v; this.file.playbackRate = v; this.yt && (this.yt.playbackRate = v); this.mark(); this.speeds.forEach(([n, x]) => { x.classList.toggle('on', n === v); x.setAttribute('aria-pressed', n === v); }); }
   syncLive(on) { if (on && this.rate !== 1) this.setRate(1); this.speeds.forEach(([n, x]) => { x.disabled = !!(on && n !== 1); x.title = on && n !== 1 ? '진짜 로봇과 함께할 때는 1배로만 움직여요' : ''; }); }
-  flushDelay() { if (!this.delayT) return; clearTimeout(this.delayT); this.delayT = null; const run = this.delayRun; this.delayRun = null; run?.(); }
+  flushDelay() {
+    if (!this.delayT) return this.delaySave;      // 창을 눌러 입력이 끝나면서 이미 보내기 시작했을 수 있다
+    clearTimeout(this.delayT); this.delayT = null;
+    const run = this.delayRun; this.delayRun = null;
+    const saving = this.delaySave = (this.delaySave || Promise.resolve()).then(run, run);
+    saving.catch(e => { console.error(e); toast('로봇 시차를 저장하지 못했어요. ' + (e.message || e), true); }).finally(() => {
+      if (saving === this.delaySave) { this.delaySave = null; this.onDelay?.(); }
+    });
+    return saving;
+  }
   flushDraft() { if (!this.wait) return; clearTimeout(this.wait); this.wait = null; this.typed(this.ta.value); }
   setLoop(on) { this.loop = on; this.loopB.classList.toggle('on', on); this.loopB.setAttribute('aria-pressed', on); }
   get dur() { const m = this.music && !this.music.missing ? this.audio.duration + this.lag : 0; return Math.max(.1, ...this.tracks.map(t => t.tl.dur + this.gap), m > 0 && isFinite(m) ? m : 0); }
@@ -41,7 +50,7 @@ export class Player {
   drop() { this.drafts = []; }
   /** { key, title, tracks:[{ song, label, save(sections), saveLabel }], robots:[{ no, tag, track }], saveMusic(음원, 조용히) } — 같은 key 면 보던 자리에서 이어 본다 */
   async load(p) {
-    const same = p && this.key === p.key; if (!same) this.flushDelay(); this.key = p?.key; if (!same) { this.pause(); this.t = 0; this.cur = 0; this.track = 0; this.whole = false; this.drafts = []; this.neoOn = null; } this.p = p; $('main').classList.toggle('idle', !p?.tracks?.length);
+    const same = p && this.key === p.key; if (!same) this.flushDelay(); this.key = p?.key; if (!same) { this.pause(); this.t = 0; this.cur = 0; this.track = 0; this.whole = false; this.drafts = []; this.neoOn = null; this.peeking = null; } this.p = p; $('main').classList.toggle('idle', !p?.tracks?.length);
     this.tracks = (p?.tracks || []).map((t, i) => ({ ...t, song: this.drafts[i] ? { ...t.song, sections: this.drafts[i] } : t.song })); this.tracks.forEach(t => this.plan(t)); if (this.track >= this.tracks.length) this.track = 0; this.robots();
     this.openCode(null, true); this.showCode(); this.redraw = true; this.apply(); if (!p?.tracks?.length) { this.turn++; this.musicText = null; this.setMusic(null); return; }
     const text = this.tracks[0].song.audioName || ''; if (same && text === this.musicText) return; const n = ++this.turn, key = this.key;
@@ -106,8 +115,8 @@ export class Player {
     this.stage.pose?.(this.tracks.map(k => { const l = k.light.at(Math.max(0, t)); return { D: poseAt(k.tl, t), neo: t < 0 ? null : l.neo, bits: l.bits, idle }; }));
     const at = lineAt(this.tracks[this.track].tl, t); if (at && this.playing && !this.loop && at.no !== this.cur) this.pick(at.no); this.running(at && (this.playing || this.t > 0) && at.no === this.cur ? at : null);
   }
-  /** 블록 고르는 창에서 동작 하나를 3D 로 미리 본다. null = 그만 */
-  peek(code) { if (!code || this.playing || this.starting) { if (this.peeking) { this.peeking = null; this.apply(); } return; } const tl = timeline({ tempo: this.tracks[0]?.song.tempo || 20, sections: [{ code, start: 0 }] }, this.M); this.peeking = { tl, light: new Lights(tl, this.M), at: performance.now() }; }
+  /** 동작 하나(코드)나 갤러리의 공연 하나(곡)를 3D 로 미리 본다. null = 그만 */
+  peek(code) { if (!code || this.playing || this.starting) { if (this.peeking) { this.peeking = null; this.apply(); } return; } const tl = timeline(code.sections ? code : { tempo: this.tracks[0]?.song.tempo || 20, sections: [{ code, start: 0 }] }, this.M); this.peeking = { tl, light: new Lights(tl, this.M), at: performance.now() }; }
   peekTick() { const k = this.peeking, t = (performance.now() - k.at) / 1000 % (k.tl.dur + .5), l = k.light.at(Math.min(t, k.tl.dur)), one = { D: poseAt(k.tl, t), neo: l.neo, bits: l.bits }; this.stage.pose?.((this.tracks.length ? this.tracks : [0]).map(() => one)); }
   sectionAt(t) { const s = this.sections; let i = 0; while (i < s.length - 1 && s[i + 1].start <= t) i++; return i; }
   /** 📜 전체 코드 보기(읽기 전용) ↔ 구간 고치기 */

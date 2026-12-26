@@ -18,6 +18,7 @@ const ticket = {
   set(t, keep) { this.clear(); (keep ? localStorage : sessionStorage).setItem(TICKET, t); },
 };
 const no = m => { throw new Error(m); };
+const READS = new Set(['pull', 'hello', 'host', 'rooms', 'lobby', 'links', 'getMusic']);
 const longPin = pin => String(pin).length >= 4 || no('비밀번호는 4글자 이상으로 해 주세요');
 
 export class LocalStore {
@@ -80,7 +81,7 @@ export class LocalStore {
 }
 
 export class SheetStore {
-  mode = 'sheet'; onBusy = () => {}; #url; #d = null; #at = 0; #busy = 0; #late = null; #sent = Promise.resolve();
+  mode = 'sheet'; onBusy = () => {}; #url; #d = null; #at = 0; #busy = 0; #late = null; #sent = null;
   constructor(url) { this.#url = url; }
 
   // 한 세트는 링크에서 받은 표와 방 번호를 쓴다. 전송과 저장 순서는 두 모드가 함께 쓴다.
@@ -89,21 +90,30 @@ export class SheetStore {
   _request(act, body) { return { ...body, act, token: this._token() }; }
   get roomInfo() { return this.#d?.room; }
   get busy() { return this.#busy > 0; }
-  #requestNo = 0;
+  #writes = 0;      // 끝난 저장의 수
+  #turn = Promise.resolve();
+  #session = 0;
 
   /* 글(text/plain)로 보내야 구글 서버가 다른 주소의 화면을 받아 준다 */
   async _post(act, body = {}, wait = 45000, again = 3) {
-    this.#requestNo++;
-    this.onBusy(++this.#busy > 0); let r;
-    try {
-      const res = await fetch(this.#url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(this._request(act, body)), signal: AbortSignal.timeout(wait) }), t = await res.text();
-      try { r = JSON.parse(t); } catch { no('구글 시트 서버가 아직 켜지지 않았거나 잠시 바빠요. 조금 뒤 다시 해 주세요.'); }
-    } catch (e) { if (e.name === 'TimeoutError') no('구글 시트가 답하지 않아요. 잠시 뒤 다시 해 주세요.'); if (e instanceof TypeError) no('인터넷 연결을 확인해 주세요. 구글 시트에 닿지 못했어요.'); throw e; } finally { this.onBusy(--this.#busy > 0); }
-    if (r.busy && again > 0) { await new Promise(done => setTimeout(done, 1000 + Math.random() * 4000)); return this._post(act, body, wait, again - 1); }      // 잠그기 전에 돌아온 답이라 다시 보내도 두 번 저장되지 않는다
-    if (r.ok) return r.data; if (r.login) { const had = !!this.#d; this.#out(); if (had) this.onLogin?.(); const e = new Error(r.msg); e.login = true; throw e; } no(r.msg || '서버에서 문제가 생겼어요');
+    this.onBusy(++this.#busy > 0);
+    try { return await this.#send(JSON.stringify(this._request(act, body)), wait, again, this.#session); }
+    finally { if (!READS.has(act)) this.#writes++; this.onBusy(--this.#busy > 0); }
   }
-  #out() { this._reset(); this._clearTicket(); }
-  _reset() { this.#d = null; this.#at = 0; clearTimeout(this.#late?.t); this.#late = null; }
+  async #send(body, wait, again, session) {
+    const check = () => { if (session !== this.#session) no('방을 나가서 이전 요청을 멈췄어요.'); };
+    check();
+    let r;
+    try {
+      const res = await fetch(this.#url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body, signal: AbortSignal.timeout(wait) }), t = await res.text();
+      try { r = JSON.parse(t); } catch { no('구글 시트 서버가 아직 켜지지 않았거나 잠시 바빠요. 조금 뒤 다시 해 주세요.'); }
+    } catch (e) { if (e.name === 'TimeoutError') no('구글 시트가 답하지 않아요. 잠시 뒤 다시 해 주세요.'); if (e instanceof TypeError) no('인터넷 연결을 확인해 주세요. 구글 시트에 닿지 못했어요.'); throw e; }
+    check();
+    if (r.busy && again > 0) { await new Promise(done => setTimeout(done, 1000 + Math.random() * 4000)); return this.#send(body, wait, again - 1, session); }      // 잠그기 전에 돌아온 답이라 다시 보내도 두 번 저장되지 않는다
+    if (r.ok) return r.data; if (r.login) { const had = !!this.#d; this.#out(); if (had) this.onLogin?.(); const e = new Error(r.msg); e.login = true; e.told = had; throw e; } if (r.msg === '방을 찾을 수 없어요.') this._gone?.(); no(r.msg || '서버에서 문제가 생겼어요');
+  }
+  #out(leaving) { this._reset(); this._clearTicket(leaving); }
+  _reset() { this.#session++; this.#d = null; this.#at = 0; clearTimeout(this.#late?.t); this.#late = this.#sent = null; }
   /* 이미 가진 곡은 서버가 코드를 빼고 보낸다 → 가지고 있던 코드를 채운다 */
   _take(d) { const had = new Map((this.#d?.songs || []).map(s => [s.id, s])); for (const s of d.songs) s.sections ??= had.get(s.id)?.sections || []; if (this.pendingShow && this.#d) d.show = this.#d.show; this.#d = d; this.#at = Date.now(); }
   #enter(r, keep) { ticket.set(r.token, keep); this._take(r.data); }
@@ -114,10 +124,13 @@ export class SheetStore {
     await this.flush();
     const before = this.#d, have = Object.fromEntries((before?.songs || []).map(s => [s.id, s.updated]));
     if (before?.ver) have.ver = before.ver;
-    // 자동 조회를 기다리는 사이 저장을 시작했거나 편집 중이면 이 응답을 버린다.
-    const pull = this._post('pull', { have }), requested = this.#requestNo;
-    const data = await pull;
-    if (before !== this.#d || (accept && (requested !== this.#requestNo || !accept()))) return false;
+    let data;
+    // 기다리는 사이 저장이 끝났으면 이 응답에는 그 내용이 없을 수 있다. 다시 받는다.
+    for (let left = 5, wrote; left > 0 && wrote !== this.#writes; left--) {
+      wrote = this.#writes;
+      data = await this._post('pull', { have });
+      if (before !== this.#d || (accept && !accept())) return false;
+    }
     if (data.same) { this.#at = Date.now(); return false; }
     const old = this.#look();
     this._take(data);
@@ -130,12 +143,12 @@ export class SheetStore {
   async me() { if (!this._token()) return null; try { return (await this.#data()).me; } catch (e) { if (e.login) return null; throw e; } }
   async openRoom(id, nick, pin, code, keep = false) { this.#enter(await this._post('openRoom', { id, nick, code, keep, pw: await this.#pw(id, pin) }), keep); }
   async login(id, pin, keep = false) { this.#enter(await this._post('login', { id, keep, pw: await this.#pw(id, pin) }), keep); }
-  async logout(force) { if (!force) await this.flush(); this.#out(); }
+  async logout(force) { if (!force) await this._settle(); this.#out(true); }
   #pw(id, pin) { longPin(pin); return digest(String(pin), 'bigshow:' + String(id).trim().toLowerCase()); }      // 비밀번호 글자는 이 컴퓨터를 떠나지 않는다
   async members() { return (await this.#data()).members || no('선생님만 할 수 있어요'); }
-  async addMember(id, nick, pin) { this.#d.members = await this._post('addMember', { id, nick, pw: await this.#pw(id, pin) }); }
+  async addMember(id, nick, pin) { const list = await this._post('addMember', { id, nick, pw: await this.#pw(id, pin) }); this.#d.members = list; }
   async resetPin(id, pin) { const keep = ticket.kept(), r = await this._post('resetPin', { id, keep, pw: await this.#pw(id, pin) }); if (r.token) ticket.set(r.token, keep); }
-  async removeMember(id) { this.#d.members = await this._post('removeMember', { id }); }
+  async removeMember(id) { const list = await this._post('removeMember', { id }); this.#d.members = list; }
 
   async songs() { return structuredClone((await this.#data()).songs).sort((a, b) => b.updated - a.updated); }
   async addSongs(list) {
@@ -159,25 +172,45 @@ export class SheetStore {
   }
 
   async robots() { return structuredClone((await this.#data()).robots).sort((a, b) => a.no - b.no); }
-  async saveRobots(robots) { this.#d.robots = await this._post('saveRobots', { robots }); }
+  /* 답이 늦게 온 앞 저장이 새 목록을 되돌리지 않게 한 번에 하나씩 보낸다 */
+  #robotJob(act, body) {
+    const session = this.#session, job = this.#turn.then(async () => {
+      if (session !== this.#session) no('방을 나가서 이전 요청을 멈췄어요.');
+      const list = await this._post(act, body); this.#d.robots = list;      // 기다리는 사이 #d 가 새것으로 바뀔 수 있다
+    });
+    this.#turn = job.catch(() => {}); return job;
+  }
+  async saveRobots(robots) { await this.#robotJob('saveRobots', { robots }); }
   async saveRobot(r) { await this.saveRobots([r]); }
-  async removeRobot(id) { this.#d.robots = await this._post('removeRobot', { id }); }
+  async removeRobot(id) { await this.#robotJob('removeRobot', { id }); }
 
   async show() { return structuredClone((await this.#data()).show) || { title: '우리 공연', team: 0, slots: [] }; }
   /* 순서를 바꿀 때마다 기다리지 않게: 화면은 바로 바꾸고, 잠깐 모아서 보낸다 */
   async saveShow(s) {
     (await this.#data()).me.role === 'teacher' || no('선생님만 할 수 있어요'); this.#d.show = structuredClone(s); clearTimeout(this.#late?.t);
-    this.#late = { t: setTimeout(() => this.flush().catch(e => this.onError?.(e)), 1200) };
+    this.#late = this.#later(1200);
   }
-  /** 아직 안 보낸 공연 순서를 보낸다. 못 보냈으면 다음에 다시 보낸다 */
-  #sending = 0;
-  get pendingShow() { return !!this.#late || this.#sending > 0; }
+  #later(ms) { return { t: setTimeout(() => this.flush().catch(e => this.onError?.(e)), ms) }; }
+  /** 아직 안 보낸 공연 순서를 보낸다. 못 보냈으면 15초 뒤에 다시 보낸다 */
+  get pendingShow() { return !!(this.#late || this.#sent); }
   async flush() {
     if (this.#late) {
       clearTimeout(this.#late.t); this.#late = null; const show = structuredClone(this.#d.show);
-      this.#sending++;
-      this.#sent = this.#sent.then(() => this._post('saveShow', { show })).then(r => { if (!this.#late && this.#sending === 1 && this.#d) this.#d.show = r; }).catch(e => { if (this.#d) this.#late ??= {}; this.#sent = Promise.resolve(); throw e; }).finally(() => { this.#sending--; });
+      const session = this.#session;
+      const sent = this.#sent = Promise.resolve(this.#sent).then(() => {
+        if (session === this.#session) return this._post('saveShow', { show });
+      }).then(r => {
+        if (this.#sent !== sent || this.#late) return;
+        this.#d.show = r;
+        if (JSON.stringify(r.slots) !== JSON.stringify(show.slots)) this.onShowChange?.();
+      }).catch(e => {
+        if (session !== this.#session) return;
+        this.#late ??= this.#later(15000);
+        throw e;
+      }).finally(() => { if (this.#sent === sent) this.#sent = null; });
     }
     await this.#sent;
   }
+  /** 보내는 사이에 또 바꾼 순서까지 모두 보낸다 */
+  async _settle() { do await this.flush(); while (this.pendingShow); }
 }

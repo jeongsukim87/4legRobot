@@ -50,7 +50,7 @@ export class Calib {
 
   /* ---- 로봇과 말하기: 한 번에 하나씩, 답을 받고 다음 것 ---- */
   #line(l) { if (/^(OK|ERR|HB,|HI,|H,BIGSHOW)/.test(l)) this.answer?.(l); }
-  ask(text, want, wait = 1500) { const link = this.link, job = this.busy.then(() => link && link === this.link && new Promise(ok => { const t = setTimeout(() => { this.answer = null; ok(null); }, wait); this.answer = l => { if (!want.test(l)) return; clearTimeout(t); this.answer = null; ok(l); }; link.send(text); })); this.busy = job.catch(() => null); return job; }
+  ask(text, want, wait = 1500) { const link = this.link, stops = this.stops, job = this.busy.then(() => link && link === this.link && (stops !== this.stops && /^(CALH|POSE)/.test(text) ? 'ERR,STOP' : new Promise(ok => { const t = setTimeout(() => { this.answer = null; ok(null); }, wait); this.answer = l => { if (!want.test(l)) return; clearTimeout(t); this.answer = null; ok(l); }; link.send(text); }))); this.busy = job.catch(() => null); return job; }
   /** 지금 값을 로봇에 보낸다. 끄는 동안 여러 번 불려도 마지막 값만 간다 */
   async push() {
     if (!this.ready || this.asking) return; this.again = true; if (this.pushing) return; this.pushing = true;
@@ -95,7 +95,7 @@ export class Calib {
     const r = { ...this.robot, cal: this.cal.map(Math.round), team: (await this.store.show()).team }; if (!r.no) throw new Error('먼저 로봇 번호를 골라 주세요'); this.stopCheck(); this.flashing = true; this.asking = false; this.state = 'flash'; this.frame();
     try { const { RobotLink } = await import('../vendor/studio/robot_link.js'); await this.busy; await this.link.flash(await robotHex(await readyHex('robot'), r, RobotLink), toast); toast('로봇을 다시 켜는 중…'); await sleep(300); const i = await this.hello(10000); if (this.state !== 'on') throw new Error('프로그램은 넣었는데 로봇이 대답하지 않아요. USB 를 뽑았다 꽂고 다시 연결해 주세요.'); if (i.no !== r.no || i.role !== r.role || i.team !== r.team || !same(i.cal, r.cal)) throw new Error('로봇에 들어간 값이 화면과 달라요. 다시 한 번 넣어 주세요.'); } catch (e) { if (this.state === 'flash') await this.close(); throw e; } finally { this.flashing = false; this.frame(); }
   }
-  take(r) { this.robot = { id: r.id, no: r.no, name: r.name || '', role: r.role || 'A', cal: r.cal.map(Number), dirty: false }; this.stood = false; this.extra = zero; this.keep(); }
+  take(r) { this.robot = { id: r.id, updated: r.updated, no: r.no, name: r.name || '', role: r.role || 'A', cal: r.cal.map(Number), dirty: false }; this.stood = false; this.extra = zero; this.keep(); }
 
   /* ---- 따라 하기 ---- */
   go(n) { this.step = Math.max(0, Math.min(STEPS.length - 1, n)); this.stopCheck(); this.joint = STEPS[this.step][1];
@@ -110,11 +110,11 @@ export class Calib {
   stopCheck() { this.checking = null; if (this.extra !== zero) { this.extra = zero; this.push(); this.show(); } }
   /** 값을 손대기 시작하면 하던 점검은 그만둔다 */
   drop() { if (this.checking) { this.checking = null; this.frame(); } }
-  /** 멈춤: 점검을 그만두고, 움직이던 로봇은 그 자리에 세운다 */
-  halt() { const was = this.checking; this.checking = null; if (this.ready) this.link.send('STOP'); if (was) { toast(this.ready ? '점검을 멈췄어요. 로봇은 그 자리에 서 있어요' : '점검을 멈췄어요', this.ready); this.frame(); } }
+  /** 멈춤: 점검을 그만두고, 움직이던 로봇은 그 자리에 세운다. 차례를 기다리던 동작도 보내지 않는다 */
+  halt() { const was = this.checking; this.checking = null; this.again = false; this.stops = (this.stops || 0) + 1; if (this.ready) this.link.send('STOP'); if (was) { toast(this.ready ? '점검을 멈췄어요. 로봇은 그 자리에 서 있어요' : '점검을 멈췄어요', this.ready); this.frame(); } }
   /** 점검 자세를 3초씩. 로봇이 없으면 화면에서만 */
   async check() {
-    if (this.asking) throw new Error('먼저 위에서 어떤 보정값으로 시작할지 골라 주세요'); if (this.ready) await this.push(); const run = this.checking = {}, say = m => { if (this.checking === run) toast(m); }; this.frame();
+    if (this.asking) throw new Error('먼저 위에서 어떤 보정값으로 시작할지 골라 주세요'); const run = this.checking = {}, say = m => { if (this.checking === run) toast(m); }; this.frame(); if (this.ready) await this.push();
     for (const [name, D] of [...CHECK, ['기본 자세', zero]]) { if (this.checking !== run) return; this.extra = D; this.show(); say(name); if (this.ready) { const r = await this.ask('POSE,' + D.join(',') + ',14', /^(OK|ERR)/, 6000); if (this.checking !== run) return; if (r === 'ERR,STOP') { this.checking = null; this.frame(); toast('멈춤을 눌러서 점검을 그만뒀어요. 로봇은 그 자리에 서 있어요', true); return; } if (r !== 'OK') { this.stopCheck(); this.frame(); throw new Error('로봇이 움직이지 못했어요. 연결과 배터리를 봐 주세요.'); } } if (D !== zero) await sleep(3000); }
     if (this.checking === run) { this.checking = null; this.frame(); toast('끝났어요. 화면과 같은 모양이었나요?'); }
   }
