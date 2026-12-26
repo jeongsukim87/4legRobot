@@ -404,7 +404,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      chip.lastElementChild.textContent=['서포트 없음','서포트 조금','서포트 많음'][s.level];
      chip.setAttribute('aria-pressed',posts);
      const times=window.DesignTab.strong?.(s)||0,grams=s.rows.reduce((sum,r)=>sum+r.area,0)*s.cell*.00124;
-     live2.dataset.s=times>=.9?'ok':times>=.55?'warn':'bad';live2.lastElementChild.textContent='⚖ '+grams.toFixed(1)+' g · 💪 '+times.toFixed(1)+'배';
+     live2.dataset.s=times>=.9?'ok':times>=.55?'warn':'bad';live2.lastElementChild.textContent='⚖ 약 '+grams.toFixed(1)+' g · 💪 '+times.toFixed(1)+'배';
      scene.film.preview(posts?s.columns:null);
    },drag===null&&!live?60:140);
  }
@@ -592,7 +592,13 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  bigStore('readonly',s=>s.get('shelf')).then(shelf.set).catch(()=>{});
  btn('card').onclick=()=>shelf.report();
  init();goStep(1);loadBig();
- window.DesignTab={custom:()=>d.objects.length>1||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d),pack,unpack,
+ // 다른 탭에서 하던 실행이 남아 있으면 멈춘다 (설계 탭에는 멈춤 단추가 없다). 진짜 로봇이 움직이는 중이면 까닭만 알린다
+ function quiet(){
+   if(!PH.run)return true;
+   const why=window.RobotUI?.movingWhy?.();if(why){toast(why);return false;}
+   document.getElementById('pStop').click();return true;
+ }
+ window.DesignTab={quiet,custom:()=>d.objects.length>1||d.thickness!==gen.thickness||JSON.stringify(points())!==JSON.stringify(gen.presets[0]),goStep,step:()=>step,draft:()=>structuredClone(d),pack,unpack,
    /* 미션이 읽는 지금 모습 (바꾸지 않는다) */
    peek:()=>({d,step,flat,built,strong:found?.strong.ratio||0,presets:gen.presets,plane:desk.plane(),support:chip.hidden?'':chip.dataset.s,dir:scene.cam.position.clone().sub(scene.controls.target).normalize().toArray()})};
  return {report,stale,d,gen,mount,names:shapeNames,kept:shelf.list,uploaded(p){

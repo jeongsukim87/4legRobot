@@ -48,8 +48,8 @@ function DesignShelf({d,box,gen,mount,colorOf,store,load,changed}){
      const info=document.createElement('small');info.textContent=words(it.stats);
      const mid=document.createElement('div');mid.append(name,info);
      const act=document.createElement('div');act.className='act';
-     button(act,'꺼내기',()=>{load(it.doc);toast('📸 «'+it.name+'»을 꺼냈어요. ↶ 를 누르면 되돌아가요');},it.name+' 꺼내기','take-kept');
-     button(act,'✕',()=>{if(!confirm('«'+it.name+'»을 지울까요?'))return;list=list.filter(x=>x!==it);save();draw();},it.name+' 지우기','drop-kept');
+     button(act,'꺼내기',()=>{load(it.doc);toast('📸 «'+it.name+'» 꺼냈어요. ↶ 를 누르면 되돌아가요');},it.name+' 꺼내기','take-kept');
+     button(act,'✕',()=>{if(!confirm('«'+it.name+'» 지울까요?'))return;list=list.filter(x=>x!==it);save();draw();},it.name+' 지우기','drop-kept');
      row.append(img,mid,act);rows.append(row);
    }
  }

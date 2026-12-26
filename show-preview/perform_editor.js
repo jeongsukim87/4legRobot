@@ -546,7 +546,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
        !(event.ctrlKey||event.metaKey)||document.querySelector('dialog[open]')||
        event.target.closest?.('input,textarea,select,[contenteditable],#pouchBox.editingMine'))return;
     const key=event.key.toLowerCase();
-    if((key==='z'||key==='y')&&window.canvasHistory?.(key==='y'||event.shiftKey)){
+    if((key==='z'||key==='y')&&(secsStep(key==='y'||event.shiftKey)||window.canvasHistory?.(key==='y'||event.shiftKey))){
       event.preventDefault();event.stopPropagation();
     }
   });
@@ -740,7 +740,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       const sec = h.sec, i = S.secs.indexOf(sec); select(sec.id); items.push('-');
       items.push({ t: '📌 이 클립을 여기서 시작  (' + f2(t) + '초)', off: !!window.CoopUI?.locked(sec), fn: () => offHere(t) });
       items.push({ t: '↩ 앞 구간과 합치기', off: i <= 0, fn: () => merge(sec) });
-      items.push({ t: '🧹 이 구간의 클립 코드 지우기', off: !String(sec.code).trim() || !!window.CoopUI?.locked(sec), fn: () => { if (confirm('«' + sec.name + '» 의 클립 코드를 모두 지울까요?')) { sec.code = ''; select(sec.id); compute(); syncUI(); S.dirty = true; autosaveSoon(); } } });
+      items.push({ t: '🧹 이 구간의 클립 코드 지우기', off: !String(sec.code).trim() || !!window.CoopUI?.locked(sec), fn: () => { if (confirm('«' + sec.name + '» 의 클립 코드를 모두 지울까요?')) { const was = secsNow(); sec.code = ''; select(sec.id); compute(); secsDid(was); syncUI(); S.dirty = true; autosaveSoon(); } } });
     }
     items.push('-'); items.push({ t: '📜 전체 코드 보기 (모든 클립 합치기)', off: !S.secs.length, fn: () => select(ALL) });
     items.push({ t: '🔍 곡 전체 보기', fn: () => { S.pps = 0; size(); draw(); sc.scrollLeft = 0; } });
@@ -754,18 +754,28 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   });
 
   /* ---------- 편집 동작 ---------- */
+  /* 구간 나누기·합치기·클립 지우기도 Ctrl+Z 로 되돌린다. 그 뒤에 다른 것을 고쳤으면(모습이 다르면) 코드 되돌리기가 먼저 */
+  const secsNow = () => ({ secs: S.secs.map(s => ({ ...s })), cur: S.cur, nextId: S.nextId });
+  const secsSig = () => JSON.stringify(S.secs.map(s => [s.id, s.name, s.start, s.end, s.code || '', s.off || 0]));
+  const secsUndo = [], secsRedo = [];
+  const secsDid = before => { secsUndo.push({ to: before, at: secsSig() }); if (secsUndo.length > 30) secsUndo.shift(); secsRedo.length = 0; };
+  function secsStep(redo) {
+    const from = redo ? secsRedo : secsUndo, last = from[from.length - 1]; if (!last || window.CoopUI?.on() || last.at !== secsSig()) return false;
+    from.pop(); const now = secsNow(); S.secs = last.to.secs.map(s => ({ ...s })); S.nextId = Math.max(S.nextId, last.to.nextId); compute(); select(S.secs.some(s => s.id === last.to.cur) ? last.to.cur : S.secs[0].id); syncUI(); S.dirty = true; autosaveSoon();
+    (redo ? secsUndo : secsRedo).push({ to: now, at: secsSig() }); window.toast?.(redo ? '구간을 다시 바꿨어요' : '구간을 되돌렸어요'); return true;
+  }
   function split(t0) {
     if (window.CoopUI && !CoopUI.edge()) return;
     const t = t0 == null ? au.currentTime : t0, sec = S.secs.find(s => t > s.start + .2 && t < s.end - .2); if (!sec) { info('edSecInfo', '⚠ 자를 위치가 구간 한가운데(양 끝에서 0.2초 이상)여야 해요.'); return; }
-    S.trimNote = ''; const i = S.secs.indexOf(sec), nb = newSec('구간 ' + (S.nextId), t, sec.end, ''); sec.end = t; S.secs.splice(i + 1, 0, nb); renumber(); compute(); select(nb.id); S.dirty = true; autosaveSoon(); emitShow('split');      // 새로 생긴 뒤쪽 구간을 고른다 — 앞 구간이 골라져 있어 이름·코드를 덮어썼다 (공통검토 #50)
+    S.trimNote = ''; const was = secsNow(), i = S.secs.indexOf(sec), nb = newSec('구간 ' + (S.nextId), t, sec.end, ''); sec.end = t; S.secs.splice(i + 1, 0, nb); renumber(); compute(); select(nb.id); secsDid(was); S.dirty = true; autosaveSoon(); emitShow('split');      // 새로 생긴 뒤쪽 구간을 고른다 — 앞 구간이 골라져 있어 이름·코드를 덮어썼다 (공통검토 #50)
     info('edSecInfo', '✂ ' + f1(t) + '초에서 나눴어요. <b>새 구간(뒤쪽)</b>을 골라 두었어요 — 입력창에 이 구간 코드를 써요.');
   }
   function merge(target) {
     if (window.CoopUI && !CoopUI.edge()) return;
     const sec = target || curSec(), i = S.secs.indexOf(sec); if (!sec || i <= 0) return; const prev = S.secs[i - 1]; if (window.CoopUI && !CoopUI.join(prev, sec)) return;
     if (!confirm('«' + sec.name + '» 을 앞 구간 «' + prev.name + '» 과 합칠까요?\n두 클립의 코드가 이어 붙고, 경계가 사라져요.')) return;
-    const gap = Math.round((clipStart(sec) - clipEnd(prev)) * 1000);
-    prev.code = [prev.code, gap > 0 && sec.code.trim() ? 'basic.pause(' + gap + ')' : '', sec.code].filter(x => String(x).trim()).join('\n'); prev.end = sec.end; S.secs.splice(i, 1); renumber(); compute(); select(prev.id); S.dirty = true; autosaveSoon(); emitShow('merge');
+    const was = secsNow(), gap = Math.round((clipStart(sec) - clipEnd(prev)) * 1000);
+    prev.code = [prev.code, gap > 0 && sec.code.trim() ? 'basic.pause(' + gap + ')' : '', sec.code].filter(x => String(x).trim()).join('\n'); prev.end = sec.end; S.secs.splice(i, 1); renumber(); compute(); select(prev.id); secsDid(was); S.dirty = true; autosaveSoon(); emitShow('merge');
   }
   const renumber = () => { S.secs.forEach((s, i) => { if (/^(?:구간|섹션) \d+$/.test(s.name)) s.name = '구간 ' + (i + 1); }); };
   function offBy(ms) { const sec = curSec(); if (!sec || window.CoopUI?.locked(sec)) return; if (ms < 0 && sec.off <= 0) { info('edSecInfo', '클립 시작이 이미 구간 처음(0초)이에요. 더 앞으로 당기려면 시간표에서 <b>구간 경계를 왼쪽으로 끌어요</b>.'); return; }      // 아무 반응이 없었다 (공통검토 #57)

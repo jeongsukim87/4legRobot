@@ -811,6 +811,8 @@
     return /^delay\s*=\s*\d+\s*;?$/.test(first || '') ? 0 : Number($('#pDelay')?.value) || 25;
   }
   const withSlotDelay = (code, delay) => delay ? 'delay = ' + delay + '\n' + code : code;
+  const slotSame = (sv, txt) => sv === txt || sv != null && sv === withSlotDelay(txt, slotStartingDelay(txt));      // 칸에는 맨 위에 속도 줄을 붙여 담는다
+  const slotOpen = code => { const m = /^delay = (\d+)\n/.exec(code); return m && +m[1] === (Number($('#pDelay')?.value) || 25) ? code.slice(m[0].length) : code; };      // 지금 속도와 같으면 그 줄은 빼고 보여 준다
   function slotInit() {
     const sel = el('slotSel'), ta = $('#pText'); if (!sel || !ta) return;
     let cur = '';
@@ -820,7 +822,7 @@
     const sync = () => { const has = !!cur; ['slotSave', 'slotLoad', 'slotDef'].forEach(i => { if (el(i)) el(i).disabled = !has; }); if (el('slotSend')) el('slotSend').disabled = !!busy; };      // 연결 안 됐을 때도 눌려야 «연결하러 갈까요?» 가 뜬다
     const info2 = () => {
       if (!cur) { say(''); return; }
-      const t = slotCompile(ta.value), n = t.text.length, sv = slotSaved()[cur]; let s = '칸 ' + cur + ' · 입력창 코드는 진짜 로봇에 ' + n + ' / ' + slotMax(cur) + '글자' + (n > slotMax(cur) ? '  ⚠ 너무 길어요 — 반복문(for)을 써서 줄여 보세요' : '') + (sv === ta.value ? '  · 저장돼 있어요' : sv != null ? '  · (저장된 것과 달라요)' : '');
+      const t = slotCompile(ta.value), n = t.text.length, sv = slotSaved()[cur]; let s = '칸 ' + cur + ' · 입력창 코드는 진짜 로봇에 ' + n + ' / ' + slotMax(cur) + '글자' + (n > slotMax(cur) ? '  ⚠ 너무 길어요 — 반복문(for)을 써서 줄여 보세요' : '') + (slotSame(sv, ta.value) ? '  · 저장돼 있어요' : sv != null ? '  · (저장된 것과 달라요)' : '');
       if (t.un.length) s += '  · 로봇이 모르는 줄(건너뜀): ' + t.un.slice(0, 4).join(', ') + '번'; if (t.round) s += '  · 소수는 반올림돼요';
       if(slotNeedsInput(t.text)&&info&&Number(info.ver)<INPUT_FW)s+=' · ⚠ '+fwUpdateHint;
       say(s);
@@ -835,14 +837,13 @@
       if (t.text.length > slotMax(cur)) { say('⚠ 너무 길어서 저장할 수 없어요 (' + t.text.length + '/' + slotMax(cur) + '글자) — 반복문(for)을 써서 줄여 보세요'); return false; }
       const all = slotSaved(); all[cur] = code;
       if (!lsSet(SLK, all)) { tst('이 브라우저에서는 저장할 수 없어요 (시크릿 창이면 일반 창에서 열어 주세요)'); return false; }
-      if (ta.value !== code) { ta.value = code; ta.dispatchEvent(new Event('input')); }      // 자동 저장·시간 통계도 새로 (공통검토 #130)
-      refreshOpts(); say('💾 칸 ' + cur + ' 에 저장했어요 (' + t.text.length + '/' + slotMax(cur) + '글자)' + (addDl ? ' · 맨 위에 «delay = ' + addDl + '» (지금 속도)를 적어 두었어요' : '') + '. «로봇에 넣기»로 저장한 모든 칸을 진짜 로봇에 보내요.'); tst('칸 ' + cur + ' 저장했어요'); return true;
+      refreshOpts(); say('💾 칸 ' + cur + ' 에 저장했어요 (' + t.text.length + '/' + slotMax(cur) + '글자)' + (addDl ? ' · 지금 속도(delay ' + addDl + ')도 같이 담았어요' : '') + '. «로봇에 넣기»로 저장한 모든 칸을 진짜 로봇에 보내요.'); tst('칸 ' + cur + ' 저장했어요'); return true;
     };
     el('slotSave').onclick = save;
     el('slotLoad').onclick = () => {
       if (!cur) return; const sv = slotSaved()[cur], code = sv != null ? sv : (SLOTEX[cur] || '');
-      if (ta.value.trim() && ta.value !== code && !confirm('입력창의 코드가 칸 ' + cur + ' 의 ' + (sv != null ? '저장한' : '기본 동작') + ' 코드로 바뀌어요.\n계속할까요?')) return;
-      ta.value = code; ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; tst('칸 ' + cur + ' 의 ' + (sv != null ? '저장한' : '기본 동작') + ' 코드를 입력창에 불러왔어요');
+      if (ta.value.trim() && !slotSame(code, ta.value) && !confirm('입력창의 코드가 칸 ' + cur + ' 의 ' + (sv != null ? '저장한' : '기본 동작') + ' 코드로 바뀌어요.\n계속할까요?')) return;
+      ta.value = slotOpen(code); ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; tst('칸 ' + cur + ' 의 ' + (sv != null ? '저장한' : '기본 동작') + ' 코드를 입력창에 불러왔어요');
     };
     el('slotDef').onclick = () => {
       if (!cur) return; const all = slotSaved(); delete all[cur]; lsSet(SLK, all); refreshOpts(); info2();
@@ -868,7 +869,7 @@
       if (!document.body.dataset.mode || !/^(code|robot)$/.test(document.body.dataset.mode)) { if (typeof setMode === 'function') setMode('code', true); }
       const det = el('slotDet'); if (det) det.open = true; const pc = el('pcode'); if (pc) pc.open = true;
       sel.value = k; sel.dispatchEvent(new Event('change'));
-      const sv = slotSaved()[k]; if (sv != null && ta.value !== sv && (!ta.value.trim() || confirm('입력창의 코드가 칸 ' + k + ' 에 저장한 코드로 바뀌어요.\n계속할까요?'))) { ta.value = sv; ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; }
+      const sv = slotSaved()[k]; if (sv != null && !slotSame(sv, ta.value) && (!ta.value.trim() || confirm('입력창의 코드가 칸 ' + k + ' 에 저장한 코드로 바뀌어요.\n계속할까요?'))) { ta.value = slotOpen(sv); ta.dispatchEvent(new Event('input')); ta.scrollTop = 0; }
       (det || ta).scrollIntoView({ block: 'center', behavior: 'smooth' });
     };
     slotCardRefresh = () => {
@@ -1881,7 +1882,8 @@
     const ck = el('calWizCheck'); if (ck) ck.onclick = runCheck;
   }
   function wizStart() { const nb = el('calNumBox'); if (nb) nb.open = true; wiz = 0; delete el('calWiz').dataset.done; el('calWizBtn').style.display = 'none'; wizShow(); }
-  function wizEnd() { clearInterval(checkTimer); checkTimer = 0; if (wiz === WIZ.length - 1) { if (link?.ready && info) el('calWiz').dataset.done = '1'; markDone(el('calName').value.trim()); updateSteps(); } wiz = -1; unhighlight(); el('calWiz').style.display = 'none'; el('calWizBtn').style.display = ''; document.querySelectorAll('#calGrid [data-j],#calGrid .calLegH,#calGrid .calLeg').forEach(n => { n.style.display = ''; }); }
+  function wizEnd(done) { if (checkTimer || checkBusy) el('pStop').click();      // 점검 자세가 뒤에서 계속 움직여 보정이 막혔다
+    clearInterval(checkTimer); checkTimer = 0; if (done && wiz === WIZ.length - 1) { if (link?.ready && info) el('calWiz').dataset.done = '1'; markDone(el('calName').value.trim()); updateSteps(); } wiz = -1; unhighlight(); el('calWiz').style.display = 'none'; el('calWizBtn').style.display = ''; document.querySelectorAll('#calGrid [data-j],#calGrid .calLegH,#calGrid .calLeg').forEach(n => { n.style.display = ''; }); }
   let checkBusy = false, checkTimer = 0;
   async function runCheck() {
     if (!link || !link.ready || !info) { tst('먼저 맨 위 «연결» 을 해 주세요'); return; }
@@ -2158,7 +2160,7 @@
     migrateHornCal();
     { const w = lsGet(WK, null); if (w && Array.isArray(w.cal) && w.cal.length === 12) { cal = w.cal.map(Number); el('calName').value = w.name || ''; } }   // 새로고침해도 마지막 보정값이 남아 있다
     buildGrid(); setCalEnabled(false); refreshList(); updateSteps();
-    el('calWizBtn').onclick = wizStart; el('calWizPrev').onclick = () => { if (wiz > 0) { wiz--; wizShow(); } }; el('calWizNext').onclick = () => { if (wiz < WIZ.length - 1) { wiz++; wizShow(); } else wizEnd(); }; el('calWizEnd').onclick = wizEnd;
+    el('calWizBtn').onclick = wizStart; el('calWizPrev').onclick = () => { if (wiz > 0) { wiz--; wizShow(); } }; el('calWizNext').onclick = () => { if (wiz < WIZ.length - 1) { wiz++; wizShow(); } else wizEnd(true); }; el('calWizEnd').onclick = () => wizEnd();      // «그만하기» 는 다 맞춘 것으로 적지 않는다
     el('camBtn').onclick = () => (camStream ? camOff() : camOn()); el('camOp').oninput = camStyle; el('camMirror').onchange = camStyle; el('camSel').onchange = () => { if (camStream) { camOff(); camOn(); } };
     document.querySelectorAll('#camViews button[data-v]').forEach(b => { b.onclick = () => { showBase(); setView(b.dataset.v); }; });
     el('rbChip').onclick = () => connectClick();

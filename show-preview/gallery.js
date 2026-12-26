@@ -22,15 +22,16 @@
     .performance footer a{display:grid;place-items:center;box-sizing:border-box;border:1px solid #3b5274;border-radius:7px;color:#cfe0ff;text-decoration:none}.performance footer button:last-child:not(.pri){flex:none}
     .performance footer{display:flex;gap:6px;flex-wrap:wrap}
     body[data-mode="show"] #galSend{display:inline-flex}
-    #galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #abb9cd;
-      border-radius:14px;padding:18px;color:#172a40;background:white}
+    #galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #526387;
+      border-radius:14px;padding:18px;color:#eef3ff;background:#1b2237;box-shadow:0 8px 26px #0009}
     #galDialog::backdrop {background:#15223788}
     #galDialog form {display:grid;gap:12px}
     #galDialog h2 {font-size:17px;margin:0;padding-right:28px}
     #galDialog input[type=text],#galDialog select {box-sizing:border-box;width:100%;padding:6px}
-    #galDialog small {line-height:1.5}
+    #galDialog small {line-height:1.5;color:#b1c7e9}
     #galCross {position:absolute;right:10px;top:10px}
-    #galError {color:#a01521}
+    #galError {color:#ffb4a6;font-size:13px;line-height:1.5}
+    #galError.note {color:#b1c7e9}
     #galError:empty {display:none}
     body.gpreview #main {position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
     body.gpreview :is(#side,#split,#modeTabs,#coach,#pouchBox,#bFeedback,#fbBack),
@@ -812,9 +813,10 @@
       return {youtube:{id,start,end},delayMs:delay,scale,secs,cur:1,nextId:secs.length+1,tempo};
     }catch{return null;}
   }
+  const NEED_YT='공연 자랑은 🎭 공연 탭에서 «▶ YouTube 불러오기»로 고른 음악만 돼요';
   function pack(){
     const st=window.ShowCtl.snapshot();
-    if(!st.youtube)throw Error('공연 탭에서 YouTube 음악을 먼저 불러와 주세요.');
+    if(!st.youtube)throw Error(NEED_YT);
     const {id,start,end}=st.youtube;
     const sections=st.secs.map((sec,i)=>{
       const text=String(sec.code||'');
@@ -1278,7 +1280,7 @@
     <small id="galWorldUse">선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.</small>
     <small id="galMakerUse">만든 사람은 우리 반·우리 학교에만 보여요. 전화번호·이메일은 쓰지 않아요.</small>
     <div id="galError" role="alert"></div>
-    <div><button type="submit" title="동작 이름과 종류를 정했으면 반 갤러리에 작품을 보내요.">작품 보내기</button> <button type="button" id="galClose">닫기</button></div>
+    <div><button type="submit" class="pri" title="동작 이름과 종류를 정했으면 반 갤러리에 작품을 보내요.">작품 보내기</button> <button type="button" id="galClose">닫기</button></div>
   </form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('form');
@@ -1314,6 +1316,7 @@
   }
   new MutationObserver(updateSend).observe(document.body,{attributes:true,attributeFilter:['data-mode']});updateSend();
   localSave.onclick=()=>{
+    error.className='';
     try{
       const name=fields.motion.value.trim();
       if(!name)throw Error('공연 이름을 적어 주세요.');
@@ -1333,12 +1336,12 @@
     startSend(false);
   };
   bragShow.onclick = () => {
-    if (!window.ShowCtl?.snapshot?.()?.youtube) { toast('먼저 🎭 공연 탭에서 음악을 고르고 공연을 만들어 주세요'); return; }
     startSend(true);
   };
   open.onclick = () => startSend(showMode());
   function startSend(show) {
     if (!checkRoom()) return;
+    if (show && !window.ShowCtl?.snapshot?.()?.youtube) { toast(NEED_YT); return; }      // 이름을 다 적은 뒤에야 못 보낸다고 하지 않게
     sharingShow=show;
     if (!connected && !sharingShow) {
       toast('선생님이 알려 준 링크로 들어와 주세요');
@@ -1361,12 +1364,12 @@
       fields.allow.closest('label').hidden=!connected||!!room?.localOnly;
     }
     count();
-    error.textContent = sharingShow?'유튜브 구간과 동작 코드를 함께 담아요.'+(!connected?' 우리 반에 보내려면 선생님이 알려 준 링크로 들어와요.':''):'';
+    error.className='note';error.textContent = sharingShow?'유튜브 구간과 동작 코드를 함께 담아요.'+(!connected?' 우리 반에 보내려면 선생님이 알려 준 링크로 들어와요.':''):'';
     dialog.showModal();
     fields.motion.focus();
   }
   form.onsubmit = async event => {
-    event.preventDefault();
+    event.preventDefault();error.className='';
     if(sharingShow && !connected){localSave.click();return;}
     if (send.disabled || !checkRoom() || !connected) return;
     let raw=document.getElementById('pText').value;
