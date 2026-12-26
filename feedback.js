@@ -4,7 +4,7 @@
 (function () {
   const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScf1u_DSE9fjdZoW0E6m3fkDpVLemKJLlvXi-j8N9zM9qdhYw/formResponse';
   const F = { good: 'entry.348222084', fix: 'entry.290259048', star: 'entry.332312717', tab: 'entry.1021301585', ver: 'entry.753095818' };
-  const TABS = { asm: '조립', robot: '보정', ctrl: '조종', code: '코딩', show: '공연', lab: '실험', lib: '자료' };
+  const TABS = { asm: '조립', robot: '보정', ctrl: '조종', code: '코드', show: '공연', design: '설계', gallery: '갤러리', lab: '실험', lib: '자료' };
   const DRAFT = 'fb_draft', SENT = 'fb_sent';
   try { localStorage.removeItem(DRAFT); localStorage.removeItem('fb_last'); } catch (e) { }      // 예전 localStorage 에 남은 글·원문 정리
 
@@ -121,8 +121,6 @@
   // 단추: 맨 위 «자랑» 뒤 + 자료 탭
   const tt = document.getElementById('bTabTour');
   if (tt) { const b = document.createElement('button'); b.id = 'bFeedback'; b.type = 'button'; b.textContent = '💬 후기 보내기'; b.title = '좋았던 점이나 막힌 곳을 알려 주고 싶을 때 후기 창을 열어요.'; b.onclick = () => open(); const ft = document.querySelector('#side .sbFoot .ft'); if (ft) { b.className = 'sbBig'; (document.getElementById('footActions')||ft).before(b); if(document.getElementById('footActions')) document.getElementById('footActions').prepend(b); } else tt.parentElement.append(b); }
-  const lib = document.getElementById('libSec');
-  if (lib) { const d = document.createElement('div'); d.className = 'rbNote'; d.innerHTML = '💬 써 보니 어땠나요? <button type="button" id="fbLibBtn">후기 보내기</button>'; d.querySelector('button').onclick = () => open(); const sum = lib.querySelector('summary'); sum.after(d); }
     // 미션 카드: 힌트를 다 본 뒤 한 번만 보이는 작은 링크 (팝업 아님). 눌러 열면 그 미션 이름이 같이 붙는다.
   const askedStuck = new Set();
   window.Feedback = { open, stuckBtn(id, title) {

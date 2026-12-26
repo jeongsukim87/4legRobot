@@ -87,8 +87,8 @@
    const thickness=G.section(base,end+1,1).loops[0].size[1];
    const cut=47.125,top=cut+1;
    const mount=block(base,cut,x,thickness);
-   // Limit extension to 30 mm and sideways growth to 5 mm per side.
-   const limits=[l-5,r+5,end-30,cut-1];
+   // Limit extension to 30 mm and sideways growth to 12 mm per side (room to bend the leg).
+   const limits=[l-12,r+12,end-30,cut-1];
    const presets=[
      [[l,end],[l+4,end]],
      [[-72,25],[-68,6],[-60,-12],[-55,-10],[-61,8],[-60,27]],

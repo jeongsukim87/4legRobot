@@ -84,7 +84,7 @@
       const mr = main.getBoundingClientRect();
       d.style.right = (innerWidth - mr.right + 16) + 'px';
       let top = mr.top + 56;
-      const obstacles = [...document.querySelectorAll('#main > button, .mCard, #msnCard, #msnBoard, #pPhBox')]
+      const obstacles = [...document.querySelectorAll('#main > button, .mCard, #msnCard, #msnBoard')]
         .map(el => el.getBoundingClientRect()).sort((a, b) => a.top - b.top);
       for (const r of obstacles) {
         if (r.width && r.right > mr.right - d.offsetWidth - 24 && r.top < top + d.offsetHeight + 6) top = Math.max(top, r.bottom + 12);
@@ -129,25 +129,24 @@
     const tour = $('bTabTour'); if (tour) tour.parentElement.insertBefore(btn, tour.nextSibling); else main.appendChild(btn);
     let cur = -1, got = [], hintN = 0, finished = false, notice = '', pick = null;
     /* 코드 주머니가 떠 있으면 그 옆 빈 곳에 놓는다 (코드 탭 미션 카드와 같은 자리). 왼쪽 창 안에 들어간 카드는 그대로 */
-    let pushed = false;
     const place = () => {
       const low = cur >= 0 && o.mode !== 'design' && window.PhoneSeat(card);
-      const phys = $('pPhBox');      // 물리 모드 표시와 겹치면 표시를 카드 아래로 내린다
-      if (phys && (cur >= 0 || pushed) && document.body.dataset.mode === o.mode) {
-        const now = parseFloat(phys.style.marginTop) || 0, a = card.getBoundingClientRect(), b = phys.getBoundingClientRect();
-        const need = cur >= 0 && a.width && b.width && a.right > b.left && b.right > a.left && a.bottom > b.top - now ? Math.round(a.bottom + 8 - (b.top - now)) : 0;
-        if (need !== now) phys.style.marginTop = need ? need + 'px' : '';
-        pushed = need > 0;
-      }
       if (cur < 0 || document.hidden || low) return;
       const box = $('pouchBox'), m = main.getBoundingClientRect(), p = card.parentElement === main && box && box.offsetParent && box.parentElement === main ? box.getBoundingClientRect() : null;
-      let left = '', width = '';
+      let left = '', width = '', top = '';
       if (p && p.width) {
         const right = m.right - p.right, side = right >= p.left - m.left, room = side ? right : p.left - m.left;
         if (room >= 250) { const w = Math.min(380, room - 16); width = Math.round(w) + 'px'; left = Math.round((side ? p.right - m.left : 0) + room / 2) + 'px'; }
       }
+      const lab = o.mode === 'lab' && $('labWrap');
+      if (lab && lab.offsetParent && !lab.classList.contains('hide') && lab.parentElement === main) {      // 실험 창의 막대와 접기 단추를 가리지 않게 왼쪽 빈 곳에
+        const room = lab.getBoundingClientRect().left - m.left - 34;      // 34 = 창 옆 접기 단추
+        if (room >= 220) { const w = Math.min(380, room - 16); width = Math.round(w) + 'px'; left = Math.round(8 + w / 2) + 'px'; }
+        if (p && p.height < 80) top = Math.round(p.bottom - m.top + 8) + 'px';      // 접어 둔 코드 주머니 아래
+      }
       if (o.mode === 'ctrl' && m.width >= 760) left = '202px';      // 로봇과 3D 조종기가 가운데에 있으니 왼쪽에 놓는다
       if (card.style.left !== left) card.style.left = left;
+      if (card.style.top !== top) card.style.top = top;
       if (card.style.width !== width) card.style.width = width;
     };
     setInterval(place, 300);

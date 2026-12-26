@@ -330,7 +330,7 @@
   const categoryColors={이동:'#79b7ff', 자세:'#69e2d0', 표현:'#ffa8d9', 묘기:'#ffd174', 안무:'#b9a8ff', '춤 예제':'#b9a8ff', 미션:'#e2e984',
     불빛:'#ff967e', 쉬기:'#c1cadb', 반복:'#87e889', '표정·LED':'#f5a3ff', 입력:'#7fdac7', '내 블록':'#83d6ff', '동작 사전':'#ddbd9a'};
   const categoryIcons={
-    이동:'👣', 자세:'🧍', 표현:'👋', 묘기:'🤸', 안무:'🎵', '춤 예제':'🎵', 미션:'🎯',
+    이동:'👣', 자세:'🧍', 표현:'👋', 묘기:'🤸', 안무:'🎵', '춤 예제':'💃', 미션:'🚨',
     불빛:'💡', 쉬기:'⏸️', 반복:'🔁', '표정·LED':'🙂', 입력:'👂', '내 블록':'🧩', '동작 사전':'📚'
   };
   function decorateCategoryButton(button,category){
@@ -342,6 +342,7 @@
     const label=document.createElement('span');      /* 글씨를 따로 감싼다 — 칸이 좁아지면 글씨는 숨기고 아이콘만 크게 */
     label.className='blockCategoryLabel';
     label.append(...[...button.childNodes]);
+    if(category==='미션'&&label.textContent==='미션'){label.textContent='구조 동작';button.title='구조 동작';}      // 위쪽 «🎯 미션» 단추와 헷갈리지 않게 이름만 바꾼다
     button.append(icon,label);
     if(!button.title)button.title=category;
   }
@@ -526,6 +527,7 @@
   const place = (x, y) => { box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.right = 'auto'; fit(); };
   const showWin = on => { box.classList.toggle('off', !on); dock.classList.toggle('on', on); lsw({ off: !on }); paintDock(); };
   const paintDock = () => {
+    { const m = $('pouchMin'), min = box.classList.contains('min'); if (m) { m.title = min ? '펼치기' : '접기'; m.setAttribute('aria-label', min ? '주머니 창 펼치기' : '주머니 창 접기'); } }
     const isOpen = box.parentElement.matches('details') ? box.parentElement.open : !box.classList.contains('off') && !box.classList.contains('min');
     dock.textContent = '👝 코드 주머니' + (bag.length && !document.body.classList.contains('codeCanvasAvailable') ? ' (' + bag.length + ')' : '');
     dock.setAttribute('aria-expanded', String(isOpen));
@@ -1248,7 +1250,9 @@
     const step=redo=>{      /* 주머니 창의 ↶↷ — 주머니에서 한 일이 더 나중이면 주머니를 되돌린다 */
       if(box.classList.contains('editingMine')){ tst('내 블록 만들기를 마친 뒤 되돌릴 수 있어요.'); return; }
       applyEdit();
-      if(!window.pouchStep?.(redo)) tst(redo?'다시 할 것이 없어요.':'되돌릴 것이 없어요.');
+      const code=$('pText'), before=code.value, swap=$('exUndo'), did=window.pouchStep?.(redo);
+      if(!redo&&swap&&!swap.hidden&&code.value===before){ swap.click(); return; }      /* 예제·새 코드로 통째로 바꾼 것도 여기서 되돌린다 — 블록 화면에는 «되돌리기» 단추가 없다 */
+      if(!did) tst(redo?'다시 할 것이 없어요.':'되돌릴 것이 없어요.');
     };
     $('pouchUndo').onclick=()=>step(false); $('pouchRedo').onclick=()=>step(true);
     box.addEventListener('pointerdown',e=>{      /* 블록 화면: 고르는 창 밖(편집 칸 등)을 누르면 창을 닫는다 */
@@ -1714,7 +1718,7 @@
     else askPlace($('pouchLoad'),'<b>블록 '+cards.length+'개</b>를 어떻게 불러올까요?<br><span>주머니에 담아 둔 블록이 있어요</span>','담아 둔 블록 뒤에 붙여요','주머니를 입력창 코드로 바꿔요 (Ctrl+Z 로 되돌려요)',load,'주머니 바꾸기');
   };
 
-  const roMsg = () => tst('«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
+  const roMsg = () => tst(window.CoopUI?.why() || '«📜 전체 코드» 는 보기만 해요 — 시간표에서 넣을 구간을 먼저 눌러요');      // 저장되지 않는 곳에 넣고 «붙였어요» 하던 것 (공통검토 #142)
   // 명령은 한 줄 단위다. 선택한 글자도 지우지 않고 삽입 지점만 정한다.
   function cursorPlace(ta){
     const pos=ta.selectionDirection==='backward'?ta.selectionStart:ta.selectionEnd;

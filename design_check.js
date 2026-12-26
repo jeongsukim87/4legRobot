@@ -184,17 +184,18 @@ const DesignCheck=(()=>{
     // makeServo local +X follows the cable notch (+Y), +Z points out (-Z).
     const z=m.z+6-2.5/2;
     const parts=[
-      {center:[x,y,z-.3],size:[12.2,22.8,26.4]},
+      {center:[x,y,z-.525],size:[12.2,22.8,25.95]},      // 뒤쪽 끝은 뒷부품이 앉는 높이(17.2)까지
       {center:[x,y,m.z-1.25],size:[12.2,32.5,2.5]},
       {center:[x,y+5.4,z-14.65],size:[8.8,8.8,2.3],round:true},
       {center:[x,y+5.4,z-18],size:[4.4,4.4,4.4],round:true},
       {center:[x,y+14.4,z+9.5],size:[4,6,1.6],cable:true},
       ...[a,b].map(h=>({center:[...h.center.slice(0,2),m.z-1.25],size:[2.1,2.1,2.7],round:true,screw:true}))
     ];
-    // LEGV.h.EG: L local X,Y,Z -> Y,-X,Z. Seat its boss on the shaft axis.
+    // LEGV.h.EG: L local X,Y,Z -> Y,-X,Z.
+    // 나사 기둥(윗면 17.2) 위에 가장자리를 맞춰 앉힌다. 서보 축에 맞추면 0.45 뜨고 옆으로 0.2 비켜 보였다 (2026-12-25)
     const bounds=G.bounds(plate),boss=G.bounds(plate,bounds.max[2]-.01).center;
-    const mesh=plate.map((v,i)=>i%3===0?x+boss[1]-plate[i+1]:
-      i%3===1?y+5.4+plate[i-1]-boss[0]:z+12.9+v-bounds.min[2]);
+    const mesh=plate.map((v,i)=>i%3===0?x-.07+boss[1]-plate[i+1]:
+      i%3===1?y+5.2+plate[i-1]-boss[0]:m.z+17.2+v-bounds.min[2]);
     return [...parts,{...G.bounds(mesh),mesh,back:true}];
   }
   // Clip each candidate triangle against the six box planes.
