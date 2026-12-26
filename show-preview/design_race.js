@@ -30,7 +30,7 @@ function DesignRace({box,d,gen,names,kept,legs,wear,show,cancelFit,changed}){
    for(const e of lanes){
      const b=document.createElement('button');b.type='button';b.className='lane'+(e.me?' me':'');b.disabled=!e.frames||busy;b.style.setProperty('--c',e.color);b.setAttribute('aria-pressed',marks?.on===e);
      b.innerHTML='<b></b><em></em><span class="track"><i>🕷️</i></span><small></small>';
-     b.children[0].textContent=e.name;b.children[1].textContent=e.at?(e.fell?'🙃 ':'')+num(e.far)+' mm 갔어요':e.why?'—':busy&&e.now?'계산 중…':'';
+     b.children[0].textContent=e.name;b.children[1].textContent=e.why?'—':e.at?(e.fell?'🙃 ':'')+num(e.far)+' mm 갔어요':busy&&e.now?'계산 중…':'';
      b.children[3].textContent=e.why?'⚠ '+e.why:e.size?'다리 길이 '+num(e.size)+' mm · 무게 '+e.weight.toFixed(1)+' g'+(e.fell?' · 넘어졌어요':e.drag?' · 배가 끌려요':e.turn>15?' · 옆으로 휘어 갔어요':''):'';
      b.setAttribute('aria-label',b.innerText.replace(/\s+/g,' '));b.onclick=()=>play(e);
      e.dot=b.querySelector('i');e.put=far=>{e.dot.style.left=Math.max(0,Math.min(100,far/scale*100))+'%';};e.put(e.at?e.far:0);wrap.append(b);
@@ -164,6 +164,7 @@ function DesignRace({box,d,gen,names,kept,legs,wear,show,cancelFit,changed}){
    preview();
  }
  function preview(){if(!busy&&box.offsetParent){lanes=[];try{lanes=entrants();}catch{}draw();lanes=[];}}
+ document.addEventListener('design-shelf',()=>{if(kind==='kept'){if(lanes.length)stop();else preview();}});
  for(const b of box.querySelectorAll('[data-race]'))b.onclick=()=>{if(busy)return;kind=b.dataset.race;stop();};
  go.onclick=start;
  return {start,stop,solo,preview,get busy(){return busy;},get on(){return !!marks;},results:()=>lanes.map(({name,far,fell,size,weight,why,turn,drag})=>({name,far,fell,size,weight,why,turn,drag}))};

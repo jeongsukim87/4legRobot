@@ -434,7 +434,7 @@
   btn('refit').onclick=refit;
   btn('edit-leg').onclick=()=>DesignTab.goStep(1);
   for(const [id,mode] of [['walk','code'],['dance','show']])
-    btn(id).onclick=()=>{if(fittedLegs||applyLeg())setMode(mode,true);};      // 내 다리를 끼운 채로 간다
+    btn(id).onclick=()=>{race.stop();if(fittedLegs||applyLeg())setMode(mode,true);};      // 내 다리를 끼운 채로 간다
   btn('ask-fit').onclick=()=>btn('fit').click();
   btn('walk-compare').onclick=()=>{find('#dzRace').scrollIntoView({block:'start',behavior:'smooth'});if(!race.busy)race.start();};
 
