@@ -347,7 +347,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
  function showSnap(){
    const on=d.snap>=.1;if(on)step1=d.snap;
    snap.value=step1;magnet.classList.toggle('off',!on);magnetButton.setAttribute('aria-pressed',on);magnetButton.removeAttribute('title');
-   explain(magnetButton,on?'자석 켜짐':'자석 꺼짐',on?'끌면 '+step1+' mm씩 딱딱 움직여요. 누르면 꺼져요':'자유롭게 움직여요. 누르면 다시 켜져요');
+   explain(magnetButton,on?'자석 켜짐':'자석 꺼짐',on?'끌면 '+step1+' mm씩 움직이고, 옆 모양에 가까우면 딱 붙어요. Alt를 누르면 안 붙어요':'자유롭게 움직여요. 누르면 다시 켜져요');
  }
  snap.onchange=()=>{d.snap=+snap.value;refresh();};
  button(barFlat,'↶ 되돌리기',()=>restore(false),'되돌리기 Ctrl+Z');button(barFlat,'↷ 다시 하기',()=>restore(true),'다시 하기 Ctrl+Shift+Z');
@@ -498,6 +498,60 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
  /* 틴커캐드처럼: 모양을 누르면 마우스에 붙어 다니고, 판 위를 누르면 놓인다. Esc 는 취소 (터치와 자판은 바로 놓는다) */
  let carry=null;
  const chip=document.createElement('div');chip.id='dzCarry';chip.hidden=true;document.body.append(chip);
+ /* ── 🧲 딱 붙이기 ── 자석이 켜져 있으면 옆 모양의 면·가운데·같은 간격·같은 크기에 붙는다. Alt 를 누르는 동안은 붙지 않는다 */
+ let guides=[];
+ const reach=()=>Math.min(3,9*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)));      // 화면에서 9px 안
+ function around(moving){
+   const nearby=new Map();
+   for(const {mesh,o} of parts)if(!moving.includes(o)){const key=o?o.group||o.id:'mount';nearby.has(key)?nearby.get(key).list.push(mesh):nearby.set(key,{list:[mesh],o});}
+   return [...nearby.values()].map(({list,o})=>DesignMagnet.scan(DesignGen.join(list),o?3:20));
+ }
+ const moved=(b,shift)=>({min:b.min.map((v,k)=>v+shift[k]),max:b.max.map((v,k)=>v+shift[k])});
+ /* 가고 싶은 만큼(want)을 받아 모눈이나 옆 모양에 맞춘 만큼을 돌려준다 */
+ function magnetize(box,near,want,axes,e){
+   const out=want.map((v,k)=>axes.includes(k)?Math.round(v/d.snap)*d.snap:v);guides=[];
+   if(e.altKey)return want.map(v=>Math.round(v*100)/100);      // 모눈에도 안 붙고 자유롭게
+   if(d.snap<.1)return out;
+   let at=moved(box,out);
+   for(const k of axes){
+     const raw=out.slice();raw[k]=want[k];
+     const hit=DesignMagnet.move(moved(box,raw),near,k,reach());
+     if(hit){out[k]=want[k]+hit.shift;guides.push(...hit.guides);}
+   }
+   at=moved(box,out);guides=guides.map(g=>({...g,box:at}));
+   return out;
+ }
+ function follow(held,p,e){
+   const {center}=held.box,now=boundsOf(held.list).center,go=magnetize(held.box,held.near,[p.x-center[0],p.y-center[1],0],[0,1],e);
+   for(const o of held.list)for(const k of [0,1])o.pos[k]+=center[k]+go[k]-now[k];
+   refresh(true);
+ }
+ /* 맞은 곳을 분홍으로: 닿은 면은 칠하고, 나란한 선·같은 간격·같은 크기는 줄로 */
+ function drawGuides(){
+   const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)),pink=0xff5fb0;
+   const paint=opacity=>new T.MeshBasicMaterial({color:pink,transparent:true,opacity,depthTest:false,depthWrite:false,side:T.DoubleSide});
+   const slab=(lo,hi,opacity,thick)=>{const m=new T.Mesh(new T.BoxGeometry(...lo.map((v,k)=>Math.max(thick,hi[k]-v))),paint(opacity));m.position.set(...lo.map((v,k)=>(v+hi[k])/2));m.renderOrder=14;m.raycast=()=>{};overlay.add(m);};
+   const span=(k,from,to,b,z)=>{      // 양 끝에 턱이 있는 줄
+     const j=1-k,lo=[0,0,z],hi=[0,0,z],c=(b.min[j]+b.max[j])/2;lo[k]=from;hi[k]=to;lo[j]=hi[j]=c;slab(lo,hi,1,.5*r);
+     for(const at of [from,to]){const p=lo.slice(),q=lo.slice();p[k]=q[k]=at;p[j]=c-1.6*r;q[j]=c+1.6*r;slab(p,q,1,.5*r);}
+   };
+   for(const g of guides){
+     const {k,box,it}=g;
+     if(g.kind==='gap'){for(const [a,b] of g.spans)span(k,a,b,box,box.max[2]);continue;}
+     if(g.kind==='size'){
+       if(k===2)for(const b of [box,it]){const x=b.max[0]+1.5*r,y=b.min[1];slab([x,y,b.min[2]],[x,y,b.max[2]],1,.5*r);}
+       else for(const b of [box,it])span(k,b.min[k],b.max[k],{min:b.max.map(v=>v+2*r),max:b.max.map(v=>v+2*r)},b.max[2]);
+       continue;
+     }
+     if(g.touch){
+       const lo=box.min.map((v,j)=>j===k?g.at:Math.max(v,g.face.min[j])),hi=box.max.map((v,j)=>j===k?g.at:Math.min(v,g.face.max[j]));
+       slab(lo,hi,.75,.35*r);continue;
+     }
+     const ends=j=>[Math.max(box.min[j]-30*r,Math.min(box.min[j],it.min[j])-3*r),Math.min(box.max[j]+30*r,Math.max(box.max[j],it.max[j])+3*r)],[y0,y1]=ends(k?0:1);
+     if(k===2)for(const y of [box.min[1],box.max[1]])slab([y0,y,g.at],[y1,y,g.at],.95,.45*r);
+     else{const z=Math.max(box.max[2],g.kind==='mid'?it.max[2]:0),lo=[g.at,g.at,z],hi=[g.at,g.at,z];lo[1-k]=ends(1-k)[0];hi[1-k]=ends(1-k)[1];slab(lo,hi,.95,.45*r);}
+   }
+ }
  function pickUp(tile,e){
    dropCarry(false);
    carry={tile,list:null};main.classList.add('dzCarrying');
@@ -512,14 +566,12 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      if(carry.list&&!over){d.objects=d.objects.filter(o=>!carry.list.includes(o));d.selection=[];carry.list=null;refresh(true);}
      return;
    }
-   carry.list??=spawn(carry.tile,true);
-   const c=boundsOf(carry.list).center,round=n=>Math.round(n/d.snap)*d.snap,shift=[round(p.x-c[0]),round(p.y-c[1])];
-   for(const o of carry.list){o.pos[0]+=shift[0];o.pos[1]+=shift[1];}
-   refresh(true);
+   if(!carry.list){carry.list=spawn(carry.tile,true);carry.near=around(carry.list);carry.box=boundsOf(carry.list);}
+   follow(carry,p,e);
  }
  function dropCarry(put){
    if(!carry)return;
-   const {tile,list}=carry;carry=null;chip.hidden=true;main.classList.remove('dzCarrying');
+   const {tile,list}=carry;carry=null;guides=[];chip.hidden=true;main.classList.remove('dzCarrying');
    if(!list)return;
    if(!put){d.objects=d.objects.filter(o=>!list.includes(o));d.selection=[];}
    refresh();if(put)typeWords(tile);
@@ -539,7 +591,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
  window.addEventListener('blur',()=>dropCarry(false));
  // 틴커캐드처럼 주머니에서 끌어다 판 위에 놓는다
  function dragOut(b,tile){
-   let from=null,list=null;
+   let from=null,list=null,held=null;
    b.onpointerdown=e=>{if(e.button)return;b.dataset.by=e.pointerType;delete b.dataset.dragged;from=[e.clientX,e.clientY];b.setPointerCapture(e.pointerId);};
    b.onpointermove=e=>{
      if(!from||!active||flat)return;
@@ -548,17 +600,14 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
        const r=desk.getBoundingClientRect(),v=view.getBoundingClientRect();
        if(e.clientX<v.left||e.clientX>v.right||e.clientY<v.top||e.clientY>v.bottom)return;
        if(e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom)return;
-       list=spawn(tile,true);b.dataset.dragged='1';
+       list=spawn(tile,true);b.dataset.dragged='1';held={list,near:around(list),box:boundsOf(list)};
      }
      const p=planePoint(e,plane?plane.point.z:0);
      if(!p)return;
-     const c=boundsOf(list).center,round=n=>Math.round(n/d.snap)*d.snap;
-     const shift=[round(p.x-c[0]),round(p.y-c[1])];
-     for(const o of list){o.pos[0]+=shift[0];o.pos[1]+=shift[1];}
-     refresh(true);
+     follow(held,p,e);
    };
    const end=cancel=>{
-     from=null;if(!list)return;
+     from=null;guides=[];if(!list)return;
      if(cancel){d.objects=d.objects.filter(o=>!list.includes(o));d.selection=[];}
      list=null;refresh();
    };
@@ -1135,7 +1184,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
        h.userData={object:o,sign,height:top,corner:!top&&sign[0]&&sign[1]};handles.push(h);overlay.add(h);
      });
    }
-   topHide();
+   topHide();if(guides.length)drawGuides();
    if(!preview){properties();buttons();}
  }
  const ray=new T.Raycaster();
@@ -1241,7 +1290,10 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    if(!h&&(e.shiftKey||!chosen(o)))select(o,e.shiftKey);
 
    if(!chosen(o)||o.type==='blade')return;
-   drag={id:e.pointerId,start,grabZ,grab:hit&&!h?planePoint(e,grabZ):null,h:h?.userData,alt:e.altKey,x:e.clientX,y:e.clientY,
+   // 크기 점은 점이 놓인 높이의 평면에서 재야 면이 마우스를 그대로 따라온다
+   const level=h&&h.userData.sign&&!h.userData.height&&!o.rot[0]&&!o.rot[1]?h.position.z:null;
+   drag={id:e.pointerId,start,grabZ:level??grabZ,grab:level!==null?planePoint(e,level):hit&&!h?planePoint(e,grabZ):null,h:h?.userData,x:e.clientX,y:e.clientY,
+     near:around(h?members(o):movable()),box:boundsOf(h?members(o):movable()),
      objects:(h?members(o):movable()).map(obj=>[obj,{spacing:obj.params.spacing,rep:obj.params.rep,pos:obj.pos.slice(),size:obj.size.slice(),rot:obj.rot.slice()}])};
    if(drag.h?.axis){drag.last=drag.first=ringVector(drag.h);drag.angle=drag.degrees=0;drag.step=15;render(parts,true);}
  },true);
@@ -1259,8 +1311,9 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      return;
    }
    if(!drag||drag.id!==e.pointerId)return;
-   const {start,h,alt,x,y,objects}=drag;
+   const {start,h,x,y,objects}=drag;
    const movement=pointer(e).sub(start);
+   if(h?.sign&&drag.grab){const now=planePoint(e,drag.grabZ);if(now)movement.copy(now.sub(drag.grab));}
    if(h?.axis){
      const next=ringVector(h);
      if(next&&drag.last){
@@ -1285,16 +1338,31 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      });
      drag.moved=true;refresh(true);return;
    }
-   const round=n=>Math.round(n/d.snap)*d.snap;
+   const round=n=>Math.round(n/d.snap)*d.snap,dz=(y-e.clientY)*2*cam.top/(cam.zoom*view.clientHeight);
+   let go=[0,0,0];guides=[];
+   if(h?.lift)go=magnetize(drag.box,drag.near,[0,0,Math.max(-drag.box.min[2],dz)],[2],e);
+   else if(!h){
+     const now=drag.grab?planePoint(e,drag.grabZ):null,mv=now?now.sub(drag.grab):movement;
+     go=magnetize(drag.box,drag.near,[mv.x,mv.y,0],[0,1],e);
+   }
+   /* 크기 손잡이: 끄는 면이 옆 모양의 면에 닿거나 크기가 같아지면 붙는다. 돌린 모양·비율 유지(Shift)는 모눈만 */
+   const grown=(k,length,delta,sign,mirror)=>{
+     const mid=e.altKey,plain=Math.max(.1,length+round(delta*sign*(mid?2:1)));
+     if(!sign||mid||e.shiftKey||d.snap<.1)return plain;
+     const side=k===0&&mirror?-sign:sign,edge=(side>0?drag.box.max:drag.box.min)[k]+delta*sign*side,raw=length+delta*sign;
+     const hit=DesignMagnet.size(drag.box,drag.near,k,edge,side,raw,1,reach());
+     if(!hit||raw+hit.shift*side<.1)return plain;
+     const at={min:drag.box.min.slice(),max:drag.box.max.slice()};(side>0?at.max:at.min)[k]=edge+hit.shift;
+     guides.push(...hit.guides.map(g=>({...g,box:at})));return raw+hit.shift*side;
+   };
    for(const [o,initial] of objects){
-     const dz=(y-e.clientY)*2*cam.top/(cam.zoom*view.clientHeight);
      if(h?.lift){
-       if(o.group)o.pos[2]=initial.pos[2]+Math.max(-clearance(h.object),round(dz));
-       else{o.pos[2]=initial.pos[2];setClearance(o,clearance(o)+round(dz));}
+       if(o.group)o.pos[2]=initial.pos[2]+Math.max(-drag.box.min[2],go[2]);
+       else{o.pos[2]=initial.pos[2];setClearance(o,Math.max(0,clearance(o)+go[2]));}
      }else if(h&&o.group){
        const {size,pos}=h.object,delta=movement.toArray();
        if(h.height)delta[2]=dz;
-       let scale=size.map((v,k)=>v?Math.max(.1,v+round(delta[k]*h.sign[k]*(e.altKey?2:1)))/v:1);
+       guides=[];let scale=size.map((v,k)=>v?grown(k,v,delta[k],h.sign[k])/v:1);
        if(e.shiftKey)scale.fill(Math.max(...scale.filter((v,k)=>h.sign[k])));
        o.size=initial.size.map((v,k)=>v*scale[k]);
        if(initial.spacing)o.params.spacing=initial.spacing*scale[1];
@@ -1312,7 +1380,8 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
        if(h.height)delta[2]=dz;
        // Alt = 가운데 기준, Shift = 비율 유지 (틴커캐드와 같게)
        const mid=e.altKey,sg=h.sign;
-       let ns=initial.size.map((v,k)=>Math.max(.1,v+round(delta[k]*sg[k]*(mid?2:1))));
+       const straight=!o.rot.some(a=>a%360)&&!initial.rep&&o.type!=='ribs';
+       let ns=initial.size.map((v,k)=>straight?grown(k,v,delta[k],sg[k],o.mirror):Math.max(.1,v+round(delta[k]*sg[k]*(mid?2:1))));
        if(e.shiftKey){
          const f=Math.max(...ns.map((v,k)=>sg[k]&&initial.size[k]?v/initial.size[k]:0));
          ns=initial.size.map(v=>Math.max(.1,Math.round(v*f*100)/100));
@@ -1326,11 +1395,8 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
        })).applyQuaternion(rotation);
        if(o.mirror)shift.x*=-1;
        o.pos=initial.pos.map((v,k)=>v+shift.getComponent(k));
-     }else if(alt&&!o.group&&o.type!=='stl')o.rot[2]=initial.rot[2]+e.clientX-x;
-     else {
-       const now=drag.grab?planePoint(e,drag.grabZ):null;
-       const mv=now?now.sub(drag.grab):movement.clone();
-       o.pos=initial.pos.map((v,k)=>k===2?v:v+round(mv.getComponent(k)));   // 높이(z)는 그대로
+     }else{
+       o.pos=initial.pos.map((v,k)=>k===2?v:v+go[k]);   // 높이(z)는 그대로
        if(!o.group&&o.type!=='stl'&&clearance(o)<0)setClearance(o,0);
      }
    }
@@ -1343,7 +1409,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      band=null;return;
    }
    if(drag?.id!==e.pointerId)return;
-   angleLabel.hidden=true;
+   angleLabel.hidden=true;guides=[];
    const moved=drag.moved,turning=drag.h?.axis;
    drag=null;if(moved)refresh();else if(turning)render(parts,true);
  });
