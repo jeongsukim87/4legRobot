@@ -55,7 +55,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  ${figure('take','판에<br>놓고')}${figure('size','점을 끌어<br>키우고')}${figure('turn','화살표로<br>돌려요')}${figure('bore','구멍을<br>뚫어요')}${figure('many','여러 개로<br>늘려요')}${figure('sketch','손으로<br>그려요')}</div>
  <p class="goal">⭐ <b>서포트가 안 생기게</b> 만드는 게 중요해요.<br>모양을 판에 붙이거나 비스듬히 이어 봐요.</p></details>
  <details class="sbSec"><summary>⌨️ 마우스와 단축키</summary><div class="keys">${[
-   ['🖱 오른쪽 끌기','돌려 보기'],['🧊 방향 상자 끌기','돌려 보기'],['🖱 휠','확대·축소'],['🖱 휠 누르고 끌기','옮겨 보기'],['🖱 빈 곳 끌기','여러 개 고르기'],['Shift','크기 바꿀 때 비율 그대로'],['Alt','크기 바꿀 때 가운데 기준'],['Shift · Ctrl','돌릴 때 45°씩'],
+   ['🖱 오른쪽 끌기','돌려 보기'],['🧊 방향 상자 끌기','돌려 보기'],['🖱 휠','확대·축소'],['🖱 휠 누르고 끌기','옮겨 보기'],['🖱 빈 곳 끌기','여러 개 고르기'],['Shift','크기 바꿀 때 비율 그대로'],['Alt','끌 때 안 붙게 · 크기는 가운데 기준'],['Shift · Ctrl','돌릴 때 45°씩'],
    ['← ↑ → ↓','조금씩 옮기기'],['Page Up · Down','올리고 내리기'],['Ctrl+Z','되돌리기'],['Ctrl+D','복제'],['Ctrl+C · V','복사·붙이기'],['Ctrl+G','그룹'],['Delete','지우기'],['D','바닥에 붙이기'],['W','작업 평면'],['M','길이 재기'],['H','숨기기'],['F','처음 보는 방향']
  ].map(([k,v])=>'<kbd>'+k+'</kbd><span>'+v+'</span>').join('')}</div></details>`;
  // 윤곽을 고칠 때만 오른쪽 설명 상자에 나온다
@@ -69,7 +69,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  <label>점 선택 <select id="pointD"></select></label>
  <div class="more">${button('add-point','＋ 점 추가')} ${button('delete-point','점 삭제')}</div>
  <div class="more">${button('outline-done','✔ 윤곽 완료','pri')}</div>
- <details><summary>더 알아보기</summary>모눈 간격은 위쪽 자석 칸에서 바꿔요. 끌면 모눈에 붙고 Alt를 누르면 자유롭게 움직여요. 방향키로 한 칸, Shift와 함께 0.1 mm씩 움직여요. 기본형을 고치면 안쪽도 채워져요.</details>`;
+ <details><summary>더 알아보기</summary>모눈 간격은 위쪽 자석 칸에서 바꿔요. 끌면 모눈에 붙고, 옆 모양에 가까우면 분홍 줄이 뜨며 딱 붙어요. Alt를 누르면 자유롭게 움직여요. 방향키로 한 칸, Shift와 함께 0.1 mm씩 움직여요. 기본형을 고치면 안쪽도 채워져요.</details>`;
  const library=document.createElement('div');library.id='uploadD';
  library.innerHTML=button('import-model','📂 STL · OBJ 파일 가져오기','pri')+'<details><summary>틴커캐드에서 만들어 오기</summary></details>';
  library.append(cards[2]);
