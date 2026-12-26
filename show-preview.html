@@ -519,6 +519,9 @@ body.devmode .nodev{display:none}
 #side .modeTabs button:hover{background:#1b2232;color:#e8ecf5}
 #footActions{display:flex;gap:6px;margin-bottom:10px}
 #side #footActions button{flex:1;margin:0;min-width:0}
+#bigShow{display:flex;align-items:center;gap:9px;margin:-4px 0 12px;padding:6px 9px;border:1px solid #6b4fc0;border-radius:9px;background:#2a2150;color:#efeaff;text-decoration:none;text-align:left}
+#bigShow:hover,#bigShow:focus-visible{background:#372b6b;border-color:#a98bff}
+#bigShow i{flex:none;width:34px;height:34px;border-radius:8px;background:#6b4fc0;font:20px/34px sans-serif;text-align:center}#bigShow span{flex:1;min-width:0;line-height:1.35}#bigShow b{display:block;font-size:13px}#bigShow small{color:#c9bdf0;font-size:11.5px}
 #side #libTab.on,#side .modeTabs button.on{background:#2a3a5c;border-color:#4f9cff;color:#fff}
 #side #labSec .sbBig{padding:5px 8px;margin:2px 0 5px}#side #labSec .sbRow2 button{padding-top:4px;padding-bottom:4px}      /* 실험 탭 단추를 다른 탭 단추 높이(약 28px)에 맞춘다 */
 #side .sbPhys{background:#1b2a44;border-color:#4f9cff;color:#cfe0ff;font-weight:700}#side .sbPhys.on{background:#4f9cff;color:#fff}
@@ -1166,6 +1169,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     </details>
     <div class="sbFoot">
       <div id="footActions"><button id="libTab" class="sbBig" type="button" data-m="lib" title="조종기·로봇 코드(.hex) · 조립 영상 · 동작 라이브러리">📁 자료</button></div>
+      <a id="bigShow" href="big-show/" target="_blank" rel="noopener" title="로봇 여러 대로 한 무대를 만드는 짝 앱이에요. 새 창으로 열려요."><i aria-hidden="true">🎪</i><span><b>빅 공연</b><small>로봇 여러 대가 함께 춤춰요</small></span><span style="flex:none" aria-hidden="true">↗</span></a>
       <p class="ft">🤖 생각대로 메이커</p>
       <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko" target="_blank" rel="noopener noreferrer" title="CC BY-NC-SA 4.0"><img src="https://licensebuttons.net/l/by-nc-sa/4.0/88x31.png" alt="CC BY-NC-SA" height="24"></a>
       <p>비영리 교육을 위한 직접 제작과 활용은 자유롭습니다.<br>CC BY-NC-SA 4.0</p>
@@ -5171,9 +5175,10 @@ let labRunId=0;
 const LAB_ALL={ grav:()=>Object.keys(LAB_G).map(k=>()=>{ LAB.gName=k; PH.gK=LAB_G[k]/9.81; }), mu:()=>LAB_MU.map(a=>()=>{ PH.mu=LD.mu=a[1]; }), tip:()=>LAB_TIPS.map(t=>()=>{ LAB.tip=t[0]; PH.tipK=t[2]; PH.padR=t[3]; }), mass:()=>LAB_MASS.map(k=>()=>{ PH.massK=k; }), motor:()=>LAB_MOTORS.map(m=>()=>{ LAB.motor=m[0]; LD.stall=m[1]; PH_OMEGA=Math.PI/3/m[2]; PH_IS=m[3]; }), speed:()=>LAB_DELAYS.map(d=>()=>{ LAB.delay=d[0]; }), energy:()=>['서서 벌리기','앞으로 걷기 2번','일어나 만세'].map(c=>()=>{ LAB.codeBy.energy=c; }) };
 async function labAll(){
   if(LAB.busy||LAB.all||LAB.pending||LAB.armed||!ensureRobot())return; const e=LAB.exp; if(!LAB_ALL[e])return;
-  PH.userOff=false; if(!PH.on)await phOn(true); if(document.body.dataset.mode!=='lab')return; labRemember(); const code=LAB.codeBy[e]; LAB.all=true; LAB.rows=LAB.rows.filter(r=>r.exp!==e); LAB.lifts=[0,0,0,0]; LAB.pose=0;
+  PH.userOff=false; if(!PH.on)await phOn(true); if(document.body.dataset.mode!=='lab')return; labRemember(); const code=LAB.codeBy[e]; const was=LAB.rows.filter(r=>r.exp===e); LAB.all=true; LAB.rows=LAB.rows.filter(r=>r.exp!==e); LAB.lifts=[0,0,0,0]; LAB.pose=0;
   try{ for(const set of LAB_ALL[e]()){ set(); labRebuild(); const text=labCode(LAB.codeBy[e]), delay=e==='speed'?LAB.delay:(Number($('#pDelay').value)||25); if(runBlocked(text,delay))break; labArm({exp:e,set:labSettingText(),code:labCodeName(LAB.codeBy[e])}); await labRunFast(text,delay); if(LAB.stopReq||!PH.on)break; } }
-  finally{ LAB.all=false; LAB.pending=null; LAB.armed=null; LAB.codeBy[e]=code; labRestore(LAB_SETTINGS.get(e)); labCenter(); labFinishDisplay(); }
+  finally{ if(!LAB.rows.some(r=>r.exp===e))LAB.rows.push(...was);      /* 하나도 재지 못했으면 전에 잰 기록을 돌려놓는다 */
+    LAB.all=false; LAB.pending=null; LAB.armed=null; LAB.codeBy[e]=code; labRestore(LAB_SETTINGS.get(e)); labCenter(); labFinishDisplay(); }
 }
 /* ---------- 표 ---------- */
 function labTable(){ const e=LAB.exp, R=LAB.rows.filter(r=>r.exp===e); if(!R.length)return '<div class="labNote">아직 기록이 없어요. 값을 바꿔 가며 기록을 쌓아 비교해 보세요.</div>';
@@ -6020,7 +6025,8 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
 window.EXPREVIEW=false; let EX_LAST='', EX_UNDO=null, EX_UNDO_MODE='';
 const exMine=()=>{ const v=$('#pText').value.trim(); return !!v&&v!==EX_LAST.trim(); };
 function exMark(){ EX_LAST=$('#pText').value; }
-function exUndoShow(prev){ EX_UNDO={prev,after:$('#pText').value,clip:window.currentShowClip?.()}; EX_UNDO_MODE=document.body.dataset.mode||''; const u=$('#exUndo'); if(u)u.hidden=false; }      // 어느 탭의 코드인지 기억한다 — 다른 탭(공연 클립)에 덮어쓰던 것 (공통검토 #146)
+window.exUndoAt=()=>EX_UNDO?.at??-1;
+function exUndoShow(prev){ EX_UNDO={prev,at:window.nextClipHistoryStep?.()??0,after:$('#pText').value,clip:window.currentShowClip?.()}; EX_UNDO_MODE=document.body.dataset.mode||''; const u=$('#exUndo'); if(u)u.hidden=false; }      // 어느 탭의 코드인지 기억한다 — 다른 탭(공연 클립)에 덮어쓰던 것 (공통검토 #146)
 function exKeepMine(what='춤 예제 코드로'){ if(!exMine())return true; const prev=$('#pText').value; const ok=confirm('입력창의 내 코드를 '+what+' 바꿀까요?\n(«↶ 되돌리기» 로 되돌릴 수 있어요)'); if(ok)queueMicrotask(()=>{ exUndoShow(prev); exMark(); }); return ok; }
 const FIRST_EXAMPLE_HINT='robot_first_motion_hint';
 window.firstExampleHint=code=>{
@@ -6297,12 +6303,12 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
- <script src="show-preview/work_backup.js?v=co1226"></script>
+ <script src="show-preview/work_backup.js?v=rv1227"></script>
 <script src="show-preview/how_strip.js?v=pg1226"></script>
 <script src="show-preview/tutorial.js?v=ar1227"></script>
 <script src="show-preview/motion_dict.js?v=cn1226"></script>
-<script src="show-preview/pouch.js?v=cn1226"></script>
-<script src="show-preview/code_blocks.js?v=m1225"></script>
+<script src="show-preview/pouch.js?v=rv1227"></script>
+<script src="show-preview/code_blocks.js?v=rv1227"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
 <script src="show-preview/gallery.js?v=ev1226"></script>
 <script src="show-preview/lab_view.js?v=ev1226"></script>
@@ -6316,22 +6322,22 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/design_gen.js?v=pg1226"></script>
 <script src="show-preview/design_doc.js?v=pg1226"></script>
 <script src="show-preview/design_csg.js?v=h1224"></script>
-<script src="show-preview/design_feet.js?v=g1224"></script>
+<script src="show-preview/design_feet.js?v=rv1227"></script>
 <script src="show-preview/design_shapes.js?v=al1226"></script>
 <script src="show-preview/design_text.js?v=i1225"></script>
 <script src="show-preview/design_name.js?v=al1226"></script>
 <script src="show-preview/design_sketch.js?v=ev1226"></script>
 <script src="show-preview/design_plane.js?v=dz21_1220"></script>
-<script src="show-preview/design_bend.js?v=k1225"></script>
+<script src="show-preview/design_bend.js?v=rv1227"></script>
 <script src="show-preview/design_support.js?v=i1225"></script>
 <script src="show-preview/design_show.js?v=k1225"></script>
-<script src="show-preview/design_magnet.js?v=mg1226"></script>
-<script src="show-preview/design_editor.js?v=ar1227"></script>
-<script src="show-preview/design_shelf.js?v=pg1226"></script>
+<script src="show-preview/design_magnet.js?v=rv1227"></script>
+<script src="show-preview/design_editor.js?v=rv1227"></script>
+<script src="show-preview/design_shelf.js?v=rv1227"></script>
 <script src="show-preview/design_draw.js?v=al1226"></script>
 <script src="show-preview/design_fit.js?v=a1224"></script>
-<script src="show-preview/design_race.js?v=pg1226"></script>
-<script src="show-preview/design_tab.js?v=pg1226"></script>
+<script src="show-preview/design_race.js?v=rv1227"></script>
+<script src="show-preview/design_tab.js?v=rv1227"></script>
 <script src="show-preview/ctrl_tab.js?v=pf1226"></script>
 <script src="show-preview/mission_art.js?v=m1224"></script>
 <script src="show-preview/mission_card.js?v=cn1226"></script>
@@ -6418,10 +6424,10 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 </style>
 <script src="show-preview/music_cut.js?v=a1224"></script>
 <script src="show-preview/usb_owner.js?v=usb329a"></script>
-<script src="show-preview/perform_editor.js?v=pg1226"></script>
-<script src="show-preview/coop.js?v=pg1226"></script>
+<script src="show-preview/perform_editor.js?v=rv1227"></script>
+<script src="show-preview/coop.js?v=rv1227"></script>
 <script src="show-preview/coop_link.js?v=pc1226"></script>
-<script src="show-preview/coop_ui.js?v=pg1226"></script>
+<script src="show-preview/coop_ui.js?v=rv1227"></script>
 <script src="show-preview/show_mission.js?v=pg1226"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
 <script src="show-preview/robot_ui.js?v=pe1226"></script>

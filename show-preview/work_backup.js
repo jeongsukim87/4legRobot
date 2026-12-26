@@ -104,14 +104,19 @@
     const generation = edit;
     const work = W.active;
     const warn = [];
+    let live = null;
     try { await window.__flushShow?.({ includeAudio }); }
-    catch (_) { warn.push('공연 자동 저장'); }
+    catch (_) { live = await window.__liveShow?.().catch(() => null); if (!live) warn.push('공연 자동 저장'); }      // 저장 공간이 가득 차도 화면의 공연은 파일에 담는다
     let idb;
     try {
       const db = await W.getShowDb();
       try { idb = db ? await W.readShow(db) : W.readTemporary(); } finally { db?.close(); }
     } catch (_) {
       warn.push('공연 작업·음악');
+    }
+    if (live && idb) {
+      const swap = (rows, row) => [...rows.filter(old => old.key !== row.key), row];
+      idb = { projects: swap(idb.projects, live.row), audio: live.audio ? swap(idb.audio, live.audio) : idb.audio };
     }
     /* 설계 탭의 다리와 미션 완료 기록도 작업에 함께 담는다 (2026-12-25) */
     const extra = { missions: Object.fromEntries((window.MissionCard?.keys || []).map(key => [key, localStorage.getItem(key)]).filter(row => row[1])) };

@@ -37,14 +37,16 @@ function DesignShelf({d,box,gen,mount,colorOf,store,load,changed}){
  function button(parent,text,fn,title,id){
    const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);if(id)b.dataset.dz=id;b.onclick=fn;parent.append(b);return b;
  }
+ const notify=()=>document.dispatchEvent(new Event('design-shelf'));
  function draw(){
+   notify();
    tell();$('.count').textContent=list.length?list.length+'개':'';
    const rows=$('.rows');rows.replaceChildren();$('.empty').hidden=!!list.length;
    for(const it of list){
      const row=document.createElement('div');row.className='kept';
      const img=new Image();img.src=it.pic;img.alt='';
      const name=document.createElement('input');name.value=it.name;name.maxLength=20;name.setAttribute('aria-label','모아 둔 설계 이름');
-     name.onchange=()=>{it.name=name.value.trim()||it.name;name.value=it.name;save();tell();};
+     name.onchange=()=>{it.name=name.value.trim()||it.name;name.value=it.name;save();tell();notify();};
      const info=document.createElement('small');info.textContent=words(it.stats);
      const mid=document.createElement('div');mid.append(name,info);
      const act=document.createElement('div');act.className='act';
