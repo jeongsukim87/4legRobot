@@ -15,7 +15,7 @@
   const el = id => document.getElementById(id);
   let link = null, info = null, cal = STD.slice(), calTimer = 0, hbTimer = 0, calInFlight = null, busy = false, parked = false;
   let writingFirmware = false, calPending = false;
-  const chooseCal = '보정값을 확인하고 있어요. 선택 창이 뜨면 사용할 기본 자세를 골라 주세요.';
+  const chooseCal = '기본 자세를 확인하고 있어요. 창이 뜨면 어느 자세로 시작할지 골라 주세요.';
   function lockFlash(on) {
     writingFirmware = on;
     if(!on && !link?.ready)void link?.dropLease();
@@ -1178,7 +1178,7 @@
     document.body.append(ask);
     const useRobot=el('calUseRobot'), useWeb=el('calUseWeb'), error=el('calChoiceError');
     const name=el('calName').value.trim();
-    el('calWebHint').textContent=(name?'«'+name+'»에 ':'')+'이 컴퓨터에서 마지막으로 맞춘 자세를 이번 연결에 적용해요.';
+    el('calWebHint').textContent=(name?'«'+name+'» 로봇을 ':'이 로봇을 ')+'여기서 맞추던 중이면 이걸 눌러요';
     error.textContent=auto?'자동으로 적용하지 못했어요. USB 연결을 확인해 주세요.':'';
     useRobot.disabled=useWeb.disabled=false;
     ask.oncancel=e=>e.preventDefault();
@@ -1191,7 +1191,7 @@
     useWeb.onclick=async()=>{
       if(robot!==info||!calPending)return;
       useRobot.disabled=useWeb.disabled=true;
-      error.textContent='보정값을 보내고 있어요…';
+      error.textContent='자세를 로봇에 보내고 있어요…';
       try{
         await applyCal(false,true);
         if(robot===info){calPending=false;ask.close();log('이 컴퓨터의 보정값을 로봇에 보냈어요');}
