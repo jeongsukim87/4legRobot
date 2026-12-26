@@ -330,7 +330,7 @@
   const categoryColors={이동:'#79b7ff', 자세:'#69e2d0', 표현:'#ffa8d9', 묘기:'#ffd174', 안무:'#b9a8ff', '춤 예제':'#b9a8ff', 미션:'#e2e984',
     불빛:'#ff967e', 쉬기:'#c1cadb', 반복:'#87e889', '표정·LED':'#f5a3ff', 입력:'#7fdac7', '내 블록':'#83d6ff', '동작 사전':'#ddbd9a'};
   const categoryIcons={
-    이동:'👣', 자세:'🧍', 표현:'👋', 묘기:'🤸', 안무:'🎵', '춤 예제':'🎵', 미션:'🎯',
+    이동:'👣', 자세:'🧍', 표현:'👋', 묘기:'🤸', 안무:'🎵', '춤 예제':'💃', 미션:'🚨',
     불빛:'💡', 쉬기:'⏸️', 반복:'🔁', '표정·LED':'🙂', 입력:'👂', '내 블록':'🧩', '동작 사전':'📚'
   };
   function decorateCategoryButton(button,category){
@@ -342,6 +342,7 @@
     const label=document.createElement('span');      /* 글씨를 따로 감싼다 — 칸이 좁아지면 글씨는 숨기고 아이콘만 크게 */
     label.className='blockCategoryLabel';
     label.append(...[...button.childNodes]);
+    if(category==='미션'&&label.textContent==='미션'){label.textContent='구조 동작';button.title='구조 동작';}      // 위쪽 «🎯 미션» 단추와 헷갈리지 않게 이름만 바꾼다
     button.append(icon,label);
     if(!button.title)button.title=category;
   }

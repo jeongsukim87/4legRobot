@@ -87,7 +87,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  const WIDE=['strong','support'],win3=document.createElement('div');
  win3.id='dzWin';win3.className='dzOverlay';
  const leg=(name,path)=>'<g data-leg="'+name+'"><path d="'+path+'"/></g>';
- win3.innerHTML=`<header><span></span>${button('win-fold','─')}</header>
+ win3.innerHTML=`<header><span></span>${button('win-undo','↶')}${button('win-fold','─')}</header>
  <section data-step="2"><div class="say" id="sayD"><span aria-live="polite"></span></div>
  <div id="dzCards">${Object.entries(CARDS).map(([k,[name]])=>'<button type="button" class="card'+(WIDE.includes(k)?' wide':'')+'" data-card="'+k+'" data-s="wait" aria-pressed="false">'+pic(k)+'<b>'+name+'</b><small></small>'+(WIDE.includes(k)?'<span class="gauge"><i style="left:0"></i></span>':'')+'</button>').join('')}</div>
  <label id="dzLayer" title="밀면 한 층씩 쌓이는 모습을 볼 수 있어요" hidden>🖨 층<input type="range" min="0" max="100" value="100" aria-label="몇 층까지 쌓은 모습을 볼지"><b></b>${button('layer-play','▶')}</label>
@@ -105,7 +105,9 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  inWin('#sayD').append(cards[3].querySelector('#checkD'));
  inWin('[data-step="2"] details').append(cards[3].querySelector('#reportD'));
  inWin('[data-dz=mirror] .dzPic').style.transform='scaleX(-1)';
- const foldWin=inWin('[data-dz=win-fold]');
+ const foldWin=inWin('[data-dz=win-fold]'),undoWin=inWin('[data-dz=win-undo]');
+ undoWin.title='되돌리기 Ctrl+Z';undoWin.setAttribute('aria-label',undoWin.title);
+ undoWin.onclick=()=>{history.restore(false);init();goStep(step);};
  foldWin.onclick=()=>{foldWin.textContent=win3.classList.toggle('fold')?'▢':'─';};
  stages[1].innerHTML=`<article><h3>🏗 서포트가 뭐예요?</h3><div class="pics three">${figure('fall','공중에는<br>못 쌓아요')}${figure('prop','기둥을 세워<br>받쳐요')}${figure('scar','떼면 자국이<br>남아요')}</div></article>
  <article><h3>✂️ 서포트 줄이기</h3><div class="pics three">${figure('down','바닥에<br>붙이기')}${figure('slope','비스듬히<br>잇기')}${figure('flip','뒤집거나<br>눕히기')}</div></article>
@@ -213,7 +215,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    if(step===1&&n!==1)scene.keepView();
    const back=n===1&&step!==1;
    step=n;turn++;scene.film.clear();
-   win3.hidden=n===1;
+   win3.hidden=n===1;undoWin.disabled=!history.past.length;
    for(const el of sections)el.hidden=+el.dataset.step!==n;
    inWin('header span').textContent=['','🔍 점검','🦿 끼워 보기','🖨 출력'][n-1];
    stages.forEach((el,i)=>{
@@ -226,7 +228,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    canvas.hidden=!flat;
    toggle.textContent=flat?'✔ 윤곽 완료':'윤곽 고치기';label(toggle);
    const go=btn('next');
-   go.textContent=flat?'✔ 윤곽 완료':['🔍 점검하기','🦿 끼워 보기','🖨 출력하러 가기','⬇ 한 판에 4개 받기'][n-1];label(go);
+   go.textContent=flat?'✔ 윤곽 완료':'다음 ▶';label(go);go.hidden=n===4;      // 받는 단추는 출력 창에 있다
    desk.show(n===1,flat,n!==3);document.getElementById('dzLook').hidden=n===4;      // 출력판에는 부품이 없다
    if(rebuild)refresh();else warn();      // 알림은 단계마다 다르다
    window.DesignTab?.syncMode?.();
@@ -240,7 +242,6 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  toggle.onclick=()=>{if(!flat&&d.objects[0].locked)return;flat=!flat;goStep(1);};
  btn('next').onclick=()=>{
    if(flat)return toggle.onclick();
-   if(step===4)return exportShape('plate');
    goStep(step+1);
  };
  let ready=false;
@@ -255,7 +256,6 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      btn(k).disabled=!valid;
      btn(k).onclick=()=>exportShape(k);
    }
-   btn('next').disabled=step===4&&!valid;
    $('#fitD').textContent='';
  }
 

@@ -25,12 +25,12 @@
       hints: ['모양을 누르면 둘레에 색이 다른 굽은 화살표가 세 개 나와요. 하나를 잡고 끌어요.', 'Shift를 누른 채 끌면 45°씩 딱딱 맞아요.'],
       done: '각도를 정해서 돌리면 똑같은 모양을 몇 번이고 다시 만들 수 있어요.' },
     { id: 'hole', art: 'dz-bore', chapter: B, title: '구멍으로 가볍게', story: '다리가 가벼우면 모터가 덜 힘들어요.',
-      goal: '구멍 모양을 뼈대에 겹치고 «점검하기»를 눌러 뚫린 다리를 봐요.', checks: ['뼈대에 구멍 겹치기', '뚫린 다리 보기'], point: [tile('hole', 'hole-cyl'), ['[data-dz=next]']],
-      hints: ['«구멍»에서 하나를 골라 노란 뼈대 위에 놓아요. 구멍 모양은 회색으로 비쳐 보여요.', '아래쪽 «🔍 점검하기»를 누르면 구멍이 뚫려요. 단단한 모양도 오른쪽에서 «구멍»으로 바꿀 수 있어요.'],
+      goal: '구멍 모양을 뼈대에 겹치고 «다음 ▶»을 눌러 뚫린 다리를 봐요.', checks: ['뼈대에 구멍 겹치기', '뚫린 다리 보기'], point: [tile('hole', 'hole-cyl'), ['[data-dz=next]']],
+      hints: ['«구멍»에서 하나를 골라 노란 뼈대 위에 놓아요. 구멍 모양은 회색으로 비쳐 보여요.', '아래쪽 «다음 ▶»을 누르면 구멍이 뚫려요. 단단한 모양도 오른쪽에서 «구멍»으로 바꿀 수 있어요.'],
       done: '빈 곳만큼 가벼워져요. 너무 많이 파면 약해지니 조심해요.' },
     { id: 'row', art: 'dz-row', chapter: B, title: '구멍을 줄지어 뚫기', story: '큰 구멍 하나보다 작은 구멍 여러 개가 튼튼해요.',
       goal: '작은 구멍을 하나 놓고, «여러 개 놓기»로 4개로 늘려요.', checks: ['구멍 놓기', '4개로 늘리기'], point: [tile('hole', 'hole-cyl'), ['#dzProps .ways', '#dzProps']],
-      hints: ['«구멍»에서 하나를 골라 뼈대 위에 놓아요.', '오른쪽 «여러 개 놓기»에서 «길이로»를 누르고 개수를 4까지 밀어요. 간격도 바꿀 수 있어요.'],
+      hints: ['«구멍»에서 하나를 골라 뼈대 위에 놓아요.', '오른쪽 «여러 개 놓기»에서 «앞뒤로»를 누르고 개수를 4까지 밀어요. 간격도 바꿀 수 있어요.'],
       done: '개수와 간격은 언제든 다시 바꿀 수 있어요.' },
     { id: 'group', art: 'dz-group', chapter: B, title: '둘을 하나로 묶기', story: '여러 조각을 한꺼번에 옮기고 싶을 때가 있어요.',
       goal: '모양을 하나 복제한 뒤, 두 개를 그룹으로 묶어요.', checks: ['복제하기', '그룹으로 묶기'], point: [['[data-dz=duplicate]'], ['[data-dz=group]']],
@@ -131,7 +131,7 @@
   const CHECK = {
     look: s => { const a = Math.acos(Math.max(-1, Math.min(1, s.dir.reduce((t, v, i) => t + v * base.dir[i], 0)))); if (a > .3 && s.dir[2] < .97) flags.turn = true; return [!!flags.turn, s.dir[2] > .98]; },
     place: s => { const list = fresh(s); return [list.length > 0, list.some(o => !same(o.pos, seen[o.id].pos))]; },
-    size: s => [own(s).some(o => near(o.size[0], 20)), own(s).some(o => near(o.size[2], 3))],
+    size: s => [own(s).some(o => near(o.size[0], 20)), own(s).some(o => near(o.size[0], 20) && near(o.size[2], 3))],
     turn: s => { const list = own(s).filter(o => !same(o.rot, seen[o.id].rot)); return [list.length > 0, list.some(o => o.rot.some(v => near(Math.abs(v) % 90, 45, .5)))]; },
     hole: s => {
       if (s.step === 1 && !flags.bore) { const blade = s.built.find(p => p.o?.type === 'blade'); flags.bore = !!blade && s.built.some(p => p.o?.hole && !p.bad && DesignShapes.touches(p.mesh, blade.mesh)); }

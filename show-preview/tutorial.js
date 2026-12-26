@@ -963,7 +963,7 @@
     { example: "pick", sel: '#pouchBox', mode: 'code', pouch: true,
       txt: () => log(4, '실전 출동', '') + '<b>코드 주머니</b><br>«이동»을 눌러 «앞으로 걷기»를 오른쪽으로 끌어 놓아요. 로봇은 위에서 아래로 차례로 움직여요.' },
     ...[
-      [['이동','자세','표현','묘기','안무','미션'], '로봇 움직이기', '걷기부터 인사, 춤까지 여러 동작이 있어요. «미션»에는 임무에 쓰는 동작이 모여 있어요.'],
+      [['이동','자세','표현','묘기','안무','미션'], '로봇 움직이기', '걷기부터 인사, 춤까지 여러 동작이 있어요. «구조 동작»에는 임무에 쓰는 동작이 모여 있어요.'],
       [['불빛','표정·LED'], '빛과 표정으로 표현하기', '«불빛»은 로봇의 조명 색을 바꿔요. «표정·LED»는 얼굴에 표정이나 그림을 보여 줘요.'],
       [['쉬기','반복','입력'], '움직임 조절하기', '«쉬기»는 잠시 멈추고, «반복»은 같은 동작을 되풀이해요. «입력»으로 소리나 터치에 반응하게 할 수 있어요.'],
       [['내 블록','동작 사전'], '동작 저장하고 활용하기', '«내 블록»에서 저장한 동작을 꺼내요. «동작 사전»에서 미리 보고 주머니에 담아요.']
@@ -1500,7 +1500,7 @@ neo.color(0, 0, 0)`,
     if (!b) return; const show = !getSeen(guideFor(m)) && getSeen('all') && !$('#coach') && TOURS[m];      /* getSeen 은 늘 참/거짓이라 «!== undefined» 가 늘 참이었다 → 전체 안내를 본 뒤에만 (공통검토 #38) */
     const wb = $('#wkBox'); if (wb && wb.nextElementSibling !== b) wb.after(b);      // 저장 줄(💾)과 «다른 이름으로 · 새 작업» 줄 사이에 끼지 않게 그 아래로 (#38)
     const how = $('#tutHow'), strip = window.HowStrip?.html(m) || '이 탭에서 할 일을 순서대로 알려 드릴게요.'; if (show && how.dataset.m !== m) { how.dataset.m = m; how.innerHTML = strip; }
-    b.style.display = show ? 'block' : 'none'; if (show) b.querySelector('b').textContent = guideFor(m) === 'pro' ? '블록으로 만든 동작을 자바스크립트로 읽어 볼까요?' : m === 'code' ? '블록으로 코드를 만들어 볼까요?' : TABS[m] + ' 탭이 처음이세요?';
+    b.style.display = show ? 'block' : 'none'; document.body.classList.toggle('firstGuide', !!show); if (show) b.querySelector('b').textContent = guideFor(m) === 'pro' ? '블록으로 만든 동작을 자바스크립트로 읽어 볼까요?' : m === 'code' ? '블록으로 코드를 만들어 볼까요?' : TABS[m] + ' 탭이 처음이세요?';
   }
   function init() {
     const st = document.createElement('style');

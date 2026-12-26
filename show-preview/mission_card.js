@@ -133,13 +133,20 @@
       const low = cur >= 0 && o.mode !== 'design' && window.PhoneSeat(card);
       if (cur < 0 || document.hidden || low) return;
       const box = $('pouchBox'), m = main.getBoundingClientRect(), p = card.parentElement === main && box && box.offsetParent && box.parentElement === main ? box.getBoundingClientRect() : null;
-      let left = '', width = '';
+      let left = '', width = '', top = '';
       if (p && p.width) {
         const right = m.right - p.right, side = right >= p.left - m.left, room = side ? right : p.left - m.left;
         if (room >= 250) { const w = Math.min(380, room - 16); width = Math.round(w) + 'px'; left = Math.round((side ? p.right - m.left : 0) + room / 2) + 'px'; }
       }
+      const lab = o.mode === 'lab' && $('labWrap');
+      if (lab && lab.offsetParent && !lab.classList.contains('hide') && lab.parentElement === main) {      // 실험 창의 막대와 접기 단추를 가리지 않게 왼쪽 빈 곳에
+        const room = lab.getBoundingClientRect().left - m.left - 34;      // 34 = 창 옆 접기 단추
+        if (room >= 220) { const w = Math.min(380, room - 16); width = Math.round(w) + 'px'; left = Math.round(8 + w / 2) + 'px'; }
+        if (p && p.height < 80) top = Math.round(p.bottom - m.top + 8) + 'px';      // 접어 둔 코드 주머니 아래
+      }
       if (o.mode === 'ctrl' && m.width >= 760) left = '202px';      // 로봇과 3D 조종기가 가운데에 있으니 왼쪽에 놓는다
       if (card.style.left !== left) card.style.left = left;
+      if (card.style.top !== top) card.style.top = top;
       if (card.style.width !== width) card.style.width = width;
     };
     setInterval(place, 300);

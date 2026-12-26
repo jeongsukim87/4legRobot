@@ -206,7 +206,7 @@
     status.setAttribute('role', 'status');
     const feedback = $('fbLibBtn');
     const actions = feedback?.parentElement || document.createElement('div');
-    if (!feedback) offlineSection.append(actions);
+    if (!feedback) { actions.className = 'rbNote'; offlineSection.append(actions); }
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
     if (feedback) {

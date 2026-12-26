@@ -19,7 +19,7 @@
   function lockFlash(on) {
     writingFirmware = on;
     if(!on && !link?.ready)void link?.dropLease();
-    for (const id of ['cnOff','cnBtn','cnReload','rbConnect','rbDisconnect','hwDisconnect']) if (el(id)) el(id).disabled = on;
+    for (const id of ['cnOff','cnBtn','cnReload','rbConnect','rbDisconnect','hwDisconnect','lvlMapBtn']) if (el(id)) el(id).disabled = on;
     window.WorkBackup?.refreshLocks?.();
   }
   const workBusy = () => window.WorkBackup?.switching?.();
@@ -90,8 +90,11 @@
     if (practice) practice.hidden = !help || checking || robot || ctlOk || !(noResponse || needReload || cnProblem || s?.classList.contains('bad') || stage.includes('데이터용 USB'));
     txt.className = (robot && !MOCK) || ctlOk ? 'cnOk' : help ? 'cnWarn' : '';
     b.style.display = checking || ctlOk || (ok && !noResponse) ? 'none' : '';
-    el('cnOff').style.display = ok && !checking ? '' : 'none'; box.dataset.on = robot ? '1' : '0';
+    el('cnOff').style.display = ok && !checking ? '' : 'none'; box.dataset.on = robot ? '1' : '0'; document.body.classList.toggle('rbLinked', !!robot);
     el('cnReload').style.display = needReload && !ok ? '' : 'none';
+    /* 받을 기록이 있을 때만 보인다. 실패 안내 줄에 같은 단추가 있으면 그것 하나만 */
+    let old = null; try { old = localStorage.getItem('preview_usb_failure'); } catch (_) { }
+    if (el('cnLog')) el('cnLog').hidden = !(window.__lastUsbTrace || link?.watch || old) || !el('usbReport').hidden;
   }
   function cnInit() {
     const tabs = document.getElementById('modeTabs'); if (!tabs || el('cnBox')) return;
@@ -1125,7 +1128,7 @@
       try { await applyCal(true); } catch (e) { log('보정값 보내기 실패: ' + e.message); }
     }, 150);
   }
-  function setCalEnabled(on) { const g = el('calGrid'); if (g) g.classList.toggle('calOff', !on); const m = el('calMsg'); if (m) m.textContent = on ? '값을 바꾸면 진짜 로봇이 그 자세로 바로 움직여요. 바꾼 값은 자동으로 저장돼요.' : ''; }
+  function setCalEnabled(on) { const wz = el('calWiz'); if (wz) wz.dataset.live = on ? '1' : '0'; const g = el('calGrid'); if (g) g.classList.toggle('calOff', !on); const m = el('calMsg'); if (m) m.textContent = on ? '값을 바꾸면 진짜 로봇이 바로 움직여요. 전원을 꺼도 남기려면 «🤖 로봇에 굽기»를 눌러요.' : ''; }
   /* 연결했을 때: 이 브라우저에 있던 값과 로봇 안의 값을 맞춘다 (마이크로비트를 다른 로봇에 끼웠을 수 있어서 마음대로 덮어쓰지 않는다) */
   async function reconcile(robotCal) {
     const ask=el('calAsk'), robot=info;
@@ -1703,7 +1706,7 @@
     const handlers=steps.handlers||[], hasInput=hasInputCommands(code);
     if(hasInput&&!PH.userOff&&PH.on&&typeof phOff==='function')phOff(true);      /* 물리 모드가 기본이라 막으면 입력 블록을 못 돌렸다 — 물리 없이 실행 */
     if(hasInput&&Number(info?.ver)<INPUT_FW){warn(fwUpdateHint);return false;}
-    if(!steps.length&&!handlers.length) { tst('Work(...) 코드를 찾지 못했어요'); return false; }
+    if(!steps.length&&!handlers.length) { tst('실행할 동작이 아직 없어요. «⌨ 코드» 탭에서 블록을 넣은 뒤 다시 눌러요'); return false; }
     const allSteps=[...steps,...handlers.flatMap(h=>h.steps)];
     if(allSteps.some(s=>s.mask||s.target)&&!(Number(info?.ver)>=26121503)){warn(fwUpdateHint);return false;}
     if(allSteps.some(s=>s.loopMs||s.t==='neoanim'&&s.animation.ms>60000)&&!(Number(info?.ver)>=NeoPalette.duringFirmwareVersion)) {
@@ -1860,11 +1863,11 @@
   };
   const WIZ = [
     { t: '준비', joint: null, view: 'iso', html: '화면의 3D 로봇이 <b>목표 모양(기본 자세)</b>이에요. 진짜 로봇을 이 모양과 똑같이 맞춰요.<br>① 서보 전원(배터리) 켜기 ② 로봇을 <b>손으로 받치거나 다리가 걸리지 않는 곳</b>에 두기 ③ 아래 단추 누르기<br><small>허리·허벅지·무릎 규칙은 다음 단계에서 하나씩 알려 줘요 · 서보 혼 한 칸은 18°예요. 목표에 가깝게 끼우고 화면에서 보정해요</small><br><button id="calWizGo" type="button">🤖 로봇을 기본 자세로 서게 하기</button>', enter: () => showBase() },
-    { t: '허리 맞추기', joint: 0, view: 'top', html: '노랗게 빛나는 <b>허리</b>(4개)를 맞춰요 — <b>위에서 본</b> 화면과 비교<br>• 오른쪽 다리 2개: 몸통과 <b>직각</b> · 왼쪽 다리 2개: <b>45°씩 벌려</b> 앞·뒤로<br><small>다리 방향 = 허벅지 서보 위 나사 → 무릎 서보 아래 나사 · 다리를 끌거나 숫자를 바꾸면 로봇이 바로 움직여요</small>', enter: () => showBase() },
+    { t: '허리 맞추기', joint: 0, view: 'top', html: '노랗게 빛나는 <b>허리</b>(4개)를 맞춰요 — <b>위에서 본</b> 화면과 비교<br>• 오른쪽 다리 2개: 몸통과 <b>직각</b> · 왼쪽 다리 2개: <b>45°씩 벌려</b> 앞·뒤로<br><small>다리 방향 = 허벅지 서보 위 나사 → 무릎 서보 아래 나사 · <span class="wOn">다리를 끌거나 숫자를 바꾸면 로봇이 바로 움직여요</span><span class="wOff">⚠ 로봇이 연결되어 있지 않아요. 맨 위 «연결»을 눌러요</span></small>', enter: () => showBase() },
     { t: '허벅지 맞추기', joint: 1, view: 'side', html: '노랗게 빛나는 <b>허벅지</b>(4개)를 맞춰요 — <b>옆에서 보기</b><br>허벅지 서보 <b>위쪽 나사</b>와 무릎 서보 <b>아래쪽 나사</b>가 <b>같은 높이</b>가 되게', enter: () => showBase() },
     { t: '무릎 맞추기', joint: 2, view: 'side', html: '노랗게 빛나는 <b>무릎</b>(4개)을 맞춰요 — <b>옆에서 보기</b><br>아랫다리가 바닥과 <b>수직</b>, 발 4개가 모두 바닥에 닿게<br><small>오른쪽 위 수평계가 «수평이에요 ✔»(±3°)면 합격</small>', enter: () => showBase() },
     { t: '점검 자세 보기', joint: null, view: 'iso', html: '로봇이 <b>앉기 → 앞다리 들기 → 벌려 서기</b>를 3초씩 해요. 화면 로봇과 <b>같은 모양인지</b> 봐요.<br><small>다르면 «◀ 이전»으로 돌아가 그 관절을 다시 맞춰요</small><br><button id="calWizCheck" type="button">▶ 점검 자세 보기</button> <span id="calWizCheckMsg"></span>', enter: () => showBase() },
-    { t: '저장하기', joint: 'all', view: 'iso', html: '아래 칸에 <b>로봇 이름</b>을 적어요.<br>«💾 보정값 목록에 저장» → <b>«🤖 로봇에 굽기»</b><br><small>전원을 껐다 켜도 이 자세로 시작해요 · 다음은 «⌨ 코드» 탭</small>', enter: () => { const n = el('calName'); if (n) n.focus(); } },      // 저장 칸의 위치와 버튼 이름을 알려 줘요.
+    { t: '저장하기', joint: 'all', view: 'iso', html: '아래 칸에 <b>로봇 이름</b>을 적어요.<br>«💾 이 로봇 값 저장» → <b>«🤖 로봇에 굽기»</b><br><small>전원을 껐다 켜도 이 자세로 시작해요 · 다음은 «⌨ 코드» 탭</small>', enter: () => { const n = el('calName'); if (n) n.focus(); } },      // 저장 칸의 위치와 버튼 이름을 알려 줘요.
   ];
   function wizShow() {
     const S = WIZ[wiz]; el('calWiz').style.display = '';
@@ -1878,7 +1881,7 @@
     const ck = el('calWizCheck'); if (ck) ck.onclick = runCheck;
   }
   function wizStart() { const nb = el('calNumBox'); if (nb) nb.open = true; wiz = 0; delete el('calWiz').dataset.done; el('calWizBtn').style.display = 'none'; wizShow(); }
-  function wizEnd() { clearInterval(checkTimer); checkTimer = 0; if (wiz === WIZ.length - 1) { el('calWiz').dataset.done = '1'; markDone(el('calName').value.trim()); updateSteps(); } wiz = -1; unhighlight(); el('calWiz').style.display = 'none'; el('calWizBtn').style.display = ''; document.querySelectorAll('#calGrid [data-j],#calGrid .calLegH,#calGrid .calLeg').forEach(n => { n.style.display = ''; }); }
+  function wizEnd() { clearInterval(checkTimer); checkTimer = 0; if (wiz === WIZ.length - 1) { if (link?.ready && info) el('calWiz').dataset.done = '1'; markDone(el('calName').value.trim()); updateSteps(); } wiz = -1; unhighlight(); el('calWiz').style.display = 'none'; el('calWizBtn').style.display = ''; document.querySelectorAll('#calGrid [data-j],#calGrid .calLegH,#calGrid .calLeg').forEach(n => { n.style.display = ''; }); }
   let checkBusy = false, checkTimer = 0;
   async function runCheck() {
     if (!link || !link.ready || !info) { tst('먼저 맨 위 «연결» 을 해 주세요'); return; }
@@ -2182,7 +2185,7 @@
         const nv = v.map(x => Math.round(x)), jump = Math.max(...nv.map((x, i) => Math.abs(x - cal[i])));
         if (link && link.ready && jump > 15 && !confirm('로봇이 연결되어 있어요. 값이 한꺼번에 바뀌면 로봇이 갑자기 움직여요 (가장 큰 변화 ' + jump + '°). 계속할까요?')) return;
         cal = nv; paintCal(); persist(); sendCalSoon(); el('calPaste').value = '';
-      pm('✅ 12개 값을 채웠어요. 위에 로봇 이름을 적고 «💾 보정값 목록에 저장»을 눌러요.'); try { el('calName').focus(); } catch (e) { }      // 새 저장 버튼 이름으로 안내해요.
+      pm('✅ 12개 값을 채웠어요. 위에 로봇 이름을 적고 «💾 이 로봇 값 저장»을 눌러요.'); try { el('calName').focus(); } catch (e) { }      // 새 저장 버튼 이름으로 안내해요.
       };
       el('calPaste').onkeydown = e => { if (e.key === 'Enter') el('calPasteGo').click(); };
       el('calCopyNums').onclick = async () => { const t = cal.map(Math.round).join(', '); try { await navigator.clipboard.writeText(t); tst('각도 12개를 복사했어요: ' + t); } catch (_) { el('calPaste').value = t; el('calPaste').select(); tst('값을 위 칸에 넣었어요. Ctrl+C 로 복사하세요'); } };

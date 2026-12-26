@@ -661,7 +661,7 @@ neo.color(0, 204, 68)`,
 .walkHintTarget{outline:3px solid #ffda64!important;outline-offset:1px;box-shadow:0 0 12px #ffbb38!important}
 #msnCard .goal{font-weight:700;color:#fff}
 #msnCard .goal{white-space:pre-line}#msnCard .art{margin-top:6px}#msnCard .why,#msnCard .hint{margin-top:5px;font-size:12px}#msnCard .why{color:#ffd27a}#msnCard .hint{color:#bfe3ff}#msnCard .acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
-#msnCard .acts{gap:4px}#msnCard .acts button{padding:3px 6px;font-size:11.5px;white-space:nowrap;flex:none}#msnCard .acts .list{margin-left:auto}#msnCard.fold .body{display:none}#msnCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}`;
+#msnBtn.on{background:#4f9cff;color:#071427}#msnCard .acts{gap:4px}#msnCard .acts button{padding:3px 6px;font-size:11.5px;white-space:nowrap;flex:none}#msnCard .acts .list{margin-left:auto}#msnCard.fold .body{display:none}#msnCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}`;
   document.head.append(css);
 
   const btn = document.createElement('button');
@@ -810,11 +810,13 @@ neo.color(0, 204, 68)`,
     // 쓰던 코드를 못 맡기면 미션 코드로 덮어쓰지 않는다
     if (!stash()) { toast?.('저장 공간이 부족해서 미션을 열지 않았어요. 맨 위 «💾 저장»으로 파일을 만든 뒤 다시 해 주세요.'); return; }
     if (!switchBag(m.id)) return;
+    const from = cur ? '' : '_free', free = ta.value;
     const saved = codes()[m.id], initial = m.start ? m.start() : null;
     const resume = typeof saved === 'string' && (!m.start || saved.trim());
     cur = m; dismissedGlow.clear(); hintAt = savedHintCount(m); lastWhy = ''; undoCode = null; run = { done: false, logo: false, sound: false }; sent0 = sentCount(); shareDone0 = doneSet().has('share');
     if (resume || initial !== null) setCode(resume ? saved : initial);
     if (m.start && resume && saved !== initial) toast?.('지난번에 하던 코드로 이어서 해요 (↺ 처음 코드로 새로 시작)');
+    if (from === '_free' && free.trim() && free !== ta.value) toast?.('쓰던 코드는 따로 보관했어요. «🎯 미션 닫기»를 누르면 돌아와요');
     keep('_active', m.id);
     draw();
   }
@@ -849,7 +851,7 @@ neo.color(0, 204, 68)`,
   ],
   "clear": [
     "장애물을 여러 번 넘는 동작을 찾아요.",
-    "«미션»에서 «장애물 연속 넘기»를 골라 잔해 치우기 뒤에 놓아요."
+    "«구조 동작»에서 «장애물 연속 넘기»를 골라 잔해 치우기 뒤에 놓아요."
   ],
   "pose": [
     "첫 자세와 두 번째 자세를 다르게 만들어요.",
@@ -1117,7 +1119,9 @@ neo.color(0, 204, 68)`,
       if (label!==card.dataset.missingPart) draw();
     },250);
   });
+  const paintBtn = () => { btn.textContent = cur ? '🎯 미션 닫기' : '🎯 미션 (' + ALL.filter(m => doneSet().has(m.id)).length + '/' + ALL.length + ')'; btn.classList.toggle('on', !!cur); };      // 다른 탭의 미션 단추와 같게
   function draw(win) {
+    paintBtn();
     stopDemo();
     if (!cur) { card?.remove(); card = null; glowText = ''; refreshGlow(); return; }
     if (!card) { card = document.createElement('div'); card.id = 'msnCard'; card.setAttribute('aria-live', 'polite'); $('main').append(card); }
@@ -1388,7 +1392,7 @@ neo.color(0, 204, 68)`,
     ALL = numbered(CH);
     KEY = pro ? 'robot_pro_missions' : 'robot_missions';
     CKEY = pro ? 'robot_pro_mission_code' : 'robot_mission_code';
-    btn.textContent = '🎯 미션';      // 탭마다 «미션» 하나로 — 위쪽 줄이 길어지지 않게 (2026-12-18)
+    paintBtn();
   }
   // 예전 저장 자료는 위에서 항상 블록 쪽으로 옮긴 뒤 화면을 선택한다.
   selectEditor(document.querySelector('#codeEditorModes [data-editor="text"]')?.getAttribute('aria-pressed') === 'true');
