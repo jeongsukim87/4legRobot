@@ -506,8 +506,8 @@ body.devmode .nodev{display:none}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:10}
 #dlg>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;width:min(720px,92vw)}
 #dlg textarea{width:100%;height:260px;background:#12151c;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 Consolas,monospace}
-#toast{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px);transform:translateX(-50%);background:var(--ok);color:#03150c;padding:6px 14px;border-radius:8px;font-weight:700;display:none;z-index:1050;pointer-events:none}
-#flashPop{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px);transform:translateX(-50%);max-width:min(92%,560px);background:var(--ok);color:#03150c;padding:9px 16px;border-radius:8px;font-weight:700;overflow:hidden;opacity:0;transition:opacity .2s;z-index:1051;pointer-events:none;box-shadow:0 6px 20px #0006}
+#toast{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px + var(--hudH,0px));transform:translateX(-50%);background:var(--ok);color:#03150c;padding:6px 14px;border-radius:8px;font-weight:700;display:none;z-index:1050;pointer-events:none}
+#flashPop{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px + var(--hudH,0px));transform:translateX(-50%);max-width:min(92%,560px);background:var(--ok);color:#03150c;padding:9px 16px;border-radius:8px;font-weight:700;overflow:hidden;opacity:0;transition:opacity .2s;z-index:1051;pointer-events:none;box-shadow:0 6px 20px #0006}
 #flashPop.show{opacity:1}#flashPop.bad{background:#ff8a7d;color:#2a0705}
 #flashPop i{position:absolute;left:0;bottom:0;height:4px;width:0;background:#03150c;opacity:0;transition:width .2s}#flashPop.bar i{opacity:.55}
 #flashPop.show~#toast{margin-top:48px}
@@ -938,7 +938,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       <div id="ytLive" hidden>
         <div id="ytPlayer" class="ytFrame"></div>
         <div id="ytStatus" role="status"></div>
-        <div data-how="usb"></div><small>1배 속도에서만 돼요. 유튜브는 소리 모양(파형)이 안 보여요.</small>
+        
       </div>
       <audio id="edAudio" controls preload="auto" style="width:calc(100% - 12px);margin:4px 6px"></audio>
     </details>
@@ -1205,7 +1205,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <p>아래 정보는 이용자의 브라우저에 저장합니다. 작업과 설정은 다음에 열어도 남고, 후기 기록은 해당 탭을 닫으면 사라집니다.</p>
 <table>
 <tr><th>저장 정보</th><th>쓰는 목적</th></tr>
-<tr><td>다리 설계와 메모(design_draft_v2, IndexedDB의 robot_design), 모아 둔 설계, 설계 화면 설정(dzPouch), 설계 미션 기록(design_mission_done)</td><td>설계 탭에서 만들던 다리를 이어서 고칩니다. 설계 파일은 서버로 보내지 않습니다.</td></tr>
+<tr><td>다리 설계와 메모, «학번 넣기»에 적은 글자(design_draft_v2, IndexedDB의 robot_design), 모아 둔 설계, 설계 화면 설정(dzPouch), 설계 미션 기록(design_mission_done)</td><td>설계 탭에서 만들던 다리를 이어서 고칩니다. 설계 파일은 서버로 보내지 않습니다.</td></tr>
 <tr><td>코딩 초안·속도(robot_code_draft, robot_code_delay), 조립 진행(robot_assembly_v3), 모둠 번호(team_no), 곡별 시차와 화면 설정</td><td>다음에 열었을 때 작업을 이어갑니다.</td></tr>
 <tr><td>코드 주머니와 창 설정(robot_pouch, robot_pouch_win), 공연 화면 높이와 물리 모드(show_tl_height, show_phys_on)</td><td>코드 카드와 화면 설정을 복원합니다.</td></tr>
 <tr><td>로봇 보정값과 연결 기기(robot_cal_working, robot_cal_saved, robot_cal_base, robot_cal_dev, robot_cal_done), 수평 보정(robot_lvl_map, robot_lvl_zero), 출발 시간(robot_start_ms)</td><td>로봇 자세와 출발 시간을 맞춥니다.</td></tr>
@@ -1413,7 +1413,7 @@ tc.setTranslationSnap(1); tc.setRotationSnap(Math.PI/2); tc.setSize(.8);
   };
   const go=()=>{ fit(); if(window.ResizeObserver){ const ro=new ResizeObserver(fit); ro.observe($('#bar')); if($('#playBar'))ro.observe($('#playBar')); } addEventListener('resize',fit); };
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',go); else setTimeout(go,0); })();
-function toast(t){ if(document.body.classList.contains('galWatch')&&/^동작 끝/.test(t))return;      /* 갤러리에서 작품을 볼 때는 «아래 요약» 이 없다 */
+function toast(t){ if((document.body.classList.contains('galWatch')||document.body.dataset.mode==='ctrl')&&/^동작 끝/.test(t))return;      /* 갤러리에서 작품을 볼 때와 조종 탭에는 «아래 요약» 이 없다 */
   const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',Math.min(6000,Math.max(1800,String(t).length*60)));}      /* 긴 알림이 1.8초 만에 사라졌다 — 글자 수만큼 (최대 6초) (공통검토 #76) */
 function resize(){
   const width=Math.max(1,cv.clientWidth),height=Math.max(100,cv.clientHeight);
@@ -3713,7 +3713,7 @@ function phRun(code,delay,moveScale=1){ if(hasInputCommands(code)){toast(inputPh
       hand:PH.bodies.map(b=>b.rb.handle),jh:PH.joints.map(J=>[J.parent.handle,J.child.handle,J.jt.handle])};
   }catch{showCache=null;}
   }
-  PH.nextLog=PH.sim; PH.log=[]; PH.slipRun=0; phSync(); const wr=[]; s.seq.forEach(x=>{ const r=wr[x.w]||(wr[x.w]={t0:x.t0,t1:x.t1}); r.t0=Math.min(r.t0,x.t0); r.t1=Math.max(r.t1,x.t1); }); PH.paused=false; PH.run={seq:s.seq,end:s.end,t0:PH.sim,i0:PH.log.length,code,wr,leds:s.leds,workCount:s.workCount}; if(typeof pcOnRun==='function')pcOnRun();      /* 뒤에서 미리 끝까지 계산해 둔다 → 멈추고 줄을 누르면 바로 그 자세로 */ neoReset(); PH.summary=null; PH.en={mAs:0,J:0,peak:0}; PH.joints.forEach(J=>{J.rmax=0;J.i2=0;}); toast(cut||lightHint||'물리 모드에서 실행 — '+s.seq.length+'단계'); }
+  PH.nextLog=PH.sim; PH.log=[]; PH.slipRun=0; phSync(); const wr=[]; s.seq.forEach(x=>{ const r=wr[x.w]||(wr[x.w]={t0:x.t0,t1:x.t1}); r.t0=Math.min(r.t0,x.t0); r.t1=Math.max(r.t1,x.t1); }); PH.paused=false; PH.run={seq:s.seq,end:s.end,t0:PH.sim,i0:PH.log.length,code,wr,leds:s.leds,workCount:s.workCount}; if(typeof pcOnRun==='function')pcOnRun();      /* 뒤에서 미리 끝까지 계산해 둔다 → 멈추고 줄을 누르면 바로 그 자세로 */ neoReset(); PH.summary=null; PH.en={mAs:0,J:0,peak:0}; PH.joints.forEach(J=>{J.rmax=0;J.i2=0;}); if(cut||lightHint)toast(cut||lightHint); }
 let phSeekTok=0;
 async function phSeek(code,k,snaps,prog){       // 프리미어처럼: 타임라인의 k번째 단계 «시작 지점»으로 가서 거기서 멈춘다 (물리는 되감을 수 없어서, 처음부터 빠르게 돌려 그 시각까지 간다)
   if(!PH.on)return; const tok=++phSeekTok; PH.seeking=true; PH.paused=true;
@@ -3912,7 +3912,7 @@ async function phOn_(silent, requestedMotion){
     +'<details id="pPhDet"'+(PH.detail?' open':'')+'><summary>📊 자세한 숫자</summary><div id="pPhNums"><div id="pPhDyn"></div><canvas id="pPhChart" width="306" height="96" style="width:100%;border-radius:6px"></canvas><div style="font-size:12px;line-height:1.75;color:#b8c3de;margin-top:3px"><span style="white-space:nowrap"><b style="color:#e8ecf5">━</b> 무게중심 높이</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff9a3c">━</b> 기울기</span> &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">━</b> 지지 여유</span> &nbsp;<span style="white-space:nowrap"><b style="color:#c0392b">▬</b> 몸통이 바닥에 닿음</span><br>발 색 &nbsp;<span style="white-space:nowrap"><b style="color:#7dff9a">●</b> 붙어 있음</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ffcf6a">●</b> 조금 미끄러짐</span> &nbsp;<span style="white-space:nowrap"><b style="color:#ff6a5a">●</b> 많이 미끄러짐</span></div><div id="pPhSum"></div></div></details>';
   $('#pPhReset').onclick=()=>phReset(); $('#pPhDet').ontoggle=e=>{ PH.detail=e.target.open; };
   $('#pPhTrail').onchange=e=>{ PH.opt.trail=e.target.checked; }; $('#pPhSlip').onchange=e=>{ PH.opt.slip=e.target.checked; };
-  box.style.display='block'; $('#pPhys').classList.add('on'); PH.last=performance.now(); cancelAnimationFrame(PH.raf); PH.raf=requestAnimationFrame(phFrame);      /* 앞 루프를 취소 — 두 루프가 돌면 2배속 (공통검토 #106) */ if(!silent)toast('물리 모드 시작 — 중력·마찰(μ '+PH.mu+')이 적용돼요');
+  box.style.display='block'; $('#pPhys').classList.add('on'); PH.last=performance.now(); cancelAnimationFrame(PH.raf); PH.raf=requestAnimationFrame(phFrame);      /* 앞 루프를 취소 — 두 루프가 돌면 2배속 (공통검토 #106) */ 
   return activatedMotion;
 }
 function phOff(silent){
@@ -3921,7 +3921,7 @@ function phOff(silent){
   neoCancel();
   PH.on=false; PH.run=null; PH.paused=false;      /* 실행 표시가 남아 갤러리 그림이 «준비 중» 에서 멈췄다 */ cancelAnimationFrame(PH.raf); try{ if(typeof labVisClear==='function')labVisClear(); }catch(e){}      /* 물리를 꺼도 짐·발판이 남았다 (공통검토 #107) */ if(PH.sg)PH.sg.visible=false; if(grid.material)grid.material.opacity=1; if(PH.ov){ PH.ov.matrix.identity(); } grid.visible=$('#gridChk')?$('#gridChk').checked:true; $('#pPhBox').style.display='none'; phBar(); $('#pPhys').classList.remove('on'); if(PH.ov)PH.ov.visible=false; grid.position.set(0,0,0);
   try{ if(typeof pcStop==='function'){ pcStop(); PC.run=null; PC.snaps=[]; } }catch(e){}      /* 미리 계산 저장(많으면 40MB)도 물리를 끌 때 비운다 (공통검토 #194) */
-  try{ PH.world.free(); }catch(e){} PH.world=null; flatten(); resetFlatCache(); ensureFlat(); applyD(new Array(12).fill(0)); if(!silent)toast('물리 모드 끔');
+  try{ PH.world.free(); }catch(e){} PH.world=null; flatten(); resetFlatCache(); ensureFlat(); applyD(new Array(12).fill(0)); 
 }
 function phReset(quiet){ if(!PH.on)return; phBuild(); phSync(); if(quiet!==true)toast('처음 자세로 되돌렸어요'); }
 $('#pPhys').onclick=()=>{ if(PH.on){ PH.userOff=true; phOff(); } else { PH.userOff=false; phOn(); } };
@@ -6298,8 +6298,8 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
   }
 </script>
  <script src="show-preview/work_backup.js?v=co1226"></script>
-<script src="show-preview/how_strip.js?v=wg1225"></script>
-<script src="show-preview/tutorial.js?v=ev1226"></script>
+<script src="show-preview/how_strip.js?v=pg1226"></script>
+<script src="show-preview/tutorial.js?v=pg1226"></script>
 <script src="show-preview/motion_dict.js?v=cn1226"></script>
 <script src="show-preview/pouch.js?v=cn1226"></script>
 <script src="show-preview/code_blocks.js?v=m1225"></script>
@@ -6313,29 +6313,30 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/design_geom.js?v=dz20_1220"></script>
 <script src="show-preview/design_data.js?v=dz1_1219"></script>
 <script src="show-preview/design_check.js?v=wg1225"></script>
-<script src="show-preview/design_gen.js?v=k1225"></script>
-<script src="show-preview/design_doc.js?v=i1225"></script>
+<script src="show-preview/design_gen.js?v=pg1226"></script>
+<script src="show-preview/design_doc.js?v=pg1226"></script>
 <script src="show-preview/design_csg.js?v=h1224"></script>
 <script src="show-preview/design_feet.js?v=g1224"></script>
-<script src="show-preview/design_shapes.js?v=i1225"></script>
+<script src="show-preview/design_shapes.js?v=pg1226"></script>
 <script src="show-preview/design_text.js?v=i1225"></script>
+<script src="show-preview/design_name.js?v=pg1226"></script>
 <script src="show-preview/design_sketch.js?v=ev1226"></script>
 <script src="show-preview/design_plane.js?v=dz21_1220"></script>
 <script src="show-preview/design_bend.js?v=k1225"></script>
 <script src="show-preview/design_support.js?v=i1225"></script>
 <script src="show-preview/design_show.js?v=k1225"></script>
-<script src="show-preview/design_editor.js?v=cn1226"></script>
-<script src="show-preview/design_shelf.js?v=ev1226"></script>
-<script src="show-preview/design_draw.js?v=ev1226"></script>
+<script src="show-preview/design_editor.js?v=pg1226"></script>
+<script src="show-preview/design_shelf.js?v=pg1226"></script>
+<script src="show-preview/design_draw.js?v=pg1226"></script>
 <script src="show-preview/design_fit.js?v=a1224"></script>
-<script src="show-preview/design_race.js?v=ev1226"></script>
-<script src="show-preview/design_tab.js?v=ev1226"></script>
-<script src="show-preview/ctrl_tab.js?v=m1225"></script>
+<script src="show-preview/design_race.js?v=pg1226"></script>
+<script src="show-preview/design_tab.js?v=pg1226"></script>
+<script src="show-preview/ctrl_tab.js?v=pf1226"></script>
 <script src="show-preview/mission_art.js?v=m1224"></script>
 <script src="show-preview/mission_card.js?v=cn1226"></script>
 <script src="show-preview/ctrl_mission.js?v=m1225"></script>
 <script src="show-preview/lab_mission.js?v=lb1225"></script>
-<script src="show-preview/design_mission.js?v=cn1226"></script>
+<script src="show-preview/design_mission.js?v=pg1226"></script>
 <script src="show-preview/cal_mission.js?v=cn1226"></script>
 <script type="module" src="show_tab.js?v=13"></script>
  <style>
@@ -6354,6 +6355,7 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 #ytRange .ytNudge button{width:34px;padding:6px 0;font-weight:700}
 #ytRange .ytStepRow{margin-top:0}
 #ytRange .ytStepRow small{color:#9fb3d3;font-size:12px;flex-basis:100%}
+#ytRange #ytNow{margin-left:auto;color:#ffe066;font-variant-numeric:tabular-nums}#ytRange kbd,#coach kbd{padding:1px 6px;border:1px solid #53719d;border-radius:5px;background:#25324a;color:#eef5ff;font:inherit}#coach kbd{display:inline-block;margin:2px 0;line-height:1.35}
 #ytRange .ytStepRow select{padding:5px 6px;background:#25324a;color:#eef5ff;border:1px solid #53719d;border-radius:6px}
 #ytNotice,#ytStatus{color:#94d3ff;font-size:14px;margin:6px 0}
 .ytFrame{width:100%;aspect-ratio:16/9;min-height:200px;background:#090e18}
@@ -6367,11 +6369,11 @@ body button#stageLine:is(:hover,:focus-visible){background:#25324a;color:#ecf3ff
 <div id="ytPreview" class="ytFrame"></div>
 <div><label for="ytIn">시작</label><input id="ytIn" value="0:00.00"><span class="ytNudge"><button type="button" data-yt="In" data-d="-1" aria-label="시작 한 칸 앞으로" title="시작 한 칸 앞으로 (입력칸에서 ↓ 키)">−</button><button type="button" data-yt="In" data-d="1" aria-label="시작 한 칸 뒤로" title="시작 한 칸 뒤로 (입력칸에서 ↑ 키)">+</button></span><button id="ytMarkIn">현재 위치로</button></div>
 <div><label for="ytOut">끝</label><input id="ytOut" placeholder="분:초"><span class="ytNudge"><button type="button" data-yt="Out" data-d="-1" aria-label="끝 한 칸 앞으로" title="끝 한 칸 앞으로 (입력칸에서 ↓ 키)">−</button><button type="button" data-yt="Out" data-d="1" aria-label="끝 한 칸 뒤로" title="끝 한 칸 뒤로 (입력칸에서 ↑ 키)">+</button></span><button id="ytMarkOut">현재 위치로</button></div>
-<div class="ytStepRow"><label for="ytStep">− + 한 칸</label><select id="ytStep" aria-label="미세 조정 간격"><option value="1">1초</option><option value="0.1" selected>0.1초</option><option value="0.02">0.02초 (아주 세밀하게)</option></select><small>시작·끝 입력칸에서 ↑ ↓ 키로도 움직여요. 움직이면 그 자리 화면이 보여요.</small></div>
+<div class="ytStepRow"><label for="ytStep">− + 한 칸</label><select id="ytStep" aria-label="미세 조정 간격"><option value="1">1초</option><option value="0.1" selected>0.1초</option><option value="0.02">0.02초 (아주 세밀하게)</option></select><b id="ytNow"></b><small><kbd>스페이스</kbd> 멈춤·재생 &nbsp; <kbd>←</kbd> <kbd>→</kbd> 영상을 한 칸씩 &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> 시작·끝 칸에서 한 칸씩</small></div>
 <p role="status" id="ytNotice"></p>
 <div><button disabled id="ytListen">▶ 구간 듣기</button><label><input type="checkbox" id="ytLoop"> 반복</label><button style="margin-left:auto" id="ytApply" class="pri" disabled>불러오기</button></div>
 </dialog>
-<script src="show-preview/show_video.js?v=a1224"></script>
+<script src="show-preview/show_video.js?v=pg1226"></script>
 <style>
 #edCut[hidden],#shSecMulti.yt:not(#_)>:not(summary):not(#multiNotice){display:none!important}
 #multiNotice{font-size:13px;color:#ffd380;line-height:1.55;padding:8px}
@@ -6415,11 +6417,11 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 </style>
 <script src="show-preview/music_cut.js?v=a1224"></script>
 <script src="show-preview/usb_owner.js?v=usb329a"></script>
-<script src="show-preview/perform_editor.js?v=ev1226"></script>
-<script src="show-preview/coop.js?v=pc1226"></script>
+<script src="show-preview/perform_editor.js?v=pg1226"></script>
+<script src="show-preview/coop.js?v=pg1226"></script>
 <script src="show-preview/coop_link.js?v=pc1226"></script>
-<script src="show-preview/coop_ui.js?v=pc1226"></script>
-<script src="show-preview/show_mission.js?v=m1225"></script>
+<script src="show-preview/coop_ui.js?v=pg1226"></script>
+<script src="show-preview/show_mission.js?v=pg1226"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
 <script src="show-preview/robot_ui.js?v=pe1226"></script>
 <script src="show-preview/connect_help.js?v=cn1226" defer></script>

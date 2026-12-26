@@ -114,8 +114,8 @@ const DesignShapes=(()=>{
    return pieceCache.get(p.vertices);
  }
  /* 오른쪽 다리는 왼쪽을 거울처럼 뒤집어 만든다. 글자만 제자리에서 미리 뒤집어 두면 자리와 기울기는 거울처럼 가고 글은 바로 읽힌다 */
- const hasText=doc=>doc.objects.some(o=>o.type==='text'&&!o.hidden);
- const twin=doc=>({...doc,objects:doc.objects.map(o=>o.type==='text'?{...o,flip:true}:o)});
+ const hasText=doc=>!!doc.tag||doc.objects.some(o=>o.type==='text'&&!o.hidden);
+ const twin=doc=>({...doc,tagFlip:true,objects:doc.objects.map(o=>o.type==='text'?{...o,flip:true}:o)});
  function shells(o){
    const {params:p,type,size}=o;
    let arrays;
@@ -208,7 +208,8 @@ const DesignShapes=(()=>{
  function build(doc,gen,mount,preview=false){
    const [blade,...others]=doc.objects;
    const [block,plate]=gen.build({points:blade.params.points,thickness:doc.thickness}).shells;
-   let parts=[{mesh:block},...blade.hidden?[]:[{o:blade,mesh:plate}]];
+   const tag=typeof DesignName==='undefined'?'':DesignName.of(doc);      // 학번은 서보 자리 옆면에만 새긴다
+   let parts=[{mesh:tag?DesignName.carve(block,tag,!!doc.tagFlip):block,block},...blade.hidden?[]:[{o:blade,mesh:plate}]];
    // Keep a small clearance so touching the opening wall does not block it.
    const zones=C.pieces(C.template(mount,.03),true);
    const blocked=zones.map(()=>false);

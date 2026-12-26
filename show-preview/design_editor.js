@@ -16,7 +16,7 @@ function designRotate(T,initial,center,axis,degrees,mirror){
  return {pos,rot:[a.x,a.y,a.z].map(v=>v/rad)};
 }
 if(typeof module!=='undefined')module.exports=Object.assign(designGroup,{designRotate});
-function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,bend,library,settings,presets,setPreset}){
+function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,restore,bend,library,settings,presets,setPreset}){
  const {world,cam,controls,model,update}=scene,T=THREE,G=DesignGeom;
  let builtZoom=0;
  const main=view.parentElement,topbar=document.getElementById('bar');
@@ -47,6 +47,11 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
  .dzIcon .light{fill:color-mix(in srgb,var(--cat) 52%,white)}.dzIcon .shade{fill:color-mix(in srgb,var(--cat) 66%,#0a1020)}
  .dzIcon .line{fill:none;stroke:var(--cat)}.dzIcon .line.light{stroke:color-mix(in srgb,var(--cat) 52%,white)}.dzIcon .line.shade{stroke:color-mix(in srgb,var(--cat) 66%,#0a1020)}
  .dzIcon.hole{opacity:.8;stroke:#e8ecf5;stroke-width:.7}
+ #dzDrawer .tag{grid-column:1/-1;display:grid;gap:7px}
+ #dzDrawer .tag input{width:100%;box-sizing:border-box;padding:8px;font-size:16px;font-weight:700;text-align:center;border:2px solid var(--cat);border-radius:8px;background:#0f1726;color:#fff}
+ #dzDrawer .tag.no input{border-color:#ff6b6b}
+ #dzDrawer .tag output{white-space:pre-line;font-size:12px;color:#cfe0ff}#dzDrawer .tag.no output{color:#ffb0b0}
+ #dzDrawer .tag button{display:block;min-height:30px;padding:4px 6px;cursor:pointer}#dzDrawer .tag button[hidden]{display:none}
  #dzHint{flex:none;margin:0;color:#a9b8d4;font-size:12px}
  #dzLibrary{overflow:auto;min-height:0;flex:0 1 auto}
  #dzMine{display:flex;flex-direction:column;flex:1;min-height:80px;border:1px dashed #53668d;border-radius:8px;background:#0f1726;padding:7px}
@@ -381,7 +386,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
    ICONS['foot-'+k]='<path class="shade" d="M'+[[-2,s.l-1],[2,s.l-1],[4,s.l+8],[-2,s.l+8]].map(at).join('L')+'Z"/><path d="M'+DesignFeet.outline(k,s.w,s.l,s.n,5).map(at).join('L')+'Z"/>';
  }
  ICONS['foot-none']='<path class="shade" d="M12 3h12l-7 24h-5Z"/>';
- const COLORS={base:'#6fb6ff',foot:'#63dfb2',deco:'#ff9fd3',hole:'#b9c6dc',blade:'#ffc872',file:'#c3b0ff'};
+ const COLORS={base:'#6fb6ff',foot:'#63dfb2',deco:'#ff9fd3',hole:'#b9c6dc',blade:'#ffc872',name:'#b5e36b',file:'#c3b0ff'};
  const footTypes=['ribs'],kindOf=o=>o.hole?'hole':o.type==='blade'?'blade':o.type==='stl'?'file':
    o.kind||(footTypes.includes(o.type)?'foot':DesignDoc.decorations[o.type]?'deco':'base');
  function shape(type,size,params={},more={}){
@@ -412,6 +417,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
      [['cyl','둥근 구멍',[5,5,12]],['box','네모 구멍',[5,5,12]],['hex','육각 구멍',[6,6,12]],['star','별 구멍',[8,8,12]],['heart','하트 구멍',[8,8,12]],['wedge','쐐기 구멍',[6,6,12]]]
        .map(([k,n,s])=>[k,n,()=>[shape(k,s,{},{name:n,hole:true})]])},
    blade:{icon:'🦿',name:'뼈대',hint:'서보 자리와 발끝을 잇는 뼈대예요. 하나 고른 뒤 «윤곽 고치기»로 내 모양을 그려도 돼요.',tiles:[]},
+   name:{icon:'🏷️',name:'학번 넣기',hint:'',tiles:[]},
    file:{icon:'📂',name:'가져오기',hint:'',tiles:[]}
  };
  let category='base';
@@ -451,6 +457,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
      const b=button(drawer,'',()=>{if(DesignFeet.worn(d)?.locked)return toast('🔒 발이 잠겨 있어요. 아래 «내 다리»에서 🔒을 누르면 바꿀 수 있어요');DesignFeet.wear(d,style);refresh();},style?name+' 끼우기':'발 빼기','foot-'+(style||'none'));
      b.innerHTML=icon('foot-'+(style||'none'))+'<span></span>';b.lastChild.textContent=name;b.style.cursor='pointer';
    }
+   if(k==='name')tagCard();
    markFoot();
    if(k==='blade'){
      presets.forEach((name,i)=>{
@@ -464,6 +471,27 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
  function markFoot(){
    const now='foot-'+(DesignFeet.worn(d)?.params.style||'none');
    for(const b of drawer.querySelectorAll('[data-dz^="foot-"]'))b.setAttribute('aria-pressed',b.dataset.dz===now);
+ }
+ /* 학번 넣기: 치는 대로 서보 자리 옆면에 새겨진다 */
+ function tagCard(){
+   const box=document.createElement('div');box.className='tag';
+   box.innerHTML='<input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="'+DesignName.LIMIT+'" aria-label="새길 학번" placeholder="예: 10110"><output></output>';
+   drawer.append(box);
+   const input=box.firstChild;input.value=d.tag||'';
+   input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')input.blur();};
+   const put=done=>{const t=DesignName.tidy(input.value);if(!t||DesignName.fits(t))d.tag=t;refresh(!done);tagSay();};
+   input.oninput=()=>put(false);
+   input.onchange=()=>{input.value=DesignName.tidy(input.value);put(true);};
+   button(box,'✕ 빼기',()=>{d.tag=input.value='';refresh();},'학번 빼기','tag-off');
+   tagSay();
+ }
+ function tagSay(){
+   const box=drawer.querySelector('.tag');if(!box)return;
+   const input=box.firstChild;if(document.activeElement!==input&&(DesignName.fits(input.value)||!input.value))input.value=d.tag||'';      // 되돌리기를 따라간다
+   const t=DesignName.tidy(input.value),bad=!!t&&!DesignName.fits(t);
+   box.classList.toggle('no',bad);
+   box.querySelector('output').textContent=bad?'✋ 숫자와 영어만 새길 수 있어요. 한글은 너무 작아서 안 읽혀요':t?'✅ 서보 자리 옆면에 새겼어요. 다리 모양은 그대로예요':'서보 자리 옆면에 새겨요 (5글자까지)';
+   box.querySelector('button').hidden=!d.tag;
  }
  let hands=null;
  const typeWords=tile=>{if(tile[0]==='text')props.querySelector('.words input')?.select();};      // 놓자마자 글자를 쓸 수 있게
@@ -541,7 +569,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
  const reveal=button(mine.firstElementChild,'👁 모두 보이기',showAll,'숨긴 도형 모두 보이기 (Alt+H)','show-all');
  function buttons(){
    const count=d.objects.filter(o=>o.hidden).length,many=movable();
-   reveal.hidden=!count;
+   reveal.hidden=!count;tagSay();
    pick.setAttribute('aria-pressed',picking);gaugeButton.setAttribute('aria-pressed',hands?.mode()==='gauge');
    pick.innerHTML=drawn('plane',picking?'<span>붙일 면을 눌러요</span>':'');
    reset.hidden=!plane;
@@ -985,6 +1013,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
      m.material.dispose();
    });
    hits=[];handles=[];world.userData.edit=[];
+   const tag=DesignName.of(d),seat=parts.find(p=>p.block);
+   if(tag&&seat){      // 새긴 글자 바닥을 어둡게 칠해 잘 보이게
+     const ink=model(DesignName.ink(seat.block,tag),0x141d33,2);ink.raycast=()=>{};overlay.add(ink);
+   }
    for(const {mesh,o,bad} of parts){
      const color=!o?0xadb7c5:bad?0xff2339:COLORS[kindOf(o)];
      const m=model(mesh,color,2);overlay.add(m);world.userData.edit.push(m);
@@ -1182,11 +1214,11 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
      const face=ray.intersectObjects(world.userData.edit,false)[0];
      if(face){
        const normal=face.face.normal.clone().applyMatrix3(new T.Matrix3().getNormalMatrix(face.object.matrixWorld)).normalize();
-       setPlane({point:face.point,normal});
+       setPlane(Math.abs(face.point.z)<.05&&Math.abs(normal.z)>.99?null:{point:face.point,normal});
      }else{
        const normal=new T.Vector3(0,0,1);
        const point=ray.ray.intersectPlane(new T.Plane(normal,0),new T.Vector3());
-       if(point)setPlane({point,normal});
+       if(point)setPlane(null);      // 바닥은 원래 놓이는 곳이라 색을 바꾸지 않는다
      }
      return;
    }

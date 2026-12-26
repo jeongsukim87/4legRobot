@@ -141,7 +141,6 @@
     team: [['plug', '공연 조종기를<br>꽂고'], ['linkPad', '«조종기 연결»<br>누르면'], ['trio', '여러 대가<br>함께 춤춰요']],
     gif: [['dance', '로봇 춤을'], ['film', '움직이는 그림<br>(GIF)으로 만들어'], ['share', '친구에게<br>보내요']],
     slot: [['mine', '점선 칸에<br>내 코드 넣기'], ['diag', '<b>A</b> 누르고<br>대각선으로 기울이면'], ['dance', '내 동작이<br>나와요!']],
-    usb: [['flash', '④ 공연코드<br>넣기'], ['both', '«로봇도 함께»<br>켜기'], ['run', '⏮ → ▶<br>재생']],
     put: [['plug', '하나만<br>꽂고'], ['link', '맨 위<br>«연결»'], ['number', '우리 번호<br>고르고'], ['flash', '프로그램<br>넣기']],
     ctrl: [['walk', '<b>A</b> 누르고<br>기울이면 걷기'], ['func', '<b>B</b> 누르고<br>기울이면 기능 A~D'], ['taps', '<b>B</b> 연달아<br>누르면 기능 E~G']],
     fix: [['padUp', '조종기 <b>B</b><br>한 번'], ['padDown', '조종기 <b>B</b><br>빠르게 5번'], ['botUp', '로봇 <b>B</b><br>한 번'], ['botDown', '로봇 <b>A</b><br>한 번']],

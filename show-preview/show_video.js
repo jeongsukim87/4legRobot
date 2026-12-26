@@ -107,6 +107,20 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
   }
   document.querySelectorAll('#ytRange [data-yt]').forEach(b=>{b.onclick=()=>nudge(b.dataset.yt,+b.dataset.d);});
   for(const k of ['In','Out'])$('yt'+k).addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();nudge(k,e.key==='ArrowUp'?1:-1);}});
+  /* 자판: 스페이스 멈춤·재생, ← → 영상을 한 칸씩. 단추를 누른 뒤에도 스페이스는 늘 멈춤·재생이다 */
+  const typing=el=>/^(INPUT|TEXTAREA)$/.test(el?.tagName)&&el.type!=='checkbox';
+  function toggle(){if(demo.getPlayerState()===1)demo.pauseVideo();else demo.playVideo();}
+  function shift(dir){preview=false;demo.pauseVideo();demo.seekTo(Math.max(0,Math.min(demo.getDuration()||1e9,Math.round((demo.getCurrentTime()+dir*stepSize())*100)/100)),true);}
+  dialog.tabIndex=-1;dialog.style.outline='none';
+  dialog.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||e.target===$('ytUrl'))return;
+    if(e.key===' '){e.preventDefault();e.stopPropagation();if(ready&&!e.repeat)toggle();}
+    else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&ready&&!typing(e.target)&&e.target!==$('ytStep')){e.preventDefault();e.stopPropagation();shift(e.key==='ArrowRight'?1:-1);}
+  });
+  dialog.addEventListener('keyup',e=>{if(e.key===' '&&e.target!==$('ytUrl'))e.preventDefault();});      // 단추 위에서 스페이스를 떼면 그 단추가 눌린다
+  $('ytStep').addEventListener('change',()=>dialog.focus());
+  dialog.addEventListener('pointermove',()=>{if(document.activeElement?.tagName==='IFRAME')dialog.focus();});      // 영상을 누른 뒤에도 자판이 듣게
+  setInterval(()=>{if(dialog.open)$('ytNow').textContent=ready?'지금 '+fmt(demo.getCurrentTime()||0):'';},100);
   $('ytListen').onclick=()=>{const v=range();if(v){preview=true;previewStart=v.start;demo.seekTo(v.start,true);demo.playVideo();}};
   $('ytApply').onclick=()=>{
     const v=range(); if(!v)return;

@@ -51,24 +51,60 @@ function DesignRace({box,d,gen,names,kept,legs,wear,show,cancelFit,changed}){
  }
  function pose(f){items.forEach((it,i)=>{const k=i*7;it.obj.position.set(f[k],f[k+1],f[k+2]);it.obj.quaternion.set(f[k+3],f[k+4],f[k+5],f[k+6]);});}
  const rest=()=>{flatten();resetFlatCache();ensureFlat();applyD(new Array(12).fill(0));};
- async function measure(e,mine){
+ async function measure(e,mine,times=2){
    wear(e.parts);phBuild();
-   const sc=phSchedule([MACROS[WALK],MACROS[WALK]].join('\n'),25),dt=PH.dt;
+   const sc=phSchedule(Array(times).fill(MACROS[WALK]).join('\n'),25),dt=PH.dt;
    const tick=to=>{PH.joints.forEach((J,i)=>{J.target=to[i];});phControl(dt);PH.world.step();PH.sim+=dt;};
    for(let i=0;i<300;i++)tick(sc.seq[0].from);
    const p0=phPos(PH.body.rb),yaw=phYaw(phRot(PH.body.rb)),base=PH.sim,every=Math.round(1/FPS/dt),end=sc.end+.3,last=sc.seq.at(-1);
-   const frames=[snap()],at=[0];let n=0,k=0,low=0,seen=0,fell=false,clock=performance.now();
+   const frames=[snap()],at=[0],asked=[Array(12).fill(0)];Object.assign(e,{frames,at,asked});let n=0,k=0,low=0,seen=0,fell=false,clock=performance.now();
    while(PH.sim-base<end&&!fell){
      const t=PH.sim-base;while(k<sc.seq.length-1&&t>=sc.seq[k].t1)k++;
      const s=sc.seq[k],a=Math.max(0,Math.min(1,(t-s.t0)/(s.t1-s.t0)));tick(t<sc.end?s.from.map((v,i)=>v+(s.to[i]-v)*a):last.to);
      if(++n%every)continue;
-     frames.push(snap());at.push((p0.x-phPos(PH.body.rb).x)*10);
+     const was=sc.seq[k-1]?.D||asked[0];frames.push(snap());asked.push(s.D.map((v,i)=>was[i]+(v-was[i])*a));at.push((p0.x-phPos(PH.body.rb).x)*10);
      if(n%(every*5)===0){const m=phMeasure();seen++;if(m.bodyTouch)low++;fell=m.tilt>=60;}
-     if(performance.now()-clock>28){pose(frames.at(-1));e.put?.(at.at(-1));await new Promise(requestAnimationFrame);if(mine!==token)return false;clock=performance.now();}
+     if(performance.now()-clock>28){if(e.view)e.view();else{pose(frames.at(-1));e.put?.(at.at(-1));}await new Promise(requestAnimationFrame);if(mine!==token)return false;clock=performance.now();}
    }
    let turn=Math.abs(phYaw(phRot(PH.body.rb))-yaw)%360;if(turn>180)turn=360-turn;
    Object.assign(e,{frames,at,far:at.at(-1),fell,drag:low/Math.max(1,seen)>.3,turn,x0:p0.x*10,y0:p0.y*10});
    return true;
+ }
+ /* 물리 계산을 쓸 준비. 끝나면 undo() 가 다리와 자세를 돌려놓는다 */
+ async function physics(mine){
+   if(PH.starting)await PH.starting.catch(()=>{});
+   if(mine!==token)return false;
+   if(PH.on){wasOn=true;phOff(true);}
+   if(!await phLoad())throw Error('물리 계산 파일을 읽지 못했어요. 새로고침해 주세요.');
+   if(mine!==token)return false;
+   stopMotion();musStop();
+   const old=PH.dt,back=wear();PH.dt=1/1000;LD.mu=PH.mu;
+   undo=()=>{PH.dt=old;try{PH.world?.free();}catch{}PH.world=null;PH.run=null;PH.log=[];back();rest();};
+   return true;
+ }
+ /* 다리 하나로 진짜처럼 앞으로 걷는다. 계산하면서 바로 보여 주고, 계산이 늦으면 그만큼 기다린다.
+    look(다리 각도): 화면에 보이는 순간의 자세를 알려 준다. 끝까지 걸으면 {far, fell} 을 준다 */
+ async function solo(parts,look){
+   stop();
+   if(!DesignTab.quiet()||!ensureRobot())return null;
+   const mine=++token,e={parts,me:true,color:'#ffb04f'};busy=true;changed();
+   let shown=-1,clock=0,full=false;
+   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+   e.view=()=>{
+     const now=performance.now(),ready=e.frames.length-1;if(shown<0){shown=0;clock=now;}
+     shown=calm?ready:Math.min(ready,shown+Math.min(4,(now-clock)/1000*FPS));clock=now;
+     const k=Math.floor(shown);pose(e.frames[k]);look(e.asked[k]);
+     const dx=-e.at[k]-moved;camera.position.x+=dx;orbit.target.x+=dx;moved+=dx;
+     return full&&k>=ready;
+   };
+   marks=new THREE.Group();moved=0;
+   try{
+     if(!await physics(mine)||!await measure(e,mine,4))return null;
+     undo();undo=null;show(parts);full=true;busy=false;
+     lanes=[e];scene.remove(marks);lines();lanes=[];changed();
+     while(!e.view()){await new Promise(requestAnimationFrame);if(mine!==token)return null;}
+     return {far:e.far,fell:e.fell};
+   }catch(x){if(mine===token)stop();throw x;}
  }
  async function start(){
    if(busy)return stop();
@@ -78,14 +114,7 @@ function DesignRace({box,d,gen,names,kept,legs,wear,show,cancelFit,changed}){
    const mine=++token;busy=true;changed();
    lanes=entrants();draw();
    try{
-     if(PH.starting)await PH.starting.catch(()=>{});
-     if(mine!==token)return;
-     if(PH.on){wasOn=true;phOff(true);}
-     if(!await phLoad())throw Error('물리 계산 파일을 읽지 못했어요. 새로고침해 주세요.');
-     if(mine!==token)return;
-     stopMotion();musStop();
-     const old=PH.dt,back=wear();PH.dt=1/1000;LD.mu=PH.mu;
-     undo=()=>{PH.dt=old;try{PH.world?.free();}catch{}PH.world=null;PH.run=null;PH.log=[];back();rest();};
+     if(!await physics(mine))return;
      for(const e of lanes){
        e.now=true;draw();await new Promise(requestAnimationFrame);if(mine!==token)return;
        try{Object.assign(e,legs(e.doc));}catch(x){e.why=x.message;e.at=[0];e.far=0;continue;}
@@ -137,5 +166,5 @@ function DesignRace({box,d,gen,names,kept,legs,wear,show,cancelFit,changed}){
  function preview(){if(!busy&&box.offsetParent){lanes=[];try{lanes=entrants();}catch{}draw();lanes=[];}}
  for(const b of box.querySelectorAll('[data-race]'))b.onclick=()=>{if(busy)return;kind=b.dataset.race;stop();};
  go.onclick=start;
- return {start,stop,preview,get busy(){return busy;},get on(){return !!marks;},results:()=>lanes.map(({name,far,fell,size,weight,why,turn,drag})=>({name,far,fell,size,weight,why,turn,drag}))};
+ return {start,stop,solo,preview,get busy(){return busy;},get on(){return !!marks;},results:()=>lanes.map(({name,far,fell,size,weight,why,turn,drag})=>({name,far,fell,size,weight,why,turn,drag}))};
 }
