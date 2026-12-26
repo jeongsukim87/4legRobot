@@ -301,6 +301,20 @@
   /* ---------- 🎮 조종기용 마이크로비트에 조종기 코드 넣기 (조립 설명서 «조종기 코드 넣기» 단계) ----------
      로봇과 달리 넣고 나면 «연결을 이어 두지 않고» 끊는다 — 조종기 프로그램은 로봇 명령(HELLO)에 답하지 않기 때문이다.
      한 번에 마이크로비트 하나만 꽂게 하고, 넣기 전에 한 번 더 확인을 받는다(로봇용과 섞이지 않게) */
+  /* 굽는 동안 화면 위 가운데에 뜨는 녹색 창 (빅 공연과 같은 모양). open 으로 열고, 끝나면 결과를 잠깐 보여 준 뒤 닫힌다 */
+  const pop = {
+    t: 0, live: false,
+    show(cls) { const p = el('flashPop'); if (p) p.className = cls; },
+    open() { clearTimeout(this.t); this.live = true; this.say('프로그램을 준비하는 중…'); },
+    say(html, kind) {
+      const p = el('flashPop'); if (!p || !this.live) return;
+      const d = document.createElement('div'); d.innerHTML = String(html); d.querySelectorAll('details').forEach(x => x.remove());
+      const text = d.textContent.trim(), bad = kind === 'bad' || kind === 'warn' || text.startsWith('⚠'), ok = kind === 'ok' || text.startsWith('✅'), n = /굽는 중… (\d+)%/.exec(text);
+      p.firstElementChild.textContent = text.split(/(?<=[!.])\s/)[0]; p.lastElementChild.style.width = n ? n[1] + '%' : ''; this.show('show' + (bad ? ' bad' : '') + (n ? ' bar' : ''));
+      if (ok || bad) { this.live = false; clearTimeout(this.t); this.t = setTimeout(() => this.show(''), bad ? 8000 : 4000); }
+    },
+    end() { if (this.live) { this.live = false; this.show(''); } }
+  };
   function flashProgress(p) {
     const percent = Number.isFinite(p) && p >= 0 && p <= 1 ? ' ' + Math.round(p * 100) + '%' : '';
     return '굽는 중…' + percent + '  (USB 케이블을 뽑지 마세요)';
@@ -323,7 +337,7 @@
       ? '연결한 마이크로비트에 로봇 프로그램이 들어 있어요.\n나중에 이 기기를 로봇에 쓰려면 로봇 프로그램을 다시 넣어야 해요.\n\n조종기 프로그램으로 바꿀까요?'
       : '이 마이크로비트에 조종기 프로그램을 넣을까요?\n기존 프로그램은 교체돼요. 사용할 마이크로비트 한 대만 연결해 주세요.';
     if (!confirm(question)) return;
-    const device = reuse ? link.usbDevice : null;
+    const device = reuse ? link.usbDevice : null, tell = say; say = (h, c) => { tell(h, c); pop.say(h, c); }; pop.open();
     busy = true; lockFlash(true);
     if (reuse) { lvl.hold = true; clearInterval(hbTimer); for (let i = 0; i < 20 && lvl.reading; i++) await sleep(100); }      // 굽는 동안에는 수평 읽기·«나 여기 있어요» 신호를 멈춘다
     try {
@@ -346,7 +360,7 @@
       log('조종기 코드 넣기 실패: ' + (e && e.message || e));
       say('<b>넣지 못했어요</b> (잘못하신 게 아니에요) — MakeCode 탭을 닫고 USB 를 다시 꽂은 뒤 다시 눌러요<details><summary>그래도 안 되면</summary>' + USB_RESET + '그래도 안 되면 아래 «.hex 받기» 로 받아 MICROBIT 드라이브에 끌어다 놓아요 (크롬·엣지에서만 돼요)<br><small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small></details>', 'bad');
       try { if (link && link.ready) await link.disconnect(); } catch (_) { }
-    } finally { busy = false; lvl.hold = false; lockFlash(false); }
+    } finally { busy = false; lvl.hold = false; lockFlash(false); pop.end(); }
   }
 
   /* ---------- 단계 안내(체크리스트) ---------- */
@@ -530,13 +544,13 @@
   /* ---------- 로봇 프로그램 넣기 (hex 굽기) ---------- */
   async function flashClick(mode) {              // saveCal === true → «기본 자세를 로봇에 저장»: 지금 보정값을 로봇 프로그램 속 «보정문자» 에 넣어 굽는다 (전원을 껐다 켜도 유지)
     if (calPending || workBusy()) { tst(calPending ? chooseCal : '작업을 마친 뒤 다시 눌러 주세요.'); return; }
-    const saveCal = mode === true, slotsMode = mode === 'slots'; const N = (saveCal || slotsMode) ? (t => { note(t); const m = el(saveCal ? 'calSaveMsg' : 'slotMsg'); if (m) m.textContent = t; const m2 = slotsMode ? el('edSendMsg') : null; if (m2) m2.textContent = t; }) : note;
+    const saveCal = mode === true, slotsMode = mode === 'slots'; const N = t => { note(t); pop.say(t); if (!saveCal && !slotsMode) return; const m = el(saveCal ? 'calSaveMsg' : 'slotMsg'); if (m) m.textContent = t; const m2 = slotsMode ? el('edSendMsg') : null; if (m2) m2.textContent = t; };
     if (busy) { N('⚠ 로봇이 다른 일을 하고 있어요 (프로그램 넣기 · 시간 재기 · 함께 움직이기 등). 끝난 뒤에 눌러 주세요. 계속 안 되면 맨 위 «끊기» 후 다시 연결해요.'); tst('로봇이 다른 일을 하고 있어요'); return; }
     if (moving()) { const m = movingWhy(); N('⚠ ' + m); tst(m); return; }
     const relink = !saveCal && !slotsMode && seenCtrl && !(link && link.ready);      // 조종기로 확인돼 연결을 놓아 준 마이크로비트에 로봇 프로그램을 넣을 때는 다시 잇고 넣는다 (공통검토 #23)
     if (!relink && (!link || !link.ready)) { N('⚠ 로봇이 연결되어 있지 않아요 — 맨 위 «연결» 을 먼저 눌러 주세요.'); tst('먼저 맨 위 «연결» 을 눌러 주세요'); return; }
     if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 진짜 로봇에 저장해요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 저장해요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 새 표준값으로 돌아가요. 기존 로봇에서 혼을 옮기지 않았다면 다섯 관절이 틀어지니 취소하세요.')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
-    const resumeHeartbeat = !parked; let flashing = false;
+    const resumeHeartbeat = !parked; let flashing = false; pop.open();
     busy = true; lockFlash(true); el('rbFlash').disabled = true; if (el('calSaveRobot')) el('calSaveRobot').disabled = true; if (el('slotSend')) el('slotSend').disabled = true; warn(''); lvl.hold = true; clearInterval(hbTimer);      // 굽는 동안에는 수평 읽기·«나 여기 있어요» 신호를 멈춘다
     for (let i = 0; i < 20 && lvl.reading; i++) await sleep(100);
     try {
@@ -577,9 +591,9 @@
         else if (slotsMode) { park(); N(document.body.dataset.mode === 'show' ? '✅ 공연 코드를 로봇에 넣었어요! 이제 «▶ 재생»을 누르면 돼요.' : '✅ 내 코드를 진짜 로봇에 넣었어요! 15초쯤 뒤부터 조종기로 움직일 수 있어요 (컴퓨터로 움직일 때는 저절로 이어져요).'); }      // 리셋 안내는 아래 💡 줄 하나로 (중복 정리)
         else N('✅ 로봇 프로그램이 들어갔어요.' + (slotSkip ? ' (※ 저장해 둔 코드 칸에 고칠 곳이 있어 코드 칸은 빼고 넣었어요)' : ''));
       }
-      else { N('프로그램을 넣었지만 로봇이 응답하지 않아요 — «끊기» → USB 다시 꽂기 → «연결» (로봇에 하트가 보이면 들어간 거예요)'); }
+      else { N('⚠ 프로그램을 넣었지만 로봇이 응답하지 않아요 — «끊기» → USB 다시 꽂기 → «연결» (로봇에 하트가 보이면 들어간 거예요)'); }
     } catch (e) { log('굽기 실패: ' + (e && e.message || e)); N('⚠ 로봇 프로그램을 넣지 못했어요 — 케이블을 다시 꽂고 다시 눌러요'); warn((slotsMode && /코드 칸/.test(String(e && e.message)) ? '<b>이 로봇 프로그램에는 «코드 칸» 이 아직 없어요.</b> 새로 만든 robot_firmware.hex 로 바꿔 넣어야 해요.<br>' : '') + '<b>로봇 프로그램을 넣지 못했어요</b> (잘못하신 게 아니에요)<br>MakeCode 탭을 닫고 케이블을 다시 꽂은 뒤 «연결» → «로봇 프로그램 넣기»<details><summary>그래도 안 되면</summary>' + USB_RESET + '<small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small></details>'); }
-    finally { busy = false; lockFlash(false); lvl.hold = false; if (!flashing && resumeHeartbeat && link?.ready && info) startHb(); el('rbFlash').disabled = false; if (el('calSaveRobot')) el('calSaveRobot').disabled = !(link && link.ready && info); if (el('slotSend')) el('slotSend').disabled = false; }
+    finally { busy = false; lockFlash(false); lvl.hold = false; pop.end(); if (!flashing && resumeHeartbeat && link?.ready && info) startHb(); el('rbFlash').disabled = false; if (el('calSaveRobot')) el('calSaveRobot').disabled = !(link && link.ready && info); if (el('slotSend')) el('slotSend').disabled = false; }
   }
 
   /* ---------- 코드 칸 (1~8 · A~G) ----------
@@ -970,7 +984,7 @@
     if (calPending || workBusy()) { say(calPending ? chooseCal : '작업을 마친 뒤 다시 눌러 주세요.'); return false; }
     if (moving()) { say(movingWhy()); return false; }
     if (busy || !link || !link.ready) { say('먼저 맨 위 «연결» 을 눌러 주세요 (로봇을 USB 로 꽂고요)'); return false; }
-    const resumeHeartbeat = !parked; let flashing = false;
+    const resumeHeartbeat = !parked, tell = say; let flashing = false; say = t => { tell(t); pop.say(t); }; pop.open();
     busy = true; lockFlash(true); lvl.hold = true; clearInterval(hbTimer); warn(''); for (let i = 0; i < 20 && lvl.reading; i++) await sleep(100);
     try {
       let hex = text; const used = cal.map(v => Math.max(0, Math.min(180, Math.round(+v))));
@@ -984,7 +998,7 @@
       say('✅ 공연 파일을 넣었어요! 이 로봇의 보정 값(' + used.join(' ') + ')도 같이 들어갔어요. 컴퓨터 연결은 끊었어요 — 다음 로봇을 꽂고 맨 위 «연결» 후 다시 굽거나, 공연을 시작해요.');
       return true;
     } catch (e) { log('공연 hex 굽기 실패: ' + (e && e.message || e)); say('⚠ 굽지 못했어요. 잘못하신 게 아니에요.\n' + String(e && e.message || e)); return false; }
-    finally { busy = false; lockFlash(false); lvl.hold = false; if (!flashing && resumeHeartbeat && link?.ready && info) startHb(); }
+    finally { busy = false; lockFlash(false); lvl.hold = false; pop.end(); if (!flashing && resumeHeartbeat && link?.ready && info) startHb(); }
   }
 
   /* ---------- 보정 ---------- */

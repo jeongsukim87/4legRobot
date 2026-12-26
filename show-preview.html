@@ -507,6 +507,10 @@ body.devmode .nodev{display:none}
 #dlg>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;width:min(720px,92vw)}
 #dlg textarea{width:100%;height:260px;background:#12151c;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 Consolas,monospace}
 #toast{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px);transform:translateX(-50%);background:var(--ok);color:#03150c;padding:6px 14px;border-radius:8px;font-weight:700;display:none;z-index:1050;pointer-events:none}
+#flashPop{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px);transform:translateX(-50%);max-width:min(92%,560px);background:var(--ok);color:#03150c;padding:9px 16px;border-radius:8px;font-weight:700;overflow:hidden;opacity:0;transition:opacity .2s;z-index:1051;pointer-events:none;box-shadow:0 6px 20px #0006}
+#flashPop.show{opacity:1}#flashPop.bad{background:#ff8a7d;color:#2a0705}
+#flashPop i{position:absolute;left:0;bottom:0;height:4px;width:0;background:#03150c;opacity:0;transition:width .2s}#flashPop.bar i{opacity:.55}
+#flashPop.show~#toast{margin-top:48px}
 .note{color:var(--dim);font-size:12px;margin:4px 2px}
 
 /* ---- 화면 정리 2026-11-26: 모드 탭 · 재생 막대 · 코드 색칠 · 처음 안내 ---- */
@@ -1368,6 +1372,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <button id="ioCopy" class="pri">복사</button><button id="ioLoad">불러오기</button><button id="ioClose">닫기</button>
   </div>
 </div></div>
+<div id="flashPop" role="status"><span></span><i></i></div>
 <div id="toast"></div>
 
 <script src="three.min.js"></script>
@@ -6412,7 +6417,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 <script src="show-preview/coop_ui.js?v=pc1226"></script>
 <script src="show-preview/show_mission.js?v=m1225"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
-<script src="show-preview/robot_ui.js?v=ev1226"></script>
+<script src="show-preview/robot_ui.js?v=pd1226"></script>
 <script src="show-preview/connect_help.js?v=cn1226" defer></script>
 <script>
 /* CSS 의 :has( ) 는 쓰지 않는다 — 글자 하나만 바뀌어도 화면 전체의 꾸밈을 다시 계산해서, 코드를 실행할 때 로봇이 버벅거렸다 (2026-12-25 실측 1초에 13번 → 49번).
