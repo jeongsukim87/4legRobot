@@ -37,8 +37,8 @@
       hints: ['모양을 고르고 위쪽 복제 단추(겹친 네모)를 눌러요. Ctrl+D도 돼요.', '새로 생긴 모양은 이미 골라져 있어요. Shift를 누른 채 원래 모양을 누르고, 그룹 단추(네모와 동그라미)를 눌러요.'],
       done: '묶으면 같이 움직이고 같이 돌아가요. 다시 누르면 풀려요.' },
     { id: 'mirror', art: 'dz-mirror', chapter: B, title: '왼쪽 오른쪽 똑같이', story: '한쪽만 무거우면 로봇이 비틀거려요. 양쪽을 똑같이 맞춰요.',
-      goal: '모양을 다리 한쪽에 놓고 정렬로 줄을 맞춰요. 그다음 거울로 반대쪽에도 만들어요.', checks: ['정렬 써 보기', '거울로 하나 더'], point: [['#dzAlign summary'], ['[data-dz=mirror-copy]']],
-      hints: ['모양을 다리 한쪽으로 옮기고, 정렬 단추(줄 맞춘 막대)를 누르고, 3D에 뜬 색 점을 눌러요.', '그대로 위쪽 거울 단추(마주 본 세모)를 눌러요. 반대쪽 같은 자리에 하나 더 생겨요.'],
+      goal: '모양을 다리 한쪽에 놓고 정렬로 줄을 맞춰요. 그다음 거울에서 «반대쪽에 하나 더»를 눌러요.', checks: ['정렬 써 보기', '거울로 하나 더'], point: [['#dzAlign summary'], ['[data-dz=mirror-copy]', '#dzFlip summary']],
+      hints: ['모양을 다리 한쪽으로 옮기고, 정렬 단추(줄 맞춘 막대)를 누르고, 3D에 뜬 색 점을 눌러요.', '위쪽 거울 단추(마주 본 세모)를 누르고 «반대쪽에 하나 더»를 눌러요.'],
       done: '눈짐작보다 정확하게 맞췄어요.' },
     { id: 'plane', art: 'dz-plane', chapter: B, title: '다른 면에 붙이기', story: '뼈대 위쪽 면에도 조각을 올릴 수 있어요.',
       goal: '작업 평면을 뼈대 윗면으로 바꾸고, 그 위에 모양을 놓아요.', checks: ['면 고르기', '그 위에 놓기'], point: [['[data-dz=workplane]'], tile('base', 'box')],
@@ -138,7 +138,7 @@
       return [!!flags.bore, !!flags.bore && s.step === 2];
     },
     group: s => [!!flags.copy || fresh(s).some(o => / 복사$/.test(o.name)), own(s).some(o => o.group && !base.groups.has(o.group))],
-    mirror: s => [!!flags.align, fresh(s).some(o => o.mirror)],
+    mirror: () => [!!flags.align, !!flags.twin],
     plane: s => [!!s.plane, fresh(s).some(o => seen[o.id].plane)],
     foot: s => { const f = own(s).find(o => o.type === 'foot'); if (f) flags['foot-' + f.params.style] = true; const n = Object.keys(flags).filter(k => k.startsWith('foot-')).length; return [n > 0, n > 1]; },
     row: s => { const list = own(s).filter(o => o.hole); return [list.length > 0, list.some(o => (o.params.rep?.n || 1) >= 4)]; },
@@ -188,6 +188,7 @@
     const t = e.target.closest?.('button,summary'); if (!t) return;
     if (t.closest('#dzMis') && t.textContent.startsWith('💡')) setTimeout(pulse, 60);
     if (t.dataset.dz === 'duplicate') flags.copy = true;
+    if (t.dataset.dz === 'mirror-copy') flags.twin = true;
     if (t.dataset.dz === 'fit') flags.walk = true;
     if (t.dataset.dz === 'step2') flags.check = true;
     if (['plate', 'stl', 'mirror'].includes(t.dataset.dz) || t.dataset.dz === 'next' && peek().step === 4) flags.stl = true;

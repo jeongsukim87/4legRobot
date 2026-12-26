@@ -112,7 +112,8 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
  #dzCube .spin button{position:absolute;inset:0;padding:0;border:1px solid #6b82b5;border-radius:5px;background:#26324ee8;color:#dbe6ff;font-size:15px;font-weight:700;backface-visibility:hidden}
  #dzCube .spin button:hover{background:#4f9cff;color:#fff}
  #dzCube .side{display:grid;gap:4px}#dzCube .side button{width:32px;height:30px;padding:0;font-size:15px;background:#1f2430eb}
- #bar #dzAlign p{margin:0 0 6px}#bar #dzAlign p i{display:inline-block;width:10px;height:10px;margin-right:3px;border-radius:50%;background:#ff4545}#bar #dzAlign p i+i{background:#24d66b}#bar #dzAlign p i+i+i{background:#398aff}#bar #dzAlign p b{display:inline-block;width:14px;height:10px;border:2px solid #ffd23c;vertical-align:-1px}
+ #bar #dzFlip>div{width:max-content}#bar #dzFlip [data-dz=mirror-copy]{width:100%;padding:6px}
+ #bar :is(#dzAlign,#dzFlip) p{margin:0 0 6px}#bar :is(#dzAlign,#dzFlip) p i{display:inline-block;width:10px;height:10px;margin-right:3px;border-radius:50%;background:#ff4545}#bar :is(#dzAlign,#dzFlip) p i+i{background:#24d66b}#bar :is(#dzAlign,#dzFlip) p i+i+i{background:#398aff}#bar :is(#dzAlign,#dzFlip) p b{display:inline-block;width:14px;height:10px;border:2px solid #ffd23c;vertical-align:-1px}
  #bar #dzAlign [data-dz=to-workplane]{width:100%;margin-top:8px;padding:6px}
  #bar #dzLook>div{width:158px;padding:6px;display:grid;gap:3px}
  #bar #dzLook>div button,#bar #dzLook>div button[aria-pressed=true]{width:100%;padding:5px 8px;border-color:transparent;background:none;text-align:left;font-size:13px}
@@ -250,6 +251,37 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    });
    if(copies.length){d.objects.push(...copies);d.selection=copies.map(o=>o.id);refresh();}
  }
+/* ── 거울 ── 고른 것을 그 자리에서 뒤집는다. k: 0 좌우, 1 앞뒤, 2 위아래 */
+ // 뒤집어도 똑같은 모양인지: 꼭짓점을 비춰 봤을 때 모두 제 짝이 있는지 본다
+ function evenOn(list,k){
+   const m=DesignGen.join(list.flatMap(o=>DesignShapes.shells(o))),b=G.bounds(m),near=new Set(),cell=v=>Math.round(v*50);
+   for(let i=0;i<m.length;i+=3)near.add([0,1,2].map(j=>cell(m[i+j])).join());
+   for(let i=0;i<m.length;i+=3){
+     const p=[0,1,2].map(j=>cell(j===k?b.min[k]+b.max[k]-m[i+j]:m[i+j]));
+     let found=false;
+     for(let n=0;n<27&&!found;n++)found=near.has([p[0]+n%3-1,p[1]+(n/3|0)%3-1,p[2]+(n/9|0)-1].join());
+     if(!found)return false;
+   }
+   return true;
+ }
+ // 저장하는 뒤집기는 좌우뿐이라, 앞뒤·위아래는 «좌우 뒤집기 + 반 바퀴»로 나타낸다. 짝이 맞는 모양은 자리만 비춘다
+ function flipped(o,k,mid){
+   const next={...o,pos:o.pos.slice()},b=boundsOf([o]);
+   if(!evenOn([o],k)){
+     next.mirror=!o.mirror;
+     if(k&&!(k===1&&o.params.rep?.way==='o'&&DesignShapes.repeats(o)))      // 둥글게 놓은 것은 좌우로만 뒤집어도 같은 고리다
+       next.rot=designRotate(T,o,new T.Vector3(),new T.Vector3().setComponent(3-k,1),180,false).rot.map(v=>+v.toFixed(6)||0);
+   }
+   const now=boundsOf([next]);
+   for(let j=0;j<3;j++)next.pos[j]+=(j===k?2*mid-b.max[j]:b.min[j])-now.min[j];
+   return next;
+ }
+ const unlocked=()=>movable().filter(o=>!o.locked);
+ const flipAll=k=>{const list=unlocked(),b=boundsOf(list),mid=(b.min[k]+b.max[k])/2;return list.map(o=>[o,flipped(o,k,mid)]);};
+ function flip(k){
+   for(const [o,n] of flipAll(k))Object.assign(o,{pos:n.pos,rot:n.rot,mirror:n.mirror});
+   hint=null;refresh();
+ }
  const duplicate=mirror=>clone(movable(),mirror,Math.max(d.snap,2));
  let clipboard=[];
  function copy(){clipboard=DesignDoc.copy({...d,objects:movable()}).objects;}
@@ -312,7 +344,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    const e=document.createElement('details');e.className='dzPop';e.id=id;
    e.innerHTML='<summary></summary><div></div>';e.firstChild.textContent=label;parent.append(e);
    e.firstChild.addEventListener('click',x=>{if(e.classList.contains('off'))x.preventDefault();});
-   document.addEventListener('pointerdown',x=>{if(!e.contains(x.target)&&!(id==='dzAlign'&&x.target.closest?.('#dzView,#dzCube')))e.open=false;});      // 정렬은 3D 의 점을 누르는 동안 열려 있다
+   document.addEventListener('pointerdown',x=>{if(!e.contains(x.target)&&!((id==='dzAlign'||id==='dzFlip')&&x.target.closest?.('#dzView,#dzCube')))e.open=false;});      // 정렬은 3D 의 점을 누르는 동안 열려 있다
    return e;
  }
  /* 단추는 색 없는 선 그림만 두고, 이름·단축키·쓰는 법은 마우스를 올리면 나온다 */
@@ -335,11 +367,15 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
  const copyButton=lineButton(barEdit,'copy',()=>duplicate(false),'duplicate');
  const groupButton=lineButton(barEdit,'group',()=>group(false),'group');
  const freeButton=lineButton(barEdit,'ungroup',()=>group(true),'ungroup','그룹 풀기 · Ctrl+Shift+G','묶은 모양을 다시 따로 써요');
- const mirrorButton=lineButton(barEdit,'mirror',()=>duplicate(true),'mirror-copy');
+ const flipPop=pop(barEdit,'','dzFlip');
+ flipPop.lastChild.innerHTML='<p><i></i><i></i><i></i> 화살표를 누르면 뒤집혀요</p>';
+ flipPop.firstChild.innerHTML=drawn('mirror','<i>▾</i>');
+ flipPop.addEventListener('toggle',()=>{if(flipPop.open)alignPop.open=false;hint=null;angleLabel.hidden=true;view.style.cursor='';if(parts.length)render(parts);});
+ const mirrorButton=button(flipPop.lastChild,'⧉ 반대쪽에 하나 더',()=>duplicate(true),'다리 반대쪽 같은 자리에 뒤집힌 모양을 하나 더 만들기','mirror-copy');
  const alignPop=pop(barEdit,'','dzAlign');
  const SIDES=[['왼쪽 끝','좌우 가운데','오른쪽 끝'],['발끝 쪽','앞뒤 가운데','서보 쪽'],['아랫면','높이 가운데','윗면']];
  alignPop.lastChild.innerHTML='<p><i></i><i></i><i></i> 색 점을 누르면 줄이 맞아요</p><p><b></b> 노란 테두리가 기준이에요. 다른 모양을 누르면 기준이 바뀌어요</p>';
- alignPop.addEventListener('toggle',()=>{anchor=hint=null;angleLabel.hidden=true;view.style.cursor='';if(parts.length)render(parts);});
+ alignPop.addEventListener('toggle',()=>{if(alignPop.open)flipPop.open=false;anchor=hint=null;angleLabel.hidden=true;view.style.cursor='';if(parts.length)render(parts);});
  const pick=lineButton(barPlane,'plane',()=>{picking=!picking;buttons();},'workplane','작업 평면 · W','모양을 붙일 면을 골라요. 비스듬한 면에도 붙일 수 있어요');
  alignPop.firstChild.innerHTML=drawn('align','<i>▾</i>');
  const attachButton=button(alignPop.lastChild,'면에 붙이기',drop,'고른 도형을 작업 평면(없으면 바닥)에 붙이기 (D)','to-workplane');
@@ -639,10 +675,10 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    groupButton.disabled=many.length<2&&!(withBlade&&many.length);groupButton.hidden=!!one;freeButton.hidden=!one;
    explain(groupButton,'그룹 · Ctrl+G',withBlade&&many.length?'뼈대는 묶지 않아도 저절로 한 몸이에요':many.length<2?'Shift를 누르고 모양을 두 개 이상 골라요':'고른 모양을 하나로 묶어 같이 움직여요');
    const first=many.length?'':'먼저 모양을 골라요';
-   explain(copyButton,'복제 · Ctrl+D',first||'똑같은 모양을 하나 더 만들어요');explain(mirrorButton,'거울',first||'반대쪽에 뒤집힌 모양을 하나 더 만들어요');explain(alignPop.firstChild,'정렬 · L',first||'색 점을 눌러 끝이나 가운데에 맞춰요. 뼈대는 안 움직여요');
+   explain(copyButton,'복제 · Ctrl+D',first||'똑같은 모양을 하나 더 만들어요');explain(flipPop.firstChild,'거울',first||'좌우·앞뒤·위아래로 뒤집어요');explain(alignPop.firstChild,'정렬 · L',first||'색 점을 눌러 끝이나 가운데에 맞춰요. 뼈대는 안 움직여요');
    undoButton.disabled=!history.past.length;redoButton.disabled=!history.future.length;
    copyButton.disabled=mirrorButton.disabled=!many.length;
-   alignPop.classList.toggle('off',!many.length);if(!many.length)alignPop.open=false;
+   for(const p of [alignPop,flipPop]){p.classList.toggle('off',!many.length);if(!many.length)p.open=false;}
  }
  /* ── 보기: 방향 상자 ── */
  const aspectPad=()=>{
@@ -748,15 +784,13 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    bender.style.transform=`translate(${((v.x+1)*w/2).toFixed(1)}px,${((1-v.y)*h/2+26).toFixed(1)}px) translate(-50%,-50%)`;
    bender.children[1].textContent=pull||mm?bendWords(mm):'〰 휘기';bender.setAttribute('aria-valuenow',mm);bender.setAttribute('aria-valuetext',bendWords(mm));
  }
- function placeDims(){
+ /* 치수 글자 세 개가 놓일 화면 자리(px). 똑바로 보여 숨길 것은 null */
+ function dimSpots(){
    const w=view.clientWidth,h=view.clientHeight,v=new T.Vector3();
    const screen=(x,y,z)=>{v.set(x,y,z).applyMatrix4(sized.matrix).project(cam);return [(v.x+1)*w/2,(1-v.y)*h/2];};
-   if(dims.hidden)return;
-   placeBend();
-   dimButtons.forEach((b,k)=>{
-     b.hidden=!sized;if(!sized)return;
+   return [0,1,2].map(k=>{
      const s=sized.size.map(n=>n/2),mid=screen(0,0,0),ends=[-1,1].map(t=>{const a=[0,0,0];a[k]=t*s[k];return screen(...a);});
-     if(Math.hypot(ends[0][0]-ends[1][0],ends[0][1]-ends[1][1])<9){b.hidden=true;return;}      // 그 방향에서 똑바로 보면 숨긴다
+     if(Math.hypot(ends[0][0]-ends[1][0],ends[0][1]-ends[1][1])<9)return null;      // 그 방향에서 똑바로 보면 숨긴다
      let best=null;
      for(const p of [-1,1])for(const q of [-1,1]){
        if(k<2&&q>0)continue;
@@ -765,8 +799,17 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
        if(!best||far>best[0])best=[far,x,y];
      }
      const len=Math.hypot(best[1]-mid[0],best[2]-mid[1])||1,push=22;
+     return [best[1]+(best[1]-mid[0])/len*push,best[2]+(best[2]-mid[1])/len*push];
+   });
+ }
+ function placeDims(){
+   if(dims.hidden)return;
+   placeBend();
+   const spots=sized?dimSpots():[];
+   dimButtons.forEach((b,k)=>{
+     b.hidden=!spots[k];if(!spots[k])return;
      b.textContent=+sized.size[k].toFixed(1)+' mm';b.disabled=sized.group;
-     b.style.transform=`translate(${(best[1]+(best[1]-mid[0])/len*push).toFixed(1)}px,${(best[2]+(best[2]-mid[1])/len*push).toFixed(1)}px) translate(-50%,-50%)`;
+     b.style.transform=`translate(${spots[k][0].toFixed(1)}px,${spots[k][1].toFixed(1)}px) translate(-50%,-50%)`;
    });
  }
  // 돌린 도형은 실제 가장 낮은 점으로 잰다
@@ -907,7 +950,6 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
        numbers('크기 한꺼번에',[['확대 %','현재 크기 대비 확대 (%)',100,n=>{if(n>0)o.size=o.size.map(v=>v*n/100);}]]);
        const e=row();
        button(e,'180° 돌리기',()=>{o.rot[2]=(o.rot[2]+180)%360;refresh();});
-       button(e,'좌우 뒤집기',()=>{o.mirror=!o.mirror;refresh();});
        button(e,'다시 맞추기',()=>{o.size=o.params.baseSize.slice();o.pos=o.params.origin.slice();o.rot=[0,0,0];o.mirror=false;refresh();});
      }else if(!o.params.vertices&&o.type==='ribs')numbers('결',[
        ['개수','개수',o.params.count,n=>o.params.count=Math.max(1,Math.min(30,Math.round(n)))],
@@ -1049,7 +1091,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
  let active=false,flat=false,parts=[],hits=[],handles=[],seen=false;
  function show(on,outline,visible=true){
    const changed=active!==on;
-   if(!on||outline){dropCarry(false);hands.stop();alignPop.open=false;}
+   if(!on||outline){dropCarry(false);hands.stop();alignPop.open=flipPop.open=false;}
    active=on;flat=outline;
    desk.hidden=!on||outline;dims.hidden=!on||outline;cube.hidden=!visible||outline;
    for(const e of [barEdit,barPlane])e.hidden=!on||outline;
@@ -1115,7 +1157,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      const box=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(...size)),new T.LineBasicMaterial({color:0x7fd0ff}));
      box.applyMatrix4((frame.updateMatrix(),frame.matrix));
      overlay.add(box);
-     if(!editable||alignPop.open)continue;
+     if(!editable||alignPop.open||flipPop.open)continue;
      const turning=drag?.h?.axis&&drag.h.object.id===o.id;      // 돌리는 동안에는 각도 눈금만 보이게
      if(firsts.length===1&&!turning)sized={o:first,size,matrix:frame.matrix.clone(),group:!!first.group||size[1]!==o.size[1]};
      const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)); builtZoom=cam.zoom; // 화면에서 늘 같은 크기(약 7px)
@@ -1133,40 +1175,41 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
        [0xff4545,0x24d66b,0x398aff].forEach((color,k)=>{
          if(drag?.h?.axis&&(!turning||drag.h.k!==k))return;
          const axis=new T.Vector3().setComponent(k,1);
-         const span=turning?2*Math.PI:Math.PI/3;
+         const bend=turning?radius:9*r,span=turning?2*Math.PI:10*r/bend,pad=1.5*r/bend;      // 도형이 커도 화살표는 화면에서 늘 짧고 둥글게(약 35px)
          const paint=()=>new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false});
-         const ring=new T.Mesh(new T.TorusGeometry(radius,.19*r,8,turning?96:24,span),paint());
+         const ring=new T.Mesh(new T.TorusGeometry(bend,.19*r,8,turning?96:24,span),paint());
          ring.position.copy(center);
          const base=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),axis);
          ring.quaternion.copy(base);
          ring.renderOrder=10;overlay.add(ring);
          if(turning){dial(center,axis,radius,r,color);return;}
          // 선보다 넓게 잡히도록 투명한 호만 선택 검사에 넣는다.
-         const hit=new T.Mesh(new T.TorusGeometry(radius,2.4*r,8,24,span),
+         const hit=new T.Mesh(new T.TorusGeometry(bend,2.4*r,8,24,span+2*pad),
            new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}));
          hit.position.copy(center);
          const tips=[0,span].map(()=>{
-           const tip=new T.Mesh(new T.ConeGeometry(1.1*r,2.8*r,16),paint());
+           const tip=new T.Mesh(new T.ConeGeometry(1.1*r,2.4*r,16),paint());
            tip.renderOrder=11;overlay.add(tip);return tip;
          });
          hit.userData={object:o,axis,center,radius,k};
          hit.placeArc=(v,used)=>{
-           const point=a=>new T.Vector3(Math.cos(a),Math.sin(a),0).applyQuaternion(base).multiplyScalar(radius).add(center);
+           const ray=(a,far)=>new T.Vector3(Math.cos(a),Math.sin(a),0).applyQuaternion(base).multiplyScalar(far);
+           const heart=a=>ray(a+span/2,radius-bend).add(center),point=(start,a)=>ray(a,bend).add(heart(start));      // 작은 호의 가운데가 고리 위에 오게
            // 화면에 투영한 호와 손잡이 사이의 최소 거리가 가장 큰 방향을 고른다.
            let best=-Infinity,start=0,samples;
            for(let i=0;i<24;i++){
              const a=i*Math.PI/12;
-             const pts=Array.from({length:9},(_,j)=>point(a+j*span/8).projectOnPlane(v));
+             const pts=Array.from({length:9},(_,j)=>point(a,a+j*span/8).projectOnPlane(v));
              let gap=radius;
              for(const p of pts)for(const q of used)gap=Math.min(gap,p.distanceTo(q));
              const score=gap+.4*pts[0].distanceTo(pts[8]);
              if(score>best){best=score;start=a;samples=pts;}
            }
            used.push(...samples);
-           ring.quaternion.copy(base);ring.rotateZ(start);hit.quaternion.copy(ring.quaternion);
+           ring.position.copy(heart(start));hit.position.copy(ring.position);ring.quaternion.copy(base);ring.rotateZ(start);hit.quaternion.copy(ring.quaternion);hit.rotateZ(-pad);      // 화살촉까지 잡힌다
            tips.forEach((tip,i)=>{
              const a=start+i*span;
-             tip.position.copy(point(a));
+             tip.position.copy(point(start,a));
              tip.quaternion.copy(base);tip.rotateZ(a+(i?0:Math.PI));
            });
          };
@@ -1196,6 +1239,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      });
    }
    if(active&&!flat&&alignPop.open)alignDots();
+   if(active&&!flat&&flipPop.open)flipArrows();
    topHide();if(guides.length)drawGuides();
    if(!preview){properties();buttons();}
  }
@@ -1227,6 +1271,41 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    alignBars=all;
  }
  let alignBars=null;
+ /* 거울 화살표: 축마다 양쪽 화살표 하나. 올리면 뒤집힌 모습이 분홍으로 비친다. 뒤집어도 똑같은 쪽은 회색 */
+ const FLIPS=['좌우 뒤집기','앞뒤 뒤집기','위아래 뒤집기'];
+ function flipArrows(){
+   const list=unlocked();if(!list.length)return;
+   const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)),b=boundsOf(list),mid=[0,1,2].map(k=>(b.min[k]+b.max[k])/2);
+   const [sx,sy]=sides(),far=6*r,half=7*r,x=(sx<0?b.min[0]:b.max[0])+sx*far,y=(sy<0?b.min[1]:b.max[1])+sy*far;facing=sx+','+sy;
+   alignBars=[0,1,2].map(k=>{
+     const same=evenOn(list,k),on=hint==='flip'+k,color=same?0x6f7c99:[0xff4545,0x24d66b,0x398aff][k],axis=new T.Vector3().setComponent(k,1);
+     const at=new T.Vector3(...(k===0?[mid[0],y,b.min[2]]:k===1?[x,mid[1],b.min[2]]:[x,(sy<0?b.max[1]:b.min[1])-sy*far,Math.max(mid[2],b.min[2]+half)]));      // 위아래 화살표는 모양을 가리지 않게 옆 모서리 바깥에
+     const turn=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis),big=on&&!same?1.35:1;
+     const put=(geometry,shift,back,material)=>{const m=new T.Mesh(geometry,material||new T.MeshBasicMaterial({color,depthTest:false,transparent:true}));m.position.copy(at).addScaledVector(axis,shift);m.quaternion.copy(turn);if(back)m.rotateX(Math.PI);m.renderOrder=13;overlay.add(m);return m;};
+     const all=[put(new T.CylinderGeometry(.55*r*big,.55*r*big,2*half,12),0),put(new T.ConeGeometry(1.9*r*big,4*r*big,20),half),put(new T.ConeGeometry(1.9*r*big,4*r*big,20),-half,true)];
+     const hit=put(new T.CylinderGeometry(3*r,3*r,2*half+6*r,8),0,false,new T.MeshBasicMaterial({visible:false}));
+     hit.userData={flip:true,k,same};handles.push(hit);
+     if(on&&!same){
+       const m=DesignGen.join(flipAll(k).flatMap(([,n])=>DesignShapes.shells(n))),ghost=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(m),3)),new T.MeshLambertMaterial({color:0xff5fb0,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide}));
+       ghost.geometry.computeVertexNormals();ghost.renderOrder=9;overlay.add(ghost);
+     }
+     return [...all,hit];
+   });
+ }
+ const flipHit=()=>ray.intersectObjects(handles.filter(x=>x.visible&&x.userData.flip),false)[0]?.object.userData;
+ function flipOver(e){
+   pointer(e);const h=flipHit(),now=h?'flip'+h.k:null;
+   view.style.cursor=h?'pointer':'';
+   if(now!==hint){hint=now;render(parts,true);}
+   angleLabel.hidden=!h;
+   if(h){angleLabel.innerHTML='<b>'+FLIPS[h.k]+'</b><small>'+(h.same?'뒤집어도 똑같은 모양이에요':'누르면 뒤집혀요')+'</small>';angleLabel.style.left=Math.min(innerWidth-190,e.clientX+16)+'px';angleLabel.style.top=e.clientY+14+'px';}
+ }
+ function flipPress(e,hit){
+   const h=flipHit(),o=hit?.object.userData.object;
+   if(h){angleLabel.hidden=true;if(h.same)toast('🪞 '+FLIPS[h.k]+'를 해도 똑같은 모양이에요');else flip(h.k);}
+   else if(o&&!o.locked&&o.type!=='blade')select(o,e.shiftKey);
+   else flipPop.open=false;
+ }
  const nearDot=l=>l.length?l.reduce((a,b)=>ray.ray.distanceToPoint(b.object.position)<ray.ray.distanceToPoint(a.object.position)?b:a).object.userData:null;
  function alignOver(e){
    pointer(e);const h=nearDot(ray.intersectObjects(handles.filter(x=>x.visible&&x.userData.align),false)),now=h?h.k+','+(h.side+1):null;
@@ -1249,12 +1328,18 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    const v=cam.position.clone().sub(controls.target).normalize();
    const down=Math.abs(v.z)>.93;
    handles.forEach(h=>{if(h.userData.height||h.userData.lift)h.visible=!down&&!drag?.h?.axis;});
-   if(alignPop.open&&alignBars)alignBars.forEach((l,k)=>l.forEach(m=>{m.visible=Math.abs(v.getComponent(k))<.95;}));      // 그 방향에서 똑바로 보면 세 점이 겹치니 숨긴다
+   if((alignPop.open||flipPop.open)&&alignBars)alignBars.forEach((l,k)=>l.forEach(m=>{m.visible=Math.abs(v.getComponent(k))<.95;}));      // 그 방향에서 똑바로 보면 세 점이 겹치니 숨긴다
    const used=handles.filter(h=>h.visible&&!h.placeArc).map(h=>h.position.clone().projectOnPlane(v));
+   if(!handles.some(h=>h.placeArc))return;
+   // 돌리기 화살표는 주황 화살표와 치수 글자도 비켜 간다
+   cam.updateMatrixWorld();
+   const px=2*cam.top/(cam.zoom*Math.max(300,view.clientHeight));
+   for(const h of handles)if(h.userData.lift&&h.visible)for(const z of [-28,-14,14])used.push(h.position.clone().setZ(h.position.z+z*px).projectOnPlane(v));
+   if(sized)for(const s of dimSpots())if(s)for(const dx of [-24,0,24])used.push(new T.Vector3((s[0]+dx)/view.clientWidth*2-1,1-s[1]/view.clientHeight*2,0).unproject(cam).projectOnPlane(v));
    handles.forEach(h=>h.placeArc?.(v,used));
  }
  controls.addEventListener('change',()=>{
-   if(alignPop.open&&active&&!flat&&facing!==sides().join())render(parts,true);
+   if((alignPop.open||flipPop.open)&&active&&!flat&&facing!==sides().join())render(parts,true);
    topHide();
    // 확대·축소하면 손잡이·화살표를 지금 배율에 맞게 다시 만든다(안 그러면 확대할 때 커져 버린다)
    if(active&&builtZoom&&!drag&&Math.abs(cam.zoom/builtZoom-1)>.03)render(parts);
@@ -1334,6 +1419,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    const hit=ray.intersectObjects(hits,false)[0];
    const o=(h||hit?.object)?.userData.object;
    const grabZ=hit?hit.point.z:0;
+   if(flipPop.open){e.stopImmediatePropagation();flipPress(e,hit);return;}
    if(alignPop.open){e.stopImmediatePropagation();alignPress(e,nearDot(picks),hit);return;}
    if(!o){
      const keep=e.shiftKey?d.selection.slice():[];
@@ -1369,7 +1455,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      band.el.style.cssText=`left:${box.x0}px;top:${box.y0}px;width:${box.x1-box.x0}px;height:${box.y1-box.y0}px`;
      return;
    }
-   if(alignPop.open&&!drag&&!e.buttons&&active&&!flat)alignOver(e);
+   if(!drag&&!e.buttons&&active&&!flat){if(alignPop.open)alignOver(e);else if(flipPop.open)flipOver(e);}
    if(!drag||drag.id!==e.pointerId)return;
    const {start,h,x,y,objects}=drag;
    const movement=pointer(e).sub(start);
@@ -1491,7 +1577,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyD')action=()=>{if(!attachButton.disabled)drop();};
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyF')action=home;
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyL')action=()=>{if(movable().length)alignPop.open=!alignPop.open;};
-     else if(key==='escape'&&alignPop.open)action=()=>{alignPop.open=false;};
+     else if(key==='escape'&&(alignPop.open||flipPop.open))action=()=>{alignPop.open=flipPop.open=false;};
      else if(key==='escape'&&(picking||d.selection.length))action=()=>{if(picking){picking=false;buttons();}else select(null);};
      else if(ctrl&&key==='g')action=()=>group(e.shiftKey);
      else if(ctrl&&key==='d')action=()=>duplicate(false);
