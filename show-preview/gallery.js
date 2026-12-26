@@ -8,7 +8,6 @@
   const SCHOOL = /[가-힣A-Za-z○〇]+(?:초등|중|고등)학교|\d+\s*학년\s*\d+\s*반|\d+\s*[-/]\s*\d+\s*반|(?:^|[^가-힣])(?!(?:[가-힣]*(?:수업|연수|작업|실행|로딩|준비|진행|사용|확인|연결|작동|개발|제작|조립|코딩|저장|테스트|보정|재생|편집|실험|공연|설치|전송|굽기|충전|대기|이동|측정|분석|출력|연습|조종|미션|동작|공유|시험|촬영|녹화|감상|구경|고민|수정|점검|검사|계산|생각|통신|회전|반복|시작|복귀|정지|[가-힣]?는)중|[가-힣]*(?:밀리|마이크로|나노)초|(?:최|당|애|기|연|월|식|양|약|잡|화|태|시|원|수|해|건)초|집중|비중|신중|가중|하중|체중|도중|한중|연중|방중|기중|공중|수중|우중|정중|어중|이중|그중|나중)(?:(?:에서부터|에서는|에서도|에서|으로|이나|까지|부터|처럼|보다|라고|이고|입니다|이에요|예요|에요|이랑|랑|하고|에게|한테|께|로|에|의|은|는|이|가|을|를|과|와|도|만|야)?(?:$|[^가-힣A-Za-z0-9])|\d))[가-힣○〇]{2,}[초중](?=(?:(?:에서부터|에서는|에서도|에서|으로|이나|까지|부터|처럼|보다|라고|이고|입니다|이에요|예요|에요|이랑|랑|하고|에게|한테|께|로|에|의|은|는|이|가|을|를|과|와|도|만|야)?(?:$|[^가-힣A-Za-z0-9])|\d))|(?:^|[^가-힣])(?:[가-힣○〇]{2,}(?:여|외|과|예|체|공|상|농)|[가-힣○〇]+(?:영재|마이스터|자사|정보|디지털|소프트웨어|로봇|항공|해양|국제|자율))고(?=(?:(?:에서부터|에서는|에서도|에서|으로|이나|까지|부터|처럼|보다|라고|이고|입니다|이에요|예요|에요|이랑|랑|하고|에게|한테|께|로|에|의|은|는|이|가|을|를|과|와|도|만|야)?(?:$|[^가-힣A-Za-z0-9])|\d))|(?:^|[^가-힣])[가-힣○〇]{2,}고(?=(?:등학교|교|학생|교사|선생|출신|\s*\d+\s*(?:학년|반)))/;
   function hasPriv(s) { const t = norm(s).replace(DASH, '-'), p = t.replace(/\//g, '-'); return PHONE.test(p) || RRN.test(p) || EMAIL.test(t); }
   function hasSchool(s) { return SCHOOL.test(norm(s).replace(DASH, '-')); }
-  function containsPrivateText(value) { return hasPriv(value) || hasSchool(value); }
   const WORLD_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6C7HcLRfK1vi_11IUKEJywVTHTf4SQTjiNJGZhLZgkd0LzsXyuHNd0Px-jOnATLR9rQIEdgl-im5y/pub?gid=2121750750&single=true&output=csv';
   const page = new URL(location.href);
   const css = document.createElement('style');
@@ -805,7 +804,7 @@
       let from=0;
       const secs=sections.map(([to,off,text],i)=>{
         if(!Number.isFinite(to)||to<=from||to>end-start+.01||!Number.isFinite(off)||Math.abs(off)>180000||
-           typeof text!=='string'||containsPrivateText(text)||(text && window.lintErrors?.(text)?.length))throw Error();
+           typeof text!=='string'||hasPriv(text)||(text && window.lintErrors?.(text)?.length))throw Error();
         const sec={id:i+1,name:'구간 '+(i+1),start:from,end:to,off,code:text};
         from=to;return sec;
       });
@@ -819,7 +818,7 @@
     const {id,start,end}=st.youtube;
     const sections=st.secs.map((sec,i)=>{
       const text=String(sec.code||'');
-      if(containsPrivateText(text))throw Error('개인 정보가 있는지 구간 '+(i+1)+'을 확인해 주세요.');
+      if(hasPriv(text))throw Error('구간 '+(i+1)+'에 전화번호나 이메일이 있는지 확인해 주세요.');
       const clean=text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,' ').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).join('\n');
       if(clean && window.lintErrors?.(clean)?.length)throw Error('구간 '+(i+1)+'의 코드 오류를 먼저 고쳐 주세요.');
       return [sec.end,sec.off||0,clean];
@@ -1273,10 +1272,11 @@
   dialog.innerHTML = `<form>
     <h2 id="galTitle"></h2><button type="button" id="galCross" aria-label="닫기">✕</button>
     <label>동작 이름 <span id="galCount">0/12</span><input type="text" name="motion" maxlength="12" autofocus></label>
+    <label>만든 사람 <input type="text" name="maker" maxlength="12" autocomplete="off" placeholder="비우면 별명이 붙어요"></label>
     <label>종류 <select name="cat"><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
     <label><input type="checkbox" name="allow" aria-describedby="galWorldUse"> 다른 학교 친구들에게도 보여도 좋아요</label>
     <small id="galWorldUse">선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.</small>
-    <small>이름은 받지 않아요. 별명이 자동으로 붙어요. 같은 컴퓨터에서는 모둠을 바꿔도 1분 뒤에 다시 보낼 수 있어요.</small>
+    <small id="galMakerUse">만든 사람은 우리 반·우리 학교에만 보여요. 전화번호·이메일은 쓰지 않아요.</small>
     <div id="galError" role="alert"></div>
     <div><button type="submit" title="동작 이름과 종류를 정했으면 반 갤러리에 작품을 보내요.">작품 보내기</button> <button type="button" id="galClose">닫기</button></div>
   </form>`;
@@ -1287,6 +1287,7 @@
   const send = form.querySelector('[type="submit"]');
   const count = () => { document.getElementById('galCount').textContent = fields.motion.value.length + '/12'; };
   fields.motion.oninput = count;
+  fields.allow.onchange = () => { document.getElementById('galWorldUse').hidden = !fields.allow.checked; };
   document.getElementById('galCross').onclick = document.getElementById('galClose').onclick = () => dialog.close();
   const roomChanged = '반 연결이 바뀌었어요. 작업을 저장한 뒤 새로고침하고 반을 확인해 주세요.';
   function sameRoom() {
@@ -1315,7 +1316,8 @@
   localSave.onclick=()=>{
     try{
       const name=fields.motion.value.trim();
-      if(!name||containsPrivateText(name))throw Error('개인 정보 없이 공연 이름을 적어 주세요.');
+      if(!name)throw Error('공연 이름을 적어 주세요.');
+      if(hasPriv(name))throw Error('전화번호나 이메일은 빼 주세요.');
       const row={name,code:pack(),t:Date.now()};
       const previous=deviceRows();
       if(previous.length>=20)throw Error('보관함 20개가 찼어요. 필요 없는 공연을 먼저 삭제해 주세요.');
@@ -1343,20 +1345,20 @@
       return;
     }
     team = Number.parseInt(window.TeamNo?.get(), 10) || 0;
-    document.getElementById('galTitle').textContent = '📤 내 동작 자랑하기 — ' + room?.ban + ' 반 · ' + team + '모둠';
+    document.getElementById('galTitle').textContent = '📤 자랑하기 — ' + room?.ban + ' 반 · ' + team + '모둠';
     form.reset();
     fields.allow.closest('label').hidden = !!room?.localOnly;
-    document.getElementById('galWorldUse').hidden = !!room?.localOnly;
-    document.getElementById('galWorldUse').textContent=sharingShow?'선생님 승인 후 다른 학교에도 유튜브 영상 정보와 공연 코드가 함께 공개될 수 있어요.':'선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.';
+    document.getElementById('galWorldUse').hidden = true;      // «다른 학교» 를 켰을 때만 알려 준다
+    document.getElementById('galWorldUse').textContent=sharingShow?'다른 학교에는 별명만 보여요. 선생님 승인 후 다른 학교에도 유튜브 영상 정보와 공연 코드가 함께 공개될 수 있어요.':'다른 학교에는 별명만 보여요. 선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.';
     fields.motion.parentElement.firstChild.textContent=sharingShow?'공연 이름 ':'동작 이름 ';
     fields.cat.parentElement.hidden=sharingShow;
+    fields.maker.parentElement.hidden=document.getElementById('galMakerUse').hidden=!connected;
     localSave.hidden=!sharingShow;send.hidden=!connected;
     send.title=sharingShow?'반 갤러리에 공연을 보내요':'반 갤러리에 동작을 보내요';
     if(sharingShow){
       document.getElementById('galTitle').textContent='🎭 공연 자랑하기';
       fields.cat.value='춤';
       fields.allow.closest('label').hidden=!connected||!!room?.localOnly;
-      document.getElementById('galWorldUse').hidden=!connected||!!room?.localOnly;
     }
     count();
     error.textContent = sharingShow?'유튜브 구간과 동작 코드를 함께 담아요.'+(!connected?' 우리 반에 보내려면 선생님이 알려 준 링크로 들어와요.':''):'';
@@ -1372,10 +1374,10 @@
     const code = sharingShow?raw:raw.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*/g, '')
       .split(/\r?\n/).map(line => line.trimEnd()).filter(line => line.trim()).join('\n').trim();
     const name = fields.motion.value.trim();
-    if (containsPrivateText(name) || containsPrivateText(raw) || containsPrivateText(code)) {
-      error.textContent = '전화번호, 이메일, 학교·학년반 같은 글은 보낼 수 없어요';
-      return;
-    }
+    const maker = fields.maker.value.trim(), wide = fields.allow.checked && !room.localOnly;
+    if ([name,maker,raw,code].some(hasPriv)) { error.textContent = '전화번호나 이메일은 보낼 수 없어요'; return; }
+    if (wide && [name,code].some(hasSchool)) { error.textContent = '다른 학교에도 보이려면 학교·반 이름을 빼 주세요'; return; }
+    if (wide && [...maker].length > 1 && (name+'\n'+code).replace(/\s/g,'').includes(maker.replace(/\s/g,''))) { error.textContent = '다른 학교에도 보이려면 작품 이름에서 만든 사람을 빼 주세요'; return; }
     if (!/\bWork\s*\(/.test(code)) { error.textContent = '먼저 코드를 써요'; return; }
     const first = !sharingShow && window.lintErrors?.(raw)?.[0];
     if (first) { error.style.whiteSpace = 'pre-line'; error.textContent = [first.ln + '번째 줄을 먼저 고쳐요', first.msg, first.fix].filter(Boolean).join('\n'); return; }
@@ -1384,7 +1386,7 @@
     send.disabled = open.disabled = true;
     error.textContent = '';
     try {
-      const payload = {act:'submit',team,name,cat:fields.cat.value,code,allow:fields.allow.checked,cid};
+      const payload = {act:'submit',team,name,maker,cat:fields.cat.value,code,allow:fields.allow.checked,cid};
       const result = room.localOnly ? await callSchool(payload) : await timedFetch(room.url, {
         method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
         body:JSON.stringify({...payload,ban:room.ban,key:room.key})
@@ -1404,9 +1406,11 @@
         }
         dialog.close();
         toast(({wait:'선생님 확인을 기다려요', ban:'우리 반에 공개됐어요', school:'우리 학교에 공개됐어요'})[result.shown] || '작품을 보냈어요');
+        if (maker && !result.maker) toast('작품은 보냈지만 이름은 못 넣었어요. 선생님 시트가 예전 버전이에요');
       } else if (result.wait || /잠시 뒤/.test(result.msg || '')) {
         error.textContent = (Math.ceil(Number(result.wait)) || 60) + '초 뒤에 다시 보내 주세요.';
-      } else error.textContent = result.msg || '보내지 못했어요';
+      } else if (/^전화번호나 이메일/.test(result.msg || '') && [name,code].some(hasSchool)) error.textContent = '선생님 시트가 예전 버전이라 학교·반 이름은 아직 못 보내요. 빼고 보내 주세요';      // 새 시트는 학교·반을 막지 않는다
+      else error.textContent = result.msg || '보내지 못했어요';
     } catch (err) {
       error.textContent = connectionHelp(err);
     } finally {

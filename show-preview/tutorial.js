@@ -1112,7 +1112,7 @@ neo.color(0, 0, 0)`,
       {sel:'#edPhys',mode:'show',example:'showPhysics',
         txt:'<b>로봇이 균형을 잘 잡나요?</b><br>재생을 멈추고 «⚖️ 물리 모드»를 켜요. 화면에서 발이 미끄러지거나 몸이 기우는지 살펴봐요.'});
     if(video){
-      steps.push({sel:'#galSend',mode:'show',txt:'<b>친구들과 공연 나누기</b><br>반 링크로 들어가 «📤 자랑»에서 작품 제목을 적고(내 이름은 쓰지 않아요) «작품 보내기»를 눌러요.<br><small>선생님 승인이 필요할 수 있어요.</small>'},
+      steps.push({sel:'#galSend',mode:'show',txt:'<b>친구들과 공연 나누기</b><br>반 링크로 들어가 «📤 자랑»에서 작품 제목을 적고 «작품 보내기»를 눌러요.<br><small>선생님 승인이 필요할 수 있어요.</small>'},
         {sel:tabBtn('gallery'),mode:'show',last:true,txt:'<b>친구의 공연 바꿔 보기</b><br>«갤러리 → 우리 반 → 공연»에서 «가져와서 편집»을 눌러요. 복사본을 바꿔도 원래 작품은 그대로예요.'});
     }
     return steps;
