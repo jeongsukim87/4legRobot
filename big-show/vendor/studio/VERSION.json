@@ -1,0 +1,36 @@
+{
+  "studioSite": "cb86656",
+  "firmwareCodeDate": "26122401",
+  "standardCal": [
+    144,
+    83,
+    78,
+    45,
+    100,
+    58,
+    38,
+    95,
+    103,
+    136,
+    82,
+    119
+  ],
+  "files": {
+    "firmware/studio_core.ts": "0883cb2549e65925",
+    "firmware/studio_matrix.ts": "b5f58a694469e420",
+    "firmware/studio_neo.ts": "2c51796c60b369ba",
+    "vendor/studio/robot_link.js": "a53152c1f8f1bacd",
+    "vendor/studio/microbit-connection.js": "23c547ed1cdab949",
+    "vendor/studio/lzma.js": "1e570ec6dadf06be",
+    "vendor/studio/neo_palette.js": "e3ffb92439b67d3d",
+    "vendor/studio/matrix_display.js": "8c2b06dbca9b637b",
+    "vendor/studio/three.min.js": "7ae04663bb431808",
+    "vendor/studio/OrbitControls.js": "02bb4ade710f3e60",
+    "vendor/studio/music_cut.js": "0655e185e8b33e70",
+    "vendor/studio/motion_dict.js": "5b86b2d2f8a3c092",
+    "vendor/studio/motion.js": "f355a8383b5a612e",
+    "vendor/studio/blocks.js": "a63464c508a16612",
+    "vendor/studio/blocks.css": "8aa0b1725fcfe629",
+    "vendor/studio/songs.js": "ecaf452c6ea100bd"
+  }
+}

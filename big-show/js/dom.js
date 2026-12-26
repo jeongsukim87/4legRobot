@@ -1,0 +1,21 @@
+/* 화면 만들기 도우미. 글자는 늘 글자로만 넣는다 — 학생이 쓴 제목·코드가 화면 코드로 바뀌지 않게 */
+let dialogBlocked = () => false;
+export function setDialogGuard(guard) { dialogBlocked = guard; }
+export function confirmIdle(message) { return !dialogBlocked() && confirm(message); }
+
+export const $ = id => document.getElementById(id);
+export function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) { if (v == null) continue; if (k.startsWith('aria-')) { e.setAttribute(k, v); continue; } if (v === false) continue; if (k.startsWith('on')) e[k] = v; else if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); }
+  e.append(...kids.flat(9).filter(k => k != null && k !== false)); return e;
+}
+let toastT; export const toast = (m, bad) => { const t = $('toast'); t.textContent = m; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, Math.min(bad ? 10000 : 7000, Math.max(bad ? 4000 : 1800, m.length * 70))); };
+export async function copyText(text) {
+  try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return; } } catch { /* 아래 방법으로 한 번 더 */ }
+  const ta = h('textarea', { value: text, style: 'position:fixed;opacity:0;pointer-events:none' }); document.body.append(ta); ta.select();
+  const ok = document.execCommand?.('copy'); ta.remove();
+  if (!ok) throw new Error('복사하지 못했어요. 직접 선택해서 Ctrl+C 로 복사해 주세요.');
+}
+/* 단추 하나 = 일 하나: 끝날 때까지 잠그고, 오류는 말로 알려 준다 */
+export const act = fn => async e => { e?.preventDefault?.(); const b = e?.submitter || e?.currentTarget; if (b?.tagName === 'BUTTON') b.disabled = true; try { await fn(e); } catch (x) { console.error(x); toast(x.message || String(x), true); } finally { if (b?.tagName === 'BUTTON') b.disabled = false; } };
+export const btn = (label, fn, cls, more) => h('button', { type: 'button', class: cls, onclick: act(fn), ...more }, label);
