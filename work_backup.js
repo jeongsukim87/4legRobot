@@ -397,7 +397,7 @@
       leavingSeat = true;
       await handleFor(oldId, null);
       try {
-        SEAT_LOCAL.forEach(key => localStorage.removeItem(key));
+        SEAT_LOCAL.concat(Object.keys(localStorage).filter(key => key === 'coopMail' || key.startsWith('coop.'))).forEach(key => localStorage.removeItem(key));
         SEAT_SESSION.forEach(key => sessionStorage.removeItem(key));
       } catch (_) { alert('반 기록을 다 지우지 못했어요. 선생님께 알려 주세요.'); }
     }

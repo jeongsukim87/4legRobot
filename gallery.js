@@ -8,7 +8,6 @@
   const SCHOOL = /[가-힣A-Za-z○〇]+(?:초등|중|고등)학교|\d+\s*학년\s*\d+\s*반|\d+\s*[-/]\s*\d+\s*반|(?:^|[^가-힣])(?!(?:[가-힣]*(?:수업|연수|작업|실행|로딩|준비|진행|사용|확인|연결|작동|개발|제작|조립|코딩|저장|테스트|보정|재생|편집|실험|공연|설치|전송|굽기|충전|대기|이동|측정|분석|출력|연습|조종|미션|동작|공유|시험|촬영|녹화|감상|구경|고민|수정|점검|검사|계산|생각|통신|회전|반복|시작|복귀|정지|[가-힣]?는)중|[가-힣]*(?:밀리|마이크로|나노)초|(?:최|당|애|기|연|월|식|양|약|잡|화|태|시|원|수|해|건)초|집중|비중|신중|가중|하중|체중|도중|한중|연중|방중|기중|공중|수중|우중|정중|어중|이중|그중|나중)(?:(?:에서부터|에서는|에서도|에서|으로|이나|까지|부터|처럼|보다|라고|이고|입니다|이에요|예요|에요|이랑|랑|하고|에게|한테|께|로|에|의|은|는|이|가|을|를|과|와|도|만|야)?(?:$|[^가-힣A-Za-z0-9])|\d))[가-힣○〇]{2,}[초중](?=(?:(?:에서부터|에서는|에서도|에서|으로|이나|까지|부터|처럼|보다|라고|이고|입니다|이에요|예요|에요|이랑|랑|하고|에게|한테|께|로|에|의|은|는|이|가|을|를|과|와|도|만|야)?(?:$|[^가-힣A-Za-z0-9])|\d))|(?:^|[^가-힣])(?:[가-힣○〇]{2,}(?:여|외|과|예|체|공|상|농)|[가-힣○〇]+(?:영재|마이스터|자사|정보|디지털|소프트웨어|로봇|항공|해양|국제|자율))고(?=(?:(?:에서부터|에서는|에서도|에서|으로|이나|까지|부터|처럼|보다|라고|이고|입니다|이에요|예요|에요|이랑|랑|하고|에게|한테|께|로|에|의|은|는|이|가|을|를|과|와|도|만|야)?(?:$|[^가-힣A-Za-z0-9])|\d))|(?:^|[^가-힣])[가-힣○〇]{2,}고(?=(?:등학교|교|학생|교사|선생|출신|\s*\d+\s*(?:학년|반)))/;
   function hasPriv(s) { const t = norm(s).replace(DASH, '-'), p = t.replace(/\//g, '-'); return PHONE.test(p) || RRN.test(p) || EMAIL.test(t); }
   function hasSchool(s) { return SCHOOL.test(norm(s).replace(DASH, '-')); }
-  function containsPrivateText(value) { return hasPriv(value) || hasSchool(value); }
   const WORLD_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6C7HcLRfK1vi_11IUKEJywVTHTf4SQTjiNJGZhLZgkd0LzsXyuHNd0Px-jOnATLR9rQIEdgl-im5y/pub?gid=2121750750&single=true&output=csv';
   const page = new URL(location.href);
   const css = document.createElement('style');
@@ -23,15 +22,16 @@
     .performance footer a{display:grid;place-items:center;box-sizing:border-box;border:1px solid #3b5274;border-radius:7px;color:#cfe0ff;text-decoration:none}.performance footer button:last-child:not(.pri){flex:none}
     .performance footer{display:flex;gap:6px;flex-wrap:wrap}
     body[data-mode="show"] #galSend{display:inline-flex}
-    #galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #abb9cd;
-      border-radius:14px;padding:18px;color:#172a40;background:white}
+    #galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #526387;
+      border-radius:14px;padding:18px;color:#eef3ff;background:#1b2237;box-shadow:0 8px 26px #0009}
     #galDialog::backdrop {background:#15223788}
     #galDialog form {display:grid;gap:12px}
     #galDialog h2 {font-size:17px;margin:0;padding-right:28px}
     #galDialog input[type=text],#galDialog select {box-sizing:border-box;width:100%;padding:6px}
-    #galDialog small {line-height:1.5}
+    #galDialog small {line-height:1.5;color:#b1c7e9}
     #galCross {position:absolute;right:10px;top:10px}
-    #galError {color:#a01521}
+    #galError {color:#ffb4a6;font-size:13px;line-height:1.5}
+    #galError.note {color:#b1c7e9}
     #galError:empty {display:none}
     body.gpreview #main {position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
     body.gpreview :is(#side,#split,#modeTabs,#coach,#pouchBox,#bFeedback,#fbBack),
@@ -40,9 +40,9 @@
       border-radius:8px;padding:5px 8px}
     #galReplay button {margin-left:8px}
     #galPanel {font-size:15px;overflow-wrap:anywhere;min-width:0}
-    #galPanel :is(button,select,summary) {font-size:14px;min-height:44px;cursor:pointer}
-    #galPanel .galOpenBtn{display:block;width:100%;min-height:32px;padding:6px 10px;font-size:13px;line-height:1.3}
-    #galPanel summary {line-height:44px}
+    #galPanel :is(button,select,summary) {font-size:13px;min-height:32px;cursor:pointer}
+    #galPanel .galOpenBtn{display:block;width:100%;min-height:32px;padding:5px 10px;font-size:13px;line-height:1.3}
+    #galPanel summary {line-height:32px}
     #galPanel .galRow {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
     #galPanel [aria-pressed=true] {outline:2px solid #64aaff;outline-offset:-2px}
     #galWin {position:absolute;z-index:30;left:2%;top:2%;width:96%;height:96%;max-width:100%;max-height:100%;
@@ -81,18 +81,18 @@
     .galCard{border:1px solid #33425f;transition:border-color .15s,transform .15s}.galCard:hover,.galCard:focus-visible{border-color:#74baff;transform:translateY(-2px)}
     .galCard>span,.galCard>small{color:#a9bbdc;font-size:12.5px}
     #galPanel #galTabs{display:flex;flex-direction:column;gap:3px;margin:8px 0}
-    #galTabs button{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 10px;border:0;border-left:7px solid var(--cat);border-radius:0 8px 8px 0;background:#161e30;color:var(--cat);font-size:14px;text-align:left}
+    #galTabs button{display:flex;align-items:center;gap:8px;min-height:33px;padding:0 10px;border:0;border-left:5px solid var(--cat);border-radius:0 8px 8px 0;background:#161e30;color:var(--cat);font-size:13px;text-align:left}
     #galTabs button:hover{background:color-mix(in srgb,var(--cat) 14%,#161e30)}
     #galTabs button[aria-pressed=true]{background:color-mix(in srgb,var(--cat) 26%,#161e30);font-weight:700;outline:0}
     #galTabs i{font-style:normal;width:22px;text-align:center}#galTabs small{margin-left:auto;color:#8fa3c8;font-size:11.5px;font-weight:400}
     #galPanel #galDevice{margin-top:9px}
-    #galBrag{margin:9px 0 6px}#galBrag>summary{list-style:none;min-height:42px;line-height:42px!important;border-radius:9px;background:#4c9bff;color:#fff;font-weight:700;text-align:center}#galBrag>summary::-webkit-details-marker{display:none}
+    #galBrag{margin:7px 0 6px}#galBrag>summary{list-style:none;min-height:33px;line-height:33px!important;border-radius:9px;background:#4c9bff;color:#fff;font-weight:700;text-align:center}#galBrag>summary::-webkit-details-marker{display:none}
     #galBrag>div{display:flex;gap:6px;margin-top:6px}#galBrag>div button{flex:1}
     #galPanel #galSent>summary{padding:0 10px;font-size:13px;color:#b9c8e6}
     #galTop{min-height:36px}#galKinds,#galChips{display:flex;gap:4px;min-width:0}#galKinds{padding:3px;border-radius:10px;background:#0f1728}#galKinds button{min-width:84px;border:0;background:none}#galKinds button[aria-pressed=true]{background:#2f6fc4;outline:0;font-weight:700}
     #galChips{overflow-x:auto;scrollbar-width:none}#galChips[hidden]{display:none}#galChips button{border-radius:99px;padding:4px 12px;white-space:nowrap}#galChips button[aria-pressed=true]{background:#e8f1ff;color:#17305c;outline:0}
     .galGap{flex:1}.galHide{display:none!important}#galPager{justify-content:center;margin-top:12px}
-    .galBlank{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:max(24px,9vh) 12px;text-align:center}.galBlank .hsPic{width:min(250px,62vw)!important;height:auto!important;max-width:none!important}.galBlank p{margin:0;font-size:16px;word-break:keep-all}.galBlank div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.galBlank button{min-height:40px;padding:6px 16px}.galBlank button:first-child{background:#4c9bff;border-color:#4c9bff;color:#fff}
+    .galBlank{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:max(24px,9vh) 12px;text-align:center}.galBlank .hsPic{width:min(250px,62vw)!important;height:auto!important;max-width:none!important}.galBlank p{margin:0;font-size:16px;word-break:keep-all}.galBlank div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.galBlank button{min-height:33px;padding:4px 14px}.galBlank button:first-child{background:#4c9bff;border-color:#4c9bff;color:#fff}
     #galWin.blank #galStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     #galNow,#galNowActs{display:none}#galWin.fold :is(#galNow,#galNowActs){display:flex;align-items:center;gap:8px}#galNow small{color:#a9bbdc}
     .galOnlyPhone{display:none!important}
@@ -102,6 +102,7 @@
     }
     body[data-mode=gallery] #galWin.fold{left:10px!important;right:auto!important;top:8px!important;bottom:auto!important;max-width:calc(100% - 20px)}
     body[data-mode=gallery] #galWin.fold #galExit{display:none}body.galWatch #bar{visibility:hidden}
+    #galWin.galHome{animation:galHome .35s ease-out}@keyframes galHome{from{opacity:0;transform:scale(.97)}}
     #galWin.fold #galBack{background:#4c9bff;border-color:#4c9bff;color:#fff}
     @media(max-width:699px){
       .galOnlyPhone{display:block!important}#galBody #galTabs{display:flex;gap:6px;margin:0 -10px 8px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
@@ -277,7 +278,7 @@
     bridgeRequests.get(d.id)?.(d.result);
   });
   function callSchool(payload) {
-    if (!bridgeOrigin) throw Object.assign(new Error(),{galleryMessage:'학교 계정으로 로그인한 뒤 선생님이 준 학교 갤러리 링크를 다시 열어 주세요.'});
+    if (!bridgeOrigin) throw Object.assign(new Error(),{galleryMessage:'학교 계정으로 로그인한 뒤 선생님이 알려 준 학교 갤러리 링크를 다시 열어 주세요.'});
     return new Promise((resolve,reject) => {
       const id = ++bridgeId;
       const timer = setTimeout(() => { bridgeRequests.delete(id); reject(new Error('timeout')); },15000);
@@ -285,6 +286,8 @@
       parent.postMessage({type:'robot-school-gallery',channel:bridgeChannel,id,payload},bridgeOrigin);
     });
   }
+  /* 공연 «같이 만들기» 도 우리 반 연결을 그대로 쓴다 */
+  window.classLink = () => connected ? { url: room.url, ban: room.ban, key: room.key, local: !!room.localOnly, school: callSchool } : null;
   const template = document.getElementById('galleryTab');
   template.replaceWith(template.content);
   const panel = document.createElement('section');
@@ -294,7 +297,7 @@
   /* 왼쪽은 «어디 작품을 볼까», 오른쪽은 작품만 (2026-12-25 — 코덱스·안티와 같이 정함) */
   const places = document.createElement('nav');
   places.id = 'galTabs';
-  places.setAttribute('aria-label','어디 작품을 볼까요');
+  places.setAttribute('aria-label','누구의 작품을 볼까요');
   places.innerHTML = [['galClass','#6fb1ff','🧑‍🤝‍🧑','우리 반'],['galSchool','#c3a0ff','🏫','우리 학교'],['galWorld','#5fd6c4','🌏','모두의 갤러리'],['galDict','#ffd06b','📚','동작 사전'],['galDevice','#ff9fc6','💾','내 공연 보관함']]
     .map(([id,color,icon,name]) => `<button type="button" id="${id}" style="--cat:${color}"><i>${icon}</i><span>${name}</span><small></small></button>`).join('');
   const brag = document.createElement('details');
@@ -365,8 +368,8 @@
     if (error?.galleryMessage) return error.galleryMessage;
     if (navigator.onLine === false) return '갤러리는 인터넷 연결이 필요해요. 연결한 뒤 다시 눌러 보세요.';
     if (school) return room?.localOnly
-      ? '학교 계정으로 로그인했는지 확인하고 선생님이 준 반 링크를 다시 열어 보세요.'
-      : '갤러리에 연결하지 못했어요. 인터넷을 확인하고 선생님이 준 최신 반 링크를 다시 열어 보세요.';
+      ? '학교 계정으로 로그인했는지 확인하고 선생님이 알려 준 우리 반 링크를 다시 열어 보세요.'
+      : '갤러리에 연결하지 못했어요. 인터넷을 확인하고 선생님이 알려 준 새 우리 반 링크를 다시 열어 보세요.';
     return '모두의 갤러리에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 보세요.';
   }
   async function timedFetch(input, init, read, ms = 15000) {
@@ -448,6 +451,19 @@
       console.error(error);
     }
     if (!watch.returnToList || watching !== watch) return;
+    if (document.body.classList.contains('galWatch')) {      // 마지막 자세를 잠깐 보여 주고 돌아간다. 3D 화면을 돌려 보는 중이면 손을 뗄 때까지 기다린다
+      const say = win.querySelector('#galNow small');
+      if (say) say.textContent = '👏 끝! 곧 목록으로 돌아가요';
+      let until = performance.now() + 1300, held = false;
+      const view = renderer.domElement, hold = () => { held = true; }, free = () => { if (held) { held = false; until = performance.now() + 1300; } };
+      view.addEventListener('pointerdown', hold); view.addEventListener('wheel', hold, {passive:true}); view.addEventListener('wheel', free, {passive:true});
+      addEventListener('pointerup', free); addEventListener('pointercancel', free);
+      while (watching === watch && (held || performance.now() < until)) await new Promise(requestAnimationFrame);
+      view.removeEventListener('pointerdown', hold); view.removeEventListener('wheel', hold); view.removeEventListener('wheel', free);
+      removeEventListener('pointerup', free); removeEventListener('pointercancel', free);
+      if (watching !== watch) return;
+      win.classList.add('galHome'); setTimeout(() => win.classList.remove('galHome'), 400);
+    }
     const focus = document.activeElement;
     fold(false, false);
     fit();
@@ -789,7 +805,7 @@
       let from=0;
       const secs=sections.map(([to,off,text],i)=>{
         if(!Number.isFinite(to)||to<=from||to>end-start+.01||!Number.isFinite(off)||Math.abs(off)>180000||
-           typeof text!=='string'||containsPrivateText(text)||(text && window.lintErrors?.(text)?.length))throw Error();
+           typeof text!=='string'||hasPriv(text)||(text && window.lintErrors?.(text)?.length))throw Error();
         const sec={id:i+1,name:'구간 '+(i+1),start:from,end:to,off,code:text};
         from=to;return sec;
       });
@@ -797,13 +813,14 @@
       return {youtube:{id,start,end},delayMs:delay,scale,secs,cur:1,nextId:secs.length+1,tempo};
     }catch{return null;}
   }
+  const NEED_YT='공연 자랑은 🎭 공연 탭에서 «▶ YouTube 불러오기»로 고른 음악만 돼요';
   function pack(){
     const st=window.ShowCtl.snapshot();
-    if(!st.youtube)throw Error('공연 탭에서 YouTube 음악을 먼저 불러와 주세요.');
+    if(!st.youtube)throw Error(NEED_YT);
     const {id,start,end}=st.youtube;
     const sections=st.secs.map((sec,i)=>{
       const text=String(sec.code||'');
-      if(containsPrivateText(text))throw Error('개인 정보가 있는지 구간 '+(i+1)+'을 확인해 주세요.');
+      if(hasPriv(text))throw Error('구간 '+(i+1)+'에 전화번호나 이메일이 있는지 확인해 주세요.');
       const clean=text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,' ').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).join('\n');
       if(clean && window.lintErrors?.(clean)?.length)throw Error('구간 '+(i+1)+'의 코드 오류를 먼저 고쳐 주세요.');
       return [sec.end,sec.off||0,clean];
@@ -829,7 +846,7 @@
     }
     /* 공연도 동작처럼 움직이는 그림으로: 구간의 동작을 차례로 이어서 보여 준다 */
     const moves=st.secs.map(sec=>sec.code).filter(Boolean).join('\n'),take=()=>card.querySelector('.pri').click();
-    const watch=()=>{nowBar(item.name,'🔇 음악 없이 동작만 보여요',[['🎭 가져오기',take]]);fold(true);playCardPreview({item:{name:item.name,code:moves},card,returnToList:false});};
+    const watch=()=>{nowBar(item.name,'🔇 음악 없이 동작만 보여요',[['🎭 가져오기',take]]);fold(true);playCardPreview({item:{name:item.name,code:moves},card,returnToList:true});};
     card.onclick=e=>{if(!e.target.closest('footer'))watch();};
     card.onkeydown=e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();watch();}};
     cards.set(card,{item:{code:moves},key:'show:'+codeHash(moves),art:card.querySelector('.galArt')});observer.observe(card);
@@ -886,7 +903,7 @@
   }
   function drawBlank() {
     const world = ['🌏 모두의 갤러리 보기', () => jump('galWorld')], dict = ['📚 동작 사전 보기', () => jump('galDict')], show = ['✨ 내 작품 자랑하기', () => { brag.open = true; brag.querySelector('button').focus(); }];
-    if (mood === 'off') blank('invite','선생님이 준 우리 반 링크(또는 QR)로 한 번 열면 보여요', world, dict);
+    if (mood === 'off') blank('invite','선생님이 알려 준 링크로 들어오면 우리 반 작품이 보여요', world, dict);
     else if (mood === 'error') blank('offline','작품을 불러오지 못했어요', ['🔄 다시 불러오기', () => load(true)], dict);
     else if (kind === 'galDevice') blank('stage','공연을 만들고 «📤 자랑»에서 여기에 담아 둬요', ['🎭 공연 만들러 가기', () => document.querySelector('#modeTabs [data-m="show"]').click()]);
     else if (artworks.length && category.value !== '전체' && kind === 'galMotion') blank('frame','이 종류는 아직 없어요', ['전체 보기', () => { category.value = '전체'; category.onchange(); }]);
@@ -929,7 +946,7 @@
     const fromDictionary = source === 'dict';
     const fromWorld = source === 'world';
     const small = win.classList.contains('pouchPair') || Boolean(dictInsert);      // 코드 탭의 좁은 사전 창
-    const returnToList = small;      // 좁은 창에서만 다 보면 저절로 목록으로. 갤러리에서는 «← 목록으로» 를 누를 때까지 그대로 둔다
+    const returnToList = true;      // 다 보면 저절로 목록으로 돌아온다 (2026-12-25 선생님)
     const pouchOnly = fromWorld || (fromDictionary && win.classList.contains('pouchPair'));
     for (const item of visible.slice(pageIndex * size, (pageIndex + 1) * size)) {
       if(!fromDictionary && kind!=='galMotion'){showCard(item);continue;}
@@ -1005,7 +1022,7 @@
     if(kind!=='galMotion'){category.parentElement.hidden=sort.parentElement.hidden=true;}
     if(kind==='galDevice'){refresh.hidden=true;mood='ok';draw();return;}
     if (key === 'world' && !WORLD_CSV) { status.textContent = '모두의 갤러리는 준비 중이에요'; return; }
-    if (key !== 'world' && !connected) { status.textContent = '선생님이 준 최신 우리 반 링크(또는 QR)를 열어 주세요.'; mood = 'off'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
+    if (key !== 'world' && !connected) { status.textContent = ''; mood = 'off'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
     status.textContent = '작품을 불러오는 중이에요';
     refresh.disabled = true;
     try {
@@ -1045,7 +1062,7 @@
   new ResizeObserver(fitPairBottom).observe(playBar);
   function setWindowTitle(dictionary){
     win.setAttribute('aria-label',dictionary?'동작 사전':'갤러리');
-    win.querySelector('#galBar strong').textContent=dictionary?'📚 동작 사전':'🖼 갤러리';
+    win.querySelector('#galBar strong').textContent=dictionary?'📚 동작 사전':kind==='galDevice'?'💾 내 공연 보관함':PLACE[source];
   }
   function setPouchPair(enabled){
     const parent=win.parentElement;
@@ -1257,12 +1274,13 @@
   dialog.innerHTML = `<form>
     <h2 id="galTitle"></h2><button type="button" id="galCross" aria-label="닫기">✕</button>
     <label>동작 이름 <span id="galCount">0/12</span><input type="text" name="motion" maxlength="12" autofocus></label>
+    <label>만든 사람 <input type="text" name="maker" maxlength="12" autocomplete="off" placeholder="비우면 별명이 붙어요"></label>
     <label>종류 <select name="cat"><option>걷기</option><option>춤</option><option>인사</option><option>묘기</option><option>기타</option></select></label>
     <label><input type="checkbox" name="allow" aria-describedby="galWorldUse"> 다른 학교 친구들에게도 보여도 좋아요</label>
     <small id="galWorldUse">선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.</small>
-    <small>이름은 받지 않아요. 별명이 자동으로 붙어요. 같은 컴퓨터에서는 모둠을 바꿔도 1분 뒤에 다시 보낼 수 있어요.</small>
+    <small id="galMakerUse">만든 사람은 우리 반·우리 학교에만 보여요. 전화번호·이메일은 쓰지 않아요.</small>
     <div id="galError" role="alert"></div>
-    <div><button type="submit" title="동작 이름과 종류를 정했으면 반 갤러리에 작품을 보내요.">작품 보내기</button> <button type="button" id="galClose">닫기</button></div>
+    <div><button type="submit" class="pri" title="동작 이름과 종류를 정했으면 반 갤러리에 작품을 보내요.">작품 보내기</button> <button type="button" id="galClose">닫기</button></div>
   </form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('form');
@@ -1271,6 +1289,7 @@
   const send = form.querySelector('[type="submit"]');
   const count = () => { document.getElementById('galCount').textContent = fields.motion.value.length + '/12'; };
   fields.motion.oninput = count;
+  fields.allow.onchange = () => { document.getElementById('galWorldUse').hidden = !fields.allow.checked; };
   document.getElementById('galCross').onclick = document.getElementById('galClose').onclick = () => dialog.close();
   const roomChanged = '반 연결이 바뀌었어요. 작업을 저장한 뒤 새로고침하고 반을 확인해 주세요.';
   function sameRoom() {
@@ -1297,9 +1316,11 @@
   }
   new MutationObserver(updateSend).observe(document.body,{attributes:true,attributeFilter:['data-mode']});updateSend();
   localSave.onclick=()=>{
+    error.className='';
     try{
       const name=fields.motion.value.trim();
-      if(!name||containsPrivateText(name))throw Error('개인 정보 없이 공연 이름을 적어 주세요.');
+      if(!name)throw Error('공연 이름을 적어 주세요.');
+      if(hasPriv(name))throw Error('전화번호나 이메일은 빼 주세요.');
       const row={name,code:pack(),t:Date.now()};
       const previous=deviceRows();
       if(previous.length>=20)throw Error('보관함 20개가 찼어요. 필요 없는 공연을 먼저 삭제해 주세요.');
@@ -1315,40 +1336,40 @@
     startSend(false);
   };
   bragShow.onclick = () => {
-    if (!window.ShowCtl?.snapshot?.()?.youtube) { toast('먼저 🎭 공연 탭에서 음악을 고르고 공연을 만들어 주세요'); return; }
     startSend(true);
   };
   open.onclick = () => startSend(showMode());
   function startSend(show) {
     if (!checkRoom()) return;
+    if (show && !window.ShowCtl?.snapshot?.()?.youtube) { toast(NEED_YT); return; }      // 이름을 다 적은 뒤에야 못 보낸다고 하지 않게
     sharingShow=show;
     if (!connected && !sharingShow) {
-      toast('선생님이 준 우리 반 링크(또는 QR)로 한 번 열어 주세요');
+      toast('선생님이 알려 준 링크로 들어와 주세요');
       return;
     }
     team = Number.parseInt(window.TeamNo?.get(), 10) || 0;
-    document.getElementById('galTitle').textContent = '📤 내 동작 자랑하기 — ' + room?.ban + ' 반 · ' + team + '모둠';
+    document.getElementById('galTitle').textContent = '📤 자랑하기 — ' + room?.ban + ' 반 · ' + team + '모둠';
     form.reset();
     fields.allow.closest('label').hidden = !!room?.localOnly;
-    document.getElementById('galWorldUse').hidden = !!room?.localOnly;
-    document.getElementById('galWorldUse').textContent=sharingShow?'선생님 승인 후 다른 학교에도 유튜브 영상 정보와 공연 코드가 함께 공개될 수 있어요.':'선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.';
+    document.getElementById('galWorldUse').hidden = true;      // «다른 학교» 를 켰을 때만 알려 준다
+    document.getElementById('galWorldUse').textContent=sharingShow?'다른 학교에는 별명만 보여요. 선생님 승인 후 다른 학교에도 유튜브 영상 정보와 공연 코드가 함께 공개될 수 있어요.':'다른 학교에는 별명만 보여요. 선생님 승인 후 모두의 갤러리에 공개된 동작 코드는 로봇 스튜디오 기능 개선에 활용될 수 있어요.';
     fields.motion.parentElement.firstChild.textContent=sharingShow?'공연 이름 ':'동작 이름 ';
     fields.cat.parentElement.hidden=sharingShow;
+    fields.maker.parentElement.hidden=document.getElementById('galMakerUse').hidden=!connected;
     localSave.hidden=!sharingShow;send.hidden=!connected;
     send.title=sharingShow?'반 갤러리에 공연을 보내요':'반 갤러리에 동작을 보내요';
     if(sharingShow){
       document.getElementById('galTitle').textContent='🎭 공연 자랑하기';
       fields.cat.value='춤';
       fields.allow.closest('label').hidden=!connected||!!room?.localOnly;
-      document.getElementById('galWorldUse').hidden=!connected||!!room?.localOnly;
     }
     count();
-    error.textContent = sharingShow?'유튜브 구간과 동작 코드를 함께 담아요.'+(!connected?' 반에 보내려면 선생님이 준 링크로 열어요.':''):'';
+    error.className='note';error.textContent = sharingShow?'유튜브 구간과 동작 코드를 함께 담아요.'+(!connected?' 우리 반에 보내려면 선생님이 알려 준 링크로 들어와요.':''):'';
     dialog.showModal();
     fields.motion.focus();
   }
   form.onsubmit = async event => {
-    event.preventDefault();
+    event.preventDefault();error.className='';
     if(sharingShow && !connected){localSave.click();return;}
     if (send.disabled || !checkRoom() || !connected) return;
     let raw=document.getElementById('pText').value;
@@ -1356,10 +1377,10 @@
     const code = sharingShow?raw:raw.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*/g, '')
       .split(/\r?\n/).map(line => line.trimEnd()).filter(line => line.trim()).join('\n').trim();
     const name = fields.motion.value.trim();
-    if (containsPrivateText(name) || containsPrivateText(raw) || containsPrivateText(code)) {
-      error.textContent = '전화번호, 이메일, 학교·학년반 같은 글은 보낼 수 없어요';
-      return;
-    }
+    const maker = fields.maker.value.trim(), wide = fields.allow.checked && !room.localOnly;
+    if ([name,maker,raw,code].some(hasPriv)) { error.textContent = '전화번호나 이메일은 보낼 수 없어요'; return; }
+    if (wide && [name,code].some(hasSchool)) { error.textContent = '다른 학교에도 보이려면 학교·반 이름을 빼 주세요'; return; }
+    if (wide && [...maker].length > 1 && (name+'\n'+code).replace(/\s/g,'').includes(maker.replace(/\s/g,''))) { error.textContent = '다른 학교에도 보이려면 작품 이름에서 만든 사람을 빼 주세요'; return; }
     if (!/\bWork\s*\(/.test(code)) { error.textContent = '먼저 코드를 써요'; return; }
     const first = !sharingShow && window.lintErrors?.(raw)?.[0];
     if (first) { error.style.whiteSpace = 'pre-line'; error.textContent = [first.ln + '번째 줄을 먼저 고쳐요', first.msg, first.fix].filter(Boolean).join('\n'); return; }
@@ -1368,7 +1389,7 @@
     send.disabled = open.disabled = true;
     error.textContent = '';
     try {
-      const payload = {act:'submit',team,name,cat:fields.cat.value,code,allow:fields.allow.checked,cid};
+      const payload = {act:'submit',team,name,maker,cat:fields.cat.value,code,allow:fields.allow.checked,cid};
       const result = room.localOnly ? await callSchool(payload) : await timedFetch(room.url, {
         method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
         body:JSON.stringify({...payload,ban:room.ban,key:room.key})
@@ -1388,9 +1409,11 @@
         }
         dialog.close();
         toast(({wait:'선생님 확인을 기다려요', ban:'우리 반에 공개됐어요', school:'우리 학교에 공개됐어요'})[result.shown] || '작품을 보냈어요');
+        if (maker && !result.maker) toast('작품은 보냈지만 이름은 못 넣었어요. 선생님 시트가 예전 버전이에요');
       } else if (result.wait || /잠시 뒤/.test(result.msg || '')) {
         error.textContent = (Math.ceil(Number(result.wait)) || 60) + '초 뒤에 다시 보내 주세요.';
-      } else error.textContent = result.msg || '보내지 못했어요';
+      } else if (/^전화번호나 이메일/.test(result.msg || '') && [name,code].some(hasSchool)) error.textContent = '선생님 시트가 예전 버전이라 학교·반 이름은 아직 못 보내요. 빼고 보내 주세요';      // 새 시트는 학교·반을 막지 않는다
+      else error.textContent = result.msg || '보내지 못했어요';
     } catch (err) {
       error.textContent = connectionHelp(err);
     } finally {

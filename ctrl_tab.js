@@ -53,6 +53,8 @@
 `;
   document.head.appendChild(css);
   const main = $('main'), hud = document.createElement('div'); hud.id = 'ctrlHud'; if (main) main.appendChild(hud);
+  /* 이 안내 상자가 떠 있으면 녹색 알림은 그 아래에 뜬다 (겹쳐서 둘 다 못 읽었다) */
+  new ResizeObserver(() => { for (const id of ['toast', 'flashPop']) $(id)?.style.setProperty('--hudH', hud.offsetHeight ? hud.offsetHeight + 8 + 'px' : '0px'); }).observe(hud);
   let sayT = 0; const say = t => { clearTimeout(sayT); hud.textContent = t || ''; hud.style.display = t ? 'block' : 'none'; };      // 새 자막이 나오면 앞 지우기 예약을 취소 (공통검토 #112)
   const sayLater = ms => { clearTimeout(sayT); sayT = setTimeout(() => say(''), ms); };
 

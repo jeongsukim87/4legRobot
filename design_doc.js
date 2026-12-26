@@ -18,7 +18,7 @@ const DesignDoc=(()=>{
    const thickness=old?.thickness??gen.thickness;
    const points=structuredClone(old?.points??gen.presets[0]);
    const objects=[object('blade',[0,0,0],[1,1,thickness],{points})];
-   const doc={objects,selection:[],snap:1,sym:old?.sym??true,thickness,memo:old?.why||''};
+   const doc={objects,selection:[],tag:'',from:0,snap:1,sym:old?.sym??true,thickness,memo:old?.why||''};
    syncBlade(doc);
    for(const stamp of old?.stamps||[]){
      const type=['sphere','cone','ribs','sphere'][stamp.type];
@@ -37,14 +37,14 @@ const DesignDoc=(()=>{
  }
  // Vertex buffers never change. Share them across snapshots.
  function copy(d){
-   return {...d,selection:d.selection.slice(),objects:d.objects.map(o=>({...o,
+   return {...d,tag:d.tag||'',from:d.from||0,selection:d.selection.slice(),objects:d.objects.map(o=>({...o,
      pos:o.pos.slice(),rot:o.rot.slice(),size:o.size.slice(),params:{...o.params,
        points:o.params.points?.map(v=>v.slice())}}))};
  }
  function history(doc){
    for(const o of doc.objects)if(o.type==='stl')o.params.baseSize??=o.size.slice();
    const past=[],future=[];
-   const key=d=>JSON.stringify(d,(k,v)=>k==='vertices'||k==='selection'?undefined:v);
+   const key=d=>JSON.stringify(d,(k,v)=>k==='vertices'||k==='selection'||k==='from'||k==='tag'&&!v?undefined:v);
    let last=copy(doc);
    return {past,future,reset(){past.length=future.length=0;last=copy(doc);},select(){last.selection=doc.selection.slice();},
      commit(){

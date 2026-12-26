@@ -30,7 +30,8 @@ const DesignPics=(()=>{
    small:'<path class="solid" d="M14 18h92v34H14Z"/><circle class="one" cx="60" cy="35" r="14"/><g class="few"><circle cx="30" cy="35" r="6"/><circle cx="50" cy="35" r="6"/><circle cx="70" cy="35" r="6"/><circle cx="90" cy="35" r="6"/></g>',
    /* 이렇게 만들어요 */
    take:'<path class="sheet" d="M52 34l34-14 30 16-34 18Z"/><path class="bag" d="M4 10h34v50H4Z"/><path class="slot" d="M9 16h10v10H9ZM23 16h10v10H23ZM9 31h10v10H9Z"/><g class="toy"><path d="M22 30h14v14H22Z"/><path class="hand" d="M32 41l12 5-5 2-2 5Z"/></g>',
-   size:'<g class="grow"><path d="M34 26h36v32H34Z"/></g><path class="dot" d="M31 55h6v6h-6ZM31 23h6v6h-6Z"/><g class="pull"><path class="dot" d="M67 23h6v6h-6Z"/><path class="hand" d="M72 28l12 5-5 2-2 5Z"/></g>',
+   size:bed+'<g class="grow"><path d="M24 40h34v20H24Z"/><path class="lid" d="M24 40l10-10h34L58 40Z"/></g><path class="dot" d="M21 57h6v6h-6Z"/><g class="pull"><path class="dot" d="M55 57h6v6h-6Z"/><path class="hand" d="M60 59l12 5-5 2-2 5Z"/></g>',
+   high:bed+'<g class="stretch"><path d="M38 42h34v20H38Z"/><path class="lid" d="M38 42l10-8h34l-10 8Z"/></g><g class="pullUp"><path class="dot sky" d="M56 34h7v7h-7Z"/><path class="hand" d="M62 39l12 5-5 2-2 5Z"/></g>',
    lift:bed+'<path class="ghosted" d="M42 40h36v22H42Z"/><g class="raise"><path class="solid" d="M42 40h36v22H42Z"/><path class="cone" d="M60 22l9 14H51Z"/></g>',
    turn:'<g class="spin"><path d="M42 20h36v30H42Z"/></g><path class="arc" d="M88 18a34 34 0 0 1 2 32"/><path class="tip" d="M84 12l9 3-5 8ZM86 56l8-3-1-8Z"/>',
    bore:'<path class="solid" d="M24 16h72v42H24Z"/><g class="drill"><circle cx="60" cy="37" r="13"/></g><circle class="gap" cx="60" cy="37" r="13"/>',
@@ -46,7 +47,7 @@ const DesignPics=(()=>{
  const css=`
  .dzPic{display:block;width:100%;height:auto;--c:#7ee2a8;overflow:hidden}
  .dzPic path,.dzPic circle{vector-effect:none}
- .dzPic .part,.dzPic .before,.dzPic .after,.dzPic .mover,.dzPic .toy,.dzPic .grow,.dzPic .spin{fill:#ffb76b}
+ .dzPic .part,.dzPic .before,.dzPic .after,.dzPic .mover,.dzPic .toy,.dzPic .grow,.dzPic .stretch,.dzPic .spin{fill:#ffb76b}.dzPic .lid{fill:#ffd08f}.dzPic .dot.sky{fill:#59faff}
  .dzPic .solid{fill:#ffb76b}.dzPic .bed{fill:#4c66a0}.dzPic .posts path{stroke:#ff7a3d;stroke-width:4;fill:none}
  .dzPic .nozzle{fill:#c9d3e8}.dzPic .strand{fill:#ffd3a1}.dzPic .rough{fill:none;stroke:#ff6b6b;stroke-width:2.5}
  .dzPic .servo .sBody,.dzPic .robot .sBody{fill:#6d86b8}.dzPic .servo .sEar{fill:#8fa6d3}.dzPic .servo .sTop{fill:#e8ecf5}
@@ -91,7 +92,8 @@ const DesignPics=(()=>{
   .p-scar .posts{animation:dzOff 4s infinite}.p-scar .rough{animation:dzShow 4s infinite}
   .p-down .mover{animation:dzDrop 4s infinite}.p-down .posts,.p-slope .posts,.p-flip .posts,.p-slope .before{animation:dzGone 4s infinite}
   .p-slope .after{animation:dzShow 4s infinite}.p-flip .mover{animation:dzFlip 4s infinite}
-  .p-take .toy{animation:dzTake 3.4s infinite}.p-size .grow{animation:dzGrow 3.4s infinite;transform-origin:34px 58px}.p-size .pull{animation:dzPull 3.4s infinite}
+  .p-take .toy{animation:dzTake 3.4s infinite}.p-size .grow{animation:dzGrow 3.4s infinite;transform-origin:24px 60px}.p-size .pull{animation:dzPull 3.4s infinite}.p-high .stretch{animation:dzStretch 3.4s infinite;transform-origin:38px 62px}.p-high .pullUp{animation:dzPullUp 3.4s infinite}
+  :is(.dzTour,.dzArt) .p-strong .beam{animation:dzBend 1.1s ease-in-out infinite alternate;transform-origin:20px 30px}:is(.dzTour,.dzArt) .p-strong .push{animation:dzPush 1.1s ease-in-out infinite alternate}
   .p-lift .raise{animation:dzLift 3.4s infinite}
   .p-turn .spin{animation:dzTurn 3.4s infinite;transform-origin:60px 35px}.p-bore .drill{animation:dzDrill 3.4s infinite}.p-bore .gap{animation:dzShow 3.4s infinite}
   .p-spool .ring{stroke-dasharray:20 3;animation:dzRoll 6s linear infinite;transform-origin:48px 35px}
@@ -111,15 +113,16 @@ const DesignPics=(()=>{
  @keyframes dzPost{0%,6%{transform:scaleY(0)}38%,to{transform:scaleY(1)}}@keyframes dzLay{0%,40%{transform:scaleX(0)}72%,to{transform:scaleX(1)}}
  @keyframes dzOff{0%,25%{opacity:1;transform:none}55%,to{opacity:0;transform:translateY(16px)}}@keyframes dzShow{0%,45%{opacity:0}60%,to{opacity:1}}@keyframes dzGone{0%,35%{opacity:1}55%,to{opacity:0}}
  @keyframes dzDrop{0%,35%{transform:none}55%,to{transform:translateY(20px)}}@keyframes dzFlip{0%,35%{transform:none}60%,to{transform:rotate(180deg)}}
- @keyframes dzTake{0%,12%{transform:none}55%,to{transform:translate(52px,-12px)}}@keyframes dzGrow{0%,15%{transform:none}55%,to{transform:scale(1.35,1.4)}}@keyframes dzPull{0%,15%{transform:none}55%,to{transform:translate(12.6px,-12.8px)}}
+ @keyframes dzTake{0%,12%{transform:none}55%,to{transform:translate(52px,-12px)}}@keyframes dzGrow{0%,15%{transform:none}55%,to{transform:scaleX(1.7)}}@keyframes dzPull{0%,15%{transform:none}55%,to{transform:translateX(23.8px)}}@keyframes dzStretch{0%,15%{transform:none}55%,to{transform:scaleY(1.8)}}@keyframes dzPullUp{0%,15%{transform:none}55%,to{transform:translateY(-19px)}}
  @keyframes dzLift{0%,15%{transform:none}55%,to{transform:translateY(-18px)}}
- @keyframes dzTurn{0%,15%{transform:none}55%,to{transform:rotate(40deg)}}@keyframes dzDrill{0%{opacity:0;transform:translateX(50px)}15%{opacity:1;transform:translateX(50px)}45%{opacity:1;transform:none}60%,to{opacity:0}}
+ @keyframes dzTurn{0%,15%{transform:none}55%,to{transform:rotate(45deg)}}@keyframes dzDrill{0%{opacity:0;transform:translateX(50px)}15%{opacity:1;transform:translateX(50px)}45%{opacity:1;transform:none}60%,to{opacity:0}}
  @keyframes dzRoll{to{transform:rotate(360deg)}}@keyframes dzRow{0%{opacity:0}12%,85%{opacity:1}to{opacity:0}}@keyframes dzMount{0%,15%{transform:none}50%,to{transform:translateX(-37px)}}
  @keyframes dzStep{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}@keyframes dzBob{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
  @keyframes dzRun{0%,10%{transform:none}75%,to{transform:translateX(78px)}}@keyframes dzRun2{0%,10%{transform:none}75%,to{transform:translateX(52px)}}
  /* 안내 말풍선 속 그림과 한 줄 설명 */
  #designPanel .goal{margin:8px 0 0;padding:8px 10px;border-left:4px solid #7ee2a8;border-radius:6px;background:#14301f;font-size:13px;line-height:1.55;color:#dff5e8}
  #coach .dzTour{display:flex;justify-content:center;gap:7px;margin:8px 0}#coach .dzTour figure{flex:1 1 0;max-width:170px;margin:0;padding:5px 4px 6px;border:1px solid #3a4a78;border-radius:8px;background:#0f1726;text-align:center;font-size:12.5px;line-height:1.4;word-break:keep-all}
+ #coach .dzTour.four{display:grid;grid-template-columns:1fr 1fr}#coach .dzTour.four figure{max-width:none}#coach .dzTour.four .dzPic{width:auto;height:58px;margin:0 auto}
  #coach .dzLines{display:grid;grid-template-columns:auto 1fr;gap:5px 11px;align-items:baseline;margin:8px 0}#coach .dzLines b{white-space:nowrap}#coach .dzLines span{color:#c8d3ea}
  /* 창 */
  #dzWin{position:absolute;left:8px;top:var(--toolsTop,56px);z-index:9;box-sizing:border-box;width:min(348px,42%);min-width:270px;max-height:calc(100% - var(--toolsTop,56px) - var(--dzFlow,60px) - 24px);display:flex;flex-direction:column;overflow:hidden;background:#141a2b;border:1px solid #4a5d94;border-radius:10px;box-shadow:0 6px 20px #0008;color:#e8ecf5;font-size:13px}
@@ -163,6 +166,12 @@ const DesignPics=(()=>{
  #dzBars i{display:flex;align-items:center;height:14px;border-radius:4px;background:#8fa0c0;min-width:3px;font:600 11px/14px sans-serif;color:#dbe6ff;white-space:nowrap}#dzBars i.me{background:#ffac58}#dzBars i em{margin-left:calc(100% + 6px);font-style:normal}
  #dzBars .bar div{padding-right:92px}
  #dzFlow :is(#supD,#liveD){display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;white-space:nowrap}#dzFlow :is(#supD,#liveD) i{width:10px;height:10px;border-radius:50%;background:#7ee2a8}#dzFlow :is(#supD,#liveD)[data-s=warn] i{background:#ffcf5c}#dzFlow :is(#supD,#liveD)[data-s=bad] i{background:#ff7a3d}#dzFlow :is(#supD,#liveD)[aria-pressed=true]{background:#2a5a96;border-color:#7fb8ff}#dzFlow :is(#supD,#liveD)[hidden]{display:none}
+ #dzAsk .pics.three button b,#dzAsk .pics.three button small{display:block}#dzAsk .pics.three button b{font-size:13px}#dzAsk .pics.three button small{color:#a9b8d8;font-size:11.5px;line-height:1.35;word-break:keep-all}
+ #dzRace .seg{display:grid;grid-template-columns:auto auto 1fr;gap:4px}#dzRace .seg button{min-height:34px;padding:4px 8px;font-size:13px}#dzRace .seg button[aria-pressed=true]{background:#2a5a96;border-color:#7fb8ff;font-weight:700}
+ #dzRace p{margin:7px 0;color:#c4d0e8;word-break:keep-all}#dzRace .win{padding:8px 10px;border-radius:8px;background:#143524;color:#dff5e8;font-weight:700}#dzRace [data-dz=race-go]{width:100%;min-height:38px;font-size:14px;font-weight:700}#dzRace [data-dz=race-go].pri{background:#6b9bff;color:#0d1420}
+ #dzRace .lanes{display:grid;gap:5px;margin:7px 0}#dzRace .lane{display:grid;grid-template-columns:1fr auto;gap:1px 8px;padding:5px 9px 5px;border:1px solid #2f3a55;border-left:5px solid var(--c);border-radius:8px;background:#0f1726;text-align:left;color:#e8ecf5;opacity:1}
+ #dzRace .lane b{font-size:13px}#dzRace .lane em{font-style:normal;font-weight:700;color:var(--c)}#dzRace .lane small{grid-column:1/-1;color:#a9b8d8;font-size:11.5px}#dzRace .lane small:empty{display:none}#dzRace .lane:not(:disabled){cursor:pointer}#dzRace .lane:not(:disabled):hover,#dzRace .lane[aria-pressed=true]{border-color:var(--c);background:#1b2741}
+ #dzRace .track{grid-column:1/-1;position:relative;height:18px;margin-right:17px;border-bottom:2px solid #53668d;background:repeating-linear-gradient(90deg,#53668d 0 1px,transparent 1px calc(100%/var(--n))) 0 100%/100% 6px no-repeat}#dzRace .track i{position:absolute;bottom:-1px;font:normal 15px/17px sans-serif}
  #side #dzWin{position:relative!important;inset:auto!important;width:100%!important;max-width:none;max-height:none;margin:0 0 9px;box-shadow:none}
  @media(max-width:900px){#main #dzWin{inset:auto 0 calc(var(--dzFlow,60px) + 14px)!important;width:100%;max-width:100%;max-height:40%}#dzCards{grid-template-columns:repeat(5,minmax(0,1fr))}#dzWin .dzPic,#dzMap{max-height:64px}#dzCards .card.wide{grid-column:auto;grid-template-columns:none;text-align:center}#dzCards .wide .dzPic{grid-row:auto}#dzCards .gauge{margin:3px 4px 0}#designPanel .dzPic{max-height:84px}}
  `;
@@ -191,6 +200,14 @@ function DesignShow({scene,view,mount,servo,backPlate,ghosts,marks,red}){
    for(const m of marks())m.visible=true;
    scene.layers.overlay.visible=scene.layers.grid.visible=true;
    cut.constant=1e6;scene.update();
+ }
+ /* 미는 손: 검지를 편 손 그림과 «힘» 글자. 화면을 늘 바라본다 */
+ function pusher(){
+   const c=document.createElement('canvas');c.width=256;c.height=160;const g=c.getContext('2d');
+   g.font='104px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';g.textAlign='right';g.textBaseline='middle';g.fillText('👉',250,92);
+   g.font='bold 34px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';g.textAlign='center';g.lineWidth=8;g.strokeStyle='#141a2b';g.strokeText('살짝 밀기',150,22);g.fillStyle='#fff';g.fillText('살짝 밀기',150,22);
+   const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false}));
+   s.center.set(.98,.42);s.scale.set(26,16.25,1);s.renderOrder=14;const push=new T.Group();push.add(s);return push;
  }
  /* 시점을 부드럽게 옮긴다 */
  function fly(dir,box){
@@ -277,8 +294,9 @@ function DesignShow({scene,view,mount,servo,backPlate,ghosts,marks,red}){
        });
        fly([.35,-1,1.25],{size:[w+50,h+40,8],center:[w/2,h/2,4]});
      },draw(k){this.legs.forEach((m,i)=>{const e=ease(k*2.2-i*.35);m.position.z=m.userData.z+70*(1-e);m.visible=e>0;});}},
-   /* 서보 자리를 잡고 발끝을 옆으로 민다. 힘을 많이 받는 곳일수록 붉고, 많이 휜다 */
-   strong:{time:2400,build(data){
+   /* 손가락으로 발끝을 밀었다 놓는다. 놓으면 제자리로 돌아온다 — «이렇게 휘게 만들라»는 뜻으로 보이지 않게 (2026-12-25)
+      힘을 많이 받는 곳일수록 붉고, 많이 휜다 */
+   strong:{time:3000,noGhost:true,build(data){
        scene.layers.overlay.visible=false;
        const {list,stock,y:weak}=data.strong,src=data.mesh,out=[],color=[];
        const lo=list[0]?.y??0,hi=list.at(-1)?.y??1,step=(hi-lo)/60||1,at=y=>list[Math.max(0,Math.min(list.length-1,Math.round((y-lo)/(hi-lo||1)*(list.length-1))))]?.s||0;
@@ -306,19 +324,20 @@ function DesignShow({scene,view,mount,servo,backPlate,ghosts,marks,red}){
        this.band=new T.Mesh(new T.BoxGeometry(Math.max(1,x1-x0)+3,2.5,Math.max(1,z1-z0)+3),new T.MeshBasicMaterial({color:0xff3b30,transparent:true,depthWrite:false}));
        this.band.position.set((x0+x1)/2,weak,(z0+z1)/2);this.band.visible=data.strong.ratio<.9;this.mid=(x0+x1)/2;this.weak=weak;
        const foot=out.reduce((m,v,i)=>i%3===1&&v<m[1]?[out[i-1],v,out[i+1]]:m,[0,1e9,0]);
-       const push=new T.Group(),head=new T.Mesh(new T.ConeGeometry(2.6,6,20),new T.MeshBasicMaterial({color:0x59a2ff})),rod=new T.Mesh(new T.CylinderGeometry(1,1,9,14),head.material);
-       head.rotation.z=rod.rotation.z=-Math.PI/2;head.position.x=-3.500;rod.position.x=-11;push.add(head,rod);push.position.set(foot[0]-3,foot[1]+2,Math.max(2,foot[2]));this.push=push;this.foot=push.position.x;
+       const push=pusher();push.position.set(foot[0]-1,foot[1]+2,Math.max(2,foot[2]));this.push=push;this.foot=push.position.x;
        group.add(this.leg,this.band,push);
        fly([.35,-.75,1.3],grow(box,6));
      },draw(k,t){
-       const swing=calm.matches?.6:Math.sin(Math.min(1,k*1.5)*Math.PI/2)*(k<1?1:.62+.38*Math.cos((t-start-this.time)/420)),far=13*swing;
+       /* 다가와서(0~.2) 밀고(~.45) 놓으면(~.5) 파르르 떨다 제자리에 선다 */
+       const q=calm.matches?.45:((t-start)%this.time)/this.time,press=q<.2?0:q<.45?Math.sin((q-.2)/.25*Math.PI/2):0,free=q>=.45?Math.exp(-(q-.45)*11)*Math.cos((q-.45)*46):0;
+       const far=11*(press+free),hand=q<.2?-9*(1-q/.2):q<.45?far:11-34*Math.min(1,(q-.45)/.22);
        const p=this.leg.geometry.attributes.position,a=p.array,r=this.rest;
        if(Math.abs(far-(this.last??-99))>.05){
          this.last=far;
          for(let i=0;i<a.length;i+=3)a[i]=r[i]+far*this.shift(r[i+1]);
          p.needsUpdate=true;
        }
-       this.push.position.x=this.foot+far;this.band.position.x=this.mid+far*this.shift(this.weak);
+       this.push.position.x=this.foot+hand;this.push.traverse(m=>{if(m.material)m.material.opacity=q<.55?1:Math.max(0,1-(q-.55)/.12);});this.band.position.x=this.mid+far*this.shift(this.weak);
        this.band.material.opacity=.28+.2*Math.sin(t/170);
      }},
    support:{time:4200,bare:true,build(data){
@@ -367,7 +386,7 @@ function DesignShow({scene,view,mount,servo,backPlate,ghosts,marks,red}){
  }
  function tick(t=performance.now()){
    glide(t);
-   if(now?.bare)for(const g of [servo,backPlate,...ghosts])g.visible=false;      // 서보는 출력하는 물건이 아니다
+   if(now?.bare||now?.noGhost)for(const g of now.bare?[servo,backPlate,...ghosts]:ghosts)g.visible=false;      // 서보는 출력하는 물건이 아니다
    if(now?.glass){      // 끼우는 모습이 보이게 부품은 켜고 내 다리는 잠깐 비치게 한다
      for(const g of [servo,backPlate])for(const m of g.children)if(!marks().includes(m))m.visible=true;
      for(const {material:m} of world.userData.edit||[])Object.assign(m,{opacity:Math.min(m.opacity,now.glass),transparent:true,depthWrite:false});

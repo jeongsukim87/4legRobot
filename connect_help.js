@@ -504,6 +504,7 @@
     guide.setAttribute('aria-label', guide.title);
     guide.addEventListener('click', event => {
       clearHint();
+      if (!dialog.hidden) { close(false); return; }      // 다시 누르면 닫힌다
       open();
       if (event.detail === 0) select(step);
     });
