@@ -208,7 +208,7 @@ const DesignShapes=(()=>{
  function build(doc,gen,mount,preview=false){
    const [blade,...others]=doc.objects;
    const [block,plate]=gen.build({points:blade.params.points,thickness:doc.thickness}).shells;
-   const tag=typeof DesignName==='undefined'?'':DesignName.of(doc);      // 학번은 서보 자리 옆면에만 새긴다
+   const tag=typeof DesignName==='undefined'?'':DesignName.of(doc);      // 학번은 서보 자리 윗면에만 새긴다
    let parts=[{mesh:tag?DesignName.carve(block,tag,!!doc.tagFlip):block,block},...blade.hidden?[]:[{o:blade,mesh:plate}]];
    // Keep a small clearance so touching the opening wall does not block it.
    const zones=C.pieces(C.template(mount,.03),true);

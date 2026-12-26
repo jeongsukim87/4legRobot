@@ -112,6 +112,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
  #dzCube .spin button{position:absolute;inset:0;padding:0;border:1px solid #6b82b5;border-radius:5px;background:#26324ee8;color:#dbe6ff;font-size:15px;font-weight:700;backface-visibility:hidden}
  #dzCube .spin button:hover{background:#4f9cff;color:#fff}
  #dzCube .side{display:grid;gap:4px}#dzCube .side button{width:32px;height:30px;padding:0;font-size:15px;background:#1f2430eb}
+ #bar #dzAlign p{margin:0 0 6px}#bar #dzAlign p i{display:inline-block;width:10px;height:10px;margin-right:3px;border-radius:50%;background:#ff4545}#bar #dzAlign p i+i{background:#24d66b}#bar #dzAlign p i+i+i{background:#398aff}#bar #dzAlign p b{display:inline-block;width:14px;height:10px;border:2px solid #ffd23c;vertical-align:-1px}
  #bar #dzAlign [data-dz=to-workplane]{width:100%;margin-top:8px;padding:6px}
  #bar #dzLook>div{width:158px;padding:6px;display:grid;gap:3px}
  #bar #dzLook>div button,#bar #dzLook>div button[aria-pressed=true]{width:100%;padding:5px 8px;border-color:transparent;background:none;text-align:left;font-size:13px}
@@ -229,6 +230,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    if(ids){d.selection=ids;refresh();}
  }
  function select(o,shift){
+   anchor=null;
    const ids=o?members(o).map(p=>p.id):[];
    d.selection=!o?[]:!shift?ids:chosen(o)?d.selection.filter(id=>!ids.includes(id)):[...d.selection,...ids];
    history.select();render(parts);
@@ -277,17 +279,25 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    for(const o of leaders(movable()))place(members(o));
    refresh();
  }
- /* 여러 개를 고르면 서로 맞추고, 하나면 다리(서보 자리·뼈대)에 맞춘다 */
- function align(k,side){
-   const list=leaders(movable());
-   if(!list.length)return;
-   const blade=boundsOfBlade(),ref=list.length>1?boundsOf(movable()):
+ /* ── 정렬 ── 기준은 가만히 있고 나머지가 맞춰 움직인다.
+    기준: 누른 모양 → 없으면 뼈대(하나만 골랐거나 뼈대도 같이 골랐을 때) → 고른 것 전체. 뼈대는 언제나 안 움직인다 */
+ let anchor=null,hint=null;
+ function aligned(){
+   const key=anchor&&d.objects.find(o=>o.id===anchor),all=leaders(movable()),stay=key&&key.type!=='blade'?members(key):[];
+   const list=all.filter(o=>!stay.includes(o)),blade=boundsOfBlade();
+   const ref=stay.length?boundsOf(stay):all.length>1&&!key&&!chosen(d.objects[0])?boundsOf(movable()):
      {min:blade.min,max:blade.max,center:[mount.origin[0],blade.center[1],blade.center[2]]};
-   for(const o of list){
-     const b=boundsOf(members(o)),key=side<0?'min':side>0?'max':'center';
-     for(const p of members(o))if(!p.locked)p.pos[k]+=ref[key][k]-b[key][k];
-   }
-   refresh();
+   return {list,ref};
+ }
+ const alignShift=(o,ref,k,side)=>{
+   const key=side<0?'min':side>0?'max':'center',b=boundsOf(members(o)),by=ref[key][k]-b[key][k];
+   return k===2&&members(o).some(p=>!p.hole)?Math.max(by,-b.min[2]):by;      // 바닥 아래로는 내려가지 않는다 (구멍은 뚫고 지나가도 된다)
+ };
+ function align(k,side){
+   const {list,ref}=aligned();
+   if(!list.length)return;
+   for(const o of list){const by=alignShift(o,ref,k,side);for(const p of members(o))if(!p.locked)p.pos[k]+=by;}
+   hint=null;refresh();document.dispatchEvent(new Event('design-align'));
  }
  function boundsOfBlade(){
    const o=d.objects[0],half=o.size.map(v=>v/2);
@@ -302,7 +312,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    const e=document.createElement('details');e.className='dzPop';e.id=id;
    e.innerHTML='<summary></summary><div></div>';e.firstChild.textContent=label;parent.append(e);
    e.firstChild.addEventListener('click',x=>{if(e.classList.contains('off'))x.preventDefault();});
-   document.addEventListener('pointerdown',x=>{if(!e.contains(x.target))e.open=false;});
+   document.addEventListener('pointerdown',x=>{if(!e.contains(x.target)&&!(id==='dzAlign'&&x.target.closest?.('#dzView,#dzCube')))e.open=false;});      // 정렬은 3D 의 점을 누르는 동안 열려 있다
    return e;
  }
  /* 단추는 색 없는 선 그림만 두고, 이름·단축키·쓰는 법은 마우스를 올리면 나온다 */
@@ -326,11 +336,10 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
  const groupButton=lineButton(barEdit,'group',()=>group(false),'group');
  const freeButton=lineButton(barEdit,'ungroup',()=>group(true),'ungroup','그룹 풀기 · Ctrl+Shift+G','묶은 모양을 다시 따로 써요');
  const mirrorButton=lineButton(barEdit,'mirror',()=>duplicate(true),'mirror-copy');
- const alignPop=pop(barEdit,'','dzAlign'),cells=document.createElement('div');
- cells.className='cells';alignPop.lastChild.append(cells);
- for(const [k,names] of [[0,['왼쪽','가운데','오른쪽']],[1,['발끝','중간','위쪽']],[2,['바닥','속 가운데','윗면']]])
-   names.forEach((name,i)=>button(cells,name,()=>align(k,i-1),name+' 맞추기'));
- alignPop.lastChild.append('하나만 고르면 다리에 맞추고, 여러 개를 고르면 서로 줄을 맞춰요.');
+ const alignPop=pop(barEdit,'','dzAlign');
+ const SIDES=[['왼쪽 끝','좌우 가운데','오른쪽 끝'],['발끝 쪽','앞뒤 가운데','서보 쪽'],['아랫면','높이 가운데','윗면']];
+ alignPop.lastChild.innerHTML='<p><i></i><i></i><i></i> 색 점을 누르면 줄이 맞아요</p><p><b></b> 노란 테두리가 기준이에요. 다른 모양을 누르면 기준이 바뀌어요</p>';
+ alignPop.addEventListener('toggle',()=>{anchor=hint=null;angleLabel.hidden=true;view.style.cursor='';if(parts.length)render(parts);});
  const pick=lineButton(barPlane,'plane',()=>{picking=!picking;buttons();},'workplane','작업 평면 · W','모양을 붙일 면을 골라요. 비스듬한 면에도 붙일 수 있어요');
  alignPop.firstChild.innerHTML=drawn('align','<i>▾</i>');
  const attachButton=button(alignPop.lastChild,'면에 붙이기',drop,'고른 도형을 작업 평면(없으면 바닥)에 붙이기 (D)','to-workplane');
@@ -472,7 +481,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    const now='foot-'+(DesignFeet.worn(d)?.params.style||'none');
    for(const b of drawer.querySelectorAll('[data-dz^="foot-"]'))b.setAttribute('aria-pressed',b.dataset.dz===now);
  }
- /* 학번 넣기: 치는 대로 서보 자리 옆면에 새겨진다 */
+ /* 학번 넣기: 치는 대로 서보 자리 윗면에 새겨진다 */
  function tagCard(){
    const box=document.createElement('div');box.className='tag';
    box.innerHTML='<input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="'+DesignName.LIMIT+'" aria-label="새길 학번" placeholder="예: 10110"><output></output>';
@@ -490,7 +499,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    const input=box.firstChild;if(document.activeElement!==input&&(DesignName.fits(input.value)||!input.value))input.value=d.tag||'';      // 되돌리기를 따라간다
    const t=DesignName.tidy(input.value),bad=!!t&&!DesignName.fits(t);
    box.classList.toggle('no',bad);
-   box.querySelector('output').textContent=bad?'✋ 숫자와 영어만 새길 수 있어요. 한글은 너무 작아서 안 읽혀요':t?'✅ 서보 자리 옆면에 새겼어요. 다리 모양은 그대로예요':'서보 자리 옆면에 새겨요 (5글자까지)';
+   box.querySelector('output').textContent=bad?'✋ 숫자와 영어만 새길 수 있어요. 한글은 너무 작아서 안 읽혀요':t?'✅ 나사 구멍 양옆에 새겼어요. 서포트가 필요 없어요':'서보 자리의 나사 구멍 양옆에 새겨요 (5글자까지)';
    box.querySelector('button').hidden=!d.tag;
  }
  let hands=null;
@@ -526,11 +535,11 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    for(const o of held.list)for(const k of [0,1])o.pos[k]+=center[k]+go[k]-now[k];
    refresh(true);
  }
- /* 맞은 곳을 분홍으로: 닿은 면은 칠하고, 나란한 선·같은 간격·같은 크기는 줄로 */
+ /* 맞은 곳을 분홍 줄로: 맞닿은 면은 만나는 테두리만(가려진 쪽은 안 보인다), 나란한 선·같은 간격·같은 크기는 줄 */
  function drawGuides(){
    const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)),pink=0xff5fb0;
    const paint=opacity=>new T.MeshBasicMaterial({color:pink,transparent:true,opacity,depthTest:false,depthWrite:false,side:T.DoubleSide});
-   const slab=(lo,hi,opacity,thick)=>{const m=new T.Mesh(new T.BoxGeometry(...lo.map((v,k)=>Math.max(thick,hi[k]-v))),paint(opacity));m.position.set(...lo.map((v,k)=>(v+hi[k])/2));m.renderOrder=14;m.raycast=()=>{};overlay.add(m);};
+   const slab=(lo,hi,opacity,thick,hide)=>{const m=new T.Mesh(new T.BoxGeometry(...lo.map((v,k)=>Math.max(thick,hi[k]-v))),paint(opacity));m.material.depthTest=!!hide;m.position.set(...lo.map((v,k)=>(v+hi[k])/2));m.renderOrder=14;m.raycast=()=>{};overlay.add(m);};
    const span=(k,from,to,b,z)=>{      // 양 끝에 턱이 있는 줄
      const j=1-k,lo=[0,0,z],hi=[0,0,z],c=(b.min[j]+b.max[j])/2;lo[k]=from;hi[k]=to;lo[j]=hi[j]=c;slab(lo,hi,1,.5*r);
      for(const at of [from,to]){const p=lo.slice(),q=lo.slice();p[k]=q[k]=at;p[j]=c-1.6*r;q[j]=c+1.6*r;slab(p,q,1,.5*r);}
@@ -545,7 +554,8 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      }
      if(g.touch){
        const lo=box.min.map((v,j)=>j===k?g.at:Math.max(v,g.face.min[j])),hi=box.max.map((v,j)=>j===k?g.at:Math.min(v,g.face.max[j]));
-       slab(lo,hi,.75,.35*r);continue;
+       for(const j of [0,1,2])if(j!==k){const n=3-j-k;for(const at of [lo[n],hi[n]]){const p=lo.slice(),q=hi.slice();p[n]=q[n]=at;slab(p,q,1,1.2*r,true);}}
+       continue;
      }
      const ends=j=>[Math.max(box.min[j]-30*r,Math.min(box.min[j],it.min[j])-3*r),Math.min(box.max[j]+30*r,Math.max(box.max[j],it.max[j])+3*r)],[y0,y1]=ends(k?0:1);
      if(k===2)for(const y of [box.min[1],box.max[1]])slab([y0,y,g.at],[y1,y,g.at],.95,.45*r);
@@ -629,7 +639,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    groupButton.disabled=many.length<2&&!(withBlade&&many.length);groupButton.hidden=!!one;freeButton.hidden=!one;
    explain(groupButton,'그룹 · Ctrl+G',withBlade&&many.length?'뼈대는 묶지 않아도 저절로 한 몸이에요':many.length<2?'Shift를 누르고 모양을 두 개 이상 골라요':'고른 모양을 하나로 묶어 같이 움직여요');
    const first=many.length?'':'먼저 모양을 골라요';
-   explain(copyButton,'복제 · Ctrl+D',first||'똑같은 모양을 하나 더 만들어요');explain(mirrorButton,'거울',first||'반대쪽에 뒤집힌 모양을 하나 더 만들어요');explain(alignPop.firstChild,'정렬',first||'가운데나 끝에 맞추고, 바닥에 붙여요');
+   explain(copyButton,'복제 · Ctrl+D',first||'똑같은 모양을 하나 더 만들어요');explain(mirrorButton,'거울',first||'반대쪽에 뒤집힌 모양을 하나 더 만들어요');explain(alignPop.firstChild,'정렬 · L',first||'색 점을 눌러 끝이나 가운데에 맞춰요. 뼈대는 안 움직여요');
    undoButton.disabled=!history.past.length;redoButton.disabled=!history.future.length;
    copyButton.disabled=mirrorButton.disabled=!many.length;
    alignPop.classList.toggle('off',!many.length);if(!many.length)alignPop.open=false;
@@ -1039,7 +1049,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
  let active=false,flat=false,parts=[],hits=[],handles=[],seen=false;
  function show(on,outline,visible=true){
    const changed=active!==on;
-   if(!on||outline){dropCarry(false);hands.stop();}
+   if(!on||outline){dropCarry(false);hands.stop();alignPop.open=false;}
    active=on;flat=outline;
    desk.hidden=!on||outline;dims.hidden=!on||outline;cube.hidden=!visible||outline;
    for(const e of [barEdit,barPlane])e.hidden=!on||outline;
@@ -1079,6 +1089,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
          color:chosen(o)?0xffc266:0xd5dcea,transparent:true,opacity:.75,depthTest:false}));
        edge.renderOrder=5;overlay.add(edge);
      }
+     m.userData.part=o;
      if(!o||o.locked)continue;
      m.userData.object=o;hits.push(m);
      if(o.type!=='blade')Object.assign(m.material,{polygonOffset:true,polygonOffsetFactor:-1-hits.length*.25,polygonOffsetUnits:-1-hits.length});      // 뼈대와 같은 높이로 겹친 면이 얼룩지지 않게
@@ -1104,7 +1115,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      const box=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(...size)),new T.LineBasicMaterial({color:0x7fd0ff}));
      box.applyMatrix4((frame.updateMatrix(),frame.matrix));
      overlay.add(box);
-     if(!editable)continue;
+     if(!editable||alignPop.open)continue;
      const turning=drag?.h?.axis&&drag.h.object.id===o.id;      // 돌리는 동안에는 각도 눈금만 보이게
      if(firsts.length===1&&!turning)sized={o:first,size,matrix:frame.matrix.clone(),group:!!first.group||size[1]!==o.size[1]};
      const r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight)); builtZoom=cam.zoom; // 화면에서 늘 같은 크기(약 7px)
@@ -1184,8 +1195,53 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
        h.userData={object:o,sign,height:top,corner:!top&&sign[0]&&sign[1]};handles.push(h);overlay.add(h);
      });
    }
+   if(active&&!flat&&alignPop.open)alignDots();
    topHide();if(guides.length)drawGuides();
    if(!preview){properties();buttons();}
+ }
+ /* 정렬 점: 축마다 끝·가운데·끝 세 개. 빨강 = 좌우, 초록 = 앞뒤, 파랑 = 높이 (돌리기 화살표와 같은 색) */
+ let facing='';
+ const sides=()=>{const v=cam.position.clone().sub(controls.target);return [v.x<0?-1:1,v.y<0?-1:1];};
+ function alignDots(){
+   const {list,ref}=aligned(),r=3.5*2*cam.top/(cam.zoom*Math.max(300,view.clientHeight));
+   if(!list.length)return;
+   const frame=(b,color,order)=>{const m=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(...b.max.map((v,k)=>v-b.min[k]+.3))),new T.LineBasicMaterial({color,depthTest:false,transparent:true}));m.position.set(...b.max.map((v,k)=>(v+b.min[k])/2));m.renderOrder=order;overlay.add(m);};
+   frame(ref,0xffd23c,12);
+   const boxes=list.map(o=>boundsOf(members(o))),lo=[0,1,2].map(k=>Math.min(ref.min[k],...boxes.map(b=>b.min[k]))),hi=[0,1,2].map(k=>Math.max(ref.max[k],...boxes.map(b=>b.max[k])));
+   const [sx,sy]=sides(),x=sx<0?lo[0]:hi[0],y=sy<0?lo[1]:hi[1],far=7*r;facing=sx+','+sy;
+   const spot=(k,v)=>k===0?[v,y+sy*far,lo[2]]:k===1?[x+sx*far,v,lo[2]]:[x+sx*far,y+sy*far,v];
+   const all=[[],[],[]];
+   for(const k of [0,1,2]){
+     const color=[0xff4545,0x24d66b,0x398aff][k],mid=(ref.min[k]+ref.max[k])/2,gap=Math.max((ref.max[k]-ref.min[k])/2,(k===2?9:7)*r),at=[mid-gap,Math.max(mid-gap*.5,Math.min(mid+gap*.5,ref.center[k])),mid+gap];      // 얇은 모양에서도 점끼리 겹치지 않게 벌린다
+     const bar=new T.Line(new T.BufferGeometry().setFromPoints([at[0],at[2]].map(v=>new T.Vector3(...spot(k,v)))),new T.LineBasicMaterial({color,depthTest:false,transparent:true}));
+     bar.renderOrder=12;overlay.add(bar);all[k].push(bar);
+     at.forEach((v,i)=>{
+       const done=list.every(o=>Math.abs(alignShift(o,ref,k,i-1))<.02),on=hint===k+','+i;
+       const dot=new T.Mesh(new T.SphereGeometry((on?2.7:1.9)*r,20,14),new T.MeshBasicMaterial({color:done?0x6f7c99:color,depthTest:false,transparent:true}));      // 이미 맞았으면 회색
+       const hit=new T.Mesh(new T.SphereGeometry(3.6*r,8,6),new T.MeshBasicMaterial({visible:false}));
+       dot.position.set(...spot(k,v));hit.position.copy(dot.position);dot.renderOrder=13;
+       hit.userData={align:true,k,side:i-1,done};overlay.add(dot,hit);handles.push(hit);all[k].push(dot,hit);
+       if(on&&!done)list.forEach((o,n)=>{const by=alignShift(o,ref,k,i-1),b=boxes[n],go=v=>v.map((w,j)=>j===k?w+by:w);frame({min:go(b.min),max:go(b.max)},0xff5fb0,14);});      // 누르면 갈 자리
+     });
+   }
+   alignBars=all;
+ }
+ let alignBars=null;
+ const nearDot=l=>l.length?l.reduce((a,b)=>ray.ray.distanceToPoint(b.object.position)<ray.ray.distanceToPoint(a.object.position)?b:a).object.userData:null;
+ function alignOver(e){
+   pointer(e);const h=nearDot(ray.intersectObjects(handles.filter(x=>x.visible&&x.userData.align),false)),now=h?h.k+','+(h.side+1):null;
+   view.style.cursor=h?'pointer':'';
+   if(now!==hint){hint=now;render(parts,true);}
+   angleLabel.hidden=!h;
+   if(h){angleLabel.innerHTML='<b>'+SIDES[h.k][h.side+1]+'</b><small>'+(h.done?'이미 맞았어요':'누르면 맞춰요')+'</small>';angleLabel.style.left=Math.min(innerWidth-150,e.clientX+16)+'px';angleLabel.style.top=e.clientY+14+'px';}
+ }
+ function alignPress(e,h,hit){
+   if(h){angleLabel.hidden=true;align(h.k,h.side);return;}
+   const body=hit?.object.userData.object||(world.userData.edit&&ray.intersectObjects(world.userData.edit,false)[0]?((m)=>m.userData.part||d.objects[0])(ray.intersectObjects(world.userData.edit,false)[0].object):null);
+   if(!body){alignPop.open=false;return;}
+   const lead=body.type==='blade'?body:members(body)[0],rest=leaders(movable()).filter(o=>!members(lead).includes(o));
+   if(!rest.length)return;      // 혼자 남으면 맞출 것이 없다
+   anchor=lead.id;hint=null;render(parts,true);
  }
  const ray=new T.Raycaster();
  // 위에서 내려다볼 때는 높이 점이 도형 가운데를 가리니 숨긴다
@@ -1193,10 +1249,12 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    const v=cam.position.clone().sub(controls.target).normalize();
    const down=Math.abs(v.z)>.93;
    handles.forEach(h=>{if(h.userData.height||h.userData.lift)h.visible=!down&&!drag?.h?.axis;});
+   if(alignPop.open&&alignBars)alignBars.forEach((l,k)=>l.forEach(m=>{m.visible=Math.abs(v.getComponent(k))<.95;}));      // 그 방향에서 똑바로 보면 세 점이 겹치니 숨긴다
    const used=handles.filter(h=>h.visible&&!h.placeArc).map(h=>h.position.clone().projectOnPlane(v));
    handles.forEach(h=>h.placeArc?.(v,used));
  }
  controls.addEventListener('change',()=>{
+   if(alignPop.open&&active&&!flat&&facing!==sides().join())render(parts,true);
    topHide();
    // 확대·축소하면 손잡이·화살표를 지금 배율에 맞게 다시 만든다(안 그러면 확대할 때 커져 버린다)
    if(active&&builtZoom&&!drag&&Math.abs(cam.zoom/builtZoom-1)>.03)render(parts);
@@ -1276,6 +1334,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    const hit=ray.intersectObjects(hits,false)[0];
    const o=(h||hit?.object)?.userData.object;
    const grabZ=hit?hit.point.z:0;
+   if(alignPop.open){e.stopImmediatePropagation();alignPress(e,nearDot(picks),hit);return;}
    if(!o){
      const keep=e.shiftKey?d.selection.slice():[];
      if(!e.shiftKey)select(null);
@@ -1310,6 +1369,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      band.el.style.cssText=`left:${box.x0}px;top:${box.y0}px;width:${box.x1-box.x0}px;height:${box.y1-box.y0}px`;
      return;
    }
+   if(alignPop.open&&!drag&&!e.buttons&&active&&!flat)alignOver(e);
    if(!drag||drag.id!==e.pointerId)return;
    const {start,h,x,y,objects}=drag;
    const movement=pointer(e).sub(start);
@@ -1430,6 +1490,8 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyM')action=()=>gaugeButton.click();
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyD')action=()=>{if(!attachButton.disabled)drop();};
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyF')action=home;
+     else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyL')action=()=>{if(movable().length)alignPop.open=!alignPop.open;};
+     else if(key==='escape'&&alignPop.open)action=()=>{alignPop.open=false;};
      else if(key==='escape'&&(picking||d.selection.length))action=()=>{if(picking){picking=false;buttons();}else select(null);};
      else if(ctrl&&key==='g')action=()=>group(e.shiftKey);
      else if(ctrl&&key==='d')action=()=>duplicate(false);

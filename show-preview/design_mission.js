@@ -38,7 +38,7 @@
       done: '묶으면 같이 움직이고 같이 돌아가요. 다시 누르면 풀려요.' },
     { id: 'mirror', art: 'dz-mirror', chapter: B, title: '왼쪽 오른쪽 똑같이', story: '한쪽만 무거우면 로봇이 비틀거려요. 양쪽을 똑같이 맞춰요.',
       goal: '모양을 다리 한쪽에 놓고 정렬로 줄을 맞춰요. 그다음 거울로 반대쪽에도 만들어요.', checks: ['정렬 써 보기', '거울로 하나 더'], point: [['#dzAlign summary'], ['[data-dz=mirror-copy]']],
-      hints: ['모양을 다리 한쪽으로 옮기고, 정렬 단추(줄 맞춘 막대)에서 «중간»을 눌러요.', '그대로 위쪽 거울 단추(마주 본 세모)를 눌러요. 반대쪽 같은 자리에 하나 더 생겨요.'],
+      hints: ['모양을 다리 한쪽으로 옮기고, 정렬 단추(줄 맞춘 막대)를 누르고, 3D에 뜬 색 점을 눌러요.', '그대로 위쪽 거울 단추(마주 본 세모)를 눌러요. 반대쪽 같은 자리에 하나 더 생겨요.'],
       done: '눈짐작보다 정확하게 맞췄어요.' },
     { id: 'plane', art: 'dz-plane', chapter: B, title: '다른 면에 붙이기', story: '뼈대 위쪽 면에도 조각을 올릴 수 있어요.',
       goal: '작업 평면을 뼈대 윗면으로 바꾸고, 그 위에 모양을 놓아요.', checks: ['면 고르기', '그 위에 놓기'], point: [['[data-dz=workplane]'], tile('base', 'box')],
@@ -58,7 +58,7 @@
       done: '나뭇잎, 물갈퀴, 깃털… 동물의 발을 보고 따라 그려도 좋아요.' },
     { id: 'text', art: 'dz-text', chapter: C, title: '학번 새기기', story: '누구의 다리인지 알아볼 수 있게 학번을 새겨요.',
       goal: '«학번 넣기»에 학번을 쓰고, 새긴 자리를 돌려 봐요.', checks: ['학번 쓰기', '돌려 보기'], point: [['#dzDrawer .tag input', '[data-dz="cat-name"]'], ['#dzCube']],
-      hints: ['«학번 넣기»를 누르고 칸에 숫자를 써요.', '방향 상자를 끌어 서보 자리 옆면을 봐요.'],
+      hints: ['«학번 넣기»를 누르고 칸에 숫자를 써요.', '방향 상자를 끌어 서보 자리 위쪽 나사 구멍 옆을 봐요.'],
       done: '뽑은 다리가 섞여도 주인을 찾을 수 있어요.' },
     { id: 'support', art: 'dz-down', chapter: D, title: '서포트 없애기', story: '공중에 뜬 곳은 받침 기둥(서포트)이 있어야 뽑혀요. 재료도 더 들고 자국도 남아요.',
       goal: '모양을 하나 공중에 띄워 서포트를 만들어 보고, 다시 없애요.', checks: ['서포트 생기게 하기', '«서포트 없음» 만들기'], point: [['#supD'], ['#dzAlign summary', '#supD']],
@@ -182,12 +182,12 @@
     if (!el) return;
     el.classList.remove('dzPulse'); void el.offsetWidth; el.classList.add('dzPulse'); setTimeout(() => el.classList.remove('dzPulse'), 3400);
   }
+  document.addEventListener('design-align', () => { if (flags) flags.align = true; });
   document.addEventListener('click', e => {
     if (mc.current() < 0) return;
     const t = e.target.closest?.('button,summary'); if (!t) return;
     if (t.closest('#dzMis') && t.textContent.startsWith('💡')) setTimeout(pulse, 60);
     if (t.dataset.dz === 'duplicate') flags.copy = true;
-    if (t.closest('#dzAlign .cells')) flags.align = true;
     if (t.dataset.dz === 'fit') flags.walk = true;
     if (t.dataset.dz === 'step2') flags.check = true;
     if (['plate', 'stl', 'mirror'].includes(t.dataset.dz) || t.dataset.dz === 'next' && peek().step === 4) flags.stl = true;
