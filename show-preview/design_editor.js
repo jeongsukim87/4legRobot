@@ -62,7 +62,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
  #dzMine small{font-weight:400;color:#9fb0cd}#dzMine>div:first-child b{white-space:nowrap}#dzMine{container-type:inline-size}@container (max-width:190px){#dzMine small i{display:none}#dzMine .row button.name .dzIcon{display:none}}
  #dzProps{position:absolute;right:10px;top:var(--toolsTop,56px);z-index:9;box-sizing:border-box;width:248px;max-height:calc(100% - var(--toolsTop,56px) - 200px);overflow:auto;padding:9px 11px;background:#171c28f2;border:1px solid #3a4560;border-radius:10px;box-shadow:0 4px 14px #0007;font-size:13px;line-height:1.5;color:#e8ecf5}
  #dzProps.outline{max-height:calc(100% - var(--toolsTop,56px) - 90px)}
- #dzProps .title .bin{flex:none;margin-left:auto;padding:4px 6px;line-height:0;color:#ffb3b3;background:none}#dzProps .title .bin:hover{background:#6b2730;color:#fff}
+ #dzProps .title .min{flex:none;padding:2px 8px}#dzProps .title .bin{flex:none;margin-left:auto;padding:4px 6px;line-height:0;color:#ffb3b3;background:none}#dzProps .title .bin:hover{background:#6b2730;color:#fff}
  .ln{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}.ln .fill{fill:currentColor;stroke:none}
  #dzProps .title{display:flex;align-items:center;gap:7px;margin-bottom:7px;font-weight:700}
  #dzProps .title input{flex:1;min-width:0;font-weight:700}
@@ -442,19 +442,19 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
    get('#dzHint').textContent=set.hint;get('#dzHint').hidden=!set.hint;
    get('#dzLibrary').hidden=k!=='file';drawer.hidden=k==='file';
    for(const tile of set.tiles){
-     if(tile[0]==='draw'){button(drawer,tile[1],()=>{dropCarry(false);hands.start();},'판 위에 손으로 그려서 만들기','draw').className='wide';continue;}
+     if(tile[0]==='draw'){button(drawer,tile[1],()=>{dropCarry(false);if(hands.mode()==='draw')hands.stop();else hands.start();},'판 위에 손으로 그려서 만들기','draw').className='wide';continue;}
      const b=button(drawer,'',e=>{if(b.dataset.dragged){delete b.dataset.dragged;return;}if(e.detail&&b.dataset.by!=='touch')return pickUp(tile,e);spawn(tile);refresh();typeWords(tile);},tile[1]+' 추가',(k==='hole'?'hole-':'')+tile[0]);
      b.innerHTML=icon(tile[0],k==='hole'?' hole':'')+'<span></span>';b.lastChild.textContent=tile[1];
      dragOut(b,tile);
    }
    if(k==='foot')for(const [style,name] of [['','발 없음'],...Object.entries(DesignFeet.STYLES).map(([q,v])=>[q,v.name])]){
-     const b=button(drawer,'',()=>{DesignFeet.wear(d,style);refresh();},style?name+' 끼우기':'발 빼기','foot-'+(style||'none'));
+     const b=button(drawer,'',()=>{if(DesignFeet.worn(d)?.locked)return toast('🔒 발이 잠겨 있어요. 아래 «내 다리»에서 🔒을 누르면 바꿀 수 있어요');DesignFeet.wear(d,style);refresh();},style?name+' 끼우기':'발 빼기','foot-'+(style||'none'));
      b.innerHTML=icon('foot-'+(style||'none'))+'<span></span>';b.lastChild.textContent=name;b.style.cursor='pointer';
    }
    markFoot();
    if(k==='blade'){
      presets.forEach((name,i)=>{
-       const b=button(drawer,'',()=>{setPreset(i);d.selection=[d.objects[0].id];refresh();},name+'로 바꾸기','preset-'+i);
+       const b=button(drawer,'',()=>{if(d.objects[0].locked)return toast('🔒 뼈대가 잠겨 있어요. 아래 «내 다리»에서 🔒을 누르면 바꿀 수 있어요');setPreset(i);d.selection=[d.objects[0].id];refresh();},name+'로 바꾸기','preset-'+i);
        b.innerHTML=icon('p'+i)+'<span></span>';b.lastChild.textContent=name;b.style.cursor='pointer';
      });
      button(drawer,'✏️ 윤곽 고치기',()=>toggle.click(),'뼈대의 윤곽을 점으로 고치기','edit-outline').className='wide';
@@ -753,7 +753,12 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
    function field(el,name,value,set,type='number'){
      const input=document.createElement('input');input.type=type;input.value=value;input.step='any';
      input.setAttribute('aria-label',name);el.append(input);
-     input.onkeydown=e=>{if(e.key==='Enter')input.blur();};
+     input.onkeydown=e=>{
+       if(e.key==='Enter')input.blur();
+       if(e.key!=='Tab')return;
+       const cells=[...info.querySelectorAll('input[aria-label]:not([type=range])')].filter(q=>q.checkVisibility()),next=cells[cells.indexOf(input)+(e.shiftKey?-1:1)]?.getAttribute('aria-label');
+       if(next){e.preventDefault();input.blur();const q=info.querySelector('input[aria-label="'+next+'"]');q?.focus();q?.select();}      // 값을 바꾸면 창을 다시 그려 다음 칸을 잃었다
+     };
      input.onchange=()=>{
        if(type==='text')set(input.value.trim()||o.name);
        else if(input.value&&Math.abs(+input.value)<=10000)set(+input.value);
@@ -774,6 +779,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
    if(o.group)title.append('그룹 '+items.length+'개');
    else field(title,'이름',o.name,v=>o.name=v,'text');
    if(o.type!=='blade'){const b=lineButton(title,'trash',remove,'delete','지우기');b.className='bin';b.title='지우기 (Delete)';delete b.dataset.tip;}
+   const small=button(title,state.smallProps?'▢':'─',()=>{state.smallProps=!state.smallProps;remember();properties();},state.smallProps?'펼치기':'접기','props-fold');small.className='min';
+   if(state.smallProps)return;
    if(o.type==='blade'){
      const size=boundsOfBlade();
      info.append('길이 '+(size.max[1]-size.min[1]).toFixed(1)+' mm · 두께 '+d.thickness.toFixed(1)+' mm');
@@ -824,7 +831,8 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
      box.className='smooth';head.textContent=words(value);
      Object.assign(bar,{type:'range',min,max,step,value});bar.dataset.dz=id;bar.setAttribute('aria-label',name);
      bar.oninput=()=>{set(+bar.value);head.textContent=words(+bar.value);refresh(true);};
-     bar.onchange=()=>refresh();
+     let byKey=false;bar.onkeydown=()=>{byKey=true;};bar.onpointerdown=()=>{byKey=false;};
+     bar.onchange=()=>{refresh();if(byKey)info.querySelector('input[data-dz="'+id+'"]')?.focus();};      // 창을 다시 그려도 방향키가 이 슬라이더에 남는다 (아니면 도형이 움직인다)
      box.append(head,bar);return box;
    }
    if(o.type==='foot'&&!o.group){
@@ -850,10 +858,10 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
    if(!o.group&&!['foot','stl','ribs'].includes(o.type)){
      const rep=o.params.rep?.n>1?o.params.rep:null,box=document.createElement('div');box.className='rep';
      box.innerHTML='<b>여러 개 놓기</b><div class="ways"></div>';info.append(box);
-     for(const [way,name] of [['','하나'],['x','옆으로'],['y','길이로'],['z','위로'],['o','둥글게']]){
+     for(const [way,name] of [['','하나'],['x','옆으로'],['y','앞뒤로'],['z','위로'],['o','둥글게']]){
        const b=button(box.lastChild,'',()=>{
          const wide=Math.max(o.size[0],o.size[1]);
-         if(way)o.params.rep={n:rep?.n||(way==='o'?6:3),way,gap:+(way==='z'?o.size[2]:way==='o'?wide*1.3:o.size['xy'.indexOf(way)]+2).toFixed(1)};else delete o.params.rep;
+         if(way)o.params.rep={n:rep?.n||(way==='o'?6:3),way,gap:Math.ceil((way==='z'?o.size[2]:way==='o'?wide*1.3:o.size['xy'.indexOf(way)]+2)*2)/2};else delete o.params.rep;
          refresh();
        },way?name+' 여러 개 늘어놓기':'하나만 두기','rep-'+(way||'one'));
        b.innerHTML=WAYS[way]+'<span>'+name+'</span>';b.setAttribute('aria-pressed',(rep?.way||'')===way);
@@ -1319,6 +1327,7 @@ function DesignEditor({scene,view,d,history,mount,tools,toggle,refresh,restore,b
      if(!ctrl&&(key==='h'||e.code==='KeyH')&&!e.target.closest?.('input,select'))action=e.altKey?showAll:hide;
      else if(ctrl&&(key==='c'||e.code==='KeyC')&&movable().length&&!String(getSelection()))action=copy;
      else if(ctrl&&(key==='v'||e.code==='KeyV')&&clipboard.length)action=paste;
+     else if(ctrl&&(key==='a'||e.code==='KeyA'))action=()=>{getSelection().removeAllRanges();d.selection=d.objects.filter(o=>o.type!=='blade'&&!o.locked&&!o.hidden).map(o=>o.id);history.select();render(parts);};
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyW')action=()=>pick.click();
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyM')action=()=>gaugeButton.click();
      else if(!ctrl&&!e.altKey&&!field&&e.code==='KeyD')action=()=>{if(!attachButton.disabled)drop();};

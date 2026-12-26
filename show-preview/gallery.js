@@ -902,7 +902,7 @@
   }
   function drawBlank() {
     const world = ['🌏 모두의 갤러리 보기', () => jump('galWorld')], dict = ['📚 동작 사전 보기', () => jump('galDict')], show = ['✨ 내 작품 자랑하기', () => { brag.open = true; brag.querySelector('button').focus(); }];
-    if (mood === 'off') blank('invite','선생님이 알려 준 링크나 QR로 들어오면 우리 반 작품이 보여요', world, dict);
+    if (mood === 'off') blank('invite','선생님이 알려 준 링크로 들어오면 우리 반 작품이 보여요', world, dict);
     else if (mood === 'error') blank('offline','작품을 불러오지 못했어요', ['🔄 다시 불러오기', () => load(true)], dict);
     else if (kind === 'galDevice') blank('stage','공연을 만들고 «📤 자랑»에서 여기에 담아 둬요', ['🎭 공연 만들러 가기', () => document.querySelector('#modeTabs [data-m="show"]').click()]);
     else if (artworks.length && category.value !== '전체' && kind === 'galMotion') blank('frame','이 종류는 아직 없어요', ['전체 보기', () => { category.value = '전체'; category.onchange(); }]);
@@ -1021,7 +1021,7 @@
     if(kind!=='galMotion'){category.parentElement.hidden=sort.parentElement.hidden=true;}
     if(kind==='galDevice'){refresh.hidden=true;mood='ok';draw();return;}
     if (key === 'world' && !WORLD_CSV) { status.textContent = '모두의 갤러리는 준비 중이에요'; return; }
-    if (key !== 'world' && !connected) { status.textContent = '선생님이 알려 준 새 링크나 QR로 들어와 주세요.'; mood = 'off'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
+    if (key !== 'world' && !connected) { status.textContent = ''; mood = 'off'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
     status.textContent = '작품을 불러오는 중이에요';
     refresh.disabled = true;
     try {
@@ -1339,7 +1339,7 @@
     if (!checkRoom()) return;
     sharingShow=show;
     if (!connected && !sharingShow) {
-      toast('선생님이 알려 준 링크나 QR로 들어와 주세요');
+      toast('선생님이 알려 준 링크로 들어와 주세요');
       return;
     }
     team = Number.parseInt(window.TeamNo?.get(), 10) || 0;

@@ -28,7 +28,7 @@
     link: () => [connected(), !!progOk()],
     wiz: () => [!!flags.wiz, !!flags.wiz && $('calWiz')?.dataset.done === '1'],
     save: () => { const n = $('calName')?.value.trim(); const ok = !!n && ls('robot_cal_saved') !== snap.s && ls('robot_cal_saved').includes(JSON.stringify(n).slice(0, -1)); if (ok) flags.saved = true; return [!!flags.saved, !!flags.saved && !!flags.load]; },
-    burn: () => [!!flags.burn, /로봇에 저장했어요/.test($('calSaveMsg')?.textContent || '')],
+    burn: () => [!!flags.burn, !!flags.burn && /로봇에 저장했어요/.test($('calSaveMsg')?.textContent || '')],
   };
   const mc = MissionCard.create({ mode: 'robot', key: 'cal_mission_done', btnId: 'calMisBtn', cardId: 'calMis', heading: '보정 미션', missions: MIS,
     title: '로봇을 연결하고 기본 자세를 맞춰 저장·굽기까지 익히는 미션이에요',
@@ -37,9 +37,9 @@
   function evaluate() { const i = mc.current(); if (i < 0 || mc.finished()) return; if ($('calWiz')?.style.display === 'block' || $('calWiz')?.style.display === '') flags.wizShown = flags.wizShown || $('calWiz')?.offsetParent !== null; mc.update(CHECK[MIS[i].id]()); }
   document.addEventListener('click', e => {
     if (mc.current() < 0) return; const t = e.target;
-    if (t.closest?.('#calLoad')) flags.load = true;
+    if (t.closest?.('#calLoad') && flags.saved && $('calList')?.value) flags.load = true;      // 고른 것이 없으면 불러온 것이 아니다
     if (t.closest?.('#calWizBtn')) flags.wiz = true;
-    if (t.closest?.('#calSaveRobot')) flags.burn = true;
+    if (t.closest?.('#calSaveRobot')) { flags.burn = true; const m = $('calSaveMsg'); if (m) m.textContent = ''; }      // 지난번 성공 글로 통과하지 않게
     setTimeout(evaluate, 150);
   }, true);
 })();

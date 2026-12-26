@@ -1718,6 +1718,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       timingPanel.style.left=Math.max(side.left+6-anchor.left,
         Math.min(anchor.width-timingPanel.offsetWidth,side.right-8-anchor.left-timingPanel.offsetWidth))+'px';
       timingPanel.style.right='auto';
+      timingPanel.scrollIntoView({block:'nearest'});      // 아래로 넘쳐 안 보이지 않게
     }
     timing.addEventListener('toggle',fitTimingMenu);
     new ResizeObserver(fitTimingMenu).observe($('side'));
