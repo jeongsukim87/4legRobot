@@ -6,19 +6,19 @@
   const down = (pc, ch, f) => { let once = 0; const go = () => { if (!once++) { try { pc.close(); } catch { } f(); } }; ch.addEventListener('close', go); pc.addEventListener('connectionstatechange', () => /failed|closed/.test(pc.connectionState) && go()); return go; };
 
   function host(h, say = () => { }) {
-    const seen = {}, live = {};
+    const seen = {}, live = {}, all = new Set(); let stop = false;
     h.onsig = async (k, s) => {
-      if (seen[k] === s.no) return; seen[k] = s.no; live[k]?.();
-      const pc = new RTCPeerConnection(CFG);
+      if (stop || seen[k] === s.no) return; seen[k] = s.no; live[k]?.();
+      const pc = new RTCPeerConnection(CFG); all.add(pc); pc.addEventListener('connectionstatechange', () => /failed|closed/.test(pc.connectionState) && all.delete(pc));
       pc.ondatachannel = ({ channel: ch }) => {
         const end = down(pc, ch, () => { if (live[k] === end) { delete live[k]; h.near.delete(k); say('끊김', k); } }); live[k] = end;
-        ch.onmessage = async e => { const { i, p } = JSON.parse(e.data); const r = p.k === k ? await h.serve(k, p) : null; if (ch.readyState === 'open') ch.send(JSON.stringify({ i, r })); };
-        ch.onopen = () => { h.near.add(k); delete h.sig[k]; say('직접', k); };
+        ch.onmessage = async e => { if (stop) return; const { i, p } = JSON.parse(e.data); const r = p.k === k ? await h.serve(k, p) : null; if (ch.readyState === 'open') ch.send(JSON.stringify({ i, r })); };
+        ch.onopen = () => { if (stop) return pc.close(); h.near.add(k); delete h.sig[k]; say('직접', k); };
       };
       try { await pc.setRemoteDescription({ type: 'offer', sdp: s.s }); await pc.setLocalDescription(await pc.createAnswer()); await ready(pc); h.sig[k] = { no: s.no, s: pc.localDescription.sdp }; } catch { pc.close(); }
       setTimeout(() => { if (h.sig[k]?.no === s.no) delete h.sig[k]; if (pc.connectionState !== 'connected') pc.close(); }, 60000);
     };
-    return { stop() { h.onsig = null; for (const k in live) live[k](); } };
+    return { stop() { stop = true; h.onsig = null; for (const k in live) live[k](); for (const pc of all) pc.close(); } };
   }
 
   function member(m, say = () => { }) {
@@ -26,16 +26,17 @@
     async function dial() {
       const pc = new RTCPeerConnection(CFG), ch = pc.createDataChannel('c'), no = m.now(), asks = new Map(); let i = 0, done;
       const over = new Promise(r => done = r), end = down(pc, ch, () => { for (const f of asks.values()) f(null); if (m.fast === ask) m.fast = null; done(); }); now = end;
-      const ask = p => new Promise(ok => { if (ch.readyState !== 'open') return ok(null); const n = ++i, t = setTimeout(() => { asks.delete(n); ok(null); end(); }, 2000); asks.set(n, r => { clearTimeout(t); asks.delete(n); ok(r); }); try { ch.send(JSON.stringify({ i: n, p })); } catch { asks.get(n)?.(null); } });
+      const ask = p => new Promise(ok => { if (ch.readyState !== 'open') return ok(null); const n = ++i, t = setTimeout(() => { asks.delete(n); ok(null); end(); }, 2000); asks.set(n, r => { clearTimeout(t); asks.delete(n); ok(r); if (!r) end(); });      // 방장이 못 받았다고 하면 닫고 새로 잇는다
+        try { ch.send(JSON.stringify({ i: n, p })); } catch { asks.get(n)?.(null); } });
       ch.onmessage = e => { const { i: n, r } = JSON.parse(e.data); asks.get(n)?.(r); };
       const opened = new Promise(r => ch.onopen = () => r(true));
       await pc.setLocalDescription(await pc.createOffer()); await ready(pc); m.sig = { no, s: pc.localDescription.sdp };
       m.onsig = async s => { if (s.no !== no || pc.signalingState !== 'have-local-offer') return; try { await pc.setRemoteDescription({ type: 'answer', sdp: s.s }); } catch { end(); } };
       const ok = await Promise.race([opened, over, wait(60000)]); m.sig = null; if (ok !== true) { end(); return false; }
-      while (!m.sure) await wait(200);      // 자리가 정해진 뒤에 쓴다
-      m.fast = ask; tries = 0; say('직접'); await over; say('우편함'); return true;
+      while (!m.sure && !stop && ch.readyState === 'open') await wait(200);      // 자리가 정해진 뒤에 쓴다
+      if (stop || ch.readyState !== 'open') { end(); return false; } m.fast = ask; tries = 0; m.tough = false; say('직접'); await over; say('우편함'); return true;
     }
-    (async () => { while (!stop) { if (!on || !root.RTCPeerConnection) { await wait(1000); continue; } let ok = false; try { ok = await dial(); } catch { } if (!ok) tries++; if (tries === 2) say('막힘'); await wait(tries > 1 ? m.slim ? 15000 : 300000 : 5000); } })();      // 두 번 안 되면 막힌 곳으로 보고 5분에 한 번만
+    (async () => { while (!stop) { if (!on || !root.RTCPeerConnection) { await wait(1000); continue; } let ok = false; try { ok = await dial(); } catch { } if (!ok) tries++; m.tough = tries > 1; if (tries === 2) say('막힘'); await wait(tries > 1 ? m.slim ? Math.min(15000 * (tries - 1), 60000) * (.8 + Math.random() * .4) : 300000 : 5000); } })();      // 두 번 안 되면 막힌 곳으로 보고 5분에 한 번만 (slim 은 다른 길이 없으니 15초~1분마다)
     return { stop() { stop = true; now?.(); }, set(v) { on = v; if (!v) now?.(); else tries = 0; } };
   }
   root.CoopLink = { host, member };
