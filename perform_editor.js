@@ -358,7 +358,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     for (let k = Math.max(0, Math.floor(vx0 / pps / step)); k * step <= Math.min(d, vx1 / pps + step); k++) { const sv = k * step, x = Math.round(sv * pps) + .5, major = Math.abs(sv - Math.round(sv)) < 1e-6; g.strokeStyle = major ? '#26324f' : '#18203a'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); if (major || step >= 1) g.fillText((Math.round(sv * 10) / 10) + '초', x + 3, 11); }
     if(cv.dataset.sectionTop!==String(L.LY))cv.dataset.sectionTop=L.LY;
     const wTop = 18, wBot = LYv() - 6, wMid = (wTop + wBot) / 2, wAmp = (wBot - wTop) / 2 * .95;
-    if (song()?.quiet) { g.fillStyle = '#8f9cc0'; g.fillText('🔇 음악은 방장 컴퓨터에 있어요' + (song().cut ? '' : ' — 같은 음악 파일을 ① 에서 고르면 여기서도 들려요'), vx0 + 12, wMid); }
+    if (song()?.quiet) { g.fillStyle = '#8f9cc0'; g.fillText(song().gift ? '🔇 음악은 따로 골라요' : '🔇 음악은 방장 컴퓨터에 있어요' + (song().cut ? '' : ' — 같은 음악 파일을 ① 에서 고르면 여기서도 들려요'), vx0 + 12, wMid); }
     else if (S.peaks) { g.fillStyle = '#3f568a'; for (let x = Math.floor(vx0); x < vx1; x++) { const i = Math.floor(x / pps * 100), v = S.peaks[Math.min(S.peaks.length - 1, i)] || 0, h = Math.max(1, v * wAmp); g.fillRect(x, wMid - h, 1, h * 2); } }
     else { g.fillStyle = '#8f9cc0'; g.fillText(song()?.youtube ? '' : au.src ? (S.bad ? '⚠ 음악 파일을 읽을 수 없어요 — ① 에서 MP3·WAV 파일을 다시 골라 주세요' : '소리 모양을 읽는 중…') : '① 에서 음악을 골라 주세요', 8, wMid); }
     S.secs.forEach((sec, i) => {
@@ -1140,13 +1140,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   /* 음악은 «파일 이름 + 내용 지문» 으로 저장한다 (2026-12-03) — 이름만으로 저장하면 이름이 같은 다른 음악이 앞 공연의 음악을 덮어썼다.
      예전에 이름만으로 저장한 공연은 audioKey 가 없어서 이름으로 찾는다 */
   async function audioKey(e) {
-    if (!e || !e.blob) return ''; if (e.key) return e.key;
+    if (!e || !e.blob || e.gift) return ''; if (e.key) return e.key;
     try { const h = new Uint8Array(await crypto.subtle.digest('SHA-1', await e.blob.arrayBuffer())); e.key = e.name + '#' + Array.from(h.slice(0, 8), b => b.toString(16).padStart(2, '0')).join(''); }
     catch (_) { e.key = e.name + '#' + e.blob.size; }      // file:// 처럼 지문 기능이 없을 때는 크기로
     return e.key;
   }
   async function getAudio(st) {
-    if (!st || !st.songName || st.audioCut) return null; let a = null;      // 방장이 잘라 쓴 음악: 자르기 전 원본을 대신 틀지 않는다
+    if (!st || st.gift || !st.songName || st.audioCut) return null; let a = null;      // 방장이 잘라 쓴 음악: 자르기 전 원본을 대신 틀지 않는다
     if (st.audioKey) a = await idbDo('audio', 'readonly', s => s.get(st.audioKey)).catch(() => null);
     else a = await idbDo('audio', 'readonly', s => s.get(st.songName)).catch(() => null);
     return a || null;
@@ -1158,7 +1158,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const text = st.secs.map(q => q.code).concat(st.looseCode || '').join('\n');
     return text.match(/delay\s*(20|25)\s*ms/i)?.[1] || '20';
   }
-  const state = () => ({ tempo:Number(showTempo(S)), musicEdit:(song()||S.missingAudio)?.edit, youtube:song()?.youtube, name: S.name, looseCode: S.secs.length ? '' : S.looseCode || '', songName: song()?.youtube ? '' : (song() || S.missingAudio)?.name || '', audioKey: (song() || S.missingAudio)?.key || '', audioOmitted: !!S.missingAudio || !!song()?.quiet, audioCut: song()?.quiet && song().cut || S.missingAudio?.cut || undefined, delayMs: Math.round(delaySec() * 1000), scale: S.scale, cur: S.cur, nextId: S.nextId, secs: S.secs.map(s => ({ id: s.id, name: s.name, start: s.start, end: s.end, code: s.code, off: s.off })) });
+  const state = () => ({ tempo:Number(showTempo(S)), gift:song()?.gift, musicEdit:(song()||S.missingAudio)?.edit, youtube:song()?.youtube, name: S.name, looseCode: S.secs.length ? '' : S.looseCode || '', songName: song()?.youtube ? '' : (song() || S.missingAudio)?.name || '', audioKey: (song() || S.missingAudio)?.key || '', audioOmitted: !!S.missingAudio || !!song()?.quiet, audioCut: song()?.quiet && song().cut || S.missingAudio?.cut || undefined, delayMs: Math.round(delaySec() * 1000), scale: S.scale, cur: S.cur, nextId: S.nextId, secs: S.secs.map(s => ({ id: s.id, name: s.name, start: s.start, end: s.end, code: s.code, off: s.off })) });
   const AUTO = '(자동 저장)';
   const projectKey = name => name === AUTO ? [name] : name;
   async function saveAs(name, automatic = false) {
@@ -1258,6 +1258,12 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     S.loading = true;
     try {
       if(st.youtube)setVideo(st.youtube,st.delayMs);
+      else if (st.gift) {
+        const dur = st.secs.at(-1)?.end;
+        if (!Number.isFinite(dur) || dur < 1 || dur > 180.01) throw Error();
+        setSong(quietWav(dur),'음악은 따로 골라요',st.delayMs,dur);
+        S.song.quiet = S.song.gift = true;
+      }
       else if (audioBlob) { const playBlob=st.musicEdit?await ShowCut.rebuild(audioBlob,st.musicEdit):audioBlob;
         setSong(audioBlob, st.songName || '곡.mp3', st.delayMs,0,playBlob,st.musicEdit); if (st.audioKey && S.song) S.song.key = st.audioKey; await new Promise(r => setTimeout(r, 400)); }
       else if (st.songName) clearSong(st.delayMs, { name: st.songName, key: st.audioKey,edit:st.musicEdit,cut:st.audioCut });
@@ -1273,7 +1279,17 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   /* 학생이 쓴 이름(구간·작품)을 화면 글자 그대로 — «<후렴>» 이 태그로 읽혀 사라졌다 (공통검토 #43) */
   function escH(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  async function listProjects() { const sel = $('edProjList'); if (!sel) return; const all = await idbDo('projects', 'readonly', st => st.getAll()).catch(() => []); sel.innerHTML = '<option value="">저장한 작업…</option>' + all.filter(r => r.name !== '(자동 저장)').map(r => '<option value="' + escH(String(r.name)) + '">' + escH(String(r.name)) + ' · ' + new Date(r.updated).toLocaleDateString('ko-KR') + '</option>').join(''); }
+  async function listProjects() {
+    const sel = $('edProjList'); if (!sel) return;
+    const all = await idbDo('projects', 'readonly', st => st.getAll()).catch(() => []);
+    sel.replaceChildren(new Option('저장한 작업…',''));
+    for (const r of all) if (r.name !== AUTO) {
+      const option = document.createElement('option');
+      option.value = String(r.name);
+      option.textContent = r.name + ' · ' + new Date(r.updated).toLocaleDateString('ko-KR');
+      sel.append(option);
+    }
+  }
   function content(st) {
     return JSON.stringify([showTempo(st),st.musicEdit,st.youtube,st.songName || '', st.audioKey || '', st.delayMs || 0, st.scale || 1, st.looseCode || '',
       st.secs.map(s => [s.name, s.start, s.end, s.code || '', s.off || 0])]);
@@ -1552,6 +1568,26 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     last.code = String(last.code).replace(/\s+$/, '') + '\n// ▼ 코드 탭에서 가져옴\n' + code; compute(); select(last.id); S.dirty = true; autosaveSoon();
     return { ok: true, msg: '음악 끝까지 자리가 없어 마지막 구간 «' + last.name + '» 끝에 이어 붙였어요' };
   }
+  async function receiveShow(st,title){
+    if(asHeld || S.loading || !inShow() || window.CoopUI?.stay()) return false;
+    const named=(await idbDo('projects','readonly',db=>db.getAll())).filter(r=>r.name!==AUTO);
+    await audioKey(song()?.quiet ? null : song());
+    const current=state();
+    if((current.youtube || current.songName || current.secs.length || current.looseCode) &&
+       !named.some(r=>content(r.state)===content(current)) &&
+       !confirm('저장하지 않은 공연이 있어요. 저장하지 않고 받을까요?')) return false;
+    const base='🎁 '+title;
+    let name=base;
+    for(let i=2;named.some(r=>r.name===name);i++) name=base+' ('+i+')';
+    setPlay(false);
+    await applyState({...st,name},null);
+    autosaveSoon();
+    await saveAs(name);
+    await listProjects();
+    $('edProjList').value=name;
+    toast(st.gift?'받았어요 ✔ 음악은 따로 골라요':'받았어요 ✔');
+    return true;
+  }
   async function copyShow(st,title){
     if(asHeld||S.loading||window.CoopUI?.stay())return;
     const existing=!!(S.song||S.secs.length||S.looseCode||S.missingAudio);
@@ -1637,7 +1673,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     async forget(name) { await idbDo('projects', 'readwrite', st => st.delete(projectKey(name))); await gcAudio(); await listProjects(); },
     same: st => { const sig = x => JSON.stringify([showTempo(x), Number(x.scale) || 1, Number(x.delayMs) || 0, x.songName || '', x.audioKey || '', x.youtube ? [x.youtube.id, x.youtube.start, x.youtube.end, x.youtube.title || ''] : null, x.musicEdit || null, x.secs.length ? '' : x.looseCode || '', x.secs.map(s => [s.id, s.name, s.start, s.end, s.code || '', s.off || 0])]); return !!st && Array.isArray(st.secs) && sig(st) === sig(state()); }
   };
-  window.ShowCtl = { view: () => ({ teamMatched: !MOCKC && MC.ok && MC.ready && MC.team === teamNo(), song: !!S.song, playing: !!S.playing, repeat: !!S.repeat, rate: au.playbackRate, lint: lintErrors().length, secs: S.secs.map(x => ({ has: !!x.hasMotion, off: x.off || 0, fit: !!x.clipDur && Math.abs(x.clipDur - (x.end - clipStart(x))) < .005 })) }), usbBusy:()=>!!(starting||robotRun||robotTried||S.playing||MC.busy), snapshot:state,copyShow, pause:()=>setPlay(false), ok: () => MC.ok, ready: () => MC.ready, appendCode };
+  window.ShowCtl = { view: () => ({ teamMatched: !MOCKC && MC.ok && MC.ready && MC.team === teamNo(), song: !!S.song, playing: !!S.playing, repeat: !!S.repeat, rate: au.playbackRate, lint: lintErrors().length, secs: S.secs.map(x => ({ has: !!x.hasMotion, off: x.off || 0, fit: !!x.clipDur && Math.abs(x.clipDur - (x.end - clipStart(x))) < .005 })) }), usbBusy:()=>!!(starting||robotRun||robotTried||S.playing||MC.busy), snapshot:state,receiveShow,copyShow, pause:()=>setPlay(false), ok: () => MC.ok, ready: () => MC.ready, appendCode };
   /* 여러 대 공연의 시작 번호표 (2026-12-03): ■ 정지 · 공연 탭 떠나기 · 음악 바꾸기 · 한 대 재생 시작 때 번호가 바뀌어,
      기다리던 «기능 E» 신호와 3초 세기 뒤 음악 시작이 취소된다 */
   let mTok = 0; const hud = t => { const h = $('ctrlHud'); if (h) { h.textContent = t || ''; h.style.display = t ? 'block' : 'none'; } };

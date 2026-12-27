@@ -4,7 +4,7 @@
   const W = window.WorkStorage;
   const FMT = '4leg-work', VER = 1, DOCDB = 'robot_doc';
   const SEAT_LOCAL = ['robot_known_v1', 'robot_gallery', 'robot_gallery_cid', 'robot_gallery_sent', 'robot_gallery_total', 'robot_gallery_bag', 'robot_err_auto', 'fb_draft', 'fb_last'];
-  const SEAT_SESSION = ['fb_draft', 'fb_sent'];
+  const SEAT_SESSION = ['fb_draft', 'fb_sent', 'robot_seat_ok'];
   const $ = id => document.getElementById(id);
   const initialTime = Date.now();
   let userEdited = false, replacing = false, leavingSeat = false, busy = false, conflict = false;
@@ -194,7 +194,10 @@
       ...current, id: W.sid(), rev: 0,
       name: name || (current.name ? current.name.replace(/(\.json)?$/i, '_사본.json') : '이름 없는 작업 사본.json')
     } : current;
-    const revision = await W.commit(draft, locked);
+    // 다른 반 작업을 다시 보관할 때도 처음 붙인 표시를 지킨다. 파일에는 넣지 않는다.
+    const source = W.active.classTag || window.classLink?.();
+    const classTag = source ? { ban: source.ban, url: source.url } : null;
+    const revision = await W.commit({ ...draft, classTag }, locked);
     if (!revision) {
       conflict = true;
       paint();
@@ -202,7 +205,7 @@
     }
     conflict = false;
     publishedEdit = snapshot.edit;
-    W.update({ id: revision.id, rev: revision.rev, name: revision.name, needsCommit: snapshot.edit !== edit });
+    W.update({ id: revision.id, rev: revision.rev, name: revision.name, classTag, needsCommit: snapshot.edit !== edit });
     paint();
     return revision;
   }
@@ -225,7 +228,7 @@
           .filter(state => state?.audioOmitted).map(state => state.audioKey || state.songName));
         for (const row of before.audio) if (needed.has(row.key) && !knownAudio.has(row.key)) audio.push(row);
         await write({ projects: data.projects, audio });
-        try { W.update({ id: record.id, rev: record.rev, name: record.name, dirty, needsCommit: false, ls: W.values(record.ls) }); }
+        try { W.update({ id: record.id, rev: record.rev, name: record.name, classTag: record.classTag || null, dirty, needsCommit: false, ls: W.values(record.ls) }); }
         catch (error) {
           await write(before);
           W.update(old);
@@ -399,23 +402,27 @@
     }
     $('wkFile').click();
   }
-  async function onNew(seat = false) {
+  async function onNew(seat = false, afterClear) {
     await queue;
     await syncConflict();
     window.__flushDraft?.(); window.__flushPouch?.();      // 방금 넣은 줄까지 담고 나서 새 작업으로
     if (!seat && (W.active.name || W.active.dirty || W.active.rev) && !confirm('이 탭에서 새 작업을 시작할까요? 아직 파일로 저장하지 않은 변경은 브라우저에 보관해요.')) return;
     const oldId = W.active.id;
-    if (seat || W.active.needsCommit || window.DesignTab?.custom?.()) {
+    // 새로 열기만 한 빈 작업은 보관하지 않는다. 반이 바뀔 때마다 목록에 쌓인다.
+    const blank = !W.active.rev && !W.active.name && !W.active.dirty && !W.active.needsCommit && !W.legacy && !window.ShowCtl?.snapshot?.().secs.length;
+    if ((seat && !blank) || W.active.needsCommit || window.DesignTab?.custom?.()) {
       const snapshot = await captureCurrent();
       if (snapshot.warn.length || !(await publish(snapshot, conflict)) || snapshot.edit !== edit) throw new Error('현재 작업을 보관하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
     await restore({ id: W.sid(), rev: 0, name: '', ls: {}, design: null, missions: {} });
     if (seat) {
       leavingSeat = true;
+      W.completeMigration();
       await handleFor(oldId, null);
       try {
         SEAT_LOCAL.concat(Object.keys(localStorage).filter(key => key === 'coopMail' || key.startsWith('coop.'))).forEach(key => localStorage.removeItem(key));
         SEAT_SESSION.forEach(key => sessionStorage.removeItem(key));
+        afterClear?.();
       } catch (_) { alert('반 기록을 다 지우지 못했어요. 선생님께 알려 주세요.'); }
     }
     window.RobotMissions?.resetForNewWork();
@@ -423,6 +430,12 @@
   }
   function leaveSeat() {
     if (confirm('지금 작업은 이 PC에 보관하고 새 작업을 열까요? 저장 파일 연결과 반 연결, 보낸 기록, 오류 자동 전송 설정, 후기 초안을 지워요.')) return onNew(true);
+  }
+  function changeSeat(afterClear) {
+    return perform(async () => {
+      try { await onNew(true, afterClear); }
+      catch (_) { alert('지금 작업을 보관하고 자리를 바꾸지 못했어요. 반 연결은 그대로예요. 잠시 뒤 다시 해 주세요.'); }
+    });
   }
   async function perform(action) {
     if (window.RobotUI?.flashing?.()) { say('로봇에 프로그램을 넣고 있어요. 잠시 기다려 주세요.'); return; }
@@ -454,14 +467,24 @@
       const recovery = document.createElement('details'), heading = document.createElement('summary');
       heading.textContent = '자동 저장한 작업';
       recovery.append(heading);
-      for (const record of records) {
+      const other = document.createElement('details');
+      other.innerHTML = '<summary>다른 반 작업</summary>';
+      const here = window.classLink?.();
+      // W.list()에는 번호와 이름, 시각만 있다.
+      const tags = await Promise.all(records.map(record => W.read(record.id).then(full => full?.classTag, () => null)));
+      for (const [i, record] of records.entries()) {
+        const tag = tags[i];
+        const outside = tag && (tag.ban !== here?.ban || tag.url !== here?.url);
         const b = document.createElement('button');
         b.type = 'button';
-        b.textContent = (record.name || '이름 없는 작업') + ' · ' + new Date(record.updated).toLocaleString('ko-KR');
+        b.style.overflowWrap = 'anywhere';
+        b.textContent = (tag ? tag.ban + ' 반 · ' : '') + (record.name || '이름 없는 작업') + ' · ' + new Date(record.updated).toLocaleString('ko-KR');
         b.onclick = () => perform(() => openRecord(record.id));
-        recovery.append(b);
+        (outside ? other : recovery).append(b);
       }
-      list.replaceChildren(file, recovery);
+      list.replaceChildren(file);
+      if (recovery.childElementCount > 1) list.append(recovery);
+      if (other.childElementCount > 1) list.append(other);
       list.hidden = false;
       file.focus();
     });
@@ -509,7 +532,7 @@
     }
     if (W.active.needsCommit || W.legacy) schedule();
   }
-  window.WorkBackup = { switching: () => busy || replacing, refreshLocks: paint, collect, saveDoc, importText, summary, isDirty: () => W.active.dirty, markDirty, replacing: () => replacing, includesAudio };
+  window.WorkBackup = { changeSeat, switching: () => busy || replacing, refreshLocks: paint, collect, saveDoc, importText, summary, isDirty: () => W.active.dirty, markDirty, replacing: () => replacing, includesAudio };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
