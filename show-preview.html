@@ -800,13 +800,18 @@ body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼
 #calPick strong,#calAsk strong{font-size:17px}
 #calPick p,#calPick small,#calAsk p,#calAsk small{font-size:13px;font-weight:400}
 #calAsk .two{display:flex;gap:10px}
-#calPickList button,#calPickNew,#calAsk .two button{flex:1 1 0;min-width:0;text-align:center;padding:12px 10px;font-weight:700;font-size:15px;line-height:1.4;white-space:normal;word-break:keep-all}
+#calAsk .two button{flex:1 1 0;min-width:0;text-align:center;padding:12px 10px;font-weight:700;font-size:15px;line-height:1.4;white-space:normal;word-break:keep-all}
 #calAsk .two span{display:block;font-size:34px;line-height:1.2;margin-bottom:4px}
 #calPick small,#calAsk small{display:block;margin-top:4px;line-height:1.45}
-#calPick #calPickExit,#calAsk #calChoiceDisconnect{display:block;width:auto;margin:10px 0 0 auto;padding:4px 8px;font-size:12px;font-weight:400}
-#calPickList{max-height:calc(6 * 76px);overflow:auto}
-#calPickList button,#calPickNew{display:block;width:100%;box-sizing:border-box;min-height:67px;margin:0 0 6px;overflow-wrap:anywhere}
-#calPickNew{min-height:0;margin-top:6px}
+#calAsk #calChoiceDisconnect{display:block;width:auto;margin:10px 0 0 auto;padding:4px 8px;font-size:12px;font-weight:400}
+#calPick{width:min(350px,92vw);padding:16px}
+#calPick p{margin:8px 0 10px}
+#calPickList{max-height:min(258px,40vh);overflow:auto}
+#calPickList button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 5px;padding:8px 11px;text-align:left;font-size:14px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#calPick #calPickList small{flex:none;margin:0;font-size:12px;opacity:.75}
+#calPickFoot{display:flex;gap:6px;margin-top:7px}
+#calPick #calPickNew,#calPick #calPickExit{margin:0;padding:7px 10px;font-size:12.5px;font-weight:400;white-space:nowrap}
+#calPick #calPickNew{flex:1}
 #calPick,#calNew,#calAsk small{overflow-wrap:anywhere}
 #calPickError,#calChoiceError{color:#ffbd87;font-size:13px}
 #side #calSaved #calSaveRobot{flex:none;width:auto;font-size:12px;font-weight:500;padding:4px 9px;min-height:27px;background:#293346;color:#e3e9f4;border:1px solid #44516b}
@@ -1135,11 +1140,10 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </dialog>
       <dialog id="calPick" aria-labelledby="calPickTitle">
         <strong id="calPickTitle">🔎 어느 로봇이에요?</strong>
-        <p>전에 쓰던 로봇이면 골라요. 맞춰 둔 자세를 넣어 줄게요.<br>⚠ 고르면 로봇이 움직여요. 바닥에 내려놓아요.</p>
+        <p>고르면 전에 맞춰 둔 자세를 넣어 줘요.<br>⚠ 로봇이 움직여요. 바닥에 내려놓아요.</p>
         <div id="calPickList"></div>
-        <button type="button" id="calPickNew">✨ 처음 쓰거나 잘 모르겠어요</button>
         <div id="calPickError" role="alert"></div>
-        <button type="button" id="calPickExit">연결 끊기</button>
+        <div id="calPickFoot"><button type="button" id="calPickNew">✨ 처음 쓰거나 잘 모르겠어요</button><button type="button" id="calPickExit">연결 끊기</button></div>
       </dialog>
       <div id="calNew" class="rbWarn" style="display:none"></div>
       <div id="calRange" class="rbWarn" style="display:none"></div>
