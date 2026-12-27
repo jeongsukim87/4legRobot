@@ -174,8 +174,9 @@
   function windStop() { cancelAnimationFrame(windRaf); PH.slow = 1; windG.visible = false; windSay.hidden = true; blow0 = null; wipe(windG); }
   function blow() { labRebuild(); labCenter(); wind(LAB.wind); }
   function wind(v) {
-    windStop(); PH.wind = windN(v) * 1e5; if (v < 1 && PH.on && PH.start && LAB.open && LAB.exp === 'wind' && !LAB.busy) { const p = PH.body.rb.translation(); if (Math.hypot(p.x - PH.start.x, p.y - PH.start.y) * 10 > 30) { labRebuild(); labCenter(); } }      /* 바람을 끄면 제자리로 */
-    if (!(v >= 1 && LAB.open && LAB.exp === 'wind')) return;
+    const on = v >= 1 && LAB.open && LAB.exp === 'wind';
+    windStop(); PH.wind = on ? windN(v) * 1e5 : 0; if (v < 1 && PH.on && PH.start && LAB.open && LAB.exp === 'wind' && !LAB.busy) { const p = PH.body.rb.translation(); if (Math.hypot(p.x - PH.start.x, p.y - PH.start.y) * 10 > 30) { labRebuild(); labCenter(); } }      /* 바람을 끄면 제자리로 */
+    if (!on) return;
     if (PH.on && PH.start && !LAB.busy) { const p = PH.body.rb.translation(); if (Math.hypot(p.x - PH.start.x, p.y - PH.start.y) * 10 > 30) { labRebuild(); labCenter(); } }      /* 밀려난 채로 바람을 바꾸면 처음 자리부터 다시 */
     const long = 26 + v * 3, streak = new THREE.BoxGeometry(1.5, long, 1.5);
     for (let i = 0; i < 22; i++) { const l = new THREE.Mesh(streak, new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .2 + i % 3 * .2, depthWrite: false })); l.userData = { x: (i % 6 - 2.5) * 52, z: 14 + (i * 37 % 120), y: i * 53 % 520 }; windG.add(l); }

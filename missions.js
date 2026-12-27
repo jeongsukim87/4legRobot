@@ -726,9 +726,15 @@ neo.color(0, 204, 68)`,
   function closePick() { pick?.remove(); pick = null; document.removeEventListener('pointerdown', outside, true); }
   let anchor = btn;
   function outside(e) { if (pick && !pick.contains(e.target) && !anchor.contains(e.target)) closePick(); }
+  function saveBeforeLeaving() {
+    if (!cur) return true;
+    if (!keep(cur.id, document.body.dataset.mode === 'show' ? CODEDRAFT.v : ta.value)) {
+      toast?.('저장 공간이 부족해 미션을 닫지 않았어요.'); return false;
+    }
+    return switchBag('_free');
+  }
   function closeMission() {
-    if (!switchBag('_free')) return;
-    if (!stash()) toast?.('저장 공간이 부족해서 이 미션에서 쓴 코드를 기억하지 못했어요.');
+    if (!saveBeforeLeaving()) return;
     cur = null; undoCode = null; keep('_active', null); draw();
     const free = codes()._free;
     if (typeof free === 'string' && free !== ta.value) { setCode(free); toast?.('미션 전에 쓰던 코드로 돌아왔어요'); }
@@ -1455,8 +1461,6 @@ neo.color(0, 204, 68)`,
     if (cur) {
       // 공연 탭에서는 입력창 대신 따로 맡긴 코딩 초안을 바꾼다.
       const show = document.body.dataset.mode === 'show';
-      switchBag('_free');
-      keep(cur.id, show ? CODEDRAFT.v : ta.value);
       keep('_active', null);
       const free = codes()._free;
       if (typeof free === 'string') {
@@ -1469,6 +1473,6 @@ neo.color(0, 204, 68)`,
     resetForNewWork();
   });
   function heard(input) { if (!cur || run.code === undefined) return; if (input === 'logo') run.logo = true; if (input === 'sound') run.sound = true; }
-  window.RobotMissions = { get list() { return ALL; }, finished, heard, start: id => { const m = ALL.find(x => x.id === id); if (m) start(m); }, evaluate, active: () => !!cur, resetForNewWork,
+  window.RobotMissions = { get list() { return ALL; }, finished, heard, start: id => { const m = ALL.find(x => x.id === id); if (m) start(m); }, evaluate, active: () => !!cur, resetForNewWork, saveBeforeLeaving,
     next: () => { const d = doneSet(); start(ALL.find(m => !d.has(m.id)) || ALL[0]); } };
 })();

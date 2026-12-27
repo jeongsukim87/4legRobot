@@ -345,7 +345,7 @@
       if(active){
         orbit.enabled=true;
         if(!PH.run)ensureRobot();
-        if(!fittedLegs&&!reason()&&ready())preview=makeLegs();
+        if(!fittedLegs&&!reason()&&ready())preview=tryLegs();
         race.preview();
       }else{race.stop();cancel();}
     }
@@ -355,13 +355,14 @@
     if(reason()||!ready())return;
     race.stop();cancel();      // 다른 다리의 결과가 남아 있지 않게
     if(preview!==undefined)clearPreview();
-    else preview=fittedLegs?null:makeLegs();
+    else preview=fittedLegs?null:tryLegs();
     sync();
   }
   function refit(){
     if(fittedLegs)return applyLeg();
     if(reason()||!ready())return;
-    clearPreview();preview=makeLegs();sync();
+    const next=tryLegs();if(!next)return;
+    clearPreview();preview=next;sync();
   }
   const mine=()=>preview===undefined?!!fittedLegs:!!preview;
   btn('leg-stock').onclick=()=>{if(mine())compareLegs();};
@@ -424,9 +425,14 @@
     }
     return next;
   }
+  function tryLegs(){
+    try{return makeLegs();}catch(e){toast('⚠ '+e.message);return undefined;}
+  }
   function applyLeg(){
     solid();
-    return !reason()&&ready()&&swap(makeLegs());
+    if(reason()||!ready())return false;
+    const next=tryLegs();
+    return !!next&&swap(next);
   }
   function restoreLeg(){return fittedLegs?ready()&&swap(null):true;}
   badge.onclick=restoreLeg;
@@ -434,7 +440,7 @@
   btn('refit').onclick=refit;
   btn('edit-leg').onclick=()=>DesignTab.goStep(1);
   for(const [id,mode] of [['walk','code'],['dance','show']])
-    btn(id).onclick=()=>{if(fittedLegs||applyLeg())setMode(mode,true);};      // 내 다리를 끼운 채로 간다
+    btn(id).onclick=()=>{race.stop();if(fittedLegs||applyLeg())setMode(mode,true);};      // 내 다리를 끼운 채로 간다
   btn('ask-fit').onclick=()=>btn('fit').click();
   btn('walk-compare').onclick=()=>{find('#dzRace').scrollIntoView({block:'start',behavior:'smooth'});if(!race.busy)race.start();};
 

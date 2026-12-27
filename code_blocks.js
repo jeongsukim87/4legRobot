@@ -1301,6 +1301,7 @@
   }
   for (const b of modes.querySelectorAll('button')) b.onclick = () => {
     const changed = view !== b.dataset.editor;
+    if (changed && window.RobotMissions?.saveBeforeLeaving?.() === false) return;
     view = b.dataset.editor;
     try { WorkStorage.setItem('robot_code_editor', view); } catch (_) {}
     sync();
@@ -1357,7 +1358,10 @@
     const inText=target===text&&textHistory&&text.value===draft;
     if(!inText&&target.closest('input,textarea,select,[contenteditable]'))return;
     if(!inText&&!fromPocket&&!['code','lab'].includes(document.body.dataset.mode))return;      // 코드 탭이면 3D 화면·왼쪽 칸을 누른 뒤에도 된다 (글 입력칸 안은 그 칸의 되돌리기)
-    if(restoreClip(fromPocket,redo))event.preventDefault();
+    const before=text.value;
+    if(!restoreClip(fromPocket,redo))return;
+    event.preventDefault();
+    if(text.value!==before&&document.body.dataset.mode==='show'&&window.ShowCtl?.usbBusy())window.ShowCtl.pause();      // 재생 중에 되돌리면 공연도 멈춘다
   });
   window.pouchStep=reapply=>restoreClip(true,Boolean(reapply));
   window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply),true);
