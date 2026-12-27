@@ -839,7 +839,7 @@
     const st=window.ShowCtl.snapshot();
     if(!st.youtube && !giving)throw Error(NEED_YT);
     const {id,start,end}=st.youtube || {id:null,start:0,end:st.secs.at(-1)?.end};
-    if(giving && end-start>180.00001)throw Error('공연은 3분까지 줄 수 있어요.');
+    if(giving && end-start>180.00001)throw Error('공연은 3분까지 공유할 수 있어요.');
     const sections=st.secs.map((sec,i)=>{
       const text=String(sec.code||'');
       if(hasPriv(text))throw Error('구간 '+(i+1)+'에 전화번호나 이메일이 있는지 확인해 주세요.');
@@ -1299,11 +1299,11 @@
   if(connected) setupGive();
   function setupGive(){
     const el=tag=>document.createElement(tag), btn=el('button'), dlg=el('dialog');
-    btn.id='giveOpen';btn.type='button';btn.textContent='🎁 나눠 주기';open.after(btn);
+    btn.id='giveOpen';btn.type='button';btn.textContent='🎁 우리 반 공유';open.after(btn);
     btn.parentElement.classList.add('giveGroup');
-    dlg.id='giveDialog';dlg.setAttribute('aria-label','공연 나눠 주기');
-    dlg.innerHTML='<button style="float:right" aria-label="닫기">✕</button><h3>우리 반에 주기</h3>'+
-      '<form><input aria-label="제목" placeholder="제목"><input aria-label="준 사람 (선택)" placeholder="준 사람(선택)"><button class="pri">주기</button></form>'+
+    dlg.id='giveDialog';dlg.setAttribute('aria-label','우리 반 공유');
+    dlg.innerHTML='<button style="float:right" aria-label="닫기">✕</button><h3>우리 반에 공유하기</h3>'+
+      '<form><input aria-label="제목" placeholder="제목"><input aria-label="만든 사람 (선택)" placeholder="만든 사람(선택)"><button class="pri">공유</button></form>'+
       '<small role="status"></small><h3>우리 반 공연 받기</h3><div id="giveList" aria-live="polite"></div>';
     document.body.append(dlg);
     const form=dlg.querySelector('form'), [title,by,send]=form.elements;
@@ -1360,22 +1360,22 @@
     btn.onclick=async()=>{
       if(busy)return;
       title.value=document.getElementById('edProjName').value.replace(/^🎁 /,'');
-      note.textContent='';send.textContent='주기';outdated=sentOnce=false;
+      note.textContent='';send.textContent='공유';outdated=sentOnce=false;
       dlg.showModal();lock(true);await load();lock(false);
     };
-    form.oninput=()=>{if(!busy&&!outdated){sentOnce=send.disabled=false;send.textContent='주기';note.textContent='';}};
+    form.oninput=()=>{if(!busy&&!outdated){sentOnce=send.disabled=false;send.textContent='공유';note.textContent='';}};
     form.onsubmit=async e=>{
       e.preventDefault();
       if(busy||outdated||sentOnce)return;
       const t=title.value.trim(), b=by.value.trim();
-      if(!t || [...t].length>20 || [...b].length>10){note.textContent='제목은 1~20자, 준 사람은 10자까지예요.';return;}
+      if(!t || [...t].length>20 || [...b].length>10){note.textContent='제목은 1~20자, 만든 사람은 10자까지예요.';return;}
       let code;
       try{code=pack(true);}catch(err){note.textContent=err.message;return;}
-      lock(true);note.textContent='주는 중…';
+      lock(true);note.textContent='공유하는 중…';
       try{
         await request({act:'give',title:t,by:b,code});
-        sentOnce=true;note.textContent='줬어요 ✔';send.textContent='주기';await load();
-      }catch{if(!outdated){note.textContent='못 줬어요';send.textContent='다시';}}
+        sentOnce=true;note.textContent='공유했어요 ✔';send.textContent='공유';await load();
+      }catch{if(!outdated){note.textContent='공유하지 못했어요';send.textContent='다시';}}
       finally{lock(false);}
     };
   }
