@@ -22,7 +22,18 @@
     .performance footer a{display:grid;place-items:center;box-sizing:border-box;border:1px solid #3b5274;border-radius:7px;color:#cfe0ff;text-decoration:none}.performance footer button:last-child:not(.pri){flex:none}
     .performance footer{display:flex;gap:6px;flex-wrap:wrap}
     body[data-mode="show"] #galSend{display:inline-flex}
-    #galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #526387;
+    body:not([data-mode="show"]) #giveOpen{display:none}
+    #giveOpen{font-size:13px;padding:4px 7px}
+    body[data-mode="show"] .grp.giveGroup{flex-wrap:wrap}
+    #giveDialog form{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) auto;gap:5px}
+    #giveDialog input{min-width:0;width:100%;box-sizing:border-box}
+    #giveDialog h3{margin:0 0 10px;font-size:16px}
+    #giveDialog small{display:block;min-height:24px;margin-top:5px}
+    #giveList{max-height:216px;overflow:auto;font-size:13px}
+    #giveList div{display:flex;align-items:center;gap:5px;height:36px;box-sizing:border-box;border-top:1px solid #43516d;white-space:nowrap}
+    #giveList span{flex:1;overflow:hidden;text-overflow:ellipsis}
+    #giveList button{padding:3px 6px}
+    #giveDialog,#galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #526387;
       border-radius:14px;padding:18px;color:#eef3ff;background:#1b2237;box-shadow:0 8px 26px #0009}
     #galDialog::backdrop {background:#15223788}
     #galDialog form {display:grid;gap:12px}
@@ -802,11 +813,13 @@
     try{const rows=JSON.parse(localStorage.getItem(localKey));if(Array.isArray(rows))return rows.slice(0,20);}catch{}
     return [];
   }
-  function unpack(code){
-    if(typeof code!=='string'||!code.startsWith(signature)||code.length>6000)return null;
+  const GIVE_MAX=45000;      // 시트 한 칸이 5만 자까지라 긴 곡도 통째로 나눠 줄 수 있다
+  function unpack(code,giving=false){
+    if(typeof code!=='string'||!code.startsWith(signature)||code.length>(giving?GIVE_MAX:6000))return null;
     try{
       const {id,start,end,delay,scale,sections,tempo}=JSON.parse(code);
-      if(typeof id!=='string'||!/^[\w-]{11}$/.test(id)||!Number.isFinite(start)||start<0||!Number.isFinite(end)||
+      const gift=giving && id===null && start===0;
+      if((!gift && (typeof id!=='string'||!/^[\w-]{11}$/.test(id)))||!Number.isFinite(start)||start<0||!Number.isFinite(end)||
           end-start<1||end-start>180.00001||!Array.isArray(sections)||!sections.length||sections.length>900||
           !Number.isFinite(delay)||Math.abs(delay)>2000||!Number.isFinite(scale)||scale<.2||scale>5||![20,25].includes(tempo))return null;
       let from=0;
@@ -817,14 +830,16 @@
         from=to;return sec;
       });
       if(Math.abs(from-(end-start))>.01)return null;
-      return {youtube:{id,start,end},delayMs:delay,scale,secs,cur:1,nextId:secs.length+1,tempo};
+      if(giving && !secs.some(s=>/\bWork\s*\(/.test(s.code)))return null;
+      return {...(gift?{gift:true}:{youtube:{id,start,end}}),delayMs:delay,scale,secs,cur:1,nextId:secs.length+1,tempo};
     }catch{return null;}
   }
   const NEED_YT='공연 자랑은 🎭 공연 탭에서 «▶ YouTube 불러오기»로 고른 음악만 돼요';
-  function pack(){
+  function pack(giving=false){
     const st=window.ShowCtl.snapshot();
-    if(!st.youtube)throw Error(NEED_YT);
-    const {id,start,end}=st.youtube;
+    if(!st.youtube && !giving)throw Error(NEED_YT);
+    const {id,start,end}=st.youtube || {id:null,start:0,end:st.secs.at(-1)?.end};
+    if(giving && end-start>180.00001)throw Error('공연은 3분까지 줄 수 있어요.');
     const sections=st.secs.map((sec,i)=>{
       const text=String(sec.code||'');
       if(hasPriv(text))throw Error('구간 '+(i+1)+'에 전화번호나 이메일이 있는지 확인해 주세요.');
@@ -834,8 +849,8 @@
     });
     if(!sections.some(row=>/\bWork\s*\(/.test(row[2])))throw Error('공연에 로봇 동작을 하나 이상 넣어 주세요.');
     const code=JSON.stringify({format:'show1',id,start,end,delay:st.delayMs,scale:st.scale,tempo:st.tempo,sections});
-    if(code.length>6000)throw Error('공연이 너무 길어요. 구간과 코드를 줄여 주세요. (최대 6,000자)');
-    if(!unpack(code))throw Error('구간 길이와 코드를 확인해 주세요.');
+    if(code.length>(giving?GIVE_MAX:6000))throw Error('공연이 너무 길어요. 구간과 코드를 줄여 주세요. (최대 '+(giving?'45,000':'6,000')+'자)');
+    if(!unpack(code,giving))throw Error('구간 길이와 코드를 확인해 주세요.');
     return code;
   }
   function showCard(item){
@@ -1281,6 +1296,89 @@
   open.textContent = '📤 자랑';
   open.title = '내 동작을 반 갤러리에 올리기';
   document.getElementById('bTabTour').after(open);
+  if(connected) setupGive();
+  function setupGive(){
+    const el=tag=>document.createElement(tag), btn=el('button'), dlg=el('dialog');
+    btn.id='giveOpen';btn.type='button';btn.textContent='🎁 나눠 주기';open.after(btn);
+    btn.parentElement.classList.add('giveGroup');
+    dlg.id='giveDialog';dlg.setAttribute('aria-label','공연 나눠 주기');
+    dlg.innerHTML='<button style="float:right" aria-label="닫기">✕</button><h3>우리 반에 주기</h3>'+
+      '<form><input aria-label="제목" placeholder="제목"><input aria-label="준 사람 (선택)" placeholder="준 사람(선택)"><button class="pri">주기</button></form>'+
+      '<small role="status"></small><h3>우리 반 공연 받기</h3><div id="giveList" aria-live="polite"></div>';
+    document.body.append(dlg);
+    const form=dlg.querySelector('form'), [title,by,send]=form.elements;
+    const note=dlg.querySelector('small'), list=dlg.querySelector('#giveList'), close=dlg.firstChild;
+    let busy=false, outdated=false, sentOnce=false;
+    function lock(on){
+      busy=on; close.disabled=on;
+      dlg.querySelectorAll('form button,input,#giveList button').forEach(b=>b.disabled=on||outdated);
+      if(sentOnce)send.disabled=true;
+    }
+    dlg.oncancel=e=>{if(busy)e.preventDefault();};
+    close.onclick=()=>dlg.close();
+    async function request(payload){
+      const r=await window.classRobot(payload);
+      if(!r?.ok){
+        if(/알 수 없는 요청|반과 주소를 확인|unknown act/i.test(r?.msg)){
+          outdated=true;list.textContent='선생님 시트를 새로 바꾸면 쓸 수 있어요';note.textContent='';
+        }
+        throw Error();
+      }
+      if(!connected || !sameRoom())throw Error();
+      return r;
+    }
+    function age(t){
+      const now=new Date(), then=new Date(t), m=Math.floor((now-t)/60000);
+      if(m<60)return m<1?'방금':m+'분 전';
+      const days=Math.round((now.setHours(0,0,0,0)-then.setHours(0,0,0,0))/86400000);
+      return days===0?'오늘':days===1?'어제':days+'일 전';
+    }
+    async function load(){
+      list.textContent='불러오는 중…';
+      try{
+        const {items}=await request({act:'gives'});
+        list.textContent=items.length?'':'아직 없어요';
+        for(const item of items){
+          const row=el('div'), label=el('span'), get=el('button');
+          label.textContent=[item.title,item.by].filter(Boolean).join(' · ');
+          get.textContent='받기';
+          get.onclick=async()=>{
+            if(busy)return;
+            lock(true);get.textContent='받는 중…';note.textContent='';
+            try{
+              const {code}=await request({act:'giveGet',id:item.id});
+              const st=unpack(code,true);
+              if(!st)throw Error();
+              if(await window.ShowCtl.receiveShow(st,item.title))dlg.close();
+            }catch{if(!outdated)note.textContent='못 받았어요. 다시 받아 보세요.';}
+            finally{get.textContent='받기';lock(false);}
+          };
+          row.append(label,age(item.time),get);list.append(row);
+        }
+      }catch{if(!outdated)list.textContent='목록을 못 열었어요. 다시 열어 주세요.';}
+    }
+    btn.onclick=async()=>{
+      if(busy)return;
+      title.value=document.getElementById('edProjName').value.replace(/^🎁 /,'');
+      note.textContent='';send.textContent='주기';outdated=sentOnce=false;
+      dlg.showModal();lock(true);await load();lock(false);
+    };
+    form.oninput=()=>{if(!busy&&!outdated){sentOnce=send.disabled=false;send.textContent='주기';note.textContent='';}};
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(busy||outdated||sentOnce)return;
+      const t=title.value.trim(), b=by.value.trim();
+      if(!t || [...t].length>20 || [...b].length>10){note.textContent='제목은 1~20자, 준 사람은 10자까지예요.';return;}
+      let code;
+      try{code=pack(true);}catch(err){note.textContent=err.message;return;}
+      lock(true);note.textContent='주는 중…';
+      try{
+        await request({act:'give',title:t,by:b,code});
+        sentOnce=true;note.textContent='줬어요 ✔';send.textContent='주기';await load();
+      }catch{if(!outdated){note.textContent='못 줬어요';send.textContent='다시';}}
+      finally{lock(false);}
+    };
+  }
   const dialog = document.createElement('dialog');
   dialog.id = 'galDialog';
   dialog.setAttribute('aria-labelledby', 'galTitle');
@@ -1312,6 +1410,8 @@
   function checkRoom() {
     if (sameRoom()) return true;
     connected = false;
+    document.getElementById('giveOpen')?.remove();
+    document.getElementById('giveDialog')?.close();
     sent.hidden = true;
     status.textContent = error.textContent = roomChanged;
     toast(roomChanged);
