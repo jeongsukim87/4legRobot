@@ -137,6 +137,14 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     c.cancel(reason);
     note.textContent=reason+' · 다시 하려면 ⏮ 다음 ▶ 재생을 눌러요.';
   }
+  // 출발 전에 영상 위치가 어긋나면 취소하지 않고 앞으로 되돌려 다시 잰다 (세 번까지)
+  function concertAgain(reason){
+    const c=concert;
+    if(c.sent || c.again>=3)return cancelConcert(reason);
+    c.again++;c.prev=null;c.last=undefined;c.seen=false;c.progress=c.samples=0;
+    player.seekTo(c.origin,true);
+    note.textContent='영상 위치를 다시 맞춰요.';
+  }
   function concertTick(state,t){
     const c=concert, now=performance.now();
     if(!c.ready() || document.hidden)return cancelConcert('공연 준비가 바뀌어 중단했어요');
@@ -153,12 +161,17 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     if(c.prev===null){
       if(Math.abs(t-(c.last??c.origin))>.6){
         if(!c.seen && now-c.created<120000){note.textContent='선택한 영상 위치를 기다려요.';return;}
-        return cancelConcert('영상 시작 위치를 확인해 주세요');
+        return concertAgain('영상 시작 위치를 확인해 주세요');
       }
       c.last=c.prev=t;c.at=now;c.seen=true;return;
     }
     const dt=t-c.prev, wall=(now-c.at)/1000;
-    if(dt<-.02 || dt>wall+.25 || dt>0 && wall-dt>.4)return cancelConcert('영상 위치가 바뀌었어요');
+    if(dt<-.02 || dt>wall+.25 || dt>0 && wall-dt>.4){
+      // 유튜브는 위치를 옮긴 직후 제 시각을 조금 고친다. 출발 전이면 다시 재고, 바로 재생은 0.6초까지 스스로 따라잡는다.
+      if(!c.sent && Math.abs(dt)<=.6){c.last=t;c.prev=null;c.progress=c.samples=0;return;}
+      if(!(c.sent && c.live && Math.abs(dt-wall)<=.6))return concertAgain('영상 위치가 바뀌었어요');
+      c.last=c.prev=t;c.at=now;return;
+    }
     if(dt<=0){
       if(wall>.45 && c.sent)cancelConcert('영상 진행이 멈췄어요');
       if(wall>.45 && !c.sent){c.prev=null;c.progress=c.samples=0;note.textContent='영상 재생을 기다려요.';}
@@ -169,7 +182,7 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
     if(!c.sent){
       note.textContent='USB 공연 준비 · '+Math.max(0,active.start-t).toFixed(1)+'초';
       if(c.samples>=2 && c.progress>=.09 && t>=c.fire){
-        if(t>Math.max(c.fire,c.origin+.15)+.45)return cancelConcert('출발 시점을 지났어요');
+        if(t>Math.max(c.fire,c.origin+.15)+(c.live?1.2:.45))return concertAgain('출발 시점을 지났어요');
         c.sent=true;
         note.textContent='USB 로봇과 함께 공연 중';
         c.launch().catch(()=>{if(concert===c)cancelConcert('로봇 출발을 확인하지 못했어요');});
@@ -203,7 +216,7 @@ window.showVideo = function ({loadApi, apply, update, play, seek, stop}) {
       holdPlayback=false;running=true;
       if(plan){
         const origin=Math.max(0,active.start-2);
-        concert={...plan,origin,fire:active.start+plan.offset,prev:null,created:performance.now(),sent:false,progress:0,samples:0};
+        concert={...plan,origin,fire:active.start+plan.offset,prev:null,created:performance.now(),sent:false,again:0,progress:0,samples:0};
         position=0;pending=null;
         player.seekTo(origin,true);
       }else if(this.ended)this.currentTime=0;
