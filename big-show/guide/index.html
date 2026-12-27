@@ -3,14 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>사용법 — 빅 공연</title>
+<title>로봇 갤러리와 빅 공연 안내</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎪</text></svg>">
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
+<aside id="side">
+  <p class="brand">🎪 로봇 갤러리와 빅 공연</p>
+  <button type="button" id="menu" aria-expanded="false" aria-controls="menus">☰ 목차</button>
+  <div id="menus">
+  <nav id="tNav" aria-label="차례">
+    <a href="#teacher"><span class="no">🏠</span>처음으로</a>
+    <p class="part">빅 공연 해 보기</p>
+    <a href="#path-look"><span class="no">1</span>로봇 없이 연습하기</a>
+    <a href="#path-others"><span class="no">2</span>다른 사람 춤 틀어 보기</a>
+    <a href="#path-one"><span class="no">3</span>로봇 한 대 춤추기</a>
+    <a href="#path-many"><span class="no">4</span>로봇 여러 대 공연</a>
+    <a href="#path-class"><span class="no">5</span>학생들과 함께 공연</a>
+    <p class="part">갤러리 시트 만들기 · 선생님이 한 번</p>
+    <a href="#g1"><span class="no">1</span>빈 시트 열기</a>
+    <a href="#g2"><span class="no">2</span>코드 붙여 넣기</a>
+    <a href="#g3"><span class="no">3</span>최신판 받기</a>
+    <a href="#g4"><span class="no">4</span>반 이름 넣기</a>
+    <a href="#g5"><span class="no">5</span>학생이 들어오게 배포</a>
+    <a href="#g6"><span class="no">6</span>반 링크 나눠 주기</a>
+    <a href="#test"><span class="no">✓</span>학생처럼 확인하기</a>
+    <p class="part">갤러리 시트 쓰기</p>
+    <a href="#manage"><span class="no">·</span>작품 보이기와 숨기기</a>
+    <a href="#coop"><span class="no">·</span>한 곡 나눠 만들기</a>
+    <a href="#update"><span class="no">·</span>새 판 받기</a>
+    <a href="#year"><span class="no">·</span>새 학년과 반 링크</a>
+    <a href="#old"><span class="no">·</span>코드 파일이 세 개인 시트</a>
+    <p class="part">찾아보기</p>
+    <a href="#screens"><span class="no">·</span>화면 하나씩 알아보기</a>
+    <a href="#t7"><span class="no">·</span>공연 날 점검표</a>
+    <a href="#t8"><span class="no">·</span>막혔을 때</a>
+    <a href="#t9"><span class="no">·</span>낱말</a>
+    <a href="#student"><span class="no">🙋</span>학생용 안내</a>
+  </nav>
+  <nav id="sNav" aria-label="학생 차례" hidden>
+    <p class="part">학생용 안내</p>
+    <a href="#s1"><span class="no">1</span>들어가기</a>
+    <a href="#s2"><span class="no">2</span>내 곡 맡기</a>
+    <a href="#s3"><span class="no">3</span>춤 고치기</a>
+    <a href="#s4"><span class="no">4</span>음악 넣기</a>
+    <a href="#s5"><span class="no">5</span>친구들과 맞춰 보기</a>
+    <a href="#s6"><span class="no">?</span>막힐 때</a>
+    <a class="toTeacher" href="#teacher"><span class="no">←</span>선생님용 안내</a>
+  </nav>
+  </div>
+</aside>
+<div id="page">
 <header>
-  <h1>🎪 빅 공연 사용법</h1>
-  <p class="intro">사족보행로봇(마이크로비트 V2)이 음악에 맞춰 춤추게 하는 앱이에요. 그림의 <b class="n">1</b> <b class="n">2</b> 번호는 따라 할 곳을 가리켜요. 그림을 누르면 크게 보여요.</p>
+  <h1>🎪 로봇 갤러리와 빅 공연 안내</h1>
+  <p class="intro">사족보행로봇(마이크로비트 V2)을 음악에 맞춰 춤추게 하는 빅 공연과, 학생 작품을 모으는 갤러리 시트를 쓰는 법이에요. 왼쪽 목차에서 볼 곳을 골라요. 휴대폰에서는 «☰ 목차»를 눌러요. 그림의 <b class="n">1</b> <b class="n">2</b> 번호는 따라 할 곳을 가리켜요. 그림을 누르면 크게 보여요.</p>
 
   <div id="homeDeck">
     <p class="coachNote">💡 빅 공연 화면 위쪽에서 «❓ 안내»를 찾아요. 눌러서 «🧭 처음부터 따라 하기»를 골라요. 말풍선이 누를 곳을 짚어 줘요. «?»를 누르면 그 칸부터 안내해요. 학생이 «🧭 처음부터 따라 하기»를 고르면 학생용 안내가 열려요.</p>
@@ -41,6 +87,11 @@
         <span>방을 열고 링크를 보내 곡을 나눠 맡고 함께 공연해요.</span>
         <small class="need">준비물: 선생님의 로봇 갤러리 시트, 크롬·엣지 컴퓨터, 공연할 로봇과 컴퓨터에 꽂을 마이크로비트 V2</small>
       </a>
+      <a class="pathCard" href="#g1">
+        <b>🖼 우리 반 갤러리 시트 만들기</b>
+        <span>학생 작품을 모으고 방을 열 구글 시트를 만들어요. 한 번만 하면 돼요.</span>
+        <small class="need">준비물: 구글 계정, 크롬 컴퓨터</small>
+      </a>
       <a class="pathCard studentCard" href="#student">
         <b>🙋 선생님이 초대한 학생이에요</b>
         <span>선생님이 보낸 링크로 들어가 맡은 춤을 만들어요.</span>
@@ -51,9 +102,6 @@
 </header>
 
 <main id="teacher">
-  <nav class="toc" aria-label="차례">
-    <a class="backHome" href="#teacher" hidden>← 처음으로</a><a href="#t0">전체 흐름</a><a href="#path-look">로봇 없이 연습</a><a href="#path-others">다른 사람 춤 틀기</a><a href="#path-one">로봇 1대</a><a href="#path-many">여러 대 공연</a><a href="#path-class">학생과 함께</a><a href="#screens">화면 알아보기</a><a href="#t7">공연 날 점검표</a><a href="#t8">막힐 때</a><a href="#t9">낱말</a>
-  </nav>
 
   <section id="t0">
     <h2>전체 흐름 한눈에 보기</h2>
@@ -376,7 +424,7 @@
   <section id="path-class">
     <h2 id="t6">길 5. 학생들과 함께 만들고 공연하기</h2>
     <p class="lead">선생님이 방을 열고 링크를 보내면 학생들이 들어와요. 곡을 하나씩 나눠 맡아 고친 뒤 함께 공연해요. 학생은 가입하지 않아도 돼요.</p>
-    <p class="tip">방과 곡은 선생님의 로봇 갤러리 시트에 저장돼요. 갤러리 시트는 로봇 스튜디오의 갤러리를 만들 때 쓰는 그 구글 시트예요. <b>방장</b>은 방을 연 선생님, <b>참여자</b>는 링크로 들어온 학생이에요. 갤러리 시트가 아직 없으면 <a href="../../gallery-setup/" target="_blank" rel="noopener">갤러리 시트 만들기</a>를 먼저 해요.</p>
+    <p class="tip">방과 곡은 선생님의 로봇 갤러리 시트에 저장돼요. 갤러리 시트는 로봇 스튜디오의 갤러리를 만들 때 쓰는 그 구글 시트예요. <b>방장</b>은 방을 연 선생님, <b>참여자</b>는 링크로 들어온 학생이에요. 갤러리 시트가 아직 없으면 <a href="#g1">갤러리 시트 만들기</a>를 먼저 해요.</p>
 
     <ol class="steps">
       <li>
@@ -425,6 +473,126 @@
       </div>
     </div>
   </section>
+
+  <!-- 갤러리 시트 만들기 -->
+
+<section id="g1"><p class="kick">갤러리 시트 만들기 · 1 / 6</p>
+<h2>1단계. 빈 시트에서 Apps Script 열기</h2>
+<p class="lead">구글 시트 하나로 작품 갤러리, 같이 만들기, 빅 공연을 함께 써요. 작품은 모두 선생님 구글 계정에 쌓여요. 한 번만 만들면 돼요.</p>
+<p class="term"><b>준비물</b> · 구글 계정, 크롬 컴퓨터. 학교 계정에서 막히면 개인 계정으로 할 수 있는지 학교 규정을 확인해요.</p>
+<ol><li><a href="https://sheets.new" target="_blank" rel="noopener">새 구글 시트</a>를 열어요. 왼쪽 위 제목을 눌러 «우리 반 로봇 갤러리»처럼 이름을 붙여요.</li>
+<li>위쪽 메뉴에서 <b>확장 프로그램 → Apps Script</b>를 눌러요.</li></ol>
+<img class="fit" src="img/setup/1-menu.jpg" alt="시트 메뉴의 확장 프로그램을 열어 Apps Script를 고르는 모습">
+<p class="ok">✅ 이렇게 되면 성공: 새 탭에 코드를 쓰는 화면이 열려요.</p>
+<p class="web">종이로 보려면 <a href="../../gallery-setup/gallery-manual.pdf">설치 안내 PDF</a>를 열어요. <a href="../../gallery-setup/gallery-kit.zip" download="로봇스튜디오-갤러리-설치.zip">코드와 안내 한꺼번에 받기</a>도 있어요.</p>
+<div class="nextBox"><div class="nextRow"><a class="nextBtn pri" href="#g2">다음 단계 →</a><a class="helpLink" href="#sheetHelp">막혔을 때</a></div></div>
+</section>
+
+<section id="g2"><p class="kick">갤러리 시트 만들기 · 2 / 6</p>
+<h2>2단계. 코드 붙여 넣기</h2>
+<ol><li class="web">아래 단추를 누르면 코드가 복사돼요.<br><button id="copy" type="button">📋 코드 복사하기</button> <span id="copied" role="status"></span><textarea id="code" readonly hidden aria-label="붙여 넣을 코드"></textarea></li>
+<li class="paper">함께 받은 <b>1_붙여넣을코드.txt</b>를 두 번 눌러 열고, <b>Ctrl+A</b>와 <b>Ctrl+C</b>로 모두 복사해요.</li>
+<li>코드 화면에 적혀 있는 글을 <b>Ctrl+A</b>로 모두 고르고 <b>Ctrl+V</b>로 붙여 넣어요.</li>
+<li>위쪽 디스크 모양 <b>저장</b>을 눌러요. <b>Ctrl+S</b>도 돼요.</li></ol>
+<img class="fit" src="img/setup/2-code.jpg" alt="왼쪽에 Code.gs 하나, 오른쪽에 붙여 넣은 코드가 보이는 화면">
+<p class="ok">✅ 이렇게 되면 성공: ① 왼쪽 파일은 Code.gs 하나이고, ② 저장 단추가 흐려져요.</p>
+<div class="nextBox"><div class="nextRow"><a class="nextBtn" href="#g1">← 이전</a><a class="nextBtn pri" href="#g3">다음 단계 →</a><a class="helpLink" href="#sheetHelp">막혔을 때</a></div></div>
+</section>
+
+<section id="g3"><p class="kick">갤러리 시트 만들기 · 3 / 6</p>
+<h2>3단계. 시트에서 최신판 받기</h2>
+<ol><li>시트 탭으로 돌아가 <b>F5</b>로 새로고침해요. 잠시 기다리면 위쪽 메뉴 끝에 <b>🖼 갤러리</b>가 생겨요.</li>
+<li><b>🖼 갤러리 → ⬆ 최신판으로 바꾸기</b>를 눌러요.
+<img class="fit" src="img/setup/3-first.jpg" alt="갤러리 메뉴에서 최신판으로 바꾸기를 고르는 모습"></li>
+<li>처음 한 번은 구글이 허락을 물어요. <b>확인</b>을 누르고 이 시트를 만든 계정을 골라요.
+<img class="fit half" src="img/setup/3-allow.jpg" alt="승인 필요 창의 확인 단추"></li>
+<li>«Google에서 확인하지 않은 앱»이 나오면 <b>고급</b>을 누르고 맨 아래 <b>(프로젝트 이름)(으)로 이동</b>을 눌러요. 선생님이 방금 직접 만든 것이라 나오는 안내예요. 체크 칸이 있으면 모두 고르고 <b>허용</b> 또는 <b>계속</b>을 눌러요.</li>
+<li>창이 닫히고 아무 일도 없으면 <b>🖼 갤러리 → ⬆ 최신판으로 바꾸기</b>를 한 번 더 눌러요. 새 판 번호가 보이면 <b>확인</b>을 눌러요.
+<img class="fit half" src="img/setup/3-new.jpg" alt="새 판 번호를 보여 주고 바꿀지 묻는 창"></li></ol>
+<p class="ok">✅ 이렇게 되면 성공: «바꿨어요»가 나오고, 갤러리 메뉴에 항목이 여러 개 생겨요.</p>
+<div class="nextBox"><div class="nextRow"><a class="nextBtn" href="#g2">← 이전</a><a class="nextBtn pri" href="#g4">다음 단계 →</a><a class="helpLink" href="#sheetHelp">막혔을 때</a></div></div>
+</section>
+
+<section id="g4"><p class="kick">갤러리 시트 만들기 · 4 / 6</p>
+<h2>4단계. 반 이름 넣기</h2>
+<ol><li><b>🖼 갤러리 → 처음 설정</b>을 눌러요.</li><li>반을 쉼표로 나누어 쓰고 <b>확인</b>을 눌러요. 예: 1-1,1-2,1-3</li></ol>
+<img class="fit half" src="img/setup/4-class.jpg" alt="반을 쉼표로 나누어 쓰는 처음 설정 창">
+<p class="ok">✅ 이렇게 되면 성공: 시트 아래쪽에 <b>설정</b> 탭이 생겨요.</p>
+<div class="nextBox"><div class="nextRow"><a class="nextBtn" href="#g3">← 이전</a><a class="nextBtn pri" href="#g5">다음 단계 →</a><a class="helpLink" href="#sheetHelp">막혔을 때</a></div></div>
+</section>
+
+<section id="g5"><p class="kick">갤러리 시트 만들기 · 5 / 6</p>
+<h2>5단계. 학생이 들어올 수 있게 배포하기</h2>
+<ol><li>Apps Script 탭으로 가서 오른쪽 위 <b>배포 → 새 배포</b>를 눌러요.
+<img class="fit" src="img/setup/5-deploy.jpg" alt="배포 단추를 눌러 새 배포를 고르는 모습"></li>
+<li>톱니바퀴를 누르고 <b>웹 앱</b>을 골라요.
+<img class="fit" src="img/setup/5-type.jpg" alt="유형 선택 옆 톱니바퀴를 눌러 웹 앱을 고르는 모습"></li>
+<li>① 실행은 <b>나</b>, ② 액세스 권한은 <b>모든 사용자</b>로 두고 ③ <b>배포</b>를 눌러요.
+<img class="fit" src="img/setup/5-who.jpg" alt="실행은 나, 액세스 권한은 모든 사용자로 고른 배포 창"></li>
+<li>허락을 또 물으면 <a href="#g3">3단계</a>처럼 허용해요. 마지막 창에 주소가 나오면 <b>완료</b>를 눌러요. 주소는 시트가 스스로 찾으니 적어 두지 않아도 돼요.</li></ol>
+<p class="warn">액세스 권한은 처음에 <b>나만</b>으로 되어 있어요. 그대로 두면 학생이 들어오지 못해요. «Google 계정이 있는 모든 사용자»도 아니에요.</p>
+<p class="ok">✅ 이렇게 되면 성공: 마지막 창의 <b>웹 앱</b> 아래 주소가 <b>/exec</b>로 끝나요.</p>
+<h3>학교 계정만 들어오게 하려면</h3>
+<p>학교 Google 계정으로 만든 시트라면 액세스 권한에서 학교 이름이 붙은 항목을 고를 수 있어요. 그다음 시트에서 <b>🖼 갤러리 → 외부 공개 범위</b>를 눌러 <b>1</b>을 쓰고, <a href="#address">웹 앱 주소를 시트에 넣어요</a>. 이때는 우리 반과 우리 학교 갤러리만 쓸 수 있고, 빅 공연과 모두의 갤러리 추천은 쓸 수 없어요.</p>
+<div class="nextBox"><div class="nextRow"><a class="nextBtn" href="#g4">← 이전</a><a class="nextBtn pri" href="#g6">다음 단계 →</a><a class="helpLink" href="#sheetHelp">막혔을 때</a></div></div>
+</section>
+
+<section id="g6"><p class="kick">갤러리 시트 만들기 · 6 / 6</p>
+<h2>6단계. 반 링크 나눠 주기</h2>
+<ol><li><b>🖼 갤러리 → 반별 링크·QR</b>을 눌러요.</li><li>반마다 다른 링크와 QR이 나와요. 그 반 학생에게만 나눠 줘요.</li></ol>
+<img class="fit" src="img/setup/7-menu.jpg" alt="갤러리 메뉴. 1 반별 링크·QR, 2 빅 공연 선생님 링크, 3 최신판으로 바꾸기">
+<p class="ok">✅ 이렇게 되면 성공: 링크를 누르면 로봇 스튜디오가 열려요. 학생에게 시트를 공유하지 않아도 돼요.</p>
+<p>«학생이 여는 웹 앱 주소가 열리지 않아요»가 나오면 <a href="#address">웹 앱 주소를 시트에 넣어요</a>.</p>
+<div class="nextBox"><div class="nextRow"><a class="nextBtn" href="#g5">← 이전</a><a class="nextBtn pri" href="#test">학생처럼 확인하기 →</a><a class="helpLink" href="#sheetHelp">막혔을 때</a></div></div>
+</section>
+
+<section id="test"><p class="kick">갤러리 시트 만들기 · 마지막 확인</p>
+<h2>학생처럼 확인하기</h2>
+<ol><li>크롬에서 <b>Ctrl+Shift+N</b>으로 시크릿 창을 열고 반 링크를 붙여 넣어요.</li>
+<li><b>코딩</b>에서 짧은 예시 동작을 불러오고 <b>자랑</b>을 눌러요. 이름은 «연습 동작»처럼 지어 <b>보내기</b>를 눌러요.
+<img class="fit half" src="img/setup/8-send.jpg" alt="내 동작 자랑하기 창에서 보내기를 누르는 모습"></li>
+<li>시트에서 <b>🖼 갤러리 → 관리 화면 열기</b>를 눌러요. 방금 보낸 작품이 <b>새로 들어온 것</b>에 있으면 돼요.</li></ol>
+<p>학교 계정만 들어오게 했다면 시크릿 창에서 학생용 계정으로 로그인하고 확인해요.</p>
+<div class="nextBox"><h3>설치가 끝났어요. 다음으로 해 볼 것</h3><div class="nextRow"><a class="nextBtn pri" href="#path-class">학생들과 빅 공연 하기</a><a class="nextBtn" href="#manage">작품 보이기와 숨기기</a><a class="nextBtn" href="#coop">한 곡 나눠 만들기</a></div></div>
+</section>
+
+  <!-- 갤러리 시트 쓰기 -->
+
+<section id="manage"><p class="kick">갤러리 시트 쓰기</p>
+<h2>작품 보이기와 숨기기</h2>
+<p><b>🖼 갤러리 → 관리 화면 열기</b>에서 작품마다 <b>반에 보이기</b>, <b>학교에 보이기</b>, <b>숨기기</b>를 눌러요.</p>
+<img class="fit" src="img/setup/9-show.jpg" alt="작품 카드의 반에 보이기, 숨기기, 학교에 보이기 단추">
+<p>확인 없이 바로 보이게 하려면 반을 고르고 체크해요.</p>
+<img class="fit" src="img/setup/9-auto.jpg" alt="반을 고르고 우리 반에 바로 보이기, 학교 전체에 바로 보이기를 체크하는 줄">
+<p>학생이 허락한 작품은 <b>추천</b>을 눌러 모두의 갤러리에 보낼 수 있어요. 운영자가 확인한 뒤에 보여요.</p></section>
+
+<section id="coop"><p class="kick">갤러리 시트 쓰기</p>
+<h2>한 곡을 여럿이 나눠 만들기</h2>
+<p>설치를 마쳤다면 더 준비할 것이 없어요. 학생은 같은 <b>반 링크</b>를 써요.</p>
+<ol><li><b>공연 → 🤝 같이 만들기</b>를 눌러요.</li><li>방장 한 명이 음악을 고르고 시간표에서 구간을 나눈 뒤 <b>방 열기</b>를 눌러요. 친구 화면에 방 카드가 나타나고, 누르면 들어가요.</li><li>친구는 구간을 골라 <b>내가 맡을게요</b>를 누르고 고쳐요.</li><li><b>반영됨 ✓</b>이 켜지면 방장 컴퓨터에 도착한 거예요.</li></ol>
+<img class="fit half" src="img/setup/10-coop.jpg" alt="같이 만들기 창. 열린 방 카드와 방 열기 단추"></section>
+
+<section id="update"><p class="kick">갤러리 시트 쓰기</p>
+<h2>새 판 받기</h2>
+<ol><li>시트에서 <b>🖼 갤러리 → ⬆ 최신판으로 바꾸기</b>를 눌러요.</li><li>새 판 번호와 달라지는 점을 보고 <b>확인</b>을 눌러요.</li></ol>
+<p>누를 때만 바뀌어요. 작품과 학생 링크는 그대로이고, 다시 배포하지 않아도 돼요. 수업 직전에는 누르지 않는 게 좋아요.</p>
+<p>바꾼 뒤 이상하면 <b>🖼 갤러리 → ↩ 이전 판으로 되돌리기</b>를 눌러요. 바로 앞의 판으로 돌아가요.</p></section>
+
+<section id="year"><p class="kick">갤러리 시트 쓰기</p>
+<h2>새 학년과 반 링크 바꾸기</h2>
+<ul><li><b>🖼 갤러리 → 새 학년 시작</b>에서 보관할 반을 골라요. 작품은 <b>보관</b> 탭으로 옮겨져요. 작년 학생이 들어오지 못하게 반 링크도 새로 만들어요.
+<img class="fit" src="img/setup/12-year.jpg" alt="보관할 반을 고르고 공개 설정을 정하는 창"></li>
+<li>링크가 밖으로 퍼졌으면 <b>🖼 갤러리 → 반별 링크·QR → 반 링크 새로 만들기</b>를 눌러요. 전 링크는 닫히니 새 링크를 다시 나눠 줘요.</li></ul></section>
+
+<section id="old"><p class="kick">갤러리 시트 쓰기</p>
+<h2>코드 파일이 세 개인 시트</h2>
+<p>Apps Script 왼쪽에 <b>Code.gs, 관리.html, 학교스튜디오.html</b>이 있는 시트는 한 번만 이렇게 바꿔요. 작품과 학생 링크는 그대로 남아요. 수업이 없을 때 해요.</p>
+<ol><li>시트에서 <b>파일 → 사본 만들기</b>로 작품을 따로 하나 남겨 둬요.</li>
+<li>원래 시트의 Apps Script에서 <b>Code.gs</b>를 열고 <a href="#g2">2단계</a>처럼 코드를 붙여 넣고 저장해요. 나머지 두 파일은 그대로 둬도 돼요.</li>
+<li><a href="#g3">3단계</a>처럼 시트에서 최신판을 받아요. 반은 다시 넣지 않아요.</li>
+<li>Apps Script에서 <b>배포 → 배포 관리</b>를 누르고 연필을 눌러요. 버전을 <b>새 버전</b>으로 고르고 <b>배포</b>를 눌러요.</li></ol>
+<p class="warn">꼭 이 순서로 해요. <b>새 배포</b>를 누르면 주소가 바뀌어서 학생 링크를 다시 나눠 줘야 해요.</p>
+<p class="ok">✅ 이렇게 되면 성공: 전에 나눠 준 반 링크로 들어가면 작품이 그대로 보여요.</p></section>
 
   <!-- 화면 하나씩 알아보기 -->
   <section id="screens">
@@ -584,7 +752,8 @@
 
   <!-- 막힐 때 -->
   <section id="t8">
-    <h2>막힐 때</h2>
+    <h2>막혔을 때</h2>
+    <h3>빅 공연에서</h3>
     <details><summary>연결 창에 마이크로비트가 안 보여요</summary><p>케이블을 바꿔 봐요. 충전만 되는 케이블은 불은 들어와도 컴퓨터가 알아보지 못해요. 크롬이나 엣지로 열었는지도 확인해요.</p></details>
     <details><summary>«이미 쓰고 있는 마이크로비트예요»가 나와요</summary><p>로봇 스튜디오나 MakeCode, 다른 빅 공연 탭이 붙잡고 있는 거예요. 그 탭을 닫고 다시 연결해요. 그래도 안 되면 USB를 뽑았다 꽂아요.</p></details>
     <details><summary>똑같은 마이크로비트가 두 개 보여요</summary><p>로봇을 USB에서 빼고 컨트롤러만 꽂아 두면 헷갈리지 않아요. 로봇을 골랐다는 안내가 나오면 «🔌 다른 것 고르기»를 눌러요. «이것을 컨트롤러로 바꾸기»를 누르고 바꾸겠다고 확인하면 그 로봇의 보정값이 지워지니 조심해요.</p></details>
@@ -599,8 +768,21 @@
     <details><summary>곡이 사라졌거나 다른 컴퓨터로 옮기고 싶어요</summary><p>«💾 파일로 저장»으로 받아 둔 «.빅공연.json» 파일을 찾아요. 보통 «다운로드» 폴더에 있어요. 탭 아래의 «📂 불러오기»를 누르고 그 파일을 골라요.</p></details>
     <details><summary>3D 로봇이 안 보여요</summary><p>«👝 코드 주머니»가 로봇을 가리면 닫아요. 3D 화면을 띄우지 못한다는 안내가 나와도 코드와 시간표는 쓸 수 있어요. 로봇에게 동작을 보내는 데는 상관없어요.</p></details>
     <details><summary>연습 모드로 열리거나 «연결하지 못했어요»가 나와요. 우리 방은 어디 있어요?</summary><p>방에 들어간 적이 없는 브라우저에서 링크 없이 열면 연습 모드로 열려요. 방장 링크로 들어온 지 30일이 지나면 «연결하지 못했어요»가 나와요. 두 경우 모두 방과 곡은 갤러리 시트에 그대로 있어요. 갤러리 시트의 메뉴에서 «🖼 갤러리 → 🎪 빅 공연 선생님 링크»를 누르고 «🎪 빅 공연 열기»를 눌러요.</p></details>
-    <details><summary>갤러리 시트에 «🎪 빅 공연 선생님 링크»가 없어요</summary><p>시트를 새로 고치고 10초쯤 기다려요. 메뉴에 «⬆ 최신판으로 바꾸기»가 있으면 눌러 최신판을 받고 시트를 한 번 더 새로 고쳐요. 그것도 없으면 <a href="../../gallery-setup/#old" target="_blank" rel="noopener">갤러리 시트 안내</a>대로 시트를 바꿔요. 혼자 할 때는 <a href="../?practice=1" target="_blank" rel="noopener">연습 모드</a>를 써요.</p></details>
+    <details><summary>갤러리 시트에 «🎪 빅 공연 선생님 링크»가 없어요</summary><p>시트를 새로 고치고 10초쯤 기다려요. 메뉴에 «⬆ 최신판으로 바꾸기»가 있으면 눌러 최신판을 받고 시트를 한 번 더 새로 고쳐요. 그것도 없으면 <a href="#old">코드 파일이 세 개인 시트</a>대로 시트를 바꿔요. 혼자 할 때는 <a href="../?practice=1" target="_blank" rel="noopener">연습 모드</a>를 써요.</p></details>
     <details><summary>학생이 링크를 열었는데 방이 안 보여요</summary><p>«👥 우리 방» 탭에서 «다시 열기»가 보이면 눌러요. 방이 닫혀 있던 거예요. 방을 열 때 고른 반과 학생에게 보낸 링크의 반이 같은지도 봐요.</p></details>
+    <h3 class="subHead" id="sheetHelp">갤러리 시트에서</h3>
+    <details><summary>시트에 갤러리 메뉴가 없어요.</summary><p>Apps Script에서 저장했는지 보고 시트를 새로고침한 뒤 10초쯤 기다려요.</p></details>
+    <details><summary>«PERMISSION_DENIED»나 «권한이 없어요»가 보여요.</summary><p>크롬에 구글 계정이 여러 개 로그인돼 있을 수 있어요. 시크릿 창(<b>Ctrl+Shift+N</b>)을 열고 시트를 만든 계정 하나만 로그인해서 다시 해요.</p></details>
+    <details><summary>«새 코드를 온전히 받지 못했어요»가 보여요.</summary><p>인터넷 연결을 보고 잠시 뒤 다시 눌러요. 쓰던 판은 그대로예요.</p></details>
+    <details><summary>«학생이 여는 웹 앱 주소가 열리지 않아요»가 보여요.</summary><p>Apps Script의 <b>배포 → 배포 관리</b>에서 액세스 권한이 <b>모든 사용자</b>인지 봐요. 맞는데도 나오면 아래처럼 <a href="#address">웹 앱 주소를 시트에 넣어요</a>. 학교 계정만 들어오게 했다면 <b>🖼 갤러리 → 외부 공개 범위</b>에 <b>1</b>을 써요.</p></details>
+    <details><summary>액세스 권한에 «모든 사용자»가 없어요.</summary><p>학교 Google 관리자가 막아 둔 거예요. <a href="#g5">학교 계정만 들어오게</a> 쓰거나 관리자에게 물어봐요.</p></details>
+    <details><summary>학생 작품이 안 보여요.</summary><p>관리 화면에서 <b>반에 보이기</b>를 눌렀는지 보고, 학생 화면의 갤러리를 다시 열어요.</p></details>
+    <details><summary>같이 만들기에 친구 방이 안 보여요.</summary><p>두 컴퓨터가 같은 반 링크를 열었는지, 방장이 스튜디오 창을 열어 두었는지 확인해요.</p></details>
+    <h3 id="address">웹 앱 주소를 시트에 넣기</h3>
+<ol><li>Apps Script에서 <b>배포 → 배포 관리</b>를 누르고 <b>웹 앱</b> 아래 URL의 <b>복사</b>를 눌러요.</li>
+<li>시트 아래쪽 <b>설정</b> 탭에서 <b>웹앱주소</b> 오른쪽 칸을 누르고 <b>Ctrl+V</b>로 붙여 넣은 뒤 <b>Enter</b>를 눌러요.
+<img class="fit" src="img/setup/6-url.jpg" alt="설정 탭의 웹앱주소 오른쪽 칸에 exec로 끝나는 주소가 들어 있는 모습"></li></ol>
+<p class="ok">✅ 이렇게 되면 성공: 웹앱주소 칸의 주소가 <b>/exec</b>로 끝나요.</p>
   </section>
 
   <!-- 낱말 -->
@@ -624,9 +806,6 @@
 
 <!-- 학생용 안내 -->
 <main id="student">
-  <nav class="toc" aria-label="학생 차례">
-    <a class="backHome" href="#teacher" hidden>← 처음으로</a><a href="#s1">들어가기</a><a href="#s2">내 곡 맡기</a><a href="#s3">춤 고치기</a><a href="#s4">음악 넣기</a><a href="#s5">친구들과 맞춰 보기</a><a href="#s6">막힐 때</a>
-  </nav>
 
   <section id="s1">
     <h2>1. 들어가기</h2>
@@ -686,61 +865,45 @@
   </section>
 </main>
 
+</div>
+
 <dialog id="big" aria-label="그림 크게 보기"><button type="button" class="bigClose" aria-label="닫기">✕ 닫기</button><img alt=""></dialog>
 <script>
   const $ = id => document.getElementById(id);
   const readHash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
-  const teacher = $('teacher'), student = $('student'), deck = $('homeDeck');
+  const teacher = $('teacher'), student = $('student');
   const tSections = [...teacher.querySelectorAll(':scope > section')];
   const screenCards = [...document.querySelectorAll('details.screenCard')];
-  const backBtns = [...document.querySelectorAll('.backHome')];
-  const tTocLinks = [...teacher.querySelectorAll('.toc a[href^="#"]')];
-  const sTocLinks = [...student.querySelectorAll('.toc a[href^="#"]')];
-  const topIds = new Set(['', 'teacher', 'student', 't0', 't1', 't2', 't5', 't6', 't7', 't8', 't9', 'path-look', 'path-others', 'path-one', 'path-many', 'path-class', 'screens']);
+  const side = $('side'), head = document.querySelector('header'), links = [...side.querySelectorAll('nav a')];
+  const moved = { setup: 'g1', deploy: 'g5', help: 'sheetHelp', big: 'path-class', t0: 'teacher' };      // 예전 주소로 들어와도 같은 곳을 연다
   let scrolledByUser = false;
   ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { scrolledByUser = true; }, { passive: true, once: true }));
 
   function show() {
-    const id = readHash(), target = id ? $(id) : null;
-    const isHome = !id || id === 'teacher' || !target;
-    const isKid = !isHome && (id === 'student' || !!target.closest('#student'));
+    const asked = readHash(), id = moved[asked] || asked, target = id ? $(id) : null;
+    const isHome = !id || id === 'teacher' || !target || !target.closest('main');
+    const isKid = !isHome && !!target.closest('#student');
 
-    deck.hidden = !isHome;
-    backBtns.forEach(b => { b.hidden = isHome; });
-    teacher.hidden = isKid;
-    student.hidden = !isKid;
-
-    let activeSecId = 't0';
+    head.hidden = !isHome;
+    teacher.hidden = isKid; student.hidden = !isKid; $('tNav').hidden = isKid; $('sNav').hidden = !isKid;
+    const sec = isKid ? target.closest('#student > section') || $('s1') : isHome ? $('t0') : target.closest('#teacher > section') || $('t0');
     if (!isKid) {
-      const sec = isHome ? $('t0') : (target.matches('#teacher > section') ? target : target.closest('#teacher > section')) || $('t0');
-      activeSecId = sec.id;
       tSections.forEach(s => { s.hidden = s !== sec; });
-      if (id === 'screens') {
-        screenCards.forEach(d => { d.open = false; });
-      } else if (target && target.closest('#screens')) {
-        const card = target.matches('details.screenCard') ? target : target.closest('details.screenCard');
-        if (card) screenCards.forEach(d => { d.open = d === card; });
-      }
+      const card = id === 'screens' ? null : target?.closest('details.screenCard');
+      if (sec.id === 'screens') screenCards.forEach(d => { d.open = d === card; });
     }
+    const here = isHome ? 'teacher' : sec.id;
+    links.forEach(a => { if (a.hash.slice(1) === here) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({ block: 'nearest' }); } else a.removeAttribute('aria-current'); });
+    menu(false);
 
-    tTocLinks.forEach(a => {
-      if (a.classList.contains('backHome')) return;
-      if (!isKid && !isHome && a.hash.slice(1) === activeSecId) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
-    sTocLinks.forEach(a => {
-      if (a.classList.contains('backHome')) return;
-      if (isKid && a.hash.slice(1) === id) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
-
-    const jump = () => {
-      if (isHome || topIds.has(id)) window.scrollTo(0, 0);
-      else if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
-    };
+    const top = isHome || id === 'student' || !isKid && (target === sec || target.matches('h2'));
+    const jump = () => { if (top) window.scrollTo(0, 0); else target.scrollIntoView({ behavior: 'auto', block: 'start' }); };
     jump();
     requestAnimationFrame(jump);
   }
+  /* 휴대폰에서는 목차를 접어 두고 «☰ 목차»로 편다 */
+  function menu(on) { side.classList.toggle('open', on); $('menu').setAttribute('aria-expanded', on); }
+  $('menu').onclick = () => menu(!side.classList.contains('open'));
 
   addEventListener('hashchange', show);
   addEventListener('popstate', show);
@@ -749,12 +912,6 @@
     const a = e.target.closest('a[href^="#"]');
     if (!a) return;
     e.preventDefault();
-    if (a.classList.contains('backHome')) {
-      try { if (location.hash) history.pushState(null, '', location.pathname + location.search); }
-      catch { location.hash = 'teacher'; }
-      show();
-      return;
-    }
     if (a.hash !== location.hash) {
       try { history.pushState(null, '', a.hash); }
       catch { location.hash = a.hash; return; }
@@ -762,6 +919,16 @@
     show();
   });
   show();
+
+  /* 갤러리 시트에 붙여 넣을 코드 */
+  const code = $('code'), said = $('copied');
+  $('copy').onclick = async () => {
+    try {
+      if (!code.value) { const r = await fetch('../../gallery-setup/base.txt', { cache: 'no-cache' }); if (!r.ok) throw 0; code.value = await r.text(); }
+    } catch { said.textContent = '코드를 받지 못했어요. 인터넷을 보고 다시 눌러 주세요.'; return; }
+    try { await navigator.clipboard.writeText(code.value); said.textContent = '복사했어요 ✓'; }
+    catch { code.hidden = false; code.select(); said.textContent = '아래 글을 Ctrl+C로 복사해 주세요.'; }      // 복사를 막아 둔 브라우저
+  };
 
   let printOpened = [];
   addEventListener('beforeprint', () => {
