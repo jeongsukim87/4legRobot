@@ -23,6 +23,7 @@
     name.textContent = work.name || '이름 없는 작업';
     state.className = work.dirty ? 'wkDirty' : (work.name ? 'wkOk' : '');
     state.textContent = work.dirty ? '● 파일로 저장 안 한 변경' : (work.name ? '✓ 저장 완료' : '아직 파일로 저장하지 않았어요');
+    $('wkSave').classList.toggle('wkNeedSave', Boolean(work.dirty));
     bar.hidden = !conflict;
     for (const key of ['wkSave', 'wkSaveAs', 'wkAudio', 'wkLatest', 'wkCopy', 'wkOpen', 'wkNew', 'wkSeat']) {
       $(key).disabled = busy || window.RobotUI?.flashing?.() || (conflict && (key === 'wkSave' || key === 'wkSaveAs'));
@@ -243,8 +244,13 @@
     const record = await W.read(id);
     if (!record) throw new Error('저장된 작업을 찾지 못했어요');
     if (W.active.dirty && !confirm('이 탭의 저장하지 않은 변경을 대신해 선택한 작업을 열까요?')) return;
-    await restore(record, Boolean(record.dirty));
-    location.reload();
+    const doneBusy = window.studioBusy?.('📂 여는 중…');
+    try {
+      await restore(record, Boolean(record.dirty));
+      location.reload();
+    } finally {
+      doneBusy?.();
+    }
   }
 
   async function handleFor(id, value) {
@@ -275,6 +281,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
   async function saveDoc(asNew, includeAudio = includesAudio(), selectedHandle = null) {
+    const doneBusy = window.studioBusy?.('💾 파일 만드는 중…');
     return serialized(() => {
       const save = async () => {
         if (replacing) throw new Error('열고 있는 작업을 기다려 주세요');
@@ -319,7 +326,7 @@
         return { name, summary: summary(data), data, warn: [], bytes: blob.size, downloaded: !h, browserStored: Boolean(saved) };
       };
       return W.withLock(W.active.id, save);
-    });
+    }).finally(() => doneBusy?.());
   }
   async function chooseFile(asNew) {
     if (!window.showSaveFilePicker) return null;
@@ -371,9 +378,14 @@
   }
   async function loadFile(file, handle) {
     if (W.active.dirty && !confirm('이 탭의 저장하지 않은 변경을 대신해 파일을 열까요?')) return;
-    const imported = await importText(await file.text(), { skipConfirm: true, name: file.name });
-    await handleFor(W.active.id, imported.forked ? null : handle || null);
-    location.reload();
+    const doneBusy = window.studioBusy?.('📂 여는 중…');
+    try {
+      const imported = await importText(await file.text(), { skipConfirm: true, name: file.name });
+      await handleFor(W.active.id, imported.forked ? null : handle || null);
+      location.reload();
+    } finally {
+      doneBusy?.();
+    }
   }
   async function onOpen() {
     if (window.showOpenFilePicker) {

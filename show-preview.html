@@ -4,6 +4,71 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='85' font-size='82'%3E🤖%3C/text%3E%3C/svg%3E">
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
+<script>
+(function(){
+  'use strict';
+  const DELAY=400, MIN_SHOW=500, jobs=[];
+  let seq=0, visible=false, shownAt=0, showTimer=0, hideTimer=0, flashWatched=false;
+  const el=()=>document.getElementById('studioBusy');
+  function syncFlash(){
+    const node=el(), fp=document.getElementById('flashPop');
+    if(!node) return;
+    const muted=!!(fp && fp.classList.contains('show')), was=node.classList.contains('busyMuted');
+    node.classList.toggle('busyMuted', muted);
+    if(was && !muted && visible && jobs.length) shownAt=performance.now();
+  }
+  function watchFlash(){
+    if(flashWatched) return;
+    const fp=document.getElementById('flashPop');
+    if(!fp) return;
+    flashWatched=true;
+    new MutationObserver(syncFlash).observe(fp,{attributes:true,attributeFilter:['class']});
+    syncFlash();
+  }
+  function paintText(label){
+    const txt=el()?.querySelector('.busyTxt');
+    if(txt) txt.textContent=String(label||'처리하는 중…').replace(/^⏳\s*/,'');
+  }
+  function reveal(){
+    showTimer=0;
+    if(!jobs.length) return;
+    const node=el(); if(!node) return;
+    watchFlash();
+    paintText(jobs[jobs.length-1].label);
+    if(!visible){ visible=true; shownAt=performance.now(); }
+    node.classList.add('busyShow');
+    syncFlash();
+  }
+  function conceal(){
+    hideTimer=0;
+    if(jobs.length) return;
+    visible=false;
+    el()?.classList.remove('busyShow');
+  }
+  window.studioBusy=function studioBusy(text){
+    const item={id:++seq, label:String(text||'처리하는 중…').trim()||'처리하는 중…'};
+    jobs.push(item);
+    if(hideTimer){ clearTimeout(hideTimer); hideTimer=0; }
+    if(visible){ paintText(item.label); syncFlash(); }
+    else if(!showTimer) showTimer=setTimeout(reveal, DELAY);
+    let closed=false;
+    return function done(){
+      if(closed) return;
+      closed=true;
+      const i=jobs.indexOf(item);
+      if(i>=0) jobs.splice(i,1);
+      if(jobs.length){ if(visible) paintText(jobs[jobs.length-1].label); return; }
+      if(showTimer){ clearTimeout(showTimer); showTimer=0; }
+      if(!visible) return;
+      const left=MIN_SHOW-(performance.now()-shownAt);
+      if(left>0){ if(!hideTimer) hideTimer=setTimeout(conceal, Math.ceil(left)); }
+      else conceal();
+    };
+  };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', watchFlash, {once:true});
+  else watchFlash();
+})();
+</script>
 <script src="work_storage.js?v=12"></script>
 <script src="matrix_display.js?v=10"></script>
 <script src="show-preview/neo_palette.js?v=neo4dec15"></script>
@@ -26,7 +91,7 @@
 <meta name="twitter:description" content="4족 보행 로봇을 만들고, 맞추고, 움직이고, 공연까지 한 곳에서!">
 <meta name="twitter:image" content="https://jeongsukim87.github.io/4legRobot/og_image.png">
 <style>
-:root{--bg:#161a22;--panel:#1f2430;--line:#323a4a;--fg:#e8ecf3;--dim:#9aa4b5;--acc:#4f9cff;--ok:#3ecf8e}
+:root{--bg:#161a22;--panel:#1f2430;--line:#323a4a;--fg:#e8ecf3;--dim:#9aa4b5;--acc:#4f9cff;--ok:#3ecf8e;--bad:#c9342b}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.45 "Malgun Gothic",system-ui,sans-serif}
 #app{--sw:min(50vw,clamp(380px,23vw,440px));display:grid;grid-template-columns:var(--sw) 6px minmax(0,1fr);height:100%}
@@ -506,7 +571,17 @@ body.devmode .nodev{display:none}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:10}
 #dlg>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;width:min(720px,92vw)}
 #dlg textarea{width:100%;height:260px;background:#12151c;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 Consolas,monospace}
-#toast{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px + var(--hudH,0px));transform:translateX(-50%);background:var(--ok);color:#03150c;padding:6px 14px;border-radius:8px;font-weight:700;display:none;z-index:1050;pointer-events:none}
+#toast{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px + var(--hudH,0px));transform:translateX(-50%);max-width:min(92vw,560px);background:var(--ok);color:#03150c;padding:6px 14px;border-radius:8px;font-weight:700;display:none;z-index:1050;pointer-events:none}
+#toast.toastErr{background:var(--bad);color:#fff;box-shadow:0 6px 20px #0008}
+#studioBusy{position:absolute;right:12px;top:calc(var(--barB,6px) + 8px);z-index:1049;pointer-events:none;display:none;align-items:center;gap:6px;max-width:min(260px,calc(100% - 24px));padding:5px 11px;border-radius:999px;background:rgba(20,27,46,.92);border:1px solid var(--acc);color:var(--fg);font-size:12px;font-weight:700;line-height:1.3;box-shadow:0 4px 14px #0007;white-space:nowrap}
+#studioBusy.busyShow{display:inline-flex}
+#studioBusy.busyMuted{display:none!important}
+body[data-mode="gallery"]:not(.galWatch) #studioBusy{top:94px;right:16px}
+body[data-mode="design"] #studioBusy{top:auto;bottom:12px}
+#studioBusy .busyTxt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#studioBusy .busySpin{flex:none;width:11px;height:11px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:studioBusySpin .8s linear infinite}
+@keyframes studioBusySpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#studioBusy .busySpin{animation:none;border-color:var(--acc);opacity:.75}}
 #flashPop{position:fixed;left:var(--mainCX,50%);top:calc(var(--barB,6px) + 8px + var(--hudH,0px));transform:translateX(-50%);max-width:min(92%,560px);background:var(--ok);color:#03150c;padding:9px 16px;border-radius:8px;font-weight:700;overflow:hidden;opacity:0;transition:opacity .2s;z-index:1051;pointer-events:none;box-shadow:0 6px 20px #0006}
 #flashPop.show{opacity:1}#flashPop.bad{background:#ff8a7d;color:#2a0705}
 #flashPop i{position:absolute;left:0;bottom:0;height:4px;width:0;background:#03150c;opacity:0;transition:width .2s}#flashPop.bar i{opacity:.55}
@@ -1370,6 +1445,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
     <div id="pStabBox" style="display:none;position:absolute;left:18px;top:128px;z-index:22;font-size:13px;background:#171c28dd;border:1px solid #3a4560;border-radius:10px;padding:6px 12px;pointer-events:none"></div>
     <div id="playBar" class="playBar"><div class="pbMain"><button id="pRun" class="runBtn" title="입력창의 코드를 처음 자세부터 실행해요">▶ 실행</button><button id="pPause" title="실행을 잠깐 멈추거나 다시 이어 가요">⏸ 일시정지</button><button id="pStop" title="실행을 끝내요">■ 중지</button></div><div class="pbTools"><button id="inputLogo" type="button" class="inputPlay" hidden>👆 로고 눌러 보기</button><button id="inputSound" type="button" class="inputPlay" hidden>👏 큰 소리 내 보기</button><button id="rbChip" type="button" class="rbChip" title="USB로 꽂은 로봇을 연결해요">🔌 로봇 연결</button><label id="rbPlayLb" class="rbPlayLb" style="display:none" title="켜면 ▶ 를 누를 때 USB 로 연결한 진짜 로봇도 같이 움직여요"><input type="checkbox" id="rbOn"> 🔌 진짜 로봇도 같이</label><div id="pbSpeed" class="pbSpeed" role="group" aria-label="재생 속도" title="재생 빠르기 — 느리게 하면 코드 줄을 따라가며 보기 쉬워요 (진짜 로봇 속도는 그대로)"><button type="button" data-s="1">1배</button><button type="button" data-s="0.5">½배</button></div></div><div class="pbStats"><div class="pbInfo"><div class="pbTrack"><div id="pbFill"></div></div><div class="pbTxt"><span id="runStat" class="runStat">실행 대기</span> <span id="pbTime"></span></div></div><span id="pbPhys" hidden></span><span id="pbTarget"></span></div></div>
     <div id="info"><h4 id="iname">부품을 클릭하세요</h4><div id="ibody"></div></div>
+    <div id="studioBusy" role="status" aria-live="polite"><span class="busyIco" aria-hidden="true">⏳</span><span class="busyTxt"></span><span class="busySpin" aria-hidden="true"></span></div>
   </div>
 </div>
 <div id="dlg"><div>
@@ -1381,7 +1457,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
   </div>
 </div></div>
 <div id="flashPop" role="status"><span></span><i></i></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
@@ -1417,8 +1493,18 @@ tc.setTranslationSnap(1); tc.setRotationSnap(Math.PI/2); tc.setSize(.8);
   };
   const go=()=>{ fit(); if(window.ResizeObserver){ const ro=new ResizeObserver(fit); ro.observe($('#bar')); if($('#playBar'))ro.observe($('#playBar')); } addEventListener('resize',fit); };
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',go); else setTimeout(go,0); })();
-function toast(t){ if((document.body.classList.contains('galWatch')||document.body.dataset.mode==='ctrl')&&/^동작 끝/.test(t))return;      /* 갤러리에서 작품을 볼 때와 조종 탭에는 «아래 요약» 이 없다 */
-  const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',Math.min(6000,Math.max(1800,String(t).length*60)));}      /* 긴 알림이 1.8초 만에 사라졌다 — 글자 수만큼 (최대 6초) (공통검토 #76) */
+const TOAST_ERR_SYM=/^(?:⚠\uFE0F?|❌|🛑)/, TOAST_ERR_WORDS=/못했어요|실패|끊어졌|끊겼|잘못/;
+function toast(t,bad){ const raw=String(t??''); if((document.body.classList.contains('galWatch')||document.body.dataset.mode==='ctrl')&&/^동작 끝/.test(raw))return;      /* 갤러리에서 작품을 볼 때와 조종 탭에는 «아래 요약» 이 없다 */
+  const head=raw.trimStart(), hasSym=TOAST_ERR_SYM.test(head);
+  const isBad=bad===undefined?(hasSym||TOAST_ERR_WORDS.test(raw)):Boolean(bad);
+  const shown=isBad&&!hasSym?'⚠ '+raw:raw;
+  const e=$('#toast'); if(!e)return;
+  e.classList.toggle('toastErr',isBad);
+  e.setAttribute('role',isBad?'alert':'status');
+  e.setAttribute('aria-live',isBad?'assertive':'polite');
+  e.textContent=shown; e.style.display='block'; clearTimeout(toast.t);
+  const ms=isBad?Math.min(10000,Math.max(4000,shown.length*80)):Math.min(6000,Math.max(1800,shown.length*60));
+  toast.t=setTimeout(()=>{ e.style.display='none'; e.classList.remove('toastErr'); e.setAttribute('role','status'); e.setAttribute('aria-live','polite'); },ms);}      /* 긴 알림이 1.8초 만에 사라졌다 — 글자 수만큼 (최대 6초, 오류는 4~10초) (공통검토 #76) */
 function resize(){
   const width=Math.max(1,cv.clientWidth),height=Math.max(100,cv.clientHeight);
   renderer.setSize(width,height,false);
@@ -6303,19 +6389,19 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
- <script src="show-preview/work_backup.js?v=ne1227"></script>
+ <script src="show-preview/work_backup.js?v=bz1227"></script>
 <script src="show-preview/how_strip.js?v=pg1226"></script>
 <script src="show-preview/tutorial.js?v=ar1227"></script>
 <script src="show-preview/motion_dict.js?v=cn1226"></script>
 <script src="show-preview/pouch.js?v=ne1227"></script>
 <script src="show-preview/code_blocks.js?v=ne1227"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
-<script src="show-preview/gallery.js?v=ne1227"></script>
+<script src="show-preview/gallery.js?v=bz1227"></script>
 <script src="show-preview/lab_view.js?v=ne1227"></script>
  <script src="show-preview/missions.js?v=ne1227"></script>
 <script src="show-preview/feedback.js?v=cn1226"></script>
 <script src="errors.js?v=a1224"></script>
-<script src="show-preview/studio_ui.js?v=cn1226"></script>
+<script src="show-preview/studio_ui.js?v=bz1227"></script>
 <script src="show-preview/design_geom.js?v=dz20_1220"></script>
 <script src="show-preview/design_data.js?v=dz1_1219"></script>
 <script src="show-preview/design_check.js?v=wg1225"></script>
@@ -6424,13 +6510,13 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 </style>
 <script src="show-preview/music_cut.js?v=a1224"></script>
 <script src="show-preview/usb_owner.js?v=usb329a"></script>
-<script src="show-preview/perform_editor.js?v=ne1227"></script>
+<script src="show-preview/perform_editor.js?v=bz1227"></script>
 <script src="show-preview/coop.js?v=rv1227"></script>
 <script src="show-preview/coop_link.js?v=pc1226"></script>
 <script src="show-preview/coop_ui.js?v=ne1227"></script>
 <script src="show-preview/show_mission.js?v=pg1226"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
-<script src="show-preview/robot_ui.js?v=pe1226"></script>
+<script src="show-preview/robot_ui.js?v=bz1227"></script>
 <script src="show-preview/connect_help.js?v=cn1226" defer></script>
 <script>
 /* CSS 의 :has( ) 는 쓰지 않는다 — 글자 하나만 바뀌어도 화면 전체의 꾸밈을 다시 계산해서, 코드를 실행할 때 로봇이 버벅거렸다 (2026-12-25 실측 1초에 13번 → 49번).
