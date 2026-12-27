@@ -1291,6 +1291,8 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <tr><td>«📤 자랑하기»</td><td>반, 모둠 번호, 동작 이름, 만든 사람(적은 경우), 종류, 코드(주석 제외), 다른 학교 공개 허락 여부, 이 컴퓨터를 나타내는 무작위 글자</td><td>담임 선생님의 구글 시트</td><td>우리 반·우리 학교 갤러리</td></tr>
 <tr><td>«👝 담기»</td><td>작품 id, 이 컴퓨터를 나타내는 무작위 글자</td><td>담임 선생님의 구글 시트</td><td>담은 수 세기(같은 작품 하루 한 번)</td></tr>
 <tr><td>공연 «🤝 같이 만들기»</td><td>곡 이름, 구간과 동작 코드, 맡은 구간, 이 컴퓨터를 나타내는 무작위 글자. 컴퓨터끼리 바로 이을 때 쓰는 네트워크 연결 정보</td><td>같은 방 친구의 컴퓨터. 우리 반 링크로 들어왔으면 담임 선생님의 구글 스크립트를 거침. 링크 없이 들어왔으면 운영자의 «모두의 우편함»에는 방 번호·연결 정보·무작위 글자만 가고 곡과 코드는 가지 않음</td><td>여러 컴퓨터에서 한 곡 만들기</td></tr>
+<tr><td>공연 «🎁 우리 반 공유»</td><td>반, 공연 제목, 만든 사람(적은 경우), 구간과 동작 코드(주석 제외), 유튜브 곡이면 그 주소와 구간. 음악 파일은 보내지 않음</td><td>담임 선생님의 구글 시트</td><td>우리 반 친구와 공연 주고받기</td></tr>
+<tr><td>«내 로봇» 저장(우리 반 링크로 이어졌을 때)</td><td>반, 로봇 이름, 기본 자세 값 12개</td><td>담임 선생님의 구글 시트</td><td>다른 컴퓨터에서도 내 로봇의 자세 찾기</td></tr>
 <tr><td>선생님의 «🌏 추천»</td><td>자동 별명, 동작 이름, 종류, 코드, 보낸 시트를 알아보는 짧은 표시(학교 이름 아님)</td><td>운영자의 «모두의 갤러리» 시트</td><td>모두의 갤러리</td></tr>
 </table>
 <p>오류 자동 전송을 켜면 오류 내용과 줄 번호를 보냅니다. 코드가 필요한 경우에는 주석을 뺀 전송 내용을 미리 보여 주고, 사용자가 코드를 함께 보내기로 선택했을 때만 보냅니다. 오류 자동 전송은 이 창 아래의 설정에서 끌 수 있습니다.</p>
@@ -1320,6 +1322,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <h3>4. 보유 기간 및 파기</h3>
 <p>후기와 오류 내용은 보낸 날로부터 1년이 지나면 지웁니다.</p>
 <p>«📤 자랑하기» 작품은 담임 선생님의 구글 시트에 저장되며, 보관과 삭제는 담임 선생님이 관리합니다. 새 학년을 시작할 때 선생님이 지난 작품을 보관 탭으로 옮기거나 지울 수 있습니다.</p>
+<p>«🎁 우리 반 공유»로 보낸 공연과 우리 반 로봇 목록도 담임 선생님의 구글 시트에 저장되며, 보관과 삭제는 담임 선생님이 관리합니다. 공유한 공연은 승인 없이 반 링크를 가진 사람에게 바로 보이고, 반마다 최근 40개만 남습니다.</p>
 <p>«🤝 같이 만들기»에서 주고받은 내용은 구글 임시 보관함에 잠시 머물다 저절로 지워집니다. 우리 반 링크로는 최대 6시간, «모두의 우편함»은 10분쯤이며 방을 닫으면 비웁니다. 시트에는 저장하지 않습니다.</p>
 <p>«모두의 갤러리» 작품은 운영자가 관리합니다. 공개 중인 작품이나 저장된 사본에 대해서는 아래 9번 문의처로 연락해 주세요.</p>
 </section>
@@ -1358,7 +1361,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <section>
 <h3>10. 개인정보 처리방침의 변경</h3>
 <p>본 개인정보 처리방침은 프로그램 기능 변경, 운영 방식 변경, 관련 법령 및 학교 지침 변경 등에 따라 수정될 수 있습니다. 변경 사항이 있을 경우 서비스 화면 또는 수업 안내 자료를 통해 안내합니다.</p>
-<p>시행일: 2026년 12월 26일 (이전: 2026년 12월 6일)</p>
+<p>시행일: 2026년 12월 27일 (이전: 2026년 12월 26일)</p>
 </section>
         </div>
         <div class="pvFoot"><label><input type="checkbox" id="pvErrAuto"> 오류가 나면 묻지 않고 보내기</label> <button id="pvClose" class="pri">닫기</button></div>
@@ -6414,7 +6417,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/pouch.js?v=ne1227"></script>
 <script src="show-preview/code_blocks.js?v=ne1227"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
-<script src="show-preview/gallery.js?v=give1227"></script>
+<script src="show-preview/gallery.js?v=share1227"></script>
 <script src="show-preview/lab_view.js?v=ne1227"></script>
  <script src="show-preview/missions.js?v=ne1227"></script>
 <script src="show-preview/feedback.js?v=cn1226"></script>
