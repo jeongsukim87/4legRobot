@@ -290,7 +290,7 @@
     btn.onclick=()=>{
       if(!info || !link?.ready || calPending)return;
       if(busy || moving() || calInFlight || calTimer){tst('동작을 마친 뒤 다시 눌러 주세요.');return;}
-      pickCal(combined(),undefined,true);
+      retryPick();
     };
     if(!foundCal.sent)box.append('로봇이네요! ');
     box.append(btn);
@@ -1235,7 +1235,75 @@
     const days=(day(new Date())-day(new Date(ms)))/86400000;
     return (days<=0?'오늘':days===1?'어제':days+'일 전에')+' 씀';
   }
-  function pickCal(all,names=recentNames(all),retry=false) {
+  // 반 목록은 메모리에만 두고, 알아보거나 고른 것만 이 컴퓨터에 옮긴다.
+  let classList=new Map(), readAt=0, saveId=0;
+  async function saveClass(name,values,known,force=false) {      // known: 이 컴퓨터가 알던 값 — 시트도 그 값이면 다시 묻지 않고 바꾼다
+    if(!window.classLink?.())return;
+    const id=++saveId, msg=el('calCloud');
+    msg.hidden=false;
+    msg.textContent='☁ 우리 반 목록에 저장하는 중…';
+    try {
+      const r=await window.classRobot({act:'robotSave',name,cal:values,prev:classList.get(name)||known,force});
+      if(!window.classLink() || id!==saveId)return;
+      if(!r.ok && /알 수 없는 요청|반과 주소를 확인/.test(r.msg)){
+        msg.textContent='선생님 시트가 아직 옛 판이라 이 컴퓨터에만 저장했어요';
+        return;
+      }
+      if(!r.ok)throw new Error();
+      if(r.conflict){
+        if(!force && confirm('우리 반 목록에 다른 값의 «'+name+'»이 있어요. 지금 값으로 바꿀까요?'))
+          return saveClass(name,values,known,true);
+        readAt=0;
+        msg.textContent='이 컴퓨터에만 저장했어요';
+        return;
+      }
+      classList.set(name,values);
+      msg.textContent='☁ 우리 반 목록에 저장했어요';
+    } catch(_){
+      if(id!==saveId)return;
+      msg.textContent='☁ 우리 반 목록에 저장 못 했어요 ';
+      const btn=document.createElement('button');
+      btn.type='button'; btn.textContent='다시';
+      btn.onclick=()=>saveClass(name,values,known);
+      msg.append(btn);
+    }
+  }
+  async function findClass(robot) {
+    if(Date.now()-readAt<60000)return;
+    calPending=true;
+    note('우리 반 목록에서 찾는 중…');
+    const id=saveId;
+    let timer;
+    try {
+      const r=await Promise.race([window.classRobot({act:'robots'}),
+        new Promise(resolve=>{timer=setTimeout(resolve,3000);})]);
+      if(robot!==info || !link?.ready || !window.classLink() || !r?.ok || id!==saveId)return;
+      classList=new Map(r.items.filter(v=>typeof v.name==='string' && v.name.trim() && validCal(v.cal)).map(v=>[v.name,v.cal]));
+      readAt=Date.now();
+    } catch(_){} finally {
+      clearTimeout(timer);
+      if(robot===info){calPending=false; note('');}
+    }
+  }
+  function choices(all) {
+    const list=recentNames(all).map(name=>({name,...all[name]}));
+    if(window.classLink?.() && Date.now()-readAt<60000){
+      for(const [name,values] of classList){
+        if(!all[name] || !same(all[name].cal,values))list.push({name,cal:values,cloud:true});
+      }
+    }
+    return list;
+  }
+  async function retryPick(){
+    const robot=info;
+    if(window.classLink?.())await findClass(robot);
+    if(robot===info && link?.ready)pickCal(choices(combined()),true);
+  }
+  function takeChoice(entry,sent){
+    if(entry.cloud)usedCal(entry.name,{cal:entry.cal,saved:Date.now()});
+    takeCal(entry.cal,entry.name,sent);
+  }
+  function pickCal(entries,retry=false) {
     const robot=info, pick=el('calPick'), list=el('calPickList');
     const error=el('calPickError'), exit=el('calPickExit');
     const live=()=>robot===info && link?.ready && calPending && pick.open;
@@ -1245,11 +1313,11 @@
     pick.oncancel=e=>e.preventDefault();
     error.textContent='';
     list.replaceChildren();
-    names.forEach((name,i)=>{
+    entries.forEach((entry,i)=>{
       const btn=document.createElement('button'), small=document.createElement('small');
       btn.type='button';
-      btn.textContent='🤖 '+name;
-      small.textContent=(i?'':'최근 · ')+usedWhen(all[name].used);
+      btn.textContent='🤖 '+entry.name;
+      small.textContent=entry.cloud?'우리 반':(i?'':'최근 · ')+usedWhen(entry.used);
       btn.append(small); list.append(btn);
       btn.onclick=async()=>{
         if(!live() || btn.disabled)return;
@@ -1259,7 +1327,7 @@
         try{
           // applyCal이 복사한 뒤 바로 복원한다. USB가 빠져도 작업값은 그대로다.
           let sending;
-          try { cal=all[name].cal.slice(); sending=applyCal(false,true); }
+          try { cal=entry.cal.slice(); sending=applyCal(false,true); }
           finally { cal=before; }
           await sending;
         }catch(e){
@@ -1269,7 +1337,7 @@
           log('보정값 보내기 실패: '+e.message);
           return;
         }
-        if(live())takeCal(all[name].cal,name,true);
+        if(live())takeChoice(entry,true);
       };
     });
     el('calPickNew').onclick=()=>{if(live())takeCal(robot.cal);};
@@ -1308,33 +1376,44 @@
       }
     }
     const all=combined(), names=recentNames(all), standard=matches(STD);
-    let pairs=standard?[]:names.filter(n=>matches(all[n].cal));
-    if(pairs.length>1){
-      const byDev=pairs.filter(n=>calDevice() && all[n].dev===calDevice());
-      if(byDev.length)pairs=byDev;
-      if(pairs.includes(name))pairs=[name];
+    if(window.classLink?.() && (standard || !names.some(n=>matches(all[n].cal)))){
+      await findClass(robot);
+      if(robot!==info || !link?.ready)return;
     }
-    const match=pairs.length===1?pairs[0]:'';
+    const entries=choices(all);
+    let pairs=standard?[]:entries.filter(v=>matches(v.cal));
+    if(pairs.length>1){
+      const byDev=pairs.filter(v=>calDevice() && v.dev===calDevice());
+      if(byDev.length)pairs=byDev;
+      if(pairs.some(v=>v.name===name))pairs=pairs.filter(v=>v.name===name);
+    }
+    const match=pairs.length===1?pairs[0].name:'';
     const dirty=working && !same(cal,STD) && !same(cal,baseGet()?.cal||[]) &&
       !names.some(n=>same(cal,all[n].cal));
     function useInside(){
       if(pairs.length>1){
-        ask.close(); pickCal(all,pairs);
+        ask.close(); pickCal(pairs);
+      }else if(pairs[0]?.cloud){
+        takeChoice(pairs[0],false);
       }else{
         takeCal(robotCal,match);
         if(!match && !standard)tst('처음 보는 로봇이에요. 로봇 안의 자세를 쓸게요');
       }
     }
-    if(dirty && equal){rememberCal();return;}
+    if(dirty && equal){
+      if(pairs.length===1 && pairs[0].cloud)useInside();
+      else rememberCal();
+      return;
+    }
     if(!auto && !dirty){
-      if(match && equal && name===match){
+      if(match && equal && name===match && !pairs[0].cloud){
         foundCal={name,sent:false};
         usedCal(name,all[name],true); rememberCal(); calNewPaint();
         return;
       }
       if(pairs.length || !standard){useInside();return;}
       if(!working){cal=robotCal.slice();persist();paintCal();}
-      if(names.length){pickCal(all,names);return;}
+      if(entries.length){pickCal(entries);return;}
       if(!working)return;
       if(equal){rememberCal();return;}
     }
@@ -1379,6 +1458,7 @@
     all[name] = { cal: cal.slice(), saved: Date.now() };
     if (!lsSet(SK, all)) { storageHelp(); return; }
     usedCal(name,all[name]); devRemember(name);
+    saveClass(name,all[name].cal,old?.cal);
     if (!markDone(name)) { refreshList(name); return; }
     syncName(); refreshList(name); tst('«' + name + '» 로 저장했어요'); log('보정값 저장: ' + name);
   }
@@ -2173,7 +2253,9 @@
     }
     all[name] = { cal: cal.slice(), saved: Date.now() }; if (!lsSet(SK, all)) { storageHelp(); return; }
     usedCal(name,all[name]); refreshList(name); devRemember(name); calNewPaint();
-    if (!lsSet(BASE, { name, cal: cal.slice(), at: Date.now() })) { storageHelp(); return; } if (!markDone(name)) return; updateSteps(); persist(); paintCal(); tst('«' + name + '» 이름으로 저장했어요 (이 브라우저에만 있어요 — 파일은 맨 위 «💾 저장») · 화면 로봇도 기본 자세로 돌아와요'); log('기본 자세 지정: ' + name);
+    saveClass(name,all[name].cal,existing?.cal);
+    if (!lsSet(BASE, { name, cal: cal.slice(), at: Date.now() })) { storageHelp(); return; } if (!markDone(name)) return; updateSteps(); persist(); paintCal();
+    tst('«' + name + '» 이름으로 저장했어요' + (window.classLink?.()?'':' (이 브라우저에만 있어요 — 파일은 맨 위 «💾 저장»)') + ' · 화면 로봇도 기본 자세로 돌아와요'); log('기본 자세 지정: ' + name);
   }
 
   /* ---------- 각도 상자(화면 로봇 위 «M# Δ 값 °») — «연결» 탭에서는 진짜 로봇 서보 각도를 보이고 바꾼다 ---------- */
