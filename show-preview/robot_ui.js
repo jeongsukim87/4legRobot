@@ -1612,7 +1612,8 @@
     }
     /* 코드 탭의 «음악에 맞추기»(paceNew)와 같은 방법. 로봇은 단계마다 몇 ms 씩 더 써서 440단계인 Red Red 는 끝에서 1초쯤 늦었다 (2026-12-27 선생님).
        4초 앞까지만 보내 두고, 로봇이 «n번 시작» 을 알릴 때마다 음악과 견주어 아직 안 보낸 쉬기와 긴 동작을 조금씩 줄이거나 늘린다. */
-    const prior=Math.max(0,Math.min(60,Number(lsGet('robot_live_over',''))||0))||8, cut=[];
+    /* 첫 재생부터 맞아야 한다 — 배운 값이 없으면 진짜 로봇에서 본 값으로 시작한다 (Red Red 440단계 끝에서 약 1초 = 단계당 2.3ms). 8ms 로 어림잡으면 처음에 0.1초 앞서 갔다. */
+    const prior=Math.max(0,Math.min(60,Number(lsGet('robot_live_over',''))||0))||(fwNew()?2.3:20), cut=[];
     const sumCut=(a,b)=>{let t=0;for(let i=a;i<b;i++)t+=cut[i]||0;return t;};
     const run=slotRun={stream:true,n:0,stamp:0,times,frames,lag:null,over:prior,raw:0,pairs:0,ms:0};
     run.track=r=>{
@@ -1620,7 +1621,7 @@
       // 구간 사이의 기다림과 속도가 바뀌는 곳은 «단계 하나당 늦는 시간» 에 넣지 않는다.
       if(before && n===before+1 && !boundaries.has(before) && frames[n].group===frames[before].group){
         const extra=step+(cut[before]||0)-(times[n]-times[before])*1000;
-        if(Math.abs(extra)<200){run.raw+=extra;run.pairs++;run.over=Math.max(0,Math.min(60,(run.raw+prior*20)/(run.pairs+20)));}
+        if(Math.abs(extra)<200){run.raw+=extra;run.pairs++;run.over=Math.max(0,Math.min(60,(run.raw+prior*10)/(run.pairs+10)));}
       }
       run.n=n;run.ms=r.ms;run.stamp=performance.now();
       const now=clock();
@@ -1654,8 +1655,10 @@
             cut[n]=c;return 'P,'+n+','+(ms-c);
           }
           const sp=Math.floor(Number(p[14])), tick=window.iterMs(f.delay||25,f.act);
-          if(sp<3 || !f.act || behind<=3*tick)return line;
-          cut[n]=tick;return p.slice(0,14).join(',')+','+(sp-1);
+          // 긴 동작은 한 칸(약 0.025초)만 바꿔도 눈에 띄지 않아 일찍 맞추고, 짧은 동작은 많이 밀렸을 때만 줄인다.
+          const turn=sp>=8 && Math.abs(behind)>1.2*tick ? Math.sign(behind) : sp>=3 && behind>3*tick ? 1 : 0;
+          if(!turn || !f.act)return line;
+          cut[n]=turn*tick;return p.slice(0,14).join(',')+','+(sp-turn);
         }
         if(run.n!==n-1)throw Error('진행 신호 누락');
         const now=clock();
