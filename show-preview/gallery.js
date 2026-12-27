@@ -288,6 +288,13 @@
   }
   /* 공연 «같이 만들기» 도 우리 반 연결을 그대로 쓴다 */
   window.classLink = () => connected ? { url: room.url, ban: room.ban, key: room.key, local: !!room.localOnly, school: callSchool } : null;
+  window.classRobot = async payload => {
+    if (!connected || !sameRoom()) throw new Error();
+    return room.localOnly ? callSchool(payload) : timedFetch(room.url, {
+      method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({...payload,ban:room.ban,key:room.key})
+    }, response => response.json());
+  };
   const template = document.getElementById('galleryTab');
   template.replaceWith(template.content);
   const panel = document.createElement('section');
