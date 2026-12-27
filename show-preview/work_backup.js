@@ -3,7 +3,7 @@
   'use strict';
   const W = window.WorkStorage;
   const FMT = '4leg-work', VER = 1, DOCDB = 'robot_doc';
-  const SEAT_LOCAL = ['robot_gallery', 'robot_gallery_cid', 'robot_gallery_sent', 'robot_gallery_total', 'robot_gallery_bag', 'robot_err_auto', 'fb_draft', 'fb_last'];
+  const SEAT_LOCAL = ['robot_known_v1', 'robot_gallery', 'robot_gallery_cid', 'robot_gallery_sent', 'robot_gallery_total', 'robot_gallery_bag', 'robot_err_auto', 'fb_draft', 'fb_last'];
   const SEAT_SESSION = ['fb_draft', 'fb_sent'];
   const $ = id => document.getElementById(id);
   const initialTime = Date.now();
