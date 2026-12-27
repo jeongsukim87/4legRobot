@@ -783,7 +783,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      const end=ok=>{
        if(done)return;done=true;input.remove();
        const v=+input.value;
-       if(ok&&v>0&&v<=1000&&d.objects.includes(o)&&Math.abs(v-o.size[k])>1e-6){const low=clearance(o);o.size[k]=v;if(k===2&&o.type!=='stl')setClearance(o,low);refresh();}
+       if(ok&&v>0&&v<=1000&&d.objects.includes(o)&&Math.abs(v-o.size[k])>1e-6){const low=clearance(o);o.size[k]=v;if(k===2&&o.type!=='stl'&&!o.hole)setClearance(o,low);refresh();}
      };
      input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')end(true);if(e.key==='Escape')end(false);};
      input.onblur=()=>end(true);
@@ -976,8 +976,8 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
      numbers('위치 mm',b.center.map((v,k)=>['XYZ'[k],'그룹 위치 '+'XYZ'[k],v,n=>{for(const p of members(o))p.pos[k]+=n-v;}]));
      info.append('크기 '+b.size.map(n=>n.toFixed(1)).join(' × ')+' mm');
    }else{
-     numbers('크기 mm',o.size.map((v,k)=>[['가로','세로','높이'][k],'크기 mm'+'XYZ'[k],v,n=>o.size[k]=Math.max(.1,n)]));
      const stl=o.type==='stl';
+     numbers('크기 mm',o.size.map((v,k)=>[['가로','세로','높이'][k],'크기 mm'+'XYZ'[k],v,n=>{const low=k===2&&!stl&&!o.hole?clearance(o):null;o.size[k]=Math.max(.1,n);if(low!==null)setClearance(o,low);}]));
      into=document.createElement('details');into.className='spot';into.open=!!state.spot;into.innerHTML='<summary>🔢 자리와 각도를 숫자로</summary>';info.append(into);
      {const box=into;box.ontoggle=()=>{state.spot=box.open;remember();};}
      numbers('위치 mm',o.pos.map((v,k)=>k===2&&!stl?['바닥에서','바닥에서 높이 (mm)',clearance(o),n=>setClearance(o,n)]:['XYZ'[k],'위치 mm'+'XYZ'[k],v,n=>o.pos[k]=n]));

@@ -300,7 +300,7 @@
             catch (error) { await writer.abort().catch(() => {}); throw error; }
           } catch (error) {
             if (!['SecurityError', 'NotAllowedError', 'NotSupportedError', 'NotFoundError'].includes(error.name)) throw error;
-            await handleFor(old.id, null);
+            if (newId === old.id) await handleFor(old.id, null);
             h = null;
           }
         }
@@ -309,7 +309,7 @@
         W.update({ ls: { ...W.active.ls, robot_file_audio: draft.ls.robot_file_audio } });
         if (h) await handleFor(newId, h);
         if (!saved && !conflict) {
-          W.update({ name });
+          W.update({ id: newId, rev: draft.rev, name });
         }
         if (edit === snapshot.edit) {
           publishedEdit = snapshot.edit;

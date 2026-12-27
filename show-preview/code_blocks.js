@@ -1301,6 +1301,7 @@
   }
   for (const b of modes.querySelectorAll('button')) b.onclick = () => {
     const changed = view !== b.dataset.editor;
+    if (changed && window.RobotMissions?.saveBeforeLeaving?.() === false) return;
     view = b.dataset.editor;
     try { WorkStorage.setItem('robot_code_editor', view); } catch (_) {}
     sync();

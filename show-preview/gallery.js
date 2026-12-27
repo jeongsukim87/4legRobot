@@ -826,7 +826,7 @@
       return [sec.end,sec.off||0,clean];
     });
     if(!sections.some(row=>/\bWork\s*\(/.test(row[2])))throw Error('공연에 로봇 동작을 하나 이상 넣어 주세요.');
-    const code=JSON.stringify({format:'show1',id,start,end,delay:st.delayMs,scale:st.scale,tempo:Number(document.getElementById('pDelay').value),sections});
+    const code=JSON.stringify({format:'show1',id,start,end,delay:st.delayMs,scale:st.scale,tempo:st.tempo,sections});
     if(code.length>6000)throw Error('공연이 너무 길어요. 구간과 코드를 줄여 주세요. (최대 6,000자)');
     if(!unpack(code))throw Error('구간 길이와 코드를 확인해 주세요.');
     return code;

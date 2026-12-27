@@ -288,7 +288,7 @@
     /* 곡을 통째로 바꾸는 일은 방에서 나간 뒤에. 대원이 들을 음악 파일을 고르는 것(listen)은 된다 */
     stay(listen) { if (!room || room.practice || listen && !room.host && !net?.me.about?.song?.cut) return false; window.toast?.('🤝 같이 만드는 중이에요. 먼저 🚪 방에서 나간 뒤에 해 주세요.'); return true; },
     /* 구간 합치기: 다른 사람이 맡은 구간은 안 된다 */
-    join(...two) { if (!net || two.every(s => !part(s.id).owner)) return true; window.toast?.('친구가 맡은 구간은 합칠 수 없어요.'); return false; },
+    join(...two) { if (!room || two.every(s => part(s.id).owner == null || mine(s.id))) return true; window.toast?.('친구가 맡은 구간은 합칠 수 없어요.'); return false; },
     locked: s => !!room && !!s && (!mine(s.id) || !!part(s.id).cut),
     /* 방장이 나눌 수 없는 구간: 친구가 맡았을 때만 (아무도 안 맡았으면 나눠도 된다) */
     taken: s => !!room && !!s && !mine(s.id) && part(s.id).owner != null,

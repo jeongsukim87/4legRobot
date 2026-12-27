@@ -5824,7 +5824,7 @@ document.getElementById('eduLicense').onclick=()=>codeView('교육용 이용 안
       if(it.url){ a.href=it.url; a.target='_blank'; a.rel='noopener'; } else if(it.file){ a.href=it.file; a.download=it.name||it.file; if(/\.hex$/i.test(it.file))a.setAttribute('data-team-hex',it.file); } else if(it.view){ a.href='#'; a.onclick=e=>{ e.preventDefault(); codeView(it.vt||it.t,it.view); }; }
       box.appendChild(a); }); }); })();
 /* --- 오래 걸리는 버튼은 먼저 «계산 중» 을 보여 준다 --- */
-(function(){ const b=document.getElementById('pSafe'); if(!b)return; b.addEventListener('click',e=>{ if(b._go){ b._go=false; return; } e.stopImmediatePropagation(); e.preventDefault(); const t0=b.textContent; b.textContent='⏳ 재는 중…'; b.disabled=true; try{ toast('🪶 힘을 줄이고 있어요. 30초쯤 걸려요'); }catch(_){} setTimeout(async()=>{ try{ if(typeof b.onclick==='function')await b.onclick(); } catch(_){} finally { b.disabled=false; b.textContent=t0; } },80); },true); })();      // 계산이 끝날 때까지 잠가 둔다 — 0.08초 만에 풀려 여러 번 눌렸다 (공통검토 #52)
+(function(){ const b=document.getElementById('pSafe'); if(!b)return; b.addEventListener('click',e=>{ if(b._go){ b._go=false; return; } e.stopImmediatePropagation(); e.preventDefault(); const t0=b.textContent, ea=document.getElementById('ldEase'), e0=ea?.textContent; b.textContent='⏳ 재는 중…'; b.disabled=true; if(ea){ ea.textContent='⏳ 재는 중…'; ea.disabled=true; } try{ toast('🪶 힘을 줄이고 있어요. 30초쯤 걸려요'); }catch(_){} setTimeout(async()=>{ try{ if(typeof b.onclick==='function')await b.onclick(); } catch(_){} finally { b.disabled=false; b.textContent=t0; if(ea&&ea.isConnected){ ea.disabled=false; ea.textContent=e0; } } },80); },true); })();      // 계산이 끝날 때까지 잠가 둔다 — 0.08초 만에 풀려 여러 번 눌렸다 (공통검토 #52)
 /* --- 모드 탭 --- */
 function fitCompactPouch(){      // 1024×600 같은 낮은 화면: 코드 탭에서 주머니가 옆 패널 아래로 밀려 스크롤해야 보이던 것 (2026-12-11 GPT 평가 3번)
   if(!document.body.classList.contains('compactScr')||document.body.dataset.mode!=='code')return;
@@ -6303,16 +6303,16 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
- <script src="show-preview/work_backup.js?v=rv1227"></script>
+ <script src="show-preview/work_backup.js?v=ne1227"></script>
 <script src="show-preview/how_strip.js?v=pg1226"></script>
 <script src="show-preview/tutorial.js?v=ar1227"></script>
 <script src="show-preview/motion_dict.js?v=cn1226"></script>
-<script src="show-preview/pouch.js?v=rv1227"></script>
-<script src="show-preview/code_blocks.js?v=rv1227"></script>
+<script src="show-preview/pouch.js?v=ne1227"></script>
+<script src="show-preview/code_blocks.js?v=ne1227"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
-<script src="show-preview/gallery.js?v=ev1226"></script>
-<script src="show-preview/lab_view.js?v=ev1226"></script>
- <script src="show-preview/missions.js?v=ev1226"></script>
+<script src="show-preview/gallery.js?v=ne1227"></script>
+<script src="show-preview/lab_view.js?v=ne1227"></script>
+ <script src="show-preview/missions.js?v=ne1227"></script>
 <script src="show-preview/feedback.js?v=cn1226"></script>
 <script src="errors.js?v=a1224"></script>
 <script src="show-preview/studio_ui.js?v=cn1226"></script>
@@ -6320,7 +6320,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/design_data.js?v=dz1_1219"></script>
 <script src="show-preview/design_check.js?v=wg1225"></script>
 <script src="show-preview/design_gen.js?v=pg1226"></script>
-<script src="show-preview/design_doc.js?v=pg1226"></script>
+<script src="show-preview/design_doc.js?v=ne1227"></script>
 <script src="show-preview/design_csg.js?v=h1224"></script>
 <script src="show-preview/design_feet.js?v=rv1227"></script>
 <script src="show-preview/design_shapes.js?v=al1226"></script>
@@ -6332,18 +6332,18 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="show-preview/design_support.js?v=i1225"></script>
 <script src="show-preview/design_show.js?v=k1225"></script>
 <script src="show-preview/design_magnet.js?v=rv1227"></script>
-<script src="show-preview/design_editor.js?v=rv1227"></script>
+<script src="show-preview/design_editor.js?v=ne1227"></script>
 <script src="show-preview/design_shelf.js?v=rv1227"></script>
 <script src="show-preview/design_draw.js?v=al1226"></script>
 <script src="show-preview/design_fit.js?v=a1224"></script>
 <script src="show-preview/design_race.js?v=rv1227"></script>
-<script src="show-preview/design_tab.js?v=rv1227"></script>
-<script src="show-preview/ctrl_tab.js?v=pf1226"></script>
+<script src="show-preview/design_tab.js?v=ne1227"></script>
+<script src="show-preview/ctrl_tab.js?v=ne1227"></script>
 <script src="show-preview/mission_art.js?v=m1224"></script>
 <script src="show-preview/mission_card.js?v=cn1226"></script>
 <script src="show-preview/ctrl_mission.js?v=m1225"></script>
 <script src="show-preview/lab_mission.js?v=lb1225"></script>
-<script src="show-preview/design_mission.js?v=ar1227"></script>
+<script src="show-preview/design_mission.js?v=ne1227"></script>
 <script src="show-preview/cal_mission.js?v=cn1226"></script>
 <script type="module" src="show_tab.js?v=13"></script>
  <style>
@@ -6424,10 +6424,10 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 </style>
 <script src="show-preview/music_cut.js?v=a1224"></script>
 <script src="show-preview/usb_owner.js?v=usb329a"></script>
-<script src="show-preview/perform_editor.js?v=rv1227"></script>
+<script src="show-preview/perform_editor.js?v=ne1227"></script>
 <script src="show-preview/coop.js?v=rv1227"></script>
 <script src="show-preview/coop_link.js?v=pc1226"></script>
-<script src="show-preview/coop_ui.js?v=rv1227"></script>
+<script src="show-preview/coop_ui.js?v=ne1227"></script>
 <script src="show-preview/show_mission.js?v=pg1226"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
 <script src="show-preview/robot_ui.js?v=pe1226"></script>
