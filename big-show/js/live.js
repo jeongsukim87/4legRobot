@@ -7,7 +7,8 @@ const WINDOW = 38;                          // 로봇이 한 번에 보고할 �
 
 export class Live {
   /** link.send(글줄) · now() = 이 컴퓨터의 ms 시계 */
-  constructor({ link, now = () => performance.now(), studio, group = 0 }) { Object.assign(this, { link, now, studio, group }); this.robots = new Map(); this.run = 0; this.on = false; this.tracks = []; this.roles = 0; this.resting = 0; this.part = 1023; this.adjust = 0; this.pings = []; this.pingNo = 0; this.offset = null; this.sentClock = 0; this.lastPing = -1e9; this.clockLine = ''; this.stats = { sent: 0, again: 0 }; this.quiet = 0; this.until = 0; }
+  constructor({ link, now = () => performance.now(), studio, group = 0 }) { Object.assign(this, { link, now, studio, group }); this.robots = new Map(); this.run = 0; this.on = false; this.tracks = []; this.roles = 0; this.own = null; this.resting = 0; this.part = 1023; this.adjust = 0; this.pings = []; this.pingNo = 0; this.offset = null; this.sentClock = 0; this.lastPing = -1e9; this.clockLine = ''; this.stats = { sent: 0, again: 0 }; this.quiet = 0; this.until = 0; }
+  /* own = 공연하지 않는 동안 알려 줄 로봇마다의 역할. 스튜디오 조종기로 넣어 둔 곡을 시작할 때 쓴다 */
   /* ---- 시계 맞추기: 가장 빨리 돌아온 답을 믿는다 ---- */
   ping() { const n = this.pingNo = (this.pingNo + 1) % 1000; this.waitPing = { n, at: this.now() }; this.lastPing = this.now(); this.link.send('T' + n); }
   receive(line) {
@@ -43,7 +44,7 @@ export class Live {
   #halt() { this.on = false; this.tracks = []; this.until = 0; this.halted = this.now(); this.quiet = this.halted + 1600; }
   get songMs() { return this.now() - this.zero; }
   #clock(force) {
-    if (!this.ready || this.quiet > this.now()) return; const start = this.zero + this.offset + this.adjust, b = clockBytes({ run: this.run, ms: this.on ? 0 : this.songMs || 0, last: [this.tracks[0]?.sent || 0, this.tracks[1]?.sent || 0], roles: this.roles, part: this.part & ~this.resting, on: this.on, stored: this.on ? this.stored || 0 : 0 });
+    if (!this.ready || this.quiet > this.now()) return; const start = this.zero + this.offset + this.adjust, b = clockBytes({ run: this.run, ms: this.on ? 0 : this.songMs || 0, last: [this.tracks[0]?.sent || 0, this.tracks[1]?.sent || 0], roles: this.on || this.own === null ? this.roles : this.own, part: this.part & ~this.resting, on: this.on, stored: this.on ? this.stored || 0 : 0 });
     if (!this.on) b.fill(0, 1, 4); const line = 'C' + String(Math.round(this.on ? start : 0)).padStart(12) + signed(b); if (!force && line === this.clockLine && this.now() - this.sentClock < 500) return; this.clockLine = line; this.sentClock = this.now(); this.link.send(line);
   }
   #send(k, i) { const j = k.list[i], b = (j.pose ? motionBytes : lightBytes)(j, i, this.run, k.k); k.at[i] = this.now(); this.link.send('P' + signed(b)); }

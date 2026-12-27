@@ -18,10 +18,10 @@ const file = async (mode, fn) => { const s = (await db()).transaction('files', m
 const cut = name => String(name).slice(0, 60), idOf = m => m.key ? '#' + m.key : cut(m.name);
 export const sha = async blob => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('');
 /** 드라이브에서 받는 길 (app.js 가 채운다). has(번호) · get(번호) → Blob */
-export const remote = { has: () => false, get: async () => null }; const coming = new Map();
+export const remote = { has: () => false, get: async () => null, full: () => {} }; const coming = new Map();
 /** 고른 파일을 기억한다 → 곡에 적을 음원 */
 export async function keepFile(f, delay = 0) { const m = { kind: 'file', name: cut(f.name), key: (await sha(f)).slice(0, 16), delay }; await store(idOf(m), f); return m; }
-const store = async (id, blob) => { await file('readwrite', s => s.put({ name: id, blob, at: Date.now() })).catch(() => {}); return kept.get(id) || hold(id, blob, 0); };
+const store = async (id, blob) => { await file('readwrite', s => s.put({ name: id, blob, at: Date.now() })).catch(e => { console.error(e); remote.full(); }); return kept.get(id) || hold(id, blob, 0); };
 export const hasFile = async m => kept.has(idOf(m)) || !!await file('readonly', s => s.getKey(idOf(m))).catch(() => null);
 const hold = (name, blob, delay) => { const v = { url: URL.createObjectURL(blob), blob, delay }; kept.set(name, v); return v; };
 
@@ -43,6 +43,12 @@ export async function find(song) {
   });
   if (hit?.edit?.parts) { try { if (!window.ShowCut) await script('vendor/studio/music_cut.js'); hit.blob = await window.ShowCut.rebuild(hit.blob, hit.edit); } catch { hit = null; } }
   return hit ? use(hold(name, hit.blob, hit.delay)) : { ...m, delay: m.delay || 0, missing: true };
+}
+/** 이 컴퓨터에 있는 음악 파일의 길이(초). 아직 재 보지 않았으면 0 */
+const spans = new Map(); export const span = m => m?.kind === 'file' && spans.get(idOf(m)) || 0;
+export async function readSpan(song) {
+  const m = parse(song?.audioName); if (m?.kind !== 'file' || spans.has(idOf(m))) return; const got = await find(song); if (!got?.url) return;
+  spans.set(idOf(m), await new Promise(ok => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => ok(isFinite(a.duration) ? a.duration : 0); a.onerror = () => ok(0); a.src = got.url; }));
 }
 /** 소리 모양 (1초에 100칸) */
 export async function peaks(m) {

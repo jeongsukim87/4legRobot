@@ -86,6 +86,8 @@ export async function plan(store, file) {
     else add.push({ i, song: names.has(s.title) ? copy : s });
   });
   if (add.length && (store.mode === 'set' || store.mode === 'sheet')) {
+    const long = add.filter(({ song: s }) => s.sections.length > 80 || JSON.stringify(s.sections).length > 6 * 45000).map(x => `«${x.song.title}»`);
+    if (long.length) throw new Error(`곡이 너무 길어서 방에 넣을 수 없어요: ${long.join(', ')}. 한 곡은 구간 80개까지예요. 연습 모드에서 곡을 나눈 뒤 다시 파일로 저장해 주세요. 아직 아무것도 바뀌지 않았어요.`);
     const me = await store.me(), set = store.mode === 'set', limit = set ? 200 : 600;
     if (have.length + add.length > limit) throw new Error(`한 방에는 ${limit}곡까지 넣을 수 있어요. 새 곡 ${add.length}개를 넣을 자리가 모자라요.`);
     if (!set || me.role !== 'teacher') {
@@ -110,6 +112,13 @@ export async function load(store, file, { robots = true, keep = music.keepFile }
   stay();
   if (robots && file.robots.length) await store.saveRobots(file.robots.map(r => { const was = old.get(r.no); return { ...r, ...(was && { id: was.id, updated: was.updated }) }; }));
   return { added: add.length, robots: robots ? file.robots.length : 0, broken };
+}
+
+/** 음악 파일이 파일에도 이 컴퓨터에도 없는 곡 이름 */
+export async function noMusic(songs, has = music.hasFile, remote = () => false) {
+  const out = [];
+  for (const s of songs) { const m = music.parse(s.audioName); if (m?.kind === 'file' && !remote(m.key) && !await has(m)) out.push(s.title); }
+  return out;
 }
 
 /** 저장소는 수정 시각순으로 곡을 주므로 파일 순서로 되돌려 비교한다. */
