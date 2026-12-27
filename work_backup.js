@@ -23,6 +23,7 @@
     name.textContent = work.name || '이름 없는 작업';
     state.className = work.dirty ? 'wkDirty' : (work.name ? 'wkOk' : '');
     state.textContent = work.dirty ? '● 파일로 저장 안 한 변경' : (work.name ? '✓ 저장 완료' : '아직 파일로 저장하지 않았어요');
+    $('wkSave').classList.toggle('wkNeedSave', Boolean(work.dirty));
     bar.hidden = !conflict;
     for (const key of ['wkSave', 'wkSaveAs', 'wkAudio', 'wkLatest', 'wkCopy', 'wkOpen', 'wkNew', 'wkSeat']) {
       $(key).disabled = busy || window.RobotUI?.flashing?.() || (conflict && (key === 'wkSave' || key === 'wkSaveAs'));
@@ -104,14 +105,19 @@
     const generation = edit;
     const work = W.active;
     const warn = [];
+    let live = null;
     try { await window.__flushShow?.({ includeAudio }); }
-    catch (_) { warn.push('공연 자동 저장'); }
+    catch (_) { live = await window.__liveShow?.().catch(() => null); if (!live) warn.push('공연 자동 저장'); }      // 저장 공간이 가득 차도 화면의 공연은 파일에 담는다
     let idb;
     try {
       const db = await W.getShowDb();
       try { idb = db ? await W.readShow(db) : W.readTemporary(); } finally { db?.close(); }
     } catch (_) {
       warn.push('공연 작업·음악');
+    }
+    if (live && idb) {
+      const swap = (rows, row) => [...rows.filter(old => old.key !== row.key), row];
+      idb = { projects: swap(idb.projects, live.row), audio: live.audio ? swap(idb.audio, live.audio) : idb.audio };
     }
     /* 설계 탭의 다리와 미션 완료 기록도 작업에 함께 담는다 (2026-12-25) */
     const extra = { missions: Object.fromEntries((window.MissionCard?.keys || []).map(key => [key, localStorage.getItem(key)]).filter(row => row[1])) };
@@ -238,8 +244,13 @@
     const record = await W.read(id);
     if (!record) throw new Error('저장된 작업을 찾지 못했어요');
     if (W.active.dirty && !confirm('이 탭의 저장하지 않은 변경을 대신해 선택한 작업을 열까요?')) return;
-    await restore(record, Boolean(record.dirty));
-    location.reload();
+    const doneBusy = window.studioBusy?.('📂 여는 중…');
+    try {
+      await restore(record, Boolean(record.dirty));
+      location.reload();
+    } finally {
+      doneBusy?.();
+    }
   }
 
   async function handleFor(id, value) {
@@ -270,6 +281,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
   async function saveDoc(asNew, includeAudio = includesAudio(), selectedHandle = null) {
+    const doneBusy = window.studioBusy?.('💾 파일 만드는 중…');
     return serialized(() => {
       const save = async () => {
         if (replacing) throw new Error('열고 있는 작업을 기다려 주세요');
@@ -295,7 +307,7 @@
             catch (error) { await writer.abort().catch(() => {}); throw error; }
           } catch (error) {
             if (!['SecurityError', 'NotAllowedError', 'NotSupportedError', 'NotFoundError'].includes(error.name)) throw error;
-            await handleFor(old.id, null);
+            if (newId === old.id) await handleFor(old.id, null);
             h = null;
           }
         }
@@ -304,7 +316,7 @@
         W.update({ ls: { ...W.active.ls, robot_file_audio: draft.ls.robot_file_audio } });
         if (h) await handleFor(newId, h);
         if (!saved && !conflict) {
-          W.update({ name });
+          W.update({ id: newId, rev: draft.rev, name });
         }
         if (edit === snapshot.edit) {
           publishedEdit = snapshot.edit;
@@ -314,7 +326,7 @@
         return { name, summary: summary(data), data, warn: [], bytes: blob.size, downloaded: !h, browserStored: Boolean(saved) };
       };
       return W.withLock(W.active.id, save);
-    });
+    }).finally(() => doneBusy?.());
   }
   async function chooseFile(asNew) {
     if (!window.showSaveFilePicker) return null;
@@ -366,9 +378,14 @@
   }
   async function loadFile(file, handle) {
     if (W.active.dirty && !confirm('이 탭의 저장하지 않은 변경을 대신해 파일을 열까요?')) return;
-    const imported = await importText(await file.text(), { skipConfirm: true, name: file.name });
-    await handleFor(W.active.id, imported.forked ? null : handle || null);
-    location.reload();
+    const doneBusy = window.studioBusy?.('📂 여는 중…');
+    try {
+      const imported = await importText(await file.text(), { skipConfirm: true, name: file.name });
+      await handleFor(W.active.id, imported.forked ? null : handle || null);
+      location.reload();
+    } finally {
+      doneBusy?.();
+    }
   }
   async function onOpen() {
     if (window.showOpenFilePicker) {

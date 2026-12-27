@@ -298,7 +298,7 @@
     numOut();
     status(hint());
   }
-  function onLeave() { resetNumber(); practice(); clearEnter(); shown = false; say(''); robotStop(); const c = CA(); if (c) try { c.stop(); } catch (_) { } }
+  function onLeave() { resetNumber(); practice(); clearEnter(); shown = false; ovHover = null; const cv = $('cv'); if (cv) cv.style.cursor = ''; say(''); robotStop(); const c = CA(); if (c) try { c.stop(); } catch (_) { } }
   let direct = null, running = null, monitor;
   /* 평소 안내는 바로 위 그림이 보여 준다. 글 줄은 지금 상태를 알릴 때만 나온다 */
   const status = text => { $('ctState').textContent = text; $('ctState').hidden = hintTexts.has(text); };
@@ -608,6 +608,7 @@
       const btn = CA()?.part(e.clientX,e.clientY,true);
       if (btn !== 'A' && btn !== 'B') return;      // 버튼이 아닌 곳은 화면 돌리기에 맡긴다
       e.preventDefault();e.stopImmediatePropagation();
+      CA()?.stop(); robotStop();
       tryLive();
       canvas.setPointerCapture(e.pointerId);
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,btn,dir:null,moved:false,far:false};

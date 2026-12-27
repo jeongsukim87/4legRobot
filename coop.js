@@ -140,12 +140,14 @@
       this.k = free; this.sent = ''; this.sure = false; this.last = {}; this.heard = {}; this.hs = ''; for (const w of Object.values(this.ways)) { w.there = -1; w.seen = {}; } this.fast = null; }      // 방장 편지도 새 자리에서 다시 읽는다
     busy() { if (this.bye) return; this.sure = false; this.held = 0; this.rejected.set(this.k, this.now()); this.move(i => this.people?.[i] && !this.people[i].bye && this.people[i].id !== this.id); }
     take(i, v) {
-      if (this.alien(v)) return true; const next = new Map(); for (const [id, rev, owner, h, code, done] of v.parts) { if (mark(id, code) !== h) return false; next.set(id, { rev, owner, h, code, done }); }      // 하나라도 깨졌으면 통째로 다시
+      if (this.alien(v)) return true; const prev = this.parts, next = new Map(); for (const [id, rev, owner, h, code, done] of v.parts) { if (mark(id, code) !== h) return false; next.set(id, { rev, owner, h, code, done }); }      // 하나라도 깨졌으면 통째로 다시
       this.parts = next; this.people = v.people; this.about = v.about; this.over = v.over; const me = v.people[this.k];
       if (me && me.id !== this.id) { this.sure = false; if (!me.bye && me.id !== this.prev) this.busy(); else this.held ||= this.now(); return true; } if (!me) { this.sent = ''; return true; }      // 방장 명단에 내가 없으면 편지를 다시 보낸다
       this.rejected.clear(); this.held = 0; this.sure = true;
+      const joined = new Set(); for (const [id, on, no] of this.asks) if (on === 5 && no <= me.ask && next.get(id)?.owner === this.k && !next.has(id + 'b') && (!prev.size || prev.has(id + 'b'))) { joined.add(id); joined.add(id + 'b'); }      // 합치기로 함께 처리된 두 구간
       this.ask = Math.max(this.ask, me.ask); this.asks = this.asks.filter(a => a[2] > me.ask);
-      for (const [id, m] of this.mine) if ((me.got[id] || 0) >= m.e) { const put = next.get(id)?.h === m.h; if (!put) this.alts++; this.note[id] = { ok: put, at: this.now() }; this.mine.delete(id); }                    // 방장이 저장한 것을 확인
+      for (const [id, m] of this.mine) if ((me.got[id] || 0) >= m.e) { const put = next.get(id)?.h === m.h || joined.has(id); if (!put) this.alts++; if (next.has(id)) this.note[id] = { ok: put, at: this.now() }; else if (put) { delete this.note[id]; this.note[id.slice(0, -1)] = { ok: true, at: this.now() }; } else this.note[id] = { ok: false, at: this.now() }; this.mine.delete(id); }                    // 방장이 저장한 것을 확인
+      for (const id of joined) if (!next.has(id)) { if (this.note[id]?.ok) this.note[id.slice(0, -1)] = { ok: true, at: this.now() }; delete this.note[id]; }
       if (v.sig[this.k]) this.onsig?.(v.sig[this.k]);
     }
     /* 직접이 되면 직접, 대답이 없으면 그 자리에서 우편함으로 */

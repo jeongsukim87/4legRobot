@@ -73,7 +73,9 @@ const DesignFeet=(()=>{
      if(free(o))continue;
      const tip=points.reduce((a,b)=>a[1]<b[1]?a:b),l=o.size[1],low=tip[1]-l*STYLES[p.style].drop,s=section(points,low+l,tip[0]);
      p.neck=Math.round(s.width*100)/100;
-     p.at=[s.center,low+l/2,o.size[2]/2];o.pos=p.at.slice();
+     p.at=[s.center,low+l/2,o.size[2]/2];
+     if(o.group)for(const q of doc.objects)if(q.group===o.group&&q.type!=='foot'&&q.type!=='blade')for(const k of [0,1])q.pos[k]+=p.at[k]-o.pos[k];      // 발과 묶은 모양도 함께 따라간다
+     o.pos=p.at.slice();
    }
  }
  // 발은 하나만. 다른 발을 고르면 갈아 끼운다

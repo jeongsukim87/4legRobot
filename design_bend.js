@@ -5,7 +5,8 @@ const DesignBend=(()=>{
  const MOST=15,STEP=6,GAP=2.6,r2=v=>Math.round(v*100)/100;
  const sway=(from,gen)=>{const top=gen.limits[3],tip=Math.min(...from.map(p=>p[1]));return y=>Math.min(1,Math.max(0,(top-y)/(top-tip||1)))**2;};
  // 긴 선을 나눠야 부드럽게 휜다. 점끼리는 2 mm 넘게 떨어져 있어야 한다
- function fine(from){
+ function fine(from,gen){
+   const [left,right,bottom,top]=gen.limits;
    const all=from.map(p=>p.slice()),out=[];
    from.forEach((a,i)=>{
      out.push(a.slice());
@@ -13,6 +14,7 @@ const DesignBend=(()=>{
      const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/STEP);
      for(let k=1;k<n;k++){
        const p=a.map((v,j)=>r2(v+(b[j]-v)*k/n));
+       if(p[0]<left||p[0]>right||p[1]<bottom||p[1]>top)continue;
        if(all.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>=GAP)){all.push(p);out.push(p);}
      }
    });
@@ -20,7 +22,8 @@ const DesignBend=(()=>{
  }
  function curve(from,gen,mm){
    if(!mm)return from.map(p=>p.slice());
-   const s=sway(from,gen);return fine(from).map(([x,y])=>{const k=s(y);return [k?r2(x+mm*k):x,y];});
+   const s=sway(from,gen),[left,right]=gen.limits;
+   return fine(from,gen).map(([x,y])=>{const k=s(y);return [k?Math.max(left,Math.min(right,r2(x+mm*k))):x,y];});
  }
  const blade=doc=>doc.objects[0].params,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  // 휜 뒤에 윤곽을 손으로 고쳤으면 그 모양이 새 출발점이다

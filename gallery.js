@@ -826,7 +826,7 @@
       return [sec.end,sec.off||0,clean];
     });
     if(!sections.some(row=>/\bWork\s*\(/.test(row[2])))throw Error('공연에 로봇 동작을 하나 이상 넣어 주세요.');
-    const code=JSON.stringify({format:'show1',id,start,end,delay:st.delayMs,scale:st.scale,tempo:Number(document.getElementById('pDelay').value),sections});
+    const code=JSON.stringify({format:'show1',id,start,end,delay:st.delayMs,scale:st.scale,tempo:st.tempo,sections});
     if(code.length>6000)throw Error('공연이 너무 길어요. 구간과 코드를 줄여 주세요. (최대 6,000자)');
     if(!unpack(code))throw Error('구간 길이와 코드를 확인해 주세요.');
     return code;
@@ -855,8 +855,9 @@
     link.textContent='▶ 유튜브';link.title='유튜브에서 원래 음악을 들어요';
     card.querySelector('button').onclick=async e=>{
       const btn=e.currentTarget;btn.disabled=true;
+      const doneBusy=window.studioBusy?.('⬇ 가져오는 중…');
       try{await window.ShowCtl.copyShow(st,item.name);}catch{toast('공연을 열지 못했어요. 저장 공간과 구간을 확인해 주세요.');}
-      finally{btn.disabled=false;}
+      finally{doneBusy?.();btn.disabled=false;}
     };
     if(mine){
       const del=document.createElement('button');del.textContent='🗑';del.title='보관함에서 지우기';
@@ -991,6 +992,7 @@
     }
   }
 
+  let loadedOnce = false;
   async function load(force = false) {
     const turn = ++request, key = source;
     if (key === 'dict') kind = 'galMotion';
@@ -1025,11 +1027,13 @@
     if (key !== 'world' && !connected) { status.textContent = ''; mood = 'off'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
     status.textContent = '작품을 불러오는 중이에요';
     refresh.disabled = true;
+    const needFetch = key !== 'world' || force || !worldCache || Date.now() - worldCache.t >= 60000;
+    const doneBusy = (loadedOnce || force) && needFetch ? window.studioBusy?.('⬇ 가져오는 중…') : null;
     try {
       let rows;
       if (key !== 'world') {
         rows = await roomItems('list', null, key === 'school' ? 'school' : '');
-      } else if (force || !worldCache || Date.now() - worldCache.t >= 60000) {
+      } else if (needFetch) {
         const text = await timedFetch(WORLD_CSV, undefined, async response => {
           if (!response.ok) throw new Error();
           return response.text();
@@ -1044,7 +1048,7 @@
       status.textContent = artworks.length ? '' : '아직 작품이 없어요';
       mood = 'ok'; draw();
     } catch (err) { if (turn === request) { mood = 'error'; draw(); status.textContent = connectionHelp(err,key !== 'world'); } }
-    finally { if (turn === request) refresh.disabled = false; }
+    finally { loadedOnce = true; doneBusy?.(); if (turn === request) refresh.disabled = false; }
   }
   classTab.onclick = schoolTab.onclick = worldTab.onclick = event => {
     const next = event.currentTarget === classTab ? 'class' : event.currentTarget === schoolTab ? 'school' : 'world';
@@ -1247,6 +1251,7 @@
     const saved = sentItems(), states = document.getElementById('galStates');
     states.textContent = saved.length ? '작품을 확인하는 중이에요' : '아직 보낸 작품이 없어요';
     if (!saved.length) return;
+    const doneBusy = window.studioBusy?.('⬇ 가져오는 중…');
     try {
       const rows = await roomItems('state', saved.map(item => item.id));
       if (turn !== stateRequest) return;
@@ -1259,6 +1264,7 @@
         states.append(line);
       }
     } catch (err) { if (turn === stateRequest) states.textContent = connectionHelp(err); }
+    finally { doneBusy?.(); }
   };
 
   window.TeamNo?.onChange(() => { if (sent.open) sent.ontoggle(); });
@@ -1388,6 +1394,7 @@
     if (code.length > 6000) { error.textContent = '코드가 너무 길어요'; return; }
     send.disabled = open.disabled = true;
     error.textContent = '';
+    const doneBusy = window.studioBusy?.('⬆ 보내는 중…');
     try {
       const payload = {act:'submit',team,name,maker,cat:fields.cat.value,code,allow:fields.allow.checked,cid};
       const result = room.localOnly ? await callSchool(payload) : await timedFetch(room.url, {
@@ -1417,6 +1424,7 @@
     } catch (err) {
       error.textContent = connectionHelp(err);
     } finally {
+      doneBusy?.();
       send.disabled = open.disabled = false;
     }
   };

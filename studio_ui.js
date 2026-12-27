@@ -29,6 +29,7 @@
     '#wkBar .wkActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px}',
     '#wkMore .topOptions{display:grid;gap:4px}',
     '#wkBar button{min-width:0;min-height:28px;margin:0;padding:3px 4px;font-size:12px;white-space:normal}',
+    '#wkSave.wkNeedSave:not(:disabled){border-color:var(--acc);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent),0 0 7px color-mix(in srgb,var(--acc) 28%,transparent)}',
     '#wkBox.none:not(#_){display:none}#wkBox .wkTitle,#wkBox .wkBtns,#wkBox .wkSub:empty{display:none!important}#wkBox{padding:3px 8px!important;margin:0 0 8px!important}#wkBox .wkSub{margin:0!important}',
     '#pRun2,#pStop2{display:none!important}',
     'body[data-mode="show"] #pcode #slotDet,body[data-mode="show"] #pcode #toolsDet,body[data-mode="show"] #pcode #pDelay,body[data-mode="show"] #pcode .sbOpt,body[data-mode="show"] #pcode #musBox{display:none!important}',
