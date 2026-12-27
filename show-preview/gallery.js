@@ -27,13 +27,15 @@
     body[data-mode="show"] .grp.giveGroup{flex-wrap:wrap}
     #giveDialog form{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) auto;gap:5px}
     #giveDialog input{min-width:0;width:100%;box-sizing:border-box}
-    #giveDialog h3{margin:0 0 10px;font-size:16px}
+    #giveDialog h3{margin:0 0 10px;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #seatAsk{text-align:center;overflow-wrap:anywhere}
+    #seatAsk h3{margin:0 0 12px}
     #giveDialog small{display:block;min-height:24px;margin-top:5px}
     #giveList{max-height:216px;overflow:auto;font-size:13px}
     #giveList div{display:flex;align-items:center;gap:5px;height:36px;box-sizing:border-box;border-top:1px solid #43516d;white-space:nowrap}
     #giveList span{flex:1;overflow:hidden;text-overflow:ellipsis}
     #giveList button{padding:3px 6px}
-    #giveDialog,#galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #526387;
+    #seatAsk,#giveDialog,#galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #526387;
       border-radius:14px;padding:18px;color:#eef3ff;background:#1b2237;box-shadow:0 8px 26px #0009}
     #galDialog::backdrop {background:#15223788}
     #galDialog form {display:grid;gap:12px}
@@ -233,21 +235,31 @@
   const savedBridge = window.history.state?.robotGalleryChannel;
   let bridgeChannel = linkState.get('gbridge');
   const validKey = key => typeof key === 'string' && /^[a-f0-9]{64}$/.test(key);
-  let room;
+  let room, nextRoom;
+  const fromLink = isGalUrl(url) && ban && validKey(linkKey);
+  const seatId = r => JSON.stringify([r.url, r.ban]);
+  function rememberSeat(r) {
+    try { sessionStorage.setItem('robot_seat_ok', seatId(r)); } catch (_) {}
+  }
   let cid = globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
   try {
     room = JSON.parse(localStorage.getItem('robot_gallery'));
   } catch (_) {}
   if (url === null && savedBridge?.url === room?.url && savedBridge?.ban === room?.ban) bridgeChannel = savedBridge?.id;
   if (url !== null && page.searchParams.has('ban')) {
-    if (isGalUrl(url) && ban && validKey(linkKey)) {
-      const hasRoom = !!(isGalUrl(room?.url) && room.ban);
+    if (fromLink) {
+      const hasRoom = !!(isGalUrl(room?.url) && room.ban && validKey(room.key));
       const diff = hasRoom && (room.url !== url || room.ban !== ban);
-      if (!diff || confirm('지금 «' + room.ban + '» 반 갤러리에 연결돼 있어요. «' + ban + '» 반 갤러리로 바꿀까요?')) {
-        room = {url, ban, key:linkKey, localOnly:linkState.get('gscope') === 'local'};
+      const target = {url, ban, key:linkKey, localOnly:linkState.get('gscope') === 'local'};
+      if (!diff) {
+        room = target;
         try { localStorage.setItem('robot_gallery', JSON.stringify(room)); } catch (_) {}
         toast('🖼 ' + ban + ' 반 갤러리에 연결했어요');
+      } else if (confirm('지금 «' + room.ban + '» 반에 연결돼 있어요. «' + ban + '» 반으로 바꿀까요?\n지금 작업은 이 컴퓨터에 보관해요.')) {
+        nextRoom = { target, channel: bridgeChannel };
+        bridgeChannel = null;
       } else bridgeChannel = null;
+      rememberSeat(room);
     } else {
       bridgeChannel = null;
       toast('선생님에게 최신 반 갤러리 링크를 받아 다시 열어 주세요');
@@ -259,7 +271,7 @@
       page.hash = linkState.toString();
     }
     const historyState = {...window.history.state};
-    if (bridgeChannel) historyState.robotGalleryChannel = { id: bridgeChannel, url: room.url, ban: room.ban };
+    if (bridgeChannel) historyState.robotGalleryChannel = { id: bridgeChannel, url, ban };
     else delete historyState.robotGalleryChannel;
     window.history.replaceState(historyState, '', page.href);
   }
@@ -275,6 +287,60 @@
 
   let connected = !!(isGalUrl(room?.url) && room.ban && validKey(room.key));
   window.hasClassGallery = () => connected;
+  // 주소에서 링크를 지우고 작업 도구가 준비된 뒤, 이전 반으로 보관을 마쳐야 연결을 바꾼다.
+  addEventListener('DOMContentLoaded', () => {
+    if (nextRoom) {
+      if (!sameRoom() || window.RobotUI?.flashing?.() || WorkBackup.switching()) {
+        alert('지금은 반을 바꿀 수 없어요. 잠시 뒤 반 링크를 다시 열어 주세요.');
+        return;
+      }
+      WorkBackup.changeSeat(() => {
+        localStorage.setItem('robot_gallery', JSON.stringify(nextRoom.target));
+        rememberSeat(nextRoom.target);
+        if (nextRoom.channel) history.replaceState({ ...history.state, robotGalleryChannel: { id: nextRoom.channel, url, ban } }, '');
+      });
+      return;
+    }
+    try {
+      if (sessionStorage.getItem('robot_seat_left')) {
+        sessionStorage.removeItem('robot_seat_left');
+        if (!connected) toast('선생님이 준 우리 반 링크를 열어 주세요');
+      }
+      if (connected && sessionStorage.getItem('robot_seat_ok') === seatId(room)) return;
+    } catch (_) {}
+    // 첫 사용 안내(#coach)는 시작 1.2초 뒤에 열린다.
+    if (connected && !fromLink && !linkState.has('coop') && !linkState.has('room')) setTimeout(askSeat, 1250);
+  }, { once:true });
+  function askSeat() {
+    if (!connected || !sameRoom()) return;
+    if (document.querySelector('dialog[open], #coach') || window.RobotUI?.flashing?.() || WorkBackup.switching()) {
+      setTimeout(askSeat, 250);
+      return;
+    }
+    const dlg = document.createElement('dialog');
+    dlg.id = 'seatAsk';
+    dlg.innerHTML = '<h3></h3><button class="pri">맞아요</button> <button>아니에요</button>';
+    dlg.querySelector('h3').textContent = room.ban + ' 반 맞아요?';
+    const [yes, no] = dlg.querySelectorAll('button');
+    // 크롬은 Esc 를 두 번 누르면 막아도 닫는다. 답하기 전에 닫히면 다시 연다.
+    let done = false;
+    dlg.oncancel = e => e.preventDefault();
+    dlg.onclose = () => { if (done) dlg.remove(); else dlg.showModal(); };
+    yes.onclick = () => { rememberSeat(room); done = true; dlg.close(); };
+    no.onclick = async () => {
+      if (!sameRoom()) { done = true; dlg.close(); return; }
+      yes.disabled = no.disabled = true;
+      await WorkBackup.changeSeat(() => {
+        const state = { ...history.state };
+        delete state.robotGalleryChannel;
+        history.replaceState(state, '');
+        sessionStorage.setItem('robot_seat_left', '1');
+      });
+      yes.disabled = no.disabled = false;
+    };
+    document.body.append(dlg);
+    dlg.showModal();
+  }
   let bridgeOrigin = '';
   try {
     const parentPage = new URL(document.referrer);
@@ -1302,9 +1368,10 @@
     btn.id='giveOpen';btn.type='button';btn.textContent='🎁 우리 반 공유';open.after(btn);
     btn.parentElement.classList.add('giveGroup');
     dlg.id='giveDialog';dlg.setAttribute('aria-label','우리 반 공유');
-    dlg.innerHTML='<button style="float:right" aria-label="닫기">✕</button><h3>우리 반에 공유하기</h3>'+
+    dlg.innerHTML='<button style="float:right" aria-label="닫기">✕</button><h3></h3>'+
       '<form><input aria-label="제목" placeholder="제목"><input aria-label="만든 사람 (선택)" placeholder="만든 사람(선택)"><button class="pri">공유</button></form>'+
       '<small role="status"></small><h3>우리 반 공연 받기</h3><div id="giveList" aria-live="polite"></div>';
+    dlg.querySelector('h3').textContent=room.ban+' 반에 공유하기';
     document.body.append(dlg);
     const form=dlg.querySelector('form'), [title,by,send]=form.elements;
     const note=dlg.querySelector('small'), list=dlg.querySelector('#giveList'), close=dlg.firstChild;
