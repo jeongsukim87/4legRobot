@@ -646,6 +646,7 @@ body.blocksOn #side :is(#bBig,#exUndo),body[data-mode=lab] #side #bToShow{displa
 #side .rbRule{margin:6px 0;padding:7px 9px;border:1px solid #3a5a8f;border-radius:8px;background:#14233d;font-size:12.5px;line-height:1.5;color:#dbe6ff}
 #side .rbSteps small{font-weight:400;color:inherit;opacity:.75}
 #side .rbWarn{margin:6px 0;padding:6px 8px;border-radius:8px;background:#2b1f12;border:1px solid #d1a028;color:#ffd27a;font-size:12.5px;line-height:1.55}
+#side .rbWarn.calFound{background:#12261f;border-color:#2f8f63;color:#a9ecc8}
 #side button.rbHot{background:#d1a028;border-color:#d1a028;color:#111;font-weight:700;animation:rbPulse 1.2s ease-in-out infinite}@keyframes rbPulse{50%{box-shadow:0 0 0 4px #d1a02855}}
 #side .calLeg{margin:6px 0;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:#141925}
 #side .calLegH{font-size:12.5px;font-weight:700;color:#cfd8ee;margin-bottom:3px}
@@ -794,16 +795,25 @@ body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼
   #app.sideClosed #side,#app.sideClosed #split{visibility:hidden;padding:0}
 }
 #side #pHl{border:0}#side #pHl b{font-weight:400}
-#calAsk{width:min(420px,92vw);box-sizing:border-box;padding:19px;border:1px solid #5077ac;border-radius:14px;background:#182338;color:#eef4ff;line-height:1.5;box-shadow:0 14px 50px #0008}
-#calAsk::backdrop{background:#080f1eb0}
-#calAsk strong{font-size:17px}
-#calAsk p,#calAsk small{font-size:13px;font-weight:400}
+#calPick,#calAsk{width:min(420px,92vw);box-sizing:border-box;padding:19px;border:1px solid #5077ac;border-radius:14px;background:#182338;color:#eef4ff;line-height:1.5;box-shadow:0 14px 50px #0008}
+#calPick::backdrop,#calAsk::backdrop{background:#080f1eb0}
+#calPick strong,#calAsk strong{font-size:17px}
+#calPick p,#calPick small,#calAsk p,#calAsk small{font-size:13px;font-weight:400}
 #calAsk .two{display:flex;gap:10px}
 #calAsk .two button{flex:1 1 0;min-width:0;text-align:center;padding:12px 10px;font-weight:700;font-size:15px;line-height:1.4;white-space:normal;word-break:keep-all}
 #calAsk .two span{display:block;font-size:34px;line-height:1.2;margin-bottom:4px}
-#calAsk small{display:block;margin-top:4px;line-height:1.45}
+#calPick small,#calAsk small{display:block;margin-top:4px;line-height:1.45}
 #calAsk #calChoiceDisconnect{display:block;width:auto;margin:10px 0 0 auto;padding:4px 8px;font-size:12px;font-weight:400}
-#calChoiceError{color:#ffbd87;font-size:13px}
+#calPick{width:min(350px,92vw);padding:16px}
+#calPick p{margin:8px 0 10px}
+#calPickList{max-height:min(258px,40vh);overflow:auto}
+#calPickList button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 5px;padding:8px 11px;text-align:left;font-size:14px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#calPick #calPickList small{flex:none;margin:0;font-size:12px;opacity:.75}
+#calPickFoot{display:flex;gap:6px;margin-top:7px}
+#calPick #calPickNew,#calPick #calPickExit{margin:0;padding:7px 10px;font-size:12.5px;font-weight:400;white-space:nowrap}
+#calPick #calPickNew{flex:1}
+#calPick,#calNew,#calAsk small{overflow-wrap:anywhere}
+#calPickError,#calChoiceError{color:#ffbd87;font-size:13px}
 #side #calSaved #calSaveRobot{flex:none;width:auto;font-size:12px;font-weight:500;padding:4px 9px;min-height:27px;background:#293346;color:#e3e9f4;border:1px solid #44516b}
 #side #calSaved #calSaveRobot:hover:not(:disabled){background:#364765}
 #side #calSaved #calSaveRobot .btnSub{display:inline;margin-left:7px;font-size:11px;color:#b3c2db}
@@ -1127,6 +1137,13 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
         </div>
         <div id="calChoiceError" role="alert"></div>
         <button id="calChoiceDisconnect" type="button">연결 끊기</button>
+      </dialog>
+      <dialog id="calPick" aria-labelledby="calPickTitle">
+        <strong id="calPickTitle">🔎 어느 로봇이에요?</strong>
+        <p>고르면 전에 맞춰 둔 자세를 넣어 줘요.<br>⚠ 로봇이 움직여요. 바닥에 내려놓아요.</p>
+        <div id="calPickList"></div>
+        <div id="calPickError" role="alert"></div>
+        <div id="calPickFoot"><button type="button" id="calPickNew">✨ 처음 쓰거나 잘 모르겠어요</button><button type="button" id="calPickExit">연결 끊기</button></div>
       </dialog>
       <div id="calNew" class="rbWarn" style="display:none"></div>
       <div id="calRange" class="rbWarn" style="display:none"></div>
@@ -6380,7 +6397,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
 <script src="조종기_data.js"></script>
 <script src="ctrl_model.js?v=ctrlui1217c"></script>
 <script src="lzma.js"></script>
-<script src="team_no.js?v=m1227c"></script>
+<script src="team_no.js?v=m1227d"></script>
 <script>TeamNo.onChange(()=>{if(!RUNPOS.active&&!PH.run)StudioMatrix.cancel();}); StudioMatrix.cancel();</script>
 <script>
   if (window.TeamNo) {
@@ -6389,7 +6406,7 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
- <script src="work_backup.js?v=m1227b"></script>
+ <script src="work_backup.js?v=m1227d"></script>
 <script src="how_strip.js?v=pg1226"></script>
 <script src="tutorial.js?v=ar1227"></script>
 <script src="motion_dict.js?v=cn1226"></script>
@@ -6516,7 +6533,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 <script src="coop_ui.js?v=m1227b"></script>
 <script src="show_mission.js?v=pg1226"></script>
 <script src="show_guide.js?v=audit1216" defer></script>
-<script src="robot_ui.js?v=m1227c"></script>
+<script src="robot_ui.js?v=m1227d"></script>
 <script src="connect_help.js?v=cn1226" defer></script>
 <script>
 /* CSS 의 :has( ) 는 쓰지 않는다 — 글자 하나만 바뀌어도 화면 전체의 꾸밈을 다시 계산해서, 코드를 실행할 때 로봇이 버벅거렸다 (2026-12-25 실측 1초에 13번 → 49번).
