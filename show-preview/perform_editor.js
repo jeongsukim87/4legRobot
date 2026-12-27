@@ -274,7 +274,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (S.loading) return;
     const known = [S.dur, au.duration].some(v => isFinite(v) && v > 0);      // 곡 길이를 아직 모르면(0·NaN) 1초로 보고 구간을 자르고 자동 저장까지 했다 → 알 때까지 기다린다 (공통검토 #14)
     if (window.CoopUI?.guest() || !known && S.secs.length) { compute(); syncUI(); if (inShow()) loadTa(); return; }
-    const d = dur(); if (!S.secs.length) { S.secs = [newSec('구간 1', 0, d, ta.value)]; S.cur = S.secs[0].id; }
+    const d = dur(); if (!S.secs.length) { S.secs = [newSec('구간 1', 0, d, S.looseCode)]; S.cur = S.secs[0].id; }
     else {
       /* 더 짧은 곡으로 바꾸면(2026-12-03): 새 곡 끝보다 뒤에서 시작하는 구간은 없앤다 — «8초~5초» 처럼 뒤집히지 않게.
          그 구간에 쓴 코드는 버리지 않고 남는 마지막 구간 클립 끝에 주석과 함께 옮겨 두고, 무엇을 했는지 알려 준다 */
@@ -713,8 +713,14 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   function moveEdge(i, t, gesture) {
     const a = S.secs[i], b = S.secs[i + 1]; if (!a || !b || window.CoopUI && !CoopUI.edge(gesture)) return;
     const minA = Math.min(a.end - a.start, Math.max(.2, a.clipDur + a.off / 1000)), minB = Math.min(b.end - b.start, Math.max(.2, b.clipDur + b.off / 1000));       // 클립보다 작게는 못 줄인다
-    const nb = Math.max(a.start + minA, Math.min(b.end - minB, t)); a.end = nb; b.start = nb;
+    const nb = Math.max(a.start + minA, Math.min(b.end - minB, t));
     if (nb !== t && !gesture.told && typeof toast === 'function') { gesture.told = true; toast('구간 안 코드가 다 들어가야 해서 더 줄일 수 없어요'); }      // 한계에서 말없이 멈추던 것 (공통검토 #57)
+    if (nb === a.end) return;
+    const last = secsUndo.at(-1), extend = last && (gesture.nudge ? last.edge === i : gesture.entry === last) && last.at === secsSig();
+    const was = extend ? null : secsNow();
+    a.end = nb; b.start = nb;
+    if (extend) { last.at = secsSig(); secsRedo.length = 0; }
+    else { secsDid(was); gesture.entry = secsUndo.at(-1); if (gesture.nudge) gesture.entry.edge = i; }
     S.dirty = true; syncUI(); autosaveSoon(); emitShow('edge');
   }
   /* 미세 조정: 한 칸 0.05초. 프리미어처럼 ← → 는 빨간 선, Ctrl + ← → 는 빨간 선에서 가까운 경계 */
@@ -724,9 +730,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   function nudgeEdge(n) {
     const all = edges(); if (!all.length) { window.toast?.('✂ 먼저 구간을 나눠요 (C 키)'); return; }
     if (window.CoopUI && !CoopUI.edge()) return; if (S.playing) setPlay(false);
-    const at = au.currentTime, i = all.reduce((best, t, k) => Math.abs(t - at) < Math.abs(all[best] - at) ? k : best, 0), was = secsNow(), sig = secsSig(), last = secsUndo.at(-1);
-    moveEdge(i, all[i] + n * STEP, {}); seek(S.secs[i].end); if (secsSig() === sig) return;
-    if (last?.edge === i && last.at === sig) { last.at = secsSig(); secsRedo.length = 0; } else { secsDid(was); secsUndo.at(-1).edge = i; }      // 이어서 누른 것은 한 번에 되돌린다
+    const at = au.currentTime, i = all.reduce((best, t, k) => Math.abs(t - at) < Math.abs(all[best] - at) ? k : best, 0);
+    moveEdge(i, all[i] + n * STEP, { nudge: true }); seek(S.secs[i].end);
   }
   const endDrag = e => { if (drag && (!e || e.pointerId == null || drag.id === e.pointerId)) { clearLp(); drag = null; } };
   cv.addEventListener('pointerup', e => { const fill = drag?.id === e.pointerId && !drag.moved && drag.fill; endDrag(e); if (fill && curSec() === fill) fillClip(); });
@@ -1143,6 +1148,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         setSong(audioBlob, st.songName || '곡.mp3', st.delayMs,0,playBlob,st.musicEdit); if (st.audioKey && S.song) S.song.key = st.audioKey; await new Promise(r => setTimeout(r, 400)); }
       else if (st.songName) clearSong(st.delayMs, { name: st.songName, key: st.audioKey,edit:st.musicEdit,cut:st.audioCut });
       else clearSong(st.delayMs);
+      secsUndo.length = secsRedo.length = 0;
       S.scale = Number(st.scale) || 1; $('edScale').value = S.scale; S.nextId = st.nextId || (st.secs.length + 1);
       S.secs = st.secs.map(s => Object.assign(newSec(typeof s.name === 'string' ? s.name.replace(/^섹션 (?=\d+$)/, '구간 ') : s.name, s.start, s.end, s.code), { id: s.id, off: s.off || 0 })); S.cur = st.cur && S.secs.some(s => s.id === st.cur) ? st.cur : (S.secs[0] && S.secs[0].id);
       S.servoDelay = showTempo(st);
@@ -1383,7 +1389,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     code = String(code || '').replace(/\r/g, '').replace(/\s+$/, '');
     if (!code.trim()) return { ok: false, msg: '보낼 코드가 없어요' };
     if (!S.secs.length) {      // 아직 음악을 안 골랐다: 입력창(구간 1이 될 코드)에 이어 둔다
-      const was = (S.looseCode || '').replace(/\s+$/, ''); ta.value = (was ? was + '\n' : '') + code; ta.dispatchEvent(new Event('input'));
+      const was = (S.looseCode || '').replace(/\s+$/, ''); S.looseCode = (was ? was + '\n' : '') + code;
+      loadTa(); if (!S.servoDelay) useSongTempo(); autosaveSoon();
       return { ok: true, msg: '코드를 담아 뒀어요 — ① 에서 음악을 고르면 첫 구간이 돼요' };
     }
     if (window.CoopUI?.on()) {      // 같이 만들 때는 내가 맡아 고른 구간에만 넣는다

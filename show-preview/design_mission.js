@@ -144,7 +144,7 @@
     row: s => { const list = own(s).filter(o => o.hole); return [list.length > 0, list.some(o => (o.params.rep?.n || 1) >= 4)]; },
     draw: s => { if (!$('dzPen').hidden) flags.pen = true; const made = fresh(s).some(o => o.type === 'draw'); return [!!flags.pen, made && $('dzPen').hidden]; },
     strong: s => { if (s.step === 2 && s.strong) flags.seen = true; return [!!flags.seen, s.strong >= 1.5]; },
-    outline: s => { const now = outline(s), preset = s.presets.some(p => JSON.stringify(p) === now); return [preset && now !== base.outline, !preset && now !== base.outline]; },
+    outline: s => { const now = outline(s), preset = s.presets.some(p => JSON.stringify(p) === now); if (preset && now !== base.outline) flags.preset = true; return [!!flags.preset, !!flags.preset && !preset && now !== base.outline]; },
     text: s => { const a = Math.acos(Math.max(-1, Math.min(1, s.dir.reduce((t, v, i) => t + v * base.dir[i], 0)))); if (s.d.tag && a > .3) flags.turn = true; return [!!s.d.tag, !!s.d.tag && !!flags.turn]; },
     support: s => { if (s.support && s.support !== 'ok') flags.post = true; return [!!flags.post, !!flags.post && s.support === 'ok']; },
     try: s => { if (s.step === 2) flags.check = true; if (s.step === 3) flags.wear = true; return [!!flags.check, !!flags.wear, !!flags.walk]; },

@@ -1251,7 +1251,7 @@
       if(box.classList.contains('editingMine')){ tst('내 블록 만들기를 마친 뒤 되돌릴 수 있어요.'); return; }
       applyEdit();
       const code=$('pText'), before=code.value, swap=$('exUndo');
-      if(!redo&&swap&&!swap.hidden&&window.exUndoAt?.()>window.pouchHistory.time(false)){ swap.click(); if(code.value!==before)return; }      /* 예제·새 코드로 통째로 바꾼 것도 여기서 되돌린다 — 블록 화면에는 «되돌리기» 단추가 없다 */
+      if(!redo&&swap&&!swap.hidden&&window.exUndoAt?.()>window.pouchHistory.time(false)){ if(window.canvasHistory?.(false))return; swap.click(); if(code.value!==before)return; }      /* 예제·새 코드로 통째로 바꾼 것도 여기서 되돌린다 — 블록 화면에는 «되돌리기» 단추가 없다 */
       if(!window.pouchStep?.(redo)) tst(redo?'다시 할 것이 없어요.':'되돌릴 것이 없어요.');
     };
     $('pouchUndo').onclick=()=>step(false); $('pouchRedo').onclick=()=>step(true);
