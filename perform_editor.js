@@ -88,7 +88,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   usbChoices.className='edUsbChoices';
   robotLabel.before(usbChoices);
   usbChoices.append(robotLabel);
-  usbChoices.insertAdjacentHTML('beforeend','<label class="edLiveDim"><input type="checkbox" id="edLive" disabled> ⚡ 굽지 않고 바로 (시험)</label>');
+  usbChoices.insertAdjacentHTML('beforeend','<label class="edLiveDim"><input type="checkbox" id="edLive" disabled> ⚡ 굽지 않고 바로</label>');
   const liveBox=$('edLive'), liveResult=document.createElement('div'), robotTitle=robotLabel.title;
   liveResult.id='edLiveResult';
   tl.append(liveResult);
@@ -950,12 +950,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const go = async () => { if (!alive()) return; previewRun = !robotRun && !robotTried; await auPlay(); if(!alive())return; starting = false; checkRepeat(); syncPlay(); };
     if (physOn() && PH.run) PH.paused = true;
     const youtube=au!==audio, live=robotOn.checked && liveBox.checked;
+    const atStart=()=>youtube?au.currentTime<=.05:au.currentTime===0;      // 유튜브는 ⏮ 뒤에도 위치를 0.003초처럼 살짝 다르게 알려 준다
     liveResult.textContent='';
-    if(live && (S.repeat || au.currentTime!==0 || au.playbackRate!==1 || youtube && !usb)){
+    if(live && (S.repeat || !atStart() || au.playbackRate!==1 || youtube && !usb)){
       rLag('화면만 재생해요. 반복을 끄고 1배 · ⏮ · ▶ 를 눌러요.');
       return go();
     }
-    const use = (!youtube || (usb && au.currentTime===0 && au.playbackRate===1 && !usbStopping)) && !S.repeat && $('edRobotOn') && $('edRobotOn').checked && window.RobotUI && RobotUI.connected && RobotUI.connected();
+    const use = (!youtube || (usb && atStart() && au.playbackRate===1 && !usbStopping)) && !S.repeat && $('edRobotOn') && $('edRobotOn').checked && window.RobotUI && RobotUI.connected && RobotUI.connected();
     if (!use) {
       rLag(live?'화면만 재생해요. 로봇을 연결해 주세요.':youtube && $('edRobotOn').checked?'화면만 재생해요. USB 공연은 «④ 로봇에 공연코드 넣기» 후 반복을 끄고 1배 · ⏮ · ▶ 재생을 눌러요.':'');
       return go();
@@ -1014,8 +1015,9 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
           if(ms>0 && alive())await sleepMs(ms);
           if(!valid() || !Number.isFinite(clock()))throw Error('재생 중단');
         };
-        rLag('⚡ USB로 바로 재생해요');
-        await RobotUI.runConcert(score,clock,left=>rLag(left<-80?'앞 구간이 '+(-left/1000).toFixed(2)+'초 길어요 — 구간을 조금 늘려 주세요':'⚡ USB로 바로 재생해요'),cb,beforeGo);
+        const now='⚡ USB로 바로 재생해요'+(youtube && (song()?.youtube?.start||0)<.45?' · 영상 시작을 0:00.50 뒤로 잡으면 첫 동작부터 딱 맞아요':'');
+        rLag(now);
+        await RobotUI.runConcert(score,clock,left=>rLag(left<-80?'앞 구간이 '+(-left/1000).toFixed(2)+'초 길어요 — 구간을 조금 늘려 주세요':now),cb,beforeGo);
         return;
       }
       await RobotUI.runE(cb,{skipCal:true});
@@ -1026,7 +1028,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       if(live){
         await RobotUI.wake();
         if(!alive())return;
-        if(!valid() || media!==au || S.repeat || media.currentTime!==0 || media.playbackRate!==1 || !RobotUI.supportsConcert()){setPlay(false);return;}
+        if(!valid() || media!==au || S.repeat || !atStart() || media.playbackRate!==1 || !RobotUI.supportsConcert()){setPlay(false);return;}
       }
       if(youtube){
         if(!live)await RobotUI.prepE();
@@ -1043,7 +1045,9 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
           setPlay(false);
           rLag('⚠ 영상 앞부분이 모자라서 로봇을 '+f1(-ms/1000)+'초 먼저 출발시킬 수 없어요. 로봇 시차를 줄이거나 영상 시작을 조금 뒤로 옮겨요.');return;
         }
-        const plan={offset,ready,cancel:reason=>{
+        // 출발 신호가 로봇에 닿는 시간(약 0.04초)만큼 먼저 보낸다. 더 일찍 보내면 구간 앞에 기다림이 없는 곡은 로봇이 먼저 움직인다
+        const fireAt=live?offset-.04:offset;
+        const plan={live,offset:fireAt,ready,cancel:reason=>{
           if(!alive())return;
           setPlay(false);
           if(!usbStopping)rLag(reason);

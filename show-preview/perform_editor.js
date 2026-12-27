@@ -88,7 +88,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   usbChoices.className='edUsbChoices';
   robotLabel.before(usbChoices);
   usbChoices.append(robotLabel);
-  usbChoices.insertAdjacentHTML('beforeend','<label class="edLiveDim"><input type="checkbox" id="edLive" disabled> ⚡ 굽지 않고 바로 (시험)</label>');
+  usbChoices.insertAdjacentHTML('beforeend','<label class="edLiveDim"><input type="checkbox" id="edLive" disabled> ⚡ 굽지 않고 바로</label>');
   const liveBox=$('edLive'), liveResult=document.createElement('div'), robotTitle=robotLabel.title;
   liveResult.id='edLiveResult';
   tl.append(liveResult);
