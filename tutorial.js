@@ -57,7 +57,7 @@
   /* ---------------- 안내 내용 ---------------- */
   const TOURS = {};
   const teacherGalleryButton = '<br><button type="button" class="cTeacher" data-coach-teacher>교사용 갤러리 설정 안내</button>';
-  const gallerySetupLink = '<a href="gallery-setup/index.html" target="_blank" rel="noopener">설치 파일과 배포 안내 열기</a>';
+  const gallerySetupLink = '<a href="gallery-setup/index.html" target="_blank" rel="noopener">갤러리 설치 안내 열기</a>';
 
   TOURS.all = [
     { sel: '#cv', center: true, w: 410, onShow: bindId, txt: () => say('dr', '<b>🚨 스피봇 연구소에 온 걸 환영해요!</b><br>좁은 틈을 넘어 사람을 구하는 <b>네 발 구조 로봇</b>을 만들어요.') + idForm() },
@@ -1169,7 +1169,7 @@ neo.color(0, 0, 0)`,
   ];
 
   TOURS.teacherGallery = [
-    { sel: '#cv', center: true, w: 410, txt: '<b>선생님용 갤러리 준비</b><br><b>① 교사용 시트 만들고 웹 앱 배포</b><br>수업 전에 설치 ZIP을 받으세요. 안내에 따라 교사용 스프레드시트에 파일을 넣고 웹 앱으로 배포하세요.<br>' + gallerySetupLink + '<br><a href="gallery-setup/gallery-manual.pdf" target="_blank" rel="noopener">교사용 매뉴얼 PDF</a>' },
+    { sel: '#cv', center: true, w: 410, txt: '<b>선생님용 갤러리 준비</b><br><b>① 교사용 시트 만들고 웹 앱 배포</b><br>수업 전에 설치 안내를 열어 주세요. 구글 시트에 코드를 한 번 붙여 넣고 웹 앱으로 배포해요.<br>' + gallerySetupLink + '<br><a href="gallery-setup/gallery-manual.pdf" target="_blank" rel="noopener">교사용 매뉴얼 PDF</a>' },
     { sel: '#cv', center: true, w: 410, txt: '<b>② 반별 링크로 학생 화면 확인</b><br>1) 시트에 반을 등록하고 «갤러리 → 반별 링크·QR»을 열어요.<br>2) 링크는 해당 반에만 전달해요.<br>3) 시크릿 창에서 열어 «우리 반»과 «우리 학교»를 확인해요.' },
     { sel: '#cv', center: true, w: 410, txt: '<b>③ 작품을 반·학교에 공개</b><br>1) «갤러리 → 관리 화면 열기»에서 🤖 동작과 🎭 공연 접수를 확인해요.<br>2) «반에 보이기» 또는 «학교에 보이기»를 선택해요.<br>3) 학생 화면에서 선택한 범위에 작품이 보이는지 확인해요.<br>' + gallerySetupLink }
   ];
