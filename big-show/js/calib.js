@@ -63,7 +63,7 @@ export class Calib {
   /** still = 값을 묻지 않고 연결만 (바로 프로그램을 넣을 때) */
   async open(still) {
     const fake = this.fake(); this.still = still;
-    await this.close(); this.state = 'opening'; this.frame(); const at = { line: l => this.#line(l), gone: m => this.#lost(m), who: '로봇', stuck: '로봇이 멈췄어요' }; this.link = fake ? new FakeBot(at) : new UsbLink(at);
+    await this.close(); this.state = 'opening'; this.frame(); const at = { line: l => this.#line(l), gone: m => this.#lost(m), who: '로봇', stuck: '로봇이 멈췄어요' }; this.link = fake ? new FakeBot({ ...at, cal: this.robot.id ? this.cal : null }) : new UsbLink(at);
     try { await this.link.open(); await this.hello(3000); } catch (e) { await this.close(); throw e; } if (this.link && !still) await this.meet();
   }
   /** 꽂은 것이 무엇인지 알아본다 → on(공연 프로그램) · studio(스튜디오 프로그램) · none */
@@ -90,10 +90,16 @@ export class Calib {
     if (was && was !== no && this.past?.robot && !confirmIdle(`지금 꽂은 마이크로비트에는 ${was}번 로봇이 들어 있어요. ${no}번으로 바꿀까요? 다른 로봇을 꽂으려던 것이면 «취소»를 누르고 케이블을 바꿔 꽂아 주세요.`)) return false;
     return was === no || !this.link?.serial || !twinOf(this.link.serial, no, (await this.store.show()).team) || confirmIdle(`${no}번은 다른 마이크로비트에도 넣었어요. 두 대를 함께 켜면 번호가 겹쳐요. ${no}번을 이 마이크로비트로 바꿔 쓸까요?`);
   }
+  /** 곡까지 담은 프로그램 넣기: 꽂은 것이 이 로봇이 맞는지 보고 넣은 뒤, 로봇에게 다시 물어 확인한다. 그만두면 false */
+  async putShow(r, make) {
+    const kept = this.robot; this.robot = { ...r, cal: r.cal.slice(), dirty: false }; this.putting = true;
+    try { await this.open(true); if (!this.link || !await this.sure()) return false; await this.flash(make); return true; }
+    finally { this.robot = kept; this.putting = false; await this.close(); }
+  }
   /** 공연 프로그램에 이 로봇의 번호·역할·보정값을 넣어 굽고, 로봇에게 다시 물어 확인한다 */
-  async flash() {
+  async flash(make) {
     const r = { ...this.robot, cal: this.cal.map(Math.round), team: (await this.store.show()).team }; if (!r.no) throw new Error('먼저 로봇 번호를 골라 주세요'); this.stopCheck(); this.flashing = true; this.asking = false; this.state = 'flash'; this.frame();
-    try { const { RobotLink } = await import('../vendor/studio/robot_link.js'); await this.busy; await this.link.flash(await robotHex(await readyHex('robot'), r, RobotLink), toast); toast('로봇을 다시 켜는 중…'); await sleep(300); const i = await this.hello(10000); if (this.state !== 'on') throw new Error('프로그램은 넣었는데 로봇이 대답하지 않아요. USB 를 뽑았다 꽂고 다시 연결해 주세요.'); if (i.no !== r.no || i.role !== r.role || i.team !== r.team || !same(i.cal, r.cal)) throw new Error('로봇에 들어간 값이 화면과 달라요. 다시 한 번 넣어 주세요.'); } catch (e) { if (this.state === 'flash') await this.close(); throw e; } finally { this.flashing = false; this.frame(); }
+    try { const { RobotLink } = await import('../vendor/studio/robot_link.js'); await this.busy; await this.link.flash(await (make ? make() : robotHex(await readyHex('robot'), r, RobotLink)), toast); toast('로봇을 다시 켜는 중…'); await sleep(300); const i = await this.hello(10000); if (this.state !== 'on') throw new Error('프로그램은 넣었는데 로봇이 대답하지 않아요. USB 를 뽑았다 꽂고 다시 연결해 주세요.'); if (i.no !== r.no || i.role !== r.role || i.team !== r.team || !same(i.cal, r.cal)) throw new Error('로봇에 들어간 값이 화면과 달라요. 다시 한 번 넣어 주세요.'); } catch (e) { if (this.state === 'flash') await this.close(); throw e; } finally { this.flashing = false; this.frame(); }
   }
   take(r) { this.robot = { id: r.id, updated: r.updated, no: r.no, name: r.name || '', role: r.role || 'A', cal: r.cal.map(Number), dirty: false }; this.stood = false; this.extra = zero; this.keep(); }
 

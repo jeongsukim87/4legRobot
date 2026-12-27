@@ -3,6 +3,8 @@ import { h, act, btn, toast, copyText, confirmIdle } from './dom.js';
 const PLACE = '🍎 사과,🍌 바나나,🍇 포도,🍉 수박,🍓 딸기,🥕 당근,🌽 옥수수,🍄 버섯,🌵 선인장,🍩 도넛,🍪 쿠키,🌟 별,🌙 달,🌈 무지개,🚀 로켓,🚗 자동차,⛵ 돛단배,🎈 풍선,🎁 선물,🎸 기타,🥁 북,🏀 농구공,☂ 우산,🔔 종'.split(',');
 const FACE = ['🐰 토끼', '🐢 거북이', '🦊 여우', '🐧 펭귄', '🐱 고양이', '🐻 곰'];
 export const place = room => PLACE[room % PLACE.length] + ' 방';
+const help = path => h('a', { class: 'file', href: 'guide/' + path, target: '_blank', rel: 'noopener' }, '❓ 사용법');
+const alone = () => h('a', { class: 'file', href: '?practice=1', title: '이 브라우저에만 저장돼요. 방에는 영향이 없어요' }, '🧪 혼자 연습하기');
 const note = text => h('p', { class: 'small dim' }, text);
 const grid = (...kids) => h('div', { class: 'roomGrid' }, kids);
 const choice = (name, sub, go) => btn([h('span', {}, name.split(' ')[0]), h('b', {}, name.slice(name.indexOf(' ') + 1)),
@@ -27,7 +29,7 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
       () => choose(r, names[i]))));
   }
   async function hostScreen() {
-    if (!store.connected) return box('👑 방장', note('방장 링크로 다시 들어와요.'));
+    if (!store.connected) return box('👑 방장', h('p', {}, '갤러리 시트를 열고 «🖼 갤러리 → 🎪 빅 공연 선생님 링크»를 눌러 다시 들어와요.'), h('div', { class: 'row' }, help('#path-class'), alone()));
     const rooms = await store.rooms(), { classes } = await store.links();
     const [label, title] = field('공연 이름', { required: true, maxLength: 40, placeholder: '우리 공연' });
     const ban = h('select', {}, classes.map(c => h('option', { value: c.ban }, c.ban)));
@@ -40,7 +42,7 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
       await enter();
     }) }, h('div', { class: 'row' }, label, h('label', { class: 'f' }, '반', ban)),
     h('button', { class: 'pri big' }, '🎪 방 열기')) : note('먼저 시트에 반을 넣어요.')),
-    btn('나가기', () => leave('logout')));
+    h('div', { class: 'row' }, help('#path-class'), alone(), h('span', { class: 'grow' }), btn('나가기', () => { if (confirmIdle('나가면 갤러리 시트의 «🎪 빅 공연 선생님 링크»로 다시 들어와야 해요. 나갈까요?')) return leave('logout'); })));
   }
   function studentScreen() {
     const panel = h('div'), list = h('div'), status = h('p', { class: 'empty', role: 'status' });
@@ -84,7 +86,7 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
     }
     status.textContent = '열린 방을 찾고 있어요.';
     panel.append(box(store.ban + ' · 들어갈 방을 골라요', status, list, out,
-      btn('🔄', check, '', { 'aria-label': '열린 방 다시 보기' })));
+      btn('🔄 열린 방 다시 찾기', check), h('div', { class: 'row' }, help('#student'), alone())));
     setTimeout(check);
     timer = setInterval(check, 5000);
     return panel;

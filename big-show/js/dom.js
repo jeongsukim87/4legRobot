@@ -14,7 +14,12 @@ export async function copyText(text) {
   try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return; } } catch { /* 아래 방법으로 한 번 더 */ }
   const ta = h('textarea', { value: text, style: 'position:fixed;opacity:0;pointer-events:none' }); document.body.append(ta); ta.select();
   const ok = document.execCommand?.('copy'); ta.remove();
-  if (!ok) throw new Error('복사하지 못했어요. 직접 선택해서 Ctrl+C 로 복사해 주세요.');
+  if (ok) return;
+  /* 브라우저가 막으면 글을 보여 주고 직접 복사하게 한다 */
+  const area = h('textarea', { value: text, readOnly: true, rows: 6, 'aria-label': '복사할 글', style: 'width:100%' });
+  const box = h('dialog', { class: 'sheet', 'aria-label': '직접 복사하기', onclose: () => box.remove() }, h('h2', {}, '📋 직접 복사해 주세요'), h('p', {}, '아래 글을 모두 고른 뒤 복사해요. 컴퓨터는 Ctrl+C, 휴대폰은 길게 눌러 «복사»를 골라요.'), area, h('div', { class: 'row' }, h('span', { class: 'grow' }), h('button', { type: 'button', class: 'big', onclick: () => box.close() }, '닫기')));
+  document.body.append(box); box.showModal(); area.focus(); area.select();
+  throw Object.assign(new Error('복사하지 못했어요. 창에 나온 글을 직접 복사해 주세요.'), { told: true });
 }
 /* 단추 하나 = 일 하나: 끝날 때까지 잠그고, 오류는 말로 알려 준다 */
 export const act = fn => async e => { e?.preventDefault?.(); const b = e?.submitter || e?.currentTarget; if (b?.tagName === 'BUTTON') b.disabled = true; try { await fn(e); } catch (x) { console.error(x); if (!x.told) toast(x.message || String(x), true); } finally { if (b?.tagName === 'BUTTON') b.disabled = false; } };

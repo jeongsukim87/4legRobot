@@ -53,6 +53,7 @@ export class SetStore extends SheetStore {
   #link;
   #hostKey;
   #waiting = false;
+  #gallery = null;
   constructor(link, storage = localStorage) {
     super(link.api);
     this.#storage = storage;
@@ -119,6 +120,17 @@ export class SetStore extends SheetStore {
   }
   rooms() { return this._post('rooms'); }
   links() { return this._post('links'); }
+  /** 이 방 반의 갤러리 주소. 방장은 방의 반, 학생은 들어온 링크의 반 */
+  async gallery() {
+    const { api, ban, key } = this.#link;
+    if (!this.isHost) return { url: api, ban, key };
+    const mine = this.roomInfo?.ban;
+    if (this.#gallery?.ban !== mine) {
+      const group = (await this.links()).classes.find(c => c.ban === mine);
+      this.#gallery = group ? { url: api, ban: mine, key: group.key } : null;
+    }
+    return this.#gallery;
+  }
   async linkFor(ban) {
     const { classes, showUrl } = await this.links(), group = classes.find(c => c.ban === ban);
     if (!group) throw new Error('반 목록을 확인해요.');

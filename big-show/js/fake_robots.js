@@ -26,7 +26,7 @@ export class FakeLink {
 
 /** 연습용 가짜 로봇 한 대(USB). 처음에는 스튜디오 프로그램이 들어 있고, 구우면 hex 안의 값을 그대로 쓴다 */
 export class FakeBot {
-  constructor({ line }) { this.line = line; this.cal = [149, 73, 67, 48, 104, 61, 38, 90, 103, 131, 82, 124]; this.prog = null; }
+  constructor({ line, cal }) { this.line = line; this.cal = cal ? cal.slice() : [149, 73, 67, 48, 104, 61, 38, 90, 103, 131, 82, 124]; this.prog = null; }
   async open() { this.up = true; } async close() { this.up = false; }
   say(s, wait = 15) { setTimeout(() => this.up && !this.off && this.line(s), wait); }
   send(s) { if (!this.up || this.off) return; const [k, ...v] = s.split(','), p = this.prog;

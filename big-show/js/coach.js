@@ -25,7 +25,8 @@ const put = step('#qAdd .card button:enabled', '공연할 곡 옆에서 «＋ �
 const appendSong = { ...put, done: (_, state) => state.added };
 const run = step('#qGo', '주변을 비우고 «▶ 처음부터 공연»을 눌러요. 연결한 로봇도 움직일 수 있어요.', (_, state) => state.running);
 const finish = step('#qGo', '«⏹ 공연 끝내기»를 눌러요.', (_, state) => !state.queued);
-const warning = ctrl + ' 연결된 진짜 로봇이 움직일 수 있어요.';
+const moving = '연결된 진짜 로봇이 움직일 수 있어요.';
+const warning = ctrl + ' ' + moving;
 const addRobot = '.kids .stack > .row > button:first-child';
 const group = step(addRobot, '보정은 로봇의 기본 자세를 맞추는 일이에요. «＋ 로봇 추가»로 한 대씩 보정하고 프로그램을 넣어요.');
 const hub = step('.hub h2, .hubLine', ctrl);
@@ -158,7 +159,8 @@ function hint(current, student, state, inSet) {
   if (inSet) {
     if (current === mine) return [el, '«🎵 내가 맡은 곡»에서 연습할 곡을 골라요.'];
     if (current === choose) return [el, '보고 싶은 곡을 눌러요. 맡은 사람과 방장만 고칠 수 있어요.'];
-    if (current === claim && !visible(el)) return [find(share.sel), '맡은 곡은 «🎵 내가 맡은 곡»에서 볼 수 있어요.'];
+    if (current === claim && !visible(el)) return !allSongs.done() ? [find(share.sel), '먼저 «👀 방의 모든 곡»을 눌러요. 아직 아무도 맡지 않은 곡에 «🙋 내가 맡기»가 있어요.'] :
+      [find(share.sel), '지금은 맡을 수 있는 곡이 없어요. «🎵 내가 맡은 곡»에서 «🎵 기존 곡»이나 «＋ 새 곡»으로 곡을 넣어도 돼요.'];
     if (current === TOURS.songs[4]) return [el, '곡 제목을 골라요. 직접 만들려면 «＋ 새 곡»을 눌러요.'];
     if (student && find(music.sel)?.disabled && (editing.includes(current) || current === music || current === delay))
       return [find(share.sel), '맡은 곡만 고칠 수 있어요. «👀 방의 모든 곡»에서 맡을 곡을 골라요.'];
@@ -190,7 +192,7 @@ function hint(current, student, state, inSet) {
 const paths = { first: 'path-look', others: 'path-others', bot: 'path-one', robots: 'path-many', room: 'path-class', student: 'student' };
 const link = path => h('a', { href: 'guide/' + path, target: '_blank', rel: 'noopener' }, '📖 그림 사용법');
 const button = (txt, onclick, props) => h('button', { type: 'button', onclick, ...props }, txt);
-export function coach({ goTab, blocked, screen, practice, alone = () => practice, inSet, status }) {
+export function coach({ goTab, say = () => {}, blocked, screen, practice, alone = () => practice, inSet, status }) {
   const panel = h('div', { id: 'coach', role: 'region', 'aria-label': '따라 하기 안내' });
   const menu = h('div', { class: 'coachMenu', hidden: true });
   const welcome = h('div', { class: 'coachWelcome' }, h('span', {}, '처음이에요? 5분만 따라 해 봐요'),
@@ -282,7 +284,8 @@ export function coach({ goTab, blocked, screen, practice, alone = () => practice
           if (!el) return close();
         }
         const warn = state.real && (!index || current === play || current === run);
-        describe(warn ? warning + ' ' + txt : txt);
+        const notice = txt.startsWith(ctrl) || txt.startsWith('컨트롤러') ? moving : warning;
+        describe(warn ? notice + ' ' + txt : txt);
         if (hintAt !== null && performance.now() >= hintAt && !state.playing && visible(find(play.sel))) {
           message.append(h('div', {}, '음악이 안 나오면 다른 곡을 골라도 돼요. «다음 ▶»으로 넘어가도 돼요.'));
           hintAt = null;
@@ -299,13 +302,14 @@ export function coach({ goTab, blocked, screen, practice, alone = () => practice
     move(index);
   }
 
+  const busy = () => { const on = blocked(); if (on) say('진짜 로봇이 공연 중이에요. 공연을 끝낸 뒤 안내를 눌러요'); return on; };
   function toggle(e) {
-    if (blocked()) return;
+    if (busy()) return;
     if (!menu.hidden) return close();
     clear(); origin = e.currentTarget;
     const item = (txt, name) => button(txt, () => tour(name, origin));
     menu.replaceChildren(item('👉 이 화면 따라 하기', screen()), item('🧭 처음부터 따라 하기', 'first'),
-      item('📥 다른 사람의 춤 틀어 보기', 'others'), link(screen() === 'student' ? '#student' : ''));
+      item('📥 다른 사람의 춤 틀어 보기', 'others'), link(student ? '#student' : ''));
     origin.setAttribute('aria-expanded', 'true'); menu.hidden = false; menu.firstChild.focus();
     function watch() { if (blocked()) close(); else frame = requestAnimationFrame(watch); }
     watch();
@@ -313,7 +317,7 @@ export function coach({ goTab, blocked, screen, practice, alone = () => practice
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && (active || !menu.hidden)) close(); });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-tour]');
-    if (b) tour(b.dataset.tour, b, +b.dataset.index || 0);
+    if (b) { if (!busy()) tour(b.dataset.tour, b, +b.dataset.index || 0); }
     else if (!menu.hidden && !e.target.closest('#help,.coachMenu')) clear();
   });
   return {
