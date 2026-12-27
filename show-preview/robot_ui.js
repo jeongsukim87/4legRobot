@@ -59,7 +59,7 @@
     else if (noResponse) {
       status = '로봇 응답 없음';
       help = '«다시 연결»을 눌러요. 처음 쓰는 마이크로비트라면 보정 탭에서 «로봇 프로그램 넣기»를 눌러요.';
-    } else if (robot) status = MOCK ? '🧪 가짜 로봇 연결됨' : '로봇 연결됨';
+    } else if (robot) status = (MOCK ? '🧪 가짜 로봇 연결됨' : '로봇 연결됨') + (nm && !calPending && baseGet()?.name === nm ? ' · ' + (nm.length > 8 ? nm.slice(0, 7) + '…' : nm) : '');      // 어느 탭에서든 몇 번 로봇인지 보이게
     else if (ctlOk) status = '조종기 연결됨';
     else if (connecting) status = '연결 중…';
     else if (needReload) {
@@ -268,17 +268,39 @@
   let lastKind = '';
   function devEvent(type) {
     if (busy && type !== 'reset') return;
-    note(''); warn(''); needReload = false; ['calSaveMsg', 'slotMsg', 'edSendMsg', 'calPasteMsg'].forEach(i => { const m = el(i); if (m) m.textContent = ''; }); if(!calPending)el('calAsk')?.close();
+    note(''); warn(''); needReload = false; ['calSaveMsg', 'slotMsg', 'edSendMsg', 'calPasteMsg'].forEach(i => { const m = el(i); if (m) m.textContent = ''; }); if(!calPending)closeCal();
     devTell(type); cnPaint();
   }
+  let foundCal=null;
   function calNewPaint() {
-    const box = el('calNew'); if (!box) return; const nm = (el('calName') && el('calName').value || '').trim(), q = nm.replace(/</g, '&lt;'), id = (link && link.deviceId) || '', was = nm ? (lsGet(CDK, {})[nm] || '') : '';
+    const box = el('calNew'); if (!box) return; const nm = (el('calName') && el('calName').value || '').trim(), q = nm.replace(/</g, '&lt;'), id = (link && link.deviceId) || '', was = nm ? (devAll()[nm] || '') : '';
     let h = '';
     if (noResponse) h = '<b>로봇이 답하지 않아요.</b><br>위의 «다시 연결»을 눌러요. 정말 처음 쓰는 마이크로비트라면 아래 «로봇 프로그램 넣기»를 눌러요.';
-    else if (lastKind === 'robot' && nm && was && id && was !== id) h = '🔁 <b>«' + q + '» 를 저장할 때와 다른 마이크로비트예요</b><br><small>새 로봇이면 새 이름(예: 로봇3)으로 저장 · 마이크로비트만 바꿨으면 그대로 써도 돼요</small>';
+    else if (foundCal?.name!==nm && lastKind === 'robot' && nm && was && id && was !== id) h = '🔁 <b>«' + q + '» 를 저장할 때와 다른 마이크로비트예요</b><br><small>새 로봇이면 새 이름(예: 로봇3)으로 저장 · 마이크로비트만 바꿨으면 그대로 써도 돼요</small>';
     box.innerHTML = h; box.style.display = h ? '' : 'none';
+    box.classList.toggle('calFound',!h);      // 알아봤다는 소식은 경고색이 아니다
+    if(h || !info || !link?.ready || foundCal?.name!==nm)return;
+    box.style.display='';
+    box.textContent='🤖 «'+nm+'» ';
+    if(foundCal.sent){
+      box.append('자세를 넣었어요. 화면과 같은 모양인지 봐요. 전원을 꺼도 남기려면 «🤖 로봇에 굽기»');
+      return;
+    }
+    const btn=document.createElement('button');
+    btn.type='button'; btn.textContent='다른 로봇이에요';
+    btn.onclick=()=>{
+      if(!info || !link?.ready || calPending)return;
+      if(busy || moving() || calInFlight || calTimer){tst('동작을 마친 뒤 다시 눌러 주세요.');return;}
+      pickCal(combined(),undefined,true);
+    };
+    box.append('로봇이네요! ',btn);
   }
-  const devRemember = name => { const id = (link && link.ready && link.deviceId) || ''; if (!name || !id) return; const m = lsGet(CDK, {}); m[name] = id; lsSet(CDK, m); };
+  const devAll = () => Object.assign(Object.create(null),lsGet(CDK, {}));
+  function devRemember(name) {
+    const id=link?.ready && link.deviceId;
+    if(!name || !id)return;
+    const m=devAll(); m[name]=id; lsSet(CDK,m);
+  }
   function stopLinkedPlayback() {
     if (!active && !pendingStart) return;
     try { if (typeof stopMotion === 'function') stopMotion(); } catch (_) {}
@@ -293,7 +315,7 @@
     padFinish("USB 연결이 끊어졌어요.");
     window.dispatchEvent(new Event("studio:usbGone"));
     stopLinkedPlayback();
-    calPending = false; el('calAsk')?.close();
+    foundCal=null; closeCal();
     runTok++;
     cancelLiveInput();
     setTimeout(updateSteps, 0); active = false; anchor = null; pendingStart = false; info = null; clearInterval(hbTimer); hbTimer = 0; clearTimeout(calTimer); calTimer=0;
@@ -379,7 +401,7 @@
   }
   function updateSteps() {
     const conn = !!(link && link.ready), prog = conn && !!info, name = el('calName').value.trim();
-    const knownDevice = lsGet(CDK, {})[name];
+    const knownDevice = devAll()[name];
     const matches = prog && name && !(knownDevice && link.deviceId && knownDevice !== link.deviceId);
     let calOk = matches && lsGet(DONE + ':' + name, false);
     if (matches && lsGet(DONE, false) === true && lsSet(DONE, name)) calOk = true;
@@ -556,6 +578,7 @@
     const relink = !saveCal && !slotsMode && seenCtrl && !(link && link.ready);      // 조종기로 확인돼 연결을 놓아 준 마이크로비트에 로봇 프로그램을 넣을 때는 다시 잇고 넣는다 (공통검토 #23)
     if (!relink && (!link || !link.ready)) { N('⚠ 로봇이 연결되어 있지 않아요 — 맨 위 «연결» 을 먼저 눌러 주세요.'); tst('먼저 맨 위 «연결» 을 눌러 주세요'); return; }
     if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 진짜 로봇에 저장해요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 저장해요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 새 표준값으로 돌아가요. 기존 로봇에서 혼을 옮기지 않았다면 다섯 관절이 틀어지니 취소하세요.')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
+    const flashName=el('calName').value.trim(), flashCal=cal.slice();
     const resumeHeartbeat = !parked; let flashing = false; pop.open();
     busy = true; lockFlash(true); el('rbFlash').disabled = true; if (el('calSaveRobot')) el('calSaveRobot').disabled = true; if (el('slotSend')) el('slotSend').disabled = true; warn(''); lvl.hold = true; clearInterval(hbTimer);      // 굽는 동안에는 수평 읽기·«나 여기 있어요» 신호를 멈춘다
     for (let i = 0; i < 20 && lvl.reading; i++) await sleep(100);
@@ -592,7 +615,11 @@
       if (hs && hs.ok) {
         info = hs.info; el('rbFlash').classList.remove('rbHot'); await ready(); if(info===hs.info) devTell('robot');      // 굽고 난 뒤에도 «프로그램이 없는 마이크로비트» 안내가 남아 «최신이에요» 와 엇갈렸다 (2026-12-05 진짜 로봇 시험)
         if (lastSent) { lsSet(SLSENT, lastSent); try { lsSet('robot_slot_dev', link.deviceId || ''); } catch (_) { } lastSent = null; slotCardRefresh(); }
-        if (saveCal) { devRemember((el('calName') && el('calName').value || '').trim()); const want = cal.map(v => Math.max(0, Math.min(180, Math.round(+v)))), got = (hs.info.cal || []).map(Math.round), same = want.length === got.length && want.every((v, i) => v === got[i]);
+        if (saveCal) {
+          const want = flashCal.map(v => Math.max(0, Math.min(180, Math.round(+v)))), got = (hs.info.cal || []).map(Math.round), same = want.length === got.length && want.every((v, i) => v === got[i]);
+          if(same && info===hs.info && flashName){
+            devRemember(flashName); usedCal(flashName,combined()[flashName]);
+          }
           N(same ? '✅ 로봇에 저장했어요! 전원을 껐다 켜도 이 기본 자세로 시작해요.' + (slotSkip ? ' (※ 저장해 둔 코드 칸에 고칠 곳이 있어 코드 칸은 빼고 넣었어요)' : '') : '⚠ 저장은 했는데 로봇이 알려 준 값이 달라요 (로봇: ' + got.join(' ') + '). 한 번 더 눌러 보세요.'); log('로봇이 알려 준 값: ' + got.join(' ')); }
         else if (slotsMode) { park(); N(document.body.dataset.mode === 'show' ? '✅ 공연 코드를 로봇에 넣었어요! 이제 «▶ 재생»을 누르면 돼요.' : '✅ 내 코드를 진짜 로봇에 넣었어요! 15초쯤 뒤부터 조종기로 움직일 수 있어요 (컴퓨터로 움직일 때는 저절로 이어져요).'); }      // 리셋 안내는 아래 💡 줄 하나로 (중복 정리)
         else N('✅ 로봇 프로그램이 들어갔어요.' + (slotSkip ? ' (※ 저장해 둔 코드 칸에 고칠 곳이 있어 코드 칸은 빼고 넣었어요)' : ''));
@@ -1033,7 +1060,39 @@
     // 빈 작업은 첫 보정 저장 때 표시해야 이전 기록만 있는 작업이 생기지 않는다.
     if (!lsGet(HORN_V2, false) && !lsSet(HORN_V2, true)) storageHelp();
     if (!lsSet(WK, { cal: cal.slice(), name: el('calName') ? el('calName').value : '' })) { if (!persist.warned) { persist.warned = true; tst('이 브라우저에서는 보정값을 저장할 수 없어요 (시크릿 창이면 일반 창에서 열어 주세요)'); } } };
-  const savedAll = () => lsGet(SK, {});
+  // 작업 파일에는 이 작업에서 저장한 로봇만 넣는다.
+  const savedAll = () => Object.assign(Object.create(null), lsGet(SK, {}));
+  const knownKey = 'robot_known_v1';
+  const validCal = a => Array.isArray(a) && a.length===12 &&
+    a.every(v=>Number.isFinite(v) && v>=0 && v<=180);
+  function knownAll() {
+    let data;
+    try { data=JSON.parse(localStorage.getItem(knownKey)); } catch (_) {}
+    return mergeCal(Object.create(null),data);
+  }
+  function mergeCal(all,data) {
+    for(const [name,v] of Object.entries(data||{})){
+      if(!name.trim() || !validCal(v?.cal))continue;
+      const saved=Number.isFinite(v.saved)?v.saved:0;
+      if(all[name] && all[name].saved>=saved)continue;
+      all[name]={cal:v.cal,saved,used:Number.isFinite(v.used)?v.used:saved,
+        dev:typeof v.dev==='string'?v.dev:''};
+    }
+    return all;
+  }
+  const combined = () => mergeCal(knownAll(),savedAll());
+  const recentNames = all => Object.keys(all).sort((a,b)=>all[b].used-all[a].used);
+  function writeKnown(all) {
+    recentNames(all).slice(60).forEach(name=>delete all[name]);
+    try { localStorage.setItem(knownKey,JSON.stringify(all)); } catch (_) {}
+  }
+  function usedCal(name,entry,keepDev=false) {
+    if(!name || !validCal(entry?.cal))return;
+    const all=knownAll();
+    all[name]={cal:entry.cal,saved:entry.saved,used:Date.now(),
+      dev:keepDev?entry.dev:(link?.ready && calDevice())||''};
+    writeKnown(all);
+  }
   let Dext = null;                                                   // 지금 코드가 각 서보를 «기본 자세에서 얼마나» 움직이는지 (최소·최대)
   function needExt() {
     if (Dext) return Dext;
@@ -1150,11 +1209,78 @@
     }, 150);
   }
   function setCalEnabled(on) { const wz = el('calWiz'); if (wz) wz.dataset.live = on ? '1' : '0'; const g = el('calGrid'); if (g) g.classList.toggle('calOff', !on); const m = el('calMsg'); if (m) m.textContent = on ? '값을 바꾸면 진짜 로봇이 바로 움직여요. 전원을 꺼도 남기려면 «🤖 로봇에 굽기»를 눌러요.' : ''; }
+  function closeCal() {
+    el('calAsk')?.close();
+    el('calPick')?.close();
+    calPending=false;
+  }
+  function syncName() {
+    persist(); updateSteps(); calNewPaint(); cnPaint();
+  }
+  function takeCal(values,name='',sent=false) {
+    closeCal();
+    cal=values.slice();
+    el('calName').value=name;
+    foundCal=name?{name,sent}:null;
+    if(name){
+      lsSet(BASE,{name,cal:cal.slice(),at:Date.now()});
+      markDone(name); devRemember(name);
+      usedCal(name,combined()[name]); refreshList(name);
+    }
+    syncName(); paintCal();
+    if(name && !sent)tst('🤖 «'+name+'» 로봇이네요! 맞춰 둔 자세로 시작해요');
+  }
+  function usedWhen(ms) {
+    const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+    const days=(day(new Date())-day(new Date(ms)))/86400000;
+    return (days<=0?'오늘':days===1?'어제':days+'일 전에')+' 씀';
+  }
+  function pickCal(all,names=recentNames(all),retry=false) {
+    const robot=info, pick=el('calPick'), list=el('calPickList');
+    const error=el('calPickError'), exit=el('calPickExit');
+    const live=()=>robot===info && link?.ready && calPending && pick.open;
+    const lock=value=>pick.querySelectorAll('button').forEach(b=>b.disabled=value);
+    calPending=true;
+    document.body.append(pick);
+    pick.oncancel=e=>e.preventDefault();
+    error.textContent='';
+    list.replaceChildren();
+    names.forEach((name,i)=>{
+      const btn=document.createElement('button'), small=document.createElement('small');
+      btn.type='button';
+      btn.textContent='🤖 '+name;
+      small.textContent=(i?'':'최근 · ')+usedWhen(all[name].used);
+      btn.append(small); list.append(btn);
+      btn.onclick=async()=>{
+        if(!live() || btn.disabled)return;
+        lock(true);
+        error.textContent='자세를 로봇에 보내고 있어요…';
+        const before=cal;
+        try{
+          // applyCal이 복사한 뒤 바로 복원한다. USB가 빠져도 작업값은 그대로다.
+          let sending;
+          try { cal=all[name].cal.slice(); sending=applyCal(false,true); }
+          finally { cal=before; }
+          await sending;
+        }catch(e){
+          if(!live())return;
+          lock(false);
+          error.textContent='값을 보내지 못했어요. USB 연결을 확인하고 다시 골라 주세요.';
+          log('보정값 보내기 실패: '+e.message);
+          return;
+        }
+        if(live())takeCal(all[name].cal,name,true);
+      };
+    });
+    el('calPickNew').onclick=()=>{if(live())takeCal(robot.cal);};
+    exit.textContent=retry?'취소':'연결 끊기';
+    exit.onclick=()=>retry?closeCal():disconnectClick();
+    lock(false); pick.showModal(); list.scrollTop=0;
+  }
   /* 연결했을 때: 이 브라우저에 있던 값과 로봇 안의 값을 맞춘다 (마이크로비트를 다른 로봇에 끼웠을 수 있어서 마음대로 덮어쓰지 않는다) */
   async function reconcile(robotCal) {
     const ask=el('calAsk'), robot=info;
-    ask.close();
-    calPending=false;
+    closeCal(); foundCal=null;
     clearTimeout(calTimer); calTimer=0; pushAgain=false;
     clearTimeout(angHook.t); angPend=null; dr=null;
     let last;
@@ -1163,13 +1289,13 @@
     const known = calDevice() && last?.id===calDevice() && Array.isArray(last.base)
       && (matches(last.base) || matches(last.sent));
     robot.calBase=known ? last.base : robotCal.slice();
-    if(!lsGet(WK,null)){cal=robotCal.slice();persist();paintCal();return;}
-    if(same(cal,robotCal)){rememberCal();return;}
-    calPending=true;
-    const auto=known && last.name===el('calName').value.trim() &&
+    const working=lsGet(WK,null), equal=same(cal,robotCal);
+    const name=el('calName').value.trim();
+    const auto=working && !equal && known && last.name===name &&
       Array.isArray(last.recent) && same(cal,last.recent) &&
       cal.length===12 && cal.every(v=>Number.isFinite(v)&&v>=0&&v<=180);
     if(auto){
+      calPending=true;
       try {
         await applyCal(false,true);
         if(robot!==info)return;
@@ -1181,9 +1307,41 @@
         log('최근 보정값 적용 실패: '+e.message);
       }
     }
+    const all=combined(), names=recentNames(all), standard=matches(STD);
+    let pairs=standard?[]:names.filter(n=>matches(all[n].cal));
+    if(pairs.length>1){
+      const byDev=pairs.filter(n=>calDevice() && all[n].dev===calDevice());
+      if(byDev.length)pairs=byDev;
+      if(pairs.includes(name))pairs=[name];
+    }
+    const match=pairs.length===1?pairs[0]:'';
+    const dirty=working && !same(cal,STD) && !same(cal,baseGet()?.cal||[]) &&
+      !names.some(n=>same(cal,all[n].cal));
+    function useInside(){
+      if(pairs.length>1){
+        ask.close(); pickCal(all,pairs);
+      }else{
+        takeCal(robotCal,match);
+        if(!match && !standard)tst('처음 보는 로봇이에요. 로봇 안의 자세를 쓸게요');
+      }
+    }
+    if(dirty && equal){rememberCal();return;}
+    if(!auto && !dirty){
+      if(match && equal && name===match){
+        foundCal={name,sent:false};
+        usedCal(name,all[name],true); rememberCal(); calNewPaint();
+        return;
+      }
+      if(pairs.length || !standard){useInside();return;}
+      if(!working){cal=robotCal.slice();persist();paintCal();}
+      if(names.length){pickCal(all,names);return;}
+      if(!working)return;
+      if(equal){rememberCal();return;}
+    }
+    calPending=true;
     document.body.append(ask);
     const useRobot=el('calUseRobot'), useWeb=el('calUseWeb'), error=el('calChoiceError');
-    const name=el('calName').value.trim();
+    useRobot.querySelector('small').textContent=match?'«'+match+'»':'잘 모르겠으면 이걸 눌러요';
     el('calWebHint').textContent=(name?'«'+name+'» 로봇을 ':'이 로봇을 ')+'여기서 맞추던 중이면 이걸 눌러요';
     error.textContent=auto?'자동으로 적용하지 못했어요. USB 연결을 확인해 주세요.':'';
     useRobot.disabled=useWeb.disabled=false;
@@ -1191,8 +1349,7 @@
     el('calChoiceDisconnect').onclick=()=>disconnectClick();
     useRobot.onclick=()=>{
       if(robot!==info||!calPending)return;
-      cal=robotCal.slice();persist();paintCal();
-      calPending=false;rememberCal();ask.close();
+      useInside();
     };
     useWeb.onclick=async()=>{
       if(robot!==info||!calPending)return;
@@ -1200,7 +1357,7 @@
       error.textContent='자세를 로봇에 보내고 있어요…';
       try{
         await applyCal(false,true);
-        if(robot===info){calPending=false;ask.close();log('이 컴퓨터의 보정값을 로봇에 보냈어요');}
+        if(robot===info){closeCal();log('이 컴퓨터의 보정값을 로봇에 보냈어요');}
       }catch(e){
         if(robot!==info)return;
         useRobot.disabled=useWeb.disabled=false;
@@ -1211,26 +1368,30 @@
     ask.showModal();
   }
   function refreshList(sel) {
-    const all = savedAll(), names = Object.keys(all).sort(), box = el('calList');
+    const all = combined(), names = Object.keys(all).sort(), box = el('calList');
     box.innerHTML = names.length ? '' : '<option value="">(저장된 로봇 없음)</option>';
     names.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; box.appendChild(o); });      // 이름에 & 가 있어도 그대로 (공통검토 #136)
     if (sel && names.includes(sel)) box.value = sel;
   }
   function saveNamed() {
     const name = (el('calName').value || '').trim(); if (!name) { tst('로봇 이름을 먼저 적어 주세요 (예: 1모둠)'); el('calName').focus(); return; }
-    const all = savedAll(); if (all[name] && !same(all[name].cal, cal) && !confirm('«' + name + '» 이(가) 이미 있어요 — 덮어쓸까요?\n⚠ 새 로봇이면 [취소] 를 누르고 새 이름을 적어요')) return;
+    const all = savedAll(), old = combined()[name]; if (old && !same(old.cal, cal) && !confirm('«' + name + '» 이(가) 이미 있어요 — 덮어쓸까요?\n⚠ 새 로봇이면 [취소] 를 누르고 새 이름을 적어요')) return;
     all[name] = { cal: cal.slice(), saved: Date.now() };
     if (!lsSet(SK, all)) { storageHelp(); return; }
-    devRemember(name); if (!markDone(name)) { refreshList(name); return; } updateSteps(); persist(); refreshList(name); tst('«' + name + '» 로 저장했어요'); log('보정값 저장: ' + name);
+    usedCal(name,all[name]); devRemember(name);
+    if (!markDone(name)) { refreshList(name); return; }
+    syncName(); refreshList(name); tst('«' + name + '» 로 저장했어요'); log('보정값 저장: ' + name);
   }
   function loadNamed() {
-    const name = el('calList').value, all = savedAll(); if (!name || !all[name]) { tst('불러올 로봇을 골라 주세요'); return; }
+    const name = el('calList').value, all = combined(); if (!name || !all[name]) { tst('불러올 로봇을 골라 주세요'); return; }
     cal = all[name].cal.map(Number); el('calName').value = name; lsSet(BASE, { name, cal: cal.slice(), at: Date.now() });      // 불러온 로봇이 이제 기준이다
-    updateSteps(); paintCal(); persist(); sendCalSoon(); tst('«' + name + '» 값을 불러왔어요');
+    foundCal=null; syncName(); paintCal(); sendCalSoon(); tst('«' + name + '» 값을 불러왔어요');
   }
   function delNamed() {
-    const name = el('calList').value, all = savedAll(); if (!name || !all[name]) { tst('지울 저장을 목록에서 먼저 골라 주세요'); return; } if (!confirm('«' + name + '» 저장을 지울까요?')) return;
-    delete all[name]; lsSet(SK, all);
+    const name = el('calList').value, all = savedAll(); if (!name || !combined()[name]) { tst('지울 저장을 목록에서 먼저 골라 주세요'); return; } if (!confirm('«' + name + '» 저장을 지울까요?')) return;
+    if(all[name]){delete all[name]; lsSet(SK, all);}
+    const local=knownAll(); delete local[name]; writeKnown(local);
+    if(foundCal?.name===name)foundCal=null;
     const sameName = v => typeof v === 'string' && (v === name || v.trim() === name);
     try { WorkStorage.removeItem(DONE + ':' + name); } catch (_) { }
     const dn = lsGet(DONE, null);
@@ -1242,7 +1403,7 @@
     if (b && sameName(b.name)) { try { WorkStorage.removeItem(BASE); } catch (_) { } }      // 지운 로봇의 자세가 기준으로 남지 않게
     const w = lsGet(WK, null);
     if (w && sameName(w.name)) { w.name = ''; lsSet(WK, w); }
-    if (el('calName') && sameName(el('calName').value)) el('calName').value = '';
+    if (el('calName') && sameName(el('calName').value)) { el('calName').value = ''; persist(); }
     refreshList(); updateSteps(); paintCal(); calNewPaint(); cnPaint(); tst('지웠어요');
   }
   function resetCal() {
@@ -1257,14 +1418,22 @@
     try {
       const d = JSON.parse(await file.text()); if (d.kind !== 'robot-cal') throw new Error('보정값 파일이 아니에요');
       const ok12 = a => Array.isArray(a) && a.length === 12 && a.every(x => typeof x !== 'boolean' && x !== '' && x !== null && Number(x) >= 0 && Number(x) <= 180);      // 숫자 12개, 0~180 만 (공통검토 #136 — «📋 붙여 넣기» 와 같은 검사)
-      const all = savedAll(), add = {}; let skip = 0; Object.entries(d.saved || {}).forEach(([k, v]) => { if (v && ok12(v.cal)) add[k] = { cal: v.cal.map(x => Math.round(Number(x))), saved: v.saved || Date.now() }; else skip++; });
-      const clash = Object.keys(add).filter(k => all[k] && !same(all[k].cal.map(Number), add[k].cal));
+      const all=savedAll(), existing=combined(), add=Object.create(null);
+      let skip=0;
+      for(const [k,v] of Object.entries(d.saved||{})){
+        if(!k.trim() || !validCal(v?.cal)){skip++;continue;}
+        add[k]={cal:v.cal.map(Math.round),saved:Number.isFinite(v.saved)?v.saved:Date.now()};
+      }
+      const clash = Object.keys(add).filter(k => existing[k] && !same(existing[k].cal, add[k].cal));
       if (clash.length && !confirm('같은 이름인데 값이 다른 로봇이 ' + clash.length + '개 있어요: ' + clash.slice(0, 5).join(', ') + (clash.length > 5 ? ' …' : '') + '\n파일의 값으로 바꿀까요?\n(취소하면 지금 값을 지키고 새 이름만 더해요)')) clash.forEach(k => { delete add[k]; });
-      if (!lsSet(SK, Object.assign(all, add))) { storageHelp(); return; } refreshList();
+      if (!lsSet(SK, Object.assign(all, add))) { storageHelp(); return; }
+      const local=knownAll();
+      for(const name of Object.keys(add))delete local[name];
+      writeKnown(mergeCal(local,add)); refreshList();
       if (d.working && Array.isArray(d.working.cal)) {
         if (!ok12(d.working.cal)) skip++;
         else { const nv = d.working.cal.map(x => Math.round(Number(x))), jump = Math.max(...nv.map((x, i) => Math.abs(x - cal[i])));
-          if (!(link && link.ready && jump > 15) || confirm('로봇이 연결되어 있어요. 값이 한꺼번에 바뀌면 로봇이 갑자기 움직여요 (가장 큰 변화 ' + jump + '°). 지금 값으로 바꿀까요?\n(취소해도 저장된 로봇 목록은 불러와요)')) { cal = nv; el('calName').value = d.working.name || ''; paintCal(); persist(); sendCalSoon(); } }
+          if (!(link && link.ready && jump > 15) || confirm('로봇이 연결되어 있어요. 값이 한꺼번에 바뀌면 로봇이 갑자기 움직여요 (가장 큰 변화 ' + jump + '°). 지금 값으로 바꿀까요?\n(취소해도 저장된 로봇 목록은 불러와요)')) { cal = nv; el('calName').value = d.working.name || ''; foundCal=null; paintCal(); syncName(); sendCalSoon(); } }
       }
       if (skip) { tst('⚠ 값이 0~180 숫자 12개가 아닌 ' + skip + '개는 건너뛰었어요'); return; }
       tst('보정값 파일을 불러왔어요');
@@ -1992,17 +2161,18 @@
     const nm = String(b.name || '내 로봇').replace(/</g, '&lt;');
     if (same(cal, b.cal)) box.innerHTML = '<b style="color:#9be3b8">✔ «' + nm + '» 이름으로 저장돼 있어요</b>';      // 저장 경고는 맨 위 한 줄로 모았다 (공통검토 #68)
     else box.innerHTML = '<b style="color:#ffcf6a">⚠ 저장해 둔 값(«' + nm + '»)과 달라졌어요.</b> <button id="calBaseUndo" type="button" title="저장한 자세로 돌아갈 때 값을 불러와 연결된 로봇에도 적용해요.">저장한 자세로 돌아가기</button>';
-    const u = el('calBaseUndo'); if (u) u.onclick = () => { cal = b.cal.map(Number); if (b.name) { el('calName').value = b.name; updateSteps(); } paintCal(); persist(); pushCal(); tst('저장한 기본 자세를 불러왔어요'); };
+    const u = el('calBaseUndo'); if (u) u.onclick = () => { cal = b.cal.map(Number); if (b.name) { el('calName').value = b.name; } foundCal=null; paintCal(); syncName(); pushCal(); tst('저장한 기본 자세를 불러왔어요'); };
   }
   function setBase() {
     let name = (el('calName').value || '').trim(); const old = baseGet();
-    if (!name) { name = (prompt('이 로봇의 이름을 적어 주세요 (예: 1모둠)', old && old.name || '') || '').trim(); if (!name) { tst('이름을 적어야 저장할 수 있어요'); return; } el('calName').value = name; }
-    const all = savedAll();
-    if (all[name] && !same(all[name].cal, cal)) {      // 같은 이름에 다른 값 — 새 로봇을 예전 로봇 이름에 덮어쓰는 실수를 막는다 (2026-12-03)
-      const was = lsGet(CDK, {})[name], id = (link && link.ready && link.deviceId) || '', other = was && id && was !== id;
+    if (!name) { name = (prompt('이 로봇의 이름을 적어 주세요 (예: 1모둠)', old && old.name || '') || '').trim(); if (!name) { tst('이름을 적어야 저장할 수 있어요'); return; } el('calName').value = name; syncName(); }
+    const all = savedAll(), existing=combined()[name];
+    if (existing && !same(existing.cal, cal)) {      // 같은 이름에 다른 값 — 새 로봇을 예전 로봇 이름에 덮어쓰는 실수를 막는다 (2026-12-03)
+      const was = devAll()[name], id = (link && link.ready && link.deviceId) || '', other = was && id && was !== id;
       if (!confirm('«' + name + '» 로봇 값이 이미 있어요' + (other ? ' (그때와 다른 마이크로비트)' : '') + ' — 지금 값으로 덮어쓸까요?\n⚠ 새 로봇이면 [취소] 를 누르고 이름 칸에 새 이름(예: 로봇3)을 적어요')) { tst('저장하지 않았어요 — 새 로봇이면 이름 칸에 새 이름을 적어요'); try { el('calName').focus(); el('calName').select(); } catch (e) { } return; }
     }
-    all[name] = { cal: cal.slice(), saved: Date.now() }; if (!lsSet(SK, all)) { storageHelp(); return; } refreshList(name); devRemember(name); calNewPaint();
+    all[name] = { cal: cal.slice(), saved: Date.now() }; if (!lsSet(SK, all)) { storageHelp(); return; }
+    usedCal(name,all[name]); refreshList(name); devRemember(name); calNewPaint();
     if (!lsSet(BASE, { name, cal: cal.slice(), at: Date.now() })) { storageHelp(); return; } if (!markDone(name)) return; updateSteps(); persist(); paintCal(); tst('«' + name + '» 이름으로 저장했어요 (이 브라우저에만 있어요 — 파일은 맨 위 «💾 저장») · 화면 로봇도 기본 자세로 돌아와요'); log('기본 자세 지정: ' + name);
   }
 
@@ -2169,6 +2339,7 @@
   function init() {
     if (!el('rbConnect')) return;
     migrateHornCal();
+    writeKnown(combined());
     { const w = lsGet(WK, null); if (w && Array.isArray(w.cal) && w.cal.length === 12) { cal = w.cal.map(Number); el('calName').value = w.name || ''; } }   // 새로고침해도 마지막 보정값이 남아 있다
     buildGrid(); setCalEnabled(false); refreshList(); updateSteps();
     el('calWizBtn').onclick = wizStart; el('calWizPrev').onclick = () => { if (wiz > 0) { wiz--; wizShow(); } }; el('calWizNext').onclick = () => { if (wiz < WIZ.length - 1) { wiz++; wizShow(); } else wizEnd(true); }; el('calWizEnd').onclick = () => wizEnd();      // «그만하기» 는 다 맞춘 것으로 적지 않는다
@@ -2187,7 +2358,7 @@
       });
       navigator.usb.addEventListener('disconnect', e => { if (e && e.device && e.device.vendorId !== 0x0d28) return; if (busy) return; seenCtrl = false; devEvent('gone'); });      // 뽑으면 «넣었어요 · 준비 완료» 같은 앞 글을 지운다
     }
-    el('calName').addEventListener('input', () => { try { calNewPaint(); } catch (e) { } });      // USB 를 새로 꽂으면 (조종기 → 로봇으로 바꿔 꽂기 등) 곧바로 다시 이어 본다
+    el('calName').addEventListener('input', () => { foundCal=null; syncName(); });      // USB 를 새로 꽂으면 (조종기 → 로봇으로 바꿔 꽂기 등) 곧바로 다시 이어 본다
     el('rbConnect').onclick = () => connectClick(); if (el('rbMeasure')) el('rbMeasure').onclick = measureTime; if (el('rbSlotTime')) el('rbSlotTime').onclick = measureSlot; if (el('rbAuto')) el('rbAuto').onclick = async () => { const m = el('rbMeasureMsg'); const say = h => { if (m) m.innerHTML = h; }; if (!link || !link.ready || !info) { say('먼저 «🔌 로봇 연결» 을 눌러 주세요.'); return; } if (!confirm('로봇이 바닥에서 약 2분 동안 여러 동작을 해요 (앞으로 조금 걸어요).\n⚠ 평평한 바닥에 놓고 서보 전원을 켜 주세요')) return; say('🤖 자동 시험 중… 로봇이 여러 동작을 해요 (약 2분). 끝나면 아래에 결과가 나와요.'); try { const R = await autoTest(); say('✅ 끝났어요 — 아래 «📊 시간 어긋남 분석» 의 «📋 결과 복사» 를 눌러 채팅에 붙여 주세요. (' + R.rows.length + '단계 측정)'); } catch (e) { say('⚠ 시험하지 못했어요: ' + String(e && e.message || e).replace(/</g, '&lt;')); } }; if (el('rbAnaCopy')) el('rbAnaCopy').onclick = async () => { try { await navigator.clipboard.writeText(AN.txt || ''); tst('분석 결과를 복사했어요 — 채팅에 붙여 넣어 주세요'); } catch (e) { tst('복사하지 못했어요 — 글자를 직접 선택해서 복사해 주세요'); } }; if (el('rbMeasureReset')) el('rbMeasureReset').onclick = () => { if (window.setTimeModel) window.setTimeModel(null); const m = el('rbMeasureMsg'); if (m) m.textContent = '기본값(2.1 / 0.6)으로 되돌렸어요.'; }; el('rbDisconnect').onclick = disconnectClick; el('rbFlash').onclick = flashClick;
     { /* 다른 사람의 로봇 값 12개를 붙여넣어 내 로봇 목록에 넣기: 12개를 칸에 채운 뒤 이름을 정해 «컴퓨터에 저장» 하면 목록과 «내 작업» 파일에 들어간다 */
       const nums = s => (String(s).match(/-?\d+(?:\.\d+)?/g) || []).map(Number), pm = t => { const m = el('calPasteMsg'); if (m) m.textContent = t; };
@@ -2206,7 +2377,6 @@
     el('calStd').onclick = resetCal; el('calSave').onclick = saveNamed; el('calLoad').onclick = loadNamed; el('calDel').onclick = delNamed; el('calCopy').onclick = copyLine;
     el('calExport').onclick = exportCal; el('calImport').onclick = () => el('calFile').click(); el('calFile').onchange = e => { if (e.target.files[0]) importCal(e.target.files[0]); e.target.value = ''; };
     el('calName').addEventListener('change', updateSteps);
-    el('calName').addEventListener('input', () => { persist(); updateSteps(); });
     { let was = document.body.dataset.mode; new MutationObserver(() => { const now = document.body.dataset.mode; if (now === was) return; const left = was === 'robot'; was = now;      // 탭 단추 클릭만 보면 키보드로 옮길 때를 놓쳤다 — 화면 모드로 본다 (공통검토 #113)
         if (now === 'robot') { setTimeout(followScreen, 60); if (wiz >= 0) wizShow(); return; }
         if (!left) return; camOff(); unhighlight();      // 보정 탭을 떠나면 카메라를 끄고 주황 표시를 지운다 (돌아오면 따라 하기 단계는 다시 보여 준다)
