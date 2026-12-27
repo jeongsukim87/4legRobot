@@ -1309,6 +1309,7 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
 <tr><td>코드 주머니와 창 설정(robot_pouch, robot_pouch_win), 공연 화면 높이와 물리 모드(show_tl_height, show_phys_on)</td><td>코드 카드와 화면 설정을 복원합니다.</td></tr>
 <tr><td>로봇 보정값과 연결 기기(robot_cal_working, robot_cal_saved, robot_cal_base, robot_cal_dev, robot_cal_done), 수평 보정(robot_lvl_map, robot_lvl_zero), 출발 시간(robot_start_ms)</td><td>로봇 자세와 출발 시간을 맞춥니다.</td></tr>
 <tr><td>코드 칸과 마지막으로 넣은 코드·기기(robot_slot_code, robot_slot_sent, robot_slot_dev), 창 위치·접기(robot_slot_card_pos, robot_slot_card_min), 기기별 프로그램 지문(robot_fw_로 시작하는 키)</td><td>로봇에 넣은 프로그램을 확인하고 화면을 복원합니다.</td></tr>
+<tr><td>자동 저장한 작업의 반 이름·연결 주소, 이 탭에서 반을 확인한 기록(robot_seat_ok, robot_seat_left)</td><td>다른 반 작업을 접어 두고, 같은 탭에서 반을 다시 묻지 않아요.</td></tr>
 <tr><td>탭별 작업 번호·변경 상태, 이 브라우저에 저장된 작업(IndexedDB의 robot_work_library), 파일 연결 정보(IndexedDB의 robot_doc/h)</td><td>탭별로 작업을 이어서 편집하고, 같은 작업의 최신본과 복사본을 구분합니다.</td></tr>
 <tr><td>공연 작업과 음악(IndexedDB의 robot_show/projects, robot_show/audio)</td><td>편집하던 공연을 다시 엽니다.</td></tr>
 <tr><td>갤러리 주소·반(robot_gallery), 무작위 기기 표시(robot_gallery_cid), 보낸 작품(robot_gallery_sent), 담기 기록(robot_gallery_bag), 창 설정(robot_gallery_win)</td><td>반과 모둠의 작품을 확인하고 중복 담기를 막습니다.</td></tr>
@@ -6410,14 +6411,14 @@ window.PERF={lvl:0,ema:16.7,last:0,slow:0,fast:0,chk:0,lastDraw:0,
     TeamNo.onChange(showHexTeam);
   }
 </script>
- <script src="show-preview/work_backup.js?v=find1227"></script>
+ <script src="show-preview/work_backup.js?v=seat1227"></script>
 <script src="show-preview/how_strip.js?v=pg1226"></script>
 <script src="show-preview/tutorial.js?v=ar1227"></script>
 <script src="show-preview/motion_dict.js?v=cn1226"></script>
 <script src="show-preview/pouch.js?v=ne1227"></script>
 <script src="show-preview/code_blocks.js?v=ne1227"></script>
 <script src="show-preview/robot_suggest.js?v=neo4dec15"></script>
-<script src="show-preview/gallery.js?v=share1227"></script>
+<script src="show-preview/gallery.js?v=seat1227"></script>
 <script src="show-preview/lab_view.js?v=ne1227"></script>
  <script src="show-preview/missions.js?v=ne1227"></script>
 <script src="show-preview/feedback.js?v=cn1226"></script>
