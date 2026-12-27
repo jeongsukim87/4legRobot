@@ -1015,7 +1015,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
           if(!valid() || !Number.isFinite(clock()))throw Error('재생 중단');
         };
         rLag('⚡ USB로 바로 재생해요');
-        await RobotUI.runConcert(score,clock,left=>rLag(left<-80?'앞 구간이 '+(-left/1000).toFixed(2)+'초 길어요 — 구간을 조금 늘려 주세요':'⚡ USB로 바로 재생해요'),cb,beforeGo,true);
+        await RobotUI.runConcert(score,clock,left=>rLag(left<-80?'앞 구간이 '+(-left/1000).toFixed(2)+'초 길어요 — 구간을 조금 늘려 주세요':'⚡ USB로 바로 재생해요'),cb,beforeGo);
         return;
       }
       await RobotUI.runE(cb,{skipCal:true});
