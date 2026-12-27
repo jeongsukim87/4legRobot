@@ -1135,9 +1135,9 @@ try{ const v=Number(window.WorkStorage&&WorkStorage.getItem('robot_sw')); if(v)d
       </dialog>
       <dialog id="calPick" aria-labelledby="calPickTitle">
         <strong id="calPickTitle">🔎 어느 로봇이에요?</strong>
-        <p>로봇 몸에 붙인 이름을 보고 골라요.<br>고르면 로봇이 움직여요. 바닥에 내려놓아요.</p>
+        <p>전에 쓰던 로봇이면 골라요. 맞춰 둔 자세를 넣어 줄게요.<br>⚠ 고르면 로봇이 움직여요. 바닥에 내려놓아요.</p>
         <div id="calPickList"></div>
-        <button type="button" id="calPickNew">✨ 처음 보는 로봇이에요</button>
+        <button type="button" id="calPickNew">✨ 처음 쓰거나 잘 모르겠어요</button>
         <div id="calPickError" role="alert"></div>
         <button type="button" id="calPickExit">연결 끊기</button>
       </dialog>
@@ -6529,7 +6529,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 <script src="show-preview/coop_ui.js?v=ne1227"></script>
 <script src="show-preview/show_mission.js?v=pg1226"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
-<script src="show-preview/robot_ui.js?v=find1227"></script>
+<script src="show-preview/robot_ui.js?v=find1227b"></script>
 <script src="show-preview/connect_help.js?v=cn1226" defer></script>
 <script>
 /* CSS 의 :has( ) 는 쓰지 않는다 — 글자 하나만 바뀌어도 화면 전체의 꾸밈을 다시 계산해서, 코드를 실행할 때 로봇이 버벅거렸다 (2026-12-25 실측 1초에 13번 → 49번).
