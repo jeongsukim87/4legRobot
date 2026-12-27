@@ -283,17 +283,17 @@
     box.style.display='';
     box.textContent='🤖 «'+nm+'» ';
     if(foundCal.sent){
-      box.append('자세를 넣었어요. 화면과 같은 모양인지 봐요. 전원을 꺼도 남기려면 «🤖 로봇에 굽기»');
-      return;
+      box.append('자세를 넣었어요. 화면과 같은 모양인가요? 같으면 «🤖 로봇에 굽기»를 눌러 남겨요. ');
     }
     const btn=document.createElement('button');
-    btn.type='button'; btn.textContent='다른 로봇이에요';
+    btn.type='button'; btn.textContent=foundCal.sent?'모양이 달라요 · 다시 고르기':'다른 로봇이에요';
     btn.onclick=()=>{
       if(!info || !link?.ready || calPending)return;
       if(busy || moving() || calInFlight || calTimer){tst('동작을 마친 뒤 다시 눌러 주세요.');return;}
       pickCal(combined(),undefined,true);
     };
-    box.append('로봇이네요! ',btn);
+    if(!foundCal.sent)box.append('로봇이네요! ');
+    box.append(btn);
   }
   const devAll = () => Object.assign(Object.create(null),lsGet(CDK, {}));
   function devRemember(name) {
