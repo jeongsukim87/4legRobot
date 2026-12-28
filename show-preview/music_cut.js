@@ -123,10 +123,11 @@ window.ShowCut=(()=>{
       if(Math.abs(rows.at(-1).end-sec(size(parts)))>.05)throw Error('음악 길이를 확인한 뒤 다시 열어 주세요.');
       const history=[];
       let current={parts,rows,cuts:song.edit?.cuts||[],restore:false},buf,n,peaks,selected=-1;
-      const g=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+      const W=1600,H=260;
       const boundaries=()=>[0,...current.cuts,n];
       const clamp=x=>Math.max(0,Math.min(n,x));
       function paint(){
+        const g=screen2D(canvas,W,H,paint);
         g.fillStyle='#0e1829';g.fillRect(0,0,W,H);
         const bounds=boundaries(),x=t=>t/n*W;
         for(let i=0;i<bounds.length-1;i++){

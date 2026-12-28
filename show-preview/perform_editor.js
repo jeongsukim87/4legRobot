@@ -131,7 +131,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const emptyLabel = '동작 없음', emptyButton = document.createElement('button'); emptyButton.type = 'button'; emptyButton.className = 'edNoMotion'; emptyButton.textContent = emptyLabel; emptyButton.hidden = true; $('edClipPosition').after(emptyButton);
   const cv = $('tlCv'), sc = $('tlScroll'), g = cv.getContext('2d');
   /* 시간표 높이: 위쪽 손잡이를 끌어서 키운다 (기억해 둔다) */
-  const HK = 'show_tl_height', H0 = 150, minH=106; let tall = H0; try { const h = Number(localStorage.getItem(HK)); if (h >= minH && h <= 900) tall = h; } catch (_) { } cv.height = tall;      // tall: 소리 모양 줄까지 넣은 높이
+  const HK = 'show_tl_height', H0 = 150, minH=106; let tall = H0; try { const h = Number(localStorage.getItem(HK)); if (h >= minH && h <= 900) tall = h; } catch (_) { } let timelineWidth=300, timelineHeight=tall, drawnDpr=0; cv.style.height=tall+"px";      // tall: 소리 모양 줄까지 넣은 높이
   function fitPouch(){
     const box=$('pouchBox');
     if(!box||!tl.offsetHeight||!box.offsetHeight||!main.contains(box))return;
@@ -271,8 +271,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (lagBad < 4) return; lagBad = 0;
     try {
       if (PH.dt < 0.0019) { PH.dt = 0.002; try { PH.world.timestep = 0.002; } catch (e) { } if (typeof toast === 'function') toast('컴퓨터가 물리 계산을 따라가지 못해서 계산을 가볍게 바꿨어요'); }
-      else if(window.PERF && PERF.lvl<2){
-        PHS.oldQuality??=PERF.lvl;
+      else if(window.PERF && PERF.lvl<PERF.maxLevel){
+        if(PHS.oldQuality?.generation!==PERF.generation)PHS.oldQuality={generation:PERF.generation,lvl:PERF.lvl};
         PERF.set(PERF.lvl+1,true);
       }
       else { PH.userOff = true; phOff(true); if (typeof toast === 'function') toast('물리 계산이 너무 느려서 물리 모드를 껐어요 — 시간표 자세로 음악에 맞춰 보여 줘요 (⚖️ 단추로 다시 켤 수 있어요)'); S.dirty = true; }
@@ -348,11 +348,14 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const LYv = () => lay().LY, CYv = () => lay().CY, LH_ = () => lay().LH, CH_ = () => lay().CH;
   const ALL = '__all__';      // «전체 클립» 줄을 고른 상태 — 모든 클립이 합쳐진 코드(미세 조정한 basic.pause 포함)를 읽기 전용으로 보여 준다
   function size() {                                                  // S.pps(1초가 몇 칸인지)는 항상 «실제 칸 수». 가장 작게는 화면에 꽉 차게, 가장 크게는 1초 1200칸(또는 캔버스 한계)
-    const d = dur(), fit = Math.max(1, (sc.clientWidth - 2) / d), mx = Math.max(fit, Math.min(1200, 30000 / d)); S.pps = Math.max(fit, Math.min(mx, S.pps)); const w = Math.max(1, Math.ceil(d * S.pps)); if (cv.width !== w) cv.width = w; const h = lay().H; if (cv.height !== h) cv.height = h; return d;
+    const d = dur(), fit = Math.max(1, (sc.clientWidth - 2) / d), mx = Math.max(fit, Math.min(1200, 30000 / d)); S.pps = Math.max(fit, Math.min(mx, S.pps)); const w = Math.max(1, Math.ceil(d * S.pps)); timelineWidth=w; timelineHeight=lay().H; return d;
   }
   function emptyBadge(sec, pps) { const w = (sec.end - sec.start) * pps, inset = w >= 22 ? 7 : 1; return { x: sec.start * pps + inset, y: CYv() + (CH_() - 17) / 2, w: Math.max(0, Math.min(58, w - inset * 2)), h: 17 }; }
   function draw() {
-    const d = size(), W = cv.width, H = cv.height, pps = W / d; g.clearRect(0, 0, W, H); g.fillStyle = '#0b0f18'; g.fillRect(0, 0, W, H);
+    const d = size(), W = timelineWidth, H = timelineHeight, pps = W / d;
+    cv.style.width=W+"px"; cv.style.height=H+"px";
+    drawnDpr=devicePixelRatio;
+    screen2D(cv,W,H,null,W,H); g.clearRect(0, 0, W, H); g.fillStyle = '#0b0f18'; g.fillRect(0, 0, W, H);
     const vx0 = Math.max(0, sc.scrollLeft - 4), vx1 = Math.min(W, sc.scrollLeft + sc.clientWidth + 4), L = lay(), fs = Math.max(11, Math.min(17, Math.round(L.LH * .46)));
     const step = pps > 700 ? .1 : pps > 250 ? .5 : pps > 80 ? 1 : pps > 30 ? 5 : 10; g.fillStyle = '#8f9cc0'; g.font = '11px sans-serif'; g.strokeStyle = '#1d2740'; g.lineWidth = 1;
     for (let k = Math.max(0, Math.floor(vx0 / pps / step)); k * step <= Math.min(d, vx1 / pps + step); k++) { const sv = k * step, x = Math.round(sv * pps) + .5, major = Math.abs(sv - Math.round(sv)) < 1e-6; g.strokeStyle = major ? '#26324f' : '#18203a'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); if (major || step >= 1) g.fillText((Math.round(sv * 10) / 10) + '초', x + 3, 11); }
@@ -385,7 +388,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const tm = $('tlTime'); if (tm) tm.innerHTML = '<b>' + f2(au.currentTime) + '</b> / ' + f2(d) + ' 초' + (delaySec() ? ' · 지연값 ' + Math.round(delaySec() * 1000) + 'ms' : '');
     S.dirty = false;
   }
-  function follow() { if (!$('tlFollow').checked || !S.playing) return; const x = au.currentTime * cv.width / size(); if (x < sc.scrollLeft + 20 || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); }
+  function follow() { if (!$('tlFollow').checked || !S.playing) return; const x = au.currentTime / size() * timelineWidth; if (x < sc.scrollLeft + 20 || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); }
 
   /* ---------- 사이드 화면 ---------- */
   const fitBox=document.createElement('details');
@@ -713,7 +716,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   let drag = null, lp = 0, lpAt = 0;
   const clearLp = () => { if (lp) { clearTimeout(lp); lp = 0; } };
   function hit(x, y, edgeTol = 6) {
-    const d = dur(), pps = cv.width / d;
+    const d = dur(), pps = timelineWidth / d;
     if (y >= lay().AY && y <= lay().AY + lay().AH) return { kind: 'all', t: x / pps };
     if (y >= LYv() - 4 && y <= CYv() + CH_()) for (let i = 0; i < S.secs.length - 1; i++) if (Math.abs(S.secs[i].end * pps - x) < edgeTol) return { kind: 'edge', i };
     if (y >= LYv() && y <= CYv() + CH_()) { const t = x / pps, sec = S.secs.find(s => t >= s.start && t < s.end) || S.secs[S.secs.length - 1]; if (sec) return { kind: 'sec', sec, t }; }
@@ -721,7 +724,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   function hitEmpty(x, y) {
     if (y < CYv() || y > CYv() + CH_()) return null;
-    const pps = cv.width / dur(), sec = S.secs.find(s => x >= s.start * pps && x < s.end * pps);
+    const pps = timelineWidth / dur(), sec = S.secs.find(s => x >= s.start * pps && x < s.end * pps);
     if (!sec || sec.hasMotion) return null;
     const b = emptyBadge(sec, pps); return x >= b.x && x < b.x + b.w && y >= b.y && y <= b.y + b.h ? sec : null;
   }
@@ -759,7 +762,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < tol) return;
       drag.moved = true; clearLp();
     }
-    const t = (e.clientX - r.left) / (cv.width / dur());
+    const t = (e.clientX - r.left) / (timelineWidth / dur());
     if (drag.kind === 'time') { seek(Math.max(0, t)); return; }
     moveEdge(drag.i, t, drag);
   });
@@ -800,7 +803,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     menu.style.display = 'block'; const w = menu.offsetWidth, h = menu.offsetHeight; menu.style.left = Math.max(4, Math.min(innerWidth - w - 4, x)) + 'px'; menu.style.top = Math.max(4, Math.min(innerHeight - h - 4, y)) + 'px';
   }
   function openContextMenu(clientX, clientY) {
-    const r = cv.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top, h = hit(x, y), d = dur(), t = Math.max(0, Math.min(d, x / (cv.width / d)));
+    const r = cv.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top, h = hit(x, y), d = dur(), t = Math.max(0, Math.min(d, x / (timelineWidth / d)));
     const inSec = S.secs.find(s2 => t > s2.start + .2 && t < s2.end - .2), items = [];
     items.push({ t: '✂ 여기서 구간 나누기  (' + f2(t) + '초)', off: !inSec || !!window.CoopUI?.taken(inSec), fn: () => split(t) });
     items.push({ t: '▶ 여기서부터 재생', off: !au.src, fn: () => { seek(t); setPlay(true); } });
@@ -1110,13 +1113,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         return;
       }
     }
-    if (on) { if (starting || usbStopping) return; mCancel(); previewRun = false; const range = repeatRange(); if (range && (au.currentTime < range.start || au.currentTime >= range.end)) { au.currentTime = range.start; clearTimeout(physT); physT = 0; } const tok = ++startTok; emitShow('play', { usb, concert: !!au.concert }); starting = true; if(physOn()&&PH.run)PH.paused=true; syncPlay(); { const x = au.currentTime * cv.width / size(); if (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); } S.dirty = true; Promise.resolve().then(() => prepareNeoForCode(program().text)).then(() => (tok === startTok && physOn() ? physPlay() : null)).then(() => (tok === startTok ? startAll(tok,usb) : null)).catch(() => { if (tok === startTok) { starting = false; syncPlay(); } }); }
+    if (on) { if (starting || usbStopping) return; mCancel(); previewRun = false; const range = repeatRange(); if (range && (au.currentTime < range.start || au.currentTime >= range.end)) { au.currentTime = range.start; clearTimeout(physT); physT = 0; } const tok = ++startTok; emitShow('play', { usb, concert: !!au.concert }); starting = true; if(physOn()&&PH.run)PH.paused=true; syncPlay(); { const x = au.currentTime / size() * timelineWidth; if (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); } S.dirty = true; Promise.resolve().then(() => prepareNeoForCode(program().text)).then(() => (tok === startTok && physOn() ? physPlay() : null)).then(() => (tok === startTok ? startAll(tok,usb) : null)).catch(() => { if (tok === startTok) { starting = false; syncPlay(); } }); }
     else { if(au.concert&&!robotRun&&!robotTried)rLag('USB 공연을 멈췄어요.'); robotWait=false; waitingForAudio=0; startTok++; mCancel(); starting = previewRun = false; au.pause(); stopRobotToo(); if (physOn() && PH.run) PH.paused = true; syncPlay(); }      // 정지: 대기 중이던 시작도 취소하고, 로봇에 시작 신호를 보냈으면 정지 신호도 보낸다
   }
   /* 재생해도 확대는 그대로 두고 빨간 선만 화면 안으로 — 확대해서 박자를 맞추다가 재생할 때마다 곡 전체로 돌아갔다. 전체 보기는 «전체» 단추 (공통검토 #48, 선생님 결정 2026-12-04) */
   function togglePlay(usb=false) { setPlay(starting ? false : !S.playing,usb); }      // ▶ 단추와 스페이스바가 같은 길로 — 시작 준비 중에 누르면 취소 (2026-12-03)
   let lastDraw = 0;
-  function loop() { if (document.body.dataset.mode === 'show' && (S.playing || S.dirty)) { checkRepeat(); const now = performance.now(); if (!S.playing || now - lastDraw > (physOn() || (window.PERF && PERF.lvl) ? 66 : 30)) { lastDraw = now; render(); draw(); follow(); } else { render(); } } requestAnimationFrame(loop); }      // 물리 모드로 재생 중에는 시간표 그림을 초당 15번만 (물리 계산에 힘을 몰아 준다)
+  function loop() { if (document.body.dataset.mode === 'show' && (S.playing || S.dirty || drawnDpr!==devicePixelRatio)) { checkRepeat(); const now = performance.now(); if (drawnDpr!==devicePixelRatio || !S.playing || now - lastDraw > (physOn() || (window.PERF && PERF.lvl) ? 66 : 30)) { lastDraw = now; render(); draw(); follow(); } else { render(); } } requestAnimationFrame(loop); }      // 물리 모드로 재생 중에는 시간표 그림을 초당 15번만 (물리 계산에 힘을 몰아 준다)
   requestAnimationFrame(loop);
 
   /* ---------- 합친 공연 코드 ---------- */
@@ -2046,9 +2049,9 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if ($('edScaleOne')) $('edScaleOne').onclick = () => { S.scale = 1; $('edScale').value = 1; compute(); syncUI(); S.dirty = true; autosaveSoon(); paintScale(); };
     $('edScale').onchange = () => { const v = Number($('edScale').value); S.scale = v > 0.2 && v < 5 ? v : 1; $('edScale').value = S.scale; compute(); syncUI(); S.dirty = true; autosaveSoon(); };
     $('tlAll').onclick = () => { S.pps = 0; size(); draw(); sc.scrollLeft = 0; };      // 곡 전체 보기 — 오른쪽 클릭 메뉴에만 있었다 (공통검토 #48)
-    $('tlZoomIn').onclick = () => zoomAt(1.5, Math.max(0, au.currentTime * cv.width / size() - sc.scrollLeft)); $('tlZoomOut').onclick = () => zoomAt(1 / 1.5, Math.max(0, au.currentTime * cv.width / size() - sc.scrollLeft));
+    $('tlZoomIn').onclick = () => zoomAt(1.5, Math.max(0, au.currentTime / size() * timelineWidth - sc.scrollLeft)); $('tlZoomOut').onclick = () => zoomAt(1 / 1.5, Math.max(0, au.currentTime / size() * timelineWidth - sc.scrollLeft));
     function zoomAt(f, mx) {                                         // 커서 아래의 시간이 제자리에 있도록 확대·축소
-      const d = size(), t = (sc.scrollLeft + mx) / (cv.width / d); S.pps = (cv.width / d) * f; size(); draw(); sc.scrollLeft = Math.max(0, t * S.pps - mx);
+      const d = size(), t = (sc.scrollLeft + mx) / (timelineWidth / d); S.pps = (timelineWidth / d) * f; size(); draw(); sc.scrollLeft = Math.max(0, t * S.pps - mx);
     }
     sc.addEventListener('wheel', e => { e.preventDefault(); if (e.shiftKey) { sc.scrollLeft += e.deltaY; return; } const r = sc.getBoundingClientRect(); zoomAt(Math.max(.5, Math.min(2, Math.exp(-e.deltaY * .0018))), e.clientX - r.left); }, { passive: false });
     $('edProgBtn').onclick = async () => { const p = program(); $('edProgText').value = p.text; $('edProgBox').open = true; try { await navigator.clipboard.writeText(p.text); $('edProgMsg').textContent = '📋 복사했어요' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : '') + '. MakeCode 공연 코드에 붙여 넣어요.'; } catch (_) { $('edProgMsg').textContent = '아래 글을 선택해서 복사해 주세요' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : ''); } };
@@ -2117,7 +2120,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     let prevDelay = null; const setDelay = on => { const sel = $('pDelay'); if (!sel) return; if (on) { if (prevDelay === null) prevDelay = sel.value; const w = showTempo(S); if (sel.value !== w) { sel.value = w; sel.dispatchEvent(new Event('change')); } } else if (prevDelay !== null) { sel.value = prevDelay; prevDelay = null; sel.dispatchEvent(new Event('change')); } };
     new MutationObserver(() => { { const ss = $('songSel'); if (ss && ss.value) ss.value = ''; }      /* 탭을 옮기면 «춤 예제» 선택을 비운다 — 같은 곡을 다시 골라도 «바뀜» 이 안 일어나 코드가 안 들어왔다 (2026-12-16 선생님) */
       if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; loadTa(); setTimeout(mAuto, 200); setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { PH.showLite=false;clearTimeout(physT); physT = 0;showCache=null;
-      if(PHS.oldQuality!=null){PERF.set(PHS.oldQuality,true);PHS.oldQuality=null;}if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused || starting || robotRun || robotTried) setPlay(false); mCancel(); mRelease(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+      if(PHS.oldQuality!=null){if(PHS.oldQuality.generation===PERF.generation)PERF.set(PHS.oldQuality.lvl,true);PHS.oldQuality=null;}if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused || starting || robotRun || robotTried) setPlay(false); mCancel(); mRelease(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
     if (document.body.dataset.mode === 'show') { loadTa(); setDelay(true); setTimeout(() => setSlot(true), 600); setTimeout(mAuto, 2500); setTimeout(autoPhys, 1500); }
     addEventListener('resize', () => { S.dirty = true; });
     await listProjects(); syncUI();

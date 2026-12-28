@@ -525,9 +525,10 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  let scale,ox,oy;
  function paint(){
    if(!canvas.clientWidth||!canvas.clientHeight)return;
-   const w=canvas.width=canvas.clientWidth,h=canvas.height=canvas.clientHeight,c=canvas.getContext('2d');
+   const w=canvas.clientWidth,h=canvas.clientHeight,c=screen2D(canvas,w,h,paint);
+   c.clearRect(0,0,w,h);c.save();
    scale=Math.min(w/44,(h-90)/134);ox=w/2-mid*scale;oy=(h-60)/2+20*scale+8;
-   c.setTransform(scale,0,0,-scale,ox,oy);
+   c.transform(scale,0,0,-scale,ox,oy);
    // 5 mm 는 진하게, 고른 간격은 옅게 (너무 촘촘하면 두 칸·네 칸씩 건너 그린다)
    let fine=cell;while(fine*scale<5)fine*=2;
    for(const [gap,color] of fine<5?[[fine,'#2a3347'],[5,'#445172']]:[[5,'#323c52']]){
@@ -553,7 +554,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    c.beginPath();c.rect(gen.presets[0][0][0],47.125,20,34.875);
    {const [x,y]=win.min,[u,v]=win.max;c.moveTo(x,y);c.lineTo(x,v);c.lineTo(u,v);c.lineTo(u,y);c.closePath();}
    c.fillStyle='#3d567f';c.fill('evenodd');c.strokeStyle='#8fbcff';c.lineWidth=1.5/scale;c.stroke();
-   c.save();c.setTransform(1,0,0,1,0,0);c.font='12px sans-serif';c.fillStyle='#9fd0ffcc';c.fillText('┈ 점선 = 원래 다리 모양',14,h-14);
+   c.save();c.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);c.font='12px sans-serif';c.fillStyle='#9fd0ffcc';c.fillText('┈ 점선 = 원래 다리 모양',14,h-14);
    c.font='bold 13px sans-serif';c.fillStyle='#cfe2ff';c.textBaseline='middle';
    c.fillText('🔒 서보 자리',ox+gen.presets[0].at(-1)[0]*scale+12,oy-64*scale);
    c.fillStyle='#ffc58a';c.fillText('← 한 덩어리로 붙어요',ox+gen.presets[0].at(-1)[0]*scale+12,oy-47.125*scale);c.restore();
@@ -562,8 +563,9 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
      c.beginPath();c.arc(x,y,(i===selected?7:5)/scale,0,7);
      c.fillStyle=i===selected?'white':'#ffac58';c.fill();
    });
+   c.restore();
  }
- new ResizeObserver(paint).observe(canvas);
+ screenObserver.observe(canvas);canvas.repaintScreen=paint;
  const pos=e=>[(e.offsetX-ox)/scale,(oy-e.offsetY)/scale];
  let tap;
  canvas.onpointerdown=e=>{
