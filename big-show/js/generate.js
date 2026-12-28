@@ -3,7 +3,7 @@
 
 const NUM = String.raw`-?(?:\d+(?:\.\d+)?|\.\d+)`;
 const WORK = new RegExp(String.raw`^Work\s*\(\s*(${NUM}(?:\s*,\s*${NUM}){11,12})\s*\)\s*;?$`);
-const FOR = /^for\s*\(\s*(?:let|var|const)\s+(\w+)\s*=\s*(\d+)\s*;\s*\1\s*(<=?)\s*(\d+)\s*;\s*\1\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/;
+const FOR = /^for\s*\(\s*(?:let|var|const)\s+([A-Za-z_]\w*)\s*=\s*(\d+)\s*;\s*\1\s*(<=?)\s*(\d+)\s*;\s*\1\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/;
 
 /* 줄 끝 주석을 떼어 낸다 (글자 "…" 안의 // 는 건드리지 않는다) */
 function splitComment(line) {
@@ -23,7 +23,7 @@ const dropBlocks = code => String(code).replace(/\/\*[\s\S]*?\*\//g, m => m.repl
 export function convert(code, studio = {}) {
   const out = [], bad = [], use = { neo: false, matrix: false }; let works = 0, depth = 0;
   const put = (s, note) => out.push('    '.repeat(depth + 1) + s + (note ? '  ' + note : ''));
-  dropBlocks(code).split(/\r?\n/).forEach((raw, i) => {
+  dropBlocks(code).replace(/[\u2028\u2029]/g, ' ').split(/\r?\n/).forEach((raw, i) => {
     let [line, note] = splitComment(raw.trim()); line = line.trim();
     if (!line) { if (note) put(note); return; }
     line = line.replace(/^await\s+/, '');
@@ -33,7 +33,7 @@ export function convert(code, studio = {}) {
       works++; put(`Work(${a.join(', ')})`, note); return;
     }
     if ((m = /^(?:basic\.)?pause\s*\(\s*(\d+(?:\.\d+)?|\.\d+)\s*\)\s*;?$/.exec(line))) { put(`basic.pause(${m[1]})`, note); return; }
-    if ((m = /^delay\s*=\s*(\d+)\s*;?$/.exec(line)) && +m[1] <= 100) { put(`delay = ${+m[1]}`, note); return; }
+    if ((m = /^delay\s*=\s*(\d+)\s*;?$/.exec(line)) && +m[1] > 0 && +m[1] <= 100) { put(`delay = ${+m[1]}`, note); return; }
     if (/^복귀\s*\(\s*\)\s*;?$/.test(line)) { put('복귀()', note); return; }
     if ((m = FOR.exec(line))) { put(`for (let ${m[1]} = ${m[2]}; ${m[1]} ${m[3]} ${m[4]}; ${m[1]}++) {`, note); depth++; return; }
     if (line === '}') { if (!depth) { bad.push({ line: i + 1, text: raw.trim(), why: '짝이 없는 } 예요' }); return; } depth--; put('}', note); return; }
@@ -61,7 +61,7 @@ export function convert(code, studio = {}) {
   return { lines: out, bad, use, works };
 }
 
-const safe = t => String(t ?? '').replace(/[\r\n]+/g, ' ').replace(/\*\//g, '').slice(0, 60);
+const safe = t => String(t ?? '').replace(/[\r\n\u2028\u2029]+/g, ' ').replace(/\*\//g, '* /').slice(0, 60);
 
 /** 곡 하나 → { lines, bad, works, use } */
 export function songBody(song, studio) {

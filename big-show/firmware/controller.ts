@@ -49,15 +49,16 @@ function 한줄(글: string) {
     마지막글 = input.runningTime()
     if (c == "P") {
         const b = 풀기(글, 1)
-        if (b) { 보낼칸.push(b) }
+        if (b && 멈춤남음 == 0) { 보낼칸.push(b) }
     } else if (c == "C") {
         /* C<시작 시각 12글자><시계 틀> */
         const b = 풀기(글, 13)
-        if (b && 멈춤남음 == 0) {
+        const s = parseFloat(글.substr(1, 12))
+        if (b && 멈춤남음 == 0 && (s >= 0 || s < 0)) {
             const 새것 = b[0] != 시계[0] || (b[12] & 11) != (시계[12] & 11)
             if (b[0] != 시계[0]) { 보낼칸 = []; 다시칸 = []; 다시때 = [] }
             시계 = b
-            시작 = parseFloat(글.substr(1, 12))
+            시작 = s
             흐름 = (b[12] & 1) == 1
             if (새것) { 시계때 = 0 }
         }
@@ -65,7 +66,7 @@ function 한줄(글: string) {
         serial.writeLine("T," + 글.substr(1) + "," + input.runningTime())
     } else if (c == "G") {
         const g = parseFloat(글.substr(1))
-        if (g != 그룹) { 그룹 = g; radio.setGroup(g) }
+        if (g >= 0 && g <= 255 && g != 그룹) { 그룹 = g; radio.setGroup(g) }
     } else if (c == "S") {
         비상멈춤()
     } else if (c == "H") {

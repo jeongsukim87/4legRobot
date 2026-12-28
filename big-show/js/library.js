@@ -34,7 +34,7 @@ export const hasRoom = () => { const r = room(); return !!r && !r.localOnly; };
 /** where: world 모두 · class 우리 반 · school 우리 학교 · mine 내 공연 보관함 → 공연만 [{ name, nick, show }] */
 export async function gallery(where) {
   let rows;
-  if (where === 'mine') { try { rows = JSON.parse(localStorage.getItem('studio_show_gallery_v1')) || []; } catch { rows = []; } }
+  if (where === 'mine') { try { rows = JSON.parse(localStorage.getItem('studio_show_gallery_v1')); if (!Array.isArray(rows)) return []; } catch { rows = []; } }
   else if (where === 'world') rows = csv(await fetchText(WORLD, 'text'));
   else { const r = room(); if (!r || r.localOnly) return []; const u = new URL(r.url); for (const [k, v] of Object.entries({ act: 'list', ban: r.ban, key: r.key, ...(where === 'school' ? { scope: 'school' } : {}) })) u.searchParams.set(k, v); const d = await fetchText(u, 'json').catch(() => null); if (!d?.ok || !Array.isArray(d.items)) throw new Error('반 갤러리를 읽지 못했어요. 스튜디오에서 갤러리가 열리는지 먼저 봐 주세요.'); rows = d.items; }
   return rows.filter(r => r && typeof r.code === 'string' && r.code.trim()).map(r => { const name = String(r.name || '이름 없는 작품').slice(0, 40), nick = String(r.nick || '').slice(0, 20), show = unpack(r.code, name); return show && { name, nick, show }; }).filter(Boolean);

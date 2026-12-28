@@ -13,9 +13,9 @@ export class Live {
   ping() { const n = this.pingNo = (this.pingNo + 1) % 1000; this.waitPing = { n, at: this.now() }; this.lastPing = this.now(); this.link.send('T' + n); }
   receive(line) {
     const p = line.split(',');
-    if (p[0] === 'T' && this.waitPing?.n === +p[1]) { if (this.#fresh(+p[2])) this.pings = []; const at = this.now(), trip = at - this.waitPing.at; this.pings.push({ trip, off: +p[2] - (this.waitPing.at + trip / 2) }); if (this.pings.length > 20) this.pings.shift(); this.offset = this.pings.reduce((a, b) => b.trip < a.trip ? b : a).off; this.trip = trip; this.waitPing = null; if (this.reborn) this.#again(); }
-    else if (p[0] === 'H' && p[1] === 'BIGSHOW') { if (this.#fresh(+p[3])) { this.pings = []; this.waitPing = null; this.offset = +p[3] - this.now(); this.#again(); } else this.link.send('G' + this.group); }
-    else if (p[0] === 'R') { const r = readReport(fromHex(p[1])); if (r && r.no >= 1 && r.no <= 10) this.#report(r, /^-\d{1,3}$/.test(p[2]) ? +p[2] : this.robots.get(r.no)?.rssi ?? -60); }
+    if (p[0] === 'T' && p[1] && this.waitPing?.n === +p[1] && /^\d+$/.test(p[2])) { if (this.#fresh(+p[2])) this.pings = []; const at = this.now(), trip = at - this.waitPing.at; this.pings.push({ trip, off: +p[2] - (this.waitPing.at + trip / 2) }); if (this.pings.length > 20) this.pings.shift(); this.offset = this.pings.reduce((a, b) => b.trip < a.trip ? b : a).off; this.trip = trip; this.waitPing = null; if (this.reborn) this.#again(); }
+    else if (p[0] === 'H' && p[1] === 'BIGSHOW' && /^\d+$/.test(p[3])) { if (this.#fresh(+p[3])) { this.pings = []; this.waitPing = null; this.offset = +p[3] - this.now(); this.#again(); } else this.link.send('G' + this.group); }
+    else if (p[0] === 'R' && /^[\da-f]{38}$/i.test(p[1])) { const r = readReport(fromHex(p[1])); if (r && r.no >= 1 && r.no <= 10) this.#report(r, /^-\d{1,3}$/.test(p[2]) ? +p[2] : this.robots.get(r.no)?.rssi ?? -60); }
     else if (p[0] === 'B') { if (p[1] === 'AB') this.#halt(); this.onButton?.(p[1]); }
   }
   /* 컨트롤러가 다시 켜졌는가(리셋 단추·전원): 그 시계가 있어야 할 자리보다 뒤에 있다 */

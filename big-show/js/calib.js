@@ -1,10 +1,11 @@
 /* 🎚 보정(로봇 한 대 화면) — 스튜디오 보정 탭과 같은 순서·같은 말로 기본 자세를 맞추고, 맞춘 값을 로봇 프로그램과 함께 넣는다.
    로봇 쪽 약속은 firmware/show_cal.ts. 스튜디오 프로그램이 든 로봇을 꽂으면 그 안의 보정값을 읽어 온다. */
 import { confirmIdle, $, h, btn, toast } from './dom.js'; import { UsbLink, readyHex, isRobot } from './concert.js'; import { FakeBot } from './fake_robots.js'; import { okCal } from './generate.js'; import { robotHex } from './hex.js'; import { chipOf, keepChip, twinOf } from './chips.js';
+import { prefs } from './store.js';
 const LEGS = [['앞왼쪽', [3, 2, 1]], ['앞오른쪽', [6, 5, 4]], ['뒤왼쪽', [9, 8, 7]], ['뒤오른쪽', [12, 11, 10]]], JOINT = ['허리', '허벅지', '무릎'], HORN = 18, KEEP = 'bigshow.cal', PUT = 'bigshow.put', FW = 2;      // 서보 혼 한 칸 = 18° (MG90S 20톱니)
 /* 이 컴퓨터에서 확인한 «로봇 안에 든 것». 번호·역할·팀·보정값이 지금과 다르면 다시 넣어야 한다 */
-const stamp = r => [FW, r.no, r.role, r.team, ...r.cal.map(Math.round)].join(), putAll = () => { try { return JSON.parse(localStorage.getItem(PUT)) || {}; } catch { return {}; } };
-export const putDone = r => localStorage.setItem(PUT, JSON.stringify({ ...putAll(), [r.no]: stamp(r) }));
+const stamp = r => [FW, r.no, r.role, r.team, ...r.cal.map(Math.round)].join(), putAll = () => { try { return JSON.parse(prefs.getItem(PUT)) || {}; } catch { return {}; } };
+export const putDone = r => prefs.setItem(PUT, JSON.stringify({ ...putAll(), [r.no]: stamp(r) }));
 /** 'same' 그대로 들어 있음 · 'old' 다시 넣어야 함 · '' 모름 */
 export const putState = r => { const p = putAll()[r.no]; return !p ? '' : p === stamp(r) ? 'same' : 'old'; };
 const zero = Array(12).fill(0), nameOf = i => { const [n, s] = LEGS.find(([, s]) => s.includes(i + 1)); return `${n} ${JOINT[s.indexOf(i + 1)]}`; }, sleep = ms => new Promise(r => setTimeout(r, ms)), same = (a, b) => a.every((v, i) => Math.round(v) === Math.round(b[i]));
@@ -23,14 +24,14 @@ export class Calib {
     Object.assign(this, { stage, std, store, redraw, view, fake, state: 'off', link: null, step: 0, joint: null, follow: true, stood: false, extra: zero, busy: Promise.resolve(), head: h('div', { class: 'stack' }), steps: h('div', { class: 'stack', style: 'scroll-margin-top:22px' }), grid: h('div', { class: 'calGrid' }), warn: h('div', { class: 'stack' }) });
     this.fold = h('details', { class: 'tune' }, h('summary', {}, '관절 숫자 12개 보기'), this.grid);
     this.numbers = h('div', {}, this.fold);
-    let k = null; try { k = JSON.parse(localStorage.getItem(KEEP)); } catch { /* 없음 */ } this.robot = okCal(k?.cal) ? k : this.fresh(); this.rows = [];
+    let k = null; try { k = JSON.parse(prefs.getItem(KEEP)); } catch { /* 없음 */ } this.robot = okCal(k?.cal) ? k : this.fresh(); this.rows = [];
     for (const [leg, servos] of LEGS) this.grid.append(h('div', { class: 'calLeg' }, h('b', {}, leg + ' 다리'), servos.map((s, j) => this.#row(s - 1, j)))); setInterval(() => this.#ping(), 1500);
   }
   fresh() { return { no: null, name: '', role: 'A', cal: this.std.slice(), dirty: false }; }
   get cal() { return this.robot.cal; }
   get active() { return document.body.dataset.tab === 'cal'; }
   get ready() { return this.state === 'on'; }
-  keep() { localStorage.setItem(KEEP, JSON.stringify(this.robot)); }
+  keep() { prefs.setItem(KEEP, JSON.stringify(this.robot)); }
   /** 화면 로봇의 자세 — player 가 그릴 때마다 묻는다 */
   pose() { return { D: this.extra.map((v, i) => v + (this.follow || this.hold != null ? this.cal[i] - this.std[i] : 0)), ...(this.hold != null && { z: this.hold }) }; }
   show() { if (this.active) this.stage.pose?.([{ ...this.pose(), idle: true }]); }
@@ -63,15 +64,17 @@ export class Calib {
   /** still = 값을 묻지 않고 연결만 (바로 프로그램을 넣을 때) */
   async open(still) {
     const fake = this.fake(); this.still = still;
-    await this.close(); this.state = 'opening'; this.frame(); const at = { line: l => this.#line(l), gone: m => this.#lost(m), who: '로봇', stuck: '로봇이 멈췄어요' }; this.link = fake ? new FakeBot({ ...at, cal: this.robot.id ? this.cal : null }) : new UsbLink(at);
-    try { await this.link.open(); await this.hello(3000); } catch (e) { await this.close(); throw e; } if (this.link && !still) await this.meet();
+    await this.close(); this.state = 'opening'; this.frame(); const at = { line: l => this.#line(l), gone: m => this.#lost(m), who: '로봇', stuck: '로봇이 멈췄어요' }; const link = this.link = fake ? new FakeBot({ ...at, cal: this.robot.id ? this.cal : null }) : new UsbLink(at);
+    try { await link.open(); if (this.link !== link) return; await this.hello(3000); } catch (e) { if (this.link !== link) return; await this.close(); throw e; }
+    if (this.link !== link) return;
+    if (still) this.frame(); else await this.meet(); return true;
   }
   /** 꽂은 것이 무엇인지 알아본다 → on(공연 프로그램) · studio(스튜디오 프로그램) · none */
   async hello(wait) {
-    const end = Date.now() + wait; let l = null; while (!l && Date.now() < end && this.link) l = await this.ask('HELLO', /^(HB,|HI,|H,BIGSHOW)/, 500);
-    if (!this.link) { this.state = 'off'; return this.info = null; }
+    const link = this.link, end = Date.now() + wait; let l = null; while (!l && Date.now() < end && link && link === this.link) l = await this.ask('HELLO', /^(HB,|HI,|H,BIGSHOW)/, 500);
+    if (!link || this.link !== link) return null;
     this.wasCtrl = !!l?.startsWith('H,'); if (this.wasCtrl && this.still) throw new Error('이건 컨트롤러로 쓰던 마이크로비트예요. 로봇으로 바꾸려면 «② 연결»에서 먼저 연결해 주세요.');
-    const a = (l || '').split(','), cal = a.slice(-12).map(Number); this.info = l && okCal(cal) ? { cal, ...(a[0] === 'HB' && { fw: +a[1], no: +a[2], role: a[3] === '1' ? 'B' : 'A', team: +a[4] }) } : null; if (this.info?.fw === FW && this.info.no && !(this.link instanceof FakeBot)) putDone(this.info); if (this.info) isRobot(this.link); if (this.info?.no) keepChip(this.link.serial, { no: this.info.no, team: this.info.team }); const no = this.info?.no || chipOf(this.link.serial)?.no; this.past = no ? { no, robot: (await this.store.robots().catch(() => [])).find(r => r.no === no) } : null; if (!this.link) return null; this.silent = 0; this.state = a[0] === 'HB' ? 'on' : a[0] === 'HI' ? 'studio' : 'none'; return this.info;
+    const a = (l || '').split(','), cal = a[0] === 'HB' ? a.slice(5) : a.slice(-12); this.info = l && okCal(cal) ? { cal: cal.map(Number), ...(a[0] === 'HB' && { fw: +a[1], no: +a[2], role: a[3] === '1' ? 'B' : 'A', team: +a[4] }) } : null; if (this.info?.fw === FW && this.info.no && !(this.link instanceof FakeBot)) putDone(this.info); if (this.info) isRobot(this.link); if (this.info?.no) keepChip(this.link.serial, { no: this.info.no, team: this.info.team }); const no = this.info?.no || chipOf(this.link.serial)?.no; this.past = no ? { no, robot: (await this.store.robots().catch(() => [])).find(r => r.no === no) } : null; if (this.link !== link) return null; this.silent = 0; this.state = !this.info ? 'none' : a[0] === 'HB' ? 'on' : a[0] === 'HI' ? 'studio' : 'none'; return this.info;
   }
   /** 연결한 로봇의 값과 화면의 값이 다르면 어느 쪽을 쓸지 묻는다 — 마이크로비트를 다른 몸에 끼웠을 수도 있다 */
   async meet() {
@@ -93,7 +96,7 @@ export class Calib {
   /** 곡까지 담은 프로그램 넣기: 꽂은 것이 이 로봇이 맞는지 보고 넣은 뒤, 로봇에게 다시 물어 확인한다. 그만두면 false */
   async putShow(r, make) {
     const kept = this.robot; this.robot = { ...r, cal: r.cal.slice(), dirty: false }; this.putting = true;
-    try { await this.open(true); if (!this.link || !await this.sure()) return false; await this.flash(make); return true; }
+    try { if (!await this.open(true) || !await this.sure()) return false; await this.flash(make); return true; }
     finally { this.robot = kept; this.putting = false; await this.close(); }
   }
   /** 공연 프로그램에 이 로봇의 번호·역할·보정값을 넣어 굽고, 로봇에게 다시 물어 확인한다 */

@@ -2,15 +2,30 @@
    구간은 정한 시각에 시작하고, 앞 구간이 길면 끝나자마자 시작한다. */
 const ZERO = () => new Array(12).fill(0);
 export function timeline(song, M) {
-  const steps = [], lights = [], sections = []; let t = 0, D = ZERO(), delay = [20, 25].includes(+song.tempo) ? +song.tempo : 20, works = 0;
+  const steps = [], lights = [], sections = []; let t = 0, D = ZERO(), base = D, delay = [20, 25].includes(+song.tempo) ? +song.tempo : 20, works = 0;
   (song.sections || []).forEach((s, no) => {
     const plan = Math.max(0, (+s.start || 0) + (+s.off || 0) / 1000), from = Math.max(t, plan); t = from;
-    const list = M.parseMotion(s.code || '', delay); delay = list.endDelay ?? delay; let moves = 0;
+    // 대입은 기준만 바꿔요. 반복 안에서도 그 줄을 찾도록 0초 쉬기로 표시해요.
+    const resets = new Map(); let code = s.code || '';
+    if (code.includes('WorkLst')) code = M.noBlockCmt(code).split('\n').map((line, ln) => {
+      const m = /^WorkLst\s*=\s*\[([^\]]+)\]\s*;?$/.exec(line.split('//')[0].trim());
+      if (!m) return line;
+      const a = m[1].split(',').map(Number); if (a.length !== 12 || !a.every(Number.isFinite)) return line;
+      resets.set(ln, a.map((v, i) => v - M.SIM.ui[i])); return 'pause(0)';
+    }).join('\n');
+    const list = M.parseMotion(code, delay); delay = list.endDelay ?? delay; let moves = 0;
     for (const st of list) {
+      if (resets.has(st.ln)) { base = resets.get(st.ln); continue; }
       if (M.displayEvent(st)) { lights.push({ t, s: st, ln: st.ln, no }); continue; }
-      const dur = M.motionStepMs(st) / 1000, to = st.t === 'work' ? D.map((v, i) => v + st.d[i]) : st.t === 'home' ? ZERO() : D;
+      const dur = M.motionStepMs(st) / 1000; let from = D, to = D;
+      if (st.t === 'work') {
+        // 펌웨어는 변화량이 0인 서보에 쓰지 않아요.
+        if (base !== D) from = D.map((v, i) => st.d[i] ? base[i] : v);
+        to = from.map((v, i) => v + st.d[i]);
+        base = base === D ? to : base.map((v, i) => v + st.d[i]);
+      } else if (st.t === 'home') base = to = ZERO();
       if (st.t === 'work' || st.t === 'home') moves++;
-      steps.push({ at: t, dur, from: D, to, ln: st.ln, no, rep: st.rep, move: to !== D, sp: st.t === 'work' ? st.sp : 4, delay: st.delay }); D = to; t += dur;
+      steps.push({ at: t, dur, from, to, ln: st.ln, no, rep: st.rep, move: to !== D, sp: st.t === 'work' ? st.sp : 4, delay: st.delay }); D = to; t += dur;
     }
     works += moves; sections.push({ name: s.name || '구간', no, start: +s.start || 0, end: Math.max(+s.end || 0, +s.start || 0), from, to: t, late: from - plan > .03, moves, cut: !!list.cutLine });
   });

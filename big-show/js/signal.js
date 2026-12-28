@@ -42,8 +42,9 @@ export function lightParts(s, { NeoPalette: neo, StudioMatrix: matrix }) {
 /** 곡 하나(시간표) → 시각 순서의 할 일. from(초)부터: 그때의 자세와 불빛을 먼저 맞춘 뒤 이어 간다 */
 export function jobs(tl, from, studio, { lead = 600, tail = true } = {}) {
   const out = [], start = from * 1000; out.push({ ms: start - lead, pose: poseAt(tl, from), sp: 14, delay: 20 });
-  const now = {}; for (const e of tl.lights) if (e.t < from) now[e.s.mask ? 'pins' : e.s.t === 'neoanim' ? 'led' : e.s.t] = e; delete now.matrix;
-  for (const k of ['pins', 'bright', 'led']) if (now[k]) for (const p of lightParts(now[k].s, studio)) out.push({ ms: start - 50, ...p });
+  const now = {}; for (const e of tl.lights) if (e.t < from) now[e.s.mask ? 'pins' : e.s.t === 'neoanim' ? 'led' : e.s.t] = e;
+  const face = now.matrix, rest = face?.s.loopMs ? Math.round(face.t * 1000 + face.s.loopMs - start) : 0; if (rest > 0) now.face = { s: { ...face.s, loopMs: rest + 50 } };      // 반복하는 표정은 남은 만큼만 이어 한다
+  for (const k of ['pins', 'bright', 'led', 'face']) if (now[k]) for (const p of lightParts(now[k].s, studio)) out.push({ ms: start - 50, ...p });
   const half = tl.steps.find(s => s.move && s.at < from - .001 && s.at + s.dur > from + .001), left = half && Math.round((half.sp + 1) * (half.at + half.dur - from) / half.dur);      // 동작 한가운데서 시작하면 남은 만큼을 마저 한다
   const mine = [...(left ? cut({ ...half, at: from, sp: left - 1, dur: half.at + half.dur - from, from: poseAt(tl, from) }) : []), ...tl.steps.filter(s => s.move && s.at >= from - .001).flatMap(cut), ...tl.lights.filter(e => e.t >= from - .001).flatMap(e => lightParts(e.s, studio).map(p => ({ ms: e.t * 1000, ...p })))].sort((a, b) => a.ms - b.ms);
   out.push(...mine); if (tail) { const end = Math.max(start, Math.min(LONGEST * 1000, Math.max(tl.dur, tl.moveEnd) * 1000) + 100); out.push({ ms: end, pose: new Array(12).fill(0), sp: 20, delay: 20 }, { ms: end, sub: 1, data: [0, 0, 0, 0] }, { ms: end, sub: 6, data: [] }); }

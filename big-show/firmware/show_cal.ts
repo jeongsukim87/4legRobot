@@ -30,6 +30,8 @@ function 자세로() {
     const 단계 = Math.max(자세요청, Math.idiv(큰, 4) + 1)
     자세요청 = 0
     /* 네 단계씩 나눠 움직여요 — 손으로 받치고 있을 때 멈춤을 누르면 바로 그 자리에 서게 */
+    const 이전지연 = delay
+    delay = 20
     전부쓰기 = true
     const 번 = Math.idiv(단계 + 3, 4)
     for (let k = 번; k > 0 && !자세멈춤; k--) {
@@ -37,6 +39,7 @@ function 자세로() {
         Work(d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9], d[10], d[11], 4)
     }
     전부쓰기 = false
+    delay = 이전지연
     serial.writeLine(자세멈춤 ? "ERR,STOP" : "OK")
 }
 /* 손보는 동안의 멈춤: 프로그램을 다시 켜지 않고 (맞추던 값이 남게) 그 자리에 서요 */

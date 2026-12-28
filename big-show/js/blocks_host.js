@@ -3,7 +3,7 @@
 (function () {
   const box = k => 'bigshow.' + k, MY = 'bigshow.blocks', say = m => window.BlocksHost.say?.(m);
   const WorkStorage = { getItem: k => localStorage.getItem(box(k)), setItem: (k, v) => localStorage.setItem(box(k), v), removeItem: k => localStorage.removeItem(box(k)) };
-  let myBlocks = []; try { myBlocks = JSON.parse(localStorage.getItem(MY)) || []; } catch { /* 처음 */ }
+  let myBlocks = []; try { const saved = JSON.parse(localStorage.getItem(MY)); if (Array.isArray(saved)) myBlocks = saved; } catch { /* 처음 */ }
   window.BlocksHost = { toast: say, WorkStorage, myBlocks, hide: ['입력', '동작 사전'], preview: (code, name) => window.BlocksHost.peek?.(code, name), stopPreview: () => window.BlocksHost.peek?.(null) };
   let step = 0; window.nextClipHistoryStep = () => ++step;
   window.pouchHistory = { time: () => -1, clearRedo() {}, restore() {} };      // 카드 주머니는 여기 없다 — 코드 되돌리기만 있다
