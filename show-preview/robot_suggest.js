@@ -29,7 +29,7 @@
   ta.setAttribute('autocomplete','off');
   const style=document.createElement('style');
   style.textContent=[
-    '#robotSuggest{position:fixed;z-index:14000;width:min(350px,95vw);overflow:auto;overscroll-behavior:contain;border:1px solid #657da7;border-radius:9px;box-shadow:0 6px 20px #0007;background:#151f32;padding:4px;color:#edf5ff;box-sizing:border-box}',
+    '#robotSuggest{position:fixed;z-index:14000;width:min(350px,calc(95vw / var(--z)));overflow:auto;overscroll-behavior:contain;border:1px solid #657da7;border-radius:9px;box-shadow:0 6px 20px #0007;background:#151f32;padding:4px;color:#edf5ff;box-sizing:border-box}',
     '#robotSuggest [role=option]{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;border-radius:5px;cursor:pointer;padding:7px 8px;font:13px/1.35 system-ui}',
     '#robotSuggest code{font:bold 13px Consolas,monospace;color:#9adaff}',
     '#robotSuggest small{font-size:12px;color:#d5e2f6}',

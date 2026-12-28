@@ -131,7 +131,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const emptyLabel = '동작 없음', emptyButton = document.createElement('button'); emptyButton.type = 'button'; emptyButton.className = 'edNoMotion'; emptyButton.textContent = emptyLabel; emptyButton.hidden = true; $('edClipPosition').after(emptyButton);
   const cv = $('tlCv'), sc = $('tlScroll'), g = cv.getContext('2d');
   /* 시간표 높이: 위쪽 손잡이를 끌어서 키운다 (기억해 둔다) */
-  const HK = 'show_tl_height', H0 = 150, minH=106; let tall = H0; try { const h = Number(localStorage.getItem(HK)); if (h >= minH && h <= 900) tall = h; } catch (_) { } let timelineWidth=300, timelineHeight=tall, drawnDpr=0; cv.style.height=tall+"px";      // tall: 소리 모양 줄까지 넣은 높이
+  const HK = 'show_tl_height', H0 = 150, minH=106; let tall = H0; try { const h = Number(localStorage.getItem(HK)); if (h >= minH && h <= 900) tall = h; } catch (_) { } const visibleHeight = () => Math.min(tall, Math.max(H0, main.clientHeight - 170));
+  let timelineWidth=300, timelineHeight=visibleHeight(), drawnDpr=0; cv.style.height=timelineHeight+"px";      // tall: 소리 모양 줄까지 넣은 높이
   function fitPouch(){
     const box=$('pouchBox');
     if(!box||!tl.offsetHeight||!box.offsetHeight||!main.contains(box))return;
@@ -153,7 +154,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   watchPouch();
   let gripD = null; const grip = $('tlGrip');
-  grip.addEventListener('pointerdown', e => { gripD = { y0: e.clientY, h0: tall }; try { grip.setPointerCapture(e.pointerId); } catch (_) { } });
+  grip.addEventListener('pointerdown', e => { gripD = { y0: e.clientY, h0: visibleHeight() }; try { grip.setPointerCapture(e.pointerId); } catch (_) { } });
   grip.addEventListener('pointermove', e => { if (!gripD) return; const mx = Math.max(H0, main.clientHeight - 170); tall = Math.round(Math.max(minH, Math.min(mx, gripD.h0 + (gripD.y0 - e.clientY)))); S.dirty = true; draw(); });
   grip.addEventListener('pointerup', () => { if (!gripD) return; gripD = null; try { localStorage.setItem(HK, String(tall)); } catch (_) { } });
   grip.addEventListener('dblclick', () => { tall = H0; try { localStorage.removeItem(HK); } catch (_) { } S.dirty = true; draw(); });
@@ -344,7 +345,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
 
   /* ---------- 그리기 ---------- */
   /* 줄 배치: 맨 위 눈금 · 소리 모양 · 구간 줄 · 클립 줄. 시간표 높이를 늘리면 소리 모양·구간 줄·클립 줄이 같이 커진다 */
-  const lay = () => { const H = tall, av = H - 24, AH = Math.max(17, Math.round(av * .17)), CH = Math.max(18, Math.round(av * .23)), LH = Math.max(18, Math.round(av * .21)), AY = H - 6 - AH, CY = AY - 5 - CH, LY = CY - 5 - LH, no = song()?.youtube ? LY - 18 : 0; return { H: H - no, AH, CH, LH, AY: AY - no, CY: CY - no, LY: LY - no }; };      // 유튜브는 소리 모양이 없으니 그 줄을 접는다
+  const lay = () => { const H = visibleHeight(), av = H - 24, AH = Math.max(17, Math.round(av * .17)), CH = Math.max(18, Math.round(av * .23)), LH = Math.max(18, Math.round(av * .21)), AY = H - 6 - AH, CY = AY - 5 - CH, LY = CY - 5 - LH, no = song()?.youtube ? LY - 18 : 0; return { H: H - no, AH, CH, LH, AY: AY - no, CY: CY - no, LY: LY - no }; };      // 유튜브는 소리 모양이 없으니 그 줄을 접는다
   const LYv = () => lay().LY, CYv = () => lay().CY, LH_ = () => lay().LH, CH_ = () => lay().CH;
   const ALL = '__all__';      // «전체 클립» 줄을 고른 상태 — 모든 클립이 합쳐진 코드(미세 조정한 basic.pause 포함)를 읽기 전용으로 보여 준다
   function size() {                                                  // S.pps(1초가 몇 칸인지)는 항상 «실제 칸 수». 가장 작게는 화면에 꽉 차게, 가장 크게는 1초 1200칸(또는 캔버스 한계)
@@ -427,7 +428,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     #fitPanel .edInfo{margin:5px 0;font-size:12px;line-height:1.5}
     @media(max-width:1150px){#shTl .tlHead{gap:4px}#shTl .tlHead button{padding:3px 6px}#shTl #tlSel{max-width:14%}}
   `+'#edFitLength .fitChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}'+
-    '#edFitLength .fitChoices button{min-width:0;padding:6px 0;white-space:nowrap;font-size:clamp(11px,1vw,13px)}'+
+    '#edFitLength .fitChoices button{min-width:0;padding:6px 0;white-space:nowrap;font-size:clamp(11px,calc(1vw / var(--z)),13px)}'+
     '#edFitLength small{color:#91d6ff;margin-left:4px}#edFitLength [hidden],#edFitLength[hidden]{display:none!important}'+
     '.fitNumber{background:#ffda70!important;color:#142034!important;border-radius:3px;animation:fitBlink .65s ease-in-out 3}'+
     '@keyframes fitBlink{50%{background-color:#fff5d2;box-shadow:0 0 7px #ffbf42}}'+

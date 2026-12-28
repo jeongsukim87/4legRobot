@@ -35,7 +35,7 @@
     #giveList div{display:flex;align-items:center;gap:5px;height:36px;box-sizing:border-box;border-top:1px solid #43516d;white-space:nowrap}
     #giveList span{flex:1;overflow:hidden;text-overflow:ellipsis}
     #giveList button{padding:3px 6px}
-    #seatAsk,#giveDialog,#galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #526387;
+    #seatAsk,#giveDialog,#galDialog {box-sizing:border-box;width:min(360px,calc(92vw / var(--z)));border:1px solid #526387;
       border-radius:14px;padding:18px;color:#eef3ff;background:#1b2237;box-shadow:0 8px 26px #0009}
     #galDialog::backdrop {background:#15223788}
     #galDialog form {display:grid;gap:12px}
@@ -105,7 +105,7 @@
     #galTop{min-height:36px}#galKinds,#galChips{display:flex;gap:4px;min-width:0}#galKinds{padding:3px;border-radius:10px;background:#0f1728}#galKinds button{min-width:84px;border:0;background:none}#galKinds button[aria-pressed=true]{background:#2f6fc4;outline:0;font-weight:700}
     #galChips{overflow-x:auto;scrollbar-width:none}#galChips[hidden]{display:none}#galChips button{border-radius:99px;padding:4px 12px;white-space:nowrap}#galChips button[aria-pressed=true]{background:#e8f1ff;color:#17305c;outline:0}
     .galGap{flex:1}.galHide{display:none!important}#galPager{justify-content:center;margin-top:12px}
-    .galBlank{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:max(24px,9vh) 12px;text-align:center}.galBlank .hsPic{width:min(250px,62vw)!important;height:auto!important;max-width:none!important}.galBlank p{margin:0;font-size:16px;word-break:keep-all}.galBlank div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.galBlank button{min-height:33px;padding:4px 14px}.galBlank button:first-child{background:#4c9bff;border-color:#4c9bff;color:#fff}
+    .galBlank{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:max(24px,calc(9vh / var(--z))) 12px;text-align:center}.galBlank .hsPic{width:min(250px,calc(62vw / var(--z)))!important;height:auto!important;max-width:none!important}.galBlank p{margin:0;font-size:16px;word-break:keep-all}.galBlank div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.galBlank button{min-height:33px;padding:4px 14px}.galBlank button:first-child{background:#4c9bff;border-color:#4c9bff;color:#fff}
     #galWin.blank #galStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     #galNow,#galNowActs{display:none}#galWin.fold :is(#galNow,#galNowActs){display:flex;align-items:center;gap:8px}#galNow small{color:#a9bbdc}
     .galOnlyPhone{display:none!important}
