@@ -1,7 +1,12 @@
 /* 로봇 스튜디오와 같은 색·단추·배치. 값은 스튜디오 화면에서 잰 것이다 — 스튜디오가 바뀌면 여기도 맞춘다 */
-:root { --bg:#161a22; --panel:#1f2430; --line:#323a4a; --fg:#e8ecf3; --dim:#9aa4b5; --acc:#4f9cff; --ok:#3ecf8e; --ink:#04101f; --gold:#ffd166; --red:#ff9a90; --side:clamp(380px,23vw,440px); }
+:root { --bg:#161a22; --panel:#1f2430; --line:#323a4a; --fg:#e8ecf3; --dim:#9aa4b5; --acc:#4f9cff; --ok:#3ecf8e; --ink:#04101f; --gold:#ffd166; --red:#ff9a90; --side:clamp(380px,23vw / var(--z),440px); }
+:root { --z:1; }
+@media screen and (min-width:3100px) and (min-height:1500px) { :root { --z:1.25; } }
+@media screen and (min-width:3600px) and (min-height:1750px) { :root { --z:1.5; } }
+@media screen and (min-width:5000px) and (min-height:2500px) { :root { --z:2; } }
+body { zoom:var(--z); }
 * { box-sizing:border-box; } [hidden] { display:none !important; }
-html, body { height:100%; } body { margin:0; display:grid; grid-template-columns:min(50vw,var(--side)) 6px minmax(0,1fr); background:var(--bg); color:var(--fg); font:13px/1.45 "Malgun Gothic",system-ui,sans-serif; word-break:keep-all; overflow-wrap:anywhere; overflow:hidden; }
+html, body { height:100%; } body { margin:0; display:grid; grid-template-columns:min(50vw / var(--z),var(--side)) 6px minmax(0,1fr); background:var(--bg); color:var(--fg); font:13px/1.45 "Malgun Gothic",system-ui,sans-serif; word-break:keep-all; overflow-wrap:anywhere; overflow:hidden; }
 body.folded { grid-template-columns:0 6px minmax(0,1fr); } body.folded #side { visibility:hidden; padding:0; }
 #side { background:var(--panel); overflow:auto; padding:10px; min-width:0; scrollbar-width:thin; scrollbar-color:#4a5a88 transparent; }
 #split { background:var(--line); position:relative; cursor:col-resize; touch-action:none; } #split:hover { background:#3d5aa8; } #fold { position:absolute; z-index:25; top:50%; left:0; width:18px; height:44px; padding:0; margin-top:-22px; background:#2b3a66; border-color:#4a5d94; color:#cfe0ff; }
@@ -51,12 +56,19 @@ label.f { display:grid; gap:3px; font-size:12px; color:var(--dim); flex:1 1 110p
 /* 맨 끝의 «＋ 블록 넣기» 는 늘 보인다. 왼쪽 도구 상자로 고를 때는 그 블록 다음 자리가 열린다 */
 .pcWork > #codeBlocks:not(.movingClip) #codeBlockList > .codeBlockItems > .codeClipSlot:last-child { display:flex !important; } .pcWork > #codeBlocks:not(.movingClip) #codeBlockList > .codeBlockItems > .codeClipSlot:last-child > .clipSlotButton { display:block !important; width:100%; margin-top:4px; padding:4px 0; } .pcWork > #codeBlocks:not(.movingClip) #codeBlockList > .codeBlockItems > .codeClipSlot:last-child > .clipSlotButton::after { content:' 블록 넣기'; }
 .pcWork > #codeBlocks:not(.movingClip) .clipSlotButton[aria-expanded=true] { display:block !important; } .clipPicker.fromBox > .blockPaletteCategories { display:none; }
+/* 블록 메뉴의 바깥 좌표는 화면 px, 안쪽은 앱 배율 */
+@media screen and (min-width:3100px) and (min-height:1500px) {
+  .clipPicker, .codeClearMenu { zoom:calc(1 / var(--z)); border-radius:calc(7px * var(--z)); }
+  .clipPicker { width:calc(366px * var(--z)); padding:calc(6px * var(--z)); gap:calc(7px * var(--z)); }
+  .codeClearMenu { min-width:calc(132px * var(--z)); padding:calc(5px * var(--z)); gap:calc(3px * var(--z)); }
+  .clipPicker > *, .codeClearMenu > * { zoom:var(--z); }
+}
 .taWrap { position:relative; flex:1; min-height:0; border:1px solid #33416a; border-radius:8px; overflow:hidden; background:#0e121a; --gw:30px; } .taWrap pre, .taWrap textarea { position:absolute; inset:0; margin:0; padding:6px 6px 6px var(--gw); font:12px/16.8px Consolas,"D2Coding",monospace; white-space:pre; tab-size:8; border:0; border-radius:0; } .taWrap textarea { width:100%; height:100%; background:none; color:transparent; caret-color:#e8ecf5; resize:none; overflow:auto; outline-offset:-2px; scrollbar-width:thin; scrollbar-color:#4a5a88 transparent; } .taWrap textarea::selection { background:#3b82f666; }
 .taWrap pre { overflow:hidden; pointer-events:none; color:#e8ecf5; } .taWrap .gut { right:auto; width:var(--gw); padding:6px 8px 6px 0; text-align:right; color:#8f9cc0; background:#0e121a; } .hl b { font-weight:700; } .hW { color:#7dd3fc; } .hP { color:#c4b5fd; } .hH { color:#86efac; } .hl .hK { color:#f0abfc; font-weight:400; } .hN { color:#fca5a5; } .hC { color:#8492b3; } .pErr { text-decoration:underline wavy #ff5c5c; }
 .runLineBar { position:absolute; left:0; right:0; top:0; height:16.8px; background:rgba(255,209,102,.22); border-left:3px solid var(--gold); pointer-events:none; }
 /* 유튜브 음원: 규정대로 늘 보이게, 가리지 않게 둔다 */
 #ytBox { position:absolute; z-index:12; right:12px; bottom:calc(var(--dock,12px) + 0px); width:min(356px,calc(100% - 24px)); height:200px; border:1px solid #3a4a78; border-radius:10px; overflow:hidden; background:#000; box-shadow:0 8px 26px #000a; } .ytFrame { height:100%; } .ytFrame iframe { width:100%; height:100%; border:0; display:block; }
-.sheet { width:min(560px,calc(100vw - 24px)); max-height:calc(100vh - 24px); overflow:auto; background:var(--panel); color:var(--fg); border:1px solid var(--acc); border-radius:12px; padding:12px; } .sheet::backdrop { background:#060a14b0; } .sheet h2 { margin:0; font-size:15px; } .sheet .ytFrame { height:270px; margin:6px 0; border-radius:8px; overflow:hidden; background:#000; } .sheet .row { margin:6px 0; } a.file { color:var(--fg); text-decoration:none; }
+.sheet { width:min(560px,calc(100vw / var(--z) - 24px)); max-height:calc(100vh / var(--z) - 24px); overflow:auto; background:var(--panel); color:var(--fg); border:1px solid var(--acc); border-radius:12px; padding:12px; } .sheet::backdrop { background:#060a14b0; } .sheet h2 { margin:0; font-size:15px; } .sheet .ytFrame { height:270px; margin:6px 0; border-radius:8px; overflow:hidden; background:#000; } .sheet .row { margin:6px 0; } a.file { color:var(--fg); text-decoration:none; }
 /* 곡 가져오기 · 공연 대기열 */
 .tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; } .tiles .big { flex:none; } .cards.tall { max-height:290px; overflow:auto; scrollbar-width:thin; scrollbar-color:#4a5a88 transparent; } .mv { display:flex; gap:3px; } .mv button { padding:2px 6px; font-size:12px; min-width:25px; } .qBar { flex-basis:100%; height:4px; border-radius:2px; background:#0b0f18; overflow:hidden; } .qBar i { display:block; height:100%; width:0; background:var(--ok); } .tag.ok { background:#1f3b2b; color:#7cfc9a; } .tag.done { background:#26324f; color:#9fc4ff; } .card .more.row { display:flex; }
 details.sbSec > summary { cursor:pointer; color:var(--dim); font-size:12.5px; } details[open].sbSec > summary { margin-bottom:8px; }
@@ -79,7 +91,7 @@ button.stop { background:#a8281f; border-color:#ff8a7d; color:#fff; font-weight:
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation-duration:.01s !important; } }
 
 /* 따라 하기 */
-#coach { position:fixed; z-index:1000; display:flex; flex-direction:column; box-sizing:border-box; width:290px; max-height:calc(100dvh - 16px); background:#1d2740; border:2px solid #4f9cff; border-radius:12px; padding:12px 14px; color:#e8ecf5; font-size:14px; line-height:1.5; box-shadow:0 8px 28px #000a; }
+#coach { position:fixed; z-index:1000; display:flex; flex-direction:column; box-sizing:border-box; width:290px; max-height:calc(100dvh / var(--z) - 16px); background:#1d2740; border:2px solid #4f9cff; border-radius:12px; padding:12px 14px; color:#e8ecf5; font-size:14px; line-height:1.5; box-shadow:0 8px 28px #000a; }
 .coachRing { outline:3px solid #4f9cff!important; outline-offset:3px; border-radius:8px; }
 #coach .cTxt { overflow:auto; overflow-wrap:anywhere; }
 #coach .cBtn { display:flex; align-items:center; gap:6px; margin-top:10px; }

@@ -346,16 +346,21 @@ export function coach({ goTab, say = () => {}, blocked, screen, practice, alone 
 }
 
 function place(panel, el) {
-  const r = el.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight;
-  const phone = innerWidth <= 560, bottom = innerHeight - h - 8;
-  const left = phone ? 8 : r.right + w + 20 <= innerWidth ? r.right + 12 : Math.max(8, r.left - w - 12);
+  const z = +getComputedStyle(document.body).zoom || 1;
+  const rect = node => {
+    const r = node.getBoundingClientRect();
+    return z === 1 ? r : new DOMRect(r.x / z, r.y / z, r.width / z, r.height / z);
+  };
+  const r = rect(el), w = panel.offsetWidth, h = panel.offsetHeight;
+  const phone = innerWidth / z <= 560, bottom = innerHeight / z - h - 8;
+  const left = phone ? 8 : r.right + w + 20 <= innerWidth / z ? r.right + 12 : Math.max(8, r.left - w - 12);
   let top = phone ? bottom : Math.max(8, Math.min(bottom, r.top));
   if (phone && el.closest('#pouchBox') && r.bottom > top - 8) top = Math.max(8, r.top - h - 12);
   if (!phone && left + w > r.left && left < r.right) top = r.top > h + 16 ? r.top - h - 12 : Math.min(bottom, r.bottom + 12);
-  const stop = find('#liveStop').getBoundingClientRect();
+  const stop = rect(find('#liveStop'));
   if (stop.width && left < stop.right && left + w > stop.left && top < stop.bottom && top + h > stop.top)
     top = stop.top > h + 12 ? stop.top - h - 8 : stop.bottom + 8;
   panel.style.left = left + 'px'; panel.style.top = top + 'px';
-  if (phone && el.closest('#side') && r.bottom > top - 8 && r.height < top - find('#side').getBoundingClientRect().top)
+  if (phone && el.closest('#side') && r.bottom > top - 8 && r.height < top - rect(find('#side')).top)
     find('#side').scrollTop += r.bottom - top + 8;
 }
