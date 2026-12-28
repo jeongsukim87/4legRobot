@@ -100,7 +100,9 @@
       state:{servo:p.servoBlocked?'bad':grade(fits.slice(0,1)),screw:grade(fits.slice(1)),piece:parts.count===1?'ok':'bad',plate:s.fits?'ok':'bad',strong:strong.ratio>=.9?'ok':strong.ratio>=.55?'warn':'bad',support:support.level?'warn':'ok'}});
   };
   function drawPrint(canvas,cut,scale){
-    const ctx=canvas.getContext('2d');
+    canvas.style.aspectRatio='140 / 84';
+    const ctx=screen2D(canvas,140,84,()=>drawPrint(canvas,cut,scale));
+    ctx.clearRect(0,0,140,84);
     if(!cut.edges.length)return;
     const center=G.bounds(cut.edges.flat(1).flatMap(a=>[...a,0])).center;
     ctx.translate(70,42);ctx.scale(scale,-scale);ctx.translate(-center[0],-center[1]);

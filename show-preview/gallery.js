@@ -725,7 +725,6 @@
   /* 화면 로봇을 잠깐 빌려 그림을 찍고 그대로 돌려놓는다 */
   function inStudio(work) {
     ensureFlat();
-    const size = renderer.getSize(new THREE.Vector2());
     const pos = camera.position.clone(), rotation = camera.quaternion.clone();
     const aspect = camera.aspect, target = orbit.target.clone(), saved = curD.slice();
     const parts = items.map(it => [it.obj,it.obj.position.clone(),it.obj.quaternion.clone()]);
@@ -756,8 +755,7 @@
       if (wState.servo || wState.bat) updateWires();
       orbit.target.copy(target); camera.position.copy(pos); camera.quaternion.copy(rotation);
       camera.aspect = aspect; camera.updateProjectionMatrix();
-      renderer.setSize(size.x,size.y,false);
-      renderer.render(scene,camera);
+      restoreScreen();
     }
   }
   function stepBake(job, batch = BAKE_BATCH) {
@@ -821,7 +819,7 @@
     if (document.hidden || win.hidden || win.classList.contains('fold')) return;
     const busy = (RUNINFO?.tok === motionTok && !RUNINFO.done) || PH.run ||
       window.MUSKIN?.tok === motionTok || window.RobotUI?.active?.();
-    if (!bakeTimer) {      // 로봇이 움직이는 중에도 조금씩 만든다 — 기다리기만 하면 «준비 중» 이 끝나지 않는다
+    if (!bakeTimer && !gifBusy) {      // 로봇이 움직이는 중에도 조금씩 만든다 — 기다리기만 하면 «준비 중» 이 끝나지 않는다
       if (bakeJob && (!onscreen.has(bakeJob.card) || baked.has(bakeJob.key))) bakeJob = null;
       const want = cards.get(hovered());
       if (bakeJob && want && want.key !== bakeJob.key && !baked.has(want.key)) bakeJob = null;      // 마우스를 올린 카드 먼저
