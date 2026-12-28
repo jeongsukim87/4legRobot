@@ -22,7 +22,10 @@ export class YtMedia {
   constructor(root, v, say = () => {}) {
     this.v = v; this.running = false; this.ready = new Promise((ok, no) => {
       const late = setTimeout(() => no(new Error('유튜브 영상이 열리지 않아요. 인터넷을 확인해 주세요.')), 20000);
-      mount(root, v.id, { onReady: () => { clearTimeout(late); ok(); }, onError: e => { clearTimeout(late); const x = new Error(why(e.data)); this.running = false; no(x); say(x.message, true); }, onAutoplayBlocked: () => say('유튜브 영상 안의 ▶ 를 한 번 눌러 주세요', true),
+      this.cancel = () => { clearTimeout(late); ok(); };
+      mount(root, v.id, { onReady: () => { clearTimeout(late); if (this.#rate !== 1) this.#p?.setPlaybackRate?.(this.#rate); ok(); },
+        onError: e => { if (this.#dead) return; clearTimeout(late); const x = new Error(why(e.data)); this.failed = true; this.running = false; no(x); this.onstop?.(); say(x.message, true); },
+        onAutoplayBlocked: () => !this.#dead && say('유튜브 영상 안의 ▶ 를 한 번 눌러 주세요', true),
         onStateChange: ({ data }) => { this.state = data; if (data === 0 && this.running) { this.#pos = this.duration; this.running = false; } if (data === 2 && this.running && this.#zero !== null) { this.#pos = this.currentTime; this.running = false; this.onstop?.(); } if (data !== 1) this.#zero = null; } }).then(p => { if (this.#dead) p.destroy(); else this.#p = p; }, e => { clearTimeout(late); no(e); });
     }); this.ready.catch(() => {});
   }
@@ -40,7 +43,7 @@ export class YtMedia {
   get currentTime() { this.#look(); if (this.running && this.#zero !== null) this.#pos = Math.max(0, performance.now() / 1000 * this.#rate - this.#zero); if (this.running && this.#pos >= this.duration) { this.#pos = this.duration; this.running = false; this.#zero = null; this.#p.pauseVideo(); } return this.#pos; }
   set currentTime(t) { this.#pos = Math.max(0, Math.min(this.duration, t)); this.#zero = null; this.#want = this.#pos; if (this.#p?.seekTo && this.state !== undefined && this.state !== -1 && this.state !== 5) this.#p.seekTo(this.v.start + this.#pos, true); }
   set playbackRate(r) { this.#rate = r; this.#zero = null; this.#p?.setPlaybackRate?.(r); }
-  async play() { await this.ready; this.running = true; this.#zero = null; this.#want = this.#pos; this.#p.seekTo(this.v.start + this.#pos, true); this.#p.playVideo(); }
+  async play() { await this.ready; if (this.#dead) return; this.running = true; this.#zero = null; this.#want = this.#pos; this.#p.seekTo(this.v.start + this.#pos, true); this.#p.playVideo(); }
   pause() { if (this.running) this.#pos = this.currentTime; this.running = false; this.#zero = null; this.#p?.pauseVideo?.(); }
-  destroy() { this.#dead = true; this.running = false; this.#p?.destroy?.(); this.#p = null; }
+  destroy() { this.#dead = true; this.cancel(); this.running = false; this.#p?.destroy?.(); this.#p = null; }
 }

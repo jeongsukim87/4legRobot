@@ -12,7 +12,7 @@ function checkApi(api, hostname) {
 }
 
 // 스튜디오에서처럼 gal과 ban이 물음표 뒤에 있어도 읽는다. 열쇠는 검사보다 먼저 지운다.
-export function readSetLink(page = location, nav = history, storage = localStorage) {
+export function readSetLink(page = location, nav = history, storage) {
   const url = new URL(page.href), hash = new URLSearchParams(url.hash.slice(1)), q = url.searchParams;
   const host = hash.has('host'), student = hash.has('gkey');
   if (host || student) {
@@ -27,7 +27,7 @@ export function readSetLink(page = location, nav = history, storage = localStora
   }
   if (q.has('practice')) return null;
   let saved;
-  try { saved = JSON.parse(storage.getItem(SESSION)); } catch { /* 저장된 링크가 없다 */ }
+  try { saved = JSON.parse((storage ?? localStorage).getItem(SESSION)); } catch { /* 저장된 링크가 없다 */ }
   const api = host ? hash.get('api') : student ? hash.get('gal') : saved?.api;
   if (!host && !student && !saved) return null;
   checkApi(api, url.hostname);
@@ -54,9 +54,9 @@ export class SetStore extends SheetStore {
   #hostKey;
   #waiting = false;
   #gallery = null;
-  constructor(link, storage = localStorage) {
+  constructor(link, storage) {
     super(link.api);
-    this.#storage = storage;
+    try { this.#storage = storage ?? localStorage; } catch { this.unsaved = true; }
     const { host, ...rest } = link;
     this.#hostKey = host;
     this.#link = rest;
@@ -71,9 +71,10 @@ export class SetStore extends SheetStore {
   #keep(first) {
     // 다른 탭에서 나간 방장을 이 탭이 되살리지 않게 한다.
     if (this.isHost && !first && this.#kept()?.token !== this.#link.token) return;
-    this.#storage.setItem(SESSION, JSON.stringify(this.#link));
+    try { this.#storage?.setItem(SESSION, JSON.stringify(this.#link)); }
+    catch { this.unsaved = true; }
   }
-  #kept() { return JSON.parse(this.#storage.getItem(SESSION) || 'null'); }
+  #kept() { try { return JSON.parse(this.#storage?.getItem(SESSION) || 'null'); } catch { return null; } }
   _token() { return this.#link.token; }
   _request(act, body) { return { big: 1, room: this.roomId, ...super._request(act, body) }; }
   _clearTicket(leaving) {
@@ -84,7 +85,7 @@ export class SetStore extends SheetStore {
     delete this.#link.nick;
     // 다른 탭에서 연 새 링크는 지우지 않는다.
     if (this.#kept()?.token !== previous) return;
-    if (this.isHost) this.#storage.removeItem(SESSION);
+    if (this.isHost) { try { this.#storage.removeItem(SESSION); } catch { this.unsaved = true; } }
     else this.#keep();
   }
   async saveRobots(robots) {

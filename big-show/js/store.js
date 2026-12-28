@@ -21,12 +21,33 @@ const no = m => { throw new Error(m); };
 const READS = new Set(['pull', 'hello', 'host', 'rooms', 'lobby', 'links', 'getMusic']);
 const longPin = pin => String(pin).length >= 4 || no('비밀번호는 4글자 이상으로 해 주세요');
 
+/* 설정은 저장 공간이 없어도 이 창에서 계속 써요. */
+const temporary = new Map();
+export const prefs = {
+  getItem(k) { if (temporary.has(k)) return temporary.get(k); try { return localStorage.getItem(k); } catch { return null; } },
+  setItem(k, v) {
+    try { localStorage.setItem(k, v); temporary.delete(k); }
+    catch { temporary.set(k, String(v)); this.onFull?.(); }
+  },
+  removeItem(k) { temporary.delete(k); try { localStorage.removeItem(k); } catch { this.onFull?.(); } },
+};
+
 export class LocalStore {
   mode = 'local'; onBusy = () => {}; hasMusic() { return false; }
   async refresh() { return false; }      // 이 브라우저에만 있으니 새로 받을 것이 없다
-  #read() { return JSON.parse(localStorage.getItem(KEY) || 'null') || { users: [], songs: [], robots: [], show: null }; }
+  #problem;
+  #read() {
+    const empty = { users: [], songs: [], robots: [], show: null }; this.#problem = '';
+    try {
+      const raw = localStorage.getItem(KEY); if (raw == null) return empty;
+      const d = JSON.parse(raw);
+      if (Array.isArray(d?.users) && Array.isArray(d.songs) && Array.isArray(d.robots)) return d;
+    } catch { /* 아래에서 알려요 */ }
+    this.#problem = '연습 방을 읽지 못했어요. 브라우저 저장 설정과 자료를 확인해 주세요.';
+    return empty;
+  }
   #d = this.#read();
-  constructor() { addEventListener('storage', e => { if (e.key === KEY && e.newValue) this.#d = JSON.parse(e.newValue); }); }      // 창을 두 개 열어도 서로 덮어쓰지 않게
+  constructor() { addEventListener('storage', e => { if (e.key === KEY || e.key === null) this.#d = this.#read(); }); }      // 창을 두 개 열어도 서로 덮어쓰지 않게
   #save() { try { localStorage.setItem(KEY, JSON.stringify(this.#d)); } catch { this.#d = this.#read(); no('브라우저 저장 공간이 모자라요. 안 쓰는 곡을 지워 주세요.'); } }
   #me() { return this.#d.users.find(u => u.id === sessionStorage.getItem(ME)) || no('먼저 로그인해 주세요'); }
   #teacher() { const m = this.#me(); return m.role === 'teacher' ? m : no('선생님만 할 수 있어요'); }
@@ -35,6 +56,7 @@ export class LocalStore {
   async hasRoom() { return this.#d.users.length > 0; }
   async me() { try { return this.#open(this.#me()); } catch { return null; } }
   async #add(id, nick, pin, role) {
+    if (this.#problem) no(this.#problem);
     id = String(id).trim().toLowerCase(); nick = String(nick).trim();
     if (!/^[a-z0-9_-]{2,20}$/.test(id)) no('아이디는 영어·숫자 2~20글자로 해 주세요'); if (!nick || nick.length > 12) no('별명은 1~12글자로 해 주세요');
     longPin(pin); if (this.#d.users.some(u => u.id === id)) no('이미 있는 아이디예요');
@@ -197,7 +219,7 @@ export class SheetStore {
     if (this.#late) {
       clearTimeout(this.#late.t); this.#late = null; const show = structuredClone(this.#d.show);
       const session = this.#session;
-      const sent = this.#sent = Promise.resolve(this.#sent).then(() => {
+      const sent = this.#sent = Promise.resolve(this.#sent).catch(() => {}).then(() => {
         if (session === this.#session) return this._post('saveShow', { show });
       }).then(r => {
         if (this.#sent !== sent || this.#late) return;
@@ -205,7 +227,7 @@ export class SheetStore {
         if (JSON.stringify(r.slots) !== JSON.stringify(show.slots)) this.onShowChange?.();
       }).catch(e => {
         if (session !== this.#session) return;
-        this.#late ??= this.#later(15000);
+        if (this.#sent === sent) this.#late ??= this.#later(15000);
         throw e;
       }).finally(() => { if (this.#sent === sent) this.#sent = null; });
     }

@@ -9,7 +9,11 @@ export class MakeCode {
   open() {
     return this.ready ??= new Promise((ok, no) => {
       const t = setTimeout(() => { this.ready = null; no(new Error('MakeCode 를 열지 못했어요. 인터넷이 되는지, 학교에서 makecode.microbit.org 가 막혀 있지 않은지 봐 주세요.')); }, 60000);
-      this.opened = () => { clearTimeout(t); ok(); }; this.frame.src = URL_(Date.now());      // 주소가 같으면 새로 열리지 않아 번호를 붙인다
+      // 다시 열 때는 이전 창에서 늦게 온 답을 구별해요.
+      const frame = this.opened ? this.frame.cloneNode(false) : this.frame;
+      frame.src = URL_(Date.now());      // 주소가 같으면 새로 열리지 않아 번호를 붙여요.
+      if (frame !== this.frame) { this.frame.replaceWith(frame); this.frame = frame; }
+      this.opened = () => { clearTimeout(t); ok(); };
     });
   }
   #post(m) { this.frame.contentWindow.postMessage(m, ORIGIN); }
@@ -23,7 +27,7 @@ export class MakeCode {
     if (d.type === 'pxthost') {
       if (d.action === 'workspacesync') { this.#post({ ...d, success: true, projects: [], editor: {}, controllerId: 'robot-big-show' }); return; }
       if (d.response) this.#post({ type: 'pxthost', id: d.id, success: true });
-      if (d.action === 'editorcontentloaded') setTimeout(() => this.opened?.(), 300);
+      if (d.action === 'editorcontentloaded') setTimeout(this.opened, 300);
       return;
     }
     if (typeof d.download === 'string') this.onHex?.(d.download);
