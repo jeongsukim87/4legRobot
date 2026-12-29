@@ -116,11 +116,38 @@
     stopCheer = cleanup;
   }
 
+  const wsMissions = window.WorkStorage?.active?.missions;
+  const hasWsMissions = Boolean(wsMissions && typeof wsMissions === 'object');
+  const cardReaders = new Map();
+  function snapshot() {
+    const out = hasWsMissions ? { ...wsMissions } : {};
+    for (const [key, read] of cardReaders) {
+      const list = read();
+      if (list.length) out[key] = JSON.stringify(list);
+      else delete out[key];
+    }
+    return out;
+  }
+
   function create(o) {
     const MIS = o.missions, core = () => MIS.filter(m => !m.optional);
-    const load = () => { try { return JSON.parse(localStorage.getItem(o.key) || '[]'); } catch (_) { return []; } };
-    const doneSet = new Set(load().filter(id => MIS.some(m => m.id === id))), save = () => { try { localStorage.setItem(o.key, JSON.stringify([...doneSet])); } catch (_) { } window.__markWorkDirty?.(); };
+    const load = () => {
+      try {
+        const raw = hasWsMissions ? wsMissions[o.key] : localStorage.getItem(o.key);
+        const parsed = JSON.parse(raw || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) { return []; }
+    };
+    const doneSet = new Set(load().filter(id => MIS.some(m => m.id === id)));
+    const syncWs = () => { if (window.WorkStorage) try { WorkStorage.update({ missions: snapshot() }); } catch (_) { } };
+    const save = () => {
+      syncWs();      // 이 탭의 기록. 다른 탭이 새 작업을 열어도 지워지지 않는다
+      try { localStorage.setItem(o.key, JSON.stringify([...doneSet])); } catch (_) { }      // 다음에 새 탭을 열 때 이어 갈 기록
+      window.__markWorkDirty?.();
+    };
+    cardReaders.set(o.key, () => [...doneSet]);
     window.MissionCard.keys.push(o.key);      // 작업 파일에 완료 기록도 함께 담는다 (work_backup.js)
+    if (!hasWsMissions) syncWs();
     const chapters = []; MIS.forEach(m => { let c = chapters.find(x => x.name === m.chapter); if (!c) chapters.push(c = { name: m.chapter, list: [], optional: !!m.optional }); c.list.push(m); });
     const hide = 'body:not([data-mode="' + o.mode + '"]) #' + o.btnId + ',body:not([data-mode="' + o.mode + '"]) #' + o.cardId + '{display:none!important}';
     const st = document.createElement('style'); st.textContent = hide; document.head.appendChild(st);
@@ -146,7 +173,7 @@
       }
       if (o.mode === 'ctrl' && m.width >= 760) left = '202px';      // 로봇과 3D 조종기가 가운데에 있으니 왼쪽에 놓는다
       if (card.style.left !== left) card.style.left = left;
-      if (card.style.top !== top) card.style.top = top;
+      if (o.mode !== 'ctrl' && card.style.top !== top) card.style.top = top;
       if (card.style.width !== width) card.style.width = width;
     };
     setInterval(place, 300);
@@ -247,12 +274,12 @@
     }
     card.addEventListener('contextmenu', askReset); btn.addEventListener('contextmenu', askReset);
     document.addEventListener('pointerdown', e => { if (rs && !rs.contains(e.target)) closeReset(); }, true);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReset(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeReset(); closePick(); } });
     btn.addEventListener('click', () => { if (cur >= 0) return start(-1); const first = MIS.findIndex(m => !doneSet.has(m.id)); start(first < 0 ? 0 : first); });
     document.addEventListener('pointerdown', e => { if (pick && !pick.contains(e.target) && e.target !== btn && !e.target.closest?.('.mCard .list')) closePick(); }, true);
-    new MutationObserver(() => { if (document.body.dataset.mode !== o.mode && cur >= 0) start(-1); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+    new MutationObserver(() => { if (document.body.dataset.mode !== o.mode) { closeReset(); closePick(); if (cur >= 0) start(-1); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
     refreshBtn();
     return { start, update, say, current: () => cur, finished: () => finished };
   }
-  window.MissionCard = { create, cheer, keys: [] };
+  window.MissionCard = { create, cheer, keys: [], snapshot };
 })();

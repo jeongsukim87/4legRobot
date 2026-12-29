@@ -79,17 +79,19 @@
     const mine=DesignSupport.stress(support.rows,mount.win.min[1]-1.5);
     return {...mine,stock:usual,ratio:mine.max?usual/mine.max:0};
   }
+  const ratioText=r=>(r>=1.45&&r<1.5)||(r>=.85&&r<.9)?(Math.floor(r*100)/100).toFixed(2):r.toFixed(1);
   const grade=a=>a.some(x=>x.signal==='❌')?'bad':a.some(x=>x.signal==='⚠️')?'warn':'ok';
   find('#checkD').onclick=()=>{
     const p=current();
     if(!p)return;
     const s=C.stats(p),parts=C.pieces(p),fits=C.inspect(mount,p),support=DesignSupport.compute(lastParts),strong=strength(support);
+    if(!support.rows.length)return toast("도형을 다리 가까이 옮겨 주세요");
     const lines=fits.map(({values,blocked,signal},i)=>
       signal+' '+(i?'나사 '+i+' 중심·지름':'창 왼쪽·아래·오른쪽·위')+' 차이 '+xyz(values)+' mm'+(blocked?' · 막혔거나 구멍을 못 찾았어요':''));
     lines.push(parts.count===1?'✅ 한 덩어리예요':'❌ 떨어진 조각 '+parts.count+'개 · 가장 작은 조각 '+xyz(parts.small.size)+' mm',
       (s.fits?'✅':'❌')+' 4개 한 판 (250 × 250 mm)',
       (support.level?'⚠️':'✅')+' 서포트가 받칠 넓이 '+Math.round(support.area)+' mm² · 부피 '+Math.round(support.volume)+' mm³',
-      (strong.ratio>=.9?'✅':'⚠️')+' 튼튼함은 원래 다리의 '+strong.ratio.toFixed(1)+'배 · 가장 힘든 곳은 발끝에서 '+Math.round(strong.y-support.rows[0]?.y)+' mm (어림한 값)',
+      (strong.ratio>=.9?'✅':'⚠️')+' 튼튼함은 원래 다리의 '+ratioText(strong.ratio)+'배 · 가장 힘든 곳은 발끝에서 '+Math.round(strong.y-support.rows[0]?.y)+' mm (어림한 값)',
       'PLA 무게 '+fmt(s.weight)+' g (꽉 찼을 때 최대치)');
     if(s.approximate)lines.push('겹친 부분이 있어 무게가 조금 크게 나올 수 있어요');
     if(p.servoBlocked)lines.unshift(servoWarning);
@@ -164,8 +166,7 @@
   // 구멍 도형은 ① 설계에서는 계산을 미룬다. 다른 탭에서 내 다리를 쓸 때 그때 뚫는다.
   function solid(){
     if(drawn||!lazy)return;
-    const make=lazy;lazy=null;
-    try{drawn=make();checkServoOf(drawn);}catch(e){toast('⚠ '+e.message);}
+    try{drawn=lazy();lazy=null;checkServoOf(drawn);}catch(e){toast('⚠ '+e.message);}
   }
   const checkServoOf=p=>{if(marks.length)p.servoBlocked=true;};
   const servoWarning='❌ 서보가 들어갈 길에 도형이 걸려요';

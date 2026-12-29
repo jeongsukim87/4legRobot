@@ -134,8 +134,14 @@
     size: s => [own(s).some(o => near(o.size[0], 20)), own(s).some(o => near(o.size[0], 20) && near(o.size[2], 3))],
     turn: s => { const list = own(s).filter(o => !same(o.rot, seen[o.id].rot)); return [list.length > 0, list.some(o => o.rot.some(v => near(Math.abs(v) % 90, 45, .5)))]; },
     hole: s => {
-      if (s.step === 1 && !flags.bore) { const blade = s.built.find(p => p.o?.type === 'blade'); flags.bore = !!blade && s.built.some(p => p.o?.hole && !p.bad && DesignShapes.touches(p.mesh, blade.mesh)); }
-      return [!!flags.bore, !!flags.bore && s.step === 2];
+      if (s.step === 1) {
+        const blade = s.built.find(p => p.o?.type === 'blade');
+        flags.bore = !!blade && s.built.some(p => p.o?.hole && !p.bad && DesignShapes.touches(p.mesh, blade.mesh));
+      } else if (!s.d.objects.some(o => o.hole && !o.hidden)) flags.bore = false;
+      const done = !!flags.bore && s.step === 2 && s.built.length > 0;
+      if (s.step === 2 && !done) mc.say('구멍이 뼈대에 겹쳐 있어야 뚫려요. ① 설계에서 구멍을 뼈대 위에 놓고 다시 «다음 ▶»을 눌러요.');
+      else mc.say('');
+      return [!!flags.bore, done];
     },
     group: s => [!!flags.copy || fresh(s).some(o => / 복사$/.test(o.name)), own(s).some(o => o.group && !base.groups.has(o.group))],
     mirror: () => [!!flags.align, !!flags.twin],
@@ -191,6 +197,7 @@
     if (t.dataset.dz === 'mirror-copy') flags.twin = true;
     if (t.dataset.dz === 'fit') flags.walk = true;
     if (t.dataset.dz === 'step2') flags.check = true;
+    if (MIS[mc.current()]?.id === 'hole' && (t.dataset.dz === 'next' || t.dataset.dz === 'step2') && peek().step === 1) evaluate();
     if (['plate', 'stl', 'mirror'].includes(t.dataset.dz) || t.dataset.dz === 'next' && peek().step === 4) flags.stl = true;
   }, true);
 })();

@@ -191,7 +191,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=a1224';
+  const RL_URL = './robot_link.js?v=rb1229';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -1221,6 +1221,7 @@
     closeCal();
     cal=values.slice();
     el('calName').value=name;
+    if(!name && foundCal?.sent)lsSet(BASE,{name,cal:cal.slice(),at:Date.now()});
     foundCal=name?{name,sent}:null;
     if(name){
       lsSet(BASE,{name,cal:cal.slice(),at:Date.now()});
@@ -1249,7 +1250,7 @@
         msg.textContent='선생님 시트가 아직 옛 판이라 이 컴퓨터에만 저장했어요';
         return;
       }
-      if(!r.ok)throw new Error();
+      if(!r.ok)throw Object.assign(new Error(),{galleryMessage:r.msg});
       if(r.conflict){
         if(!force && confirm('우리 반 목록에 다른 값의 «'+name+'»이 있어요. 지금 값으로 바꿀까요?'))
           return saveClass(name,values,known,true);
@@ -1259,9 +1260,9 @@
       }
       classList.set(name,values);
       msg.textContent='☁ 우리 반 목록에 저장했어요';
-    } catch(_){
+    } catch(err){
       if(id!==saveId)return;
-      msg.textContent='☁ 우리 반 목록에 저장 못 했어요 ';
+      msg.textContent=err?.galleryMessage || '☁ 우리 반 목록에 저장 못 했어요 ';
       const btn=document.createElement('button');
       btn.type='button'; btn.textContent='다시';
       btn.onclick=()=>saveClass(name,values,known);
@@ -1319,7 +1320,9 @@
       btn.textContent='🤖 '+entry.name;
       small.textContent=entry.cloud?'우리 반':(i?'':'최근 · ')+usedWhen(entry.used);
       btn.append(small); list.append(btn);
-      btn.onclick=async()=>{
+      btn.onclick=()=>choose(btn,entry);
+    });
+    async function choose(btn,entry){
         if(!live() || btn.disabled)return;
         lock(true);
         error.textContent='자세를 로봇에 보내고 있어요…';
@@ -1327,7 +1330,7 @@
         try{
           // applyCal이 복사한 뒤 바로 복원한다. USB가 빠져도 작업값은 그대로다.
           let sending;
-          try { cal=entry.cal.slice(); sending=applyCal(false,true); }
+          try { cal=entry.cal.slice(); sending=applyCal(true,true); }
           finally { cal=before; }
           await sending;
         }catch(e){
@@ -1338,9 +1341,12 @@
           return;
         }
         if(live())takeChoice(entry,true);
-      };
-    });
-    el('calPickNew').onclick=()=>{if(live())takeCal(robot.cal);};
+    }
+    el('calPickNew').onclick=()=>{
+      if(!live())return;
+      if(retry && foundCal?.sent && !same(robot.cal,robot.calBase))return choose(el('calPickNew'),{cal:robot.calBase});
+      takeCal(robot.cal);
+    };
     exit.textContent=retry?'취소':'연결 끊기';
     exit.onclick=()=>retry?closeCal():disconnectClick();
     lock(false); pick.showModal(); list.scrollTop=0;
@@ -1719,7 +1725,7 @@
     clearTimeout(run.to); clearTimeout(run.first); clearTimeout(run.stopTimer);
     slotRun = slotCb = null; busy = false; lvl.hold = false;
     run.resolveStop?.(confirmed);
-    if (cb) { try { cb({ end: true, stopped: !!stopped, requested: !!run.stop, unconfirmed: run.failed || !confirmed }); } catch (e) { } }
+    if (cb) { try { cb({ end: true, stopped: !!stopped, requested: !!run.stop, failed: !!run.failed, unconfirmed: !confirmed }); } catch (e) { } }
     park();
   }
   async function stopRobot() {
@@ -1880,10 +1886,14 @@
     busy=true;lvl.hold=true;clearInterval(hbTimer);slotCb=cb;
     const current=()=>slotRun===run && !run.stop && target===link && target.ready;
     const fail=()=>{if(current()){run.failed=true;stopRobot();}};
-    run.to=setTimeout(fail,420000);
     const pace={
       // 첫 색상과 동작을 함께 준비하되 구간 보정은 RUN이 도착한 뒤 계산한다.
-      goAfter:beforeGo?Math.min(8,...Array.from(boundaries.keys(),n=>Math.max(1,n-1))):1, beforeGo,
+      beforeGo,
+      goAfter(lines){
+        if(!beforeGo)return 1;
+        const i=lines.findIndex(line=>boundaries.has(Number(line.split(',')[1])));
+        return i<0?8:Math.min(8,i);
+      },
       room(line){
         const n=Number(line.split(',')[1]);
         if(boundaries.has(n))return run.n===n-1;

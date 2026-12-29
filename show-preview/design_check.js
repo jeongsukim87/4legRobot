@@ -116,11 +116,18 @@ const DesignCheck=(()=>{
     const solids=material(p);
     const {size,min}=G.bounds(p),moment=[0,0,0];
     let sum=0,area=0,down=0;
-    for(const mesh of solids||[p])for(let i=0;i<mesh.length;i+=9){
-      const [x,y,z,a,b,c,l,m,n]=mesh.subarray(i,i+9);
-      const v=x*(b*n-c*m)+y*(c*l-a*n)+z*(a*m-b*l);
-      sum+=v;
-      moment[0]+=v*(x+a+l);moment[1]+=v*(y+b+m);moment[2]+=v*(z+c+n);
+    for(const mesh of solids||p.solids||[p]){
+      const start=sum,prior=moment.slice();
+      for(let i=0;i<mesh.length;i+=9){
+        const [x,y,z,a,b,c,l,m,n]=mesh.subarray(i,i+9);
+        const v=x*(b*n-c*m)+y*(c*l-a*n)+z*(a*m-b*l);
+        sum+=v;
+        moment[0]+=v*(x+a+l);moment[1]+=v*(y+b+m);moment[2]+=v*(z+c+n);
+      }
+      if(sum<start){ // 뒤집힌 STL도 다른 부품의 무게를 빼지 않도록 한다
+        sum=2*start-sum;
+        for(let k=0;k<3;k++)moment[k]=2*prior[k]-moment[k];
+      }
     }
     for(let i=0;i<p.length;i+=9){
       const [x,y,z,a,b,c,l,m,n]=p.subarray(i,i+9);
@@ -227,7 +234,6 @@ const DesignCheck=(()=>{
     return false;
   }
   function servoHits(parts,assembly){
-    const coarse=parts.reduce((n,p)=>n+p.mesh.length,0)>50000*9;
     const hits=[];
     for(const {o,mesh} of parts){
       if(!o||o.hole||o.hidden||!mesh.length)continue;
@@ -237,7 +243,7 @@ const DesignCheck=(()=>{
         // Sweep the servo from below and the rear plate from above. The cable bends into its notch, so it only needs its own space.
         const lo=center.map((v,i)=>i===2&&!back&&!cable?b.min[i]:Math.max(b.min[i],v-size[i]/2));
         const hi=center.map((v,i)=>i===2&&back?b.max[i]:Math.min(b.max[i],v+size[i]/2));
-        if(hi.every((v,i)=>v>lo[i]+1e-5)&&(coarse||intersectsBox(mesh,lo,hi)))
+        if(hi.every((v,i)=>v>lo[i]+1e-5)&&intersectsBox(mesh,lo,hi))
           hits.push({id:o.id,back,center:hi.map((v,i)=>(v+lo[i])/2),size:hi.map((v,i)=>v-lo[i])});
       }
     }
