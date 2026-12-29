@@ -568,6 +568,7 @@
     }
     window.EXPREVIEW = true;
     showBar(item.code);
+    if(item.show)return runMotion(item.code,item.show.tempo,item.show.scale);
     return runMotion(item.code, Number(document.getElementById('pDelay').value) || 25);
   }
 
@@ -695,8 +696,8 @@
      2) 움직임은 마우스를 올린 카드부터, 나머지는 한가할 때 만든다 */
   const posters = new Map(), MAX_POSTERS = 240;
   let frameView = null;      // 로봇이 화면 가운데 오는 카메라 자리 — 모든 카드가 같다
-  function planBake(code) {
-    const steps = parseMotion(code, Number(document.getElementById('pDelay').value) || 25)
+  function planBake({code,show}) {
+    const steps = parseMotion(code, show?.tempo || Number(document.getElementById('pDelay').value) || 25, show?.scale)
       .filter(s => ['work','home','pause','led'].includes(s.t));
     const count = Math.min(40, steps.length + 1);
     const shots = new Set(Array.from({length:count}, (_,i) => Math.round(i * steps.length / Math.max(1, count - 1))));
@@ -712,8 +713,8 @@
     return poses;
   }
   const bestPose = poses => poses.reduce((a,b) => b.score > a.score ? b : a);
-  function startBake(card, key, code) {
-    return {card, key, poses:planBake(code), pictures:[], done:false};
+  function startBake(card, key, item) {
+    return {card, key, poses:planBake(item), pictures:[], done:false};
   }
   function shoot(pose) {
     applyD(pose.angles);
@@ -790,7 +791,7 @@
     inStudio(() => {
       const until = performance.now() + room;
       for (const [, , view] of line) {
-        try { posters.set(view.key, shoot(bestPose(planBake(view.item.code)))); }
+        try { posters.set(view.key, shoot(bestPose(planBake(view.item)))); }
         catch (error) { console.error(error); setBaked(view.key, []); }
         if (performance.now() > until) break;
       }
@@ -837,7 +838,7 @@
         const picked = pickVisibleBake();
         if (picked) {
           const [card, view] = picked;
-          try { bakeJob = startBake(card, view.key, view.item.code); }
+          try { bakeJob = startBake(card, view.key, view.item); }
           catch (error) { console.error(error); setBaked(view.key, []); }
         }
       }
@@ -939,11 +940,23 @@
       card.querySelector('.score').append(bar);
     }
     /* 공연도 동작처럼 움직이는 그림으로: 구간의 동작을 차례로 이어서 보여 준다 */
-    const moves=st.secs.map(sec=>sec.code).filter(Boolean).join('\n'),take=()=>card.querySelector('.pri').click();
-    const watch=()=>{nowBar(item.name,'🔇 음악 없이 동작만 보여요',[['🎭 가져오기',take]]);fold(true);playCardPreview({item:{name:item.name,code:moves},card,returnToList:true});};
+    const parts=[];
+    let delay=st.tempo, elapsed=0;
+    for(const sec of st.secs){
+      if(!sec.code.trim())continue;
+      const at=(sec.start-st.secs[0].start)*1000+sec.off;
+      const gap=Math.round(at-elapsed);
+      if(gap>0){parts.push('basic.pause('+gap+')');elapsed+=gap;}
+      parts.push(sec.code);
+      const steps=parseMotion(sec.code,delay,st.scale);
+      delay=steps.endDelay??delay;
+      for(const step of steps)elapsed+=motionStepMs(step,st.scale);
+    }
+    const moves=parts.join('\n'),take=()=>card.querySelector('.pri').click();
+    const watch=()=>{nowBar(item.name,'🔇 음악 없이 동작만 보여요',[['🎭 가져오기',take]]);fold(true);playCardPreview({item:{name:item.name,code:moves,show:st},card,returnToList:true});};
     card.onclick=e=>{if(!e.target.closest('footer'))watch();};
     card.onkeydown=e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();watch();}};
-    cards.set(card,{item:{code:moves},key:'show:'+codeHash(moves),art:card.querySelector('.galArt')});observer.observe(card);
+    cards.set(card,{item:{code:moves,show:st},key:'show:'+codeHash(item.code),art:card.querySelector('.galArt')});observer.observe(card);
     const link=card.querySelector('a');
     link.href='https://www.youtube.com/watch?v='+v.id+'&t='+Math.floor(v.start)+'s';
     link.textContent='▶ 유튜브';link.title='유튜브에서 원래 음악을 들어요';

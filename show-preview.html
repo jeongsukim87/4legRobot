@@ -1728,6 +1728,7 @@ const HW=[
 ];
 
 /* ---------- 부품 인스턴스 ---------- */
+let ldM=null;
 const items=[]; let sel=null, nextN=1, labelsOn=false;
 const letterOf=k=>k.startsWith('P_')?k.slice(2):({HW_SERVO:'S',HW_BOARD:'P',HW_MB:'Q',HW_BAT:'R',HW_SCREW:'U',HW_SCREW8:'V',HW_HORN:'T',HW_NEO:'N'})[k]||'?';
 function meshBox(o){const b=new THREE.Box3();o.updateWorldMatrix(true,true);o.traverse(c=>{if(c.isMesh&&c.geometry&&!(c.userData&&(c.userData.labVis||c.userData.bar))){      /* 실험실 짐·발판 같은 보조 모양은 빼고 잰다 (공통검토 #107) */c.geometry.computeBoundingBox();b.union(c.geometry.boundingBox.clone().applyMatrix4(c.matrixWorld));}});return b;}
@@ -1755,18 +1756,18 @@ function addItem(key,o){
   obj.userData.item=it; obj.traverse(c=>{if(c!==obj)c.userData.item=it;});
   if(o.p) obj.position.fromArray(o.p);
   if(o.r) obj.rotation.set(o.r[0]*Math.PI/180,o.r[1]*Math.PI/180,o.r[2]*Math.PI/180,'XYZ');
-  obj.visible=!it.hidden&&!neoHidden(it); scene.add(obj); items.push(it);
+  obj.visible=!it.hidden&&!neoHidden(it); scene.add(obj); items.push(it); ldM=null;
   return it;
 }
 function knownKey(key){ return stlKeys.some(k=>k.key===key)||HW.some(h=>h.key===key); }      /* 붙여 넣은 글의 모르는 부품 이름 (공통검토 #176) */
 function removeItem(it){
   if(sel===it) select(null);
-  const i=items.indexOf(it); scene.remove(it.obj); if(i>=0){ items.splice(i,1); disposeTree(it.obj); } refresh();      /* 이미 지운 것이면 -1 → 맨 끝 부품이 지워졌다 (공통검토 #176) */
+  const i=items.indexOf(it); scene.remove(it.obj); if(i>=0){ items.splice(i,1); ldM=null; disposeTree(it.obj); } refresh();      /* 이미 지운 것이면 -1 → 맨 끝 부품이 지워졌다 (공통검토 #176) */
 }
 function reDims(it,d){
   const old=it.obj, n=makeBattery(d);
   n.position.copy(old.position); n.quaternion.copy(old.quaternion); n.userData.item=it; n.traverse(c=>{c.userData.item=it;});
-  scene.remove(old); scene.add(n); it.obj=n; if(sel===it) tc.attach(n); applyLook();
+  scene.remove(old); disposeTree(old); ldM=null; scene.add(n); it.obj=n; if(sel===it) tc.attach(n); applyLook();
 }
 
 /* ---------- 직렬화 / 되돌리기 / 저장 ---------- */
@@ -1780,7 +1781,7 @@ function serialize(){
     if(it.hidden) r.h=1; if(it.key==='HW_BAT') r.d=o.userData.dims; return r;});
 }
 function restore(arr){
-  select(null); items.slice().forEach(i=>{ scene.remove(i.obj); disposeTree(i.obj); }); items.length=0;      /* 되돌리기·작업 열기 때마다 부품 40여 개의 재질·글자 그림이 메모리에 쌓였다 — 함께 쓰는 부품 모양은 남긴다 (공통검토 #166) */
+  select(null); items.slice().forEach(i=>{ scene.remove(i.obj); disposeTree(i.obj); }); items.length=0; ldM=null;      /* 되돌리기·작업 열기 때마다 부품 40여 개의 재질·글자 그림이 메모리에 쌓였다 — 함께 쓰는 부품 모양은 남긴다 (공통검토 #166) */
   // 예전 저장 배치에서 연결판과 뒷다리 막대, 해당 나사를 제외한다.
   arr.filter(a=>a.t!=='P_W' && !/^U N (W|뒤)/.test(a.n) &&
     !(a.t==='HW_NEO' && /뒤/.test(a.n))).forEach(a=>addItem(a.t,{name:a.n,p:a.p,r:a.r,hidden:!!a.h,dims:a.d}));
@@ -1956,7 +1957,7 @@ $('#bSwap').onclick=()=>{
   const inGroup=n=>n.includes(tag)&&(which==='관절'||n.includes('아랫다리'));   // 관절을 바꾸면 그 아래 다리 전체, 아랫다리를 바꾸면 아랫다리 묶음만
   if(items.some(i=>i._flat)){flatten();resetFlatCache();}   // 자세를 취한 상태면 먼저 조립 자세로 돌림
   pushUndo(); select(null);
-  items.slice().filter(i=>inGroup(i.name)).forEach(i=>{scene.remove(i.obj);items.splice(items.indexOf(i),1);});
+  items.slice().filter(i=>inGroup(i.name)).forEach(i=>{scene.remove(i.obj);items.splice(items.indexOf(i),1);disposeTree(i.obj);ldM=null;});
   set[tE+tG].filter(a=>inGroup(a.n)).forEach(a=>addItem(a.t,{name:a.n,p:a.p,r:a.r}));
   refresh();applyLook();save();
   toast(tag+' '+which+': '+letter+' → '+flip+'  (지금 '+tE+'·'+tG+' 짝'+(which==='관절'?', 아래쪽 다리 전체가 새로 맞춰졌어요':', 아랫다리 묶음만 바뀌었어요')+')');
@@ -2111,7 +2112,7 @@ function splitMotionInputs(code){
   }
   for(const h of open)error(h.ln,'때마다 블록 끝에 }) 를 붙여요');
   const section=(from,to)=>raw.map((line,i)=>i>=from&&i<to?line:'').join('\n');
-  return {syntax,issues,start:section(0,startEnd),handlers:handlers.map(({input,thr,ln,end})=>({input,thr,ln,code:section(ln+1,end)}))};
+  return {syntax,issues,startEnd,start:section(0,startEnd),handlers:handlers.map(({input,thr,ln,end})=>({input,thr,ln,end,code:section(ln+1,end)}))};
 }
 function parseMotion(code,delay,moveScale=1){
   if(!hasInputCommands(code))return parseMotionBody(code,delay,moveScale);
@@ -2311,11 +2312,25 @@ function lowerDuring(code,delay){
   const lines=String(code||'').replace(/\r/g,'').split('\n');
   const plain=()=>lines.map((line,ln)=>({line,ln}));
   if(!hasDuringCommands(code))return plain();
-  const steps=parseMotion(code,delay), rows=steps.duringRows;
-  if(!rows)return plain();
-  const varying=[...rows.values()].some(values=>values.some(value=>JSON.stringify(value)!==JSON.stringify(values[0])));
-  if(varying)return steps.sourceTrace.map(({ln,display})=>({line:rows.has(ln)?"":lines[ln],display,ln,indent:/^[ \t]*/.exec(lines[ln])[0]}));
-  return lines.map((line,ln)=>rows.has(ln)?{line:"",display:rows.get(ln)[0],ln,indent:/^[ \t]*/.exec(line)[0]}:{line,ln});
+  const {start,startEnd,handlers}=hasInputCommands(code)?splitMotionInputs(code):{start:code,startEnd:lines.length,handlers:[]};
+  const source=plain(), result=[];
+  function append(steps,from,to){
+    const rows=steps.duringRows;
+    const varying=rows&&[...rows.values()].some(values=>values.some(value=>JSON.stringify(value)!==JSON.stringify(values[0])));
+    const entries=varying?steps.sourceTrace:source.slice(from,to);
+    for(const {ln,display} of entries){
+      result.push(rows?.has(ln)?{line:"",display:varying?display:rows.get(ln)[0],ln,indent:/^[ \t]*/.exec(lines[ln])[0]}:source[ln]);
+    }
+  }
+  const steps=parseMotionBody(start,delay);
+  append(steps,0,startEnd);
+  let next=startEnd;
+  for(const h of handlers){
+    result.push(...source.slice(next,h.ln+1));
+    append(parseMotionBody(h.code,steps.endDelay),h.ln+1,h.end);
+    next=h.end;
+  }
+  return result.concat(source.slice(next));
 }
 /* 코드 점검 — 학생에게 «몇 번째 줄이 왜 안 되는지, 어떻게 고치는지» 를 알려 준다. parseMotion · slotCompile 이 조용히 건너뛰는 줄을 모두 찾는다.
    알려진 줄(반복문 · Work · 쉬기 · 복귀 · WorkLst · strip.* · 변수 선언 · delay)은 오류로 세지 않는다. 돌려주는 값: [{ln, level:'error'|'warn', msg, fix}] */
@@ -2562,10 +2577,10 @@ async function runInputMotion(code,steps,remote){
       while(alive()){
         const now=await nextInputFrame();
         if(!alive())return;
-        if(!run.paused)offset=Math.min(duration,offset+(now-last)*run.sp);
+        if(!run.paused)offset=Math.min(duration,offset+Math.max(0,now-last)*run.sp);
         const finished=phase&&(phase.ended||phase.n>n);
         if(finished)offset=duration;
-        last=now;
+        last=Math.max(last,now);
         if(!run.inHandler)run.elapsed=(elapsed+offset)/1000;
         if(leds)neoAt(leds,(elapsed+offset)/1000);
         if(moves)applyD(from.map((v,j)=>v+(to[j]-v)*(duration?offset/duration:1)));
@@ -2600,33 +2615,33 @@ async function runInputMotion(code,steps,remote){
     if(inputRun===run){clearInputRun();RUNPOS.active=false;RUNLN=null;}
   }
 }
-async function runMotion(code,delay){
+async function runMotion(code,delay,moveScale=1){
   if(lintBlock(code,false,delay||25))return;
-  const steps=parseMotion(code,delay||25);
+  const steps=parseMotion(code,delay||25,moveScale);
   if(hasInputCommands(code))return runInputMotion(code,steps);
   clearInputRun();
   const tok=++motionTok; if(!steps.length){toast('실행할 동작이 아직 없어요. «⌨ 코드» 탭에서 블록을 넣은 뒤 다시 눌러요');return;}
-  { const tail=displayTailPause(steps); if(tail)steps.push({t:'pause',ms:tail,neoTail:true}); }
+  { const tail=displayTailPause(steps,moveScale); if(tail)steps.push({t:'pause',ms:tail,neoTail:true}); }
   StudioMatrix.cancel();
   neoCancel();
   const cut=motionCutMessage(code,steps.cutLine), lightHint=neoPlaybackHint(steps.some(s=>s.t==='led'||s.t==='neoanim'));
   if(cut||lightHint)toast(cut||lightHint);
   ensureFlat(); applyD(new Array(12).fill(0)); let D=new Array(12).fill(0), n=0, wc=0;      /* 언제나 기본 자세에서 시작 — 진짜 로봇도 «H,0»(기본 자세)부터 한다. 멈춘 자세에서 이어 가면 화면·로봇이 어긋나고 다리가 계속 꺾였다 (2026-12-02) */
-  RUNINFO={tok, code, sp:window.PLAYSPEED||1, t0:performance.now(), total:steps.reduce((a,s)=>a+(s.t==='pause'?s.ms:(s.t==='work'||s.t==='home')?Math.max(s.ms,30):0),0)/1000, nW:steps.filter(s=>s.t==='work').length};      /* 재생 막대가 진행을 그린다 */
+  RUNINFO={tok, code, sp:window.PLAYSPEED||1, t0:performance.now(), total:steps.reduce((a,s)=>a+motionStepMs(s,moveScale),0)/1000, nW:steps.filter(s=>s.t==='work').length};      /* 재생 막대가 진행을 그린다 */
   RUNPOS={active:true,D:D.slice(),w:-1};
   // The display and motion share a clock so a pause freezes both tracks at the same frame.
-  const leds=steps.duringRows?.size?ledEvents(steps):null;
+  const leds=steps.duringRows?.size?ledEvents(steps,moveScale):null;
   const run=RUNINFO;
   let elapsed=0;
   if(leds)run.elapsed=0;
   function playTimed(st,paint){
-    const duration=motionStepMs(st), rate=run.sp;
+    const duration=motionStepMs(st,moveScale);
     let last=performance.now(), offset=0;
     return new Promise(resolve=>{
       function frame(now){
         if(tok!==motionTok){resolve();return;}
-        if(!run.paused)offset=Math.min(duration,offset+(now-last)*rate);
-        last=now;
+        if(!run.paused)offset=Math.min(duration,offset+Math.max(0,now-last)*run.sp);
+        last=Math.max(last,now);
         run.elapsed=(elapsed+offset)/1000;
         neoAt(leds,run.elapsed);
         paint?.(duration?offset/duration:1);
@@ -2663,7 +2678,7 @@ async function runMotion(code,delay){
       D=to;
       continue;
     }
-    const dur=Math.max(st.ms,30); let done=0, last=performance.now();
+    const dur=motionStepMs(st,moveScale); let done=0, last=performance.now();
     await new Promise(res=>{const f=now=>{if(tok!==motionTok)return res(); if(RUNINFO)RUNINFO.live=performance.now();done+=Math.max(0,now-last)*(window.PLAYSPEED||1); last=Math.max(last,now); const k=Math.min(1,done/dur);applyD(from.map((v,i)=>v+(to[i]-v)*k));k<1?requestAnimationFrame(f):res();};requestAnimationFrame(f);});
     D=to;
   }
@@ -2692,7 +2707,7 @@ $('#pAsm').onclick=()=>{ if(!ensureRobot())return; stopMotion(); flatten(); curD
 $('#pBasic').onclick=()=>{ if(!ensureRobot())return; stopMotion(); ensureFlat(); applyD(new Array(12).fill(0)); toast('기본 자세 = Work(0,…,0)'); };
 $('#pRun').onclick=()=>{ if(window.hasPocketPreview?.()) { $('#pouchPlay').click(); return; } if(!ensureRobot())return; ensureFlat(); runMotion($('#pText').value,labRunDelay()); };
 $('#pStop').onclick=()=>{ stopMotion(); RUNLN=null; };      /* 줄을 눌러 본 뒤 ■ 중지해도 노란 실행 띠가 남았다 (공통검토 #193) */
-$('#pOne').onclick=()=>{ const m=$('#pText').value.match(/Work\s*\(([^)]*)\)/); if(!m){toast('Work(...) 가 없어요');return;} const a=m[1].split(',').map(Number); if(a.length<12){toast('값이 12개 필요해요');return;} if(!ensureRobot())return; stopMotion(); ensureFlat(); applyD(a.slice(0,12)); toast('Work 자세 적용'); };
+$('#pOne').onclick=()=>{ const m=$('#pText').value.match(/Work\s*\(([^)]*)\)/); if(!m){toast('Work(...) 가 없어요');return;} const a=m[1].split(',').map(Number); if(a.length<12){toast('값이 12개 필요해요');return;} if(!a.every(Number.isFinite)||m[1].split(',').some(v=>!v.trim())){toast('Work 안에 숫자만 써 주세요');return;} if(!ensureRobot())return; stopMotion(); ensureFlat(); applyD(a.slice(0,12)); toast('Work 자세 적용'); };
 $('#pGround').onchange=e=>{groundOn=e.target.checked;};
 
 /* ---------- 조립 설명서 v3 : 조립 영상 순서 · 유닛 1개씩(×개수, 거울 짝은 따로) · 선 연결·배터리 확대 · 전원 → 기본 자세 → 혼 ---------- */
@@ -3644,7 +3659,7 @@ async function ldLighten(prev){
 }
 
 /* ----- 안정 영역 보기: 바닥에 닿은 발 도형과 무게중심 그림자를 실시간으로 보여 줌 ----- */
-let ldOv=null, ldM=null, ldTimer=null;
+let ldOv=null, ldTimer=null;
 async function ldOverlayOn(){
   if(!ldM) ldM=await ldWith(async()=>ldModel());
   if(!ldOv){ ldOv=new THREE.Group(); scene.add(ldOv); }
@@ -3653,7 +3668,15 @@ async function ldOverlayOn(){
 }
 function ldOverlayOff(){ if(ldTimer){clearInterval(ldTimer);ldTimer=null;} if(ldOv)ldOv.visible=false; $('#pStabBox').style.display='none'; }
 function ldOverlayTick(){
-  if(!ldOv||!ldM)return; const M=ldM;
+  if(!ldOv)return;
+  if(!ldM){
+    ensureFlat();
+    if(!LEGTAGS.every(tag=>jointPoints(tag)&&neoPlateOf(tag))){ldOverlayOff(); $('#pStab').checked=false; return;}
+    const pose=curD.slice(), ground=groundOn;
+    try{ groundOn=false; ldM=ldModel(); }
+    finally{ groundOn=ground; applyD(pose); }
+  }
+  const M=ldM;
   const cn=ldContacts(M), minZ=cn.floor, P=cn.feet.map(f=>f.p).concat(cn.body);
   const cg=M.info.reduce((a,x)=>a.add(M.wc(x).multiplyScalar(x.m)),new THREE.Vector3()).divideScalar(M.W), st=ldStab(cg,P), bd=cn.flat, col=new THREE.Color(ldStabClass(st.margin,bd));
   if(cn.body.length&&!cn.flat&&cn.feet.length<=2)st.margin=Math.min(st.margin,-1);
@@ -4055,7 +4078,7 @@ function phOn(silent){
 }
 async function phOn_(silent, requestedMotion){
   if (!ensureRobot() || !await phLoad() || requestedMotion !== motionTok) return requestedMotion;
-  if (MODE.cur === 'robot') { stopMotion(); return requestedMotion; }      /* 불러오는 사이 보정 탭으로 옮겼으면 켜지 않는다 (화면 로봇이 보정값을 따라가야 해서) */
+  if (MODE.cur === 'robot' || MODE.cur === 'asm') { stopMotion(); return requestedMotion; }      /* 불러오는 사이 보정 탭으로 옮겼으면 켜지 않는다 (화면 로봇이 보정값을 따라가야 해서) */
   stopMotion();
   const activatedMotion = motionTok;
   if(typeof ldOverlayOff==='function'){ const c=$('#pStab'); if(c&&c.checked){c.checked=false; ldOverlayOff();} }
@@ -4083,17 +4106,17 @@ $('#pStop').addEventListener('click',()=>{ PH.paused=false; if(PH.on)PH.run=null
 $('#pStab').addEventListener('change',e=>{ if(PH.on&&e.target.checked){ e.target.checked=false; toast('물리 모드에서는 상태가 따로 표시돼요'); } },true);
 /* 동작 코드를 다루면 물리가 켜지고, 실행은 바로 물리로 한다 (부하 분석은 «부하 분석» 버튼을 눌렀을 때만). 「물리 끄기」를 누르면 예전처럼 단순 재생 */
 { const _rm=runMotion; let busy=false;
-  runMotion=async function(code,delay){
+  runMotion=async function(code,delay,moveScale){
     if(lintBlock(code,false,delay||25))return;      // 물리 모드(기본)로 실행하는 길도 같은 코드 점검을 따른다
-    if(!PH.userOff&&hasInputCommands(code)){ if(PH.on)phOff(true); attachNeoForCode(code); toast('입력 블록이 있어서 물리 없이 실행해요'); return _rm(code,delay); }      /* 물리 모드가 기본이라 막으면 입력 블록을 아예 못 돌렸다 */
-    if(PH.userOff){ attachNeoForCode(code); return _rm(code,delay); }
+    if(!PH.userOff&&hasInputCommands(code)){ if(PH.on)phOff(true); attachNeoForCode(code); toast('입력 블록이 있어서 물리 없이 실행해요'); return _rm(code,delay,moveScale); }      /* 물리 모드가 기본이라 막으면 입력 블록을 아예 못 돌렸다 */
+    if(PH.userOff){ attachNeoForCode(code); return _rm(code,delay,moveScale); }
     if(busy)return; busy=true;
     try {
       attachNeoForCode(code);
       const attempt = PH.on ? motionTok : await phOn(true);
       if (attempt !== motionTok) return;
-      if (!PH.on) return _rm(code,delay);
-      phRun(code,delay);
+      if (!PH.on) return _rm(code,delay,moveScale);
+      phRun(code,delay,moveScale);
     } finally { busy=false; }
   }; }
 // (동작 코드는 이제 사이드바에 항상 있으므로, 물리는 «실행»을 누를 때 켜진다)
@@ -5010,8 +5033,8 @@ function neoResume(list,t,rate){
   NEO.anim={...list._neo.anim};
   neoContinue(t*1000,rate);
 }
-function ledEvents(steps){   // 물리 없이(각도만) 재생·GIF 할 때: 코드의 시각별 색 목록
-  const ev=[]; let t=0; steps.forEach(s=>{ if(displayEvent(s)){ ev.push({t,s}); return; } t+=(s.t==='pause'?s.ms:Math.max(s.ms,30))/1000; }); return ev;
+function ledEvents(steps,moveScale=1){   // 물리 없이(각도만) 재생·GIF 할 때: 코드의 시각별 색 목록
+  const ev=[]; let t=0; steps.forEach(s=>{ if(displayEvent(s)){ ev.push({t,s}); return; } t+=motionStepMs(s,moveScale)/1000; }); return ev;
 }
 
 /* --- 달기 · 빼기 --- */
@@ -5698,6 +5721,7 @@ function musApi(){
 }
 function musResetConn(){ clearTimeout(MUS.readyT); MUS.readyT=null; MUS.connecting=false; }
 function musDropPending(all=false){ musResetConn(); if(MUS.yt&&(all||!MUS.ready)){ ++MUS.pTok; const yt=MUS.yt; MUS.yt=null; MUS.ready=false; try{ yt.destroy&&yt.destroy(); }catch(e){} const host=document.querySelector('#musBox .musDet'); if(host&&!$('#musPlayer'))host.innerHTML='<div id="musPlayer"></div>'; } }
+let musicRequest=0;
 async function musCue(){
   const v=musVideo(), box=$('#musBox'); if(!box)return; box.hidden=!v; if(!v){ musStop(); musDropPending(true); return; }
   const on=$('#musOn').checked; musSlow(); document.querySelectorAll('#musBox .musDet').forEach(d=>{ d.style.display=on?(d.classList.contains('musDet')&&d.querySelector('#musPlayer')?'block':'flex'):'none'; });
@@ -5716,7 +5740,7 @@ async function musCue(){
         events:{onReady:()=>{ if(ptok!==MUS.pTok)return; musResetConn(); MUS.ready=true; if(MUS.cur&&MUS.cur!==v.id)try{ MUS.yt.cueVideoById(MUS.cur); }catch(e){}      /* 준비 전에 곡을 바꿨으면 새 곡으로 (공통검토 #118) */ musMsg('«실행»을 누르면 음악과 로봇이 함께 시작해요'); },onStateChange:musState,onError:e=>{ if(ptok!==MUS.pTok)return; musResetConn(); musErr(e); }}}); }
     catch(e){ musDropPending(); musMsg('유튜브가 이 학교망에서 막혀 있는 것 같아요 — 🎵 내 음악 파일(MP3)로 해 보세요',true,true); }
   }
-  else { if(MUS.cur!==v.id){ MUS.cur=v.id; musStop(); if(MUS.ready)MUS.yt.cueVideoById(v.id); } if(MUS.ready){ musResetConn(); musMsg('«실행»을 누르면 음악과 로봇이 함께 시작해요'); } }
+  else { if(MUS.cur!==v.id){ MUS.cur=v.id; musStop(true); if(MUS.ready)MUS.yt.cueVideoById(v.id); } if(MUS.ready){ musResetConn(); musMsg('«실행»을 누르면 음악과 로봇이 함께 시작해요'); } }
 }
 function musState(e){ if(e.target && e.target!==MUS.yt)return; if(e.data===1){ MUS.playT=performance.now(); MUS.wakeStart?.(); } if(e.data===0&&MUS.active){ MUS.active=false; } }
 function musErr(e){ const c=e&&e.data; if(c===153){ musFileNote(); MUS.active=false; return; } musMsg(c===101||c===150?'이 영상은 여기서 재생할 수 없어요 (영상 주인이 막아 둠) — 로봇만 움직여요':'유튜브 영상을 불러오지 못했어요 (오류 '+c+') — 로봇만 움직여요',true,true); MUS.active=false; MUS.badId=MUS.cur; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; }      /* 이 영상은 못 튼다고 기억 — 다음 ▶ 에서 «유튜브 ▶ 를 눌러요» 로 덮어써 학생이 따를 수 없었다 (공통검토 #182) */
@@ -5724,7 +5748,7 @@ function musFileNote(){        // 파일로 열었을 때(또는 오류 153): �
   const p=$('#musPlayer'); if(p&&!MUS.yt)p.innerHTML='<div style="height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center;font-size:13px;color:#ffd166">이 화면은 파일로 열려 있어서<br>유튜브 음악을 재생할 수 없어요<a href="'+MUS_WEB+'" target="_blank" rel="noopener" style="padding:6px 12px;border-radius:8px;background:#4a9eff;color:#fff;text-decoration:none;font-weight:700">🌐 인터넷 주소로 열기</a></div>';
   musMsg('파일(더블클릭)로 열면 유튜브가 재생을 막아요 — 인터넷 주소로 열면 음악과 함께 재생돼요',true,true);
 }
-function musStop(){ MUS.generation=(MUS.generation||0)+1; MUS.usbStarted=false; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; MUS.active=false; MUS.vidOn=false; MUS.run=null; try{ if(MUS.ready&&MUS.yt)MUS.yt.pauseVideo(); }catch(e){} }
+function musStop(cueChange=false){ if(!cueChange)musicRequest++; MUS.generation=(MUS.generation||0)+1; MUS.usbStarted=false; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; MUS.active=false; MUS.vidOn=false; MUS.run=null; try{ if(MUS.ready&&MUS.yt)MUS.yt.pauseVideo(); }catch(e){} }
 function musCodeEnd(){ try{ return parseMotion($('#pText').value,Number($('#pDelay').value)||25).reduce((a,s)=>a+(s.t==='work'||s.t==='home'?Math.max(s.ms,30):(s.ms||0)),0)/1000; }catch(e){ return 0; } }       // 지금 코드가 끝나는 시간(초)
 function musArm(usb=false){             // «실행»을 누른 순간: 영상을 처음으로 돌리고(필요하면 조금 늦게) 재생, 로봇 시계를 영상에 묶는다
   const v=musVideo(); if(document.body.dataset.mode!=='code'||!v||!$('#musOn').checked||!MUS.ready||!/^https?:$/.test(location.protocol))return false;
@@ -5810,18 +5834,20 @@ async function musKinematic(code,delay){      // 물리를 끈 «단순 재생»
   } finally { if(window.MUSKIN===MK)window.MUSKIN=null; }
   if(tok===motionTok){ window.RobotMissions?.finished(code); toast('동작 끝'); }
 }
-{ const _rmMus=runMotion; runMotion=async function(code,delay){ if(MUS.active&&typeof PH!=='undefined'&&PH.userOff&&!hasInputCommands(code)){ attachNeoForCode(code); return musKinematic(code,delay); } return _rmMus(code,delay); }; }
+{ const _rmMus=runMotion; runMotion=async function(code,delay){ if(MUS.active&&typeof PH!=='undefined'&&PH.userOff&&!hasInputCommands(code)){ attachNeoForCode(code); return musKinematic(code,delay); } return _rmMus(...arguments); }; }
 /* 단추 연결: «실행» 보다 먼저 음악을 준비, 일시정지·중지·곡 바꾸기 */
 // USB 전송 대기열을 먼저 채우고 영상 시간이 진행된 뒤 GO를 한 번만 보낸다.
 window.waitMusicStart=async(v,alive)=>{
-  const generation=MUS.generation, start=performance.now();
-  const valid=()=>alive() && generation===MUS.generation && document.body.dataset.mode==='code' &&
+  const request=musicRequest, start=performance.now();
+  const valid=()=>alive() && request===musicRequest && document.body.dataset.mode==='code' &&
     $('#musOn').checked && musVideo()?.id===v.id && !document.hidden;
+  if(!MUS.connecting&&(!MUS.ready||MUS.cur!==v.id))musCue();
   musMsg('음악이 시작될 때까지 로봇이 기다려요.');
   let armed=false, prior=-1, armedAt=Infinity;
   while(valid() && performance.now()-start<60000){
     if(MUS.badId===v.id)break;
     if(MUS.ready&&MUS.cur===v.id){
+      if(musUserOff(v.n)>0)return; // 첫 RUN에서 musArm이 보정 시간만큼 음악을 늦춘다
       if(!armed){armedAt=performance.now();if(!musArm(true))break;armed=true;}
       if(!MUS.active)break;
       const t=MUS.yt.getCurrentTime(), playing=MUS.yt.getPlayerState()===1;
@@ -5842,7 +5868,7 @@ window.waitMusicStart=async(v,alive)=>{
       MUS.wakeStart=wake;
     });
   }
-  if(generation===MUS.generation)musStop();
+  if(request===musicRequest)musStop();
   throw Error('음악이 준비되지 않아 멈췄어요. 영상을 확인하고 다시 실행해 주세요.');
 };
 $('#pRun').addEventListener('click',event=>{
@@ -5853,13 +5879,13 @@ $('#pRun').addEventListener('click',event=>{
   if(!ok)return;      /* 코드 오류·빈 코드로 로봇이 안 움직이는데 음악만 나왔다 (공통검토 #177) */
   if(window.RobotUI&&RobotUI.willTake&&RobotUI.willTake())return;      /* 진짜 로봇이 먼저 받으면, 로봇이 출발할 때 다시 눌리는 그때 음악을 켠다 — 두 번 켜졌다 (#177) */
   const v=musVideo();
-  if(v&&document.body.dataset.mode==='code'&&$('#musOn').checked&&!MUS.ready&&/^https?:$/.test(location.protocol)&&(window.PLAYSPEED||1)===1){
+  if(!window.RobotUI?.screenOnly?.()&&v&&document.body.dataset.mode==='code'&&$('#musOn').checked&&!MUS.ready&&/^https?:$/.test(location.protocol)&&(window.PLAYSPEED||1)===1){
     event.stopImmediatePropagation();event.preventDefault();
-    const generation=MUS.generation,deadline=performance.now()+15000;
+    const request=musicRequest,deadline=performance.now()+15000;
     musMsg('영상을 불러오고 있어요. 준비되면 함께 시작해요.');
     if(!MUS.connecting)musCue();
     const retry=()=>{
-      if(generation!==MUS.generation||c!==$('#pText').value||musVideo()?.id!==v.id||document.hidden||document.body.dataset.mode!=='code'||!$('#musOn').checked)return;
+      if(request!==musicRequest||c!==$('#pText').value||musVideo()?.id!==v.id||document.hidden||document.body.dataset.mode!=='code'||!$('#musOn').checked)return;
       if(MUS.ready&&MUS.cur===v.id){$('#pRun').click();return;}
       if(performance.now()>deadline||MUS.badId===v.id){musMsg('영상 연결을 확인하고 다시 실행해 주세요.',true);return;}
       MUS.armT.push(setTimeout(retry,80));
@@ -5872,14 +5898,26 @@ $('#pStop').addEventListener('click',()=>{ musStop(); musMsg('멈췄어요 — �
 $('#pPause').addEventListener('click',()=>{ if(!MUS.active||!MUS.ready)return; setTimeout(()=>{ const physPaused=typeof PH!=='undefined'&&PH.run?PH.paused:null; let pause;
     if(physPaused!=null)pause=physPaused; else return;      /* 물리를 끈 재생은 일시정지가 안 된다고 안내하면서 뒤에서는 음악·로봇을 멈췄다 — 안내대로 멈추지 않는다 (공통검토 #178) */
     try{ pause?MUS.yt.pauseVideo():MUS.yt.playVideo(); }catch(e){} },0); });
-$('#songSel').addEventListener('change',()=>{ musCue(); });
+$('#songSel').addEventListener('change',()=>{ musicRequest++; musCue(); });
 $('#musSlowFix').addEventListener('click',()=>{ const b=document.querySelector('#pbSpeed button[data-s="1"]'); if(b)b.click(); musSlow(); musMsg('1배로 바꿨어요 — 빨간 ▶ 를 누르면 음악과 로봇이 함께 시작해요'); });
 $('#musOff').addEventListener('change',()=>{ const n=musSongNo(); if(!n)return; const v=Math.round(Number($('#musOff').value)||0); try{ v?localStorage.setItem('mus_sync_'+n,JSON.stringify({v,base:musBase(n)})):localStorage.removeItem('mus_sync_'+n); }catch(e){} toast('싱크 '+(v>0?'+':'')+v+'ms — 다음 실행부터 적용돼요'); });
 function musSetEnd(n,v){ v=Math.round(v*10)/10; $('#musEnd').value=String(v); try{ v===(SONG_END[n]||0)?localStorage.removeItem('mus_end_'+n):localStorage.setItem('mus_end_'+n,JSON.stringify({v,base:SONG_END[n]||0})); }catch(e){} }
 $('#musEnd').addEventListener('change',()=>{ const n=musSongNo(); if(!n)return; musSetEnd(n,Number($('#musEnd').value)||0); toast('끝 맞춤 '+$('#musEnd').value+'초 — 다음 실행부터 적용돼요'); });
 $('#musMark').addEventListener('click',()=>{ const n=musSongNo(); if(!n||!MUS.active||!MUS.vidOn||MUS.raw==null){ toast('음악과 함께 실행하는 중에, 영상 속 로봇이 마지막 동작을 마치는 순간 누르세요'); return; }
   const x=MUS.raw-MUS.codeEnd; musSetEnd(n,x); toast('끝 맞춤 '+(x>0?'+':'')+x.toFixed(1)+'초로 저장했어요 — «실행»을 다시 누르면 적용돼요'); });
-$('#musPlay').addEventListener('click',async()=>{ if(!$('#musOn').checked){ $('#musOn').checked=true; await musCue(); for(let i=0;i<50&&MUS.connecting&&!MUS.ready;i++)await new Promise(r=>setTimeout(r,100)); } $('#pRun').click(); });       /* 음악 상자 안 ▶ = «실행» (음악과 로봇이 함께 시작) */
+$('#pText').addEventListener('input',()=>{musicRequest++;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)musicRequest++;});
+$('#musPlay').addEventListener('click',async()=>{
+  const request=++musicRequest, code=$('#pText').value, song=$('#songSel').value, id=musVideo()?.id;
+  const valid=()=>request===musicRequest && !document.hidden && document.body.dataset.mode==='code' &&
+    $('#musOn').checked && $('#pText').value===code && $('#songSel').value===song && musVideo()?.id===id;
+  if(!$('#musOn').checked){
+    $('#musOn').checked=true;
+    await musCue();
+    for(let i=0;i<50&&valid()&&MUS.connecting&&!MUS.ready;i++)await new Promise(r=>setTimeout(r,100));
+  }
+  if(valid())$('#pRun').click();
+});
 $('#musOn').addEventListener('change',()=>{ if(!$('#musOn').checked)musStop(); musCue(); });
 /* 3D 화면 위 안내: 음악과 함께 재생 중임을 크게 보여 준다 */
 (function(){ const b=document.createElement('div'); b.id='musBadge'; b.style.cssText='position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:20;padding:6px 14px;border-radius:999px;background:#1b2236e6;border:1px solid #ffd166;color:#ffd166;font-weight:700;font-size:14px;pointer-events:none;display:none;white-space:nowrap';
@@ -6276,7 +6314,13 @@ async function pcSeek(T){      // 실행 시각 T 초로 간다 (멈춘 채로).
    물리: PH.speed 로 시뮬레이션 시계를 늦춘다. 물리 없이: runMotion 이 Work·쉼 시간을 늘린다. 음악과 함께 재생은 1배에서만 */
 window.PLAYSPEED=1;
 (function(){ const box=$('#pbSpeed'); if(!box)return;
-  const set=(v,save)=>{ if(typeof RUNINFO!=='undefined'&&RUNINFO&&RUNINFO.elapsed==null&&!RUNINFO.remote&&RUNINFO.t0!=null){ const now=performance.now(), played=(now-RUNINFO.t0)*(RUNINFO.sp||1); RUNINFO.sp=v; RUNINFO.t0=now-played/v; }      /* 재생 막대도 바뀐 속도로 이어 간다 */ window.PLAYSPEED=v; if(typeof PH!=='undefined')PH.speed=v; box.querySelectorAll('button').forEach(b=>{ const selected=Number(b.dataset.s)===v; b.classList.toggle('on',selected); b.setAttribute('aria-pressed',String(selected)); }); if(typeof musSlow==='function')musSlow(); if(save){ try{ WorkStorage.setItem('robot_speed',String(v)); }catch(_){} } };
+  const set=(v,save)=>{ if(typeof RUNINFO!=='undefined'&&RUNINFO&&!RUNINFO.remote){
+    if(RUNINFO.elapsed==null&&RUNINFO.t0!=null){
+      const now=performance.now(), played=(now-RUNINFO.t0)*(RUNINFO.sp||1);
+      RUNINFO.t0=now-played/v;
+    }
+    RUNINFO.sp=v;
+  }      /* 재생 막대도 바뀐 속도로 이어 간다 */ window.PLAYSPEED=v; if(typeof PH!=='undefined')PH.speed=v; box.querySelectorAll('button').forEach(b=>{ const selected=Number(b.dataset.s)===v; b.classList.toggle('on',selected); b.setAttribute('aria-pressed',String(selected)); }); if(typeof musSlow==='function')musSlow(); if(save){ try{ WorkStorage.setItem('robot_speed',String(v)); }catch(_){} } };
   box.addEventListener('click',e=>{ const b=e.target.closest('button[data-s]'); if(!b)return; const v=Number(b.dataset.s); set(v,true);
     if(v!==1&&typeof MUS!=='undefined'&&MUS.active){ musStop(); musMsg('느리게 볼 때는 음악 없이 로봇만 움직여요'); }
     toast(v===1?'보통 빠르기로 움직여요':'절반 속도로 움직여요 — 코드 줄을 따라가며 보세요'); });
@@ -6506,7 +6550,7 @@ function restoreScreen(){ syncScreen(); drawScreen(); }
 <script src="show-preview/pouch.js?v=rb1229"></script>
 <script src="show-preview/code_blocks.js?v=rb1229"></script>
 <script src="show-preview/robot_suggest.js?v=z41228"></script>
-<script src="show-preview/gallery.js?v=rb1229"></script>
+<script src="show-preview/gallery.js?v=rb1229b"></script>
 <script src="show-preview/lab_view.js?v=rb1229"></script>
  <script src="show-preview/missions.js?v=z41228"></script>
 <script src="show-preview/feedback.js?v=z41228"></script>
@@ -6626,7 +6670,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 <script src="show-preview/coop_ui.js?v=rb1229"></script>
 <script src="show-preview/show_mission.js?v=rb1229"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
-<script src="show-preview/robot_ui.js?v=rb1229"></script>
+<script src="show-preview/robot_ui.js?v=rb1229b"></script>
 <script src="show-preview/connect_help.js?v=cn1226" defer></script>
 <script>
 /* CSS 의 :has( ) 는 쓰지 않는다 — 글자 하나만 바뀌어도 화면 전체의 꾸밈을 다시 계산해서, 코드를 실행할 때 로봇이 버벅거렸다 (2026-12-25 실측 1초에 13번 → 49번).
