@@ -74,7 +74,10 @@ export class Player {
   }
   get sound() { return !!this.music && !this.music.missing; }
   /** 음악이 준비됐는가 (유튜브는 영상이 열릴 때까지) */
-  async musicReady(current = () => true) { while (current() && this.tracks.length && this.musicText !== (this.tracks[0]?.song.audioName || '')) await new Promise(r => setTimeout(r, 40)); if (current()) await this.yt?.ready; }
+  async musicReady(current = () => true) { while (current() && this.tracks.length && this.musicText !== (this.tracks[0]?.song.audioName || '')) await new Promise(r => setTimeout(r, 40)); if (!current()) return;
+    if (this.yt?.failed) this.setMusic(this.music);
+    await this.yt?.ready;
+  }
   /* 음악이 실제로 흐르는가. 유튜브 광고·버퍼링 동안은 거짓 */
   get moving() { return this.yt ? this.yt.moving : !this.file.paused && !this.file.seeking && this.file.readyState > 2; }
   /* ---- 시계 ---- */

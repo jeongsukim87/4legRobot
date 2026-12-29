@@ -34,7 +34,7 @@ export class Live {
   beginStored(no, lead = 1500) { const at = this.#from() + lead; this.run = this.run % 15 + 1; this.zero = at; this.stored = no; this.tracks = []; this.on = true; this.#clock(true); return at; }
   /** 음악이 실제로 흐르는 자리에 시계를 맞춘다. t = 지금 로봇이 있어야 할 곡 시각(초) */
   follow(t) { if (!this.on) return; const z = this.now() - t * 1000, d = z - this.zero; if (Math.abs(d) > 60) this.zero = z; else if (Math.abs(d) > 4) this.zero += d * .15; }
-  pause() { this.on = false; this.until = 0; this.#clock(true); }
+  pause() { const stopping = this.on; this.on = false; this.until = 0; this.#clock(true, stopping); }
   /* 새로 시작하는 때. 기본 자세로 가던 중이면 그 끝 시각을 잊고, 비상 멈춤 신호를 뿌리는 동안이면 그것이 끝난 뒤로 잡는다 */
   #from() { this.until = 0; this.late = this.quiet > this.now(); return Math.max(this.now(), this.quiet); }
   /** 기본 자세로 */
@@ -43,15 +43,15 @@ export class Live {
   stop() { this.link.send('S'); this.#halt(); }
   #halt() { this.on = false; this.tracks = []; this.until = 0; this.halted = this.now(); this.quiet = this.halted + 1600; }
   get songMs() { return this.now() - this.zero; }
-  #clock(force) {
+  #clock(force, stopping = false) {
     if (!this.ready || this.quiet > this.now()) return; const start = this.zero + this.offset + this.adjust, b = clockBytes({ run: this.run, ms: this.on ? 0 : this.songMs || 0, last: [this.tracks[0]?.sent || 0, this.tracks[1]?.sent || 0], roles: this.on || this.own === null ? this.roles : this.own, part: this.part & ~this.resting, on: this.on, stored: this.on ? this.stored || 0 : 0 });
-    if (!this.on) b.fill(0, 1, 4); const line = 'C' + String(Math.round(this.on ? start : 0)).padStart(12) + signed(b); if (!force && line === this.clockLine && this.now() - this.sentClock < 500) return; this.clockLine = line; this.sentClock = this.now(); this.link.send(line);
+    if (!this.on) b.fill(0, 1, 4); const line = 'C' + String(Math.round(this.on ? start : 0)).padStart(12) + signed(b); if (!force && line === this.clockLine && this.now() - this.sentClock < 500) return; this.clockLine = line; this.sentClock = this.now(); this.link.send(line, stopping);
   }
   #send(k, i) { const j = k.list[i], b = (j.pose ? motionBytes : lightBytes)(j, i, this.run, k.k); k.at[i] = this.now(); this.link.send('P' + signed(b)); }
   /** 50ms 마다 부른다 */
   tick() {
     const now = this.now(); if (now - this.lastPing > (this.pings.length < 8 ? 120 : 1000)) { if (this.waitPing && now - this.waitPing.at > 900) this.waitPing = null; if (!this.waitPing) this.ping(); }
-    if (this.until && now > this.until) { this.until = 0; this.on = false; }
+    if (this.until && now > this.until) this.pause();
     if (this.quiet > now) return; if (this.late) { this.late = false; this.#clock(true); }      // 비상 멈춤을 뿌리는 동안 보낸 것은 버려진다
     if (this.on) { const ms = this.songMs; let room = 12, more = false;      // 한 번에 몰아 보내지 않는다
       for (const k of this.tracks) { let next = k.next || 0; while (next < k.list.length && k.list[next].ms < ms) next++; k.next = next;

@@ -2,13 +2,13 @@
    학생 별명과 누가 맡았는지는 담지 않는다. 불러올 때는 지금 있는 곡을 지우지 않는다. */
 import * as music from './music.js'; import { okCal } from './generate.js';
 
-const FORMAT = 'big-show', VERSION = 1, LIMIT = 250 * 1048576, MOST = 500;      // MOST = 한 곡의 구간 수
+const FORMAT = 'big-show', VERSION = 1, LIMIT = 250 * 1048576, MOST = 500, CODE = 300000;      // MOST = 한 곡의 구간 수
 const text = (v, n) => String(v ?? '').slice(0, n), num = v => Number.isFinite(+v) ? +v : 0, clamp = (v, a, b) => Math.max(a, Math.min(b, num(v)));
 const RESTS = ['3', '5', '10', '20', 'hand'];
-const sectionsOf = list => (Array.isArray(list) ? list : []).filter(s => s && typeof s === 'object').slice(0, MOST).map(s => ({ name: text(s.name, 40), start: num(s.start), end: num(s.end), off: num(s.off), code: text(s.code, 300000) }));
+const sectionsOf = (list, limit) => (Array.isArray(list) ? list : []).filter(s => s && typeof s === 'object').map(s => ({ name: text(s.name, 40), start: num(s.start), end: num(s.end), off: num(s.off), code: text(s.code, limit) }));
 /* 이름은 서버와 똑같이 다듬어야 같은 곡을 알아본다 */
 const name = (v, n) => String(v ?? '').trim().slice(0, n);
-const songOf = s => ({ title: name(s?.title, 40) || '이름 없는 곡', tempo: +s?.tempo === 25 ? 25 : 20, audioName: music.pack(music.parse(text(s?.audioName, 80))), sections: sectionsOf(s?.sections) });
+const songOf = (s, limit) => ({ title: name(s?.title, 40) || '이름 없는 곡', tempo: +s?.tempo === 25 ? 25 : 20, audioName: music.pack(music.parse(text(s?.audioName, 80))), sections: sectionsOf(s?.sections, limit) });
 const same = s => JSON.stringify([name(s.title, 40), s.tempo, s.audioName, sectionsOf(s.sections)]);
 const to64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
 const from64 = (t, type) => new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))], { type });
@@ -18,7 +18,7 @@ export function plain({ songs, show, robots, rest, adjust }) {
   const at = new Map(songs.map((s, i) => [s.id, i])), slot = id => at.has(id) ? at.get(id) : null;
   return {
     show: { title: name(show.title, 40), team: num(show.team), rest: String(rest), adjust: num(adjust), slots: show.slots.map(x => ({ a: slot(x.a), b: slot(x.b) })).filter(x => x.a !== null) },
-    songs: songs.map(songOf),
+    songs: songs.map(s => songOf(s)),
     robots: robots.map(r => ({ no: r.no, name: name(r.name, 30), role: r.role === 'B' ? 'B' : 'A', cal: r.cal.map(Number) })),
   };
 }
@@ -27,6 +27,11 @@ export function stamp(now) { let n = 5381; const songs = [...now.songs].sort((a,
 
 /** 파일 내용 만들기 → { text, missing: 음악을 못 담은 곡 이름, music: 담은 음악 수 } */
 export async function make(now, memory = {}, find = music.find) {
+  for (const s of now.songs) {
+    if (s.sections.length > MOST) throw new Error(`«${s.title}»의 구간이 500개를 넘어요. 곡을 나눠 주세요.`);
+    const i = s.sections.findIndex(x => x.code.length > CODE);
+    if (i >= 0) throw new Error(`«${s.title}»의 ${i + 1}번째 구간이 30만 자를 넘어요. 구간을 나눠 주세요.`);
+  }
   const data = plain(now), files = new Map(), missing = []; let size = 0;
   for (const [i, s] of now.songs.entries()) {
     const m = music.parse(s.audioName); if (m?.kind !== 'file') continue;
@@ -40,9 +45,10 @@ export async function make(now, memory = {}, find = music.find) {
 }
 
 /** 이 글이 빅 공연 파일이면 내용을, 아니면 null 을 준다 */
-export function read(body) {
+export function read(body, multiple = false) {
   let d; try { d = JSON.parse(body); } catch { return null; }
   if (d?.format !== FORMAT) return null;
+  if (multiple) throw new Error('빅 공연 파일은 하나만 따로 골라 주세요.');
   if (!(d.version <= VERSION)) throw new Error('더 새로운 빅 공연에서 만든 파일이에요. 화면을 새로 고친 뒤 다시 열어 주세요.');
   if (!Array.isArray(d.songs) || !Array.isArray(d.robots) || !Array.isArray(d.show?.slots)) throw new Error('공연 파일이 깨졌어요. 다른 파일을 골라 주세요.');
   const ok = i => Number.isInteger(i) && i >= 0 && i < d.songs.length, nos = new Set();
@@ -51,7 +57,7 @@ export function read(body) {
       d.show.slots.length > 12 || d.show.slots.some(x => !ok(x?.a) || (x.b != null && !ok(x.b))))
     throw new Error('공연 파일의 곡이나 순서가 깨졌어요. 다른 파일을 골라요.');
   return {
-    savedAt: Date.parse(d.savedAt) || 0, songs: d.songs.map(songOf),
+    savedAt: Date.parse(d.savedAt) || 0, songs: d.songs.map(s => songOf(s, CODE)),
     show: { title: name(d.show.title, 40) || '우리 공연', team: Math.round(clamp(d.show.team, 0, 50)), rest: RESTS.includes(d.show.rest) ? d.show.rest : '5', adjust: Math.round(clamp(d.show.adjust, -400, 400)), slots: d.show.slots.map(x => ({ a: x.a, b: x.b ?? null })) },
     robots: d.robots.filter(r => Number.isInteger(r?.no) && r.no >= 1 && r.no <= 10 && okCal(r.cal) && !nos.has(r.no) && nos.add(r.no)).map(r => ({ no: r.no, name: name(r.name, 30) || r.no + '번 로봇', role: r.role === 'B' ? 'B' : 'A', cal: r.cal.map(Number) })),
     memory: d.memory && typeof d.memory === 'object' ? d.memory : {},

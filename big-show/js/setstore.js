@@ -125,12 +125,13 @@ export class SetStore extends SheetStore {
   async gallery() {
     const { api, ban, key } = this.#link;
     if (!this.isHost) return { url: api, ban, key };
-    const mine = this.roomInfo?.ban;
-    if (this.#gallery?.ban !== mine) {
+    const mine = this.roomInfo?.ban, room = this.roomId;
+    if (this.#gallery?.ban !== mine || this.#gallery?.room !== room) {
       const group = (await this.links()).classes.find(c => c.ban === mine);
-      this.#gallery = group ? { url: api, ban: mine, key: group.key } : null;
+      if (room !== this.roomId || mine !== this.roomInfo?.ban) return null;
+      this.#gallery = group ? { room, ban: mine, link: { url: api, ban: mine, key: group.key } } : null;
     }
-    return this.#gallery;
+    return this.#gallery?.link ?? null;
   }
   async linkFor(ban) {
     const { classes, showUrl } = await this.links(), group = classes.find(c => c.ban === ban);

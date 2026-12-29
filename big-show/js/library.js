@@ -28,8 +28,13 @@ export function exampleSong(x, M, { SONG_YT, SONG_LEAD, SONG_END, MEDLEY_TIMING 
 /* ---- 갤러리 ---- */
 const csv = text => { const rows = []; let row = [], f = '', q = false; for (let i = 0; i < text.length; i++) { const c = text[i]; if (c === '"') { if (q && text[i + 1] === '"') { f += '"'; i++; } else q = !q; } else if (!q && c === ',') { row.push(f); f = ''; } else if (!q && (c === '\n' || c === '\r')) { if (c === '\r' && text[i + 1] === '\n') i++; rows.push([...row, f]); row = []; f = ''; } else f += c; } rows.push([...row, f]); return rows.slice(1).map(([name, cat, nick, code]) => ({ name, cat, nick, code })); };
 const fetchText = async (url, how) => { let r; try { r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(20000) }); } catch { throw new Error('갤러리에 닿지 못했어요. 인터넷 연결을 확인해 주세요.'); } if (!r.ok) throw new Error('갤러리를 읽지 못했어요. 잠시 뒤 다시 해 주세요.'); return r[how](); };
-let own = null; export const useRoom = r => { own = r; };      // 방에 들어와 있으면 그 반의 갤러리를 읽는다
-const room = () => { if (own) return own; try { const r = JSON.parse(localStorage.getItem('robot_gallery')), u = new URL(r.url); return u.origin === 'https://script.google.com' && r.ban && r.key ? r : null; } catch { return null; } };
+// 방 밖(undefined)에서만 브라우저의 연결을 써요. 방 정보가 없으면(null) 기다려요.
+let own; export const useRoom = r => { own = r; };
+const room = () => { if (own !== undefined) return own; try { const r = JSON.parse(localStorage.getItem('robot_gallery')), u = new URL(r.url); return u.origin === 'https://script.google.com' && r.ban && r.key ? r : null; } catch { return null; } };
+export const galleryKey = () => {
+  const r = room();
+  return r && !r.localOnly ? JSON.stringify([r.url, r.ban, r.key]) : null;
+};
 export const hasRoom = () => { const r = room(); return !!r && !r.localOnly; };
 /** where: world 모두 · class 우리 반 · school 우리 학교 · mine 내 공연 보관함 → 공연만 [{ name, nick, show }] */
 export async function gallery(where) {
