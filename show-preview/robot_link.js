@@ -42,7 +42,7 @@ class MockRobot {
       let sum = 0;
       for (const ch of this.slotE) sum = (sum * 31 + ch.charCodeAt(0)) % 65521;
       this.emit('EC,' + this.slotE.length + ',' + sum);
-      this.emit('OK,0,' + this.free());
+      this.emit('OK,0,' + this.free() + ',' + c);
     }
     else if (c === 'RUNE') {
       this.emit('OK,0,' + this.free());
@@ -97,8 +97,8 @@ class MockRobot {
       this.q.push({ c, n: num(1), v: p.slice(2).map(Number), input:p[2] }); this.emit('OK,' + num(1) + ',' + this.free());
       if (this.running && !this.busy) this.next();
     }
-    else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.late = false; this.t0 = performance.now(); this.due = 0; this.next(); } this.emit('OK,0,' + this.free()); }
-    else if (c === 'FIN') { this.fin = true; this.emit('OK,0,' + this.free()); if (this.running && !this.busy && !this.q.length) this.next(); }
+    else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.late = false; this.t0 = performance.now(); this.due = 0; this.next(); } this.emit('OK,0,' + this.free() + ',' + c); }
+    else if (c === 'FIN') { this.fin = true; this.emit('OK,0,' + this.free() + ',' + c); if (this.running && !this.busy && !this.q.length) this.next(); }
     else if (c === 'STOP') {
       if (this.slotRun) {
         clearTimeout(this.slotTimer);
@@ -290,7 +290,9 @@ export class RobotLink {
       const info = { ver: +p[1], limit: +p[2], cal: p.slice(3, 15).map(Number) };
       this.firmware = info; this.limit = info.limit; if (this.waitHello) { this.waitHello(info); this.waitHello = null; }
     } else if (c === 'OK') {
-      if (/^\d+$/.test(p[1]) && this.waitAck && !this.waitAck.armed && this.waitAck.n === Number(p[1]) && (!p[3] || !this.waitAck.cmd || p[3] === this.waitAck.cmd)) {      /* 새 로봇 코드는 번호 없는 명령에 이름도 붙여 답한다 — 늦게 온 GO 의 답을 FIN 의 답으로 보지 않는다 */
+      const named = this.firmware?.ver >= STOP_ACK_FW && /^(STOP|GO|FIN|SLOTCHK)$/.test(this.waitAck?.cmd);
+      if (/^\d+$/.test(p[1]) && this.waitAck && !this.waitAck.armed && this.waitAck.n === Number(p[1]) && ((!named && !p[3]) || !this.waitAck.cmd || p[3] === this.waitAck.cmd)) {      /* 새 로봇 코드는 번호 없는 명령에 이름도 붙여 답한다 — 늦게 온 GO 의 답을 FIN 의 답으로 보지 않는다 */
+        if (this.waitAck.cmd === 'STOP') { this.waitAck.received = true; return; }
         this.free = +p[2]; const w = this.waitAck; this.waitAck = null; w.res({ n: +p[1], free: this.free }); }
     } else if (/^ARMED,(?:L|S|LS|0)$/.test(line)) {
       if(this.waitAck?.armed===p[1]){
@@ -303,6 +305,9 @@ export class RobotLink {
       this.free = +p[3]; this.emit('run', { n: +p[1], ms: +p[2], free: this.free });
       const w = this.waitRun; this.waitRun = []; w.forEach(f => f());
     } else if (c === 'END' || c === 'LATE' || c === 'STOPPED') {
+      if (c === 'STOPPED' && this.waitAck?.cmd === 'STOP' && (this.waitAck.received || this.firmware?.ver < STOP_ACK_FW)) {
+        const w = this.waitAck; this.waitAck = null; w.res(null);
+      }
       if (c === 'STOPPED') this.tok++;      // 로봇 A+B 비상 정지 뒤에도 남은 단계를 계속 보내 다시 움직였다 (공통검토 #81)
       if (c === 'END' && this.finishTimedGroup?.tok === this.tok) this.finishTimedGroup.resolve(true);
       else {
@@ -373,13 +378,14 @@ export class RobotLink {
       if (tok !== undefined && tok !== this.tok) return null;
       const n = /^[WPCBJHMNRU],/.test(text) ? Number(text.split(',')[1]) : 0;
       if (text !== 'STOP' && ack && n === 0 && this.needsHello) {
-        if (!await this._hello(1500)) throw new Error('로봇이 대답하지 않아요. 다시 연결해 주세요');
-        this.needsHello = false;
+        const info = await this._hello(1500, tok);
         if (tok !== undefined && tok !== this.tok) return null;
+        if (!info) throw new Error('로봇이 대답하지 않아요. 다시 연결해 주세요');
+        this.needsHello = false;
       }
       let p = null, timer = null;
       let mine = null;      /* 자기 것만 지운다 — 앞 명령의 타이머가 다음 명령의 대기를 지웠다 (공통검토 #169) */
-      if (ack) p = new Promise((res, rej) => { mine = { res, rej, n, tok, cmd: n === 0 ? text.split(',')[0] : null, armed:text.startsWith('ARM,')?text.split(',')[1]:null }; this.waitAck = mine; timer = setTimeout(() => { if (this.waitAck === mine) { this.waitAck = null; if (n === 0) this.needsHello = true; rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
+      if (ack) p = new Promise((res, rej) => { mine = { res, rej, n, tok, cmd: n === 0 ? text.split(',')[0] : null, armed:text.startsWith('ARM,')?text.split(',')[1]:null }; this.waitAck = mine; timer = setTimeout(() => { if (this.waitAck === mine) { this.waitAck = null; if (n === 0) this.needsHello = true; if (mine.received) return res(null); rej(new Error('로봇이 응답하지 않아요: ' + text.slice(0, 30))); } }, timeout); });
       if (p) p.catch(() => {});
       this._traceTx(text);
       this.emit('tx', text);
@@ -395,7 +401,7 @@ export class RobotLink {
       const safe = this.firmware?.ver >= 26122301 && (/^[WPCBJHMNRU],/.test(text) || /^(GO|FIN|SLOTCHK)$/.test(text) || (text === 'STOP' && this.firmware.ver >= STOP_ACK_FW));
       const waits = [300, 400, 600, 1000, 1500];
       const kick = () => {
-        if (this.waitAck !== mine || ++kicks > (safe ? 6 : 50) || (tok !== undefined && tok !== this.tok)) return;
+        if (this.waitAck !== mine || mine.received || ++kicks > (safe ? 6 : 50) || (tok !== undefined && tok !== this.tok)) return;
         if (trace && trace === this.watch && (safe || kicks === 1)) trace.record((safe ? 'resend ' : 'nudge ') + n);
         this._write(safe ? text : '', safe).catch(() => {});
         nudge = setTimeout(kick, safe ? waits[kicks] || 1500 : 60);      /* 묵은 줄이 여러 개일 수 있어, 처음 한 번 기다린 뒤에는 빠르게 */
@@ -432,11 +438,12 @@ export class RobotLink {
   hello(timeout = 1500) {      // 다른 명령(수평계 ACC 등)과 줄을 선다 — 섞여 보내지면 ERR,CMD 를 «예전 로봇» 으로 잘못 알아 수평계가 꺼졌다 (공통검토 #85)
     return this._enqueue(() => this._hello(timeout));
   }
-  async _hello(timeout) {
+  async _hello(timeout, tok) {
     if (!this.ready) return null;
     let mine, timer;
     const p = new Promise(resolve => {
       mine = this.waitHello = resolve;
+      mine.tok = tok;
       timer = setTimeout(() => resolve(null), timeout);
     });
     try { await this._write('HELLO'); this.emit('tx', 'HELLO'); return await p; }
@@ -580,18 +587,26 @@ export class RobotLink {
     clearTimeout(w.timer);
     w.timer = null;
     clearInterval(this.waitPing);
-    /* 로고·소리를 기다리는 동안 «컴퓨터 여기 있어요» 를 알린다. 끊기면 로봇이 남은 동작을 버린다 */
-    if (ms === Infinity) this.waitPing = setInterval(() => {
-      if (this.watch !== w || this.tok !== w.tok) { clearInterval(this.waitPing); return; }
-      this.hello(900).catch(() => {});
-    }, 2500);
-    if (ms === Infinity) return; // U waits for a sensor without a fixed duration.
-    w.timer = setTimeout(() => {
+    this.waitPing = null;
+    const timeout = () => {
       if (this.watch !== w || this.tok !== w.tok) return;
       this._finishTrace('USB 진행 응답 없음 · 정지 요청', true);
       this.stop().catch(() => this.emit('error', 'USB 정지 요청 실패'));
       this.emit('progressTimeout');
-    }, Math.min(2147483647, 10000 + Math.ceil(ms * 2)));
+    };
+    if (ms === Infinity) {
+      // 입력 자체는 무기한 기다리되 통신이 연속으로 끊기면 정지한다.
+      let missed = 0;
+      const ping = this.waitPing = setInterval(async () => {
+        if (this.watch !== w || this.tok !== w.tok) { clearInterval(ping); return; }
+        const reply = await this.hello(900).catch(() => null);
+        if (this.waitPing !== ping) return;
+        if (reply) missed = 0;
+        else if (++missed >= 2) timeout();
+      }, 2500);
+      return;
+    }
+    w.timer = setTimeout(timeout, Math.min(2147483647, 10000 + Math.ceil(ms * 2)));
   }
   _traceTx(text) {
     const w = this.watch;
@@ -804,9 +819,9 @@ export class RobotLink {
   async stop() { this._finishTrace('정지 요청'); this.tok++; this.finishTimedGroup?.resolve(false); this.waitRun.splice(0).forEach(wake => wake()); 
     if (!this.ready) return;
     /* 답을 기다리던 앞 명령은 그만 기다린다 — 답이 사라졌을 때 STOP 이 최대 6초 뒤에 나갔다 */
-    this.waitHello?.(null);
-    const w = this.waitAck; if (w && w.tok !== undefined) { this.waitAck = null; w.res(null); }
-    const sure = this.firmware?.ver >= STOP_ACK_FW;
+    if (this.waitHello?.tok !== undefined) this.waitHello(null);
+    const w = this.waitAck; if (w && w.tok !== undefined) { if (w.n === 0) this.needsHello = true; this.waitAck = null; w.res(null); }
+    const sure = !!this.firmware;      // 구형은 STOP 응답 없이 STOPPED만 보낸다.
     try { await this.send('STOP', sure, 2500); }
     catch (e) {
       if (!sure || !this.ready) throw e;
