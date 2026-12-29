@@ -372,7 +372,7 @@ export class RobotLink {
       if (!this.ready) throw new Error('로봇이 연결되어 있지 않아요');
       if (tok !== undefined && tok !== this.tok) return null;
       const n = /^[WPCBJHMNRU],/.test(text) ? Number(text.split(',')[1]) : 0;
-      if (ack && n === 0 && this.needsHello) {
+      if (text !== 'STOP' && ack && n === 0 && this.needsHello) {
         if (!await this._hello(1500)) throw new Error('로봇이 대답하지 않아요. 다시 연결해 주세요');
         this.needsHello = false;
         if (tok !== undefined && tok !== this.tok) return null;
@@ -770,21 +770,24 @@ export class RobotLink {
       throw error;
     }
   }
-  async runTimedProgram(program, pace = null, drive = false) {
+  async runTimedProgram(program, pace = null, drive = false, pins = {mask:3}) {
     const tok = ++this.tok;
     for (let i = 0; i < program.length; i++) {
       const group = program[i];
-      const goAfter = drive ? 3 : typeof pace?.goAfter === 'function' ? pace.goAfter(group.lines) : pace?.goAfter ?? (pace ? 16 : 40);
+      // GO resets pins. Reserve RUN 0 for setup so source step numbers stay unchanged.
+      const lines = pins.mask === 3 ? group.lines : ['J,0,' + pins.mask, ...group.lines];
+      for (const line of group.lines) if (line.startsWith('J,')) pins.mask = Number(line.split(',')[2]);
+      const goAfter = drive ? 3 : typeof pace?.goAfter === 'function' ? pace.goAfter(lines) : pace?.goAfter ?? (pace ? 16 : 40);
       if (tok !== this.tok) return false;
       const delayAck = await this.send('DELAY,' + group.delay, true, 1500, tok);
       if (tok !== this.tok) return false;
       const queueFree = delayAck?.free;
-      if (i === program.length - 1) return this.runProgram(group.lines, { group, queueFree, tok, pace, drive, goAfter });
+      if (i === program.length - 1) return this.runProgram(lines, { group, queueFree, tok, pace, drive, goAfter });
       // Firmware applies DELAY immediately. Wait for the previous queue to drain.
       let timer, wait;
       const drained = new Promise(resolve => { wait = this.finishTimedGroup = { tok, resolve }; });
       try {
-        if (!(await this.runProgram(group.lines, { group, queueFree, tok, pace, drive, goAfter }))) return false;
+        if (!(await this.runProgram(lines, { group, queueFree, tok, pace, drive, goAfter }))) return false;
         const timeout = new Promise(resolve => {
           if(!group.waits)timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
         });
@@ -801,6 +804,7 @@ export class RobotLink {
   async stop() { this._finishTrace('정지 요청'); this.tok++; this.finishTimedGroup?.resolve(false); this.waitRun.splice(0).forEach(wake => wake()); 
     if (!this.ready) return;
     /* 답을 기다리던 앞 명령은 그만 기다린다 — 답이 사라졌을 때 STOP 이 최대 6초 뒤에 나갔다 */
+    this.waitHello?.(null);
     const w = this.waitAck; if (w && w.tok !== undefined) { this.waitAck = null; w.res(null); }
     const sure = this.firmware?.ver >= STOP_ACK_FW;
     try { await this.send('STOP', sure, 2500); }
