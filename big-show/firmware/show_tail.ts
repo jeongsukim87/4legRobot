@@ -43,6 +43,8 @@ basic.showNumber(로봇번호)
 상태 = 1
 
 basic.forever(function () {
+    // 동작 밖에서 누른 A+B가 다음 보정이나 곡을 막지 않게 해요.
+    정지요청 = false
     if (대기 && input.runningTime() >= 시작시각) {
         대기 = false
         상태 = 2
@@ -55,7 +57,6 @@ basic.forever(function () {
         상태 = 1
         basic.showNumber(로봇번호)
     } else if (실시간) {
-        정지요청 = false      // 막 시작하려던 때 A+B 로 멈춘 것이 남아 있으면, 깨워도 안 움직여요
         if (상태 != 3) { basic.clearScreen() }
         while (실시간) { 실시간한번() }
         neoStop()

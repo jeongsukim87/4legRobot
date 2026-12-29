@@ -12,7 +12,7 @@ export const seconds = v => { const m = /^(?:(\d+):([0-5]?\d(?:\.\d+)?)|(\d+(?:\
 const WHY = { 2: '영상 주소를 다시 확인해 주세요.', 5: '이 브라우저에서 영상을 재생할 수 없어요.', 100: '영상을 찾을 수 없거나 비공개 영상이에요.', 101: '영상 주인이 다른 사이트에서 트는 것을 막아 두었어요. 다른 영상을 골라 주세요.', 153: '인터넷 주소로 연 화면에서만 유튜브가 나와요.' }; WHY[150] = WHY[101];
 export const why = code => WHY[code] || '이 영상을 열 수 없어요. 인터넷 연결을 확인해 주세요.';
 let api; export const loadApi = () => api ??= new Promise((ok, no) => {
-  if (window.YT?.Player) return ok(); const stop = m => { clearTimeout(t); api = null; no(new Error(m)); }, t = setTimeout(() => stop('유튜브에 연결하지 못했어요. 학교 인터넷에서 막혀 있으면 음악 파일을 써 주세요.'), 8000), old = window.onYouTubeIframeAPIReady;
+  if (window.YT?.Player) return ok(); const stop = m => { clearTimeout(t); s.onerror = null; api = null; no(new Error(m)); }, t = setTimeout(() => stop('유튜브에 연결하지 못했어요. 학교 인터넷에서 막혀 있으면 음악 파일을 써 주세요.'), 8000), old = window.onYouTubeIframeAPIReady;
   window.onYouTubeIframeAPIReady = () => { old?.(); clearTimeout(t); ok(); }; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => stop('유튜브에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.'); document.head.append(s);
 });
 export async function mount(root, id, events) { await loadApi(); const slot = document.createElement('div'); root.replaceChildren(slot); return new window.YT.Player(slot, { host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: id, playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events }); }
@@ -21,12 +21,25 @@ export class YtMedia {
   #p = null; #pos = 0; #zero = null; #raw = -1; #want = null; #rate = 1; #dead = false;
   constructor(root, v, say = () => {}) {
     this.v = v; this.running = false; this.ready = new Promise((ok, no) => {
-      const late = setTimeout(() => no(new Error('유튜브 영상이 열리지 않아요. 인터넷을 확인해 주세요.')), 20000);
+      let ready = false;
+      const current = () => !this.#dead && !this.failed;
+      const finish = () => {
+        if (!current() || !ready || !this.#p) return;
+        clearTimeout(late);
+        if (this.#rate !== 1) this.#p.setPlaybackRate?.(this.#rate);
+        ok();
+      };
+      const fail = e => { if (current()) { clearTimeout(late); this.failed = true; this.running = false; no(e); } };
+      const late = setTimeout(() => fail(new Error('유튜브 영상이 열리지 않아요. 인터넷을 확인해 주세요.')), 20000);
       this.cancel = () => { clearTimeout(late); ok(); };
-      mount(root, v.id, { onReady: () => { clearTimeout(late); if (this.#rate !== 1) this.#p?.setPlaybackRate?.(this.#rate); ok(); },
-        onError: e => { if (this.#dead) return; clearTimeout(late); const x = new Error(why(e.data)); this.failed = true; this.running = false; no(x); this.onstop?.(); say(x.message, true); },
-        onAutoplayBlocked: () => !this.#dead && say('유튜브 영상 안의 ▶ 를 한 번 눌러 주세요', true),
-        onStateChange: ({ data }) => { this.state = data; if (data === 0 && this.running) { this.#pos = this.duration; this.running = false; } if (data === 2 && this.running && this.#zero !== null) { this.#pos = this.currentTime; this.running = false; this.onstop?.(); } if (data !== 1) this.#zero = null; } }).then(p => { if (this.#dead) p.destroy(); else this.#p = p; }, e => { clearTimeout(late); no(e); });
+      mount(root, v.id, { onReady: () => { ready = true; finish(); },
+        onError: e => { if (!current()) return; const x = new Error(why(e.data)); fail(x); this.onstop?.(); say(x.message, true); },
+        onAutoplayBlocked: () => current() && say('유튜브 영상 안의 ▶ 를 한 번 눌러 주세요', true),
+        onStateChange: ({ data }) => { if (!current()) return; this.state = data; if (data === 0 && this.running) { this.#pos = this.duration; this.running = false; } if (data === 2 && this.running && this.#zero !== null) { this.#pos = this.currentTime; this.running = false; this.onstop?.(); } if (data !== 1) this.#zero = null; } }).then(p => {
+          if (!current()) { p.destroy(); return; }
+          this.#p = p;
+          finish();
+        }, fail);
     }); this.ready.catch(() => {});
   }
   get duration() { return this.v.end - this.v.start; }

@@ -51,7 +51,20 @@ export class Calib {
 
   /* ---- 로봇과 말하기: 한 번에 하나씩, 답을 받고 다음 것 ---- */
   #line(l) { if (/^(OK|ERR|HB,|HI,|H,BIGSHOW)/.test(l)) this.answer?.(l); }
-  ask(text, want, wait = 1500) { const link = this.link, stops = this.stops, job = this.busy.then(() => link && link === this.link && (stops !== this.stops && /^(CALH|POSE)/.test(text) ? 'ERR,STOP' : new Promise(ok => { const t = setTimeout(() => { this.answer = null; ok(null); }, wait); this.answer = l => { if (!want.test(l)) return; clearTimeout(t); this.answer = null; ok(l); }; link.send(text); }))); this.busy = job.catch(() => null); return job; }
+  ask(text, want, wait = 1500) {
+    const link = this.link, stops = this.stops;
+    const job = this.busy.then(() => {
+      if (!link || link !== this.link) return null;
+      if (stops !== this.stops && /^(CALH|POSE)/.test(text)) return 'ERR,STOP';
+      return new Promise(ok => {
+        const done = l => { clearTimeout(t); this.answer = null; ok(l); };
+        const t = setTimeout(() => done(null), wait);
+        this.answer = l => { if (l === null || want.test(l)) done(l); };
+        link.send(text);
+      });
+    });
+    this.busy = job.catch(() => null); return job;
+  }
   /** 지금 값을 로봇에 보낸다. 끄는 동안 여러 번 불려도 마지막 값만 간다 */
   async push() {
     if (!this.ready || this.asking) return; this.again = true; if (this.pushing) return; this.pushing = true;
@@ -86,7 +99,7 @@ export class Calib {
   async choose(robotSide) { const i = this.info; if (robotSide) { const kept = (await this.store.robots()).find(r => r.id === this.robot.id); this.robot.cal = i.cal.slice(); this.robot.dirty ||= !kept || !same(kept.cal, i.cal); this.keep(); } this.asking = false; await this.redraw(); this.push(); }
   /** 로봇 안의 값과 화면의 값이 어디가 다른지 */
   #gap(i) { const d = i ? i.cal.map((v, k) => [k, v, this.cal[k]]).filter(([, v, w]) => Math.round(v) !== Math.round(w)) : []; return d.length > 0 && h('p', { class: 'small' }, `다른 곳 ${d.length}개 (로봇 → 화면): ` + d.slice(0, 3).map(([k, v, w]) => `${nameOf(k)} ${Math.round(v)}° → ${Math.round(w)}°`).join(', ') + (d.length > 3 ? ' …' : '')); }
-  async close() { const l = this.link; this.link = null; this.state = 'off'; this.asking = false; this.stood = false; this.wasCtrl = false; this.answer = null; this.extra = zero; clearTimeout(this.checkT); this.checking = null; this.frame(); this.show(); await l?.close(); }
+  async close() { const l = this.link; this.link = null; this.state = 'off'; this.asking = false; this.stood = false; this.wasCtrl = false; this.answer?.(null); this.extra = zero; clearTimeout(this.checkT); this.checking = null; this.frame(); this.show(); await l?.close(); }
   /** 넣기 전에 묻는다: 컨트롤러 · 다른 번호 로봇 · 같은 번호를 넣은 다른 마이크로비트 */
   async sure() {
     const no = this.robot.no, was = this.info?.no; if (this.wasCtrl) return confirmIdle('컨트롤러로 쓰던 마이크로비트예요. 컨트롤러 프로그램이 지워지고 로봇 프로그램이 들어가요. 바꿀까요?');
