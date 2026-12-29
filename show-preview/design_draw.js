@@ -157,20 +157,28 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    });
  }
  const CALM='이 컴퓨터에만 저장돼요',note=text=>{const e=$('#saveNote');e.textContent=text===CALM?'💾':text;e.title=text;e.setAttribute('aria-label',text);};
+ let hasBig=loadingBig;
  function saveBig(){
    clearTimeout(bigTimer);bigTimer=0;
    const copy=DesignDoc.copy(d);
-   bigJob=bigJob.catch(()=>{}).then(()=>bigStore('readwrite',s=>s.put(copy,'now'))).then(()=>{
+   hasBig=true;
+   const job=bigJob=bigJob.catch(()=>{}).then(()=>bigStore('readwrite',s=>s.put(copy,'now'))).then(()=>{
+     if(job!==bigJob)return;
      localStorage.removeItem(key);localStorage.setItem(bigKey,'1');
      note(CALM);
    }).catch(()=>note('⚠ 저장하지 못했어요. 파일 크기와 브라우저 저장 공간을 확인해 주세요.'));
  }
  let frozen=false;      // 다른 작업을 여는 동안에는 지금 설계로 덮어쓰지 않는다
+ const small=doc=>doc.objects.reduce((n,o)=>n+(o.params.vertices?.length||0),0)<250000;
  function save(){
    if(frozen||loadingBig)return;      // 큰 설계를 불러오기 전에 빈 설계로 덮어쓰지 않게
    clearTimeout(bigTimer);bigTimer=0;
-   if(d.objects.reduce((n,o)=>n+(o.params.vertices?.length||0),0)<250000)try{
+   if(small(d))try{
      localStorage.setItem(key,JSON.stringify(d));localStorage.removeItem(bigKey);
+     if(hasBig){
+       hasBig=false;
+       bigJob=bigJob.then(()=>bigStore('readwrite',s=>s.delete('now'))).catch(()=>note('⚠ 이전 설계를 지우려면 저장 공간을 확인해 주세요'));
+     }
      note(CALM);return;
    }catch{}
    note('저장 중…');bigTimer=setTimeout(saveBig,400);
@@ -188,18 +196,22 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  }
  /* 왼쪽 위 «저장» 파일에 설계도 함께 담는다 (work_backup.js 가 부른다) */
  async function pack(){
-   const kept=shelf.list(),plain=!window.DesignTab.custom()&&!d.memo&&!d.animal;
+   await shelfReady;
+   const kept=shelf.list();
    if(loadingBig){const doc=await bigStore('readonly',s=>s.get('now'));return {doc,shelf:structuredClone(kept)};}
-   return plain&&!kept.length?null:{doc:DesignDoc.copy(d),shelf:structuredClone(kept)};
+   const memo=($('#memoD')?.value??d.memo??'').trim(),animal=($('#animalD')?.value??d.animal??'').trim();
+   const plain=!window.DesignTab.custom()&&!memo&&!animal;
+   return plain&&!kept.length?null:{doc:{...DesignDoc.copy(d),memo,animal},shelf:structuredClone(kept)};
  }
  async function unpack(data){
    frozen=true;clearTimeout(bigTimer);bigTimer=0;await bigJob.catch(()=>{});
    const doc=validDraft(data?.doc)?data.doc:null,kept=data?.shelf;
    await bigStore('readwrite',s=>Array.isArray(kept)&&kept.length?s.put(kept,'shelf'):s.delete('shelf'));
    for(const k of [key,bigKey,'design_draft_v1'])localStorage.removeItem(k);
-   if(!doc)return;
-   try{localStorage.setItem(key,JSON.stringify(doc));}
-   catch{await bigStore('readwrite',s=>s.put(doc,'now'));localStorage.setItem(bigKey,'1');}
+   let stored=false;
+   if(doc&&small(doc))try{localStorage.setItem(key,JSON.stringify(doc));stored=true;}catch{}
+   if(!doc||stored)await bigStore('readwrite',s=>s.delete('now'));
+   else{await bigStore('readwrite',s=>s.put(doc,'now'));localStorage.setItem(bigKey,'1');}
  }
  const hasHoles=()=>d.objects.some(o=>o.hole&&!o.hidden);
  let ticket=0;
@@ -264,13 +276,14 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  const cardOf=k=>inWin('[data-card='+k+']');
  const wait=ms=>new Promise(done=>setTimeout(done,ms));
  function say(state,words){const e=inWin('#sayD');if(state)e.dataset.s=state;else delete e.dataset.s;e.firstElementChild.textContent=words;}
+ const ratioText=r=>(r>=1.45&&r<1.5)||(r>=.85&&r<.9)?(Math.floor(r*100)/100).toFixed(2):r.toFixed(1);
  function mark(k,state){
    const e=cardOf(k);
    e.dataset.s=state;e.classList.remove('play');void e.offsetWidth;e.classList.add('play');
    e.querySelector('small').textContent=state==='wait'?'':CARDS[k][1][k==='support'&&found.support.level>1?'lots':state];
    e.setAttribute('aria-label',CARDS[k][0]+' '+e.querySelector('small').textContent);
    if(k==='support'&&state!=='wait')e.querySelector('i').style.left=[4,46,88][found.support.level]+'%';
-   if(k==='strong'&&state!=='wait'){e.querySelector('i').style.left=Math.min(94,found.strong.ratio*50)+'%';e.querySelector('small').textContent+=' · 원래의 '+found.strong.ratio.toFixed(1)+'배';}
+   if(k==='strong'&&state!=='wait'){e.querySelector('i').style.left=Math.min(94,found.strong.ratio*50)+'%';e.querySelector('small').textContent+=' · 원래의 '+ratioText(found.strong.ratio)+'배';}
  }
  function stale(){
    turn++;found=null;scene.film.clear();layer.hidden=true;say('','');
@@ -383,6 +396,7 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    const mesh=scene.combined(),el=inWin('#supSay');
    if(!mesh){el.hidden=true;return;}
    const s=DesignSupport.compute(built),fits=DesignCheck.stats(mesh).fits;
+   if(!s.rows.length){el.hidden=true;return;}
    el.hidden=false;el.dataset.s=s.level?'warn':'ok';btn('less').hidden=!s.level;
    el.firstElementChild.textContent=s.level?'🏗 뽑을 때 «서포트»를 켜요':'👍 «서포트»는 꺼도 돼요';
    let right=mesh;try{right=scene.right();}catch{}      // 까닭은 받을 때 알려 준다
@@ -400,11 +414,12 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    supTimer=setTimeout(()=>{
      if(step!==1||flat)return;
      const s=DesignSupport.compute(built);
+     if(!s.rows.length){chip.hidden=live2.hidden=true;scene.film.preview(null);return;}
      chip.dataset.s=['ok','warn','bad'][s.level];
      chip.lastElementChild.textContent=['서포트 없음','서포트 조금','서포트 많음'][s.level];
      chip.setAttribute('aria-pressed',posts);
      const times=window.DesignTab.strong?.(s)||0,grams=s.rows.reduce((sum,r)=>sum+r.area,0)*s.cell*.00124;
-     live2.dataset.s=times>=.9?'ok':times>=.55?'warn':'bad';live2.lastElementChild.textContent='⚖ 약 '+grams.toFixed(1)+' g · 💪 '+times.toFixed(1)+'배';
+     live2.dataset.s=times>=.9?'ok':times>=.55?'warn':'bad';live2.lastElementChild.textContent='⚖ 약 '+grams.toFixed(1)+' g · 💪 '+ratioText(times)+'배';
      scene.film.preview(posts?s.columns:null);
    },drag===null&&!live?60:140);
  }
@@ -585,13 +600,13 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
  };
  canvas.onpointermove=e=>{if(drag!==e.pointerId)return;let [x,y]=pos(e);if(!e.altKey){x=left+Math.round((x-left)/cell)*cell;y=Math.round(y/cell)*cell;}move(x,y);};
  canvas.onlostpointercapture=()=>{drag=null;refresh();};
- shelf=DesignShelf({d,box:$('#shelfBox'),gen,mount,colorOf:desk.colorOf,
+ shelf=DesignShelf({validDraft,d,box:$('#shelfBox'),gen,mount,colorOf:desk.colorOf,
    store:list=>bigStore('readwrite',s=>s.put(structuredClone(list),'shelf')),changed:()=>window.__markWorkDirty?.(),
    load(doc){
      const copy=DesignDoc.copy(doc);      // 메모는 설계마다 따로다
      Object.assign(d,copy,{memo:copy.memo||'',animal:copy.animal||'',tag:copy.tag||'',selection:[]});flat=false;desk.clearPlane();init();goStep(1);
    }});
- bigStore('readonly',s=>s.get('shelf')).then(shelf.set).catch(()=>{});
+ const shelfReady=bigStore('readonly',s=>s.get('shelf')).then(shelf.set).catch(()=>{});
  btn('card').onclick=()=>shelf.report();
  init();goStep(1);loadBig();
  // 다른 탭에서 하던 실행이 남아 있으면 멈춘다 (설계 탭에는 멈춤 단추가 없다). 진짜 로봇이 움직이는 중이면 까닭만 알린다

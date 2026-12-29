@@ -115,8 +115,16 @@
       let clash = false; if (!s) for (let j = 0; j < 200; j++) { N.no = String((N.via.pub ? 1e5 : 1000) + crypto.getRandomValues(new Uint32Array(1))[0] % (N.via.pub ? 9e5 : 9000)); if (!used.has(spot(N.no))) break; }
       N.me = new Host({ ...base(N), parts: s?.parts || secs().map(x => ({ id: x.id, code: E().body(x) })), people: s?.people, n: s?.n, alts: s?.alts, about: E().about(), busy: () => { clash = true; }, onsave: (id, body, alt) => { if (!alt) { E().write([{ id, body }]); N.shown.set(id, body); } return keep(N); }, oncut: (id, k, t) => recut(N, id, k, t) });
       for (const [id, p] of N.me.parts) N.shown.set(id, p.code); scan(N, true); N.link?.stop(); N.link = window.CoopLink.host(N.me);
-      if (await N.me.sync()) { if (stop) break; dlg.oncancel = null; dlg.close(); net = N; room = { host: true, no: N.no, me: 0, people: new Map(), parts: new Map() }; keep(N); tick(N, true); if (s) window.toast?.('↩ ' + call(N.no) + '을 이어서 열었어요'); return run(N); }
-      if (!clash) break; if (s) { s = null; N.who = secret(); }
+      if (await N.me.sync()) {
+        if (stop) { N.me.over = 1; await N.me.sync().catch(() => false); break; }
+        dlg.oncancel = null; dlg.close(); net = N; room = { host: true, no: N.no, me: 0, people: new Map(), parts: new Map() }; keep(N); tick(N, true); if (s) window.toast?.('↩ ' + call(N.no) + '을 이어서 열었어요'); return run(N); }
+      if (!clash || stop) break;
+      if (s) {
+        s = null; N.who = secret();
+        const free = await hold(N.who);
+        if (!free) break;
+        N.free(); N.free = free;
+      }
     }
     N.link?.stop(); N.free(); if (!stop) oops('👑 방 열기', N.via.off ? '지금은 우리 반 링크로 들어왔을 때만 방을 열 수 있어요.' : N.via.full ? '지금은 열린 방이 많아서 더 열 수 없어요. 잠시 뒤에 다시 해 주세요.' : '연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.');
   }
@@ -124,7 +132,9 @@
 
   /* 기다리다 그만두면(quit) 자리를 돌려준다 */
   async function joinRoom(no, s) {
-    const via = way(), mine = (await saved(true)).filter(x => x.no === no && x.via === via.id); s ||= mine.find(x => !x.host);
+    const t = turn, via = way(), mine = (await saved(true)).filter(x => x.no === no && x.via === via.id);
+    if (!dlg.open || t !== turn) return;
+    s ||= mine.find(x => !x.host);
     const boss = mine.find(x => x.host && !x.out); if (boss && !(s?.at > boss.at)) return openRoom(boss);      // 내가 방장이던 방의 번호를 넣었다. 대원으로 들어가면 기다릴 방장이 없다
     const N = { host: false, no, via, who: s?.who || secret(), shown: new Map(), typed: new Map(), at: new Map(), own: new Set(), old: s }; const $d = waitBox(call(no), '⏳ 방장을 찾는 중이에요…'), quit = () => { clearInterval(N.lost); N.gone = true; N.link?.stop(); N.free?.(); homeMail(); if (!N.me) return; if (via.pub && N.me.met && !N.me.other) { N.me.bye = 1; N.me.byMail().finally(() => { N.me.dead = true; }); } else N.me.dead = true; };
     $d('.row button').onclick = () => { quit(); dlg.close(); }; dlg.oncancel = quit;
@@ -164,7 +174,7 @@
   /* 대원: 방장이 보낸 곡을 화면에 맞춘다 */
   async function settle(N) {
     const m = N.me; if (m.other && !N.in && N.old?.out) { N.gone = m.dead = true; N.link.stop(); localStorage.removeItem(KEEP + N.who); N.free(); joinRoom(N.no); return false; }      // 전에 나온 방과 번호만 같은 새 방
-    if (m.other) return stray(N, N.in, '이 번호는 이제 다른 방이에요. 방장에게 새 초대를 받아 주세요.'); if (m.over && !N.in && (m.slim && !m.about || !m.sure)) return stray(N, false, '이 방은 방장이 닫았어요.'); if (!m.sure) return; if (!m.about) return; if (m.over && !N.in && !N.old) { N.gone = m.dead = true; N.link.stop(); N.free(); oops(call(N.no), '이 방은 방장이 닫았어요.'); return false; }
+    if (m.other) return stray(N, N.in, '이 번호는 이제 다른 방이에요. 방장에게 새 초대를 받아 주세요.'); if (m.over && !N.in && (!N.old || m.slim && !m.about || !m.sure)) return stray(N, false, '이 방은 방장이 닫았어요.'); if (!m.sure) return; if (!m.about) return;
     const own = new Set([...m.parts].filter(([, p]) => p.owner === m.k).map(([id]) => id)), rows = f => m.about.s.filter(x => m.parts.has(x[0])).map(([id, name, start, end]) => ({ id, name, start, end, body: f(id) }));
     if (!N.in) {
       if (dlg.open && dlg.querySelector('p')) dlg.querySelector('p').textContent = '🎵 곡을 펼치는 중이에요…'; clearInterval(N.lost); dlg.oncancel = e => e?.preventDefault(); dlg.querySelectorAll('button').forEach(b => b.disabled = true);
@@ -205,7 +215,7 @@
       room.parts.set(s.id, { owner: p.owner === BOSS ? 0 : p.owner || null, done: p.done || 0, state, at: N.host ? N.at.get(s.id) : m.note[s.id]?.at, wait: !N.host && m.asks.some(a => a[0] === s.id && a[1] < 2), cut, alts: N.host ? m.alts.filter(a => a.id === s.id).length : 0 });
     }
     const ok = keep(N); if (N.host) m.unsaved = !ok;
-    room.trouble = N.host && !ok ? '⚠ 저장 공간이 가득 찼어요. «저장한 작업» 에서 안 쓰는 것을 지워 주세요' : m.miss > 1 ? '📡 인터넷이 끊겼어요. 쓰던 것은 이 컴퓨터에 남아 있어요. 이어지면 저절로 보내요' : N.host && !m.slim && m.sent.length > 88000 ? '⚠ 곡 코드가 너무 길어서 친구들에게 보내지 못해요. 코드를 줄여 주세요' : !N.host && m.slim && !m.fast ? '📡 방장과 연결이 끊겼어요. 쓰던 것은 이 컴퓨터에 남아 있어요. 이어지면 저절로 보내요' : !N.host && room.people.get(0).off ? '👑 방장이 자리를 비웠어요. 돌아오면 저절로 이어져요' : '';
+    room.trouble = !ok ? (N.host ? '⚠ 저장 공간이 가득 찼어요. «저장한 작업» 에서 안 쓰는 것을 지워 주세요' : '⚠ 저장 공간이 부족해 이 컴퓨터에 보관하지 못했어요. 창을 닫지 말고 맨 위 «💾 저장»으로 받거나 코드를 복사해 두세요') : m.miss > 1 ? '📡 인터넷이 끊겼어요. 쓰던 것은 이 컴퓨터에 남아 있어요. 이어지면 저절로 보내요' : N.host && !m.slim && m.sent.length > 88000 ? '⚠ 곡 코드가 너무 길어서 친구들에게 보내지 못해요. 코드를 줄여 주세요' : !N.host && m.slim && !m.fast ? '📡 방장과 연결이 끊겼어요. 쓰던 것은 이 컴퓨터에 남아 있어요. 이어지면 저절로 보내요' : !N.host && room.people.get(0).off ? '👑 방장이 자리를 비웠어요. 돌아오면 저절로 이어져요' : '';
     const locks = JSON.stringify([...room.parts].map(([id, p]) => [id, p.owner, !!p.cut])), all = JSON.stringify([[...room.parts], [...room.people], room.trouble]); if (force || N.locks !== locks) { N.locks = locks; E().refresh(); } if (force || N.seen !== all) { N.seen = all; paint(); }
   }
   /* 나가기. 대원은 방의 곡을 «저장한 작업»에 남기고 만들던 곡으로 돌아간다 */
@@ -273,7 +283,7 @@
   const pair = s => { const a = E().half(s) ? s : secs().find(x => E().half(x) === s); return a && mine(a.id) && mine(a.id + 'b') ? a : null; };
   /* 시간표 머리줄: 고른 구간의 주인과 «고침 → 보냄 → 반영됨» */
   function foot() {
-    const s = room && E().cur(), empty = $('pouchTrayEmpty'); if (empty) empty.textContent = why(s) || '여기에 블록을 담아요'; step.hidden = !s; if (!s) return; const p = part(s.id), who = room.people.get(p.owner), v = SAY[p.state], key = [s.id, s.hasMotion, p.owner, p.done, p.state, +p.at || 0, p.wait, p.cut, p.alts, pair(s)?.id].join(); if (step.dataset.k === key) return; step.dataset.k = key; step.innerHTML = '';
+    const s = room && E().cur(), empty = $('pouchTrayEmpty'); if (empty) empty.textContent = why(s) || '여기에 블록을 담아요'; step.hidden = !s; if (!s) { step.dataset.k = ''; return; } const p = part(s.id), who = room.people.get(p.owner), v = SAY[p.state], key = [room.me, s.id, s.hasMotion, p.owner, p.done, p.state, +p.at || 0, p.wait, p.cut, p.alts, pair(s)?.id].join(); if (step.dataset.k === key) return; step.dataset.k = key; step.innerHTML = '';
     const add = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; step.append(b); };
     if (p.alts) add('📄 다른 안 ' + p.alts, () => alts(s.id));
     if (p.owner === null || p.owner === undefined) { if (p.wait) { step.insertAdjacentHTML('beforeend', '<small>⏳ 방장에게 맡겠다고 알리는 중이에요</small>'); return; } add('✋ 내가 맡을게요', () => claim(s.id)); step.insertAdjacentHTML('beforeend', '<small>아직 맡은 사람이 없어요</small>'); return; }
@@ -306,7 +316,7 @@
     edge(g = {}) { if (!room || room.host) return true; if (g.told) return false; g.told = true; window.toast?.('구간 경계는 👑 방장만 옮길 수 있어요.'); return false; },
     look(s) { if (!room) return null; let p = room.parts.get(s.id); if (!p) room.parts.set(s.id, p = { owner: null, state: 'same' }); const w = room.people.get(p.owner); return w ? { fill: w.color, text: w.icon + ' ' + s.name + (p.done ? '  🙌' : ['send', 'box'].includes(p.state) ? '  📤' : p.state === 'done' ? '  ✔' : '  ✏️') } : { fill: '#26344f', text: '✋ ' + s.name }; }
   };
-  addEventListener('beforeunload', e => { if (!net || net.gone) return; scan(net, true); tick(net); keep(net); if (busy().length || net.me.mine?.size || room.host && [...room.people].some(([k, p]) => k && !p.off)) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', e => { if (!net || net.gone) return; scan(net, true); tick(net); if (!keep(net) || busy().length || net.me.mine?.size || room.host && [...room.people].some(([k, p]) => k && !p.off)) { e.preventDefault(); e.returnValue = ''; } });
   addEventListener('pagehide', () => { if (net && !net.gone) { scan(net, true); keep(net); } });
   /* 링크(# 뒤 — 서버로 가지 않는 자리)로 받은 우편함 주소와 방 번호 */
   let want = '';

@@ -774,16 +774,17 @@ export class RobotLink {
     const tok = ++this.tok;
     for (let i = 0; i < program.length; i++) {
       const group = program[i];
+      const goAfter = drive ? 3 : typeof pace?.goAfter === 'function' ? pace.goAfter(group.lines) : pace?.goAfter ?? (pace ? 16 : 40);
       if (tok !== this.tok) return false;
       const delayAck = await this.send('DELAY,' + group.delay, true, 1500, tok);
       if (tok !== this.tok) return false;
       const queueFree = delayAck?.free;
-      if (i === program.length - 1) return this.runProgram(group.lines, { group, queueFree, tok, pace, drive, goAfter: drive ? 3 : pace?.goAfter ?? (pace ? 16 : 40) });
+      if (i === program.length - 1) return this.runProgram(group.lines, { group, queueFree, tok, pace, drive, goAfter });
       // Firmware applies DELAY immediately. Wait for the previous queue to drain.
       let timer, wait;
       const drained = new Promise(resolve => { wait = this.finishTimedGroup = { tok, resolve }; });
       try {
-        if (!(await this.runProgram(group.lines, { group, queueFree, tok, pace, drive, goAfter: drive ? 3 : pace?.goAfter ?? (pace ? 16 : 40) }))) return false;
+        if (!(await this.runProgram(group.lines, { group, queueFree, tok, pace, drive, goAfter }))) return false;
         const timeout = new Promise(resolve => {
           if(!group.waits)timer = setTimeout(() => resolve(null), Math.min(2147483647, group.ms * 2 + 10000));
         });

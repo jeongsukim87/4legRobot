@@ -1085,9 +1085,18 @@
       if(inside)return {color:inside.color||NeoPalette.lastColor(compile(list.slice(0,i)))};
     }
   }
+  function nestedDuring(cards,incoming){
+    const contains=(items,track)=>items.some(c=>c.group==='during' && duringTrack(c)===track || c.children && contains(c.children,track));
+    const conflict=items=>items.some(c=>c.children && !canHold(c,cards) &&
+      (c.group==='during' && contains(incoming,duringTrack(c)) || conflict(c.children)));
+    if(!conflict(pocketRoot(cards)))return false;
+    tst('같은 종류의 «하는 동안»은 묶음 밖에 놓아요.');
+    return true;
+  }
   function insertPocket(card,target,inheritColor=false){
     if(!card)return;
     const cards=target?.cards ?? (draftPanel.hidden ? bag : customDraft.children), copy=structuredClone(card);
+    if(nestedDuring(cards,[copy]))return;
     const index=target?.index ?? cards.length;
     if(inheritColor){
       applyEdit();
@@ -1219,6 +1228,7 @@
       if(canvas)window.copyDraggedClipToPouch?.(dest);
       else if(!source.cards || (customDraft && !canHold(customDraft,dest.cards) && canHold(customDraft,source.cards)))insertPocket(source.card,dest,source.inheritColor);
       else {
+        if(nestedDuring(dest.cards,[source.card]))return;
         const old=source.cards.indexOf(source.card);
         editPocket(dest.cards===customDraft?.children?source.cards:dest.cards,()=>{
           source.cards.splice(old,1);
@@ -1295,6 +1305,7 @@
     if(!cards.length){tst('로봇 코드를 찾지 못했어요. Work(…) 나 basic.pause(…) 가 있는 코드를 복사해 주세요.');return;}
     applyEdit();
     const into=target?.cards || bag, at=target?.card ? into.indexOf(target.card)+1 : into.length;
+    if(nestedDuring(into,cards))return;
     const copies=structuredClone(cards);
     editPocket(into,()=>insertPocketCards(into,at,copies));
     showPouch();

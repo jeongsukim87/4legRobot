@@ -588,14 +588,21 @@
         let done = JSON.parse(localStorage.getItem('robot_gallery_bag') || '{}');
         if (done.day !== today) done = {day:today, ids:[]};
         if (done.ids.includes(key)) return;
-        done.ids.push(key);
-        localStorage.setItem('robot_gallery_bag', JSON.stringify(done));
       } catch (_) { return; }
       const payload = {act:'bag',id:item.id,cid};
       try {
-        if (room.localOnly) await callSchool(payload);
-        else await timedFetch(room.url, {method:'POST', headers:{'Content-Type':'text/plain'},
-          body:JSON.stringify({...payload,ban:room.ban,key:room.key})});
+        const res = room.localOnly ? await callSchool(payload)
+          : await timedFetch(room.url, {method:'POST', headers:{'Content-Type':'text/plain'},
+              body:JSON.stringify({...payload,ban:room.ban,key:room.key})},
+              async response => response.ok ? response.json() : null);
+        if (!res?.ok && !/이미 담았/.test(res?.msg)) return;
+      } catch (_) { return; }
+      if (!sameRoom()) return;
+      try {
+        let done = JSON.parse(localStorage.getItem('robot_gallery_bag') || '{}');
+        if (done.day !== today) done = {day:today, ids:[]};
+        if (!done.ids.includes(key)) done.ids.push(key);
+        localStorage.setItem('robot_gallery_bag', JSON.stringify(done));
       } catch (_) {}
     }
     if (navigator.locks) navigator.locks.request(key, sendOnce);
@@ -616,6 +623,7 @@
   }
 
   function edit(item) {
+    if (source !== 'dict' && source !== 'world' && !checkRoom()) return;
     const keepColor = neoOn();      // 미리보기를 멈추기(restoreBar) 전에 «내가 켠 것인지» 본다
     if(source==='dict'&&dictInsert){
       const insert=dictInsert;
@@ -940,6 +948,7 @@
     link.href='https://www.youtube.com/watch?v='+v.id+'&t='+Math.floor(v.start)+'s';
     link.textContent='▶ 유튜브';link.title='유튜브에서 원래 음악을 들어요';
     card.querySelector('button').onclick=async e=>{
+      if(!mine && source!=='world' && !checkRoom())return;
       const btn=e.currentTarget;btn.disabled=true;
       const doneBusy=window.studioBusy?.('⬇ 가져오는 중…');
       try{await window.ShowCtl.copyShow(st,item.name);}catch{toast('공연을 열지 못했어요. 저장 공간과 구간을 확인해 주세요.');}
@@ -991,6 +1000,7 @@
   function drawBlank() {
     const world = ['🌏 모두의 갤러리 보기', () => jump('galWorld')], dict = ['📚 동작 사전 보기', () => jump('galDict')], show = ['✨ 내 작품 자랑하기', () => { brag.open = true; brag.querySelector('button').focus(); }];
     if (mood === 'off') blank('invite','선생님이 알려 준 링크로 들어오면 우리 반 작품이 보여요', world, dict);
+    else if (mood === 'changed') blank('invite', roomChanged, world, dict);
     else if (mood === 'error') blank('offline','작품을 불러오지 못했어요', ['🔄 다시 불러오기', () => load(true)], dict);
     else if (kind === 'galDevice') blank('stage','공연을 만들고 «📤 자랑»에서 여기에 담아 둬요', ['🎭 공연 만들러 가기', () => document.querySelector('#modeTabs [data-m="show"]').click()]);
     else if (artworks.length && category.value !== '전체' && kind === 'galMotion') blank('frame','이 종류는 아직 없어요', ['전체 보기', () => { category.value = '전체'; category.onchange(); }]);
@@ -1110,7 +1120,7 @@
     if(kind!=='galMotion'){category.parentElement.hidden=sort.parentElement.hidden=true;}
     if(kind==='galDevice'){refresh.hidden=true;mood='ok';draw();return;}
     if (key === 'world' && !WORLD_CSV) { status.textContent = '모두의 갤러리는 준비 중이에요'; return; }
-    if (key !== 'world' && !connected) { status.textContent = ''; mood = 'off'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
+    if (key !== 'world' && !connected) { status.textContent = ''; mood = sameRoom() ? 'off' : 'changed'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
     status.textContent = '작품을 불러오는 중이에요';
     refresh.disabled = true;
     const needFetch = key !== 'world' || force || !worldCache || Date.now() - worldCache.t >= 60000;
@@ -1130,6 +1140,7 @@
         rows = worldCache.rows;
       }
       if (turn !== request) return;
+      if (key !== 'world' && !sameRoom()) { checkRoom(); return; }
       artworks = rows.filter(row => typeof row?.code === 'string' && row.code.trim());
       status.textContent = artworks.length ? '' : '아직 작품이 없어요';
       mood = 'ok'; draw();
@@ -1387,7 +1398,7 @@
         if(/알 수 없는 요청|반과 주소를 확인|unknown act/i.test(r?.msg)){
           outdated=true;list.textContent='선생님 시트를 새로 바꾸면 쓸 수 있어요';note.textContent='';
         }
-        throw Error();
+        throw Object.assign(new Error(),{galleryMessage:r?.msg});
       }
       if(!connected || !sameRoom())throw Error();
       return r;
@@ -1434,13 +1445,14 @@
       if(busy||outdated||sentOnce)return;
       const t=title.value.trim(), b=by.value.trim();
       if(!t || [...t].length>20 || [...b].length>10){note.textContent='제목은 1~20자, 만든 사람은 10자까지예요.';return;}
+      if(hasPriv(t)||hasPriv(b)){note.textContent='제목이나 만든 사람에서 전화번호나 이메일을 빼 주세요.';return;}
       let code;
       try{code=pack(true);}catch(err){note.textContent=err.message;return;}
       lock(true);note.textContent='공유하는 중…';
       try{
         await request({act:'give',title:t,by:b,code});
         sentOnce=true;note.textContent='공유했어요 ✔';send.textContent='공유';await load();
-      }catch{if(!outdated){note.textContent='공유하지 못했어요';send.textContent='다시';}}
+      }catch(err){if(!outdated){note.textContent=connectionHelp(err);send.textContent='다시';}}
       finally{lock(false);}
     };
   }
@@ -1474,12 +1486,26 @@
   }
   function checkRoom() {
     if (sameRoom()) return true;
+    const wasConnected = connected;
     connected = false;
+    stateRequest++;
     document.getElementById('giveOpen')?.remove();
     document.getElementById('giveDialog')?.close();
     sent.hidden = true;
-    status.textContent = error.textContent = roomChanged;
-    toast(roomChanged);
+    count5();
+    const classView = (source === 'class' || source === 'school') && kind !== 'galDevice';
+    if (classView) {
+      request++;
+      artworks = [];
+      if (win.classList.contains('fold')) fold(false);
+      else stopGalleryPreview();
+      mood = 'changed';
+      refresh.hidden = sort.parentElement.hidden = true;
+      draw();
+      status.textContent = roomChanged;
+    }
+    error.textContent = roomChanged;
+    if (wasConnected || classView) toast(roomChanged);
     return false;
   }
   addEventListener('storage', event => { if (event.key === 'robot_gallery' || event.key === null) checkRoom(); });

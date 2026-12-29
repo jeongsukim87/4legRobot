@@ -3,14 +3,14 @@
   'use strict';
   const W = window.WorkStorage;
   const FMT = '4leg-work', VER = 1, DOCDB = 'robot_doc';
-  const SEAT_LOCAL = ['robot_known_v1', 'robot_gallery', 'robot_gallery_cid', 'robot_gallery_sent', 'robot_gallery_total', 'robot_gallery_bag', 'robot_err_auto', 'fb_draft', 'fb_last'];
-  const SEAT_SESSION = ['fb_draft', 'fb_sent', 'robot_seat_ok'];
+  const SEAT_LOCAL = ['robot_known_v1', 'robot_cal_dev', 'robot_cal_recent_usb_v1', 'robot_gallery', 'robot_gallery_cid', 'robot_gallery_sent', 'robot_gallery_total', 'robot_gallery_bag', 'robot_err_auto', 'fb_draft', 'fb_last'];
+  const SEAT_SESSION = ['fb_draft', 'fb_sent', 'robot_seat_ok', 'coopVia'];
   const $ = id => document.getElementById(id);
   const initialTime = Date.now();
   let userEdited = false, replacing = false, leavingSeat = false, busy = false, conflict = false;
   let edit = 0, publishedEdit = -1, pending = 0, queue = Promise.resolve();
   for (const type of ['input', 'change', 'click']) addEventListener(type, event => {
-    if (event.isTrusted && !event.target.closest?.('#modeTabs,#libTab,#designPanel,#wkBox')) userEdited = true;
+    if (event.isTrusted && (!event.target.closest?.('#modeTabs,#libTab,#designPanel,#wkBox') || event.target.closest?.('#animalD,#memoD,#shelfBox,[data-dz="clear"]'))) userEdited = true;
   }, true);
   function say(message) {
     const node = $('wkNote');
@@ -37,11 +37,18 @@
     paint();
   }
   window.__markWorkDirty = markDirty;
+  const hasDesign = () => {
+    const D = window.DesignTab;
+    if (!D) return false;
+    if (D.custom?.()) return true;
+    const d = D.peek?.()?.d;
+    return Boolean(d?.memo || d?.animal || $('animalD')?.value.trim() || $('memoD')?.value.trim());
+  };
   setTimeout(() => {      // 설계를 작업에 함께 담기 전에 만들어 둔 다리도 한 번은 작업에 담는다
     try {
       if (localStorage.getItem('design_in_work')) return;
       localStorage.setItem('design_in_work', '1');
-      if (window.DesignTab?.custom?.()) markDirty();
+      if (hasDesign()) markDirty();
     } catch (_) {}
   }, 7000);
   function schedule() {
@@ -120,7 +127,7 @@
       idb = { projects: swap(idb.projects, live.row), audio: live.audio ? swap(idb.audio, live.audio) : idb.audio };
     }
     /* 설계 탭의 다리와 미션 완료 기록도 작업에 함께 담는다 (2026-12-25) */
-    const extra = { missions: Object.fromEntries((window.MissionCard?.keys || []).map(key => [key, localStorage.getItem(key)]).filter(row => row[1])) };
+    const extra = { missions: window.MissionCard?.snapshot ? window.MissionCard.snapshot() : Object.fromEntries((window.MissionCard?.keys || []).map(key => [key, localStorage.getItem(key)]).filter(row => row[1])) };
     if (window.DesignTab?.pack) {
       try { extra.design = await window.DesignTab.pack(); } catch (_) { warn.push('설계'); }
     }
@@ -156,12 +163,8 @@
     Object.defineProperty(data, '_warn', { value: snapshot.warn });
     return data;
   }
-  async function putExtra(record) {      // 예전 파일에는 이 칸이 없다 — 그때는 지금 있는 것을 그대로 둔다
-    if ('design' in record) await window.DesignTab?.unpack?.(record.design);
-    if (record.missions) for (const key of window.MissionCard?.keys || []) {
-      if (typeof record.missions[key] === 'string') localStorage.setItem(key, record.missions[key]); else localStorage.removeItem(key);
-    }
-  }
+  const cleanMissions = raw => raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'string')) : null;
   const summary = data => {
     const ls = data.ls, idb = data.idb || {};
     let cals = 0, pouch = 0;
@@ -220,6 +223,7 @@
       const contents = () => db ? W.readShow(db) : W.readTemporary();
       const write = data => db ? W.writeShow(db, data) : W.writeTemporary(data);
       const old = W.active;
+      const nextMissions = 'missions' in record ? cleanMissions(record.missions) : null;
       try {
         const before = await contents();
         const data = record.idb || { projects: [], audio: [] };
@@ -228,14 +232,22 @@
           .filter(state => state?.audioOmitted).map(state => state.audioKey || state.songName));
         for (const row of before.audio) if (needed.has(row.key) && !knownAudio.has(row.key)) audio.push(row);
         await write({ projects: data.projects, audio });
-        try { W.update({ id: record.id, rev: record.rev, name: record.name, classTag: record.classTag || null, dirty, needsCommit: false, ls: W.values(record.ls) }); }
+        try { W.update({ id: record.id, rev: record.rev, name: record.name, classTag: record.classTag || null, dirty, needsCommit: false, ls: W.values(record.ls), ...(nextMissions ? { missions: nextMissions } : {}) }); }
         catch (error) {
           await write(before);
           W.update(old);
           throw error;
         }
       } finally { db?.close(); }
-      await putExtra(record).catch(() => alert('설계는 열지 못했어요. 브라우저 저장 공간을 확인해 주세요.'));
+      if (nextMissions) try {
+        for (const key of window.MissionCard?.keys || []) {
+          if (key in nextMissions) localStorage.setItem(key, nextMissions[key]); else localStorage.removeItem(key);
+        }
+      } catch (_) {}
+      if ('design' in record) {
+        try { await window.DesignTab?.unpack?.(record.design); }
+        catch (_) { alert('설계는 열지 못했어요. 브라우저 저장 공간을 확인해 주세요.'); }
+      }
     } catch (error) {
       replacing = false;
       window.__releaseShow?.();
@@ -409,8 +421,8 @@
     if (!seat && (W.active.name || W.active.dirty || W.active.rev) && !confirm('이 탭에서 새 작업을 시작할까요? 아직 파일로 저장하지 않은 변경은 브라우저에 보관해요.')) return;
     const oldId = W.active.id;
     // 새로 열기만 한 빈 작업은 보관하지 않는다. 반이 바뀔 때마다 목록에 쌓인다.
-    const blank = !W.active.rev && !W.active.name && !W.active.dirty && !W.active.needsCommit && !W.legacy && !window.ShowCtl?.snapshot?.().secs.length;
-    if ((seat && !blank) || W.active.needsCommit || window.DesignTab?.custom?.()) {
+    const blank = !W.active.rev && !W.active.name && !W.active.dirty && !W.active.needsCommit && !W.legacy && !window.ShowCtl?.snapshot?.().secs.length && !hasDesign();
+    if ((seat && !blank) || W.active.needsCommit || hasDesign()) {
       const snapshot = await captureCurrent();
       if (snapshot.warn.length || !(await publish(snapshot, conflict)) || snapshot.edit !== edit) throw new Error('현재 작업을 보관하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
@@ -420,7 +432,7 @@
       W.completeMigration();
       await handleFor(oldId, null);
       try {
-        SEAT_LOCAL.concat(Object.keys(localStorage).filter(key => key === 'coopMail' || key.startsWith('coop.'))).forEach(key => localStorage.removeItem(key));
+        SEAT_LOCAL.concat(window.MissionCard?.keys || [], Object.keys(localStorage).filter(key => key === 'coopMail' || key.startsWith('coop.'))).forEach(key => localStorage.removeItem(key));
         SEAT_SESSION.forEach(key => sessionStorage.removeItem(key));
         afterClear?.();
       } catch (_) { alert('반 기록을 다 지우지 못했어요. 선생님께 알려 주세요.'); }

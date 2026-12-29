@@ -664,11 +664,18 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    else dropCarry(false);
  },true);
  window.addEventListener('keydown',e=>{
-   if(!carry||['Shift','Control','Alt','Meta'].includes(e.key))return;
+   if(!carry)return;
+   if(!['Escape','Enter'].includes(e.key)){
+     if(['Shift','Control','Alt','Meta'].includes(e.key))return;
+     dropCarry(false);
+     if(['Delete','Backspace'].includes(e.key)||(e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){e.preventDefault();e.stopImmediatePropagation();}      // 들고 있던 것만 내려놓는다
+     return;
+   }
    e.preventDefault();e.stopImmediatePropagation();
    if(e.key==='Escape')dropCarry(false);else if(e.key==='Enter'&&carry.list)dropCarry(true);
  },true);
  window.addEventListener('blur',()=>dropCarry(false));
+ new MutationObserver(()=>{if(document.body.dataset.mode!=='design')dropCarry(false);}).observe(document.body,{attributes:true,attributeFilter:['data-mode']});
  // 틴커캐드처럼 주머니에서 끌어다 판 위에 놓는다
  function dragOut(b,tile){
    let from=null,list=null,held=null;
@@ -987,7 +994,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
        numbers('크기 한꺼번에',[['확대 %','현재 크기 대비 확대 (%)',100,n=>{if(n>0)o.size=o.size.map(v=>v*n/100);}]]);
        const e=row();
        button(e,'180° 돌리기',()=>{o.rot[2]=(o.rot[2]+180)%360;refresh();});
-       button(e,'다시 맞추기',()=>{o.size=o.params.baseSize.slice();o.pos=o.params.origin.slice();o.rot=[0,0,0];o.mirror=false;refresh();});
+       button(e,'다시 맞추기',()=>{if(o.params.baseSize)o.size=o.params.baseSize.slice();if(o.params.origin)o.pos=o.params.origin.slice();o.rot=[0,0,0];o.mirror=false;refresh();});
      }else if(!o.params.vertices&&o.type==='ribs')numbers('결',[
        ['개수','개수',o.params.count,n=>o.params.count=Math.max(1,Math.min(30,Math.round(n)))],
        ['간격','간격',o.params.spacing,n=>o.params.spacing=Math.max(.1,n)]]);
@@ -1404,7 +1411,7 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
  hands=DesignHands({view,main,cam,T,d,refresh:()=>refresh(),undo:()=>restore(false),
    pad:aspectPad,floor:e=>planePoint(e,plane?plane.point.z:0),
    cast:e=>{pointer(e);return ray.intersectObjects(world.userData.edit,false)[0]||null;},
-   add(o){if(plane){place([o],true);o.params.at={pos:o.pos.slice(0,2),size:o.size.slice(0,2)};}d.objects.push(o);},
+   add(o){if(plane){place([o]);o.params.at={pos:o.pos.slice(0,2),size:o.size.slice(0,2)};}d.objects.push(o);},
    enter(still){
      picking=false;select(null);buttons();if(still)return;
      before={p:cam.position.clone(),t:controls.target.clone(),z:cam.zoom};look(new T.Vector3(0,0,1));
