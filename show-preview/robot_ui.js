@@ -37,13 +37,28 @@
   /* 맨 위 «로봇 연결» 줄 — 어느 탭에서든 같은 곳에서 연결하고 상태를 본다 (자동 재연결이 있어서 처음 한 번만 누르면 된다) */
   /* 로봇 프로그램 버전: 8자리 날짜+순서(26121603) → «261216-3» (연월일-순서) */
   function verShort(v) { const t = String(v || ''); return /^\d{8}$/.test(t) && +t < 99999999 ? t.slice(0, 6) + '-' + (+t.slice(6)) : ''; }
-  let otherUSB=false, usbNotice='', usbCheck=0;
+  let otherUSB=false, usbOccupied=false, slowCheck=false, usbCheck=0;
+  const usbHelp = '마이크로비트를 쓰는 다른 창(로봇 스튜디오·빅 공연·MakeCode)을 닫고 «다시 연결»을 눌러요.';
+  const retryHelp = '다른 창에서 쓰고 있으면 그 창을 닫고 «다시 연결»을 눌러요.';
+  const silentHelp = retryHelp + ' 처음 쓰면 보정 탭에서 «로봇 프로그램 넣기»를 눌러요.';
+  function occupied(e) {
+    return [e,e?.cause].some(x=>x?.usbConflict || x?.code==='device-in-use' ||
+      /unable to claim interface|claimInterface|access (?:is )?denied|NetworkError|already in use/i.test(String(x?.name)+' '+(x?.message || x)));
+  }
+  function connectionFailed(e) {
+    usbOccupied = occupied(e);
+    if(e?.usbConflict) otherUSB=true;
+    needReload=false;
+    noResponse=!usbOccupied;
+    stat(usbOccupied ? '● 다른 창에서 사용 중' : '● 로봇 응답 없음','warn');
+    note(usbOccupied ? usbHelp : silentHelp);
+    updateSteps(); fwPaint(); devTell(noResponse ? 'none' : 'gone');
+  }
   async function refreshUSB(){
     if(MOCK || !window.StudioUSB)return;
     const id=++usbCheck;
     const other=await StudioUSB.elsewhere().catch(()=>false);
     if(id!==usbCheck)return;
-    if(!other)usbNotice='';
     if(otherUSB!==other){otherUSB=other;cnPaint();}
   }
   function cnPaint() {
@@ -52,13 +67,14 @@
     const robot = ok && !!info;      // USB 로 꽂힌 것만으로는 «로봇» 이 아니다 — 로봇 프로그램이 인사(HI)에 답해야 로봇
     const show = document.body.dataset.mode === 'show', SC = window.ShowCtl, ctlOk = !!(SC && SC.ok && SC.ok());      // 공연 탭: 조종기를 꽂아 두면 아래 «공연 조종기» 가 저절로 잇는다
     b.title='USB로 연결한 마이크로비트를 사용해요.';
-    b.textContent = noResponse ? '다시 연결' : '연결';
+    b.textContent = noResponse || usbOccupied ? '다시 연결' : '연결';
     const stage = s?.textContent || '', connecting = /연결 중|다시 연결|확인 중/.test(stage);
     let status = '로봇 미연결', help = '';
-    if (checking) status = '로봇 확인하는 중…';
+    if (checking) { status = '로봇 확인하는 중…'; if(slowCheck) help=retryHelp; }
+    else if (usbOccupied && !ok && !ctlOk) { status='다른 창에서 사용 중'; help=usbHelp; }
     else if (noResponse) {
       status = '로봇 응답 없음';
-      help = '«다시 연결»을 눌러요. 처음 쓰는 마이크로비트라면 보정 탭에서 «로봇 프로그램 넣기»를 눌러요.';
+      help = silentHelp;
     } else if (robot) status = (MOCK ? '🧪 가짜 로봇 연결됨' : '로봇 연결됨') + (nm && !calPending && baseGet()?.name === nm ? ' · ' + (nm.length > 8 ? nm.slice(0, 7) + '…' : nm) : '');      // 어느 탭에서든 몇 번 로봇인지 보이게
     else if (ctlOk) status = '조종기 연결됨';
     else if (connecting) status = '연결 중…';
@@ -77,10 +93,10 @@
     /* 연습 주소(?mockrobot=1)에서 진짜 로봇이 연결된 줄 알았다 (2026-12-10 선생님) */
     if (MOCK && !help) help = '연습 화면이에요. 진짜 로봇은 움직이지 않아요 — 진짜로 쓰려면 주소 끝의 «?mockrobot=1»을 지우고 Enter.';
     if(otherUSB && !ok && !ctlOk && !checking && !busy){
-      status='다른 창에서 연결 중';
+      status='다른 창에서 사용 중';
       b.title='기존 창의 연결을 끊고 이 창에서 사용해요.';
       b.textContent='이 창에서 연결';
-      help=usbNotice;
+      help=usbHelp;
     }
     const hint = el('cnHelpText'), practice = el('cnHelp').querySelector('[data-screen-practice]');
     if (txt.textContent !== status) txt.textContent = status;
@@ -191,7 +207,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=rb1230';
+  const RL_URL = './robot_link.js?v=rb1230c';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -275,7 +291,7 @@
   function calNewPaint() {
     const box = el('calNew'); if (!box) return; const nm = (el('calName') && el('calName').value || '').trim(), q = nm.replace(/</g, '&lt;'), id = (link && link.deviceId) || '', was = nm ? (devAll()[nm] || '') : '';
     let h = '';
-    if (noResponse) h = '<b>로봇이 답하지 않아요.</b><br>위의 «다시 연결»을 눌러요. 정말 처음 쓰는 마이크로비트라면 아래 «로봇 프로그램 넣기»를 눌러요.';
+    if (noResponse) h = silentHelp;
     else if (foundCal?.name!==nm && lastKind === 'robot' && nm && was && id && was !== id) h = '🔁 <b>«' + q + '» 를 저장할 때와 다른 마이크로비트예요</b><br><small>새 로봇이면 새 이름(예: 로봇3)으로 저장 · 마이크로비트만 바꿨으면 그대로 써도 돼요</small>';
     box.innerHTML = h; box.style.display = h ? '' : 'none';
     box.classList.toggle('calFound',!h);      // 알아봤다는 소식은 경고색이 아니다
@@ -434,7 +450,7 @@
       timer = setTimeout(() => resolve(false), 1500);
     });
     try { await l.send('CHECK', false); return await got && l.ready; }
-    catch (_) { return false; }
+    catch (e) { if(occupied(e) || e?.usbTimeout) throw e; return false; }
     finally { clearTimeout(timer); l.off('rx', onRx); }
   }
   async function connectClick(silent) {
@@ -443,6 +459,7 @@
     if (busy) { if (link && link.ready) { tst('로봇이 다른 일을 하고 있어요'); return; } if (silent) return; resetStuck(); }      // 연결이 없는데 «작업 중» 으로 남아 있으면 풀고 다시 연결한다
     if (!silent && link && link.status === 'Connecting') { try { await Promise.race([link.disconnect(), sleep(1500)]); } catch (_) { } resetStuck(); }      // 저절로 잇던 것이 멈춰 있으면 접고 새로 (바꿔 꽂은 뒤 «연결» 이 안 먹던 것)
     const retry = noResponse;
+    if (!silent) usbOccupied = false;
     noResponse = false; cnProblem = ''; busy = true; el('rbConnect').disabled = true; warn(''); note(''); calNewPaint();
     try {
       if (location.protocol === 'file:' && !MOCK) throw new Error('파일을 더블클릭해서 열면 USB 연결이 안 돼요. «로봇스튜디오_열기.bat» 로 열거나 웹 주소(깃허브 페이지)로 들어오세요.');
@@ -451,16 +468,14 @@
       l.autoMode = silent;
       const reopen = retry && l.ready;
       if (!reopen) await l.connect(undefined,!silent && otherUSB);
-      otherUSB=false;usbNotice='';
+      otherUSB=usbOccupied=false;
       autoAfter = 0; needReload = false;
       log('USB 인식: ' + l.board + ' · ' + l.deviceId);
       await afterConnect(reopen);
     } catch (e) {
       if(e?.usbWaiting){stat('● 연결되지 않음','');return;}
-      if(e?.usbConflict){
-        otherUSB=true;
-        if(!silent)usbNotice=e.message;
-        stat('● 연결되지 않음','');
+      if(occupied(e) || e?.usbTimeout || e?.code==='timeout' || e?.name==='TimeoutError'){
+        connectionFailed(e);
         return;
       }
       log('연결 실패: ' + (e && e.message || e)); stat('● 연결되지 않음', ''); if (link && link.ready) await link.disconnect().catch(() => 0);
@@ -473,9 +488,14 @@
   async function afterConnect(retry = false) {
     const l = link, device = l.usbDevice;
     if (info) onGone();
-    checking = true; noResponse = false;
+    checking = true; usbOccupied = noResponse = false;
+    const hintTimer = setTimeout(()=>{ slowCheck=true; cnPaint(); },5000);
+    // 다시 열기와 구형 BOARD,2(15초)를 포함한 전체 확인 시간.
+    const deadline = performance.now()+45000;
+    const check = (promise, limit=45000) =>
+      StudioUSB.bounded(promise, Math.min(limit, Math.max(0,deadline-performance.now())));
     stat('● USB 장치 인식 · 로봇을 확인하는 중…', 'wait');
-    let hs, ctrl = false;
+    let hs, failure, ctrl = false;
     try {
       if (l.board === 'V1') {
         await l.disconnect();
@@ -487,23 +507,23 @@
       for (let pass = retry ? 1 : 0; pass < 2 && !hs?.ok && !ctrl; pass++) {
         if (pass === 1) {
           stat('● 직렬 연결을 다시 열어 로봇을 확인하는 중…', 'wait');
-          await l.reopen(device);
+          await check(l.reopen(device));
         }
         const tries = pass === 0 ? 2 : 3;
         for (let i = 0; i < tries && l.ready; i++) {
-          await sleep(i === 0 ? 700 : 450);
-          hs = await l.handshake().catch(e => { log('응답 확인 실패: ' + (e?.message || e)); return null; });
+          await check(sleep(i === 0 ? 700 : 450));
+          hs = await check(l.handshake()).catch(e => { if (occupied(e) || (pass === 1 && e?.usbTimeout)) throw e; log('응답 확인 실패: ' + (e?.message || e)); return null; });      /* 한 번 어긋난 대답으로 포기하지 않는다 */
           if (hs?.ok) break;
-          if ((pass === 0 && i === 0) || (pass === 1 && i === tries - 1)) ctrl = await probeCtrl(l);
+          if ((pass === 0 && i === 0) || (pass === 1 && i === tries - 1)) ctrl = await check(probeCtrl(l),5000);
           if (ctrl) break;
         }
       }
-      if (ctrl) {
-        seenCtrl = true;
-        await l.disconnect();
-      }
-    } catch (e) { log('다시 연결 실패: ' + (e?.message || e)); }
-    finally { checking = false; cnPaint(); }
+      if (ctrl) seenCtrl = true;
+    } catch (e) { failure=e; log('응답 확인 실패: ' + (e?.message || e)); }
+    finally {
+      try { if (l.board !== 'V1' && (!hs?.ok || !l.ready)) await l.disconnect(); }
+      finally { clearTimeout(hintTimer); slowCheck = checking = false; cnPaint(); }
+    }
     if (hs?.ok && l.ready) {
       info = hs.info; await ready(); if(info===hs.info) devTell('robot'); return;
     }
@@ -511,11 +531,8 @@
       stat('● 꽂힌 것은 🎮 조종기예요 — 로봇 마이크로비트를 꽂고 «연결»을 눌러요', 'warn');
       devTell('ctrl'); return;
     }
-    noResponse = true;
-    stat('● 로봇 응답 없음 — «다시 연결»을 눌러 주세요', 'warn');
-    window.ConnectHelp?.hint();
-    note(l.ready ? '정말 처음 쓰는 마이크로비트라면 «로봇 프로그램 넣기»를 눌러요.' : 'USB 케이블을 확인하고 «다시 연결»을 눌러요.');
-    updateSteps(); fwPaint(); devTell(l.ready ? 'none' : 'gone');
+    connectionFailed(failure);
+    if(noResponse) window.ConnectHelp?.hint();
   }
   async function ready() {
     connectPresses = 0;
@@ -584,7 +601,7 @@
     const saveCal = mode === true, slotsMode = mode === 'slots'; const N = t => { note(t); pop.say(t); if (!saveCal && !slotsMode) return; const m = el(saveCal ? 'calSaveMsg' : 'slotMsg'); if (m) m.textContent = t; const m2 = slotsMode ? el('edSendMsg') : null; if (m2) m2.textContent = t; };
     if (busy) { N('⚠ 로봇이 다른 일을 하고 있어요 (프로그램 넣기 · 시간 재기 · 함께 움직이기 등). 끝난 뒤에 눌러 주세요. 계속 안 되면 맨 위 «끊기» 후 다시 연결해요.'); tst('로봇이 다른 일을 하고 있어요'); return; }
     if (moving()) { const m = movingWhy(); N('⚠ ' + m); tst(m); return; }
-    const relink = !saveCal && !slotsMode && seenCtrl && !(link && link.ready);      // 조종기로 확인돼 연결을 놓아 준 마이크로비트에 로봇 프로그램을 넣을 때는 다시 잇고 넣는다 (공통검토 #23)
+    const relink = !saveCal && !slotsMode && (seenCtrl || noResponse) && !(link && link.ready);      // 조종기로 확인돼 연결을 놓아 준 마이크로비트에 로봇 프로그램을 넣을 때는 다시 잇고 넣는다 (공통검토 #23)
     if (!relink && (!link || !link.ready)) { N('⚠ 로봇이 연결되어 있지 않아요 — 맨 위 «연결» 을 먼저 눌러 주세요.'); tst('먼저 맨 위 «연결» 을 눌러 주세요'); return; }
     if (!confirm(slotsMode ? '저장한 코드 칸(1~8·A~G)을 진짜 로봇에 저장해요 (몇 초 · 전원을 꺼도 남아요).\n기본 자세 값은 지금 그대로 유지돼요' : saveCal ? '맞춘 기본 자세를 로봇에 저장해요 (몇 초).\nUSB 를 뽑고 전원을 껐다 켜도 이 자세로 시작해요' : '마이크로비트에 «로봇 프로그램» 을 넣어요 (들어 있던 프로그램은 바뀌어요).\n⚠ 새 표준값으로 돌아가요. 기존 로봇에서 혼을 옮기지 않았다면 다섯 관절이 틀어지니 취소하세요.')) return;      // 보정 탭의 저장 버튼 이름에 맞춰요.
     const flashName=el('calName').value.trim(), flashCal=cal.slice();
@@ -2484,9 +2501,9 @@
       navigator.usb.addEventListener('connect', e => {
         if (e.device && e.device.vendorId !== 0x0d28) return;
         if (busy) { if (checking) pluggedWhileChecking = true; return; }
-        seenCtrl = false; noResponse = false; devEvent('new'); setTimeout(autoConnect, 1200);
+        seenCtrl = usbOccupied = noResponse = false; devEvent('new'); setTimeout(autoConnect, 1200);
       });
-      navigator.usb.addEventListener('disconnect', e => { if (e && e.device && e.device.vendorId !== 0x0d28) return; if (busy) return; seenCtrl = false; devEvent('gone'); });      // 뽑으면 «넣었어요 · 준비 완료» 같은 앞 글을 지운다
+      navigator.usb.addEventListener('disconnect', e => { if (e && e.device && e.device.vendorId !== 0x0d28) return; if (busy) return; seenCtrl = usbOccupied = noResponse = false; devEvent('gone'); });      // 뽑으면 «넣었어요 · 준비 완료» 같은 앞 글을 지운다
     }
     el('calName').addEventListener('input', () => { foundCal=null; syncName(); });      // USB 를 새로 꽂으면 (조종기 → 로봇으로 바꿔 꽂기 등) 곧바로 다시 이어 본다
     el('rbConnect').onclick = () => connectClick(); if (el('rbMeasure')) el('rbMeasure').onclick = measureTime; if (el('rbSlotTime')) el('rbSlotTime').onclick = measureSlot; if (el('rbAuto')) el('rbAuto').onclick = async () => { const m = el('rbMeasureMsg'); const say = h => { if (m) m.innerHTML = h; }; if (!link || !link.ready || !info) { say('먼저 «🔌 로봇 연결» 을 눌러 주세요.'); return; } if (!confirm('로봇이 바닥에서 약 2분 동안 여러 동작을 해요 (앞으로 조금 걸어요).\n⚠ 평평한 바닥에 놓고 서보 전원을 켜 주세요')) return; say('🤖 자동 시험 중… 로봇이 여러 동작을 해요 (약 2분). 끝나면 아래에 결과가 나와요.'); try { const R = await autoTest(); say('✅ 끝났어요 — 아래 «📊 시간 어긋남 분석» 의 «📋 결과 복사» 를 눌러 채팅에 붙여 주세요. (' + R.rows.length + '단계 측정)'); } catch (e) { say('⚠ 시험하지 못했어요: ' + String(e && e.message || e).replace(/</g, '&lt;')); } }; if (el('rbAnaCopy')) el('rbAnaCopy').onclick = async () => { try { await navigator.clipboard.writeText(AN.txt || ''); tst('분석 결과를 복사했어요 — 채팅에 붙여 넣어 주세요'); } catch (e) { tst('복사하지 못했어요 — 글자를 직접 선택해서 복사해 주세요'); } }; if (el('rbMeasureReset')) el('rbMeasureReset').onclick = () => { if (window.setTimeModel) window.setTimeModel(null); const m = el('rbMeasureMsg'); if (m) m.textContent = '기본값(2.1 / 0.6)으로 되돌렸어요.'; }; el('rbDisconnect').onclick = disconnectClick; el('rbFlash').onclick = flashClick;
