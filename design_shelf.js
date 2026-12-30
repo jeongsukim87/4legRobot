@@ -1,13 +1,15 @@
 /* 📸 설계 모아 두기 · 📄 설계 카드
    고치기 전 모양을 사진과 함께 모아 두고 다시 꺼내 견준다. 설계 카드는 그림 한 장(PNG)으로 받아 과제로 내거나 인쇄한다.
    모두 이 컴퓨터(IndexedDB)에만 있고, 왼쪽 위 «저장» 파일에 함께 들어간다. */
-function DesignShelf({d,box,gen,mount,colorOf,store,load,changed}){
+function DesignShelf({validDraft,d,box,gen,mount,colorOf,store,load,changed}){
  const T=THREE,MAX=8,$=s=>box.querySelector(s);
  let list=[];
  const levels=['서포트 없음','서포트 조금','서포트 많음'];
  function measure(){
    const built=DesignShapes.build(d,gen,mount),s=DesignCheck.stats(built.mesh),g=DesignGeom.bounds(built.mesh);
-   return {parts:built.parts,length:g.size[1],thick:d.thickness,weight:s.weight,...(s=>({support:s.level,strong:window.DesignTab?.strong?.(s)||0}))(DesignSupport.compute(built.parts))};
+   const support=DesignSupport.compute(built.parts);
+   if(!support.rows.length)throw Error("도형을 다리 가까이 옮겨 주세요");
+   return {parts:built.parts,length:g.size[1],thick:d.thickness,weight:s.weight,support:support.level,strong:window.DesignTab?.strong?.(support)||0};
  }
  // 화면의 3D 와 따로 작은 장면을 만들어 찍는다. 다 찍으면 바로 치운다
  function snap(parts,views){
@@ -121,5 +123,5 @@ function DesignShelf({d,box,gen,mount,colorOf,store,load,changed}){
  #shelfBox .kept img{width:84px;height:58px;object-fit:contain;border-radius:6px;background:#22304d}#shelfBox .kept input{box-sizing:border-box;width:100%;padding:2px 5px;border:1px solid transparent;border-radius:5px;background:none;color:#fff;font-weight:700;font-size:13px}#shelfBox .kept input:hover,#shelfBox .kept input:focus{border-color:#53668d;background:#0f1726}
  #shelfBox .kept small{display:block;padding-left:5px;color:#a9b8d8;font-size:11.5px;line-height:1.4}#shelfBox .kept .act{display:grid;gap:4px}#shelfBox .kept .act button{padding:3px 8px;font-size:12px}`;
  document.head.append(css);draw();
- return {report,memo,name:tell,list:()=>list,set(v){list=(Array.isArray(v)?v:[]).filter(x=>x?.doc?.objects&&x.stats&&/^data:image\//.test(x.pic)).slice(0,MAX);draw();}};
+ return {report,memo,name:tell,list:()=>list,set(v){list=(Array.isArray(v)?v:[]).filter(x=>validDraft(x?.doc)&&Number.isFinite(x.stats?.weight)&&Number.isFinite(x.stats.length)&&(!x.stats.strong||Number.isFinite(x.stats.strong))&&/^data:image\//.test(x.pic)).slice(0,MAX);draw();}};
 }

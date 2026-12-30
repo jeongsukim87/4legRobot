@@ -5891,7 +5891,7 @@ window.waitMusicStart=async(v,alive)=>{
   const request=musicRequest, start=performance.now();
   const valid=()=>alive() && (window.PLAYSPEED||1)===1 && request===musicRequest && document.body.dataset.mode==='code' &&
     $('#musOn').checked && musVideo()?.id===v.id && !document.hidden;
-  if(MUS.badId!==v.id&&!MUS.connecting&&(!MUS.ready||MUS.cur!==v.id))musCue();
+  if(valid()&&MUS.badId!==v.id&&!MUS.connecting&&(!MUS.ready||MUS.cur!==v.id))musCue();
   musMsg('음악이 시작될 때까지 로봇이 기다려요.');
   let armed=false, prior=-1, armedAt=Infinity;
   while(valid() && performance.now()-start<60000){
@@ -5966,6 +5966,7 @@ $('#musPlay').addEventListener('click',async()=>{
   const request=++musicRequest, code=$('#pText').value, song=$('#songSel').value, id=musVideo()?.id;
   const valid=()=>(window.PLAYSPEED||1)===1 && (!id||MUS.badId!==id) && request===musicRequest && !document.hidden && document.body.dataset.mode==='code' &&
     $('#musOn').checked && $('#pText').value===code && $('#songSel').value===song && musVideo()?.id===id;
+  if(hasInputCommands(code)){ $('#musOn').checked=true; $('#pRun').click(); return; }
   if(!$('#musOn').checked||(id&&MUS.badId===id)){
     $('#musOn').checked=true;
     await musCue();
@@ -6595,7 +6596,7 @@ function restoreScreen(){ syncScreen(); drawScreen(); }
 <script src="조종기_data.js"></script>
 <script src="show-preview/ctrl_model.js?v=ctrlui1217c"></script>
 <script src="lzma.js"></script>
-<script src="team_no.js?v=m1227d"></script>
+<script src="team_no.js?v=m1230b"></script>
 <script>TeamNo.onChange(()=>{if(!RUNPOS.active&&!PH.run)StudioMatrix.cancel();}); StudioMatrix.cancel();</script>
 <script>
   if (window.TeamNo) {
@@ -6615,7 +6616,7 @@ function restoreScreen(){ syncScreen(); drawScreen(); }
 <script src="show-preview/lab_view.js?v=rb1229"></script>
  <script src="show-preview/missions.js?v=z41228"></script>
 <script src="show-preview/feedback.js?v=z41228"></script>
-<script src="errors.js?v=a1224"></script>
+<script src="errors.js?v=m1230b"></script>
 <script src="show-preview/studio_ui.js?v=rb1229"></script>
 <script src="show-preview/design_geom.js?v=dz20_1220"></script>
 <script src="show-preview/design_data.js?v=dz1_1219"></script>
@@ -6731,7 +6732,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 <script src="show-preview/coop_ui.js?v=rb1229"></script>
 <script src="show-preview/show_mission.js?v=rb1229"></script>
 <script src="show-preview/show_guide.js?v=audit1216" defer></script>
-<script src="show-preview/robot_ui.js?v=rb1230d"></script>
+<script src="show-preview/robot_ui.js?v=rb1230e"></script>
 <script src="show-preview/connect_help.js?v=cn1226" defer></script>
 <script>
 /* CSS 의 :has( ) 는 쓰지 않는다 — 글자 하나만 바뀌어도 화면 전체의 꾸밈을 다시 계산해서, 코드를 실행할 때 로봇이 버벅거렸다 (2026-12-25 실측 1초에 13번 → 49번).

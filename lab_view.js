@@ -1,5 +1,5 @@
 /* 🔬 실험 탭 화면 — 궁금한 것 고르기 → 내 생각 → 해 보기 → 알아낸 것.
-   계산은 index.html 의 과학 실험실(LAB·PH)과 부하 분석(LD)이 하고, 여기서는 «보여 주는 일»만 한다. */
+   계산은 show-preview.html 의 과학 실험실(LAB·PH)과 부하 분석(LD)이 하고, 여기서는 «보여 주는 일»만 한다. */
 (function () {
   'use strict';
   const $ = s => document.querySelector(s), pic = n => window.HowStrip ? HowStrip.pic(n) : '';
@@ -95,10 +95,12 @@
       return gain ? '이제 ' + gain + ' 다리를 들 수 있어요!' + (lost ? ' 대신 ' + lost + ' 다리를 들면 넘어져요.' : '') : lost ? lost + ' 다리를 들면 넘어지게 됐어요.' : '아직 그대로예요. 짐을 더 무겁게, 더 멀리 옮겨 봐요.';
     }
     if (e === 'slope') { const s = rows.filter(r => r.slide != null), k = s.find(r => Math.abs(r.slide) > 15); const on = s[0]?.on ? s[0].on + '에서는 ' : ''; return k ? on + k.tag + '부터 미끄러졌어요.' : s.length > 3 ? on + '끝까지 안 미끄러졌어요!' : ''; }
-    const M = METRIC[e], a = rows.filter(r => M.get(r) != null && isFinite(M.get(r))).slice(-8).sort((x, y) => M.get(x) - M.get(y)); if (a.length < 2 || a[0].tag === a.at(-1).tag) return '';
+    const M = METRIC[e], a = rows.filter(r => M.get(r) != null && isFinite(M.get(r)));
     const F = a.findLast(r => r.tag === FOCUS[e]), B = a.findLast(r => r.tag === BASE[e]);
-    if (F && B) { const x = M.get(F), y = M.get(B), n = pair(x, y, M); return topic(F.tag) + ' ' + (near(x, y) ? '«' + B.tag + '»' + (has(B.tag) ? '과' : '와') + ' 거의 같아요.' : '«' + B.tag + '»보다 ' + (x > y ? M.up : M.down) + '.') + n; }      // 물어본 것에 바로 답한다
-    const lo = a[0], hi = a.at(-1), best = M.less ? lo : hi, base = a.find(r => r.tag === BASE[e]), other = base && base !== best ? base : M.less ? hi : lo;
+    if (F && B && F !== B) { const x = M.get(F), y = M.get(B), n = pair(x, y, M); return topic(F.tag) + ' ' + (near(x, y) ? '«' + B.tag + '»' + (has(B.tag) ? '과' : '와') + ' 거의 같아요.' : '«' + B.tag + '»보다 ' + (x > y ? M.up : M.down) + '.') + n; }      // 물어본 것에 바로 답한다
+    const sorted = a.slice(-8).sort((x, y) => M.get(x) - M.get(y));
+    if (sorted.length < 2 || sorted[0].tag === sorted.at(-1).tag) return '';
+    const lo = sorted[0], hi = sorted.at(-1), best = M.less ? lo : hi, base = sorted.find(r => r.tag === BASE[e]), other = base && base !== best ? base : M.less ? hi : lo;
     if (near(M.get(hi), M.get(lo))) return '바꿔도 거의 똑같았어요.';
     return topic(best.tag) + ' «' + other.tag + '»보다 ' + (M.less || M.more) + '.' + pair(M.get(best), M.get(other), M);
   }
@@ -225,6 +227,9 @@
     ringRaf = requestAnimationFrame(f);
   }
   const shown = () => { const b = $('#pLoadBox'); return b && b.style.display !== 'none' && !b.classList.contains('ldHide') && /^(lab|code)$/.test(document.body.dataset.mode); };
+  new MutationObserver(() => {
+    if (rings.hidden && LD.view && shown()) ringsOn(LD.view);
+  }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
   function choose(k) { const V = LD.view; V.joint = k; drawBars(V); }
   function drawBars(V) {
     const el = $('#ldBars'), k = V.joint; if (!el) return;

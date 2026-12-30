@@ -256,7 +256,10 @@
     edge: (v, f) => [f.edge],
     merge: (v, f) => [f.merge],
     first: (v, f) => [!!v.secs[0]?.has, !!v.secs[0]?.has && f.playAfterFirst],
-    fit: (v, f) => [v.secs.some((s, i) => s.has && s.fit && (f.play || f.changed.has(i)))],
+    fit: (v, f) => {
+      const motion = v.secs.filter(s => s.has), allFit = motion.length > 0 && motion.every(s => s.fit);
+      return [v.secs.some(s => s.has && s.fit && (f.fitIds?.has(s.id) || f.changedIds?.has(s.id))) || (allFit && !!f.play)];
+    },
     repeat: (v, f) => [v.repeat && f.edRepeat, v.rate === .5 && f.edHalf],
     offset: (v, f) => [f.offset],
     second: (v, f) => [v.secs[0]?.has && v.secs[1]?.has && f.secondEdited],
@@ -309,14 +312,22 @@
     if (id === 'fit' || id === 'second') {
       const secs = window.ShowCtl.snapshot().secs;
       const before = previous || secs;
-      flags.changed = new Set();
-      secs.forEach((sec, j) => {
-        if (['code', 'start', 'end', 'off'].some(k => sec[k] !== before[j]?.[k])) flags.changed.add(j);
+      const prevById = new Map(before.map(s => [s.id, s]));
+      flags.changedIds ||= new Set();
+      secs.forEach(sec => {
+        const old = prevById.get(sec.id);
+        if (!old || ['code', 'start', 'end', 'off'].some(k => sec[k] !== old[k])) flags.changedIds.add(sec.id);
       });
       if (secs[1]?.code !== before[1]?.code && v.secs[1]?.has) flags.secondEdited = true;
       previous = secs;
     }
     mc.update(CHECK[id](v, flags));
+    if (id === 'fit' && !mc.finished()) {
+      const motion = v.secs.filter(s => s.has), allFit = motion.length > 0 && motion.every(s => s.fit);
+      if (allFit) mc.say('이미 모두 «✓ 맞아요» 상태예요. «▶ 재생»으로 확인하거나 다른 구간을 맞춰 보세요.');
+      else if (flags.play && motion.some(s => s.fit)) mc.say('아직 맞지 않는 구간을 골라 «⏱ 구간에 맞추기»로 맞춰 보세요.');
+      else mc.say('');
+    }
     if (mc.finished()) stop();
   }
   document.addEventListener('click', e => {
@@ -334,6 +345,11 @@
   window.addEventListener('show:event', e => {
     if (mc.current() < 0 || mc.finished()) return; const d = e.detail || {}, v = view(); if (!v) return;
     if (d.type === 'play') { flags.play = true; if (v.secs[0]?.has) flags.playAfterFirst = true; }      // flags.robot 은 로봇이 실제로 출발했을 때 «robot» 알림으로
+    else if (d.type === 'fit') { (flags.fitIds ||= new Set()).add(d.id); }
+    else if (d.type === 'offset') {
+      if (d.changed) { flags.offset = true; mc.say(''); }
+      else if (MIS[mc.current()]?.id === 'offset') mc.say(d.empty ? '먼저 이 구간에 동작을 넣은 뒤 시작 위치를 바꿔 보세요.' : '재생선을 다른 자리로 옮기거나 «+0.1초»를 눌러 시작 위치를 바꿔 보세요.');
+    }
     else flags[d.type] = true;
     setTimeout(evaluate, 0);
   });

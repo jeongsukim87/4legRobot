@@ -42,7 +42,7 @@
   // 스타일 붙이기 (화면 아래 가운데, 다른 창을 가리지 않는 작은 상자)
   const css = document.createElement('style');
   css.textContent = '#errAsk,#errBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9500;background:#1b2131;color:#e8ecf5;border:1px solid #3a4560;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.5);font-size:13px;line-height:1.45;display:none;box-sizing:border-box}'
-    + '#errAsk{padding:12px 14px;width:min(440px,92vw)}'
+    + '#errAsk{padding:12px 14px;width:min(440px,calc(92vw / var(--z,1)))}'
     + '#errAsk.errOpen,#errBar.errOpen{display:block}'
     + '#errAsk .erTxt{margin:0 0 8px;word-break:keep-all}'
     + '#errAsk .erRow{display:flex;flex-wrap:wrap;gap:8px}#errAsk .erRow button{flex:1 1 auto;min-height:34px;padding:5px 6px;white-space:nowrap}#errAsk button[hidden]{display:none}'
@@ -52,8 +52,8 @@
     + '#errSend{background:#3d6df2;color:#fff;border:1px solid #3d6df2;font-weight:700}'
     + '#errNo{background:#2a3242;color:#e8ecf5;border:1px solid #3a4560}'
     + '#errPreviewBox{margin-top:10px}#errInclude{width:100%;min-height:34px;background:#3d6df2;color:#fff;border:1px solid #3d6df2;font-weight:700}'
-    + '#errCodeText{max-height:24vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#e8ecf5}'
-    + '#errBar{padding:7px 14px;font-size:12.5px;max-width:92vw;white-space:nowrap}'
+    + '#errCodeText{max-height:calc(24vh / var(--z,1));overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#e8ecf5}'
+    + '#errBar{padding:7px 14px;font-size:12.5px;max-width:calc(92vw / var(--z,1));white-space:nowrap}'
     + '#errBar a{color:#8fd3ff;margin-left:10px;text-decoration:underline;cursor:pointer}';
   document.head.appendChild(css);
 
@@ -330,7 +330,7 @@
       const t = e && e.target;
       if (t && t !== window && t.nodeType === 1) {
         const raw = (t.getAttribute && (t.getAttribute('src') || t.getAttribute('href'))) || t.src || t.href || '';
-        if (shouldDrop('', raw, '')) return;
+        if (!raw || /^(blob|data):/i.test(raw) || t.getAttribute?.('src') === '' || shouldDrop('', raw, '')) return;
         try { if (raw && new URL(raw, location.href).origin !== location.origin) return; } catch (_) { }      // 다른 사이트의 그림·스크립트(라이선스 배지·유튜브 등)가 학교망에서 막힌 것은 우리 오류가 아니다
         const name = shortFile(raw) || (t.tagName ? t.tagName.toLowerCase() : '알 수 없음');
         handleError('파일 못 불러옴: ' + name, name);
