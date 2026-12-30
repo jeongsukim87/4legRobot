@@ -54,8 +54,8 @@ addEventListener('pagehide', () => { store.flush?.().catch(() => {}); });
 
 /* ---- 3D 로봇과 재생 ---- */
 const STD = [...M.SIM.ui], stage = new Stage($('main'), M), player = new Player(stage, M);
-const calib = new Calib({ stage, std: STD, store, redraw: () => draw(), view: v => { $('viewSel').value = v; stage.view(v); }, fake: () => concert.fake });
 let roster = []; const concert = new Concert({ studio, player, roster: () => roster });
+const calib = new Calib({ stage, concert, std: STD, store, redraw: () => draw(), view: v => { $('viewSel').value = v; stage.view(v); }, fake: () => concert.fake });
 $('liveSay').onclick = () => { if (player.playing || player.starting) player.pause(); concert.with = !concert.with; concert.paint(); toast(concert.with ? '재생하면 로봇도 함께 움직여요' : '이제 화면에서만 움직여요'); }; $('liveStop').onclick = () => { endQueue(); concert.stop(); calib.halt(); };
 /* 쉬거나 음악을 여는 동안 컨트롤러가 끊기면 다음 곡을 저절로 시작하지 않는다 — 다시 잇고 나서 누르게 */
 /* 같은 곡을 다시 세우는 것이라 고치던 코드는 그대로 둔다 */
@@ -473,7 +473,7 @@ function paintBots() {
     kidsBox.replaceChildren(...all.map(r => { const tag = h('span', { class: 'tag' }), note = h('span', { class: 'small dim note' }), rest = on && btn('쉬기', () => concert.toggle(r.no), '', { title: '이 로봇만 공연에서 쉬게 하기', 'aria-label': `${r.no}번 ${r.name} 이 로봇만 공연에서 쉬게 하기` }); botCells.set(r.no, { tag, note, rest, r });
         return card(false, () => openBot(r), h('span', { class: 'no' }, r.no), h('button', { type: 'button', class: 't', title: '보정하고 프로그램 넣기', onclick: act(() => openBot(r)) }, h('b', {}, r.name), h('span', { class: 'small dim' }, r.id ? `역할 ${r.role}` + (draft && calib.robot.id === r.id ? ' · 맞추던 값이 있어요' : '') : '눌러서 우리 로봇에 넣기')), tag, rest, h('span', { class: 'dim', 'aria-hidden': 'true' }, '›'), note); }),
       ...(draft && !calib.robot.id ? [card(false, () => openBot(calib.robot), h('span', { class: 'no' }, '＋'), h('button', { type: 'button', class: 't', onclick: act(() => openBot(calib.robot)) }, h('b', {}, calib.robot.name || '새 로봇'), h('span', { class: 'small dim' }, '맞추던 값이 있어요. 이어서 하기')))] : []));
-    if (!kidsBox.children.length) kidsBox.append(h('p', { class: 'empty' }, '아직 로봇이 없어요. 아래에서 추가해 주세요.')); }
+    if (!kidsBox.children.length) kidsBox.append(h('p', { class: 'empty' }, '아직 로봇이 없어요. 위에서 «＋ 로봇 추가»를 눌러요.')); }
   for (const c of botCells.values()) { const s = botState(c.r, bots), cls = 'tag ' + s.tag; if (c.tag.textContent !== s.say) c.tag.textContent = s.say; if (c.tag.className !== cls) c.tag.className = cls; if (c.note.textContent !== s.note) c.note.textContent = s.note; c.note.hidden = !s.note; if (c.rest) { const out = concert.out.has(c.r.no), t = out ? '깨우기' : '쉬기'; if (c.rest.textContent !== t) c.rest.textContent = t; const why = out ? '이 로봇을 다시 공연에 넣기' : '이 로봇만 공연에서 쉬게 하기'; if (c.rest.title !== why) { c.rest.title = why; c.rest.setAttribute('aria-label', `${c.r.no}번 ${c.r.name} ${why}`); } } }
 }
 concert.onPaint = paintBots; concert.onVisit = () => goTab('robots');
@@ -497,8 +497,9 @@ async function robots() {
   program = { key: 'robots', tracks: [], robots: [...list].sort((a, b) => a.no - b.no).map(r => ({ no: r.no, tag: r.name.slice(0, 7), track: 0 })) };
   kidsKey = ''; kidsBox = h('div', { class: 'cards' }); setTimeout(() => concert.paint());
   return [!list.length && h('section', { class: 'sbSec hint' }, h('h2', {}, '처음이면 이 차례로 해요'), h('ol', { class: 'todo' }, h('li', {}, '보정은 로봇의 기본 자세를 맞추는 일이에요. «＋ 로봇 추가»로 한 대씩 보정하고 프로그램을 넣어요.'), h('li', {}, '컨트롤러는 컴퓨터에 꽂아 로봇에 무선 신호를 보내는 마이크로비트예요. 로봇에 끼우지 않은 ', h('b', {}, '다른 마이크로비트'), '를 컴퓨터에 꽂고 «🔌 컨트롤러 연결»을 눌러요.'), h('li', {}, '다리가 걸리지 않게 몸통을 받쳐요. 다리 관절에서 손가락을 떼고 배터리를 켜요. 다리가 꺾이거나 떨리면 바로 배터리를 꺼요. 자세가 안정되면 바닥에 놓고 «준비됨»을 확인해요.')), h('p', { class: 'small dim' }, '로봇이 없으면 «🎮 가짜 로봇으로 연습»을 눌러요.')), h('section', { class: 'sbSec hub' }, h('h2', {}, '🎛 컨트롤러'), h('div', { class: 'stack' }, concert.el, h('div', { class: 'row small' }, h('span', { class: 'dim', title: '컨트롤러와 로봇의 팀 번호가 같아야 서로 들려요. 옆 교실과 섞이면 바꿔요' }, '팀 번호'), team, h('span', { class: 'grow' }, h('b', {}, '컨트롤러와 로봇이 함께 쓰는 번호예요.'), h('span', { class: 'dim' }, ' ' + (teacher ? '보통 0번 그대로 둬요. 옆 반과 신호가 섞일 때만 바꿔요.' : '선생님이 정해요.')))), !teacher && concert.tune)),
-    h('div', { class: 'kids' }, h('section', { class: 'sbSec' }, h('h2', {}, `🤖 로봇들 ${list.length || ''}`), h('div', { class: 'stack' }, list.length > 0 && h('p', { class: 'small dim' }, '로봇을 누르면 보정하고 프로그램을 넣을 수 있어요.'), list.length > 0 && !teacher && h('p', { class: 'small' }, '⚠ 우리 모둠 로봇만 고쳐요. 다른 모둠 로봇은 건드리지 않아요.'), kidsBox,
+    h('div', { class: 'kids' }, h('section', { class: 'sbSec' }, h('h2', {}, `🤖 로봇들 ${list.length || ''}`), h('div', { class: 'stack' },
       h('div', { class: 'row' }, btn('＋ 로봇 추가', () => openBot(calib.robot.dirty && !calib.robot.id ? calib.robot : calib.fresh()), list.length ? 'big' : 'pri big', { disabled: !free.length, title: free.length ? '' : '로봇은 10대까지예요' }), list.length > 0 && btn('🔍 꽂은 로봇 찾기', findBot, 'big', { title: 'USB로 꽂은 마이크로비트가 몇 번 로봇인지 알아보고 그 화면을 열어요' })),
+      list.length > 0 && h('p', { class: 'small dim' }, '로봇을 누르면 보정하고 프로그램을 넣을 수 있어요.'), list.length > 0 && !teacher && h('p', { class: 'small' }, '⚠ 우리 모둠 로봇만 고쳐요. 다른 모둠 로봇은 건드리지 않아요.'), kidsBox,
       h('details', { class: 'tune' }, h('summary', {}, '스튜디오에서 맞춘 로봇들 한꺼번에 가져오기'), h('div', { class: 'row' }, btn('🕷 이 브라우저의 스튜디오', async () => addCals((await readHere()).cals), 'big'), filePick('📂 파일', '.json', async ([f]) => addCals(readFile(f.name, await f.text()).cals), false, 'big'))))))];
 }
 

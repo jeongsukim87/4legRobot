@@ -3,31 +3,87 @@ import { confirmIdle, $, h, act, btn, toast } from './dom.js'; import { Live } f
 import { prefs } from './store.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms)), connect = async () => { if (!navigator.usb) throw new Error('이 브라우저는 USB 를 쓸 수 없어요. 크롬이나 엣지에서 열어 주세요.'); steadyTimers(); const { createUSBConnection } = await import('../vendor/studio/microbit-connection.js'), c = createUSBConnection({ pauseOnHidden: false }); await c.initialize(); return c; };
 /* 장치 고르기 창을 열고 잇는다. V1 은 이 프로그램이 돌아가지 않는다 */
-const join = async c => { try { await c.connect(); } catch (e) { throw /no-device|not.?found|cancel|선택/i.test(`${e.code} ${e.name} ${e.message}`) ? new Error('마이크로비트를 고르지 않았어요. USB 로 꽂고 다시 눌러 주세요.') : /claim|busy|in-use|reconnect/i.test(`${e.code} ${e.message}`) ? new Error('이미 쓰고 있는 마이크로비트예요. 컨트롤러와 로봇을 바꿔 고르지 않았는지 보고, 다른 창(스튜디오·MakeCode)이 쓰고 있으면 그 창을 닫아 주세요.') : e; } if (c.status !== 'Connected') throw new Error('마이크로비트에 연결하지 못했어요. 케이블을 뺐다 꽂고 다시 눌러 주세요.'); if (c.getBoardVersion?.() === 'V1') throw new Error('마이크로비트 V2 만 쓸 수 있어요. 이건 V1 이에요.'); };
+const join = async (c, link, used) => {
+  try {
+    if (globalThis.StudioUSB && navigator.locks) {
+      const device = await c.chooseDevice();
+      if (link.closed) return;
+      const owner = {
+        idle: () => link.up && !link.closed && !link.flashing && !link.busy && link.idle(),
+        disconnect: async () => {
+          link.lost('다른 창에서 이 마이크로비트를 쓰기 시작했어요.');
+          await link.closing;
+        }
+      };
+      link.lease = await StudioUSB.acquire(c, owner, false, true, device);
+      if (link.closed) return;
+    }
+    await c.connect();
+  } catch (e) {
+    if (e.usbConflict) throw e;
+    const reason = [e.code, e.name, e.message].join(' ');
+    if (/no-device|not.?found|cancel|선택/i.test(reason)) {
+      if (used) throw new Error('연결해 둔 마이크로비트는 목록에 안 나와요. 그것을 쓰려면 먼저 «연결 끊기»를 눌러요.');
+      throw new Error('마이크로비트를 고르지 않았어요. USB 로 꽂고 다시 눌러 주세요.');
+    }
+    if (/claim|busy|in-use|reconnect/i.test(reason)) throw new Error('이미 쓰고 있는 마이크로비트예요. 컨트롤러와 로봇을 바꿔 고르지 않았는지 보고, 다른 창(스튜디오·MakeCode)이 쓰고 있으면 그 창을 닫아 주세요.');
+    throw e;
+  }
+  if (c.status !== 'Connected') throw new Error('마이크로비트에 연결하지 못했어요. 케이블을 뺐다 꽂고 다시 눌러 주세요.');
+  if (c.getBoardVersion?.() === 'V1') throw new Error('마이크로비트 V2 만 쓸 수 있어요. 이건 V1 이에요.');
+};
 /* 굽기 도구는 (단계, 0~1) 로 알려 준다. 숫자가 없는 단계도 있다 */
 const part = fn => (_, p) => { if (typeof p === 'number') fn(Math.round(p * 100)); };
 const links = () => import('../vendor/studio/robot_link.js').then(m => m.RobotLink);
 export const readyHex = async name => { const r = await fetch(`firmware/ready/${name}.hex`); if (!r.ok) throw new Error('미리 만든 프로그램 파일을 읽지 못했어요: ' + name); return r.text(); };
 
-/* 고르기 창에는 이름이 모두 똑같이 «BBC micro:bit» 로 보인다. 이미 쓰는 것과, 로봇인 줄 알게 된 것(컨트롤러를 고를 때)은 목록에서 뺀다 */
-const inUse = new Set(), robotSerials = new Set(); export const isRobot = link => { if (link?.serial) robotSerials.add(link.serial); };
+/* 연결 중인 기기만 기억한다. «다른 것 고르기»의 제외 목록은 그 한 번만 쓴다. */
+const inUse = new Set();
 /** USB 로 꽂은 마이크로비트와 글자 줄을 주고받는다 */
 export class UsbLink {
-  constructor({ line, gone, who = '컨트롤러', stuck = '컨트롤러가 멈췄어요', hide = [] }) { Object.assign(this, { line, gone, who, stuck, hide, out: [], buf: '', busy: false }); }
+  constructor({ line, gone, who = '컨트롤러', stuck = '컨트롤러가 멈췄어요', hide = [], idle = () => true }) { Object.assign(this, { line, gone, idle, who, stuck, hide, out: [], buf: '', busy: false }); }
   async open() {
     const c = await connect(); if (this.closed) { c.dispose?.(); return; }
     c.addEventListener('serialdata', e => { if (this.closed) return; this.buf += e.data; const L = this.buf.split('\n'); this.buf = L.pop().slice(-300); for (const l of L) if (l.trim()) this.line(l.trim()); }); c.addEventListener('serialreset', () => { this.buf = ''; });
-    c.addEventListener('status', e => { if (this.up && !this.flashing && (e.status === 'Disconnected' || e.status === 'Paused')) this.lost(this.who + ' 연결이 끊겼어요. 케이블을 보고 다시 연결해 주세요.'); }); c.setRequestDeviceExclusionFilters([...new Set([...inUse, ...this.hide])].map(serialNumber => ({ serialNumber })));
-    try { await join(c); } finally { this.c = c; if (this.closed) await this.close(); }
-    if (this.closed) return; this.serial = c.getDevice()?.serialNumber; if (this.serial) inUse.add(this.serial); this.up = true;
+    c.addEventListener('status', e => { if (this.up && !this.flashing && (e.status === 'Disconnected' || e.status === 'Paused')) this.lost(this.who + ' 연결이 끊겼어요. 케이블을 보고 다시 연결해 주세요.'); });
+    c.setRequestDeviceExclusionFilters([...new Set([...inUse, ...this.hide])].map(serialNumber => ({ serialNumber })));
+    try {
+      await join(c, this, inUse.size);
+      if (this.closed) return;
+      this.serial = c.getDevice()?.serialNumber;
+      if (this.serial) inUse.add(this.serial);
+      this.up = true;
+    } finally {
+      this.c = c;
+      if (!this.up) await this.close();
+    }
   }
-  lost(m) { if (!this.up) return; this.up = false; this.gone(m); }
+  lost(m) {
+    if (!this.up) return;
+    this.up = false;
+    this.close();
+    this.gone?.(m);
+  }
   send(s, stopping = false) { if (!this.up || this.flashing) return; if (this.out.length > 60) this.out = this.out.filter(x => x[0] !== 'T').slice(-40); if (s === 'S') this.out = []; this.out.push(s); if (!this.busy) this.writing = this.pump();
     // 멈춤 신호를 다 쓰기 전에 연결을 끊을 수 있어요.
     if (stopping || s === 'S') this.stopWrite = this.writing;
   }
   async pump() { this.busy = true; while (this.out.length && this.up && !this.flashing) { let t; try { await Promise.race([this.c.serialWrite(this.out.splice(0, 3).join('\n') + '\n'), new Promise((_, no) => { t = setTimeout(() => no(new Error(this.stuck + '. USB 를 뽑았다 다시 꽂고 연결해 주세요.')), 3000); })]); } catch (e) { this.lost(e.message); } finally { clearTimeout(t); } } this.busy = false; }
-  async flash(hex, say) { this.flashing = true; this.out = []; try { const one = boardHex(hex, await links()); await this.c.flash(async () => one, { partial: true, progress: part(n => say(`${this.who}에 넣는 중 ${n}%`)) }); } finally { this.flashing = false; this.buf = ''; } }
+  async flash(hex, say) {
+    this.flashing = true;
+    this.out = [];
+    try {
+      const one = boardHex(hex, await links());
+      if (this.closed) throw new Error('연결이 끊겼어요.');
+      this.transfer = this.c.flash(async () => one, {
+        partial: true, progress: part(n => say(`${this.who}에 넣는 중 ${n}%`))
+      });
+      await this.transfer;
+    } finally {
+      this.flashing = false;
+      this.buf = '';
+    }
+  }
   async close(waitForStop) {
     this.closed = true;
     if ((waitForStop || this.stopWrite === this.writing) && this.up && this.busy) {
@@ -37,8 +93,19 @@ export class UsbLink {
       await Promise.race([this.writing, sleep(300)]);
       if (this.busy || !this.up) toast('멈춤 신호를 확인하지 못했어요. 로봇이 멈췄는지 봐 주세요.', true);
     }
-    this.up = false; inUse.delete(this.serial); const c = this.c; this.c = null;
-    try { if (c) await Promise.race([c.disconnect(), sleep(300)]); } catch { /* 이미 끊김 */ } c?.dispose?.();
+    this.up = false;
+    if (!this.c) return;
+    inUse.delete(this.serial);
+    this.closing = this.disconnect(this.c);
+    this.c = null;
+    // 다음 고르기 창은 빨리 열되, USB를 놓기 전에는 다른 창에 넘기지 않는다.
+    await Promise.race([this.closing, sleep(300)]);
+  }
+  async disconnect(c) {
+    if (this.flashing && this.transfer) await this.transfer.catch(() => {});
+    try { await c.disconnect(); } catch { /* 이미 끊김 */ }
+    try { c.dispose?.(); }
+    finally { if (this.lease) await StudioUSB.release(this.lease); }
   }
 }
 
@@ -55,19 +122,34 @@ export class Concert {
   }
   /** 재생하면 로봇도 움직이는가 */
   get on() { return this.with && !!this.live?.ready; }
+  get idle() {
+    if (this.live?.on || this.live?.quiet > performance.now()) return false;
+    return this.state !== 'flash' && !this.player.playing && !this.player.starting;
+  }
   get fake() { return this.link instanceof FakeLink; }
   #line(l) { if (l.startsWith('H,BIGSHOW') && this.hello) this.hello('ctrl'); else if (/^H[BI],/.test(l)) this.hello?.(l); else this.live?.receive(l); }
-  async open(fake) {
+  async open(fake, hide = []) {
     if (this.state === 'opening') return;
     const closing = this.close(); this.state = 'opening'; this.paint(); await closing; if (this.state !== 'opening') return;
-    const line = l => this.#line(l); const link = this.link = fake ? new FakeLink({ line, nos: this.roster().length ? this.roster().map(r => r.no) : [1, 2, 3, 4] }) : new UsbLink({ line, hide: [...robotSerials], gone: m => { if (this.link !== link) return; toast(m, true); this.close(); this.onLost?.(); } });
+    const line = l => this.#line(l);
+    const link = this.link = fake ? new FakeLink({
+      line, nos: this.roster().length ? this.roster().map(r => r.no) : [1, 2, 3, 4]
+    }) : new UsbLink({
+      line, hide, idle: () => this.idle,
+      gone: m => {
+        if (this.link !== link) return;
+        toast(m, true);
+        this.close();
+        this.onLost?.();
+      }
+    });
     try { await link.open(); if (this.link === link) await this.#start(3000); } catch (e) { if (this.link !== link) return; await this.close(); throw e; }
   }
   async #start(wait) {
     const link = this.link; if (!link) return;
     const hi = new Promise(ok => { this.hello = ok; }), end = Date.now() + wait; let found = null; while (!found && Date.now() < end && this.link === link) { link.send('HELLO'); found = await Promise.race([hi, sleep(400).then(() => null)]); }
     if (this.link !== link) return; this.hello = null;
-    if (found !== 'ctrl') { this.state = found ? 'robot' : 'empty'; if (found) { const a = found.split(','); this.other = { no: a[0] === 'HB' ? +a[2] : 0, cal: a.slice(-12).join(', ') }; isRobot(this.link); } this.paint(); return; } robotSerials.delete(this.link.serial); keepChip(this.link.serial, { ctrl: true }); this.link.send('G' + 4 * this.team); const live = this.live = new Live({ link: this.link, studio: this.studio, group: 4 * this.team }); live.adjust = this.adjust; live.part = this.part; live.own = this.roles; live.onButton = b => this.onButton?.(b); live.onRest = no => { this.out.add(no); toast(`${no}번 로봇을 로봇 단추로 멈췄어요. 다시 부르려면 «깨우기»나 그 로봇 칸을 눌러요`, true); this.paint(); };
+    if (found !== 'ctrl') { this.state = found ? 'robot' : 'empty'; if (found) { const a = found.split(','); this.other = { no: a[0] === 'HB' ? +a[2] : 0, cal: a.slice(-12).join(', ') }; } this.paint(); return; } keepChip(this.link.serial, { ctrl: true }); this.link.send('G' + 4 * this.team); const live = this.live = new Live({ link: this.link, studio: this.studio, group: 4 * this.team }); live.adjust = this.adjust; live.part = this.part; live.own = this.roles; live.onButton = b => this.onButton?.(b); live.onRest = no => { this.out.add(no); toast(`${no}번 로봇을 로봇 단추로 멈췄어요. 다시 부르려면 «깨우기»나 그 로봇 칸을 눌러요`, true); this.paint(); };
     for (const end = Date.now() + 3000; !live.ready && this.live === live && Date.now() < end;) await sleep(30);      // 시계를 맞춘 다음에야 «연결됨» — 그 전에 공연을 누르면 화면에서만 움직인다
     if (this.live !== live) return; if (!live.ready) throw new Error('컨트롤러가 대답하지 않아요. USB 를 뽑았다 꽂고 다시 연결해 주세요.'); this.state = 'on'; this.paint(); toast(this.fake ? '가짜 로봇으로 연습해요' : '컨트롤러를 연결했어요');
   }
@@ -126,10 +208,27 @@ export class Concert {
   /* 컨트롤러 칸(로봇 탭)과 한 줄 상태(공연 탭) */
   frame() {
     const on = this.state === 'on', noUsb = !navigator.usb, usb = (cls = 'pri big') => btn(this.state === 'opening' ? '연결하는 중…' : '🔌 컨트롤러 연결', () => this.open(), cls, { disabled: this.state === 'opening' || noUsb }); this.cells.clear(); this.board.replaceChildren(); this.sayEl = h('p', { class: 'small', role: 'status' }); this.lineEl = h('span', { class: 'grow small' });
-    const put = (label, cls) => btn(label, async () => { if (this.state === 'robot' && !confirmIdle('이 마이크로비트의 로봇 프로그램과 보정값이 지워져요. 컨트롤러로 바꿀까요?')) return; const link = this.link; this.state = 'flash'; this.paint(); try { await link.flash(await readyHex('controller'), toast); if (this.link !== link) return; toast('컨트롤러를 다시 켜는 중…'); await sleep(1500); await this.#start(7000); } catch (e) { if (this.link === link) await this.close(); throw e; } if (this.link === link && this.state !== 'on') throw new Error('컨트롤러가 대답하지 않아요. USB 를 뽑았다 꽂고 다시 연결해 주세요.'); }, cls), o = this.other;
+    const put = (label, cls) => btn(label, async () => {
+      if (this.state === 'robot' && !confirmIdle('이 마이크로비트의 로봇 프로그램과 보정값이 지워져요. 컨트롤러로 바꿀까요?')) return;
+      const link = this.link;
+      this.state = 'flash';
+      this.paint();
+      try {
+        await link.flash(await readyHex('controller'), toast);
+        if (this.link !== link) return;
+        toast('컨트롤러를 다시 켜는 중…');
+        await sleep(1500);
+        if (this.link !== link) return;
+        await this.#start(7000);
+        if (this.link === link && this.state !== 'on') throw new Error('컨트롤러가 대답하지 않아요. USB 를 뽑았다 꽂고 다시 연결해 주세요.');
+      } catch (e) {
+        if (this.link === link) await this.close();
+        throw e;
+      }
+    }, cls), o = this.other;
     const panel = short => ({ off: [(!short || noUsb) && h('p', { class: 'small dim' }, noUsb ? 'USB 연결은 컴퓨터 크롬·엣지에서만 돼요. 여기서는 가짜 로봇으로 연습할 수 있어요.' : '로봇에 끼우지 않은 마이크로비트를 USB로 꽂아요. 연결 창에서 그 기기를 골라요.'), h('div', { class: 'row' }, usb((!noUsb && (short || this.roster().length)) ? 'pri big' : 'big'), btn('🎮 가짜 로봇으로 연습', () => this.open(true), noUsb && (short || this.roster().length) ? 'pri big' : 'big'))], opening: [h('div', { class: 'row' }, usb())], flash: [h('p', { role: 'status' }, '컨트롤러 프로그램을 넣는 중이에요. 케이블을 빼지 마세요.')],
       empty: [h('p', {}, '연결한 마이크로비트에 컨트롤러 프로그램이 없어요. 로봇이 아니라 ', h('b', {}, '컨트롤러로 쓸 마이크로비트'), '가 맞나요? 맞으면 넣어 주세요. 1분쯤 걸려요.'), h('div', { class: 'row' }, put('⬇ 컨트롤러 프로그램 넣기', 'pri big'), btn('연결 끊기', () => this.close(), 'big'))],
-      robot: this.state === 'robot' ? [h('p', {}, h('b', {}, o.no ? `지금 고른 것은 ${o.no}번 로봇이에요.` : '지금 고른 것에는 로봇 스튜디오의 로봇 프로그램이 들어 있어요.'), ' 컨트롤러는 다른 마이크로비트로 써요. 다시 고를 때는 이것을 목록에서 빼 둘게요.'), h('p', { class: 'small dim' }, '이 안의 보정값: ' + o.cal), h('div', { class: 'row' }, btn('🔌 다른 것 고르기', () => this.open(), 'pri big'), put('이것을 컨트롤러로 바꾸기', 'big'), btn('연결 끊기', () => this.close(), 'big'))] : [],
+      robot: this.state === 'robot' ? [h('p', {}, h('b', {}, o.no ? `지금 고른 것은 ${o.no}번 로봇이에요.` : '지금 고른 것에는 로봇 스튜디오의 로봇 프로그램이 들어 있어요.'), ' «다른 것 고르기»를 누르면 이번 한 번만 이 기기가 목록에서 빠져요.'), h('p', { class: 'small dim' }, '이 안의 보정값: ' + o.cal), h('div', { class: 'row' }, btn('🔌 다른 것 고르기', () => this.open(false, [this.link.serial].filter(Boolean)), 'pri big'), put('이것을 컨트롤러로 바꾸기', 'big'), btn('연결 끊기', () => this.close(), 'big'))] : [],
       on: [h('div', { class: 'row' }, h('span', { class: 'dot ok' }), h('b', { class: 'grow' }, this.fake ? '가짜 로봇으로 연습 중' : '컨트롤러 연결됨'), btn('연결 끊기', () => this.close(), 'small')), this.sayEl,
         h('div', { class: 'row' }, btn('↺ 로봇 기본 자세', () => this.home(), '', { title: '연결된 진짜 로봇들을 기본 자세로 세워요' }), this.fake && btn('📵 1번을 4초 끊어 보기', () => { this.link.cut(this.link.bots[0].no); toast('1번 로봇의 무선을 4초 끊었어요. 다시 들리면 다음 동작부터 이어가요.'); }))] }[this.state].filter(Boolean)); this.el.replaceChildren(...panel());      // 공연 탭에서도 바로 연결한다 — 공연 중에 끊겨도 그 자리에서 다시 잇는다
     this.strip.replaceChildren(...[h('button', { type: 'button', class: 'hubLine', title: '컨트롤러와 로봇 보러 가기', onclick: act(async () => this.onVisit?.()) }, h('span', { class: 'dot' + (on ? ' ok' : '') }), h('b', {}, '컨트롤러'), this.lineEl, h('span', { 'aria-hidden': 'true' }, '›')), ...(on ? [this.board, this.tune] : panel(true))].filter(Boolean));
