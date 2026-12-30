@@ -155,10 +155,10 @@ export class RobotLink {
   emit(ev, d) { (this.handlers[ev] || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); }
   setStatus(s) { this.status = s; if (s === 'Disconnected' || s === 'Paused') {
       if(!this.keepLease?.()) void this.dropLease();
-      this.tok++; this.buf = ''; this.firmware = null; this.needsHello = false;
+      this.writing = null; this.tok++; this.buf = ''; this.firmware = null; this.needsHello = false;
       this._finishTrace("USB 연결 끊김",true); this._flushWaits();
       const err = new Error('로봇 연결이 끊겼어요');
-      for (const job of this.queue.splice(0)) job.reject(err);
+      for (const job of this.queue.splice(0)) { clearTimeout(job.timer); job.reject(err); }
       if (this.active) this.active.reject(err);
       this.active = null;
     } this.emit('status', s); }
@@ -171,7 +171,7 @@ export class RobotLink {
     const attempt = ++this.attempt;
     this.setStatus('Connecting');
     try {
-      await this._waitForClose();
+      await this.closing;
       if (attempt !== this.attempt) throw new Error('연결을 취소했어요');
       if (this.mock) {
         const robot = new MockRobot(l => { if (this.mockRobot === robot && this.ready) this._onLine(l); });
@@ -186,12 +186,20 @@ export class RobotLink {
         const conn = this.conn = createUSBConnection({ pauseOnHidden: false });
         // 같은 USB 장치로 다시 엽니다.
         if (device) conn.usbDevice = device;
-        await conn.initialize();
+        await StudioUSB.bounded(conn.initialize());
         if (attempt !== this.attempt || this.conn !== conn) { conn.dispose(); throw new Error('연결을 취소했어요'); }
         conn.addEventListener('status', e => {
           if (conn !== this.conn) return;
           const s = e.status;
           if (s === 'Connected') { if (this.deviceId && (this.status === 'Disconnected' || this.status === 'Paused')) this.setStatus('Connected'); return; }   // 굽기 중 잠깐 끊겼다 라이브러리가 다시 이은 경우
+          // 라이브러리는 쓰기 오류를 돌려주기 직전에 Disconnected를 보낸다.
+          // 먼저 원래 오류가 명령에 전달돼야 점유 오류를 구별할 수 있다.
+          if (s === 'Disconnected' && this.active && this.writing) {
+            setTimeout(() => {
+              if (this.conn === conn && conn.status === s) this.setStatus(s);
+            }, 0);
+            return;
+          }
           if (this.status !== 'Connecting' || s === 'Disconnected' || s === 'Paused') this.setStatus(s === 'Paused' ? 'Paused' : 'Disconnected');
         });
         conn.addEventListener('serialdata', e => { if (this.conn === conn) this._onData(e.data); });
@@ -218,17 +226,10 @@ export class RobotLink {
       }
       this.conn.deviceSelectionMode = this.autoMode ? 'UseAnyAllowed' : 'AlwaysAsk';      // 자동 재연결일 때는 «이미 허용한 기기» 로 선택창 없이 잇는다
       const conn = this.conn;
-      let timer;
-      try {
-        const pending = conn.connect().then(async () => {
-          if (attempt !== this.attempt) {
-            await conn.disconnect();
-            throw new Error('연결을 취소했어요');
-          }
-        });
-        void pending.catch(() => {});
-        await Promise.race([pending, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('연결 시간이 다 됐어요')), 15000); })]);
-      } finally { clearTimeout(timer); }
+      const pending = conn.connect().then(() => {
+        if (attempt !== this.attempt) return StudioUSB.bounded(conn.disconnect(),1500);
+      });
+      await StudioUSB.bounded(pending,15000);
       if (attempt !== this.attempt || this.conn !== conn) throw new Error('연결을 취소했어요');
       if (conn.status !== 'Connected') throw new Error('연결 후 상태: ' + conn.status);
       this.board = conn.getBoardVersion(); this.deviceId = conn.getDeviceId();
@@ -247,33 +248,27 @@ export class RobotLink {
   async disconnect() {
     this.attempt++;
     const conn = this.conn; this.conn = null;
-    if (conn) {
-      conn.dispose();
-      this.closing = conn.disconnect().catch(() => {});
-    }
     const lease = this.keepLease?.() ? null : this.lease;
     if(lease)this.lease=null;
     this.setStatus('Disconnected');
+    if (conn) {
+      try { conn.dispose(); } catch (_) {}
+      this.closing = (async () => {
+        try { await StudioUSB.bounded(conn.disconnect(),1500); }
+        catch (_) { /* 닫기가 멈춰도 다음 연결을 막지 않는다. */ }
+        finally { if(lease)await StudioUSB.release(lease); }
+      })();
+    } else if (lease) await StudioUSB.release(lease);
     await this.closing;
-    if(lease)await StudioUSB.release(lease);
   }
 
   async reopen(device = this.usbDevice) {
-    void this.disconnect();
-    await this._waitForClose();
+    const closing = this.disconnect(), attempt = this.attempt;
+    await closing;
     if (!this.mock && !device) throw new Error('USB 장치를 다시 찾아 주세요');
     await sleep(350);
+    if (attempt !== this.attempt) throw new Error('연결을 취소했어요');
     await this.connect(device);
-  }
-
-  async _waitForClose() {
-    if (!this.closing) return;
-    let timer;
-    try {
-      await Promise.race([this.closing, new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('직렬 연결을 닫지 못했어요')), 3000);
-      })]);
-    } finally { clearTimeout(timer); }
   }
 
   /* ---------- 받기 ---------- */
@@ -337,20 +332,28 @@ export class RobotLink {
   _write(text, retry = false) {
     const out = (retry ? '\n' : '') + this._sign(text);      // 다시 보낼 때는 줄바꿈을 먼저 — 반만 도착한 줄을 끊어 낸다
     if (this.mock) return this._writeNow(out);
-    const run = (this.writing || Promise.resolve()).then(() => this._writeNow(out));
+    const conn = this.conn, attempt = this.attempt;
+    const previous = this.writing ? StudioUSB.bounded(this.writing,3000) : Promise.resolve();
+    const run = previous.then(() => {
+      if (this.conn !== conn || attempt !== this.attempt || !this.ready) throw Error('로봇 연결이 끊겼어요');
+      return this._writeNow(out);
+    }, error => {
+      if (this.conn === conn && attempt === this.attempt) void this.disconnect();
+      throw error;
+    });
     this.writing = run.catch(() => {});
     return run;
   }
   async _writeNow(text) {
     if (this.mock) { this.mockRobot.receive(text.replace(/^\n/, '').replace(/\*\d+$/, '')); return; }
-    const conn = this.conn, job = this.active;
+    const conn = this.conn;
     let timer;
     try {
       await Promise.race([conn.serialWrite(text + '\n'), new Promise((_, reject) => {
         timer = setTimeout(() => {
           const message = '로봇 연결이 멈췄어요. 다시 연결해 주세요';
-          if (this.conn === conn && this.active === job) {
-            if (this.active) this.active.reject(new Error(message));
+          if (this.conn === conn) {
+            if (this.active) this.active.reject(Object.assign(new Error(message), {usbTimeout:true}));
             void this.disconnect();
             this.emit('error', message);
           }
@@ -362,6 +365,12 @@ export class RobotLink {
   _enqueue(run, first = false) {
     return new Promise((resolve, reject) => {
       const job = { run, resolve, reject };
+      // BOARD,2 응답 대기(15초)보다 길게, 줄에서 기다리는 시간만 잰다.
+      if (this.active) job.timer = setTimeout(() => {
+        if (!this.queue.includes(job)) return;
+        reject(Object.assign(Error('로봇 명령 대기 시간이 다 됐어요'), {usbTimeout:true}));
+        void this.disconnect();
+      }, 20000);
       if (first) this.queue.unshift(job); else this.queue.push(job);
       this._drain();
     });
@@ -369,6 +378,7 @@ export class RobotLink {
   async _drain() {
     if (this.active || !this.queue.length) return;
     const job = this.active = this.queue.shift();
+    clearTimeout(job.timer);
     try { job.resolve(await job.run()); } catch (err) { job.reject(err); }
     finally { if (this.active === job) { this.active = null; this._drain(); } }
   }

@@ -9,13 +9,21 @@ window.StudioUSB = (() => {
   const conflict = message => Object.assign(new Error(message), {usbConflict:true});
   const busy = '다른 창에서 작업 중이에요. 실행이나 전송이 끝나면 다시 연결해 주세요.';
   const occupied = '다른 창에서 사용 중이에요.';
+  async function bounded(promise, ms=2000) {
+    let timer;
+    try {
+      return await Promise.race([promise,new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Object.assign(Error('USB 확인 시간이 다 됐어요'),{usbTimeout:true})),ms);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
   async function key(device) {
     const bytes = new TextEncoder().encode(device.serialNumber || 'unknown');
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    const digest = new Uint8Array(await bounded(crypto.subtle.digest('SHA-256',bytes)));
     return prefix + Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
   }
   async function boards() {
-    return (await navigator.usb.getDevices()).filter(d=>d.vendorId===3368 && d.productId===516);
+    return (await bounded(navigator.usb.getDevices())).filter(d=>d.vendorId===3368 && d.productId===516);
   }
   // Publish the user's choice before releasing the Web Lock. New tabs and
   // tabs resuming from sleep must see it even if they missed the message.
@@ -40,16 +48,17 @@ window.StudioUSB = (() => {
     notify();
   }
   async function available(devices, automatic=false) {
-    const names = new Set((await navigator.locks.query()).held.map(x=>x.name));
+    const names = new Set((await bounded(navigator.locks.query())).held.map(x=>x.name));
     for(const d of devices) {
       const name=await key(d);
       if(!names.has(name) && (!automatic || (d.serialNumber && !paused(name)))) return d;
     }
   }
   function take(name, owner, signal) {
-    return new Promise((resolve,reject)=>{
+    let expired=false;
+    return bounded(new Promise((resolve,reject)=>{
       navigator.locks.request(name,signal ? {signal} : {ifAvailable:true}, lock=>{
-        if(!lock) return resolve(null);
+        if(expired || signal?.aborted || !lock) return resolve(null);
         return new Promise(unlock=>{
           const lease={owner,name,unlock};
           held.set(name,lease);
@@ -57,14 +66,14 @@ window.StudioUSB = (() => {
           notify();
         });
       }).then(()=>{if(!held.has(name))notify();},reject);
-    });
+    }),signal ? 3600 : 2000).finally(()=>{expired=true;});
   }
   async function release(lease) {
     if(!lease || held.get(lease.name)!==lease) return;
     held.delete(lease.name);
     lease.unlock();
     // Let the lock manager process the release before replying.
-    await navigator.locks.query();
+    await bounded(navigator.locks.query(),500).catch(()=>{});
   }
   if(bus) bus.onmessage=async({data:m})=>{
     if(m?.type==='temporary'){
@@ -91,7 +100,7 @@ window.StudioUSB = (() => {
     if(!device && auto) device=await available(await boards(),true);
     if(!device && !auto) {
       const known=transfer ? await boards() : [];
-      device=known.length===1 ? known[0] : await conn.chooseDevice();
+      device=known.length===1 ? known[0] : await bounded(conn.chooseDevice(),60000);
     }
     if(!device && auto)throw Object.assign(new Error('자동 연결 대기'),{usbWaiting:true});
     if(!device) throw conflict(occupied);
@@ -109,10 +118,11 @@ window.StudioUSB = (() => {
         bus.postMessage({type:'request',id,name});
         lease=await waiting;
       } catch(e) {
-        if(abort.signal.aborted)throw conflict(busy);
+        if(abort.signal.aborted || e.usbTimeout)throw conflict(busy);
         throw e;
       } finally {
         clearTimeout(timer);
+        abort.abort();
         pending.delete(id);
       }
     }
@@ -136,5 +146,5 @@ window.StudioUSB = (() => {
     if(matches.length!==1) throw Error('같은 마이크로비트를 다시 찾지 못했어요.');
     return matches[0];
   }
-  return {acquire,release,elsewhere,reconnect,manualOnly,autoDevice:async()=>available(await boards(),true)};
+  return {bounded,acquire,release,elsewhere,reconnect,manualOnly,autoDevice:async()=>available(await boards(),true)};
 })();
