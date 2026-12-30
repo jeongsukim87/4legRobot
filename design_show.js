@@ -192,7 +192,7 @@ function DesignShow({scene,view,mount,servo,backPlate,ghosts,marks,red}){
  function drop(root){
    if(!root)return;
    world.remove(root);
-   root.traverse(o=>{o.geometry?.dispose();for(const m of [].concat(o.material||[]))m.dispose();o.dispose?.();});
+   root.traverse(o=>{o.geometry?.dispose();for(const m of [].concat(o.material||[])){m.map?.dispose();m.dispose();}o.dispose?.();});
  }
  function clear(){
    drop(group);group=now=null;

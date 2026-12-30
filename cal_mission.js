@@ -22,7 +22,7 @@
   let flags = {}, snap = {}, timer = 0;
   const ls = k => { try { return (window.WorkStorage ? WorkStorage.storage(k) : localStorage).getItem(k) || ''; } catch (_) { return ''; } };      // robot_ui.js 와 같은 저장소에서 읽는다
   const calNow = () => { try { const w = JSON.parse(ls('robot_cal_working')); return Array.isArray(w?.cal) ? w.cal.map(Number) : null; } catch (_) { return null; } };
-  const connected = () => !/연결되지 않음|미연결/.test($('rbStatus')?.textContent || '미연결');
+  const connected = () => window.RobotUI?.kind().k === 'robot';
   const progOk = () => $('rbSteps')?.querySelector('li')?.classList.contains('done');
   const CHECK = {
     link: () => [connected(), !!progOk()],

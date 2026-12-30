@@ -11,7 +11,7 @@
   const css = document.createElement('style');
   css.textContent = '#fbBack{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:none;align-items:center;justify-content:center}'
     + '#fbBack.fbOn{display:flex}'
-    + '#fbBox{background:#1b2131;color:#e8ecf5;border:1px solid #3a4560;border-radius:12px;padding:16px 18px;width:min(440px,92vw);max-height:90vh;overflow-y:auto;box-sizing:border-box;box-shadow:0 10px 40px rgba(0,0,0,.5);font-size:14px}'
+    + '#fbBox{background:#1b2131;color:#e8ecf5;border:1px solid #3a4560;border-radius:12px;padding:16px 18px;width:min(440px,calc(92vw / var(--z)));max-height:calc(90vh / var(--z));overflow-y:auto;box-sizing:border-box;box-shadow:0 10px 40px rgba(0,0,0,.5);font-size:14px}'
     + '#fbBox h3{margin:0 0 4px;font-size:16px}#fbBox .fbNote{font-size:12px;color:#ffcf6a;margin-bottom:10px}'
     + '#fbBox label{display:block;margin:8px 0 3px;font-weight:600}'
     + '#fbBox textarea{width:100%;box-sizing:border-box;min-height:64px;resize:vertical;background:#0f1420;color:#e8ecf5;border:1px solid #3a4560;border-radius:8px;padding:6px 8px;font:inherit}'

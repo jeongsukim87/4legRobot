@@ -439,7 +439,7 @@
   const duringName = node => (node.neoanim?neoAnimName(node.neoanim):'🙂 '+node.matrix.label)+' 하는 동안';
   const blockName = node => {
     const during=duringOf(node);
-    return inputOf(node)?.label || (during?duringName(during):node.name || (node.kind === 'neoanim' ? neoAnimName(node.neoanim) : node.kind === 'repeat' ? '반복 묶음' : kinds[node.kind]) || '텍스트');
+    return inputOf(node)?.label || (during?duringName(during):node.name || (node.kind === 'neoanim' ? neoAnimName(node.neoanim) : node.kind === 'repeat' ? '반복 묶음' : kinds[node.kind] && (kinds[node.kind] + (node.pin ? ' P' + node.pin : ''))) || '텍스트');
   };
   function namedBundle(name, children, indent) {
     return {kind:'bundle', name, raw:indent + '// ▼ ' + name + '\n', children, close:indent + '// ▲\n'};
@@ -541,12 +541,30 @@
     }
     return {...selected, index:selected.list.indexOf(selected.node) + 1};
   }
+  function includesDuring(clips,track){
+    return clips.some(n=>n.kind==='during' && n.track===track || n.children && includesDuring(n.children,track));
+  }
+  function nestedDuring(path,clips){
+    let list=nodes;
+    for(const i of path){
+      const parent=groupOf(list[i])||list[i];
+      if(parent.kind==='during' && includesDuring(clips,parent.track))return true;
+      list=parent.children;
+    }
+    return false;
+  }
+  function warnDuring(){
+    keepRepeat=null;
+    toast('같은 종류의 «하는 동안»은 묶음 밖에 놓아요.');
+    return false;
+  }
   function addClip(target, make) {
     if (!visible() || text.readOnly) return false;
     const {list, index, path} = target;
     const position = target.replace ? list.indexOf(target.replace) : index;
     if (position < 0) return false;
     const node = make(path,position);
+    if(nestedDuring(path,[node]))return warnDuring();
     if(target.replace)list.splice(position,1);
     insertClips(list,position,[node]);
     closeLegacyBundles(list);
@@ -618,6 +636,7 @@
     const during=simpleClip(indent+start+comment+'\n'+indent+NeoPalette.doneCode(track));
     let next=list.findIndex((child,i)=>i>index&&hasContent(child));
     if(next>=0&&/pauseUntil|input\s*\.\s*(?:onLogoEvent|onSound|setSoundThreshold)/.test(encode([list[next]])))next=-1;      /* 입력 블록은 감싸지 않는다 — 동안 안에 들어가면 오류 (GPT 검토) */
+    if(nestedDuring(position.path,[during]) || next>=0 && includesDuring([list[next]],track))return warnDuring();
     if(next>=0)during.children=list.splice(index+1,next-index);
     const bundle=namedBundle(duringName(during),[during],indent);
     list[index]=bundle;
@@ -928,6 +947,7 @@
     const {list, node} = moving;
     const index = list.indexOf(node);
     if(handlerOf(node) && target.list!==nodes)return false;
+    if(nestedDuring(target.path,[node]))return false;
     return index >= 0 && !isLightSetup(node) && !moving.block.contains(target.element) &&
       (list !== target.list || (target.index !== index && target.index !== index + 1));
   }
@@ -1108,12 +1128,14 @@
         row.append(wait, presets);
       }
       if (!repeat && action.kind === 'bright') {      /* 밝기도 바로 옆 칸에서 고친다 */
-        nameLabel.textContent = '☀ 밝기';
+        const target = action.pin ? 'P' + action.pin : '전체';
+        nameLabel.textContent = '☀ 밝기 ' + target;
+        heading.setAttribute('aria-label', '밝기 ' + target);
         const level = field('밝기', Number(action.args[0]), {min:0, max:255, step:1, inputMode:'numeric', title:'불빛 밝기 0~255 (0 = 꺼짐)'},
           value => modifyArg(action, 0, String(Math.max(0, Math.min(255, Math.round(Number(value) || 0))))));
         level.classList.add('clipWaitField');
         level.firstChild.textContent = '';
-        level.querySelector('input').setAttribute('aria-label', '밝기 (0~255)');
+        level.querySelector('input').setAttribute('aria-label', '밝기 ' + target + ' (0~255)');
         row.append(level);
       }
       if(input?.input==='sound'){
@@ -1573,7 +1595,7 @@
     if (clip.kind === 'matrix') return {detail:clip.matrix.label,kind:'matrix'};
     if (clip.kind === 'neoanim') return {detail:neoAnimDetail(clip.neoanim),kind:'neoanim'};
     if (clip.kind === 'pause') return {detail:Number(clip.args[0]) / 1000 + '초', kind:'pause'};
-    if (clip.kind === 'bright') return {detail:'밝기 ' + Number(clip.args[0]), kind:'bright'};
+    if (clip.kind === 'bright') return {detail:'밝기' + (clip.pin ? ' P' + clip.pin : '') + ' ' + Number(clip.args[0]), kind:'bright'};
     if (clip.kind === 'light') {
       const color = hexColor(clip);
       return {detail:window.NeoPalette?.colors.find(([, value]) => color === value)?.[0] || color, kind:'light', color};
@@ -1599,6 +1621,7 @@
     if (!clips.length) return false;
     const first = clips[0];
     const {list, index, path} = target==='end' ? {list:nodes, index:nodes.length, path:[]} : canvasTarget(target);
+    if(nestedDuring(path,clips))return warnDuring();
     if(inheritColor&&clips.length===1)inheritNeoColor(clips[0],path,index);
     insertClips(list,index,clips);
     closeLegacyBundles(list);

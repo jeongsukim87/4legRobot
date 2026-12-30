@@ -2028,6 +2028,8 @@
     const code = opt.code != null ? opt.code : $('#pText').value, delay = opt.delay || Number($('#pDelay').value) || 25, steps = parseMotion(code, delay);
     if (typeof lintBlock === 'function' && lintBlock(code,false,delay)) return false;
     const handlers=steps.handlers||[], hasInput=hasInputCommands(code), startMode=document.body.dataset.mode;
+    const video = !hasInput && opt.code == null && musicOn() ? musVideo() : null;
+    const request = video && musicRequest;
     if(hasInput&&!PH.userOff&&PH.on&&typeof phOff==='function')phOff(true);      /* 물리 모드가 기본이라 막으면 입력 블록을 못 돌렸다 — 물리 없이 실행 */
     if(hasInput&&Number(info?.ver)<INPUT_FW){warn(fwUpdateHint);return false;}
     if(!steps.length&&!handlers.length) { tst('실행할 동작이 아직 없어요. «⌨ 코드» 탭에서 블록을 넣은 뒤 다시 눌러요'); return false; }
@@ -2079,11 +2081,10 @@
       session.screen=runInputMotion(code,steps,session);
       session.screen.catch(error=>inputFailure(session,error));
     }
-    const pace = !hasInput&&opt.code == null && musicOn() ? paceNew() : null;
+    const pace = video ? paceNew() : null;
     if(pace){
-      const video=musVideo();
       pace.beforeGo=async()=>{
-        const lead=await window.waitMusicStart(video,()=>my===runTok && target===link && target.ready && active && el('pText').value===code);
+        const lead=await window.waitMusicStart(video,()=>request===musicRequest && my===runTok && target===link && target.ready && active && el('pText').value===code);
         if(lead>0)setTimeout(()=>{
           if(my!==runTok || target!==link || !active || SY!==pace || !el('musOn').checked ||
              MUS.vidOn || MUS.kPaused || MUS.screenStart?.paused || (PH.run && PH.paused))return;
@@ -2107,7 +2108,7 @@
      쉬기가 없는 곳에서 많이 밀렸으면 긴 동작을 한 칸 빠르게 한다. 음악이 없으면 아무것도 바꾸지 않는다. */
   let SY = null, musRef = null;
   const PACE_AHEAD = 4, PACE_GIVEUP = 3000;      /* 앞서 보내는 시간(초) · 이보다 크게(ms) 어긋나면(광고 등) 따라가지 않는다 */
-  function musicOn() { try { return document.body.dataset.mode === 'code' && !!musVideo() && $('#musOn').checked && (window.PLAYSPEED || 1) === 1 && /^https?:$/.test(location.protocol); } catch (_) { return false; } }
+  function musicOn() { try { return document.body.dataset.mode === 'code' && !!musVideo() && MUS.badId!==musVideo().id && $('#musOn').checked && (window.PLAYSPEED || 1) === 1 && /^https?:$/.test(location.protocol); } catch (_) { return false; } }
   function paceNew() {
     const over = Number(lsGet('robot_live_over', '')) || 0;      /* 지난번에 잰 «단계 하나당 늦는 시간»(ms) */
     SY = { cut: [], over: Math.max(0, Math.min(60, over)), n: 0, lag: null, t0: null, first: null };

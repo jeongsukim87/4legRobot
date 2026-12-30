@@ -35,7 +35,7 @@
     #giveList div{display:flex;align-items:center;gap:5px;height:36px;box-sizing:border-box;border-top:1px solid #43516d;white-space:nowrap}
     #giveList span{flex:1;overflow:hidden;text-overflow:ellipsis}
     #giveList button{padding:3px 6px}
-    #seatAsk,#giveDialog,#galDialog {box-sizing:border-box;width:min(360px,92vw);border:1px solid #526387;
+    #seatAsk,#giveDialog,#galDialog {box-sizing:border-box;width:min(360px,calc(92vw / var(--z)));border:1px solid #526387;
       border-radius:14px;padding:18px;color:#eef3ff;background:#1b2237;box-shadow:0 8px 26px #0009}
     #galDialog::backdrop {background:#15223788}
     #galDialog form {display:grid;gap:12px}
@@ -105,7 +105,7 @@
     #galTop{min-height:36px}#galKinds,#galChips{display:flex;gap:4px;min-width:0}#galKinds{padding:3px;border-radius:10px;background:#0f1728}#galKinds button{min-width:84px;border:0;background:none}#galKinds button[aria-pressed=true]{background:#2f6fc4;outline:0;font-weight:700}
     #galChips{overflow-x:auto;scrollbar-width:none}#galChips[hidden]{display:none}#galChips button{border-radius:99px;padding:4px 12px;white-space:nowrap}#galChips button[aria-pressed=true]{background:#e8f1ff;color:#17305c;outline:0}
     .galGap{flex:1}.galHide{display:none!important}#galPager{justify-content:center;margin-top:12px}
-    .galBlank{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:max(24px,9vh) 12px;text-align:center}.galBlank .hsPic{width:min(250px,62vw)!important;height:auto!important;max-width:none!important}.galBlank p{margin:0;font-size:16px;word-break:keep-all}.galBlank div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.galBlank button{min-height:33px;padding:4px 14px}.galBlank button:first-child{background:#4c9bff;border-color:#4c9bff;color:#fff}
+    .galBlank{grid-column:1/-1;display:grid;justify-items:center;gap:12px;padding:max(24px,calc(9vh / var(--z))) 12px;text-align:center}.galBlank .hsPic{width:min(250px,calc(62vw / var(--z)))!important;height:auto!important;max-width:none!important}.galBlank p{margin:0;font-size:16px;word-break:keep-all}.galBlank div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.galBlank button{min-height:33px;padding:4px 14px}.galBlank button:first-child{background:#4c9bff;border-color:#4c9bff;color:#fff}
     #galWin.blank #galStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     #galNow,#galNowActs{display:none}#galWin.fold :is(#galNow,#galNowActs){display:flex;align-items:center;gap:8px}#galNow small{color:#a9bbdc}
     .galOnlyPhone{display:none!important}
@@ -568,6 +568,7 @@
     }
     window.EXPREVIEW = true;
     showBar(item.code);
+    if(item.show)return runMotion(item.code,item.show.tempo,item.show.scale);
     return runMotion(item.code, Number(document.getElementById('pDelay').value) || 25);
   }
 
@@ -588,14 +589,21 @@
         let done = JSON.parse(localStorage.getItem('robot_gallery_bag') || '{}');
         if (done.day !== today) done = {day:today, ids:[]};
         if (done.ids.includes(key)) return;
-        done.ids.push(key);
-        localStorage.setItem('robot_gallery_bag', JSON.stringify(done));
       } catch (_) { return; }
       const payload = {act:'bag',id:item.id,cid};
       try {
-        if (room.localOnly) await callSchool(payload);
-        else await timedFetch(room.url, {method:'POST', headers:{'Content-Type':'text/plain'},
-          body:JSON.stringify({...payload,ban:room.ban,key:room.key})});
+        const res = room.localOnly ? await callSchool(payload)
+          : await timedFetch(room.url, {method:'POST', headers:{'Content-Type':'text/plain'},
+              body:JSON.stringify({...payload,ban:room.ban,key:room.key})},
+              async response => response.ok ? response.json() : null);
+        if (!res?.ok && !/이미 담았/.test(res?.msg)) return;
+      } catch (_) { return; }
+      if (!sameRoom()) return;
+      try {
+        let done = JSON.parse(localStorage.getItem('robot_gallery_bag') || '{}');
+        if (done.day !== today) done = {day:today, ids:[]};
+        if (!done.ids.includes(key)) done.ids.push(key);
+        localStorage.setItem('robot_gallery_bag', JSON.stringify(done));
       } catch (_) {}
     }
     if (navigator.locks) navigator.locks.request(key, sendOnce);
@@ -616,6 +624,7 @@
   }
 
   function edit(item) {
+    if (source !== 'dict' && source !== 'world' && !checkRoom()) return;
     const keepColor = neoOn();      // 미리보기를 멈추기(restoreBar) 전에 «내가 켠 것인지» 본다
     if(source==='dict'&&dictInsert){
       const insert=dictInsert;
@@ -687,8 +696,8 @@
      2) 움직임은 마우스를 올린 카드부터, 나머지는 한가할 때 만든다 */
   const posters = new Map(), MAX_POSTERS = 240;
   let frameView = null;      // 로봇이 화면 가운데 오는 카메라 자리 — 모든 카드가 같다
-  function planBake(code) {
-    const steps = parseMotion(code, Number(document.getElementById('pDelay').value) || 25)
+  function planBake({code,show}) {
+    const steps = parseMotion(code, show?.tempo || Number(document.getElementById('pDelay').value) || 25, show?.scale)
       .filter(s => ['work','home','pause','led'].includes(s.t));
     const count = Math.min(40, steps.length + 1);
     const shots = new Set(Array.from({length:count}, (_,i) => Math.round(i * steps.length / Math.max(1, count - 1))));
@@ -704,8 +713,8 @@
     return poses;
   }
   const bestPose = poses => poses.reduce((a,b) => b.score > a.score ? b : a);
-  function startBake(card, key, code) {
-    return {card, key, poses:planBake(code), pictures:[], done:false};
+  function startBake(card, key, item) {
+    return {card, key, poses:planBake(item), pictures:[], done:false};
   }
   function shoot(pose) {
     applyD(pose.angles);
@@ -725,7 +734,6 @@
   /* 화면 로봇을 잠깐 빌려 그림을 찍고 그대로 돌려놓는다 */
   function inStudio(work) {
     ensureFlat();
-    const size = renderer.getSize(new THREE.Vector2());
     const pos = camera.position.clone(), rotation = camera.quaternion.clone();
     const aspect = camera.aspect, target = orbit.target.clone(), saved = curD.slice();
     const parts = items.map(it => [it.obj,it.obj.position.clone(),it.obj.quaternion.clone()]);
@@ -756,8 +764,7 @@
       if (wState.servo || wState.bat) updateWires();
       orbit.target.copy(target); camera.position.copy(pos); camera.quaternion.copy(rotation);
       camera.aspect = aspect; camera.updateProjectionMatrix();
-      renderer.setSize(size.x,size.y,false);
-      renderer.render(scene,camera);
+      restoreScreen();
     }
   }
   function stepBake(job, batch = BAKE_BATCH) {
@@ -784,7 +791,7 @@
     inStudio(() => {
       const until = performance.now() + room;
       for (const [, , view] of line) {
-        try { posters.set(view.key, shoot(bestPose(planBake(view.item.code)))); }
+        try { posters.set(view.key, shoot(bestPose(planBake(view.item)))); }
         catch (error) { console.error(error); setBaked(view.key, []); }
         if (performance.now() > until) break;
       }
@@ -821,7 +828,7 @@
     if (document.hidden || win.hidden || win.classList.contains('fold')) return;
     const busy = (RUNINFO?.tok === motionTok && !RUNINFO.done) || PH.run ||
       window.MUSKIN?.tok === motionTok || window.RobotUI?.active?.();
-    if (!bakeTimer) {      // 로봇이 움직이는 중에도 조금씩 만든다 — 기다리기만 하면 «준비 중» 이 끝나지 않는다
+    if (!bakeTimer && !gifBusy) {      // 로봇이 움직이는 중에도 조금씩 만든다 — 기다리기만 하면 «준비 중» 이 끝나지 않는다
       if (bakeJob && (!onscreen.has(bakeJob.card) || baked.has(bakeJob.key))) bakeJob = null;
       const want = cards.get(hovered());
       if (bakeJob && want && want.key !== bakeJob.key && !baked.has(want.key)) bakeJob = null;      // 마우스를 올린 카드 먼저
@@ -831,7 +838,7 @@
         const picked = pickVisibleBake();
         if (picked) {
           const [card, view] = picked;
-          try { bakeJob = startBake(card, view.key, view.item.code); }
+          try { bakeJob = startBake(card, view.key, view.item); }
           catch (error) { console.error(error); setBaked(view.key, []); }
         }
       }
@@ -933,15 +940,28 @@
       card.querySelector('.score').append(bar);
     }
     /* 공연도 동작처럼 움직이는 그림으로: 구간의 동작을 차례로 이어서 보여 준다 */
-    const moves=st.secs.map(sec=>sec.code).filter(Boolean).join('\n'),take=()=>card.querySelector('.pri').click();
-    const watch=()=>{nowBar(item.name,'🔇 음악 없이 동작만 보여요',[['🎭 가져오기',take]]);fold(true);playCardPreview({item:{name:item.name,code:moves},card,returnToList:true});};
+    const parts=[];
+    let delay=st.tempo, elapsed=0;
+    for(const sec of st.secs){
+      if(!sec.code.trim())continue;
+      const at=(sec.start-st.secs[0].start)*1000+sec.off;
+      const gap=Math.round(at-elapsed);
+      if(gap>0){parts.push('basic.pause('+gap+')');elapsed+=gap;}
+      parts.push(sec.code);
+      const steps=parseMotion(sec.code,delay,st.scale);
+      delay=steps.endDelay??delay;
+      for(const step of steps)elapsed+=motionStepMs(step,st.scale);
+    }
+    const moves=parts.join('\n'),take=()=>card.querySelector('.pri').click();
+    const watch=()=>{nowBar(item.name,'🔇 음악 없이 동작만 보여요',[['🎭 가져오기',take]]);fold(true);playCardPreview({item:{name:item.name,code:moves,show:st},card,returnToList:true});};
     card.onclick=e=>{if(!e.target.closest('footer'))watch();};
     card.onkeydown=e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();watch();}};
-    cards.set(card,{item:{code:moves},key:'show:'+codeHash(moves),art:card.querySelector('.galArt')});observer.observe(card);
+    cards.set(card,{item:{code:moves,show:st},key:'show:'+codeHash(item.code),art:card.querySelector('.galArt')});observer.observe(card);
     const link=card.querySelector('a');
     link.href='https://www.youtube.com/watch?v='+v.id+'&t='+Math.floor(v.start)+'s';
     link.textContent='▶ 유튜브';link.title='유튜브에서 원래 음악을 들어요';
     card.querySelector('button').onclick=async e=>{
+      if(!mine && source!=='world' && !checkRoom())return;
       const btn=e.currentTarget;btn.disabled=true;
       const doneBusy=window.studioBusy?.('⬇ 가져오는 중…');
       try{await window.ShowCtl.copyShow(st,item.name);}catch{toast('공연을 열지 못했어요. 저장 공간과 구간을 확인해 주세요.');}
@@ -993,6 +1013,7 @@
   function drawBlank() {
     const world = ['🌏 모두의 갤러리 보기', () => jump('galWorld')], dict = ['📚 동작 사전 보기', () => jump('galDict')], show = ['✨ 내 작품 자랑하기', () => { brag.open = true; brag.querySelector('button').focus(); }];
     if (mood === 'off') blank('invite','선생님이 알려 준 링크로 들어오면 우리 반 작품이 보여요', world, dict);
+    else if (mood === 'changed') blank('invite', roomChanged, world, dict);
     else if (mood === 'error') blank('offline','작품을 불러오지 못했어요', ['🔄 다시 불러오기', () => load(true)], dict);
     else if (kind === 'galDevice') blank('stage','공연을 만들고 «📤 자랑»에서 여기에 담아 둬요', ['🎭 공연 만들러 가기', () => document.querySelector('#modeTabs [data-m="show"]').click()]);
     else if (artworks.length && category.value !== '전체' && kind === 'galMotion') blank('frame','이 종류는 아직 없어요', ['전체 보기', () => { category.value = '전체'; category.onchange(); }]);
@@ -1112,7 +1133,7 @@
     if(kind!=='galMotion'){category.parentElement.hidden=sort.parentElement.hidden=true;}
     if(kind==='galDevice'){refresh.hidden=true;mood='ok';draw();return;}
     if (key === 'world' && !WORLD_CSV) { status.textContent = '모두의 갤러리는 준비 중이에요'; return; }
-    if (key !== 'world' && !connected) { status.textContent = ''; mood = 'off'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
+    if (key !== 'world' && !connected) { status.textContent = ''; mood = sameRoom() ? 'off' : 'changed'; refresh.hidden = sort.parentElement.hidden = true; draw(); return; }
     status.textContent = '작품을 불러오는 중이에요';
     refresh.disabled = true;
     const needFetch = key !== 'world' || force || !worldCache || Date.now() - worldCache.t >= 60000;
@@ -1132,6 +1153,7 @@
         rows = worldCache.rows;
       }
       if (turn !== request) return;
+      if (key !== 'world' && !sameRoom()) { checkRoom(); return; }
       artworks = rows.filter(row => typeof row?.code === 'string' && row.code.trim());
       status.textContent = artworks.length ? '' : '아직 작품이 없어요';
       mood = 'ok'; draw();
@@ -1389,7 +1411,7 @@
         if(/알 수 없는 요청|반과 주소를 확인|unknown act/i.test(r?.msg)){
           outdated=true;list.textContent='선생님 시트를 새로 바꾸면 쓸 수 있어요';note.textContent='';
         }
-        throw Error();
+        throw Object.assign(new Error(),{galleryMessage:r?.msg});
       }
       if(!connected || !sameRoom())throw Error();
       return r;
@@ -1436,13 +1458,14 @@
       if(busy||outdated||sentOnce)return;
       const t=title.value.trim(), b=by.value.trim();
       if(!t || [...t].length>20 || [...b].length>10){note.textContent='제목은 1~20자, 만든 사람은 10자까지예요.';return;}
+      if(hasPriv(t)||hasPriv(b)){note.textContent='제목이나 만든 사람에서 전화번호나 이메일을 빼 주세요.';return;}
       let code;
       try{code=pack(true);}catch(err){note.textContent=err.message;return;}
       lock(true);note.textContent='공유하는 중…';
       try{
         await request({act:'give',title:t,by:b,code});
         sentOnce=true;note.textContent='공유했어요 ✔';send.textContent='공유';await load();
-      }catch{if(!outdated){note.textContent='공유하지 못했어요';send.textContent='다시';}}
+      }catch(err){if(!outdated){note.textContent=connectionHelp(err);send.textContent='다시';}}
       finally{lock(false);}
     };
   }
@@ -1476,12 +1499,26 @@
   }
   function checkRoom() {
     if (sameRoom()) return true;
+    const wasConnected = connected;
     connected = false;
+    stateRequest++;
     document.getElementById('giveOpen')?.remove();
     document.getElementById('giveDialog')?.close();
     sent.hidden = true;
-    status.textContent = error.textContent = roomChanged;
-    toast(roomChanged);
+    count5();
+    const classView = (source === 'class' || source === 'school') && kind !== 'galDevice';
+    if (classView) {
+      request++;
+      artworks = [];
+      if (win.classList.contains('fold')) fold(false);
+      else stopGalleryPreview();
+      mood = 'changed';
+      refresh.hidden = sort.parentElement.hidden = true;
+      draw();
+      status.textContent = roomChanged;
+    }
+    error.textContent = roomChanged;
+    if (wasConnected || classView) toast(roomChanged);
     return false;
   }
   addEventListener('storage', event => { if (event.key === 'robot_gallery' || event.key === null) checkRoom(); });

@@ -198,7 +198,7 @@
   /* 10) 브라우저가 «저장 공간이 모자랄 때 지우는 대상» 에서 빠지도록 한 번 부탁해 둔다 (지원하는 브라우저에서만) */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   const offlineSection = $('libSec');
-  if (offlineSection && navigator.serviceWorker && window.isSecureContext) {
+  if (offlineSection && !location.pathname.endsWith('/show-preview.html') && navigator.serviceWorker && window.isSecureContext) {
     const prepare = document.createElement('button');
     const status = document.createElement('p');
     prepare.type = 'button';

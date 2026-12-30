@@ -29,7 +29,7 @@
 #side #ctPad.direct ~ #ctSec2 #ctDirs button{padding:4px 0;font-size:16px}
 #side #ctPad.direct ~ #ctSec2 #ctDirs{gap:3px}
 #side #ctPad.direct ~ #ctSec2 #ctDirs .mid{font-size:12px}
-#ctSource pre{margin:0;max-height:min(19vh,155px);border:0;border-top:1px solid #334362;border-radius:0 0 9px 9px}
+#ctSource pre{margin:0;max-height:min(calc(19vh / var(--z)),155px);border:0;border-top:1px solid #334362;border-radius:0 0 9px 9px}
 #ctSource pre{position:relative;background:#05070b;border:1px solid #334362;border-radius:7px;max-height:155px;overflow:auto;margin:5px 0;padding:5px 0;font:12px/1.55 Consolas,monospace;color:#a0e0ff;counter-reset:line}
 #ctSource pre span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 6px 0 34px;text-indent:-28px}
 #ctSource pre span:before{counter-increment:line;content:counter(line);display:inline-block;width:23px;margin-right:5px;text-align:right;color:#8192ab;text-indent:0}

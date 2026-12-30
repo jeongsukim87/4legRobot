@@ -131,7 +131,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const emptyLabel = '동작 없음', emptyButton = document.createElement('button'); emptyButton.type = 'button'; emptyButton.className = 'edNoMotion'; emptyButton.textContent = emptyLabel; emptyButton.hidden = true; $('edClipPosition').after(emptyButton);
   const cv = $('tlCv'), sc = $('tlScroll'), g = cv.getContext('2d');
   /* 시간표 높이: 위쪽 손잡이를 끌어서 키운다 (기억해 둔다) */
-  const HK = 'show_tl_height', H0 = 150, minH=106; let tall = H0; try { const h = Number(localStorage.getItem(HK)); if (h >= minH && h <= 900) tall = h; } catch (_) { } cv.height = tall;      // tall: 소리 모양 줄까지 넣은 높이
+  const HK = 'show_tl_height', H0 = 150, minH=106; let tall = H0; try { const h = Number(localStorage.getItem(HK)); if (h >= minH && h <= 900) tall = h; } catch (_) { } const visibleHeight = () => Math.min(tall, Math.max(H0, main.clientHeight - 170));
+  let timelineWidth=300, timelineHeight=visibleHeight(), drawnDpr=0; cv.style.height=timelineHeight+"px";      // tall: 소리 모양 줄까지 넣은 높이
   function fitPouch(){
     const box=$('pouchBox');
     if(!box||!tl.offsetHeight||!box.offsetHeight||!main.contains(box))return;
@@ -153,7 +154,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   watchPouch();
   let gripD = null; const grip = $('tlGrip');
-  grip.addEventListener('pointerdown', e => { gripD = { y0: e.clientY, h0: tall }; try { grip.setPointerCapture(e.pointerId); } catch (_) { } });
+  grip.addEventListener('pointerdown', e => { gripD = { y0: e.clientY, h0: visibleHeight() }; try { grip.setPointerCapture(e.pointerId); } catch (_) { } });
   grip.addEventListener('pointermove', e => { if (!gripD) return; const mx = Math.max(H0, main.clientHeight - 170); tall = Math.round(Math.max(minH, Math.min(mx, gripD.h0 + (gripD.y0 - e.clientY)))); S.dirty = true; draw(); });
   grip.addEventListener('pointerup', () => { if (!gripD) return; gripD = null; try { localStorage.setItem(HK, String(tall)); } catch (_) { } });
   grip.addEventListener('dblclick', () => { tall = H0; try { localStorage.removeItem(HK); } catch (_) { } S.dirty = true; draw(); });
@@ -271,8 +272,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if (lagBad < 4) return; lagBad = 0;
     try {
       if (PH.dt < 0.0019) { PH.dt = 0.002; try { PH.world.timestep = 0.002; } catch (e) { } if (typeof toast === 'function') toast('컴퓨터가 물리 계산을 따라가지 못해서 계산을 가볍게 바꿨어요'); }
-      else if(window.PERF && PERF.lvl<2){
-        PHS.oldQuality??=PERF.lvl;
+      else if(window.PERF && PERF.lvl<PERF.maxLevel){
+        if(PHS.oldQuality?.generation!==PERF.generation)PHS.oldQuality={generation:PERF.generation,lvl:PERF.lvl};
         PERF.set(PERF.lvl+1,true);
       }
       else { PH.userOff = true; phOff(true); if (typeof toast === 'function') toast('물리 계산이 너무 느려서 물리 모드를 껐어요 — 시간표 자세로 음악에 맞춰 보여 줘요 (⚖️ 단추로 다시 켤 수 있어요)'); S.dirty = true; }
@@ -344,15 +345,18 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
 
   /* ---------- 그리기 ---------- */
   /* 줄 배치: 맨 위 눈금 · 소리 모양 · 구간 줄 · 클립 줄. 시간표 높이를 늘리면 소리 모양·구간 줄·클립 줄이 같이 커진다 */
-  const lay = () => { const H = tall, av = H - 24, AH = Math.max(17, Math.round(av * .17)), CH = Math.max(18, Math.round(av * .23)), LH = Math.max(18, Math.round(av * .21)), AY = H - 6 - AH, CY = AY - 5 - CH, LY = CY - 5 - LH, no = song()?.youtube ? LY - 18 : 0; return { H: H - no, AH, CH, LH, AY: AY - no, CY: CY - no, LY: LY - no }; };      // 유튜브는 소리 모양이 없으니 그 줄을 접는다
+  const lay = () => { const H = visibleHeight(), av = H - 24, AH = Math.max(17, Math.round(av * .17)), CH = Math.max(18, Math.round(av * .23)), LH = Math.max(18, Math.round(av * .21)), AY = H - 6 - AH, CY = AY - 5 - CH, LY = CY - 5 - LH, no = song()?.youtube ? LY - 18 : 0; return { H: H - no, AH, CH, LH, AY: AY - no, CY: CY - no, LY: LY - no }; };      // 유튜브는 소리 모양이 없으니 그 줄을 접는다
   const LYv = () => lay().LY, CYv = () => lay().CY, LH_ = () => lay().LH, CH_ = () => lay().CH;
   const ALL = '__all__';      // «전체 클립» 줄을 고른 상태 — 모든 클립이 합쳐진 코드(미세 조정한 basic.pause 포함)를 읽기 전용으로 보여 준다
   function size() {                                                  // S.pps(1초가 몇 칸인지)는 항상 «실제 칸 수». 가장 작게는 화면에 꽉 차게, 가장 크게는 1초 1200칸(또는 캔버스 한계)
-    const d = dur(), fit = Math.max(1, (sc.clientWidth - 2) / d), mx = Math.max(fit, Math.min(1200, 30000 / d)); S.pps = Math.max(fit, Math.min(mx, S.pps)); const w = Math.max(1, Math.ceil(d * S.pps)); if (cv.width !== w) cv.width = w; const h = lay().H; if (cv.height !== h) cv.height = h; return d;
+    const d = dur(), fit = Math.max(1, (sc.clientWidth - 2) / d), mx = Math.max(fit, Math.min(1200, 30000 / d)); S.pps = Math.max(fit, Math.min(mx, S.pps)); const w = Math.max(1, Math.ceil(d * S.pps)); timelineWidth=w; timelineHeight=lay().H; return d;
   }
   function emptyBadge(sec, pps) { const w = (sec.end - sec.start) * pps, inset = w >= 22 ? 7 : 1; return { x: sec.start * pps + inset, y: CYv() + (CH_() - 17) / 2, w: Math.max(0, Math.min(58, w - inset * 2)), h: 17 }; }
   function draw() {
-    const d = size(), W = cv.width, H = cv.height, pps = W / d; g.clearRect(0, 0, W, H); g.fillStyle = '#0b0f18'; g.fillRect(0, 0, W, H);
+    const d = size(), W = timelineWidth, H = timelineHeight, pps = W / d;
+    cv.style.width=W+"px"; cv.style.height=H+"px";
+    drawnDpr=devicePixelRatio;
+    screen2D(cv,W,H,null,W,H); g.clearRect(0, 0, W, H); g.fillStyle = '#0b0f18'; g.fillRect(0, 0, W, H);
     const vx0 = Math.max(0, sc.scrollLeft - 4), vx1 = Math.min(W, sc.scrollLeft + sc.clientWidth + 4), L = lay(), fs = Math.max(11, Math.min(17, Math.round(L.LH * .46)));
     const step = pps > 700 ? .1 : pps > 250 ? .5 : pps > 80 ? 1 : pps > 30 ? 5 : 10; g.fillStyle = '#8f9cc0'; g.font = '11px sans-serif'; g.strokeStyle = '#1d2740'; g.lineWidth = 1;
     for (let k = Math.max(0, Math.floor(vx0 / pps / step)); k * step <= Math.min(d, vx1 / pps + step); k++) { const sv = k * step, x = Math.round(sv * pps) + .5, major = Math.abs(sv - Math.round(sv)) < 1e-6; g.strokeStyle = major ? '#26324f' : '#18203a'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); if (major || step >= 1) g.fillText((Math.round(sv * 10) / 10) + '초', x + 3, 11); }
@@ -385,7 +389,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     const tm = $('tlTime'); if (tm) tm.innerHTML = '<b>' + f2(au.currentTime) + '</b> / ' + f2(d) + ' 초' + (delaySec() ? ' · 지연값 ' + Math.round(delaySec() * 1000) + 'ms' : '');
     S.dirty = false;
   }
-  function follow() { if (!$('tlFollow').checked || !S.playing) return; const x = au.currentTime * cv.width / size(); if (x < sc.scrollLeft + 20 || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); }
+  function follow() { if (!$('tlFollow').checked || !S.playing) return; const x = au.currentTime / size() * timelineWidth; if (x < sc.scrollLeft + 20 || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); }
 
   /* ---------- 사이드 화면 ---------- */
   const fitBox=document.createElement('details');
@@ -424,7 +428,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     #fitPanel .edInfo{margin:5px 0;font-size:12px;line-height:1.5}
     @media(max-width:1150px){#shTl .tlHead{gap:4px}#shTl .tlHead button{padding:3px 6px}#shTl #tlSel{max-width:14%}}
   `+'#edFitLength .fitChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}'+
-    '#edFitLength .fitChoices button{min-width:0;padding:6px 0;white-space:nowrap;font-size:clamp(11px,1vw,13px)}'+
+    '#edFitLength .fitChoices button{min-width:0;padding:6px 0;white-space:nowrap;font-size:clamp(11px,calc(1vw / var(--z)),13px)}'+
     '#edFitLength small{color:#91d6ff;margin-left:4px}#edFitLength [hidden],#edFitLength[hidden]{display:none!important}'+
     '.fitNumber{background:#ffda70!important;color:#142034!important;border-radius:3px;animation:fitBlink .65s ease-in-out 3}'+
     '@keyframes fitBlink{50%{background-color:#fff5d2;box-shadow:0 0 7px #ffbf42}}'+
@@ -611,6 +615,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       const before=sec.code,{after,changed}=fitCode(sec,button.dataset.fit);
       previousFit={sec,before,after};
       if(!window.applyCodeEditorText(after))return;
+      emitShow('fit',{id:sec.id});
       fitNote.textContent='숫자 '+changed.length+'곳 변경 · '+f2(sec.clipDur)+'초 · Ctrl+Z로 되돌리기';
       // The editor can be below the fold on a tablet. Echo one example per type.
       const sample=document.createElement('div');
@@ -713,7 +718,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   let drag = null, lp = 0, lpAt = 0;
   const clearLp = () => { if (lp) { clearTimeout(lp); lp = 0; } };
   function hit(x, y, edgeTol = 6) {
-    const d = dur(), pps = cv.width / d;
+    const d = dur(), pps = timelineWidth / d;
     if (y >= lay().AY && y <= lay().AY + lay().AH) return { kind: 'all', t: x / pps };
     if (y >= LYv() - 4 && y <= CYv() + CH_()) for (let i = 0; i < S.secs.length - 1; i++) if (Math.abs(S.secs[i].end * pps - x) < edgeTol) return { kind: 'edge', i };
     if (y >= LYv() && y <= CYv() + CH_()) { const t = x / pps, sec = S.secs.find(s => t >= s.start && t < s.end) || S.secs[S.secs.length - 1]; if (sec) return { kind: 'sec', sec, t }; }
@@ -721,7 +726,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   }
   function hitEmpty(x, y) {
     if (y < CYv() || y > CYv() + CH_()) return null;
-    const pps = cv.width / dur(), sec = S.secs.find(s => x >= s.start * pps && x < s.end * pps);
+    const pps = timelineWidth / dur(), sec = S.secs.find(s => x >= s.start * pps && x < s.end * pps);
     if (!sec || sec.hasMotion) return null;
     const b = emptyBadge(sec, pps); return x >= b.x && x < b.x + b.w && y >= b.y && y <= b.y + b.h ? sec : null;
   }
@@ -759,7 +764,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < tol) return;
       drag.moved = true; clearLp();
     }
-    const t = (e.clientX - r.left) / (cv.width / dur());
+    const t = (e.clientX - r.left) / (timelineWidth / dur());
     if (drag.kind === 'time') { seek(Math.max(0, t)); return; }
     moveEdge(drag.i, t, drag);
   });
@@ -800,7 +805,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     menu.style.display = 'block'; const w = menu.offsetWidth, h = menu.offsetHeight; menu.style.left = Math.max(4, Math.min(innerWidth - w - 4, x)) + 'px'; menu.style.top = Math.max(4, Math.min(innerHeight - h - 4, y)) + 'px';
   }
   function openContextMenu(clientX, clientY) {
-    const r = cv.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top, h = hit(x, y), d = dur(), t = Math.max(0, Math.min(d, x / (cv.width / d)));
+    const r = cv.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top, h = hit(x, y), d = dur(), t = Math.max(0, Math.min(d, x / (timelineWidth / d)));
     const inSec = S.secs.find(s2 => t > s2.start + .2 && t < s2.end - .2), items = [];
     items.push({ t: '✂ 여기서 구간 나누기  (' + f2(t) + '초)', off: !inSec || !!window.CoopUI?.taken(inSec), fn: () => split(t) });
     items.push({ t: '▶ 여기서부터 재생', off: !au.src, fn: () => { seek(t); setPlay(true); } });
@@ -859,9 +864,21 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   /* 맡은 구간을 한 번 더 나눈 것: 뒤쪽 번호는 앞쪽 번호 + 'b' 이고 이름은 «구간 2-1 · 구간 2-2» */
   const half = s => S.secs[S.secs.indexOf(s) + 1]?.id === s?.id + 'b' ? S.secs[S.secs.indexOf(s) + 1] : null;
   const renumber = () => { let n = 0; S.secs.forEach((s, i) => { const back = i && half(S.secs[i - 1]) === s; if (!back) n++; if (/^(?:구간|섹션) \d+(-[12])?$/.test(s.name)) s.name = '구간 ' + n + (back ? '-2' : half(s) ? '-1' : ''); }); };
-  function offBy(ms) { const sec = curSec(); if (!sec || window.CoopUI?.locked(sec)) return; if (ms < 0 && sec.off <= 0) { info('edSecInfo', '클립 시작이 이미 구간 처음(0초)이에요. 더 앞으로 당기려면 시간표에서 <b>구간 경계를 왼쪽으로 끌어요</b>.'); return; }      // 아무 반응이 없었다 (공통검토 #57)
-    sec.off = Math.max(0, Math.round(sec.off + ms)); compute(); syncUI(); S.dirty = true; autosaveSoon(); emitShow('offset'); }
-  function offHere(t0) { const sec = curSec(); if (!sec || window.CoopUI?.locked(sec)) return; const tt = t0 == null ? au.currentTime : t0; sec.off = Math.max(0, Math.round((tt - sec.start) * 1000)); compute(); syncUI(); S.dirty = true; autosaveSoon(); emitShow('offset'); info('edSecInfo', '✅ 이 클립이 <b>' + f2(tt) + '초</b>에서 시작하도록 맞췄어요 (구간 시작 +' + sec.off + 'ms).'); }
+  function offBy(ms) {
+    const sec = curSec(); if (!sec || window.CoopUI?.locked(sec)) return;
+    if (!sec.hasMotion && !sec.leds?.length && !sec.clipDur) { info('edSecInfo', '먼저 이 구간에 동작을 넣은 뒤 시작 위치를 맞춰요.'); emitShow('offset', { changed: false, empty: true }); return; }
+    if (ms < 0 && sec.off <= 0) { info('edSecInfo', '클립 시작이 이미 구간 처음(0초)이에요. 더 앞으로 당기려면 시간표에서 <b>구간 경계를 왼쪽으로 끌어요</b>.'); emitShow('offset', { changed: false }); return; }      // 아무 반응이 없었다 (공통검토 #57)
+    const next = Math.max(0, Math.round(sec.off + ms));
+    if (next === sec.off) return;
+    sec.off = next; compute(); syncUI(); S.dirty = true; autosaveSoon(); emitShow('offset', { changed: true });
+  }
+  function offHere(t0) {
+    const sec = curSec(); if (!sec || window.CoopUI?.locked(sec)) return;
+    if (!sec.hasMotion && !sec.leds?.length && !sec.clipDur) { info('edSecInfo', '먼저 이 구간에 동작을 넣은 뒤 시작 위치를 맞춰요.'); emitShow('offset', { changed: false, empty: true }); return; }
+    const tt = t0 == null ? au.currentTime : t0, next = Math.max(0, Math.round((tt - sec.start) * 1000));
+    if (next === sec.off) { info('edSecInfo', '클립 시작이 이미 ' + f2(tt) + '초예요. 재생선을 다른 위치로 옮긴 뒤 눌러 보세요.'); emitShow('offset', { changed: false }); return; }
+    sec.off = next; compute(); syncUI(); S.dirty = true; autosaveSoon(); emitShow('offset', { changed: true }); info('edSecInfo', '✅ 이 클립이 <b>' + f2(tt) + '초</b>에서 시작하도록 맞췄어요 (구간 시작 +' + sec.off + 'ms).');
+  }
 
   /* ---------- 재생 ---------- */
   let robotRun = false, previewRun = false, robotWait = false;      // robotWait: 음악은 나오고 로봇 출발 시각을 기다리는 중
@@ -985,20 +1002,24 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     }
     const media=au, ms=Math.round(delaySec()*1000), length=(S.dur || media.duration)*1000;
     const parts=live?[[],[],[]]:null;
-    const clock=()=>!alive() || media!==au || media.paused || document.hidden || !robotOn.checked || media.playbackRate!==1
-      ? NaN : (youtube?media.beatTime:media.currentTime)*1000-ms;
+    let leadStart;
+    const clock=()=>!alive() || media!==au || document.hidden || !robotOn.checked || media.playbackRate!==1
+      ? NaN : leadStart!=null ? performance.now()-leadStart : media.paused ? NaN : (youtube?media.beatTime:media.currentTime)*1000-ms;
+    let robotEmitted=false;
     const cb = r => {
       if(live){
         if(r.end){
+          if(!robotEmitted && alive() && !r.stopped && !r.failed && !r.unconfirmed){robotEmitted=true;emitShow('robot');}
           if(tok===startTok || usbStopping)showLiveTiming(parts);
         }else{
+          if(!robotEmitted && alive()){robotEmitted=true;emitShow('robot');}
           const now=clock(), at=r.plannedMs;
           if(Number.isFinite(now) && at>=0 && at<=length && length>0)
             parts[Math.min(2,Math.floor(3*at/length))].push(now-at);
           return;
         }
       }
-      if (r.end) { if (tok !== startTok && (starting || robotRun || robotTried)) return; robotRun = false; robotTried = false; if (r.unconfirmed) { if (alive()) setPlay(false); rLag(stopWarning); return; } if (r.stopped && !r.requested) { if (S.playing || starting) setPlay(false); seek(0); } rLag(r.requested && r.stopped ? '🔌 로봇이 멈췄어요' : r.stopped ? '🛑 로봇 A+B 로 멈췄어요 — 처음으로 돌려 놓았어요. ▶ 를 누르면 로봇과 같이 다시 시작해요' : '🔌 로봇 끝남'); return; }      // 로봇만 멈추고 화면은 계속 돌았다 (2026-12-05 진짜 로봇 시험)
+      if (r.end) { if (tok !== startTok && (starting || robotRun || robotTried)) return; robotRun = false; robotTried = false; if (r.unconfirmed) { if (alive()) setPlay(false); rLag(r.failed ? '⚠ 로봇에 동작을 다 보내지 못했고 멈췄는지도 확인할 수 없어요. 실제 로봇을 확인해 주세요.' : stopWarning); return; } if (r.failed) { if (alive()) setPlay(false); rLag('⚠ 로봇에 동작을 다 보내지 못해 멈췄어요 (정지 확인). 연결을 확인하고 다시 ▶ 재생을 눌러요.'); return; } if (r.stopped && !r.requested) { if (S.playing || starting) setPlay(false); seek(0); } rLag(r.requested && r.stopped ? '🔌 로봇이 멈췄어요' : r.stopped ? '🛑 로봇 A+B 로 멈췄어요 — 처음으로 돌려 놓았어요. ▶ 를 누르면 로봇과 같이 다시 시작해요' : '🔌 로봇 끝남'); return; }      // 로봇만 멈추고 화면은 계속 돌았다 (2026-12-05 진짜 로봇 시험)
       if (!alive()) return;
       const lag = simT() - r.ms / 1000;
       rLag('🔌 로봇이 화면 로봇보다 ' + (lag >= 0 ? Math.round(lag * 1000) + 'ms 늦음' : Math.round(-lag * 1000) + 'ms 빠름') + ' (시뮬은 로봇 시차 ' + Math.round(delaySec() * 1000) + 'ms 반영)');
@@ -1055,7 +1076,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
           if(!ready() || initialCode!==program().text || Math.round(delaySec()*1000)!==ms)throw Error();
           rLag('🔌 USB 로봇 출발');robotTried=true;
           await launchRobot();
-          if(alive() && robotTried){robotRun=true;emitShow('robot');}
+          if(alive() && robotTried){robotRun=true;if(!live)emitShow('robot');}
         }};
         rLag('🔌 영상 준비 중 · 최대 2초 전부터 재생해요');
         await au.play(plan);
@@ -1079,15 +1100,17 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         }
         robotTried=true;robotWait=false;
         const sent=performance.now();
+        if(live && shift<0)leadStart=sent;
         await launchRobot();
         if(!alive())return;
-        if(robotTried){robotRun=true;emitShow('robot');}
+        if(robotTried){robotRun=true;if(!live)emitShow('robot');}
         if(shift<0){
           await sleepMs(Math.max(0,-shift-(performance.now()-sent)));
           if(!alive())return;
           if(!valid())throw Error('공연 설정이 바뀌었어요');
           waitingForAudio=tok;      // 첫 버퍼링은 멈춘 것으로 보지 않는다
           await go();
+          leadStart=null;      // 음악이 실제로 나온 뒤에 음악 시계로 넘긴다
         }
         return;
       }
@@ -1110,13 +1133,13 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
         return;
       }
     }
-    if (on) { if (starting || usbStopping) return; mCancel(); previewRun = false; const range = repeatRange(); if (range && (au.currentTime < range.start || au.currentTime >= range.end)) { au.currentTime = range.start; clearTimeout(physT); physT = 0; } const tok = ++startTok; emitShow('play', { usb, concert: !!au.concert }); starting = true; if(physOn()&&PH.run)PH.paused=true; syncPlay(); { const x = au.currentTime * cv.width / size(); if (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); } S.dirty = true; Promise.resolve().then(() => prepareNeoForCode(program().text)).then(() => (tok === startTok && physOn() ? physPlay() : null)).then(() => (tok === startTok ? startAll(tok,usb) : null)).catch(() => { if (tok === startTok) { starting = false; syncPlay(); } }); }
+    if (on) { if (starting || usbStopping) return; mCancel(); previewRun = false; const range = repeatRange(); if (range && (au.currentTime < range.start || au.currentTime >= range.end)) { au.currentTime = range.start; clearTimeout(physT); physT = 0; } const tok = ++startTok; emitShow('play', { usb, concert: !!au.concert }); starting = true; if(physOn()&&PH.run)PH.paused=true; syncPlay(); { const x = au.currentTime / size() * timelineWidth; if (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 60) sc.scrollLeft = Math.max(0, x - sc.clientWidth * .3); } S.dirty = true; Promise.resolve().then(() => prepareNeoForCode(program().text)).then(() => (tok === startTok && physOn() ? physPlay() : null)).then(() => (tok === startTok ? startAll(tok,usb) : null)).catch(() => { if (tok === startTok) { starting = false; syncPlay(); } }); }
     else { if(au.concert&&!robotRun&&!robotTried)rLag('USB 공연을 멈췄어요.'); robotWait=false; waitingForAudio=0; startTok++; mCancel(); starting = previewRun = false; au.pause(); stopRobotToo(); if (physOn() && PH.run) PH.paused = true; syncPlay(); }      // 정지: 대기 중이던 시작도 취소하고, 로봇에 시작 신호를 보냈으면 정지 신호도 보낸다
   }
   /* 재생해도 확대는 그대로 두고 빨간 선만 화면 안으로 — 확대해서 박자를 맞추다가 재생할 때마다 곡 전체로 돌아갔다. 전체 보기는 «전체» 단추 (공통검토 #48, 선생님 결정 2026-12-04) */
   function togglePlay(usb=false) { setPlay(starting ? false : !S.playing,usb); }      // ▶ 단추와 스페이스바가 같은 길로 — 시작 준비 중에 누르면 취소 (2026-12-03)
   let lastDraw = 0;
-  function loop() { if (document.body.dataset.mode === 'show' && (S.playing || S.dirty)) { checkRepeat(); const now = performance.now(); if (!S.playing || now - lastDraw > (physOn() || (window.PERF && PERF.lvl) ? 66 : 30)) { lastDraw = now; render(); draw(); follow(); } else { render(); } } requestAnimationFrame(loop); }      // 물리 모드로 재생 중에는 시간표 그림을 초당 15번만 (물리 계산에 힘을 몰아 준다)
+  function loop() { if (document.body.dataset.mode === 'show' && (S.playing || S.dirty || drawnDpr!==devicePixelRatio)) { checkRepeat(); const now = performance.now(); if (drawnDpr!==devicePixelRatio || !S.playing || now - lastDraw > (physOn() || (window.PERF && PERF.lvl) ? 66 : 30)) { lastDraw = now; render(); draw(); follow(); } else { render(); } } requestAnimationFrame(loop); }      // 물리 모드로 재생 중에는 시간표 그림을 초당 15번만 (물리 계산에 힘을 몰아 준다)
   requestAnimationFrame(loop);
 
   /* ---------- 합친 공연 코드 ---------- */
@@ -1673,7 +1696,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     async forget(name) { await idbDo('projects', 'readwrite', st => st.delete(projectKey(name))); await gcAudio(); await listProjects(); },
     same: st => { const sig = x => JSON.stringify([showTempo(x), Number(x.scale) || 1, Number(x.delayMs) || 0, x.songName || '', x.audioKey || '', x.youtube ? [x.youtube.id, x.youtube.start, x.youtube.end, x.youtube.title || ''] : null, x.musicEdit || null, x.secs.length ? '' : x.looseCode || '', x.secs.map(s => [s.id, s.name, s.start, s.end, s.code || '', s.off || 0])]); return !!st && Array.isArray(st.secs) && sig(st) === sig(state()); }
   };
-  window.ShowCtl = { view: () => ({ teamMatched: !MOCKC && MC.ok && MC.ready && MC.team === teamNo(), song: !!S.song, playing: !!S.playing, repeat: !!S.repeat, rate: au.playbackRate, lint: lintErrors().length, secs: S.secs.map(x => ({ has: !!x.hasMotion, off: x.off || 0, fit: !!x.clipDur && Math.abs(x.clipDur - (x.end - clipStart(x))) < .005 })) }), usbBusy:()=>!!(starting||robotRun||robotTried||S.playing||MC.busy), snapshot:state,receiveShow,copyShow, pause:()=>setPlay(false), ok: () => MC.ok, ready: () => MC.ready, appendCode };
+  window.ShowCtl = { view: () => ({ teamMatched: !MOCKC && MC.ok && MC.ready && MC.team === teamNo(), song: !!S.song, playing: !!S.playing, repeat: !!S.repeat, rate: au.playbackRate, lint: lintErrors().length, secs: S.secs.map(x => ({ id: x.id, has: !!x.hasMotion, off: x.off || 0, fit: !!x.clipDur && Math.abs(x.clipDur - (x.end - clipStart(x))) < .005 })) }), usbBusy:()=>!!(starting||robotRun||robotTried||S.playing||MC.busy), snapshot:state,receiveShow,copyShow, pause:()=>setPlay(false), ok: () => MC.ok, ready: () => MC.ready, appendCode };
   /* 여러 대 공연의 시작 번호표 (2026-12-03): ■ 정지 · 공연 탭 떠나기 · 음악 바꾸기 · 한 대 재생 시작 때 번호가 바뀌어,
      기다리던 «기능 E» 신호와 3초 세기 뒤 음악 시작이 취소된다 */
   let mTok = 0; const hud = t => { const h = $('ctrlHud'); if (h) { h.textContent = t || ''; h.style.display = t ? 'block' : 'none'; } };
@@ -2046,9 +2069,9 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     if ($('edScaleOne')) $('edScaleOne').onclick = () => { S.scale = 1; $('edScale').value = 1; compute(); syncUI(); S.dirty = true; autosaveSoon(); paintScale(); };
     $('edScale').onchange = () => { const v = Number($('edScale').value); S.scale = v > 0.2 && v < 5 ? v : 1; $('edScale').value = S.scale; compute(); syncUI(); S.dirty = true; autosaveSoon(); };
     $('tlAll').onclick = () => { S.pps = 0; size(); draw(); sc.scrollLeft = 0; };      // 곡 전체 보기 — 오른쪽 클릭 메뉴에만 있었다 (공통검토 #48)
-    $('tlZoomIn').onclick = () => zoomAt(1.5, Math.max(0, au.currentTime * cv.width / size() - sc.scrollLeft)); $('tlZoomOut').onclick = () => zoomAt(1 / 1.5, Math.max(0, au.currentTime * cv.width / size() - sc.scrollLeft));
+    $('tlZoomIn').onclick = () => zoomAt(1.5, Math.max(0, au.currentTime / size() * timelineWidth - sc.scrollLeft)); $('tlZoomOut').onclick = () => zoomAt(1 / 1.5, Math.max(0, au.currentTime / size() * timelineWidth - sc.scrollLeft));
     function zoomAt(f, mx) {                                         // 커서 아래의 시간이 제자리에 있도록 확대·축소
-      const d = size(), t = (sc.scrollLeft + mx) / (cv.width / d); S.pps = (cv.width / d) * f; size(); draw(); sc.scrollLeft = Math.max(0, t * S.pps - mx);
+      const d = size(), t = (sc.scrollLeft + mx) / (timelineWidth / d); S.pps = (timelineWidth / d) * f; size(); draw(); sc.scrollLeft = Math.max(0, t * S.pps - mx);
     }
     sc.addEventListener('wheel', e => { e.preventDefault(); if (e.shiftKey) { sc.scrollLeft += e.deltaY; return; } const r = sc.getBoundingClientRect(); zoomAt(Math.max(.5, Math.min(2, Math.exp(-e.deltaY * .0018))), e.clientX - r.left); }, { passive: false });
     $('edProgBtn').onclick = async () => { const p = program(); $('edProgText').value = p.text; $('edProgBox').open = true; try { await navigator.clipboard.writeText(p.text); $('edProgMsg').textContent = '📋 복사했어요' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : '') + '. MakeCode 공연 코드에 붙여 넣어요.'; } catch (_) { $('edProgMsg').textContent = '아래 글을 선택해서 복사해 주세요' + (p.warn ? ' · ⚠ 겹치는 구간 ' + p.warn + '곳' : ''); } };
@@ -2117,7 +2140,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     let prevDelay = null; const setDelay = on => { const sel = $('pDelay'); if (!sel) return; if (on) { if (prevDelay === null) prevDelay = sel.value; const w = showTempo(S); if (sel.value !== w) { sel.value = w; sel.dispatchEvent(new Event('change')); } } else if (prevDelay !== null) { sel.value = prevDelay; prevDelay = null; sel.dispatchEvent(new Event('change')); } };
     new MutationObserver(() => { { const ss = $('songSel'); if (ss && ss.value) ss.value = ''; }      /* 탭을 옮기면 «춤 예제» 선택을 비운다 — 같은 곡을 다시 골라도 «바뀜» 이 안 일어나 코드가 안 들어왔다 (2026-12-16 선생님) */
       if (document.body.dataset.mode === 'show') { lastD = null; eUpdate.last = null; loadTa(); setTimeout(mAuto, 200); setDelay(true); setSlot(true); compute(); syncUI(); loadPeaks(); render(); autoPhys(); } else { PH.showLite=false;clearTimeout(physT); physT = 0;showCache=null;
-      if(PHS.oldQuality!=null){PERF.set(PHS.oldQuality,true);PHS.oldQuality=null;}if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused || starting || robotRun || robotTried) setPlay(false); mCancel(); mRelease(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+      if(PHS.oldQuality!=null){if(PHS.oldQuality.generation===PERF.generation)PERF.set(PHS.oldQuality.lvl,true);PHS.oldQuality=null;}if (physOn() && PH.run) PH.paused = true; if (PHS.dtRaised && typeof PH !== 'undefined') { PH.dt = 0.001; try { PH.world.timestep = 0.001; } catch (e) { } PHS.dtRaised = false; } setDelay(false); setSlot(false); if (!au.paused || starting || robotRun || robotTried) setPlay(false); mCancel(); mRelease(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
     if (document.body.dataset.mode === 'show') { loadTa(); setDelay(true); setTimeout(() => setSlot(true), 600); setTimeout(mAuto, 2500); setTimeout(autoPhys, 1500); }
     addEventListener('resize', () => { S.dirty = true; });
     await listProjects(); syncUI();
