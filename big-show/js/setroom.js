@@ -21,7 +21,7 @@ export function roomNames(rooms) {
 }
 
 export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
-  let timer;
+  let timer, manageOpen = false, manageRoom = null;
   function stop() { clearInterval(timer); }
   function choices(rooms, choose) {
     const names = roomNames(rooms);
@@ -93,6 +93,7 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
   }
   async function manage() {
     const info = store.roomInfo, show = await store.show(), members = await store.members(), songs = await store.songs();
+    if (manageRoom !== info.room) { manageRoom = info.room; manageOpen = false; }
     const people = [{ id: 'host', nick: '👑 방장' }, ...members];
     const toggle = async () => {
       if (info.open) await store.closeRoom();
@@ -103,21 +104,18 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
       if (confirmIdle('«' + show.title + '» 방을 지울까요? 이 방의 참여자 명단과 곡, 공연 순서, 로봇 정보가 모두 지워져요. 되돌릴 수 없어요.')) return leave('removeRoom');
     };
     return [
-      box('① 학생 들어오게 하기', note(info.ban + ' 학생에게만 링크를 보내요. ' + (info.open ? '학생은 그림을 보고 방을 골라요.' : '방을 다시 열면 들어올 수 있어요.')),
+      box('① 학생 들어오게 하기', note(info.open ? info.ban + ' 학생에게만 링크를 보내요.' : '방을 다시 열어야 학생이 들어올 수 있어요.'),
         btn('🔗 링크 복사', async () => {
           await copyText(await store.linkFor(info.ban));
           toast('학생 링크를 복사했어요.');
         }, 'pri big', { id: 'classCopy' })),
-      box('② 지금 방', h('b', {}, place(info.room) + ' · ' + show.title), note(info.open ? '방을 닫아도 들어온 학생은 계속 쓸 수 있어요.' : '방을 닫아 두었어요.'),
-        h('div', { class: 'row', id: 'roomActions' }, btn(info.open ? '방 닫기' : '다시 열기', toggle),
-          btn('다른 방으로', () => leave('otherRoom')), btn('방 지우기', remove, 'warn'))),
-      box('③ 참여자 ' + members.length + '명', h('div', { class: 'cards', id: 'participants' },
+      box('② 참여자 ' + members.length + '명', h('div', { class: 'cards', id: 'participants' },
         members.length ? members.map(u => card(false, null, h('b', { class: 'grow' }, u.nick), btn('내보내기', async () => {
           if (!confirmIdle('«' + u.nick + '» 학생을 내보낼까요? 맡았던 곡은 방에 남아요. 다른 사람이 맡을 수 있어요.')) return;
           await store.kick(u.id);
           await draw();
         }, 'warn', { 'aria-label': u.nick + ' 내보내기' }))) : note('학생이 들어오면 별명이 여기에 나와요.'))),
-      box('④ 곡 나눠 맡기', h('div', { class: 'cards', id: 'assignments' },
+      box('③ 곡 나눠 맡기', h('div', { class: 'cards', id: 'assignments' },
         songs.length ? songs.map(song => card(false, null, h('b', { class: 't' }, song.title),
           h('select', { 'aria-label': song.title + ' 맡은 사람', onchange: act(async e => {
             const select = e.target;
@@ -126,7 +124,13 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
             catch (error) { select.value = song.owner; throw error; }
             finally { select.disabled = false; }
           }) }, h('option', { value: '' }, '아직 없어요'), people.map(u => h('option', { value: u.id, selected: u.id === song.owner }, u.nick))))) :
-          note('«🎵 곡»에서 곡을 넣으면 맡을 사람을 고를 수 있어요.')))
+          note('«🎵 곡»에서 곡을 넣으면 맡을 사람을 고를 수 있어요.'))),
+      box('④ 방 관리', h('details', { id: 'roomManage', class: 'tune', open: manageOpen, ontoggle: e => { manageOpen = e.target.open; } },
+        h('summary', {}, place(info.room) + ' · ' + show.title + (info.open ? '' : ' (닫힘)')),
+        h('div', { class: 'stack' }, note(info.open ? '방을 닫아도 들어온 학생은 계속 쓸 수 있어요.' : '방을 닫아 두었어요.'),
+          h('div', { class: 'stack', id: 'roomActions' },
+            h('div', { class: 'row' }, btn(info.open ? '방 닫기' : '다시 열기', toggle), btn('다른 방으로', () => leave('otherRoom'))),
+            h('div', { class: 'row roomDanger' }, btn('방 지우기', remove, 'warn'))))))
     ];
   }
   return { login: () => store.isHost ? hostScreen() : studentScreen(), manage, stop };
