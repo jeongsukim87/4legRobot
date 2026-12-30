@@ -2082,7 +2082,16 @@
     const pace = !hasInput&&opt.code == null && musicOn() ? paceNew() : null;
     if(pace){
       const video=musVideo();
-      pace.beforeGo=()=>window.waitMusicStart(video,()=>my===runTok && target===link && target.ready && active && el('pText').value===code);
+      pace.beforeGo=async()=>{
+        const lead=await window.waitMusicStart(video,()=>my===runTok && target===link && target.ready && active && el('pText').value===code);
+        if(lead>0)setTimeout(()=>{
+          if(my!==runTok || target!==link || !active || SY!==pace || !el('musOn').checked ||
+             MUS.vidOn || MUS.kPaused || MUS.screenStart?.paused || (PH.run && PH.paused))return;
+          el('pStop').click();
+          const msg='음악이 끊겨서 멈췄어요. 다시 «실행»을 눌러요';
+          musMsg(msg,true); tst(msg);
+        },lead+2000);
+      };
     }
     target.runTimedProgram(program, pace, !!opt.pad, pins).then(ok => { if (ok) log('모든 단계를 로봇에 보냈어요'); }).catch(e => {
       if (my !== runTok || target !== link) return;

@@ -5656,6 +5656,7 @@ function musApi(){
 }
 function musResetConn(){ clearTimeout(MUS.readyT); MUS.readyT=null; MUS.connecting=false; }
 function musDropPending(all=false){ musResetConn(); if(MUS.yt&&(all||!MUS.ready)){ ++MUS.pTok; const yt=MUS.yt; MUS.yt=null; MUS.ready=false; try{ yt.destroy&&yt.destroy(); }catch(e){} const host=document.querySelector('#musBox .musDet'); if(host&&!$('#musPlayer'))host.innerHTML='<div id="musPlayer"></div>'; } }
+let musicRequest=0;
 async function musCue(){
   const v=musVideo(), box=$('#musBox'); if(!box)return; box.hidden=!v; if(!v){ musStop(); musDropPending(true); return; }
   const on=$('#musOn').checked; musSlow(); document.querySelectorAll('#musBox .musDet').forEach(d=>{ d.style.display=on?(d.classList.contains('musDet')&&d.querySelector('#musPlayer')?'block':'flex'):'none'; });
@@ -5663,26 +5664,31 @@ async function musCue(){
   $('#musOff').value=String(musSync(v.n)); $('#musEnd').value=String(musEnd(v.n));
   if(!/^https?:$/.test(location.protocol)){ musDropPending(); musFileNote(); return; }       // 파일로 열면 유튜브가 «주소(Referer)가 없다» 며 막는다
   if(document.body.dataset.mode!=='code')return;
+  if(MUS.badId===v.id){ musDropPending(true); MUS.badId=null; }
   MUS.connecting=true; musMsg('유튜브 연결 중…');
-  try{ await musApi(); }catch(e){ MUS.connecting=false; if(document.body.dataset.mode==='code')musMsg(e.message,true,true); return; }
+  try{ await musApi(); }catch(e){ MUS.badId=v.id; MUS.connecting=false; if(document.body.dataset.mode==='code')musMsg(e.message,true,true); return; }
   if(document.body.dataset.mode!=='code'||!$('#musOn').checked||(musVideo()||{}).id!==v.id){ if(!MUS.yt)MUS.connecting=false; return; }
   if(!MUS.yt){
     MUS.cur=v.id; MUS.ready=false; const ptok=++MUS.pTok;
     clearTimeout(MUS.readyT);
-    MUS.readyT=setTimeout(()=>{ if(ptok!==MUS.pTok||MUS.ready)return; MUS.active=false; MUS.vidOn=false; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; musDropPending(); musMsg('유튜브가 이 학교망에서 막혀 있는 것 같아요 — 🎵 내 음악 파일(MP3)로 해 보세요',true,true); },10000);
+    MUS.readyT=setTimeout(()=>{ if(ptok!==MUS.pTok||MUS.ready)return; MUS.badId=MUS.cur; MUS.active=false; MUS.vidOn=false; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; musDropPending(); musMsg('유튜브가 이 학교망에서 막혀 있는 것 같아요 — 🎵 내 음악 파일(MP3)로 해 보세요',true,true); },10000);
     try{ MUS.yt=new YT.Player('musPlayer',{host:'https://www.youtube-nocookie.com',videoId:v.id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,controls:1,origin:location.origin},
         events:{onReady:()=>{ if(ptok!==MUS.pTok)return; musResetConn(); MUS.ready=true; if(MUS.cur&&MUS.cur!==v.id)try{ MUS.yt.cueVideoById(MUS.cur); }catch(e){}      /* 준비 전에 곡을 바꿨으면 새 곡으로 (공통검토 #118) */ musMsg('«실행»을 누르면 음악과 로봇이 함께 시작해요'); },onStateChange:musState,onError:e=>{ if(ptok!==MUS.pTok)return; musResetConn(); musErr(e); }}}); }
-    catch(e){ musDropPending(); musMsg('유튜브가 이 학교망에서 막혀 있는 것 같아요 — 🎵 내 음악 파일(MP3)로 해 보세요',true,true); }
+    catch(e){ MUS.badId=v.id; musDropPending(); musMsg('유튜브가 이 학교망에서 막혀 있는 것 같아요 — 🎵 내 음악 파일(MP3)로 해 보세요',true,true); }
   }
-  else { if(MUS.cur!==v.id){ MUS.cur=v.id; musStop(); if(MUS.ready)MUS.yt.cueVideoById(v.id); } if(MUS.ready){ musResetConn(); musMsg('«실행»을 누르면 음악과 로봇이 함께 시작해요'); } }
+  else { if(MUS.cur!==v.id){ MUS.cur=v.id; musStop(true); if(MUS.ready)MUS.yt.cueVideoById(v.id); } if(MUS.ready){ musResetConn(); musMsg('«실행»을 누르면 음악과 로봇이 함께 시작해요'); } }
 }
-function musState(e){ if(e.target && e.target!==MUS.yt)return; if(e.data===1){ MUS.playT=performance.now(); MUS.wakeStart?.(); } if(e.data===0&&MUS.active){ MUS.active=false; } }
-function musErr(e){ const c=e&&e.data; if(c===153){ musFileNote(); MUS.active=false; return; } musMsg(c===101||c===150?'이 영상은 여기서 재생할 수 없어요 (영상 주인이 막아 둠) — 로봇만 움직여요':'유튜브 영상을 불러오지 못했어요 (오류 '+c+') — 로봇만 움직여요',true,true); MUS.active=false; MUS.badId=MUS.cur; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; }      /* 이 영상은 못 튼다고 기억 — 다음 ▶ 에서 «유튜브 ▶ 를 눌러요» 로 덮어써 학생이 따를 수 없었다 (공통검토 #182) */
+function musState(e){
+  if(MUS.endProbe || (e.target && e.target!==MUS.yt))return;
+  if(MUS.screenStart && MUS.active && MUS.off>0 && performance.now()-MUS.wall0>=MUS.off*1000)
+    MUS.screenStart.paused=e.data===2;
+  if(e.data===1){ MUS.playT=performance.now(); MUS.wakeStart?.(); } if(e.data===0&&MUS.active){ MUS.active=false; } }
+function musErr(e){ const c=e&&e.data; if(c===153){ MUS.badId=MUS.cur; musFileNote(); MUS.active=false; return; } musMsg(c===101||c===150?'이 영상은 여기서 재생할 수 없어요 (영상 주인이 막아 둠) — 로봇만 움직여요':'유튜브 영상을 불러오지 못했어요 (오류 '+c+') — 로봇만 움직여요',true,true); MUS.active=false; MUS.badId=MUS.cur; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; }      /* 이 영상은 못 튼다고 기억 — 다음 ▶ 에서 «유튜브 ▶ 를 눌러요» 로 덮어써 학생이 따를 수 없었다 (공통검토 #182) */
 function musFileNote(){        // 파일로 열었을 때(또는 오류 153): 유튜브 창 대신 안내와 인터넷 주소 단추
   const p=$('#musPlayer'); if(p&&!MUS.yt)p.innerHTML='<div style="height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center;font-size:13px;color:#ffd166">이 화면은 파일로 열려 있어서<br>유튜브 음악을 재생할 수 없어요<a href="'+MUS_WEB+'" target="_blank" rel="noopener" style="padding:6px 12px;border-radius:8px;background:#4a9eff;color:#fff;text-decoration:none;font-weight:700">🌐 인터넷 주소로 열기</a></div>';
   musMsg('파일(더블클릭)로 열면 유튜브가 재생을 막아요 — 인터넷 주소로 열면 음악과 함께 재생돼요',true,true);
 }
-function musStop(){ MUS.generation=(MUS.generation||0)+1; MUS.usbStarted=false; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; MUS.active=false; MUS.vidOn=false; MUS.run=null; try{ if(MUS.ready&&MUS.yt)MUS.yt.pauseVideo(); }catch(e){} }
+function musStop(cueChange=false){ MUS.endProbe?.(); if(!cueChange)musicRequest++; MUS.generation=(MUS.generation||0)+1; MUS.usbStarted=false; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; MUS.active=false; MUS.vidOn=false; MUS.run=null; try{ if(MUS.ready&&MUS.yt)MUS.yt.pauseVideo(); }catch(e){} }
 function musCodeEnd(){ try{ return parseMotion($('#pText').value,Number($('#pDelay').value)||25).reduce((a,s)=>a+(s.t==='work'||s.t==='home'?Math.max(s.ms,30):(s.ms||0)),0)/1000; }catch(e){ return 0; } }       // 지금 코드가 끝나는 시간(초)
 function musArm(usb=false){             // «실행»을 누른 순간: 영상을 처음으로 돌리고(필요하면 조금 늦게) 재생, 로봇 시계를 영상에 묶는다
   const v=musVideo(); if(document.body.dataset.mode!=='code'||!v||!$('#musOn').checked||!MUS.ready||!/^https?:$/.test(location.protocol))return false;
@@ -5706,8 +5712,7 @@ function musArm(usb=false){             // «실행»을 누른 순간: 영상�
       screen.retried=true;
       try{MUS.yt.playVideo();}catch(e){}
     }
-    if(st===1||st===3)musMsg('유튜브 준비 중(광고·불러오기) — 음악이 시작되면 로봇도 같이 시작해요');
-    else musMsg('음악이 저절로 시작되지 않았어요 — 유튜브 창 가운데 ▶ 를 눌러 주세요. 음악이 나오면 로봇도 같이 움직여요',true);
+    musStartHint(st);
     MUS.armT.push(setTimeout(chk,1000)); };
   MUS.armT.push(setTimeout(chk,4000+lead*1000));       // 음악을 기다리다 로봇이 멈춰 보이지 않게: 4초 안에 안 시작되면 로봇만 움직인다
   musMsg('음악과 함께 시작해요 ♪'); return true;
@@ -5770,16 +5775,63 @@ async function musKinematic(code,delay){      // 물리를 끈 «단순 재생»
 }
 { const _rmMus=runMotion; runMotion=async function(code,delay){ if(MUS.active&&typeof PH!=='undefined'&&PH.userOff&&!hasInputCommands(code)){ attachNeoForCode(code); return musKinematic(code,delay); } return _rmMus(code,delay); }; }
 /* 단추 연결: «실행» 보다 먼저 음악을 준비, 일시정지·중지·곡 바꾸기 */
+function musStartHint(st){
+    if(st===1||st===3)musMsg('유튜브 준비 중(광고·불러오기) — 음악이 시작되면 로봇도 같이 시작해요');
+    else musMsg('음악이 저절로 시작되지 않았어요 — 유튜브 창 가운데 ▶ 를 눌러 주세요. 음악이 나오면 로봇도 같이 움직여요',true);
+}
+// 양수 보정은 GO 전에 무음으로 실제 재생과 되감기를 확인한다.
+async function musProbe(v,valid,start){
+  const yt=MUS.yt;
+  let muted;
+  const finish=()=>{
+    if(MUS.endProbe!==finish)return;
+    try{ yt.pauseVideo(); }catch(e){}
+    try{ if(muted===false)yt.unMute(); else if(muted)yt.mute(); }catch(e){}
+    MUS.endProbe=null;
+  };
+  MUS.endProbe=finish;
+  try{
+    muted=yt.isMuted();
+    if(typeof muted!=='boolean')return false;
+    yt.mute(); yt.seekTo(0,true); yt.playVideo();
+    let prior=-1, hint=performance.now()+4000, rewind=null;
+    while(valid() && MUS.endProbe===finish && MUS.ready && MUS.yt===yt && MUS.cur===v.id && MUS.badId!==v.id && performance.now()-start<60000){
+      const now=performance.now(), st=yt.getPlayerState(), t=yt.getCurrentTime();
+      const id=yt.getVideoData?.()?.video_id;
+      if(rewind!==null){
+        if((st===2||st===5) && t>=0 && t<0.1 && t<prior && (!id||id===v.id))return true;
+        if(now-rewind>=3000)break;
+      }else{
+        if(st===1 && (!id||id===v.id) && t>=0 && t<3){
+          if(prior>=0 && t>prior){
+            rewind=now;
+            yt.pauseVideo(); yt.seekTo(0,true);
+          }
+          prior=t;
+        }else prior=-1;
+        if(now>=hint){ musStartHint(st); hint=now+1000; }
+      }
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+  }finally{ finish(); }
+  return false;
+}
 // USB 전송 대기열을 먼저 채우고 영상 시간이 진행된 뒤 GO를 한 번만 보낸다.
 window.waitMusicStart=async(v,alive)=>{
-  const generation=MUS.generation, start=performance.now();
-  const valid=()=>alive() && generation===MUS.generation && document.body.dataset.mode==='code' &&
+  const request=musicRequest, start=performance.now();
+  const valid=()=>alive() && (window.PLAYSPEED||1)===1 && request===musicRequest && document.body.dataset.mode==='code' &&
     $('#musOn').checked && musVideo()?.id===v.id && !document.hidden;
+  if(valid()&&MUS.badId!==v.id&&!MUS.connecting&&(!MUS.ready||MUS.cur!==v.id))musCue();
   musMsg('음악이 시작될 때까지 로봇이 기다려요.');
   let armed=false, prior=-1, armedAt=Infinity;
   while(valid() && performance.now()-start<60000){
     if(MUS.badId===v.id)break;
     if(MUS.ready&&MUS.cur===v.id){
+      const lead=musUserOff(v.n);
+      if(!armed && lead>0){
+        if(await musProbe(v,valid,start) && valid())return lead;
+        break;
+      }
       if(!armed){armedAt=performance.now();if(!musArm(true))break;armed=true;}
       if(!MUS.active)break;
       const t=MUS.yt.getCurrentTime(), playing=MUS.yt.getPlayerState()===1;
@@ -5800,7 +5852,7 @@ window.waitMusicStart=async(v,alive)=>{
       MUS.wakeStart=wake;
     });
   }
-  if(generation===MUS.generation)musStop();
+  if(request===musicRequest)musStop();
   throw Error('음악이 준비되지 않아 멈췄어요. 영상을 확인하고 다시 실행해 주세요.');
 };
 $('#pRun').addEventListener('click',event=>{
@@ -5811,33 +5863,47 @@ $('#pRun').addEventListener('click',event=>{
   if(!ok)return;      /* 코드 오류·빈 코드로 로봇이 안 움직이는데 음악만 나왔다 (공통검토 #177) */
   if(window.RobotUI&&RobotUI.willTake&&RobotUI.willTake())return;      /* 진짜 로봇이 먼저 받으면, 로봇이 출발할 때 다시 눌리는 그때 음악을 켠다 — 두 번 켜졌다 (#177) */
   const v=musVideo();
-  if(v&&document.body.dataset.mode==='code'&&$('#musOn').checked&&!MUS.ready&&/^https?:$/.test(location.protocol)&&(window.PLAYSPEED||1)===1){
+  if(hasInputCommands(c)){ if(v&&$('#musOn').checked)musMsg('로고·소리를 기다리는 코드에서는 음악 없이 움직여요.',true); return; }      /* 로봇은 기다리는데 음악만 흘렀다 */
+  if(!window.RobotUI?.screenOnly?.()&&v&&document.body.dataset.mode==='code'&&$('#musOn').checked&&!MUS.ready&&/^https?:$/.test(location.protocol)&&(window.PLAYSPEED||1)===1){
+    if(MUS.badId===v.id){musMsg('음악 없이 로봇만 움직여요. 음악을 껐다 켜면 다시 연결해요.',true);return;}
     event.stopImmediatePropagation();event.preventDefault();
-    const generation=MUS.generation,deadline=performance.now()+15000;
+    const request=musicRequest,deadline=performance.now()+15000;
     musMsg('영상을 불러오고 있어요. 준비되면 함께 시작해요.');
     if(!MUS.connecting)musCue();
     const retry=()=>{
-      if(generation!==MUS.generation||c!==$('#pText').value||musVideo()?.id!==v.id||document.hidden||document.body.dataset.mode!=='code'||!$('#musOn').checked)return;
+      if((window.PLAYSPEED||1)!==1||MUS.badId===v.id||request!==musicRequest||c!==$('#pText').value||musVideo()?.id!==v.id||document.hidden||document.body.dataset.mode!=='code'||!$('#musOn').checked)return;
       if(MUS.ready&&MUS.cur===v.id){$('#pRun').click();return;}
-      if(performance.now()>deadline||MUS.badId===v.id){musMsg('영상 연결을 확인하고 다시 실행해 주세요.',true);return;}
+      if(performance.now()>deadline){musMsg('영상 연결을 확인하고 다시 실행해 주세요.',true);return;}
       MUS.armT.push(setTimeout(retry,80));
     };
     retry();return;
   }
-  if(hasInputCommands(c)){ if(v&&$('#musOn').checked)musMsg('로고·소리를 기다리는 코드에서는 음악 없이 움직여요.',true); return; }      /* 로봇은 기다리는데 음악만 흘렀다 */
   musArm(); },true);
 $('#pStop').addEventListener('click',()=>{ musStop(); musMsg('멈췄어요 — «실행»을 누르면 다시 함께 시작해요'); });
 $('#pPause').addEventListener('click',()=>{ if(!MUS.active||!MUS.ready)return; setTimeout(()=>{ const physPaused=typeof PH!=='undefined'&&PH.run?PH.paused:null; let pause;
     if(physPaused!=null)pause=physPaused; else return;      /* 물리를 끈 재생은 일시정지가 안 된다고 안내하면서 뒤에서는 음악·로봇을 멈췄다 — 안내대로 멈추지 않는다 (공통검토 #178) */
     try{ pause?MUS.yt.pauseVideo():MUS.yt.playVideo(); }catch(e){} },0); });
-$('#songSel').addEventListener('change',()=>{ musCue(); });
+$('#songSel').addEventListener('change',()=>{ musicRequest++; musCue(); });
 $('#musSlowFix').addEventListener('click',()=>{ const b=document.querySelector('#pbSpeed button[data-s="1"]'); if(b)b.click(); musSlow(); musMsg('1배로 바꿨어요 — 빨간 ▶ 를 누르면 음악과 로봇이 함께 시작해요'); });
 $('#musOff').addEventListener('change',()=>{ const n=musSongNo(); if(!n)return; const v=Math.round(Number($('#musOff').value)||0); try{ v?localStorage.setItem('mus_sync_'+n,JSON.stringify({v,base:musBase(n)})):localStorage.removeItem('mus_sync_'+n); }catch(e){} toast('싱크 '+(v>0?'+':'')+v+'ms — 다음 실행부터 적용돼요'); });
 function musSetEnd(n,v){ v=Math.round(v*10)/10; $('#musEnd').value=String(v); try{ v===(SONG_END[n]||0)?localStorage.removeItem('mus_end_'+n):localStorage.setItem('mus_end_'+n,JSON.stringify({v,base:SONG_END[n]||0})); }catch(e){} }
 $('#musEnd').addEventListener('change',()=>{ const n=musSongNo(); if(!n)return; musSetEnd(n,Number($('#musEnd').value)||0); toast('끝 맞춤 '+$('#musEnd').value+'초 — 다음 실행부터 적용돼요'); });
 $('#musMark').addEventListener('click',()=>{ const n=musSongNo(); if(!n||!MUS.active||!MUS.vidOn||MUS.raw==null){ toast('음악과 함께 실행하는 중에, 영상 속 로봇이 마지막 동작을 마치는 순간 누르세요'); return; }
   const x=MUS.raw-MUS.codeEnd; musSetEnd(n,x); toast('끝 맞춤 '+(x>0?'+':'')+x.toFixed(1)+'초로 저장했어요 — «실행»을 다시 누르면 적용돼요'); });
-$('#musPlay').addEventListener('click',async()=>{ if(!$('#musOn').checked){ $('#musOn').checked=true; await musCue(); for(let i=0;i<50&&MUS.connecting&&!MUS.ready;i++)await new Promise(r=>setTimeout(r,100)); } $('#pRun').click(); });       /* 음악 상자 안 ▶ = «실행» (음악과 로봇이 함께 시작) */
+$('#pText').addEventListener('input',()=>{musicRequest++;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ musicRequest++; MUS.endProbe?.(); }});
+$('#musPlay').addEventListener('click',async()=>{
+  const request=++musicRequest, code=$('#pText').value, song=$('#songSel').value, id=musVideo()?.id;
+  const valid=()=>(window.PLAYSPEED||1)===1 && (!id||MUS.badId!==id) && request===musicRequest && !document.hidden && document.body.dataset.mode==='code' &&
+    $('#musOn').checked && $('#pText').value===code && $('#songSel').value===song && musVideo()?.id===id;
+  if(hasInputCommands(code)){ $('#musOn').checked=true; $('#pRun').click(); return; }
+  if(!$('#musOn').checked||(id&&MUS.badId===id)){
+    $('#musOn').checked=true;
+    await musCue();
+    for(let i=0;i<50&&valid()&&MUS.connecting&&!MUS.ready;i++)await new Promise(r=>setTimeout(r,100));
+  }
+  if(valid())$('#pRun').click();
+});
 $('#musOn').addEventListener('change',()=>{ if(!$('#musOn').checked)musStop(); musCue(); });
 /* 3D 화면 위 안내: 음악과 함께 재생 중임을 크게 보여 준다 */
 (function(){ const b=document.createElement('div'); b.id='musBadge'; b.style.cssText='position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:20;padding:6px 14px;border-radius:999px;background:#1b2236e6;border:1px solid #ffd166;color:#ffd166;font-weight:700;font-size:14px;pointer-events:none;display:none;white-space:nowrap';
@@ -6538,7 +6604,7 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 <script src="coop_ui.js?v=m1227b"></script>
 <script src="show_mission.js?v=pg1226"></script>
 <script src="show_guide.js?v=audit1216" defer></script>
-<script src="robot_ui.js?v=m1229a"></script>
+<script src="robot_ui.js?v=m1230a"></script>
 <script src="connect_help.js?v=cn1226" defer></script>
 <script>
 /* CSS 의 :has( ) 는 쓰지 않는다 — 글자 하나만 바뀌어도 화면 전체의 꾸밈을 다시 계산해서, 코드를 실행할 때 로봇이 버벅거렸다 (2026-12-25 실측 1초에 13번 → 49번).
