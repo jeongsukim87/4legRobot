@@ -163,9 +163,12 @@ const help = coach({
   screen: () => inBot && tab === 'robots' ? 'bot' : tab === 'songs' && me?.role !== 'teacher' ? 'student' : tab
 });
 let opening = true;      // 연습 모드는 화면을 열면 바로 선생님으로 들어간다. «나가기»를 누른 뒤에는 누구로 들어갈지 고른다
+let moreSongsOpen = false, showOptOpen = false, moveOpen = false, wayOpen = false;
+const songOptOpen = new Set();
 function resetView() {
   concert.out.clear(); concert.byTeam.clear();      // 다른 방의 로봇은 쉬지 않는다
   player.drop(); open = null; tab = 'songs'; shelfOf = 'mine'; inBot = false; sel = {};
+  moreSongsOpen = showOptOpen = addOpen = storedOpen = moveOpen = wayOpen = false; songOptOpen.clear();
   if (inSet) { built = null; cache.clear(); delete shelf.class; delete shelf.school; }
 }
 async function leaveSet(action) {
@@ -188,7 +191,7 @@ async function draw() {
   if (galleryView && galleryView !== open) return;
   $('top').replaceChildren(h('h1', { class: 'sbTitle' }, '🎪', h('span', {}, h('b', {}, '빅 공연'), ' · 로봇 스튜디오'), '🕷'), ...[
     me && h('nav', { class: 'modeTabs', 'aria-label': '할 일' }, Object.entries(TABS).filter(([k]) => teacher || !['show', 'room'].includes(k)).map(([k, t]) => h('button', { type: 'button', 'aria-current': k === tab ? 'page' : null, onclick: act(async () => { await goTab(k); }) }, t))),
-    me && h('div', { class: 'who' }, h('b', {}, inSet && teacher ? '👑 방장' : alone() ? '🧪 연습 모드' : me.nick), inSet && h('span', { class: 'small dim' }, place(store.roomId)), teacher && me.nick !== '선생님' && h('span', { class: 'tag' }, '선생님'), h('span', { class: 'grow' }), help.button(), store.mode !== 'local' && at !== 'cal' && btn('🔄', reloadRoom, '', { title: '다른 컴퓨터에서 바뀐 것 불러오기', 'aria-label': '새로 고침' }), !alone() && btn('나가기', async () => {
+    me && h('div', { class: 'who' }, h('b', {}, inSet && teacher ? '👑 방장' : alone() ? '🧪 연습 모드' : me.nick), inSet && h('span', { class: 'small dim' }, place(store.roomId)), store.mode === 'local' && h('span', { class: 'small dim' }, '이 브라우저에만 저장돼요'), teacher && me.nick !== '선생님' && h('span', { class: 'tag' }, '선생님'), h('span', { class: 'grow' }), help.button(), store.mode !== 'local' && at !== 'cal' && btn('🔄', reloadRoom, '', { title: '다른 컴퓨터에서 바뀐 것 불러오기', 'aria-label': '새로 고침' }), !alone() && btn('나가기', async () => {
       if (inSet) {
         const kept = store.isHost ? 0 : (await store.songs()).filter(s => s.owner === me.id).length;
         if (store.isHost && !confirmIdle('나가면 방장 링크로 다시 들어와야 해요. 나갈까요?')) return;
@@ -205,8 +208,7 @@ async function draw() {
       if (calib.robot.dirty) { calib.take(calib.fresh()); prefs.removeItem('bigshow.cal'); }
       try { await store.logout(); } catch (e) { if (!confirm(`공연 순서를 저장하지 못했어요. ${e.message} 저장하지 않고 나갈까요?`)) return; await store.logout(true); } resetView(); await draw();
     })),
-    teacher && await fileBar(),
-    store.mode === 'local' && h('div', { class: 'practice' }, '혼자 쓰는 화면이에요. 진짜 마이크로비트도 연결돼요. 이 브라우저에만 저장되니 «파일로 저장»도 해 둬요.')].filter(Boolean));
+    teacher && await fileBar()].filter(Boolean));
   $('view').replaceChildren(...body);
   help.draw(me);
   if (store.unsaved) { store.unsaved = false; toast('방 정보를 저장하지 못했어요. 창을 닫으면 다시 들어와야 해요.', true); }
@@ -214,6 +216,7 @@ async function draw() {
   const readOnly = !!program?.tracks[0]?.readOnly;
   player.songB.disabled = !!queue || readOnly;
   player.delay.disabled = readOnly;
+  player.playB.classList.toggle('pri', tab !== 'show');
   showStage(); if (program && (tab === 'show' || tab === 'songs' && shelfOf === 'mine')) syncMusic(program.tracks[0].song);
 }
 /* ---- 공연을 통째로 파일에 담고 불러오기 ---- */
@@ -221,19 +224,19 @@ const filedKey = () => store.mode + ':' + (store.roomId || ''), filed = () => { 
 const setFiled = now => prefs.setItem('bigshow.filed', JSON.stringify({ ...filed(), [filedKey()]: backup.stamp(now) }));
 const everything = async () => ({ songs: await store.songs(), show: await store.show(), robots: await store.robots(), rest: restOf(), adjust: concert.adjust });
 function fileStatus(bar, now) {
+  if (store.mode !== 'local') return;
   const ok = !player.delayT && !player.delaySave && filed()[filedKey()] === backup.stamp(now);
-  bar.firstElementChild.classList.toggle('pri', !ok);
   bar.lastElementChild.textContent = ok ? '✓ 저장했어요' : '● 저장 안 한 변경';
 }
 player.onDelay = concert.onAdjust = act(async () => {
   const bar = $('fileBar');
-  if (bar && !bar.firstElementChild.disabled) fileStatus(bar, player.delayT || player.delaySave ? null : await everything());
+  if (store.mode === 'local' && bar && !bar.firstElementChild.disabled) fileStatus(bar, player.delayT || player.delaySave ? null : await everything());
 });
 async function fileBar() {
-  const now = await everything(), any = now.songs.length + now.robots.length > 0;
+  const now = await everything(), any = now.songs.length + now.robots.length > 0, local = store.mode === 'local';
   const bar = h('div', { class: 'who fileBar', id: 'fileBar' }, btn('💾 파일로 저장', saveFile, '', { disabled: !any, title: '곡·음원·공연 순서·로봇 보정값·설정을 파일 하나로 내려받아요' }),
-    filePick('📂 불러오기', '.json', async ([f]) => { if (f) await openFile(f); }, false, '', { title: '파일로 저장해 둔 공연을 불러와요' }), any && h('span', { class: 'small dim' }));
-  if (any) fileStatus(bar, now);
+    filePick('📂 불러오기', '.json', async ([f]) => { if (f) await openFile(f); }, false, '', { title: '파일로 저장해 둔 공연을 불러와요' }), any && local && h('span', { class: 'small dim' }));
+  if (any && local) fileStatus(bar, now);
   return bar;
 }
 function fileReady() {
@@ -312,7 +315,7 @@ const setUI = inSet && setRoomUI(store, { box, card, field, draw, leave: leaveSe
   } });
 
 /* 사용법(튜토리얼)은 새 탭으로 연다 — 하던 일을 잃지 않게 */
-const guide = (label = '❓ 사용법', to = '') => h('a', { class: 'file', href: 'guide/' + to, target: '_blank', rel: 'noopener', title: '그림으로 따라 하는 사용법' }, label);
+const guide = (label = '❓ 사용법', to = '', cls = '') => h('a', { class: 'file' + (cls ? ' ' + cls : ''), href: 'guide/' + to, target: '_blank', rel: 'noopener', title: '그림으로 따라 하는 사용법' }, label);
 let making = false;      // 구글 시트: 선생님 계정 만들기 화면
 async function login() {
   if (inSet) return setUI.login();
@@ -335,6 +338,7 @@ async function addSongs(list, say) {
     if (mineNow.length && !player.draft) sel.mine = mineNow.sort((a, b) => b.updated - a.updated)[0].id;
     toast(say || `${list.length}곡을 가져왔어요`);
     mineNow.forEach(syncMusic);
+    if (!open) moreSongsOpen = false;
   }
   await draw();
   if (list.length) help.imported();
@@ -365,39 +369,42 @@ async function setCards(list, key) {
   return h('div', { class: 'cards' }, list.map(s => {
     const mine = s.owner === me.id;
     const owner = s.owner && h('span', { class: 'tag' + (mine ? ' on' : '') }, (names.get(s.owner) || '친구') + ' 담당');
-    const action = !s.owner || mine ? btn(mine ? '놓기' : '🙋 내가 맡기', () => change(s), mine ? '' : 'pri') : null;
+    const action = !s.owner || mine ? btn(mine ? '그만 맡기' : '🙋 내가 맡기', () => change(s), mine ? '' : 'pri') : null;
     return songCard(s, key, [musicTag(s), owner, action], sel[key] === s.id && canSave(s) && detail(s));
   }));
 }
 async function mine() {
   const songs = (await store.songs()).filter(s => s.owner === me.id || (inSet && store.isHost)).sort(byName), now = songs.find(s => s.id === sel.mine) || songs[0]; sel.mine = now?.id; if (now) program = songProgram(now); const go = (label, o, cls = '') => btn(label, () => { open = open?.kind === o.kind ? null : o; return draw(); }, 'big ' + cls + (open?.kind === o.kind ? ' on' : ''), { 'data-pick': o.kind, 'aria-expanded': open?.kind === o.kind });
-  return [box('① 곡 가져오기', h('div', { class: 'tiles' }, btn('🕷 스튜디오', async () => pickHere((await readHere()).songs), 'big' + (open?.pick ? ' on' : ''), { title: '이 브라우저의 로봇 스튜디오에서 만든 공연', 'aria-expanded': !!open?.pick }), go('🎵 기존 곡', { kind: 'examples' }, songs.length || open ? '' : 'pri '), go('🖼 갤러리', { kind: 'gallery', where: 'world' }),
-      filePick('📂 파일', '.json,.txt', async files => {
-        const got = []; let error;
-        for (const f of files) {
-          const body = await f.text();
-          if (backup.read(body, files.length > 1)) {
-            if (me.role !== 'teacher') throw new Error('공연 파일은 방장만 불러올 수 있어요.');
-            return openFile(f, body);
-          }
-          try { got.push(...readFile(f.name, body).songs); } catch (e) { error ??= e; }
+  const picker = [h('div', { class: 'tiles' },
+    go('🎵 기존 곡', { kind: 'examples' }, songs.length || open ? '' : 'pri '),
+    btn('＋ 새 곡', async () => { if (leaving()) { player.drop(); await makeSong(); player.openCode(true); } }, 'big'),
+    filePick('📂 파일', '.json,.txt', async files => {
+      const got = []; let error;
+      for (const f of files) {
+        const body = await f.text();
+        if (backup.read(body, files.length > 1)) {
+          if (me.role !== 'teacher') throw new Error('공연 파일은 방장만 불러올 수 있어요.');
+          return openFile(f, body);
         }
-        if (error) throw error;
-        if (!got.length) throw new Error('이 파일에는 곡이 없어요');
-        await addSongs(got);
-      }, true, 'big'), go('📋 붙여 넣기', { kind: 'paste' }), btn('＋ 새 곡', async () => { if (leaving()) { player.drop(); await makeSong(); player.openCode(true); } }, 'big')),
-      open?.kind === 'paste' && paste(), open?.kind === 'examples' && await exampleList(songs), open?.kind === 'gallery' && await galleryList(), open?.pick && [h('div', { class: 'cards' }, open.pick.map(s => card(false, null, h('div', { class: 't' }, h('b', {}, s.title), h('span', { class: 'small dim' }, `구간 ${s.sections.length}개 · ${s.tempo}ms · ${s.from || ''} ${when(s.updated)}`)), btn('가져오기', async () => { open = null; await addSongs([s]); }, 'pri')))), h('div', { class: 'row' }, close())]),
-    inSet ? box(store.isHost ? '② 방의 모든 곡' : '② 내가 맡은 곡',
-      store.isHost && h('p', { class: 'small dim' }, '방장은 모든 곡을 고칠 수 있어요. 넣은 곡은 «👥 우리 방»에서 나눠 맡아요.'),
-      songs.length ? await setCards(songs, 'mine') : h('p', { class: 'empty' }, store.isHost
-        ? '«🎵 기존 곡»에서 가져오거나 «＋ 새 곡»으로 시작해요.'
-        : '«👀 방의 모든 곡»에서 «🙋 내가 맡기»를 눌러요. 직접 곡을 넣어도 돼요.')) :
-    box(`② 내 곡 ${songs.length || ''}`, songs.length ? h('div', { class: 'cards' }, songs.map(s => songCard(s, 'mine', [musicTag(s), s.shared && h('span', { class: 'tag on' }, '친구에게 보임')], sel.mine === s.id && detail(s)))) : h('p', { class: 'empty' }, '아직 곡이 없어요. 처음이면 위의 «🎵 기존 곡»에서 하나 가져와 봐요. 직접 만들려면 «＋ 새 곡»을 눌러요.'))];
+        try { got.push(...readFile(f.name, body).songs); } catch (e) { error ??= e; }
+      }
+      if (error) throw error;
+      if (!got.length) throw new Error('이 파일에는 곡이 없어요');
+      await addSongs(got);
+    }, true, 'big'),
+    btn('🕷 스튜디오', async () => pickHere((await readHere()).songs), 'big' + (open?.pick ? ' on' : ''), { 'data-pick': 'studio', title: '이 브라우저의 로봇 스튜디오에서 만든 공연', 'aria-expanded': !!open?.pick }),
+    go('🖼 갤러리', { kind: 'gallery', where: 'world' }),
+    go('📋 붙여 넣기', { kind: 'paste' })),
+    open?.kind === 'paste' && paste(), open?.kind === 'examples' && await exampleList(songs), open?.kind === 'gallery' && await galleryList(), open?.pick && [h('div', { class: 'cards' }, open.pick.map(s => card(false, null, h('div', { class: 't' }, h('b', {}, s.title), h('span', { class: 'small dim' }, `구간 ${s.sections.length}개 · ${s.tempo}ms · ${s.from || ''} ${when(s.updated)}`)), btn('가져오기', async () => { open = null; await addSongs([s]); }, 'pri')))), h('div', { class: 'row' }, close())]];
+  const more = h('details', { id: 'moreSongs', class: 'tune', open: moreSongsOpen || !!open, ontoggle: e => { if (!open) moreSongsOpen = e.target.open; else if (!e.target.open) { moreSongsOpen = false; player.peek(null); open = null; draw(); } } }, h('summary', {}, '＋ 곡 더 가져오기'), h('div', { class: 'stack' }, picker));
+  const title = inSet ? (store.isHost ? '방의 모든 곡' : '내가 맡은 곡') : `내 곡${songs.length ? ' ' + songs.length : ''}`;
+  if (songs.length) return [box(title, more, inSet && store.isHost && h('p', { class: 'small dim' }, '넣은 곡은 «👥 우리 방»에서 나눠 맡아요.'), inSet ? await setCards(songs, 'mine') : h('div', { class: 'cards' }, songs.map(s => songCard(s, 'mine', [musicTag(s), s.shared && h('span', { class: 'tag on' }, '친구에게 보임')], sel.mine === s.id && detail(s)))))];
+  return [box('곡 가져오기', picker), box(title, h('p', { class: 'empty' }, inSet && !store.isHost ? '«👀 방의 모든 곡»에서 «🙋 내가 맡기»를 누르거나 위에서 가져와요.' : '위에서 «🎵 기존 곡»을 눌러 골라요.'))];
 }
 /* 스튜디오에 있던 곡들: 코드·구간·유튜브 음악·시차까지 한 번에 */
 async function exampleList(songs) {
   const all = await examples(), left = all.filter(x => !songs.some(s => s.title === x.title.slice(0, 40)));
-  return [h('p', { class: 'small dim' }, '시차는 음악과 춤이 시작하는 시간 차이예요. 유튜브 음악과 시차도 함께 가져와요. «가져오기»를 누른 뒤 «▶ 재생»을 눌러 봐요.'), h('div', { class: 'cards tall' }, all.map(x => card(false, null, h('div', { class: 't' }, h('b', {}, x.title), h('span', { class: 'small dim' }, `빠르기 ${x.tempo === 20 ? '빠름' : '느림'}` + (left.includes(x) ? '' : ' · 내 곡에 있어요'))), btn('가져오기', async () => { if (!leaving()) return; player.drop(); await addSongs([exampleSong(x, M)]); }, '', { 'aria-label': `${x.title} 가져오기` })))),
+  return [h('p', { class: 'small dim' }, '음악도 함께 들어 있어요.'), h('div', { class: 'cards tall' }, all.map(x => card(false, null, h('div', { class: 't' }, h('b', {}, x.title), h('span', { class: 'small dim' }, `빠르기 ${x.tempo === 20 ? '빠름' : '느림'}` + (left.includes(x) ? '' : ' · 내 곡에 있어요'))), btn('가져오기', async () => { if (!leaving()) return; player.drop(); await addSongs([exampleSong(x, M)]); }, '', { 'aria-label': `${x.title} 가져오기` })))),
     h('div', { class: 'row' }, left.length > 1 && btn(`모두 가져오기 (${left.length}곡)`, async () => { if (!leaving()) return; player.drop(); open = null; await addSongs(left.map(x => exampleSong(x, M))); }), close())];
 }
 const shelf = {};      // 읽은 갤러리는 1분 동안 다시 읽지 않는다
@@ -434,8 +441,12 @@ async function galleryList() {
 function detail(s) {
   const keep = async (f, undo) => { try { await store.updateSong(s.id, f); } catch (e) { undo(); throw e; } };      // 저장하지 못했으면 칸도 저장된 값으로 돌려놓는다
   const [l, title] = field('곡 제목', { value: s.title, maxLength: 40, onchange: act(async () => { const v = title.value.trim(); if (!v || v === s.title) { title.value = s.title; return; } await keep({ title: v }, () => { title.value = s.title; }); toast('제목을 바꿨어요'); await draw(); }) }), tempo = h('select', { onchange: act(async () => { await keep({ tempo: +tempo.value }, () => { tempo.value = s.tempo; }); toast('빠르기를 바꿨어요'); await draw(); }) }, [20, 25].map(v => h('option', { value: v, selected: v === s.tempo }, `${v === 20 ? '빠름' : '느림'}`)));
-  return [h('div', { class: 'row' }, l, h('label', { class: 'f' }, '빠르기', tempo)), issues(measure(s)), !measure(s).works && h('p', { class: 'small dim' }, '아직 동작이 없어요. «👝 코드 주머니»에서 블록을 넣어요.'), !s.audioName && measure(s).works > 0 && h('p', { class: 'small dim' }, '«▶ 재생»을 누르면 소리 없이 춤춰요. 음악은 시간표의 «🎵 음원 넣기»로 넣어요.'), !inSet && !alone() && h('div', { class: 'row' }, h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: s.shared, onchange: act(async e => { const box = e.target; await keep({ shared: box.checked }, () => { box.checked = s.shared; }); toast(e.target.checked ? '이제 우리 방 친구들에게 보여요' : me.role === 'teacher' ? '이제 나만 볼 수 있어요' : '이제 친구에게는 안 보여요. 선생님은 볼 수 있어요'); await draw(); }) }), '친구에게 이 곡 보여 주기'), h('span', { class: 'small dim' }, '우리 방 친구가 보고 복사해 갈 수 있어요. 내 곡은 그대로예요.')), h('div', { class: 'row' }, h('span', { class: 'grow' }),
-    btn('📋 전체 코드 복사', async () => { player.flushDraft(); const k = player.tracks[0], now = !!player.drafts[0] && k?.song.id === s.id; await copyText(codeOf(now ? k.song : s)); toast((now ? '아직 저장하지 않은 것까지 복사했어요.' : '복사했어요.') + ' 스튜디오에 붙여 넣을 수 있어요'); }), (!inSet || store.isHost || s.author === me.nick) && btn('지우기', async () => { if (confirmIdle(`«${s.title}»을 지울까요? 되돌릴 수 없어요.`)) { await store.removeSong(s.id); player.drop(); await draw(); } }, 'warn'))];
+  return [issues(measure(s)), !measure(s).works && h('p', { class: 'small dim' }, '코드 주머니에서 «＋ 블록 넣기»를 눌러요.'), !s.audioName && measure(s).works > 0 && h('p', { class: 'small dim' }, '음악이 없어요. 아래 «🎵 음원 넣기»로 넣어요.'), !inSet && !alone() && h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: s.shared, onchange: act(async e => { const box = e.target; await keep({ shared: box.checked }, () => { box.checked = s.shared; }); toast(e.target.checked ? '이제 우리 방 친구들에게 보여요' : me.role === 'teacher' ? '이제 나만 볼 수 있어요' : '이제 친구에게는 안 보여요. 선생님은 볼 수 있어요'); await draw(); }) }), '친구에게 이 곡 보여 주기'),
+    h('details', { class: 'tune', open: songOptOpen.has(s.id), ontoggle: e => { if (e.target.open) songOptOpen.add(s.id); else songOptOpen.delete(s.id); } }, h('summary', {}, '⚙ 곡 설정'),
+      h('div', { class: 'stack' }, h('div', { class: 'row' }, l, h('label', { class: 'f' }, '빠르기', tempo)),
+        h('div', { class: 'row' }, h('span', { class: 'grow' }),
+          btn('📋 전체 코드 복사', async () => { player.flushDraft(); const k = player.tracks[0], now = !!player.drafts[0] && k?.song.id === s.id; await copyText(codeOf(now ? k.song : s)); toast((now ? '아직 저장하지 않은 것까지 복사했어요.' : '복사했어요.') + ' 스튜디오에 붙여 넣을 수 있어요'); }),
+          (!inSet || store.isHost || s.author === me.nick) && btn('지우기', async () => { if (confirmIdle(`«${s.title}»을 지울까요? 되돌릴 수 없어요.`)) { await store.removeSong(s.id); player.drop(); await draw(); } }, 'warn'))))];
 }
 function paste() {
   const [l, title] = field('곡 제목', { maxLength: 40 }), ta = h('textarea', { rows: 8, style: 'width:100%;font:12px/1.4 Consolas,monospace', placeholder: 'Work(-40, -70, 0, 40, 70, 0, 40, 70, 0, -40, -70, 0, 8)\nbasic.pause(1200)', 'aria-label': '코드' });
@@ -447,9 +458,7 @@ async function shared() {
     const now = list.find(s => s.id === sel.shared) || list[0];
     sel.shared = now?.id;
     if (now) program = songProgram(now);
-    return box('👀 방의 모든 곡', h('p', { class: 'small dim' }, store.isHost
-      ? '방장은 모든 곡을 고칠 수 있어요.'
-      : '곡을 누르면 춤을 볼 수 있어요. 맡은 곡만 고칠 수 있어요.'),
+    return box('👀 방의 모든 곡', h('p', { class: 'small dim' }, store.isHost ? '방장은 모든 곡을 고칠 수 있어요.' : '맡은 곡만 고칠 수 있어요.'),
       list.length ? await setCards(list, 'shared') : h('p', { class: 'empty' }, '아직 이 방에 곡이 없어요.'));
   }
   const songs = (await store.songs()).filter(s => s.owner !== me.id && (s.shared || me.role === 'teacher')).sort((a, b) => a.author.localeCompare(b.author, 'ko') || byName(a, b)), now = songs.find(s => s.id === sel.shared) || songs[0]; sel.shared = now?.id; if (now) program = songProgram(now);
@@ -473,8 +482,8 @@ function paintBots() {
     kidsBox.replaceChildren(...all.map(r => { const tag = h('span', { class: 'tag' }), note = h('span', { class: 'small dim note' }), rest = on && btn('쉬기', () => concert.toggle(r.no), '', { title: '이 로봇만 공연에서 쉬게 하기', 'aria-label': `${r.no}번 ${r.name} 이 로봇만 공연에서 쉬게 하기` }); botCells.set(r.no, { tag, note, rest, r });
         return card(false, () => openBot(r), h('span', { class: 'no' }, r.no), h('button', { type: 'button', class: 't', title: '보정하고 프로그램 넣기', onclick: act(() => openBot(r)) }, h('b', {}, r.name), h('span', { class: 'small dim' }, r.id ? `역할 ${r.role}` + (draft && calib.robot.id === r.id ? ' · 맞추던 값이 있어요' : '') : '눌러서 우리 로봇에 넣기')), tag, rest, h('span', { class: 'dim', 'aria-hidden': 'true' }, '›'), note); }),
       ...(draft && !calib.robot.id ? [card(false, () => openBot(calib.robot), h('span', { class: 'no' }, '＋'), h('button', { type: 'button', class: 't', onclick: act(() => openBot(calib.robot)) }, h('b', {}, calib.robot.name || '새 로봇'), h('span', { class: 'small dim' }, '맞추던 값이 있어요. 이어서 하기')))] : []));
-    if (!kidsBox.children.length) kidsBox.append(h('p', { class: 'empty' }, '아직 로봇이 없어요. 위에서 «＋ 로봇 추가»를 눌러요.')); }
-  for (const c of botCells.values()) { const s = botState(c.r, bots), cls = 'tag ' + s.tag; if (c.tag.textContent !== s.say) c.tag.textContent = s.say; if (c.tag.className !== cls) c.tag.className = cls; if (c.note.textContent !== s.note) c.note.textContent = s.note; c.note.hidden = !s.note; if (c.rest) { const out = concert.out.has(c.r.no), t = out ? '깨우기' : '쉬기'; if (c.rest.textContent !== t) c.rest.textContent = t; const why = out ? '이 로봇을 다시 공연에 넣기' : '이 로봇만 공연에서 쉬게 하기'; if (c.rest.title !== why) { c.rest.title = why; c.rest.setAttribute('aria-label', `${c.r.no}번 ${c.r.name} ${why}`); } } }
+  }
+  for (const c of botCells.values()) { const s = botState(c.r, bots), cls = 'tag ' + s.tag; if (c.tag.textContent !== s.say) c.tag.textContent = s.say; if (c.tag.className !== cls) c.tag.className = cls; if (c.note.textContent !== s.note) c.note.textContent = s.note; if (c.note.hidden !== !s.note) c.note.hidden = !s.note; if (c.rest) { const out = concert.out.has(c.r.no), t = out ? '깨우기' : '쉬기'; if (c.rest.textContent !== t) c.rest.textContent = t; const why = out ? '이 로봇을 다시 공연에 넣기' : '이 로봇만 공연에서 쉬게 하기'; if (c.rest.title !== why) { c.rest.title = why; c.rest.setAttribute('aria-label', `${c.r.no}번 ${c.r.name} ${why}`); } } }
 }
 concert.onPaint = paintBots; concert.onVisit = () => goTab('robots');
 async function openBot(r) {
@@ -495,23 +504,34 @@ async function robots() {
   const addCals = async cals => { const left = [...free], todo = []; for (const c of cals) { const same = list.find(r => r.name === c.name); if (same) todo.push({ ...same, cal: c.cal }); else if (left.length) todo.push({ no: left.shift(), name: c.name, cal: c.cal }); } const n = todo.length, over = todo.filter(r => r.id && r.cal.some((v, i) => Math.round(v) !== Math.round(list.find(x => x.id === r.id).cal[i]))); if (over.length && !confirmIdle(`이름이 같은 로봇의 보정값이 바뀌어요: ${over.map(r => `${r.no}번 «${r.name}»`).join(', ')}. 다른 모둠 로봇이 아닌지 봐요. 바꿀까요?`)) return; if (n) await store.saveRobots(todo); else throw new Error(cals.length ? '로봇 번호 1~10이 모두 찼어요' : '저장된 보정값을 찾지 못했어요. 스튜디오 보정 탭에서 저장하거나 «파일로 내보내기»한 뒤 «📂 파일»로 가져와 주세요.'); toast(`로봇 ${n}대의 보정값을 가져왔어요`); await draw(); };
   const team = teacher ? h('select', { 'aria-label': '팀 번호', onchange: act(async e => { if (list.length && !confirmIdle('팀 번호는 로봇 번호가 아니라, 우리 로봇 모두가 함께 쓰는 번호예요. 바꾸면 모든 로봇에 프로그램을 다시 넣어야 해요. 바꿀까요?')) { e.target.value = show.team; return; } show.team = +e.target.value; await store.saveShow(show); await draw(); toast('팀 번호를 바꿨어요. 로봇마다 프로그램을 다시 넣어야 해요'); }) }, [...Array(51)].map((_, i) => h('option', { value: i, selected: i === show.team }, i + '번'))) : h('b', {}, show.team + '번');
   program = { key: 'robots', tracks: [], robots: [...list].sort((a, b) => a.no - b.no).map(r => ({ no: r.no, tag: r.name.slice(0, 7), track: 0 })) };
-  kidsKey = ''; kidsBox = h('div', { class: 'cards' }); setTimeout(() => concert.paint());
-  const hint = !list.length && h('section', { class: 'sbSec hint' }, h('h2', {}, '처음이면 이 차례로 해요'), h('ol', { class: 'todo' }, h('li', {}, '보정은 로봇의 기본 자세를 맞추는 일이에요. «＋ 로봇 추가»로 한 대씩 보정하고 프로그램을 넣어요.'), h('li', {}, '컨트롤러는 컴퓨터에 꽂아 로봇에 무선 신호를 보내는 마이크로비트예요. 로봇에 끼우지 않은 ', h('b', {}, '다른 마이크로비트'), '를 컴퓨터에 꽂고 «🔌 컨트롤러 연결»을 눌러요.'), h('li', {}, '다리가 걸리지 않게 몸통을 받쳐요. 다리 관절에서 손가락을 떼고 배터리를 켜요. 다리가 꺾이거나 떨리면 바로 배터리를 꺼요. 자세가 안정되면 바닥에 놓고 «준비됨»을 확인해요.')), h('p', { class: 'small dim' }, '로봇이 없으면 «🎮 가짜 로봇으로 연습»을 눌러요.'));
-  const hub = h('section', { class: 'sbSec hub' }, h('h2', {}, '🎛 컨트롤러'), h('div', { class: 'stack' }, concert.el, h('div', { class: 'row small' }, h('span', { class: 'dim', title: '컨트롤러와 로봇의 팀 번호가 같아야 서로 들려요. 옆 교실과 섞이면 바꿔요' }, '팀 번호'), team, h('span', { class: 'grow' }, h('b', {}, '컨트롤러와 로봇이 함께 쓰는 번호예요.'), h('span', { class: 'dim' }, ' ' + (teacher ? '보통 0번 그대로 둬요. 옆 반과 신호가 섞일 때만 바꿔요.' : '선생님이 정해요.')))), !teacher && concert.tune));
+  concert.onShow = teacher ? () => goTab('show') : null;
+  const fold = (key, title, ...kids) => concert[key] = h('details', { class: 'tune', open: concert[key]?.open }, h('summary', {}, title), ...kids);
+  if (teacher && concert.teamSelect && document.activeElement === concert.teamSelect) {
+    requestAnimationFrame(() => { if (document.activeElement === document.body && team.isConnected) team.focus({ preventScroll: true }); });
+  }
+  concert.teamSelect = team;
+  kidsKey = ''; kidsBox = h('div', { class: 'cards' }); concert.paint();
+  const hint = !list.length && h('section', { class: 'sbSec hint small' }, '① 로봇 추가 → ② 컨트롤러 연결 → ③ 로봇 켜기');
+  const hub = h('section', { class: 'sbSec hub' }, h('h2', {}, '🎛 컨트롤러'), h('div', { class: 'stack' }, concert.el,
+    fold('teamBox', `팀 번호 ${show.team}번`, h('div', { class: 'row small' }, team, h('span', { class: 'dim' }, teacher ? '옆 반과 신호가 섞일 때만 바꿔요.' : '선생님이 정해요.'))), !teacher && concert.tune));
   /* 로봇이 없으면 «로봇 추가»부터 보이게 컨트롤러 칸 위에 둔다 */
   const bots = h('div', { class: list.length ? 'kids' : 'kids first' }, h('section', { class: 'sbSec' }, h('h2', {}, `🤖 로봇들 ${list.length || ''}`), h('div', { class: 'stack' },
-      h('div', { class: 'row' }, btn('＋ 로봇 추가', () => openBot(calib.robot.dirty && !calib.robot.id ? calib.robot : calib.fresh()), list.length ? 'big' : 'pri big', { disabled: !free.length, title: free.length ? '' : '로봇은 10대까지예요' }), list.length > 0 && btn('🔍 꽂은 로봇 찾기', findBot, 'big', { title: 'USB로 꽂은 마이크로비트가 몇 번 로봇인지 알아보고 그 화면을 열어요' })),
-      list.length > 0 && h('p', { class: 'small dim' }, '로봇을 누르면 보정하고 프로그램을 넣을 수 있어요.'), list.length > 0 && !teacher && h('p', { class: 'small' }, '⚠ 우리 모둠 로봇만 고쳐요. 다른 모둠 로봇은 건드리지 않아요.'), kidsBox,
-      h('details', { class: 'tune' }, h('summary', {}, '스튜디오에서 맞춘 로봇들 한꺼번에 가져오기'), h('div', { class: 'row' }, btn('🕷 이 브라우저의 스튜디오', async () => addCals((await readHere()).cals), 'big'), filePick('📂 파일', '.json', async ([f]) => addCals(readFile(f.name, await f.text()).cals), false, 'big'))))));
+      h('div', { class: 'row' }, concert.addRobot = btn('＋ 로봇 추가', () => openBot(calib.robot.dirty && !calib.robot.id ? calib.robot : calib.fresh()), list.length || ['empty', 'robot'].includes(concert.state) ? 'big' : 'pri big', { disabled: !free.length, title: free.length ? '' : '로봇은 10대까지예요' }), list.length > 0 && btn('🔍 꽂은 로봇 찾기', findBot, 'big', { title: 'USB로 꽂은 마이크로비트가 몇 번 로봇인지 알아보고 그 화면을 열어요' })),
+      list.length > 0 && !teacher && h('p', { class: 'small' }, '⚠ 우리 모둠 로봇만 고쳐요.'), kidsBox,
+      fold('importBox', '🕷 스튜디오에서 로봇 가져오기', h('div', { class: 'row' }, btn('🕷 이 브라우저의 스튜디오', async () => addCals((await readHere()).cals), 'big'), filePick('📂 파일', '.json', async ([f]) => addCals(readFile(f.name, await f.text()).cals), false, 'big'))))));
   return list.length ? [hub, bots] : [hint, bots, hub];
 }
 
 /* ---- 로봇 한 대: 이름 · 보정 · 프로그램 넣기 ---- */
 async function bot() {
   const list = roster, r = calib.robot, used = new Set(list.map(x => x.no)), old = list.find(x => x.id === r.id); if (r.id && !old) { r.id = null; r.dirty = true; } if (!r.id && (!r.no || used.has(r.no))) r.no = noList.find(n => !used.has(n)) || null;
-  program = { key: 'cal', tracks: [], robots: [{ no: r.no || 1 }], pose: () => calib.pose() }; const touch = () => { r.dirty = true; calib.keep(); }, nos = noList.filter(n => !used.has(n) || n === old?.no), st = old && botState(old);
+  const sameView = calib.parts?.[0].isConnected, focus = document.activeElement;
+  const summary = h('span', { class: 'calBrief' });
+  const describe = () => { summary.textContent = `— ${r.name.trim() || '새 로봇'} · ${r.no || '?'}번 · 역할 ${r.role}`; };
+  describe();
+  program = { key: 'cal', tracks: [], robots: [{ no: r.no || 1 }], pose: () => calib.pose() }; const touch = () => { r.dirty = true; calib.keep(); describe(); }, nos = noList.filter(n => !used.has(n) || n === old?.no), st = old && botState(old);
   const [ln, name] = field('로봇 이름 (예: 1모둠)', { value: r.name, maxLength: 30, oninput: () => { r.name = name.value; touch(); } }), no = h('select', { onchange: () => { r.no = +no.value; touch(); calib.frame(); } }, nos.map(n => h('option', { value: n, selected: n === r.no }, n + '번'))), role = h('select', { onchange: () => { r.role = role.value; touch(); } }, ['A', 'B'].map(x => h('option', { value: x, selected: x === r.role }, x)));
-  const check = () => { if (!name.value.trim()) { name.focus(); throw new Error('로봇 이름을 적어 주세요'); } if (!r.no) throw new Error('로봇 번호 1~10이 모두 찼어요. 안 쓰는 로봇을 지워 주세요.'); if (calib.asking) throw new Error('먼저 위에서 어떤 값으로 맞출지 골라 주세요'); };
+  const check = () => { if (!name.value.trim()) { calib.parts[0].open = true; name.focus(); throw new Error('로봇 이름을 적어 주세요'); } if (!r.no) throw new Error('로봇 번호 1~10이 모두 찼어요. 안 쓰는 로봇을 지워 주세요.'); if (calib.asking) throw new Error('먼저 위에서 어떤 값으로 맞출지 골라 주세요'); };
   const keepIt = async () => {
     check(); const now = () => JSON.stringify([r.no, r.name, r.role, r.cal]), sent = now(), no = r.no;
     await store.saveRobot({ id: r.id || undefined, updated: r.id ? r.updated : undefined, no, name: name.value.trim(), role: r.role, cal: r.cal.map(Math.round) });
@@ -522,14 +542,40 @@ async function bot() {
   };
   const back = act(async () => { if (calib.flashing && dialogBlocked()) return; const dirty = calib.robot.dirty; inBot = false; $('side').scrollTop = 0; await draw(); if (dirty) toast('맞추던 값은 아직 저장하지 않았어요. 목록에서 다시 눌러 이어서 할 수 있어요'); await fresh(); });
   /* 다른 데서 맞춘 값을 이 로봇에 */
-  const use = c => { if (!okCal(c)) throw new Error('보정값은 0~180 숫자 12개여야 해요'); if (calib.asking) return check(); calib.robot.cal = c.map(Number); calib.drop(); calib.extra = calib.extra.map(() => 0); touch(); calib.paint(); calib.push(); toast('값을 넣었어요. 저장해야 남아요'); }, found = h('div', { class: 'cards' }), offer = cals => { if (!cals.length) throw new Error('저장된 보정값을 찾지 못했어요. 스튜디오 보정 탭에서 저장하거나 «파일로 내보내기»한 뒤 «📂 파일»로 가져와 주세요.'); if (cals.length === 1) return use(cals[0].cal); found.replaceChildren(...cals.map(c => card(false, null, h('div', { class: 't' }, h('b', {}, c.name)), btn('이 값으로', () => { found.replaceChildren(); use(c.cal); }, 'pri')))); }, typed = h('input', { placeholder: '숫자 12개를 쉼표로', 'aria-label': '보정값 12개', style: 'flex:1;min-width:120px' });
-  calib.frame(); calib.paint(); setTimeout(() => calib.paint());
-  return [h('div', { class: 'botHead' }, h('button', { type: 'button', onclick: back }, '← 로봇들'), h('b', { class: 'grow' }, old ? `${old.no}번 ${old.name}` : '새 로봇'), st && h('span', { class: 'tag ' + st.tag }, st.say)),
-    box('① 이름', h('div', { class: 'row' }, ln, h('label', { class: 'f', style: 'flex:0 1 76px' }, '번호', no), h('label', { class: 'f', style: 'flex:0 1 60px' }, '역할', role)), h('p', { class: 'small dim' }, '역할은 로봇이 어떤 춤을 출지 정하는 표시예요. 모두 같은 춤이면 A 그대로 둬요. 다른 춤을 출 로봇만 B로 바꿔요. 선생님은 «🎪 공연»에서 B의 춤을 골라요.')), box('② 연결', calib.head),
-    box('③ 보정 — 기본 자세 맞추기', calib.steps, calib.numbers, calib.warn, h('details', { class: 'tune' }, h('summary', {}, '다른 데서 맞춘 값 넣기 · 복사'), h('div', { class: 'stack' }, h('div', { class: 'row' }, btn('🕷 스튜디오', async () => offer((await readHere()).cals), 'big'), filePick('📂 파일', '.json', async ([f]) => offer(readFile(f.name, await f.text()).cals), false, 'big')), found, h('div', { class: 'row' }, typed, btn('넣기', () => { use(typed.value.match(/-?\d+(\.\d+)?/g) || []); typed.value = ''; })),
-      h('div', { class: 'row' }, btn('📋 값 12개 복사', async () => { await copyText(calib.cal.map(Math.round).join(', ')); toast('복사했어요. 스튜디오 «각도 12개 붙여넣기»에도 넣을 수 있어요'); }, 'small'), btn('↺ 표준값으로', () => { if (confirmIdle('12개 값을 모두 표준값으로 되돌릴까요?')) use(STD.slice()); }, 'small'))))),
-    box('④ 저장', h('p', { class: 'small dim' }, '«💾 저장하고 로봇에 넣기»를 눌러요. 안에 있던 프로그램은 지워져요. 끝날 때까지 USB 케이블을 빼지 않아요. 곡만 바꿀 때는 다시 넣지 않아도 돼요.'), h('div', { class: 'row' }, btn('💾 저장하고 로봇에 넣기', async () => { check(); if (calib.state === 'opening' || !calib.link && !await calib.open(true)) return; if (!await calib.sure()) return; await keepIt(); if (r.dirty) throw new Error('저장하는 사이에 값이 바뀌었어요. 한 번 더 눌러 주세요.'); await calib.flash(); await draw(); toast(`${calib.robot.no}번 로봇에 넣고 확인했어요`); }, 'pri big'), btn('화면에만 저장', async () => { await keepIt(); await draw(); if (r.dirty) toast('저장하는 사이에 고친 값이 있어요. 한 번 더 눌러 저장해요.', true); else toast('저장했어요'); }, 'big')),
-      old && h('details', { class: 'tune' }, h('summary', {}, me.role === 'teacher' ? '파일로 로봇에 넣기 · 지우기' : '파일로 로봇에 넣기'), h('p', { class: 'small dim' }, '앱에서 연결이 안 되면 프로그램 파일(.hex)을 내려받아요. USB로 꽂은 마이크로비트의 폴더에 파일을 끌어 넣어요. 복사가 끝날 때까지 USB 케이블을 빼지 않아요.'), h('div', { class: 'row' }, btn('📥 로봇 프로그램 파일(.hex) 내려받기', async () => { if (r.dirty) throw new Error('먼저 저장해 주세요'); save(`빅공연_${old.no}번로봇.hex`, await robotHex(await readyHex('robot'), { ...old, team: concert.team }, await links())); }, '', { title: '내려받은 파일을 마이크로비트 폴더에 끌어 넣어요' }), me.role === 'teacher' && btn('🗑 이 로봇 지우기', async () => { if (confirmIdle(`${old.no}번 «${old.name}»을 지울까요?`)) { await store.removeRobot(old.id); calib.take(calib.fresh()); inBot = false; await draw(); } }, 'warn'))))];
+  const use = c => { if (!okCal(c)) throw new Error('보정값은 0~180 숫자 12개여야 해요'); if (calib.asking) return check(); calib.robot.cal = c.map(Number); calib.drop(); calib.extra = calib.extra.map(() => 0); touch(); calib.paint(); calib.push(); toast('값을 넣었어요. 저장해야 남아요'); }, found = sameView ? calib.found : h('div', { class: 'cards' }), offer = cals => { if (!cals.length) throw new Error('저장된 보정값을 찾지 못했어요. 스튜디오 보정 탭에서 저장하거나 «파일로 내보내기»한 뒤 «📂 파일»로 가져와 주세요.'); if (cals.length === 1) return use(cals[0].cal); found.replaceChildren(...cals.map(c => card(false, null, h('div', { class: 't' }, h('b', {}, c.name)), btn('이 값으로', () => { found.replaceChildren(); use(c.cal); })))); }, typed = sameView ? calib.typed : h('input', { placeholder: '숫자 12개를 쉼표로', 'aria-label': '보정값 12개', style: 'flex:1;min-width:120px' });
+  const part = (title, brief, ...kids) => {
+    const n = parts.length;
+    const panel = h('details', { class: 'tune calPart', open: sameView && calib.parts[n].open },
+      h('summary', {}, title, brief), h('div', { class: 'stack' }, kids));
+    parts.push(panel);
+    return h('section', { class: 'sbSec' }, panel);
+  };
+  const parts = [];
+  if (!sameView) calib.layout = null;
+  const more = calib.more = h('details', { class: 'tune', open: sameView && calib.more.open }, h('summary', {}, '더 보기'),
+    calib.followBox, calib.fold, calib.transfer = h('details', { class: 'tune', open: sameView && calib.transfer.open }, h('summary', {}, '다른 데서 맞춘 값 넣기 · 복사'), h('div', { class: 'stack' }, h('div', { class: 'row' }, btn('🕷 스튜디오', async () => offer((await readHere()).cals), 'big'), filePick('📂 파일', '.json', async ([f]) => offer(readFile(f.name, await f.text()).cals), false, 'big')), found, h('div', { class: 'row' }, typed, btn('넣기', () => { use(typed.value.match(/-?\d+(\.\d+)?/g) || []); typed.value = ''; })),
+      h('div', { class: 'row' }, btn('📋 값 12개 복사', async () => { await copyText(calib.cal.map(Math.round).join(', ')); toast('복사했어요. 스튜디오 «각도 12개 붙여넣기»에도 넣을 수 있어요'); }, 'small'), btn('↺ 표준값으로', () => { if (confirmIdle('12개 값을 모두 표준값으로 되돌릴까요?')) use(STD.slice()); }, 'small')))));
+  calib.found = found;
+  calib.typed = typed;
+  calib.brief = h('span', { class: 'calBrief row' });
+  const body = [h('div', { class: 'botHead' }, h('button', { type: 'button', onclick: back }, '← 로봇들'), h('b', { class: 'grow' }, old ? `${old.no}번 ${old.name}` : '새 로봇'), st && h('span', { class: 'tag ' + st.tag }, st.say)),
+    part('① 이름', summary, h('div', { class: 'row' }, ln, h('label', { class: 'f', style: 'flex:0 1 76px' }, '번호', no), h('label', { class: 'f', style: 'flex:0 1 60px' }, '역할', role)), h('p', { class: 'small dim' }, '모두 같은 춤이면 A 그대로 둬요.')), part('② 연결', calib.brief, calib.head),
+    part('③ 자세 맞추기', null, calib.steps, calib.numbers, calib.warn, calib.nav, more),
+    part('④ 저장', null, h('p', { class: 'small dim' }, '안에 있던 프로그램은 지워져요. 끝날 때까지 USB를 빼지 않아요.'), h('div', { class: 'row' }, calib.saveButton = btn('💾 저장하고 로봇에 넣기', async () => { check(); if (calib.state === 'opening' || !calib.link && !await calib.open(true)) return; if (!await calib.sure()) return; await keepIt(); if (r.dirty) throw new Error('저장하는 사이에 값이 바뀌었어요. 한 번 더 눌러 주세요.'); await calib.flash(); await draw(); toast(`${calib.robot.no}번 로봇에 넣고 확인했어요`); }, 'big'), btn('화면에만 저장', async () => { await keepIt(); await draw(); if (r.dirty) toast('저장하는 사이에 고친 값이 있어요. 한 번 더 눌러 저장해요.', true); else toast('저장했어요'); }, 'big')),
+      old && (calib.files = h('details', { class: 'tune', open: sameView && calib.files?.open }, h('summary', {}, me.role === 'teacher' ? '파일로 로봇에 넣기 · 지우기' : '파일로 로봇에 넣기'), h('p', { class: 'small dim' }, '앱에서 연결이 안 되면 프로그램 파일(.hex)을 내려받아요. USB로 꽂은 마이크로비트의 폴더에 파일을 끌어 넣어요. 복사가 끝날 때까지 USB 케이블을 빼지 않아요.'), h('div', { class: 'row' }, btn('📥 로봇 프로그램 파일(.hex) 내려받기', async () => { if (r.dirty) throw new Error('먼저 저장해 주세요'); save(`빅공연_${old.no}번로봇.hex`, await robotHex(await readyHex('robot'), { ...old, team: concert.team }, await links())); }, '', { title: '내려받은 파일을 마이크로비트 폴더에 끌어 넣어요' }), me.role === 'teacher' && btn('🗑 이 로봇 지우기', async () => { if (confirmIdle(`${old.no}번 «${old.name}»을 지울까요?`)) { await store.removeRobot(old.id); calib.take(calib.fresh()); inBot = false; await draw(); } }, 'warn')))))];
+  if (sameView) {
+    const input = [calib.name, calib.no, calib.role].indexOf(focus);
+    const target = [name, no, role][input] || focus;
+    const start = focus.selectionStart, end = focus.selectionEnd;
+    if (focus.matches('input, select')) requestAnimationFrame(() => {
+      if (document.activeElement !== document.body || !target.isConnected) return;
+      target.focus({ preventScroll: true });
+      if (start != null) target.setSelectionRange(start, end);
+    });
+  }
+  Object.assign(calib, { parts, name, no, role });
+  calib.frame(); calib.paint();
+  return body;
 }
 
 let mc; const mcSay = m => { $('mcSay').textContent = m; };
@@ -579,7 +625,7 @@ function paintQueue() {
     const [cls, say] = play ? ['on', `▶ 공연 중 ${mmss(player.t)}`] : queue?.at === i ? ['on', queue.wait ? '⏳ 곧 시작' : '⏸ 멈춤'] : queue?.done.has(i) ? ['done', '✔ 끝남'] : x.still ? ['bad', '⚠ 동작 없음'] : x.miss ? ['bad', '⚠ 음악 파일 없음'] : x.coming ? ['', '⬇ 음악 받는 중'] : m ? ['ok', '준비됨'] : ['', '음원 없음'];
     if (c.say.textContent !== say) { c.say.textContent = say; c.say.className = 'tag ' + cls; } c.mv.hidden = !!queue; c.lock.forEach(e => { e.disabled = !!queue; }); c.bar.style.width = (queue?.done.has(i) && !play ? 100 : part * 100) + '%'; });
   player.songB.disabled = player.loopB.disabled = !!queue;
-  const b = $('qGo'); if (b) { b.textContent = queue ? '⏹ 공연 끝내기' : concert.state === 'on' && concert.with ? '▶ 처음부터 공연' : '▶ 화면에서만 공연'; b.classList.toggle('pri', !queue); $('qNext').hidden = !queue; $('qAdd').hidden = !!queue; b.parentElement.querySelectorAll('.beforeShow').forEach(el => { el.hidden = !!queue; }); }
+  const b = $('qGo'); if (b) { const q = !!queue; b.textContent = q ? '⏹ 공연 끝내기' : concert.state === 'on' && concert.with ? '▶ 처음부터 공연' : '▶ 화면에서만 공연'; $('qNext').hidden = !q; for (const id of ['qAdd', 'qSet', 'qStored']) { const el = $(id); if (el) el.hidden = q; } b.parentElement.querySelectorAll('.beforeShow').forEach(el => { el.hidden = q; }); }
 }
 setInterval(paintQueue, 250);
 /* 음악 파일 여러 개 → 제목이 비슷한 곡에 넣는다. 이미 음원이 있는 곡은 그대로 둔다 */
@@ -611,19 +657,21 @@ async function show() {
     all: bots.length ? [...bots].sort((a, b) => a.no - b.no).map(r => ({ no: r.no, tag: r.role, track: two && r.role === 'B' ? 1 : 0 })) : two ? [{ no: 1, tag: 'A', track: 0 }, { no: 2, tag: 'B', track: 1 }] : [{ no: 1, track: 0 }] }; }
   const pickSlot = i => async () => { if (i === at) return player.toggle(); if (!leaving()) return; if (queue) return cueSong(i, 0); player.drop(); sel.show = i; await draw(); };
   const rest = h('select', { onchange: act(async e => { prefs.setItem('bigshow.rest', e.target.value); if (!queue) await draw(); }) }, [['3', '3초 쉬기'], ['5', '5초 쉬기'], ['10', '10초 쉬기'], ['20', '20초 쉬기'], ['hand', '내가 누르면 시작']].map(([v, t]) => h('option', { value: v, selected: v === restOf() }, t)));
-  const total = () => lineup.reduce((n, x) => n + Math.max(lengthOf(x.song), x.two ? measure(x.two).dur : 0), 0) + Math.max(0, lineup.length - 1) * (+restOf() || 0), missing = lineup.filter(x => x.miss).length, silent = lineup.filter(x => !x.song.audioName).length, sum = h('p', { class: 'small dim' }), fillSum = () => { sum.textContent = `${cells.length}곡 · 모두 ${mmss(total())}` + (missing ? ` · 음악 파일을 골라야 하는 곡 ${missing}개` : '') + (silent ? ` · 음원 없는 곡 ${silent}개(소리 없이 움직여요)` : ''); };
-  cells = s.slots.map((x, i) => { const lock = [], hold = e => { lock.push(e); return e; }, nth = `${i + 1}번 ${by[x.a].title} `, say = h('span', { class: 'tag' }), bar = h('i'), info = h('span', { class: 'small dim' }), fill = () => { info.textContent = `${by[x.a].author} · ${mmss(lengthOf(by[x.a]))}` + (x.b ? ` · B는 «${by[x.b].title}»` : ''); }, mv = h('span', { class: 'mv' }, btn('↑', () => move(i, -1), '', { disabled: !i, title: '위로', 'aria-label': nth + '위로' }), btn('↓', () => move(i, 1), '', { disabled: i === s.slots.length - 1, title: '아래로', 'aria-label': nth + '아래로' }), btn('✕', () => { if (i <= at && !leaving()) return; s.slots.splice(i, 1); return put(); }, '', { title: '공연 순서에서 빼기', 'aria-label': nth + '빼기' })); fill(); return { say, bar, mv, lock, fill, el: card(i === at, pickSlot(i), h('span', { class: 'no', style: `background:${COLORS[i % 10]}` }, i + 1), h('button', { type: 'button', class: 't', 'aria-pressed': i === at, title: i === at ? '재생 / 멈춤' : '무대에 올리기', onclick: act(pickSlot(i)) }, h('b', {}, by[x.a].title), info), say,
+  const total = () => lineup.reduce((n, x) => n + Math.max(lengthOf(x.song), x.two ? measure(x.two).dur : 0), 0) + Math.max(0, lineup.length - 1) * (+restOf() || 0), missing = lineup.filter(x => x.miss).length, silent = lineup.filter(x => !x.song.audioName).length, hasB = bots.some(r => r.role === 'B'), sum = h('p', { class: 'small dim', id: 'qSum' }), fillSum = () => { sum.textContent = `${cells.length}곡 · ${mmss(total())}` + (missing ? ` · 음악 파일 없는 곡 ${missing}개` : '') + (silent ? ` · 음원 없는 곡 ${silent}개` : ''); };
+  cells = s.slots.map((x, i) => { const lock = [], hold = e => { lock.push(e); return e; }, nth = `${i + 1}번 ${by[x.a].title} `, say = h('span', { class: 'tag' }), bar = h('i'), info = h('span', { class: 'small dim' }), fill = () => { info.textContent = `${by[x.a].author} · ${mmss(lengthOf(by[x.a]))}` + (x.b ? ` · B는 «${by[x.b].title}»` : ''); }, mv = h('span', { class: 'mv' }, btn('↑', () => move(i, -1), '', { disabled: !i, title: '위로', 'aria-label': nth + '위로' }), btn('↓', () => move(i, 1), '', { disabled: i === s.slots.length - 1, title: '아래로', 'aria-label': nth + '아래로' }), btn('✕', () => { if (i <= at && !leaving()) return; s.slots.splice(i, 1); if (!s.slots.length) addOpen = false; return put(); }, '', { title: '공연 순서에서 빼기', 'aria-label': nth + '빼기' })); fill(); return { say, bar, mv, lock, fill, el: card(i === at, pickSlot(i), h('span', { class: 'no', style: `background:${COLORS[i % 10]}` }, i + 1), h('button', { type: 'button', class: 't', 'aria-pressed': i === at, title: i === at ? '재생 / 멈춤' : '무대에 올리기', onclick: act(pickSlot(i)) }, h('b', {}, by[x.a].title), info), say,
     mv, h('div', { class: 'qBar' }, bar),
-    i === at && h('div', { class: 'more row' }, h('label', { class: 'row small grow' }, 'B 역할 로봇의 춤', hold(h('select', { disabled: !!queue, onchange: act(async e => { if (!leaving()) { e.target.value = x.b; return; } x.b = e.target.value; await put(); }) }, h('option', { value: '' }, 'A와 같은 춤'), songs.filter(y => y.id !== x.a && (y.id === x.b || !measure(y).bad.length && measure(y).works)).map(y => h('option', { value: y.id, selected: y.id === x.b }, y.title))))))) }; });
+    i === at && (hasB || !!x.b) && h('div', { class: 'more row' }, h('label', { class: 'row small grow' }, 'B 역할 로봇의 춤', hold(h('select', { disabled: !!queue, onchange: act(async e => { if (!leaving()) { e.target.value = x.b; return; } x.b = e.target.value; await put(); }) }, h('option', { value: '' }, 'A와 같은 춤'), songs.filter(y => y.id !== x.a && (y.id === x.b || !measure(y).bad.length && measure(y).works)).map(y => h('option', { value: y.id, selected: y.id === x.b }, y.title))))))) }; });
   fillSum(); setTimeout(paintQueue);
+  const addBox = h('details', { id: 'qAdd', class: 'tune', hidden: !!queue, open: addOpen || !cells.length, ontoggle: e => { if (cells.length) addOpen = e.target.open; } }, h('summary', {}, '＋ 공연할 곡 넣기'), songs.length ? [h('div', { class: 'cards tall' }, songs.map(x => { const m = measure(x), off = m.bad.length > 0 || !m.works; return card(false, null, h('div', { class: 't' }, h('b', {}, x.title), h('span', { class: 'small' }, x.author + ' · '), songInfo(x, true)), m.works ? musicTag(x) : h('span', { class: 'tag', title: '곡 탭에서 동작을 넣어 주세요' }, '동작 없음'), btn('＋ 넣기', async () => { if (s.slots.length >= 12) throw new Error('한 번에 12곡까지예요'); addOpen = true; s.slots.push({ a: x.id, b: '' }); await put(); }, '', { disabled: off, 'aria-label': `${x.title} 공연 순서에 넣기`, title: !m.works ? '동작이 없는 곡은 넣을 수 없어요' : m.bad.length ? '못 넣는 줄을 먼저 고쳐 주세요' : '' }), m.bad.length > 0 && h('span', { class: 'small issue', style: 'flex-basis:100%' }, '«🎵 곡» 탭에서 못 넣는 줄을 고쳐야 넣을 수 있어요')); })), cells.length > 0 && h('div', { class: 'row', style: 'margin-top:6px' }, h('span', { class: 'grow' }), btn('목록 접기', () => { addOpen = false; $('qAdd').open = false; }))] : h('p', { class: 'empty' }, '아직 곡이 없어요. «🎵 곡» 탭에서 먼저 가져와 주세요.'));
+  const setBox = h('details', { id: 'qSet', class: 'tune', hidden: !!queue, open: showOptOpen, ontoggle: e => { showOptOpen = e.target.open; } }, h('summary', {}, '⚙ 공연 설정'), h('div', { class: 'stack' }, h('div', { class: 'row' }, h('label', { class: 'f' }, '공연 이름', title), h('label', { class: 'f' }, '곡 사이', rest)), (missing + silent > 0) && h('div', { class: 'row' }, filePick('📂 음악 파일 한꺼번에', 'audio/*,video/mp4', matchFiles, true, 'big'))));
+  const goLabel = queue ? '⏹ 공연 끝내기' : concert.state === 'on' && concert.with ? '▶ 처음부터 공연' : '▶ 화면에서만 공연';
   return [
     h('section', { class: 'sbSec hub' }, concert.strip),
-    box('공연 순서', h('div', { class: 'row' }, h('label', { class: 'f' }, '공연 이름', title), h('label', { class: 'f' }, '곡 사이', rest)),
-      cells.length ? h('div', { class: 'cards' }, cells.map(c => c.el)) : h('p', { class: 'empty' }, '아래에서 공연할 곡의 «＋ 넣기»를 눌러 쌓아요. 위에서부터 차례로 공연해요.'),
-      h('details', { id: 'qAdd', class: 'tune', hidden: !!queue, open: addOpen || !cells.length, ontoggle: e => { if (cells.length) addOpen = e.target.open; } }, h('summary', {}, '＋ 공연할 곡 넣기'), songs.length ? [h('div', { class: 'cards tall' }, songs.map(x => { const m = measure(x), off = m.bad.length > 0 || !m.works; return card(false, null, h('div', { class: 't' }, h('b', {}, x.title), h('span', { class: 'small' }, x.author + ' · '), songInfo(x, true)), m.works ? musicTag(x) : h('span', { class: 'tag', title: '곡 탭에서 동작을 넣어 주세요' }, '동작 없음'), btn('＋ 넣기', async () => { if (s.slots.length >= 12) throw new Error('한 번에 12곡까지예요'); addOpen = true; s.slots.push({ a: x.id, b: '' }); await put(); }, '', { disabled: off, 'aria-label': `${x.title} 공연 순서에 넣기`, title: !m.works ? '동작이 없는 곡은 넣을 수 없어요' : m.bad.length ? '못 넣는 줄을 먼저 고쳐 주세요' : '' }), m.bad.length > 0 && h('span', { class: 'small issue', style: 'flex-basis:100%' }, '«🎵 곡» 탭에서 못 넣는 줄을 고쳐야 넣을 수 있어요')); })), cells.length > 0 && h('div', { class: 'row', style: 'margin-top:6px' }, h('span', { class: 'small dim grow' }, '다 넣었으면 접고 아래에서 공연을 시작해요'), btn('목록 접기', () => { addOpen = false; $('qAdd').open = false; }))] : h('p', { class: 'empty' }, '아직 곡이 없어요. «🎵 곡» 탭에서 먼저 가져와 주세요.')),
-      cells.length > 0 && [sum,
-        h('div', { class: 'row' }, btn('▶ 처음부터 공연', () => { if (queue) { player.pause(); endQueue('공연을 끝냈어요'); return; } return startQueue(0); }, 'pri big', { id: 'qGo' }), at > 0 && btn(`▶ ${at + 1}번부터`, () => startQueue(at), 'big beforeShow', { hidden: !!queue }), btn('⏭ 다음 곡', nextSong, 'big', { id: 'qNext', hidden: !queue }), (missing + silent > 0) && filePick('📂 음악 파일 한꺼번에', 'audio/*,video/mp4', matchFiles, true, 'big beforeShow', { hidden: !!queue }))]),
-    stored(s, by, bots)];
+    cells.length ? box('공연 순서', sum,
+      h('div', { class: 'row', id: 'qActs' }, btn(goLabel, () => { if (queue) { player.pause(); endQueue('공연을 끝냈어요'); return; } return startQueue(0); }, 'pri big', { id: 'qGo' }), at > 0 && btn(`▶ ${at + 1}번부터`, () => startQueue(at), 'big beforeShow', { hidden: !!queue }), btn('⏭ 다음 곡', nextSong, 'big', { id: 'qNext', hidden: !queue })),
+      h('div', { class: 'cards' }, cells.map(c => c.el)), addBox, setBox) :
+      box('공연 순서', h('p', { class: 'empty' }, '공연할 곡의 «＋ 넣기»를 차례로 눌러요.'), addBox, setBox),
+    cells.length > 0 && stored(s, by, bots)].filter(Boolean);
 }
 /* 무선이 약한 곳을 위한 다른 방법: 곡까지 로봇에 넣어 두기 */
 let storedOpen = false, addOpen = false;
@@ -639,8 +687,8 @@ function stored(s, by, bots) {
     await draw();
   };
   const forBot = async r => robotHex(built.hex, { ...r, team: s.team }, await links());
-  return h('details', { class: 'sbSec', open: storedOpen, ontoggle: e => { storedOpen = e.target.open; } }, h('summary', {}, '곡까지 로봇에 넣어 두기 (무선이 약한 곳에서)'), h('div', { class: 'stack' },
-    h('p', { class: 'small dim' }, '공연 순서대로 춤 동작을 로봇 프로그램에 담아요. 그러면 컴퓨터 없이 로봇 스튜디오 컨트롤러의 A~G 단추로 1~7번 곡을 시작할 수 있어요. 곡을 바꾸면 로봇마다 다시 넣어야 해요.'),
+  return h('details', { id: 'qStored', class: 'sbSec', hidden: !!queue, open: storedOpen, ontoggle: e => { storedOpen = e.target.open; } }, h('summary', {}, '컴퓨터 없이 공연하기 (선택)'), h('div', { class: 'stack' },
+    h('p', { class: 'small dim' }, '춤을 로봇에 미리 넣어요. 곡을 바꾸면 로봇마다 다시 넣어요.'),
     h('div', {}, h('div', { class: 'row small' }, h('b', {}, `로봇에 담은 양 ${Math.round(used / FREE * 100)}%`), h('span', { class: 'grow' }), h('span', { class: over ? 'issue' : 'dim' }, over ? `${Math.ceil((used - FREE) / 80)}줄쯤 넘쳐요. 곡을 빼거나 줄여 주세요` : `약 ${(left / 15400).toFixed(1)}분 더 담을 수 있어요`)),
       h('div', { class: 'meter' + (over ? ' over' : ''), role: 'img', 'aria-label': `담은 양 ${Math.round(used / FREE * 100)}%` }, cost.map((c, i) => h('i', { style: `width:${Math.min(100, c / FREE * 100)}%;background:${COLORS[i % 10]}`, title: `${i + 1}번 ${by[s.slots[i].a].title}` })))),
     h('div', { class: 'row' }, btn('🔥 곡까지 담은 로봇 프로그램 만들기', make, 'big', { disabled: !s.slots.length || over || bad > 0 })),
@@ -658,9 +706,12 @@ const askPin = nick => new Promise(done => {
 });
 async function room() {
   if (inSet) return setUI.manage();
-  if (store.mode === 'local') return box('👥 학생들과 함께하려면', h('p', {}, '학생들과 함께할 때는 선생님의 갤러리 시트에서 방을 열어요.'),
-    h('ol', { class: 'todo classWay' }, h('li', {}, '갤러리 시트를 열고 위쪽 메뉴에서 «🖼 갤러리 → 🎪 빅 공연 선생님 링크»를 눌러요.'), h('li', {}, '«🎪 빅 공연 열기»를 누르고 방을 열어요.'), h('li', {}, '«👥 우리 방»에서 «🔗 링크 복사»를 눌러 학생에게 보내요. 학생은 아이디 없이 별명만 골라요.')),
-    h('p', { class: 'small dim' }, '여기서 만든 곡과 로봇 정보는 «💾 파일로 저장»한 뒤, 새로 연 방에서 «📂 불러오기»로 옮길 수 있어요.'), h('div', { class: 'row' }, guide('📖 그림으로 보기', '#path-class')));
+  if (store.mode === 'local') return box('👥 학생들과 함께하려면',
+    h('p', {}, '선생님의 갤러리 시트에서 방을 열어요.'),
+    h('div', { class: 'row' }, guide('📖 그림으로 보기', '#path-class', 'pri big')),
+    h('details', { class: 'tune', open: moveOpen, ontoggle: e => { moveOpen = e.target.open; } }, h('summary', {}, '연습한 곡을 방으로 옮기기'), h('p', { class: 'small dim' }, '«💾 파일로 저장»한 뒤 새 방에서 «📂 불러오기»를 눌러요.')),
+    h('details', { class: 'tune', open: wayOpen, ontoggle: e => { wayOpen = e.target.open; } }, h('summary', {}, '글로 보기'),
+      h('ol', { class: 'todo classWay' }, h('li', {}, '갤러리 시트를 열고 위쪽 메뉴에서 «🖼 갤러리 → 🎪 빅 공연 선생님 링크»를 눌러요.'), h('li', {}, '«🎪 빅 공연 열기»를 누르고 방을 열어요.'), h('li', {}, '«👥 우리 방»에서 «🔗 링크 복사»를 눌러 학생에게 보내요. 학생은 아이디 없이 별명만 골라요.'))));
   const list = await store.members(), [l1, id] = field('아이디 (영어·숫자 2~20글자)', { required: true, autocapitalize: 'off' }), [l2, nick] = field('별명 (실명 말고요)', { required: true, maxLength: 12 }), [l3, pin] = field('비밀번호 (4글자 이상)', { required: true, minLength: 4, type: 'password', autocomplete: 'new-password' });
   return [box('① 학생 계정 만들기', h('p', { class: 'small dim' }, '선생님이 만들어 나눠 줘요. 이름·학번 대신 별명만 써요.'), h('form', { onsubmit: act(async () => { await store.addMember(id.value, nick.value, pin.value); toast('학생 계정을 만들었어요. 주소와 아이디·비밀번호를 그 학생에게만 알려 줘요'); await draw(); }) }, h('div', { class: 'row' }, l1, l2), h('div', { class: 'row' }, l3, peekPin(pin)), h('button', { class: 'pri big' }, '＋ 학생 만들기'))),
     box(`② 우리 방 ${list.length}명`, h('div', { class: 'cards' }, list.map(u => card(false, null, h('div', { class: 't' }, h('b', {}, u.nick), h('span', { class: 'small dim' }, u.id)), u.role === 'teacher' && u.nick !== '선생님' && h('span', { class: 'tag' }, '선생님'),

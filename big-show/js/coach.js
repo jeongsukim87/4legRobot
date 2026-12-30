@@ -3,10 +3,10 @@ import { h } from './dom.js';
 const find = sel => document.querySelector(sel);
 const step = (sel, txt, done, tab) => ({ sel, txt, done, tab });
 const mine = step('.seg button:first-child', '«🎵 내 곡»에서 연습할 곡을 골라요.', () => find('[data-pick=examples]'), 'songs');
-const examples = step('[data-pick=examples]', '«🎵 기존 곡»을 열어요. 음악과 춤이 함께 들어 있어요.', () => find('[data-pick=examples].on'));
+const examples = step('[data-pick=examples]', '«🎵 기존 곡»을 열어요. 음악과 시차도 함께 들어 있어요. 시차는 음악과 춤이 시작하는 시간 차이예요.', () => find('[data-pick=examples].on'));
 const take = step('.cards.tall button[aria-label$=" 가져오기"]', '마음에 드는 곡 옆에서 «가져오기»를 눌러요.', (_, state) => state.imported);
-const play = step('.tlBar .pri', '주변을 비우고 «▶ 재생»을 눌러요. 연결한 로봇도 움직일 수 있어요.', (_, state) => state.playing);
-const pause = step('.tlBar .pri', '춤을 잠깐 보고 «⏸ 멈춤»을 눌러요.', (_, state) => !state.playing);
+const play = step('#tlPlay', '주변을 비우고 «▶ 재생»을 눌러요. 연결한 로봇도 움직일 수 있어요.', (_, state) => state.playing);
+const pause = step('#tlPlay', '춤을 잠깐 보고 «⏸ 멈춤»을 눌러요.', (_, state) => !state.playing);
 const emergency = step('#liveStop', '위험하면 «⛔ 비상 멈춤»을 눌러요. 무선이라 모두 멈췄는지 눈으로 확인해요.');
 const gallery = step('[data-pick=gallery]', '«🖼 갤러리»를 열어요. 공연만 나와서 올라온 공연이 없으면 비어 있어요.', null, 'songs');
 const share = step('.seg button:last-child', '«👀 학생 곡»을 열어요. 학생이 만든 곡을 모두 볼 수 있어요.', () => find('.seg button:last-child[aria-pressed=true]'));
@@ -36,18 +36,23 @@ const support = '다리가 걸리지 않게 몸통을 받쳐요. 다리 관절�
 const power = step('.kids h2', '컨트롤러를 연결한 뒤에 해요. ' + support);
 const battery = step('.calSteps', '연결과 프로그램 넣기를 마쳐요. ' + support);
 const ready = step('.kids .cards', '자세가 안정되면 다리가 서로 닿지 않게 넓은 바닥에 놓아요. 로봇마다 «준비됨»이 뜨는지 확인해요.');
-const robotName = step('#view section:first-of-type input', '«로봇 이름 (예: 1모둠)»을 적어요. 번호는 서로 다르게 골라요. 역할은 로봇이 어떤 춤을 출지 정하는 표시예요. 한 대면 A로 둬요.');
-const robotLink = step('#view section:nth-of-type(2) h2', '로봇 배터리는 끈 채로 로봇에 끼운 마이크로비트를 USB로 꽂아요. «🔌 로봇 연결»을 눌러요.');
-const calibrate = step('.calSteps', '보정은 로봇의 기본 자세를 맞추는 일이에요. 화면의 목표 모양을 보며 다리를 맞춰요.');
-const stand = step('.calSay .big', '몸통을 받치고 다리 관절에서 손가락을 떼요. «🤖 로봇을 기본 자세로 서게 하기»를 눌러요. 다리가 꺾이거나 떨리면 바로 배터리를 꺼요.');
-const adjust = step('.calSteps', '보정 칸의 «다음 ▶»으로 허리, 허벅지, 무릎 순서로 맞춰요. 화면의 다리를 끌거나 숫자를 조금씩 바꿔요. 진짜 로봇도 바로 움직여요.');
+const robotName = step('#view section:first-of-type input', '«로봇 이름 (예: 1모둠)»을 적어요. 번호는 서로 다르게 골라요. 다른 춤을 출 로봇만 B로 바꾸면 선생님이 «🎪 공연»에서 B의 춤을 골라요.');
+const robotLink = step('#view section:nth-of-type(2) summary', '로봇 배터리는 끈 채로 로봇에 끼운 마이크로비트를 USB로 꽂아요. «🔌 로봇 연결»을 눌러요.');
+const calibrate = step('.calSteps', '보정은 로봇의 기본 자세를 맞추는 일이에요. «더 보기»에서 «화면 로봇도 같이 움직이기 (방향 확인용)»를 끄면 목표 모양이 고정돼요.');
+const stand = step('.calSay .big', '몸통을 받치고 다리 관절에서 손가락을 떼요. «🤖 기본 자세로 세우기»를 눌러요. 다리가 꺾이거나 떨리면 바로 배터리를 꺼요.');
+const adjust = step('.calSteps', '«다음 ▶»으로 허리, 허벅지, 무릎 순서로 맞춰요. Shift를 누르고 다리를 끌면 조금씩 움직여요.');
+const joints = [
+  '허벅지 위 나사에서 무릎 아래 나사로 봐요. 오른쪽은 몸통과 직각, 왼쪽은 앞뒤로 45°씩 벌려요.',
+  '허벅지 위 나사와 무릎 아래 나사가 같은 높이가 되게 해요.',
+  '아랫다리가 바닥과 수직이고 네 발이 모두 바닥에 닿게 해요.'
+];
 const check = step('.calSteps button:last-child', '몸통을 받치고 다리 관절에서 손가락을 떼요. «5. 점검»에서 «▶ 점검 자세 보기»를 눌러요. 다리가 꺾이거나 떨리면 바로 배터리를 꺼요.');
-const putRobot = step('#view section:nth-of-type(4) .pri', '«💾 저장하고 로봇에 넣기»를 눌러요. 안에 있던 프로그램은 지워져요. 끝날 때까지 USB 케이블을 빼지 않아요.');
+const putRobot = step('#view section:nth-of-type(4) .stack button:first-child', '«💾 저장하고 로봇에 넣기»를 눌러요. 안에 있던 프로그램은 지워져요. 끝날 때까지 USB 케이블을 빼지 않아요.');
 const back = step('.botHead button', '넣기가 끝나면 로봇 배터리를 꺼요. «← 로봇들»을 누른 뒤 로봇의 USB 케이블을 빼요. 곡만 바꾸면 다시 넣지 않아도 돼요.');
 const choose = step('.card .t[aria-pressed]', '보고 싶은 곡을 골라요. 내 곡으로 남기려면 «📥 내 곡으로 복사»를 눌러요.');
 const file = step('.tiles .file', '받은 곡 파일은 «📂 파일»에서 골라요.');
 const paste = step('[data-pick=paste]', '«📋 붙여 넣기»를 열어요. 전체 코드를 붙이고 «내 곡에 넣기»를 눌러요.');
-const studio = step('.tiles > button:first-child', '«🕷 스튜디오»를 열어요. 이 브라우저에 저장한 공연 옆에서 «가져오기»를 눌러요.');
+const studio = step('[data-pick=studio]', '«🕷 스튜디오»를 열어요. 이 브라우저에 저장한 공연 옆에서 «가져오기»를 눌러요.');
 const music = step('.tlBar button:last-child', '음악이 들리는지 확인해요. «음원 없음»이면 «🎵 음원 넣기»를 눌러요.');
 const delay = step('[aria-label="로봇 시차 (밀리초)"]', '시차는 음악과 춤이 시작하는 시간 차이예요. 로봇이 빠르면 ＋로, 늦으면 −로 맞춰요. 1000은 1초예요.');
 export const TOURS = {
@@ -70,9 +75,10 @@ export const TOURS = {
   bot: [robotName, robotLink, calibrate, battery, stand, adjust, check, putRobot, back],
   show: [hub, controller, add, appendSong,
     step('.card .more select', '역할은 로봇이 어떤 춤을 출지 정하는 표시예요. «B 역할 로봇의 춤»에서 곡을 골라요. 모두 같은 춤이면 «A와 같은 춤»을 그대로 둬요.'),
-    step('#view label.f select', '«곡 사이»에서 쉬는 시간을 골라요. 직접 시작하려면 «내가 누르면 시작»을 골라요.'),
+    step('#qSet select', '«곡 사이»에서 쉬는 시간을 골라요. 직접 시작하려면 «내가 누르면 시작»을 골라요.'),
     step('.mv', '«↑»와 «↓»로 순서를 바꿔요. 곡이 두 개 이상이면 옮길 수 있어요.'),
-    step('.hub .tune summary', '«음악과 로봇이 어긋나면»을 펼쳐요. 로봇이 빠르면 오른쪽으로, 늦으면 왼쪽으로 옮겨요.'), emergency, run],
+    step('.hub .tune summary', '«음악과 로봇이 어긋나면»을 펼쳐요. 로봇이 빠르면 오른쪽으로, 늦으면 왼쪽으로 옮겨요.'),
+    step('#qStored summary', '무선이 약하면 «컴퓨터 없이 공연하기 (선택)»로 춤을 미리 넣어요. 컨트롤러의 A~G 단추로 1~7번 곡을 시작할 수 있어요.'), emergency, run],
   room: [step('.classWay', '학생들과 함께하려면 선생님의 갤러리 시트에서 방을 열어요. 이 차례대로 해요.'), step('#view form', '학생마다 별명으로 «＋ 학생 만들기»를 눌러요. 방 주소와 아이디, 비밀번호는 그 학생에게만 알려 줘요.'),
     step('#view .cards', '함께할 학생이 명단에 있는지 봐요. «🎵 곡»에서 «👀 학생 곡»을 열면 만든 춤이 모여요.')],
   student: [mine, examples, take, play, pause, ...editing,
@@ -81,15 +87,22 @@ export const TOURS = {
 };
 
 const setRoom = [
-  step('#classCopy', '«🔗 링크 복사»를 눌러요. 이 반 학생에게만 보내요.'),
-  step('#roomActions', '«방 닫기»를 누르면 새로 들어올 수 없어요. «다시 열기»로 방을 열어요. 옮길 때는 «다른 방으로»를 눌러요. «방 지우기»는 되돌릴 수 없어요.'),
+  step('#classCopy', '«🔗 링크 복사»를 눌러요. 이 반 학생에게만 보내요. 학생은 그림을 보고 방을 골라요.'),
   step('#participants', '들어온 학생의 별명을 확인해요. 명단은 15초마다 다시 받아요.'),
-  step('#assignments', '곡 옆에서 맡을 사람을 골라요. 곡이 없으면 «🎵 곡»에서 먼저 넣어요.')
+  step('#assignments', '곡 옆에서 맡을 사람을 골라요. 곡이 없으면 «🎵 곡»에서 먼저 넣어요.'),
+  step('#roomActions', '«방 닫기»를 누르면 새로 들어올 수 없어요. «다시 열기»로 방을 열어요. 옮길 때는 «다른 방으로»를 눌러요. «방 지우기»는 되돌릴 수 없어요.')
 ];
 const allSongs = { ...share, txt: '«👀 방의 모든 곡»을 열어요. 이 방의 춤을 모두 볼 수 있어요.' };
-const claim = step('.cards .card button.pri', '아직 아무도 맡지 않은 곡에서 «🙋 내가 맡기»를 눌러요. 맡은 곡은 «놓기»로 돌려줘요.');
+const claim = step('.cards .card button.pri', '아직 아무도 맡지 않은 곡에서 «🙋 내가 맡기»를 눌러요. 맡은 곡은 «그만 맡기»로 돌려줘요.');
 
 const visible = el => el?.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+function reveal(el) {
+  for (let d = el?.closest?.('details'); d; d = d.parentElement?.closest?.('details')) {
+    if (d.hidden) break;
+    const sum = d.firstElementChild?.tagName === 'SUMMARY' ? d.firstElementChild : null;
+    if (!d.open && sum !== el && !sum?.contains?.(el)) d.open = true;
+  }
+}
 
 // 연결과 파일 선택이 끝나면 같은 단계에서도 단추와 설명이 함께 바뀐다.
 function musicHint(current, el) {
@@ -119,7 +132,7 @@ function hubHint(current, el, state) {
   if (state.connected) return [title, state.real ? '컨트롤러가 연결됐어요. 공연이 끝날 때까지 USB 케이블을 꽂아 둬요.' :
     '가짜 로봇으로 연습 중이에요. 진짜 로봇을 쓰려면 먼저 «연결 끊기»를 눌러요.'];
   if (el?.textContent === '🔌 다른 것 고르기')
-    return [el, '로봇을 골랐어요. 컨트롤러로 바꾸면 로봇 프로그램과 보정값이 지워져요. «🔌 다른 것 고르기»를 눌러요.'];
+    return [el, '«🔌 다른 것 고르기»로 이번만 이 기기를 목록에서 빼요. 컨트롤러로 바꾸면 로봇 프로그램과 보정값이 지워져요.'];
   if (el?.textContent === '⬇ 컨트롤러 프로그램 넣기')
     return [el, '안에 있던 프로그램이 지워져요. 로봇을 고르면 보정값도 지워져요. 기기가 맞으면 «⬇ 컨트롤러 프로그램 넣기»를 눌러요. 끝날 때까지 USB 케이블을 빼지 않아요.'];
   return [el, controller.txt];
@@ -132,7 +145,7 @@ function botHint(current, el, state) {
   if (find(head + ' p[role=status]'))
     return [find(robotLink.sel), '프로그램을 넣고 있어요. 끝날 때까지 USB 케이블을 빼지 않아요.'];
   if (find(head + ' .hint'))
-    return [find(head + ' .hint'), '같은 로봇이면 «로봇 안의 값»을 골라요. 마이크로비트를 옮겨 끼웠다면 «화면의 값»을 골라요. 먼저 골라야 보정하고 저장할 수 있어요.'];
+    return [find(head + ' .hint'), '같은 로봇이면 «로봇 안의 값», 마이크로비트를 옮겨 끼웠으면 «화면의 값»을 골라요. 먼저 골라야 보정하고 저장할 수 있어요.'];
   const stop = find('.calSay .warn');
   if (stop) return [stop, '점검을 멈추려면 «⏹ 점검 멈추기»를 눌러요. 몸통을 받치고 다리 관절에서 손가락을 떼요. 다리가 꺾이거나 떨리면 바로 배터리를 꺼요.'];
   if (current === robotLink || current === calibrate) {
@@ -140,12 +153,19 @@ function botHint(current, el, state) {
     if (label === '🔌 가짜 로봇 연결') return [action, '«🔌 가짜 로봇 연결»을 눌러요. 화면 속 로봇으로 연습해요.'];
     if (label === '🔌 로봇 연결') return [action, current === robotLink ? robotLink.txt : '보정은 로봇의 기본 자세를 맞추는 일이에요. 먼저 «② 연결»에서 배터리를 끈 채 «🔌 로봇 연결»을 눌러요.'];
     if (label === '연결하는 중…') return [action, '로봇을 연결하는 중이에요. 배터리는 꺼 둬요.'];
+    if (label?.startsWith('⬇ ') && find(head + ' [data-studio]'))
+      return [action, '안에 있던 프로그램이 지워져요. 끝날 때까지 USB를 빼지 않아요. 되돌리려면 스튜디오 보정 탭에서 «로봇에 굽기»를 눌러요.'];
     if (label?.startsWith('⬇ ')) return [action, fake ? `«${label}»를 눌러요. 가짜 로봇에 넣는 연습이에요.` :
       `안에 있던 프로그램이 지워져요. 번호를 확인하고 «${label}»를 눌러요. 끝날 때까지 USB 케이블을 빼지 않아요.`];
     if (current === robotLink) return [el, fake ? '가짜 로봇과 연결됐어요.' : '연결됐어요. 값을 바꾸면 로봇이 바로 움직일 수 있어요.'];
   }
+  if (current === calibrate || current === adjust) {
+    const n = parseInt(find('.calSteps .on')?.textContent, 10);
+    if (joints[n - 2]) return [el, joints[n - 2] + ' Shift를 누르고 다리를 끌면 조금씩 움직여요.'];
+    if (n === 5) return [el, '숫자를 고치려면 «더 보기»에서 «관절 숫자 12개 보기»를 펼쳐요.'];
+  }
   if (current === battery && fake) return [el, '진짜 로봇을 쓸 때는 이렇게 해요. ' + support];
-  if (current === stand && el?.textContent !== '🤖 로봇을 기본 자세로 서게 하기')
+  if (current === stand && el?.textContent !== '🤖 기본 자세로 세우기')
     return [find('.calSteps button:first-child'), '기본 자세로 세우는 단추는 «1. 준비»에 있어요. 이미 세웠다면 다음 단계로 넘어가요.'];
   if (current === stand && el.disabled) return [find(robotLink.sel), '먼저 «② 연결»에서 로봇을 연결하고 공연 프로그램을 넣어요.'];
   if (fake && current === putRobot) return [el, '«💾 저장하고 로봇에 넣기»를 누르면 화면에 저장하고 가짜 로봇에 넣어요.'];
@@ -167,6 +187,8 @@ function hint(current, student, state, inSet) {
     if (current === save) return [find('#codeFoot .pri') || el, save.txt];
   }
   if (current === music || current === delay) return musicHint(current, el);
+  if (current === hub && find(connect.sel)?.textContent === '🎮 가짜 로봇으로 연습')
+    return [el, ctrl + ' 로봇이 없으면 «🎮 가짜 로봇으로 연습»을 눌러요.'];
   if (current === emergency || current === controller || current === connect) return hubHint(current, el, state);
   if (current === team && student)
     return [el, '팀 번호는 컨트롤러와 로봇이 함께 쓰는 번호예요. 선생님이 정해요. 바뀌면 로봇마다 프로그램을 다시 넣어요.'];
@@ -263,7 +285,7 @@ export function coach({ goTab, say = () => {}, blocked, screen, practice, alone 
         message, h('div', { class: 'cBtn', style: 'justify-content:flex-end' }, prev, i < last && button('다음 ▶', next), end));
       document.body.classList.add('coaching'); document.body.append(panel);
       end.focus({ preventScroll: true });
-      let hintAt = name === 'first' && current === play ? performance.now() + 6000 : null;
+      let hintAt = name === 'first' && current === play ? performance.now() + 6000 : null, openedEl = null;
       function track() {
         if (blocked()) return close();
         if (name === 'robots' && document.body.dataset.tab === 'cal') return tour('bot', from);
@@ -273,11 +295,16 @@ export function coach({ goTab, say = () => {}, blocked, screen, practice, alone 
         if (!already && done && i < last && complete()) return next();
         const state = status();
         let [el, txt] = hint(current, student, state, inSet);
+        if (name === 'bot' || current === team) {
+          const fold = el?.closest?.('details.tune');
+          if (fold && !fold.open && el !== fold.firstElementChild) fold.open = true;
+        }
         if (name === 'others' && current === gallery && direction > 0 &&
             find('[data-pick=gallery].on') && find('.cards.tall .card button.pri')) return next();
         if (direction > 0 && current === choose && state.playing) return tour(name, from, steps.indexOf(music));
         if (name === 'others' && i === last && !student && !el)
           txt = '«🎵 곡»에서 춤이 있는 곡을 먼저 가져와요.';
+        if (el && !visible(el) && el !== openedEl) { openedEl = el; reveal(el); }
         if (!visible(el)) {
           if (steps[i + direction]) return move(i + direction);
           el = find('.modeTabs');
@@ -330,15 +357,17 @@ export function coach({ goTab, say = () => {}, blocked, screen, practice, alone 
       find('#top').append(menu);
       student = me.role !== 'teacher';
       if (!seen && !blocked()) find('#top').append(welcome);
-      for (const title of document.querySelectorAll('#view .sbSec:not(.hint) > h2')) {
+      const titles = screen() === 'bot' ? '#view .calPart > summary' : '#view .sbSec:not(.hint) > h2';
+      for (const title of document.querySelectorAll(titles)) {
         const name = title.textContent.startsWith('👀') ? 'others' : screen();
         const n = '①②③④'.indexOf(title.textContent[0]);
+        const second = n === 1 || /^(내 곡|내가 맡은 곡|방의 모든 곡)/.test(title.textContent);
         const index = name === 'bot' ? TOURS.bot.indexOf([robotName, robotLink, calibrate, putRobot][n]) :
           name === 'robots' && title.closest('.hub') ? TOURS.robots.indexOf(hub) :
           name === 'others' ? TOURS.others.indexOf(choose) : name === 'room' ? Math.max(n, 0) : name === 'show' ? TOURS.show.indexOf(add) :
-          name === 'student' && n === 1 ? TOURS.student.indexOf(find(inSet ? '.card.sel' : '.more input[type=checkbox]') ? play : examples) :
-          n === 1 ? (oneList() ? 3 : 4) : 0;
-        title.append(button('?', null, { class: 'coachHelp', 'data-tour': name, 'data-index': index,
+          name === 'student' && second ? TOURS.student.indexOf(find(inSet ? '.card.sel' : '.more input[type=checkbox]') ? play : examples) :
+          second ? (oneList() ? 3 : 4) : 0;
+        title.append(button('?', name === 'bot' ? e => e.preventDefault() : null, { class: 'coachHelp', 'data-tour': name, 'data-index': index,
           'aria-label': title.textContent + ' 따라 하기' }));
       }
     }
