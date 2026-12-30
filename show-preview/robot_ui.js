@@ -333,12 +333,21 @@
   const pop = {
     t: 0, live: false,
     show(cls) { const p = el('flashPop'); if (p) p.className = cls; },
-    open() { clearTimeout(this.t); this.live = true; this.say('프로그램을 준비하는 중…'); },
+    open(to = '로봇') { clearTimeout(this.t); this.live = true; this.percent = 0; this.to = to; this.say('프로그램을 준비하는 중…'); },
     say(html, kind) {
       const p = el('flashPop'); if (!p || !this.live) return;
       const d = document.createElement('div'); d.innerHTML = String(html); d.querySelectorAll('details').forEach(x => x.remove());
       const text = d.textContent.trim(), bad = kind === 'bad' || kind === 'warn' || text.startsWith('⚠'), ok = kind === 'ok' || text.startsWith('✅'), n = /굽는 중… (\d+)%/.exec(text);
-      p.firstElementChild.textContent = text.split(/(?<=[!.])\s/)[0]; p.lastElementChild.style.width = n ? n[1] + '%' : ''; this.show('show' + (bad ? ' bad' : '') + (n ? ' bar' : ''));
+      const fill = p.lastElementChild, bar = n && !bad && !ok;
+      let label = text.split(/(?<=[!.])\s/)[0];
+      if (bar) {
+        this.percent = Math.min(100, Math.max(this.percent, Number(n[1])));
+        label = this.to + '에 넣는 중 ' + this.percent + '%';
+      }
+      p.firstElementChild.textContent = label;
+      fill.firstElementChild.textContent = bar ? label : '';
+      fill.style.width = bar ? this.percent + '%' : '';
+      this.show('show' + (bad ? ' bad' : '') + (bar ? ' bar' : ''));
       if (ok || bad) { this.live = false; clearTimeout(this.t); this.t = setTimeout(() => this.show(''), bad ? 8000 : 4000); }
     },
     end() { if (this.live) { this.live = false; this.show(''); } }
@@ -365,7 +374,7 @@
       ? '연결한 마이크로비트에 로봇 프로그램이 들어 있어요.\n나중에 이 기기를 로봇에 쓰려면 로봇 프로그램을 다시 넣어야 해요.\n\n조종기 프로그램으로 바꿀까요?'
       : '이 마이크로비트에 조종기 프로그램을 넣을까요?\n기존 프로그램은 교체돼요. 사용할 마이크로비트 한 대만 연결해 주세요.';
     if (!confirm(question)) return;
-    const device = reuse ? link.usbDevice : null, tell = say; say = (h, c) => { tell(h, c); pop.say(h, c); }; pop.open();
+    const device = reuse ? link.usbDevice : null, tell = say; say = (h, c) => { tell(h, c); pop.say(h, c); }; pop.open('조종기');
     busy = true; lockFlash(true);
     if (reuse) { lvl.hold = true; clearInterval(hbTimer); for (let i = 0; i < 20 && lvl.reading; i++) await sleep(100); }      // 굽는 동안에는 수평 읽기·«나 여기 있어요» 신호를 멈춘다
     try {
