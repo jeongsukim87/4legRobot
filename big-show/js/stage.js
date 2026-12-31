@@ -5,6 +5,8 @@ const V = 'vendor/studio/', script = src => new Promise((ok, no) => { const s = 
 const get = async (f, how) => { const r = await fetch(V + f); if (!r.ok) throw new Error('3D 로봇 파일을 읽지 못했어요: ' + f); return r[how](); };
 /* 기다리는 동안 로봇은 자기 번호를 보여 준다 — 마이크로비트의 숫자 모양 */
 const DIGIT = ['', '0010001100001000010001110', '1110000010011001000011110', '1111000010001001001001100', '0011001010100101111100010', '1111110000111100000111110', '0001000100011101000101110', '1111100010001000100010000', '0111010001011101000101110', '0111010001011100010001000', '1011110101101011010110111'];
+/* 11번부터는 로봇 화면과 같이 왼쪽 점 = 열 대, 오른쪽 점 = 나머지 (firmware/show_tail.ts 의 번호표시) */
+for (let n = 11; n <= 15; n++) { const d = Array(25).fill('0'); for (let i = 0; i < Math.floor(n / 10); i++) d[i * 5] = '1'; for (let i = 0; i < n % 10; i++) d[i % 5 * 5 + 3 + Math.floor(i / 5)] = '1'; DIGIT.push(d.join('')); }
 
 export class Stage {
   constructor(host, M) { this.host = host; this.M = M; this.robots = []; this.frames = []; this.dirty = true; }
@@ -48,8 +50,8 @@ export class Stage {
     const key = JSON.stringify(list); if (key === this.key) return; this.key = key; const { T, data } = this, N = list.length, many = N !== this.robots.length; this.robots = list;
     if (this.root) { this.scene.remove(this.root); this.own?.forEach(x => x.dispose()); } const R = this.root = new T.Group(); this.own = []; this.scene.add(R);
     const inst = (G, mat, n) => { const m = new T.InstancedMesh(G, mat, n); m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); R.add(m); this.own.push(m); return m; };
-    /* 두 줄까지: 앞줄이 관객 쪽(-x), 관객이 볼 때 왼쪽부터 1번 */
-    const rows = N > 3 ? 2 : 1, per = Math.ceil(N / rows); this.spots = list.map((_, i) => { const row = Math.floor(i / per), n = Math.min(per, N - row * per), k = i % per; return [row * 400 - (rows - 1) * 200, ((n - 1) / 2 - k) * 390]; });
+    /* 세 줄까지: 앞줄이 관객 쪽(-x), 관객이 볼 때 왼쪽부터 1번 */
+    const rows = N > 10 ? 3 : N > 3 ? 2 : 1, per = Math.ceil(N / rows); this.spots = list.map((_, i) => { const row = Math.floor(i / per), n = Math.min(per, N - row * per), k = i % per; return [row * 400 - (rows - 1) * 200, ((n - 1) / 2 - k) * 390]; });
     const edges = N <= 3; this.live = this.packs.filter(p => p.kind !== 'line').map(p => ({ ...p, mesh: inst(p.G, this.mats[p.kind], N) }));
     this.edges = !edges ? [] : this.packs.filter(p => p.kind === 'line').flatMap(p => list.map((_, i) => { const l = new T.LineSegments(p.G, this.mats.line); l.matrixAutoUpdate = false; l.frustumCulled = false; R.add(l); return { ...p, i, l }; }));
     this.face = this.letters.map(l => ({ ...l, mesh: inst(l.G, l.mat, N) })); this.led = inst(this.ledG, this.mats.led, 25 * N); this.neo = inst(this.neoG, this.mats.led, data.neo.length * N); this.col = new T.Color();

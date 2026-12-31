@@ -1,13 +1,13 @@
 /* 실시간 공연: 곡 시각에 맞춰 1~2초 앞의 동작을 컨트롤러로 보내고, 로봇들의 보고를 모아 놓친 것을 다시 보낸다.
    시계(now)와 USB(link)는 밖에서 받는다 — 시험에서는 가짜 시계와 가짜 무선으로 돌린다. */
-import { jobs, motionBytes, lightBytes, clockBytes, readReport, signed, fromHex } from './signal.js';
+import { MOST, ALL, jobs, motionBytes, lightBytes, clockBytes, readReport, signed, fromHex } from './signal.js';
 export const AHEAD = 2000, LEAD = 900;      // 얼마나 앞서 보내나 · 재생을 누르고 음악이 나오기까지 (ms)
 const TWINS = 21;                           // 로봇은 0.5초에 한 번 대답한다(8초에 16번). 이보다 잦으면 같은 번호가 두 대다
 const WINDOW = 38;                          // 로봇이 한 번에 보고할 수 있는 개수(40)보다 조금 적게
 
 export class Live {
   /** link.send(글줄) · now() = 이 컴퓨터의 ms 시계 */
-  constructor({ link, now = () => performance.now(), studio, group = 0 }) { Object.assign(this, { link, now, studio, group }); this.robots = new Map(); this.run = 0; this.on = false; this.tracks = []; this.roles = 0; this.own = null; this.resting = 0; this.part = 1023; this.adjust = 0; this.pings = []; this.pingNo = 0; this.offset = null; this.sentClock = 0; this.lastPing = -1e9; this.clockLine = ''; this.stats = { sent: 0, again: 0 }; this.quiet = 0; this.until = 0; }
+  constructor({ link, now = () => performance.now(), studio, group = 0 }) { Object.assign(this, { link, now, studio, group }); this.robots = new Map(); this.run = 0; this.on = false; this.tracks = []; this.roles = 0; this.own = null; this.resting = 0; this.part = ALL; this.adjust = 0; this.pings = []; this.pingNo = 0; this.offset = null; this.sentClock = 0; this.lastPing = -1e9; this.clockLine = ''; this.stats = { sent: 0, again: 0 }; this.quiet = 0; this.until = 0; }
   /* own = 공연하지 않는 동안 알려 줄 로봇마다의 역할. 스튜디오 조종기로 넣어 둔 곡을 시작할 때 쓴다 */
   /* ---- 시계 맞추기: 가장 빨리 돌아온 답을 믿는다 ---- */
   ping() { const n = this.pingNo = (this.pingNo + 1) % 1000; this.waitPing = { n, at: this.now() }; this.lastPing = this.now(); this.link.send('T' + n); }
@@ -15,7 +15,7 @@ export class Live {
     const p = line.split(',');
     if (p[0] === 'T' && p[1] && this.waitPing?.n === +p[1] && /^\d+$/.test(p[2])) { if (this.#fresh(+p[2])) this.pings = []; const at = this.now(), trip = at - this.waitPing.at; this.pings.push({ trip, off: +p[2] - (this.waitPing.at + trip / 2) }); if (this.pings.length > 20) this.pings.shift(); this.offset = this.pings.reduce((a, b) => b.trip < a.trip ? b : a).off; this.trip = trip; this.waitPing = null; if (this.reborn) this.#again(); }
     else if (p[0] === 'H' && p[1] === 'BIGSHOW' && /^\d+$/.test(p[3])) { if (this.#fresh(+p[3])) { this.pings = []; this.waitPing = null; this.offset = +p[3] - this.now(); this.#again(); } else this.link.send('G' + this.group); }
-    else if (p[0] === 'R' && /^[\da-f]{38}$/i.test(p[1])) { const r = readReport(fromHex(p[1])); if (r && r.no >= 1 && r.no <= 10) this.#report(r, /^-\d{1,3}$/.test(p[2]) ? +p[2] : this.robots.get(r.no)?.rssi ?? -60); }
+    else if (p[0] === 'R' && /^[\da-f]{38}$/i.test(p[1])) { const r = readReport(fromHex(p[1])); if (r && r.no >= 1 && r.no <= MOST) this.#report(r, /^-\d{1,3}$/.test(p[2]) ? +p[2] : this.robots.get(r.no)?.rssi ?? -60); }
     else if (p[0] === 'B') { if (p[1] === 'AB') this.#halt(); this.onButton?.(p[1]); }
   }
   /* 컨트롤러가 다시 켜졌는가(리셋 단추·전원): 그 시계가 있어야 할 자리보다 뒤에 있다 */
@@ -24,7 +24,7 @@ export class Live {
   #again() { this.reborn = false; this.link.send('G' + this.group); this.#clock(true); }
   get ready() { return this.offset !== null; }
   /** 무대에 올린 곡: tls = [A 시간표, B 시간표?], roles·part = 로봇 번호마다 한 비트 */
-  load(tls, { roles = 0, part = 1023 } = {}) { this.tls = tls; this.roles = roles; this.part = part; if (this.on) this.pause(); }
+  load(tls, { roles = 0, part = ALL } = {}) { this.tls = tls; this.roles = roles; this.part = part; if (this.on) this.pause(); }
   /** 곡 시각 t(초)부터 시작. 이 컴퓨터 시계로 «곡 시각 t 가 되는 순간» 을 돌려준다 */
   begin(t, lead = LEAD) {
     const at = this.#from() + lead; this.run = this.run % 15 + 1; this.zero = at - t * 1000; this.from = t; this.stored = 0;

@@ -1,5 +1,5 @@
 /* 컨트롤러 하나가 로봇들을 움직인다: 컨트롤러(USB) 연결 · 실시간으로 보내기 · 로봇 상황판. 보내는 방법은 live.js, 컨트롤러 프로그램은 firmware/controller.ts */
-import { confirmIdle, $, h, act, btn, toast } from './dom.js'; import { Live } from './live.js'; import { FakeLink } from './fake_robots.js'; import { boardHex } from './hex.js'; import { clockWorker, steadyTimers } from './steady.js'; import { keepChip } from './chips.js';
+import { confirmIdle, $, h, act, btn, toast } from './dom.js'; import { Live } from './live.js'; import { ALL } from './signal.js'; import { FakeLink } from './fake_robots.js'; import { boardHex } from './hex.js'; import { clockWorker, steadyTimers } from './steady.js'; import { keepChip } from './chips.js';
 import { prefs } from './store.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms)), connect = async () => { if (!navigator.usb) throw new Error('이 브라우저는 USB 를 쓸 수 없어요. 크롬이나 엣지에서 열어 주세요.'); steadyTimers(); const { createUSBConnection } = await import('../vendor/studio/microbit-connection.js'), c = createUSBConnection({ pauseOnHidden: false }); await c.initialize(); return c; };
 /* 장치 고르기 창을 열고 잇는다. V1 은 이 프로그램이 돌아가지 않는다 */
@@ -173,7 +173,7 @@ export class Concert {
   /* ---- 재생기가 부르는 것 ---- */
   get roles() { return this.roster().reduce((m, r) => m | (r.role === 'B' ? 1 << (r.no - 1) : 0), 0); }
   begin(t) { const roles = this.player.tracks.length > 1 ? this.roles : 0; clearTimeout(this.endT); this.live.load(this.player.tracks.map(k => k.tl), { roles, part: this.part }); return this.live.begin(t); }
-  get part() { let p = 1023; for (const n of this.out) p &= ~(1 << (n - 1)); return p; }
+  get part() { let p = ALL; for (const n of this.out) p &= ~(1 << (n - 1)); return p; }
   follow(t) { this.live?.follow(t); } pause() { clearTimeout(this.endT); this.live?.pause(); }
   finish() { const run = this.live?.run; this.endT = setTimeout(() => { if (this.live && this.live.run === run && !this.player.playing) this.live.pause(); }, 1800); }      // 끝난 뒤 기본 자세로 돌아갈 때까지 조금 더
   stop() { this.live?.stop(); if (this.player.playing || this.player.starting) this.player.pause(); toast('비상 멈춤은 무선이에요. 모두 멈췄는지 눈으로 확인해요', true); }
