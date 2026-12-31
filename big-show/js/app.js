@@ -469,6 +469,24 @@ async function shared() {
 /* ---- 🤖 로봇: 컨트롤러 하나 → 로봇들 ---- */
 const noList = [...Array(10)].map((_, i) => i + 1);
 let botCells = new Map(), kidsKey = '', kidsBox = null;
+let adding = 0;      // «＋ 로봇 추가»를 펼쳤을 때 고른 «모두 몇 대». 0 = 접힘
+const plainName = no => no + '번 로봇';
+const botTitle = r => r.name.startsWith(r.no + '번') ? r.name : `${r.no}번 ${r.name}`;
+/** 만들기만 하고 아직 맞추거나 넣은 적이 없는 로봇 */
+const untouched = r => !!r.id && r.cal.every((v, i) => Math.round(v) === STD[i]) && !putState({ ...r, team: concert.team });
+/** 모두 total 대가 되도록 빈 번호를 앞에서부터 채운다. 저장하지 않은 새 로봇이 있으면 그 번호의 로봇으로 이어 준다 */
+async function makeBots(total) {
+  const list = await store.robots(), used = new Set(list.map(r => r.no)), nos = noList.filter(n => !used.has(n)).slice(0, Math.max(0, total - list.length));
+  if (!nos.length) { adding = 0; return draw(); }
+  await store.saveRobots(nos.map(no => ({ no, name: plainName(no), role: 'A', cal: STD.slice() })));
+  const saved = await store.robots(), r = calib.robot; adding = 0;
+  if (r.dirty && !r.id) {
+    const mine = saved.find(x => x.no === (nos.includes(r.no) ? r.no : !r.no || used.has(r.no) ? nos[0] : 0));
+    if (mine) { Object.assign(r, { id: mine.id, updated: mine.updated, no: mine.no, name: r.name.trim() || mine.name }); calib.keep(); }
+  }
+  if (nos.length === 1) return openBot(saved.find(x => x.no === nos[0]));
+  await draw(); toast(`로봇 ${nos.length}대를 만들었어요. 하나씩 눌러 연결해요`);
+}
 /** 이 로봇이 지금 공연할 수 있는가. 컨트롤러가 있으면 로봇의 대답을, 없으면 이 컴퓨터에서 넣은 기록을 본다 */
 function botState(r, bots) {
   const b = bots?.find(x => x.no === r.no), put = r.id ? putState({ ...r, team: concert.team }) : '';
@@ -480,7 +498,7 @@ function paintBots() {
   if (tab !== 'robots' || inBot || !kidsBox) return; const on = concert.state === 'on', bots = on ? concert.robots() : null, list = [...roster].sort((a, b) => a.no - b.no), extra = (bots || []).filter(b => b.here && !list.some(r => r.no === b.no)).map(b => ({ no: b.no, name: '등록하지 않은 로봇', cal: STD.slice(), role: 'A' })), all = [...list, ...extra], key = JSON.stringify([on, all.map(r => [r.id, r.no, r.name, r.role]), calib.robot.dirty && calib.robot.id]);
   if (key !== kidsKey) { kidsKey = key; botCells = new Map(); const draft = calib.robot.dirty;
     kidsBox.replaceChildren(...all.map(r => { const tag = h('span', { class: 'tag' }), note = h('span', { class: 'small dim note' }), rest = on && btn('쉬기', () => concert.toggle(r.no), '', { title: '이 로봇만 공연에서 쉬게 하기', 'aria-label': `${r.no}번 ${r.name} 이 로봇만 공연에서 쉬게 하기` }); botCells.set(r.no, { tag, note, rest, r });
-        return card(false, () => openBot(r), h('span', { class: 'no' }, r.no), h('button', { type: 'button', class: 't', title: '보정하고 프로그램 넣기', onclick: act(() => openBot(r)) }, h('b', {}, r.name), h('span', { class: 'small dim' }, r.id ? `역할 ${r.role}` + (draft && calib.robot.id === r.id ? ' · 맞추던 값이 있어요' : '') : '눌러서 우리 로봇에 넣기')), tag, rest, h('span', { class: 'dim', 'aria-hidden': 'true' }, '›'), note); }),
+        return card(false, () => openBot(r), h('span', { class: 'no' }, r.no), h('button', { type: 'button', class: 't', title: '보정하고 프로그램 넣기', onclick: act(() => openBot(r)) }, h('b', {}, r.name), h('span', { class: 'small dim' }, r.id ? `역할 ${r.role}` + (draft && calib.robot.id === r.id ? ' · 맞추던 값이 있어요' : !on && untouched(r) ? ' · 눌러서 연결해요' : '') : '눌러서 우리 로봇에 넣기')), tag, rest, h('span', { class: 'dim', 'aria-hidden': 'true' }, '›'), note); }),
       ...(draft && !calib.robot.id ? [card(false, () => openBot(calib.robot), h('span', { class: 'no' }, '＋'), h('button', { type: 'button', class: 't', onclick: act(() => openBot(calib.robot)) }, h('b', {}, calib.robot.name || '새 로봇'), h('span', { class: 'small dim' }, '맞추던 값이 있어요. 이어서 하기')))] : []));
   }
   for (const c of botCells.values()) { const s = botState(c.r, bots), cls = 'tag ' + s.tag; if (c.tag.textContent !== s.say) c.tag.textContent = s.say; if (c.tag.className !== cls) c.tag.className = cls; if (c.note.textContent !== s.note) c.note.textContent = s.note; if (c.note.hidden !== !s.note) c.note.hidden = !s.note; if (c.rest) { const out = concert.out.has(c.r.no), t = out ? '깨우기' : '쉬기'; if (c.rest.textContent !== t) c.rest.textContent = t; const why = out ? '이 로봇을 다시 공연에 넣기' : '이 로봇만 공연에서 쉬게 하기'; if (c.rest.title !== why) { c.rest.title = why; c.rest.setAttribute('aria-label', `${c.r.no}번 ${c.r.name} ${why}`); } } }
@@ -495,9 +513,9 @@ async function openBot(r) {
 calib.goTo = async r => { await openBot(r); if (calib.robot.id === r.id) await calib.meet(); };
 /** 아무 마이크로비트나 꽂고 누르면, 몇 번 로봇인지 알아보고 그 화면을 연다 */
 async function findBot() {
-  if (!await calib.open(true)) return; const p = calib.past, i = calib.info; if (!p?.robot && roster.length >= 10) { await calib.close(); throw new Error('목록에 없는 마이크로비트예요. 로봇은 10대까지라 더 넣을 수 없어요.'); }
-  await openBot(p?.robot || calib.fresh()); if (!inBot) return calib.close(); await calib.meet();
-  toast(p?.robot ? `${p.no}번 «${p.robot.name}»${i?.no ? '이에요' : '으로 쓰던 마이크로비트예요'}` : '처음 보는 마이크로비트예요. 새 로봇으로 시작해요');
+  if (!await calib.open(true)) return; const p = calib.past, i = calib.info, full = roster.length >= 10, blank = (!p || full) && !p?.robot && [...roster].sort((a, b) => a.no - b.no).find(r => untouched(r) && r.id !== calib.robot.id); if (!p?.robot && !blank && full) { await calib.close(); throw new Error('목록에 없는 마이크로비트예요. 로봇은 10대까지라 더 넣을 수 없어요.'); }
+  await openBot(p?.robot || blank || calib.fresh()); if (!inBot) return calib.close(); await calib.meet();
+  toast(p?.robot ? `${p.no}번 «${p.robot.name}»${i?.no ? '이에요' : '으로 쓰던 마이크로비트예요'}` : blank ? `처음 보는 마이크로비트예요. 아직 안 쓴 ${blank.no}번으로 시작해요` : '처음 보는 마이크로비트예요. 새 로봇으로 시작해요');
 }
 async function robots() {
   const list = roster, show = await store.show(), free = noList.filter(n => !list.some(r => r.no === n)), teacher = me.role === 'teacher';
@@ -515,8 +533,17 @@ async function robots() {
   const hub = h('section', { class: 'sbSec hub' }, h('h2', {}, '🎛 컨트롤러'), h('div', { class: 'stack' }, concert.el,
     fold('teamBox', `팀 번호 ${show.team}번`, h('div', { class: 'row small' }, team, h('span', { class: 'dim' }, teacher ? '옆 반과 신호가 섞일 때만 바꿔요.' : '선생님이 정해요.'))), !teacher && concert.tune));
   /* 로봇이 없으면 «로봇 추가»부터 보이게 컨트롤러 칸 위에 둔다 */
+  if (adding && (!teacher || !free.length)) adding = 0;
+  if (adding) adding = Math.max(adding, list.length + 1);
+  const addB = btn('＋ 로봇 추가', async () => {
+    if (!teacher) return openBot(calib.robot.dirty && !calib.robot.id ? calib.robot : calib.fresh());
+    adding = adding ? 0 : list.length + 1; await draw(); if (adding) concert.addCount?.focus();
+  }, !adding && !list.length && !['empty', 'robot'].includes(concert.state) ? 'pri big' : 'big', { disabled: !free.length, title: free.length ? '' : '로봇은 10대까지예요', ...(teacher && { 'aria-expanded': !!adding }) });
+  concert.addRobot = adding ? null : addB;
+  concert.addCount = adding ? h('select', { 'aria-label': '로봇을 모두 몇 대로 할지', onchange: e => { adding = +e.target.value; } }, noList.slice(list.length).map(n => h('option', { value: n, selected: n === adding }, n + '대'))) : null;
+  const addBox = adding > 0 && h('div', { class: 'row addBots' }, h('label', { class: 'row' }, '모두', concert.addCount), btn('만들기', () => makeBots(adding), 'pri'), btn('닫기', async () => { adding = 0; await draw(); }));
   const bots = h('div', { class: list.length ? 'kids' : 'kids first' }, h('section', { class: 'sbSec' }, h('h2', {}, `🤖 로봇들 ${list.length || ''}`), h('div', { class: 'stack' },
-      h('div', { class: 'row' }, concert.addRobot = btn('＋ 로봇 추가', () => openBot(calib.robot.dirty && !calib.robot.id ? calib.robot : calib.fresh()), list.length || ['empty', 'robot'].includes(concert.state) ? 'big' : 'pri big', { disabled: !free.length, title: free.length ? '' : '로봇은 10대까지예요' }), list.length > 0 && btn('🔍 꽂은 로봇 찾기', findBot, 'big', { title: 'USB로 꽂은 마이크로비트가 몇 번 로봇인지 알아보고 그 화면을 열어요' })),
+      h('div', { class: 'row' }, addB, list.length > 0 && btn('🔍 꽂은 로봇 찾기', findBot, 'big', { title: 'USB로 꽂은 마이크로비트가 몇 번 로봇인지 알아보고 그 화면을 열어요' })), addBox,
       list.length > 0 && !teacher && h('p', { class: 'small' }, '⚠ 우리 모둠 로봇만 고쳐요.'), kidsBox,
       fold('importBox', '🕷 스튜디오에서 로봇 가져오기', h('div', { class: 'row' }, btn('🕷 이 브라우저의 스튜디오', async () => addCals((await readHere()).cals), 'big'), filePick('📂 파일', '.json', async ([f]) => addCals(readFile(f.name, await f.text()).cals), false, 'big'))))));
   return list.length ? [hub, bots] : [hint, bots, hub];
@@ -530,7 +557,7 @@ async function bot() {
   const describe = () => { summary.textContent = `— ${r.name.trim() || '새 로봇'} · ${r.no || '?'}번 · 역할 ${r.role}`; };
   describe();
   program = { key: 'cal', tracks: [], robots: [{ no: r.no || 1 }], pose: () => calib.pose() }; const touch = () => { r.dirty = true; calib.keep(); describe(); }, nos = noList.filter(n => !used.has(n) || n === old?.no), st = old && botState(old);
-  const [ln, name] = field('로봇 이름 (예: 1모둠)', { value: r.name, maxLength: 30, oninput: () => { r.name = name.value; touch(); } }), no = h('select', { onchange: () => { r.no = +no.value; touch(); calib.frame(); } }, nos.map(n => h('option', { value: n, selected: n === r.no }, n + '번'))), role = h('select', { onchange: () => { r.role = role.value; touch(); } }, ['A', 'B'].map(x => h('option', { value: x, selected: x === r.role }, x)));
+  const [ln, name] = field('로봇 이름 (예: 1모둠)', { value: r.name, maxLength: 30, oninput: () => { r.name = name.value; touch(); } }), no = h('select', { onchange: () => { const auto = r.name === plainName(r.no); r.no = +no.value; if (auto) name.value = r.name = plainName(r.no); touch(); calib.frame(); } }, nos.map(n => h('option', { value: n, selected: n === r.no }, n + '번'))), role = h('select', { onchange: () => { r.role = role.value; touch(); } }, ['A', 'B'].map(x => h('option', { value: x, selected: x === r.role }, x)));
   const check = () => { if (!name.value.trim()) { calib.parts[0].open = true; name.focus(); throw new Error('로봇 이름을 적어 주세요'); } if (!r.no) throw new Error('로봇 번호 1~10이 모두 찼어요. 안 쓰는 로봇을 지워 주세요.'); if (calib.asking) throw new Error('먼저 위에서 어떤 값으로 맞출지 골라 주세요'); };
   const keepIt = async () => {
     check(); const now = () => JSON.stringify([r.no, r.name, r.role, r.cal]), sent = now(), no = r.no;
@@ -558,7 +585,7 @@ async function bot() {
   calib.found = found;
   calib.typed = typed;
   calib.brief = h('span', { class: 'calBrief row' });
-  const body = [h('div', { class: 'botHead' }, h('button', { type: 'button', onclick: back }, '← 로봇들'), h('b', { class: 'grow' }, old ? `${old.no}번 ${old.name}` : '새 로봇'), st && h('span', { class: 'tag ' + st.tag }, st.say)),
+  const body = [h('div', { class: 'botHead' }, h('button', { type: 'button', onclick: back }, '← 로봇들'), h('b', { class: 'grow' }, old ? botTitle(old) : '새 로봇'), st && h('span', { class: 'tag ' + st.tag }, st.say)),
     part('① 이름', summary, h('div', { class: 'row' }, ln, h('label', { class: 'f', style: 'flex:0 1 76px' }, '번호', no), h('label', { class: 'f', style: 'flex:0 1 60px' }, '역할', role)), h('p', { class: 'small dim' }, '모두 같은 춤이면 A 그대로 둬요.')), part('② 연결', calib.brief, calib.head),
     part('③ 자세 맞추기', null, calib.steps, calib.numbers, calib.warn, calib.nav, more),
     part('④ 저장', null, h('p', { class: 'small dim' }, '안에 있던 프로그램은 지워져요. 끝날 때까지 USB를 빼지 않아요.'), h('div', { class: 'row' }, calib.saveButton = btn('💾 저장하고 로봇에 넣기', async () => { check(); if (calib.state === 'opening' || !calib.link && !await calib.open(true)) return; if (!await calib.sure()) return; await keepIt(); if (r.dirty) throw new Error('저장하는 사이에 값이 바뀌었어요. 한 번 더 눌러 주세요.'); await calib.flash(); await draw(); toast(`${calib.robot.no}번 로봇에 넣고 확인했어요`); }, 'big'), btn('화면에만 저장', async () => { await keepIt(); await draw(); if (r.dirty) toast('저장하는 사이에 고친 값이 있어요. 한 번 더 눌러 저장해요.', true); else toast('저장했어요'); }, 'big')),

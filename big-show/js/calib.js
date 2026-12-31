@@ -119,7 +119,10 @@ export class Calib {
   /** 연결한 로봇의 값과 화면의 값이 다르면 어느 쪽을 쓸지 묻는다 — 마이크로비트를 다른 몸에 끼웠을 수도 있다 */
   async meet() {
     const i = this.info; this.asking = false;
-    if (i) { const list = await this.store.robots(), mine = i.no && list.find(r => r.no === i.no); if (!this.robot.dirty && mine && this.robot.id === mine.id) this.take(mine); else if (!this.robot.dirty && !this.robot.id) this.take({ ...this.fresh(), cal: i.cal.slice(), no: i.no && !mine ? i.no : this.robot.no, role: i.role || 'A' }); this.asking = !same(i.cal, this.cal) || !!(i.no && this.robot.no && i.no !== this.robot.no); }
+    if (i) { const list = await this.store.robots(), mine = i.no && list.find(r => r.no === i.no); if (!this.robot.dirty && mine && this.robot.id === mine.id) this.take(mine); else if (!this.robot.dirty && !this.robot.id) this.take({ ...this.fresh(), cal: i.cal.slice(), no: i.no && !mine ? i.no : this.robot.no, role: i.role || 'A' });
+      /* 만들기만 한 로봇에 스튜디오에서 맞춘 로봇을 꽂으면 그 값을 그대로 쓴다. 표준값과 견주어 고르게 하지 않는다 */
+      if (!i.no && !this.robot.dirty && this.robot.id && same(this.robot.cal, this.std) && !same(i.cal, this.std) && !putAll()[this.robot.no]) { this.robot.cal = i.cal.slice(); this.robot.dirty = true; this.keep(); }
+      this.asking = !same(i.cal, this.cal) || !!(i.no && this.robot.no && i.no !== this.robot.no); }
     await this.redraw(); if (this.ready && !this.asking) this.push();
   }
   /** 고르는 것은 보정값뿐이다. 번호는 지금 보고 있는 로봇의 것 그대로 — 여기서 번호까지 바꾸면 두 대가 같은 번호가 된다 */
