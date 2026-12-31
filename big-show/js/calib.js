@@ -16,7 +16,7 @@ const STEPS = [
   ['허리', 0, 'top', '위에서 보며 주황색 허리 4개를 화면과 똑같이 맞춰요.'],
   ['허벅지', 1, 'side', '옆에서 보며 주황색 허벅지 4개를 화면과 똑같이 맞춰요.'],
   ['무릎', 2, 'side', '옆에서 보며 주황색 무릎 4개를 화면과 똑같이 맞춰요.'],
-  ['점검', null, 'iso', '앉기와 앞다리 들기가 화면과 같은지 봐요. 다르면 앞 단계에서 다시 맞춰요.'],
+  ['점검', null, 'iso', '몸통을 받치고 관절에서 손을 떼요. 앉기와 앞다리 들기가 화면과 같은지 봐요. 다르면 앞 단계에서 다시 맞춰요.'],
 ];
 
 export class Calib {
@@ -60,6 +60,7 @@ export class Calib {
   undo(redo) {
     if (this.dragging || this.flashing) return; if (this.asking) return toast('먼저 위에서 어떤 값으로 맞출지 골라 주세요', true);
     const from = redo ? this.redos : this.undos, was = this.cal.slice(); if (!from.length) return toast(redo ? '다시 할 것이 없어요' : '되돌릴 것이 없어요');
+    if (!this.#jump(from.at(-1))) return;
     (redo ? this.undos : this.redos).push(was); this.#fill(from.pop());
     const d = this.cal.flatMap((v, i) => Math.round(v) === Math.round(was[i]) ? [] : [i]); toast((redo ? '다시 했어요' : '되돌렸어요') + (d.length === 1 ? ` · ${nameOf(d[0])} ${Math.round(was[d[0]])}° → ${Math.round(this.cal[d[0]])}°` : d.length ? ` · 관절 ${d.length}개` : ''));
   }
@@ -72,11 +73,17 @@ export class Calib {
   }
   /** 로봇이 연결돼 있을 때 한꺼번에 크게 바뀌면 먼저 묻는다 */
   #jump(cal) { const d = Math.round(Math.max(...cal.map((v, i) => Math.abs(v - this.cal[i])))); return !this.ready || d <= 15 || confirmIdle(`한 번에 ${d}° 바뀌어요. 로봇이 크게 움직이니 몸통을 받치고 손가락을 떼요. 계속할까요?`); }
+  #blockEdit() {
+    if (!this.flashing) return false;
+    this.paint();
+    toast('프로그램을 넣는 중이에요. 끝난 뒤 바꿔 주세요.', true);
+    return true;
+  }
   /** 12개를 한꺼번에 바꾼다. 그만두면 false */
-  replace(cal, ask = true) { if (this.asking) { toast('먼저 위에서 어떤 값으로 맞출지 골라 주세요', true); return false; } if (ask && !this.#jump(cal)) return false; if (!same(cal, this.cal)) this.remember(); this.#fill(cal); return true; }
+  replace(cal, ask = true) { if (this.#blockEdit()) return false; if (this.asking) { toast('먼저 위에서 어떤 값으로 맞출지 골라 주세요', true); return false; } if (ask && !this.#jump(cal)) return false; if (!same(cal, this.cal)) this.remember(); this.#fill(cal); return true; }
   /** 숫자를 쳐서 바꾼다 */
-  type(i, v) { const next = this.cal.slice(); next[i] = Math.max(0, Math.min(180, Math.round(v))); if (!this.asking && Number.isFinite(v) && !this.#jump(next)) { this.rows[i].input.value = Math.round(this.cal[i]); return this.paint(); } this.set(i, v); }
-  set(i, v, joined) { if (!Number.isFinite(v)) return this.paint(); const want = Math.round(v); v = Math.max(0, Math.min(180, want)); if (want !== v) toast('서보 각도는 0~180° 까지예요'); if (this.asking) { this.paint(); return toast('먼저 위에서 어떤 값으로 맞출지 골라 주세요', true); } if (!joined && v !== this.cal[i]) this.remember(); this.cal[i] = v; this.robot.dirty = true; this.drop(); this.extra = zero; this.keep(); this.paint(); this.push(); }
+  type(i, v) { if (this.#blockEdit()) return; const next = this.cal.slice(); next[i] = Math.max(0, Math.min(180, Math.round(v))); if (!this.asking && Number.isFinite(v) && !this.#jump(next)) { this.rows[i].input.value = Math.round(this.cal[i]); return this.paint(); } this.set(i, v); }
+  set(i, v, joined) { if (this.#blockEdit()) return; if (!Number.isFinite(v)) return this.paint(); const want = Math.round(v); v = Math.max(0, Math.min(180, want)); if (want !== v) toast('서보 각도는 0~180° 까지예요'); if (this.asking) { this.paint(); return toast('먼저 위에서 어떤 값으로 맞출지 골라 주세요', true); } if (!joined && v !== this.cal[i]) this.remember(); this.cal[i] = v; this.robot.dirty = true; this.drop(); this.extra = zero; this.keep(); this.paint(); this.push(); }
   /** 공연 곡이 이 서보를 끝까지 밀어 넣는가. 표준값에서도 넘으면 곡이 일부러 그러는 것이라 알리지 않는다 */
   #over(i) { const n = this.need, out = v => v + n.lo[i] < 0 || v + n.hi[i] > 180; return !!n && out(this.cal[i]) && !out(this.std[i]); }
   paint() {
@@ -87,6 +94,8 @@ export class Calib {
   }
 
   /* ---- 로봇과 말하기: 한 번에 하나씩, 답을 받고 다음 것 ---- */
+  // HELLO는 프로그램에 넣은 값 대신 마지막 CALH 값을 답할 수 있다.
+  #temporary = new Set();
   #line(l) { if (/^(OK|ERR|ACC,|HB,|HI,|H,BIGSHOW)/.test(l)) this.answer?.(l); }
   ask(text, want, wait = 1500) {
     const link = this.link, stops = this.stops;
@@ -97,15 +106,22 @@ export class Calib {
         const done = l => { clearTimeout(t); this.answer = null; ok(l); };
         const t = setTimeout(() => done(null), wait);
         this.answer = l => { if (l === null || want.test(l)) done(l); };
+        if (link.serial && text.startsWith('CALH,') && this.info && text !== 'CALH,' + this.info.cal.map(Math.round).join(',')) this.#temporary.add(link.serial);
         link.send(text);
       });
     });
     this.busy = job.catch(() => null); return job;
   }
+  #stopped(stops) {
+    this.again = false;
+    this.endDrag?.();
+    if (this.checking) { this.checking = null; this.frame(); }
+    if (stops === this.stops) toast('로봇에서 멈춤을 눌러 그 자리에 서 있어요. 다리를 다시 끌거나 숫자를 바꾸면 움직여요.', true);
+  }
   /** 지금 값을 로봇에 보낸다. 끄는 동안 여러 번 불려도 마지막 값만 간다 */
   async push() {
     if (!this.ready || this.asking) return; this.again = true; if (this.pushing) return; this.pushing = true;
-    try { while (this.again && this.ready) { this.again = false; const cal = this.cal.map(Math.round), r = await this.ask('CALH,' + cal.join(','), /^(OK|ERR)/, 6000); if (r === 'ERR,BUSY') toast('로봇이 공연 중이에요. 공연을 멈추고 다시 해 주세요.', true); else if (!r && this.ready) this.#lost('로봇이 대답하지 않아요. 케이블을 보고 다시 연결해 주세요.'); } } finally { this.pushing = false; }
+    try { while (this.again && this.ready) { this.again = false; const stops = this.stops, cal = this.cal.map(Math.round), r = await this.ask('CALH,' + cal.join(','), /^(OK|ERR)/, 6000); if (r === 'ERR,STOP') return this.#stopped(stops); if (r === 'ERR,BUSY') toast('로봇이 공연 중이에요. 공연을 멈추고 다시 해 주세요.', true); else if (!r && this.ready) this.#lost('로봇이 대답하지 않아요. 케이블을 보고 다시 연결해 주세요.'); } } finally { this.pushing = false; }
   }
   async #ping() { if (!this.ready || !this.active || this.flashing || this.pinging) return; this.pinging = true; try { const ok = await this.ask('PING', /^(OK|ERR)/); this.silent = ok ? 0 : (this.silent || 0) + 1; if (this.silent > 2 && this.ready) this.#lost('로봇이 대답하지 않아요. 케이블을 보고 다시 연결해 주세요.'); } finally { this.pinging = false; } }
   #lost(m) { toast(m, true); this.close(); }
@@ -148,7 +164,8 @@ export class Calib {
     if (!link || this.link !== link) return null;
     this.wasCtrl = !!l?.startsWith('H,'); if (this.wasCtrl && this.still) throw new Error('이건 컨트롤러로 쓰던 마이크로비트예요. 로봇으로 바꾸려면 «② 연결»에서 먼저 연결해 주세요.');
     const a = (l || '').split(','), cal = a[0] === 'HB' ? a.slice(5) : a.slice(-12); this.info = l && okCal(cal) ? { cal: cal.map(Number), ...(a[0] === 'HB' && { fw: +a[1], no: +a[2], role: a[3] === '1' ? 'B' : 'A', team: +a[4] }) } : null; if (!this.flashing) this.had = this.info?.cal.slice() || null;      // 프로그램을 새로 넣어도 연결할 때 있던 값은 남겨 둔다
-    if (this.info?.fw === FW && this.info.no && !(this.link instanceof FakeBot)) putDone(this.info); if (this.info?.no) keepChip(this.link.serial, { no: this.info.no, team: this.info.team }); const no = this.info?.no || chipOf(this.link.serial)?.no; this.past = no ? { no, robot: (await this.store.robots().catch(() => [])).find(r => r.no === no) } : null; if (this.link !== link) return null; this.silent = 0; this.state = !this.info ? 'none' : a[0] === 'HB' ? 'on' : a[0] === 'HI' ? 'studio' : 'none'; return this.info;
+    if (this.flashing) this.#temporary.delete(link.serial);
+    if (this.info?.fw === FW && this.info.no && !this.#temporary.has(link.serial) && !(this.link instanceof FakeBot)) putDone(this.info); if (this.info?.no) keepChip(this.link.serial, { no: this.info.no, team: this.info.team }); const no = this.info?.no || chipOf(this.link.serial)?.no; this.past = no ? { no, robot: (await this.store.robots().catch(() => [])).find(r => r.no === no) } : null; if (this.link !== link) return null; this.silent = 0; this.state = !this.info ? 'none' : a[0] === 'HB' ? 'on' : a[0] === 'HI' ? 'studio' : 'none'; return this.info;
   }
   /** 연결한 로봇의 값과 화면의 값이 다르면 어느 쪽을 쓸지 묻는다 — 마이크로비트를 다른 몸에 끼웠을 수도 있다 */
   async meet() {
@@ -161,7 +178,7 @@ export class Calib {
     await this.redraw(); if (this.ready && !this.asking) this.push();
   }
   /** 고르는 것은 보정값뿐이다. 번호는 지금 보고 있는 로봇의 것 그대로 — 여기서 번호까지 바꾸면 두 대가 같은 번호가 된다 */
-  async choose(robotSide) { const i = this.info; if (robotSide) { if (!same(i.cal, this.cal)) this.remember(); const kept = (await this.store.robots()).find(r => r.id === this.robot.id); this.robot.cal = i.cal.slice(); this.robot.dirty ||= !kept || !same(kept.cal, i.cal); this.keep(); } this.asking = this.spare = false; await this.redraw(); this.push(); }
+  async choose(robotSide) { const i = this.info; if (!robotSide && !this.#jump(i.cal)) return; if (robotSide) { if (!same(i.cal, this.cal)) this.remember(); const kept = (await this.store.robots()).find(r => r.id === this.robot.id); this.robot.cal = i.cal.slice(); this.robot.dirty ||= !kept || !same(kept.cal, i.cal); this.keep(); } this.asking = this.spare = false; await this.redraw(); this.push(); }
   /** 로봇 안의 값과 화면의 값이 어디가 다른지 */
   #gap(i) { const d = i ? i.cal.map((v, k) => [k, v, this.cal[k]]).filter(([, v, w]) => Math.round(v) !== Math.round(w)) : []; return d.length > 0 && (this.gap = h('details', { class: 'tune', open: this.gap?.open }, h('summary', {}, `값이 다른 관절 ${d.length}개`), h('p', { class: 'small' }, '로봇 → 화면: ' + d.map(([k, v, w]) => `${nameOf(k)} ${Math.round(v)}° → ${Math.round(w)}°`).join(', ')))); }
   async close() { const l = this.link; this.link = null; this.state = 'off'; this.asking = this.spare = false; this.stood = this.checked = false; this.gap = this.had = null; this.wasCtrl = false; this.level.reset(); this.answer?.(null); this.extra = zero; clearTimeout(this.checkT); this.checking = null; this.frame(); this.show(); await l?.close(); }
@@ -235,7 +252,7 @@ export class Calib {
     const label = (e, i, more = '') => { const r = $('main').getBoundingClientRect(), z = this.stage.uiZoom; tip.textContent = `${nameOf(i)} (서보 ${i + 1}) · ${Math.round(this.cal[i])}°${more}`; tip.hidden = false; tip.style.left = Math.max(8, Math.min((e.clientX - r.left) / z + 14, r.width / z - tip.offsetWidth - 8)) + 'px'; tip.style.top = Math.max(8, Math.min((e.clientY - r.top) / z + 16, r.height / z - tip.offsetHeight - 8)) + 'px'; }, on = () => this.touchable;
     cv.addEventListener('pointerdown', e => { if (e.button !== 0 || !on()) return; const D = this.pose().D, hit = this.stage.pick(e.clientX, e.clientY, D); if (!hit) return; e.stopImmediatePropagation(); e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch { /* 가짜 이벤트 */ } this.extra = zero; this.hold = this.stage.z; this.show(); const i = hit.m; this.dragging = true; over3d.hover(hit.leg); drag = { i, from: this.cal[i], move: this.stage.grab(hit, e.clientX, e.clientY, this.pose().D, -this.cal[i], 180 - this.cal[i]) }; this.stage.mark([hit.link]); label(e, i); }, true);
     cv.addEventListener('pointermove', e => { if (drag) { const v = Math.max(0, Math.min(180, Math.round(drag.from + drag.move(e.clientX, e.clientY, e.shiftKey ? .25 : 1)))), d = v - this.std[drag.i]; if (v !== this.cal[drag.i]) { this.set(drag.i, v, drag.moved); drag.moved = true; } over3d.hover(hit3(drag.i)); label(e, drag.i, d ? ` (표준에서 ${d > 0 ? '+' : '−'}${Math.abs(d)})` : ''); return; } if (e.buttons || !on()) { tip.hidden = true; light(null); return; } const now = performance.now(); if (now - over < 80) return; over = now; const hit = this.stage.pick(e.clientX, e.clientY, this.pose().D); cv.style.cursor = hit ? 'grab' : ''; light(hit?.link ?? null); over3d.hover(hit ? hit.leg : null); if (hit) label(e, hit.m); else tip.hidden = true; });
-    const end = () => { if (!drag) return; drag = null; this.dragging = false; lit = null; this.hold = null; tip.hidden = true; this.#mark(); this.show(); }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', () => { if (!drag) { tip.hidden = true; cv.style.cursor = ''; light(null); over3d.hover(null); } });
+    const end = this.endDrag = () => { if (!drag) return; drag = null; this.dragging = false; lit = null; this.hold = null; tip.hidden = true; this.#mark(); this.show(); }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', () => { if (!drag) { tip.hidden = true; cv.style.cursor = ''; light(null); over3d.hover(null); } });
   }
 
   /* ---- 화면 ---- */
