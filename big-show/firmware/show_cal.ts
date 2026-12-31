@@ -4,6 +4,7 @@
 /*  PING               → OK        (꽂아 두고 맞추는 동안 계속 와요)              */
 /*  CALH,a1..a12       보정값을 바꾸고 그 자세로 → OK   (스튜디오와 같은 말)       */
 /*  POSE,d1..d12,단계   기본 자세에서 d 만큼 움직인 자세로 → OK                    */
+/*  ACC                → ACC,x,y,z  기울기 센서값 (수평 확인. 스튜디오와 같은 말)  */
 /*  STOP               움직이던 것을 그 자리에서 멈추기 → ERR,STOP                */
 /*  전원을 끄면 바꾼 값은 사라져요. 남기려면 프로그램을 다시 넣어요.                */
 /* ========================================================================== */
@@ -56,6 +57,9 @@ function 보정한줄(글: string) {
     } else if (말 == "PING") {
         손본때 = input.runningTime()
         serial.writeLine("OK")
+    } else if (말 == "ACC") {
+        손본때 = input.runningTime()
+        serial.writeLine("ACC," + input.acceleration(Dimension.X) + "," + input.acceleration(Dimension.Y) + "," + input.acceleration(Dimension.Z))
     } else if (말 == "STOP") {
         손본때 = input.runningTime()
         자세그만()

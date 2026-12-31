@@ -21,7 +21,7 @@ export class Stage {
     s.add(new T.HemisphereLight(0xffffff, 0x3a3f55, .95)); const l1 = new T.DirectionalLight(0xffffff, .9); l1.position.set(120, -220, 320); const l2 = new T.DirectionalLight(0xffffff, .35); l2.position.set(-200, 150, -100); s.add(l1, l2);
     this.build(); this.setRobots([{}]); this.view('iso');
     new ResizeObserver(() => this.resize()).observe(this.host); this.resize();
-    const loop = () => { requestAnimationFrame(loop); if (document.hidden) return; this.onTick?.(); o.update(); if (this.dirty) { this.dirty = false; r.render(s, c); } }; loop();
+    const loop = () => { requestAnimationFrame(loop); if (document.hidden) return; this.onTick?.(); o.update(); if (this.dirty) { this.dirty = false; r.render(s, c); this.onDraw?.(); } }; loop();
   }
   /* 떠 온 모양을 [마디 × 막대 × 재질] 묶음으로 합친다 */
   build() {
@@ -82,6 +82,9 @@ export class Stage {
     if (!this.live) return; const hot = o => { const m = o.clone(); m.color = new this.T.Color(0xff8a00); m.emissive = new this.T.Color(0xff7a00); m.emissiveIntensity = .3; return m; }; this.hot ??= { flat: hot(this.mats.flat), smooth: hot(this.mats.smooth) };
     for (const p of this.live) p.mesh.material = (links.includes(p.link) ? this.hot : this.mats)[p.kind]; this.dirty = true;
   }
+  /** 첫 로봇의 마디 위의 점 → 무대의 자리 → 화면의 자리(#main 안의 px) */
+  world(links, link, p) { const q = apply(links[link], p), [x, y] = this.spots[0]; return [q[0] + x, q[1] + y, q[2] + this.z]; }
+  screen(p) { const v = new this.T.Vector3(...p).project(this.camera), r = this.host.getBoundingClientRect(), z = this.uiZoom; return { x: (v.x + 1) / 2 * r.width / z, y: (1 - v.y) / 2 * r.height / z }; }
   /** 화면의 이 자리에 있는 다리 마디(첫 로봇) → { m: 서보 0~11, link, p: 마디 위의 자리 } */
   pick(x, y, D) {
     if (!this.live) return null; const { T } = this, r = this.renderer.domElement.getBoundingClientRect(), ray = this.ray ??= new T.Raycaster(); ray.setFromCamera(new T.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), this.camera);
