@@ -25,6 +25,28 @@ function 준비(번호: number, 남은: number) {
     대기 = true
 }
 
+/* 서보판은 배터리로 켜져요. USB 로 먼저 켠 로봇은 그때 서보판이 꺼져 있어서, 배터리를 켜도 서보판이 잠들어 있어요. */
+/* 잠든 서보판을 찾으면 지금 자세의 각도를 먼저 적어 준 뒤 깨워요 — 가운데(90도)로 튀지 않고 바로 자세를 잡아요. */
+const 서보판 = 0x6A
+let 서보판본때 = 0
+function 서보판쓰기(칸: number, 값: number) {
+    const b = control.createBuffer(2)
+    b[0] = 칸
+    b[1] = 값
+    return pins.i2cWriteBuffer(서보판, b)
+}
+function 서보판깨우기() {
+    const b = control.createBuffer(1)
+    b[0] = 0
+    if (pins.i2cWriteBuffer(서보판, b) != 0) { return }                      // 아직 배터리가 꺼져 있어요
+    if ((pins.i2cReadBuffer(서보판, 1)[0] & 16) == 0) { return }             // 벌써 깨어 있어요
+    if (서보판쓰기(0xFE, 0x85) != 0) { return }                               // 1초에 50번
+    전부쓰기 = true
+    Work(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)
+    전부쓰기 = false
+    서보판쓰기(0, 1)
+}
+
 function 번호표시() {
     led.stopAnimation()
     if (로봇번호 < 10) {
@@ -57,7 +79,8 @@ radio.onReceivedNumber(function (받은수) {
 input.onButtonPressed(Button.AB, function () { if (상태 == 3 || 실시간) { 나만멈춤() } else { 멈춤() } })
 
 실시간비우기()
-strip.setBrightness(20)
+strip.configure(15)              // 네 핀(P1·P2·P8·P13) 모두 켜요
+strip.setBrightness(40)
 strip.showColor(0)
 if (!(팀번호 >= 0 && 팀번호 <= 50)) { 팀번호 = 0 }
 radio.setGroup(4 * 팀번호)
@@ -89,6 +112,8 @@ basic.forever(function () {
         늦음 = 0
         마지막수신 = input.runningTime()
         basic.clearScreen()
+        strip.configure(15)
+        strip.setBrightness(40)
         곡실행(곡번호)
         neoStop()
         복귀()
@@ -108,6 +133,9 @@ basic.forever(function () {
         번호표시()
     } else if (자세요청 > 0) {
         자세로()
+    } else if (!대기 && input.runningTime() - 서보판본때 > 300) {
+        서보판본때 = input.runningTime()
+        서보판깨우기()
     }
     basic.pause(5)
 })

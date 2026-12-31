@@ -58,9 +58,9 @@ export class Lights {
     return { neo: this.neo, bits: this.mat ? this.M.matrix.frame(this.mat.s, (t - this.mat.t) * 1000) : null };
   }
 }
-/** 이 곡이 쓰는 네오픽셀 막대 번호 (0 앞왼쪽 · 1 앞오른쪽 · 2 뒤왼쪽 · 3 뒤오른쪽). 불빛 코드가 없으면 [] */
+/** 이 곡이 쓰는 네오픽셀 막대 번호 (0 앞왼쪽 · 1 앞오른쪽 · 2 뒤왼쪽 · 3 뒤오른쪽). 핀을 고르지 않은 곡은 네 막대 모두. 불빛 코드가 없으면 [] */
 export function barsOf(song, NP) {
   const lines = (song.sections || []).flatMap(s => String(s.code || '').replace(/\/\*[\s\S]*?\*\//g, '').split('\n')).map(l => l.replace(/\/\/.*$/, '').trim()), conf = lines.map(l => NP.command(l)).find(x => x?.pins);
   if (conf) return conf.pins.map(p => NP.pins.indexOf(p)).filter(i => i >= 0);
-  return lines.some(l => NP.read(l) || NP.command(l) || /^strip\s*\.\s*(?:showColor|setBrightness)/.test(l)) ? [0, 1] : [];
+  return lines.some(l => NP.read(l) || NP.command(l) || /^strip\s*\.\s*(?:showColor|setBrightness)/.test(l)) ? [0, 1, 2, 3] : [];
 }
