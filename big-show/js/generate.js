@@ -1,6 +1,7 @@
 /* 곡들 → 로봇 프로그램(main.ts). Work 는 압축하지 않고 쓴 그대로 넣는다.
    화면과 시험(node)이 같이 쓴다. 스튜디오의 불빛·표정 해석기(NeoPalette·StudioMatrix)는 밖에서 받는다. */
 
+import { dim } from './signal.js';
 const NUM = String.raw`-?(?:\d+(?:\.\d+)?|\.\d+)`;
 const WORK = new RegExp(String.raw`^Work\s*\(\s*(${NUM}(?:\s*,\s*${NUM}){11,12})\s*\)\s*;?$`);
 const FOR = /^for\s*\(\s*(?:let|var|const)\s+([A-Za-z_]\w*)\s*=\s*(\d+)\s*;\s*\1\s*(<=?)\s*(\d+)\s*;\s*\1\s*(?:\+\+|\+=\s*1)\s*\)\s*\{$/;
@@ -42,12 +43,12 @@ export function convert(code, studio = {}) {
       if (a.length === 12 && a.every(x => new RegExp(`^${NUM}$`).test(x))) { put(`WorkLst = [${a.join(', ')}]`, note); return; }
     }
     if (/^(?:let|const|var)\s+strip\s*=\s*neopixel\.create\s*\(.*\)\s*;?$/.test(line)) return;      // 불빛 준비는 로봇 프로그램이 이미 한다
-    if ((m = /^strip\.setBrightness\s*\(\s*(\d+)\s*\)\s*;?$/.exec(line))) { put(`strip.setBrightness(${Math.min(255, +m[1])})`, note); return; }
+    if ((m = /^strip\.setBrightness\s*\(\s*(\d+)\s*\)\s*;?$/.exec(line))) { put(`strip.setBrightness(${dim(+m[1])})`, note); return; }
     if ((m = /^strip\.showColor\s*\(\s*neopixel\.rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)\s*;?$/.exec(line))) { put(`strip.showColor(neopixel.rgb(${m[1]}, ${m[2]}, ${m[3]}))`, note); return; }
     const { NeoPalette: neo, StudioMatrix: matrix } = studio;
     const light = neo?.command(line);
     if (light) {
-      put(light.mask ? `strip.configure(${light.mask})` : light.t === 'led' ? `strip.showColor(neopixel.rgb(${light.c.join(', ')}), false, ${light.target})` : `불빛밝기(${light.v}, ${light.target})`, note); return;
+      put(light.mask ? `strip.configure(${light.mask})` : light.t === 'led' ? `strip.showColor(neopixel.rgb(${light.c.join(', ')}), false, ${light.target})` : `불빛밝기(${dim(light.v)}, ${light.target})`, note); return;
     }
     const n = neo?.read(line), x = n || matrix?.read(line);
     if (x && !x.during) {

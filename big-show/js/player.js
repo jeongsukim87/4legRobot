@@ -61,7 +61,7 @@ export class Player {
     const slow = setTimeout(() => { if (n === this.turn) { this.setMusic(null); this.coming = true; this.songB.textContent = '⬇ 음악 받는 중…'; } }, 300), m = await music.find(this.tracks[0].song).catch(() => null); clearTimeout(slow); if (m?.why && n === this.turn) toast(m.why, true); if (n === this.turn && key === this.key) { this.musicText = text; this.setMusic(m); }
   }
   plan(t) { t.tl = timeline(t.song, this.M); t.light = new Lights(t.tl, this.M); t.bars = barsOf(t.song, window.NeoPalette); }
-  robots() { const list = this.p?.robots?.length ? this.p.robots : [{}]; this.stage.setRobots?.(list.map(r => ({ ...r, track: this.tracks[r.track] ? r.track : 0, bars: this.neoOn === false ? [] : (this.tracks[r.track] || this.tracks[0])?.bars.length ? (this.tracks[r.track] || this.tracks[0]).bars : this.neoOn ? [0, 1] : [] }))); this.last = null; this.neoButton(); }
+  robots() { const list = this.p?.robots?.length ? this.p.robots : [{}]; this.stage.setRobots?.(list.map(r => ({ ...r, track: this.tracks[r.track] ? r.track : 0, bars: this.neoOn === false ? [] : (this.tracks[r.track] || this.tracks[0])?.bars.length ? (this.tracks[r.track] || this.tracks[0]).bars : this.neoOn ? [0, 1, 2, 3] : [] }))); this.last = null; this.neoButton(); }
   neoButton() { const on = this.neoOn ?? this.tracks.some(t => t.bars.length), b = $('bNeo'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '💡 네오픽셀 켜짐' : '💡 네오픽셀'; }
   toggleNeo() { this.neoOn = !(this.neoOn ?? this.tracks.some(t => t.bars.length)); this.robots(); this.apply(); }
   /* ---- 음원 ---- */

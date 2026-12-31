@@ -1,6 +1,8 @@
 /* 실시간 공연의 신호 만들기·읽기 (19바이트 한 묶음). 받는 쪽은 firmware/show_live.ts — 약속은 docs/메시지.md */
 import { poseAt } from './timeline.js';
 export const BIAS = 2000, MAXSEQ = 4096;
+/* 네 핀(P1·P2·P8·P13)의 불빛을 모두 켜고, 밝기는 곡에 더 크게 적혀 있어도 40까지만 쓴다. 로봇이 켜질 때 값은 firmware/show_tail.ts */
+export const ALLPINS = 15, BRIGHT = 40, dim = v => Math.max(0, Math.min(BRIGHT, Math.round(v)));
 const HX = '0123456789ABCDEF';
 export const toHex = b => { let s = ''; for (const v of b) s += HX[v >> 4] + HX[v & 15]; return s; };
 export const fromHex = s => Uint8Array.from(s.match(/../g) || [], x => parseInt(x, 16));
@@ -29,7 +31,7 @@ export function readReport(b) {
 
 /** 불빛·표정 명령 하나 → 신호 조각들 */
 export function lightParts(s, { NeoPalette: neo, StudioMatrix: matrix }) {
-  if (s.t === 'bright') return s.mask ? [{ sub: 0, data: [s.mask] }] : [{ sub: 2, data: [Math.min(255, Math.round(s.v)), s.target || 0] }];
+  if (s.t === 'bright') return s.mask ? [{ sub: 0, data: [s.mask] }] : [{ sub: 2, data: [dim(s.v), s.target || 0] }];
   if (s.t === 'led') return [{ sub: 1, data: [...s.c, s.target || 0] }];
   if (s.t === 'neoanim') { const [k, r, g, b, ms = 0, s10 = 10] = neo.packet(s.animation), d = new Uint8Array(8); d.set([k, r, g, b]); put(d, 4, ms, 3); d[7] = s10; return [{ sub: 3, data: d }]; }
   if (s.t === 'matrix') {
@@ -44,6 +46,7 @@ export function jobs(tl, from, studio, { lead = 600, tail = true } = {}) {
   const out = [], start = from * 1000; out.push({ ms: start - lead, pose: poseAt(tl, from), sp: 14, delay: 20 });
   const now = {}; for (const e of tl.lights) if (e.t < from) now[e.s.mask ? 'pins' : e.s.t === 'neoanim' ? 'led' : e.s.t] = e;
   const face = now.matrix, rest = face?.s.loopMs ? Math.round(face.t * 1000 + face.s.loopMs - start) : 0; if (rest > 0) now.face = { s: { ...face.s, loopMs: rest + 50 } };      // 반복하는 표정은 남은 만큼만 이어 한다
+  if (tl.lights.length) { now.pins ||= { s: { t: 'bright', mask: ALLPINS } }; now.bright ||= { s: { t: 'bright', v: BRIGHT } }; }      // 앞 곡의 핀·밝기가 남지 않게
   for (const k of ['pins', 'bright', 'led', 'face']) if (now[k]) for (const p of lightParts(now[k].s, studio)) out.push({ ms: start - 50, ...p });
   const half = tl.steps.find(s => s.move && s.at < from - .001 && s.at + s.dur > from + .001), left = half && Math.round((half.sp + 1) * (half.at + half.dur - from) / half.dur);      // 동작 한가운데서 시작하면 남은 만큼을 마저 한다
   const mine = [...(left ? cut({ ...half, at: from, sp: left - 1, dur: half.at + half.dur - from, from: poseAt(tl, from) }) : []), ...tl.steps.filter(s => s.move && s.at >= from - .001).flatMap(cut), ...tl.lights.filter(e => e.t >= from - .001).flatMap(e => lightParts(e.s, studio).map(p => ({ ms: e.t * 1000, ...p })))].sort((a, b) => a.ms - b.ms);
