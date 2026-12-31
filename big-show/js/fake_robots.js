@@ -30,7 +30,7 @@ export class FakeBot {
   async open() { this.up = true; } async close() { this.up = false; }
   say(s, wait = 15) { setTimeout(() => this.up && !this.off && this.line(s), wait); }
   send(s) { if (!this.up || this.off) return; const [k, ...v] = s.split(','), p = this.prog;
-    if (k === 'HELLO') this.say(p ? ['HB', 3, p.no, p.role, p.team, ...this.cal].join() : ['HI', 26122301, 200, ...this.cal].join()); else if (!p) this.say('ERR,CMD'); else if (k === 'PING') this.say('OK');
+    if (k === 'HELLO') this.say(p ? ['HB', 3, p.no, p.role, p.team, ...this.cal].join() : ['HI', 26122301, 200, ...this.cal].join()); else if (!p) this.say('ERR,CMD'); else if (k === 'PING') this.say('OK'); else if (k === 'ACC') this.say(['ACC', 20, -30, -1020].map(x => typeof x === 'number' ? Math.round(x + Math.random() * 8 - 4) : x).join());
     else if (k === 'CALH' || k === 'POSE') { if (k === 'CALH') this.cal = v.map(Number); this.say('OK', k === 'POSE' ? 400 : 120); } }
   async flash(hex, say) { this.off = true; for (let i = 0; i <= 10; i++) { say(`로봇에 넣는 중 ${i * 10}%`); await new Promise(r => setTimeout(r, 120)); } const t = textOf(hex), of = re => re.exec(t)[1]; this.cal = of(/(\d{3}(?: \d{3}){11})/).split(' ').map(Number); this.prog = { no: +of(/RN=(\d\d)/), team: +of(/TEAM=(\d\d)/), role: of(/ROLE=([AB])/) === 'B' ? 1 : 0 }; this.off = false; }
 }
