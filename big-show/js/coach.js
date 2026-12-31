@@ -28,7 +28,7 @@ const finish = step('#qGo', '«⏹ 공연 끝내기»를 눌러요.', (_, state)
 const moving = '연결된 진짜 로봇이 움직일 수 있어요.';
 const warning = ctrl + ' ' + moving;
 const addRobot = '.kids .stack > .row > button:first-child';
-const group = step(addRobot, '보정은 로봇의 기본 자세를 맞추는 일이에요. «＋ 로봇 추가»로 한 대씩 보정하고 프로그램을 넣어요.');
+const group = step(addRobot, '보정은 로봇의 기본 자세를 맞추는 일이에요. «＋ 로봇 추가»에서 모두 몇 대인지 골라 한 번에 만들고, 하나씩 눌러 보정해요.');
 const hub = step('.hub h2, .hubLine', ctrl);
 const controller = step('.hub .row button.big:first-child', '로봇에 끼우지 않은 다른 마이크로비트 V2를 USB로 꽂아요. «🔌 컨트롤러 연결»을 눌러 그 기기를 골라요.');
 const team = step('.hub .row.small', '팀 번호는 컨트롤러와 로봇이 함께 쓰는 번호예요. 보통 0번 그대로 둬요. 옆 반과 신호가 섞여서 바꾸면 로봇마다 프로그램을 다시 넣어요.');
@@ -70,7 +70,7 @@ export const TOURS = {
     step('.tlBar [aria-pressed]', '같은 춤을 다시 보려면 «🔁 구간 반복»을 눌러요. 구간은 곡을 짧게 나눈 한 부분이에요.'),
     music, delay],
   robots: [group, step('.kids .row button[title^="USB"]', '번호를 모르면 로봇 배터리를 끄고 USB로 꽂아요. «🔍 꽂은 로봇 찾기»를 누르면 그 로봇의 화면이 열려요.'),
-    step('.kids .card .t, ' + addRobot, '로봇 이름이나 «＋ 로봇 추가»를 눌러요. 번호는 서로 다르게 골라요. 역할은 로봇이 어떤 춤을 출지 정하는 표시예요. 같은 춤이면 모두 A로 둬요.'),
+    step('.kids .card .t, ' + addRobot, '로봇 이름을 하나씩 눌러 연결해요. 없으면 «＋ 로봇 추가»를 눌러요. 역할은 로봇이 어떤 춤을 출지 정하는 표시예요. 같은 춤이면 모두 A로 둬요.'),
     hub, team, controller, power, ready, emergency],
   bot: [robotName, robotLink, calibrate, battery, stand, adjust, check, putRobot, back],
   show: [hub, controller, add, appendSong,
