@@ -1,6 +1,6 @@
 /* 공연 파일(.빅공연.json): 곡·음원·공연 순서·로봇·설정을 파일 하나에 담고, 다시 불러온다.
    학생 별명과 누가 맡았는지는 담지 않는다. 불러올 때는 지금 있는 곡을 지우지 않는다. */
-import * as music from './music.js'; import { okCal } from './generate.js';
+import * as music from './music.js'; import { okCal } from './generate.js'; import { MOST as BOTS } from './signal.js';
 
 const FORMAT = 'big-show', VERSION = 1, LIMIT = 250 * 1048576, MOST = 500, CODE = 300000;      // MOST = 한 곡의 구간 수
 const text = (v, n) => String(v ?? '').slice(0, n), num = v => Number.isFinite(+v) ? +v : 0, clamp = (v, a, b) => Math.max(a, Math.min(b, num(v)));
@@ -59,7 +59,7 @@ export function read(body, multiple = false) {
   return {
     savedAt: Date.parse(d.savedAt) || 0, songs: d.songs.map(s => songOf(s, CODE)),
     show: { title: name(d.show.title, 40) || '우리 공연', team: Math.round(clamp(d.show.team, 0, 50)), rest: RESTS.includes(d.show.rest) ? d.show.rest : '5', adjust: Math.round(clamp(d.show.adjust, -400, 400)), slots: d.show.slots.map(x => ({ a: x.a, b: x.b ?? null })) },
-    robots: d.robots.filter(r => Number.isInteger(r?.no) && r.no >= 1 && r.no <= 10 && okCal(r.cal) && !nos.has(r.no) && nos.add(r.no)).map(r => ({ no: r.no, name: name(r.name, 30) || r.no + '번 로봇', role: r.role === 'B' ? 'B' : 'A', cal: r.cal.map(Number) })),
+    robots: d.robots.filter(r => Number.isInteger(r?.no) && r.no >= 1 && r.no <= BOTS && okCal(r.cal) && !nos.has(r.no) && nos.add(r.no)).map(r => ({ no: r.no, name: name(r.name, 30) || r.no + '번 로봇', role: r.role === 'B' ? 'B' : 'A', cal: r.cal.map(Number) })),
     memory: d.memory && typeof d.memory === 'object' ? d.memory : {},
     music: (Array.isArray(d.music) ? d.music : []).filter(m => /^[0-9a-f]{16}$/.test(m?.key) && typeof m.data === 'string').map(m => ({ key: m.key, name: text(m.name, 60) || '음악', type: /^(audio|video)\/[\w.+-]+$/.test(m.type) ? m.type : 'audio/mpeg', data: m.data })),
   };

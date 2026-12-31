@@ -19,7 +19,7 @@ export class FakeLink {
     for (const b of this.bots) {
       if (!this.hears(b)) continue; if (this.c) this.tick(b); const r = new Uint8Array(19), at = this.clock - this.start; let done = 0; for (const [n, ms] of b.got) if (ms <= at) done = Math.max(done, n + 1);
       r[0] = 193 + b.run * 4; r[1] = b.no + b.role * 16 + b.part * 32; r[2] = 16 + (b.on && b.part && b.run ? 3 : 1); r[3] = done & 255; r[4] = done >> 8; r[5] = b.last & 255; r[6] = b.last >> 8; for (let i = 0; i < 40; i++) if (b.last - 1 - i >= 0 && b.got.has(b.last - 1 - i)) r[7 + (i >> 3)] |= 1 << (i & 7);
-      r[12] = Math.min(255, b.late / 4); b.late = 0; r[13] = b.skipped & 255; r[17] = Math.min(255, (performance.now() - b.born) / 1000); this.say(`R,${toHex(r)},${-52 - b.no * 3 - Math.round(Math.random() * 4)}`, b.no * 12);
+      r[12] = Math.min(255, b.late / 4); b.late = 0; r[13] = b.skipped & 255; r[17] = Math.min(255, (performance.now() - b.born) / 1000); this.say(`R,${toHex(r)},${-50 - b.no * 2 - Math.round(Math.random() * 4)}`, b.no * 12);
     }
   }
 }

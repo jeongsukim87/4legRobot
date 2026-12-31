@@ -2,6 +2,7 @@
    · SheetStore — 구글 시트 서버(server/Code.gs). 여러 컴퓨터가 함께 쓴다. 권한은 서버가 확인한다.
    · LocalStore — 연습 모드. 이 브라우저 안에만 저장한다. 서버 주소가 없거나 주소 끝에 ?practice=1 을 붙였을 때.
    두 가지는 같은 이름의 함수를 가진다. */
+import { MOST } from './signal.js';
 const KEY = 'bigshow.v1', ME = 'bigshow.me', TICKET = 'bigshow.ticket';
 const uid = () => crypto.randomUUID().slice(0, 13);
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -89,8 +90,9 @@ export class LocalStore {
 
   /** 로봇 보정값은 모두가 보고 고친다 — 누가 언제 고쳤는지 남긴다 */
   async robots() { this.#me(); return structuredClone(this.#d.robots).sort((a, b) => a.no - b.no); }
+  get most() { return MOST; }
   async saveRobot(r) {
-    const m = this.#me(), old = this.#d.robots.find(x => x.id === r.id), no_ = +r.no; if (!(no_ >= 1 && no_ <= 10)) no('로봇 번호는 1~10이에요');
+    const m = this.#me(), old = this.#d.robots.find(x => x.id === r.id), no_ = +r.no; if (!(no_ >= 1 && no_ <= MOST)) no(`로봇 번호는 1~${MOST}번이에요`);
     if (this.#d.robots.some(x => x.no === no_ && x.id !== r.id)) no(no_ + '번 로봇이 이미 있어요');
     const n = { id: old?.id || uid(), no: no_, name: String(r.name || no_ + '번 로봇').slice(0, 30), cal: r.cal.map(Number), role: r.role === 'B' ? 'B' : 'A', by: m.nick, updated: Date.now() };
     this.#d.robots = this.#d.robots.filter(x => x.id !== n.id).concat(n); this.#save(); return n.id;
@@ -111,6 +113,8 @@ export class SheetStore {
   _clearTicket() { ticket.clear(); }
   _request(act, body) { return { ...body, act, token: this._token() }; }
   get roomInfo() { return this.#d?.room; }
+  /** 이 방에 둘 수 있는 로봇 수. 시트 프로그램이 알려 주지 않으면 10대까지 받는 것이다 */
+  get most() { return Math.min(MOST, this.#d?.most || 10); }
   get busy() { return this.#busy > 0; }
   #writes = 0;      // 끝난 저장의 수
   #turn = Promise.resolve();

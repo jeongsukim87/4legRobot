@@ -1,6 +1,8 @@
 /* 실시간 공연의 신호 만들기·읽기 (19바이트 한 묶음). 받는 쪽은 firmware/show_live.ts — 약속은 docs/메시지.md */
 import { poseAt } from './timeline.js';
 export const BIAS = 2000, MAXSEQ = 4096;
+/* 한 번에 함께하는 로봇 수. 로봇의 보고에 번호 자리가 4비트라 15가 끝이다. ALL = 모두 참여(번호마다 한 비트) */
+export const MOST = 15, ALL = (1 << MOST) - 1;
 /* 네 핀(P1·P2·P8·P13)의 불빛을 모두 켜고, 밝기는 곡에 더 크게 적혀 있어도 40까지만 쓴다. 로봇이 켜질 때 값은 firmware/show_tail.ts */
 export const ALLPINS = 15, BRIGHT = 40, dim = v => Math.max(0, Math.min(BRIGHT, Math.round(v)));
 const HX = '0123456789ABCDEF';
@@ -21,7 +23,7 @@ export function motionBytes({ ms, pose, sp, delay }, no, run, track) {
 }
 export function lightBytes({ ms, sub, data }, no, run, track) { const b = head(2, no, run, track, ms); b[2] |= sub << 4; b.set(data, 6); return b; }
 /** 시계: 역할·참여 표(로봇 번호마다 한 비트)와 지금까지 보낸 개수를 함께 싣는다. 곡 시각은 컨트롤러가 채운다 */
-export function clockBytes({ run, ms = 0, last = [0, 0], roles = 0, part = 1023, on = false, stored = 0 }) { const b = new Uint8Array(19); b[0] = 192 | run << 2; put(b, 1, Math.max(0, Math.round(ms) + 10000), 3); put(b, 4, last[0], 2); put(b, 6, last[1] || 0, 2); put(b, 8, roles, 2); put(b, 10, part, 2); b[12] = (on ? 1 : 0) | (stored ? 2 : 0) | 8; b[13] = stored; return b; }
+export function clockBytes({ run, ms = 0, last = [0, 0], roles = 0, part = ALL, on = false, stored = 0 }) { const b = new Uint8Array(19); b[0] = 192 | run << 2; put(b, 1, Math.max(0, Math.round(ms) + 10000), 3); put(b, 4, last[0], 2); put(b, 6, last[1] || 0, 2); put(b, 8, roles, 2); put(b, 10, part, 2); b[12] = (on ? 1 : 0) | (stored ? 2 : 0) | 8; b[13] = stored; return b; }
 /** 로봇의 보고 */
 export function readReport(b) {
   if (b.length !== 19 || b[0] >> 6 !== 3 || (b[0] & 3) !== 1) return null; const last = b[5] | b[6] << 8, got = [];
