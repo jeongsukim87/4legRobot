@@ -177,7 +177,7 @@ export class Concert {
   follow(t) { this.live?.follow(t); } pause() { clearTimeout(this.endT); this.live?.pause(); }
   finish() { const run = this.live?.run; this.endT = setTimeout(() => { if (this.live && this.live.run === run && !this.player.playing) this.live.pause(); }, 1800); }      // 끝난 뒤 기본 자세로 돌아갈 때까지 조금 더
   stop() { this.live?.stop(); if (this.player.playing || this.player.starting) this.player.pause(); toast('비상 멈춤은 무선이에요. 모두 멈췄는지 눈으로 확인해요', true); }
-  home() { if (this.player.playing || this.player.starting) this.player.pause(); this.live?.home(); }
+  home() { if (this.player.playing || this.player.starting) this.player.pause(); this.live?.home(); if (this.state === 'on') toast('로봇들이 기본 자세로 서요. 손가락을 떼요'); }
   toggle(no) { this.out.has(no) ? this.out.delete(no) : this.out.add(no); if (this.live) { this.live.part = this.part; } this.paint(); }
   /* ---- 상황판 ---- */
   robots() { const now = performance.now(), roster = this.roster(), seen = this.live?.robots || new Map(), nos = [...new Set([...roster.map(r => r.no), ...seen.keys()])].sort((a, b) => a - b); return nos.map(no => { const r = seen.get(no), here = r && now - r.seen < 2500, L = this.live, name = roster.find(x => x.no === no)?.name || '';
@@ -185,7 +185,7 @@ export class Concert {
   /** 같은 번호가 든 로봇이 두 대면 춤은 같이 추지만 대답이 섞여, 놓친 동작을 다시 보내 줄 수 없다 */
   get twins() { const no = this.robots().filter(b => b.here && b.r.twins).map(b => b.no + '번'); return no.length ? `${no.join(', ')}이 든 로봇이 두 대예요. 로봇 화면에 나온 숫자를 보고, 한 대에 다른 번호를 넣어 주세요` : ''; }
   /** 공연을 시작하기 전에 알려 줄 것. 없으면 '' */
-  get before() { if (this.state !== 'on') return '컨트롤러가 연결되지 않아 화면에서만 움직여요'; if (!this.with) return '«🤖 로봇» 단추가 꺼져 있어 화면에서만 움직여요'; if (this.twins) return this.twins; const off = this.robots().filter(b => !b.here && !this.out.has(b.no)).map(b => b.no + '번'); if (off.length) return `${off.join(', ')} 로봇이 응답하지 않아요. 전원을 봐 주세요`; const list = this.roster(), more = list.length ? this.robots().filter(b => b.here && !this.out.has(b.no) && !list.some(r => r.no === b.no)).map(b => b.no + '번') : []; return more.length ? `등록하지 않은 ${more.join(', ')} 로봇도 함께 움직여요. 빼려면 그 로봇 칸을 눌러 쉬게 해요` : ''; }
+  get before() { if (this.state !== 'on') return '컨트롤러가 연결되지 않아 화면에서만 움직여요'; const bots = this.robots(); if (!this.with) return `화면 위쪽 «🤖 ${bots.filter(b => b.here).length}/${bots.length}대» 단추가 꺼져 있어 화면에서만 움직여요`; if (this.twins) return this.twins; const off = bots.filter(b => !b.here && !this.out.has(b.no)).map(b => b.no + '번'); if (off.length) return `${off.join(', ')} 로봇이 응답하지 않아요. 전원을 봐 주세요`; const list = this.roster(), more = list.length ? bots.filter(b => b.here && !this.out.has(b.no) && !list.some(r => r.no === b.no)).map(b => b.no + '번') : []; return more.length ? `등록하지 않은 ${more.join(', ')} 로봇도 함께 움직여요. 빼려면 그 로봇 칸을 눌러 쉬게 해요` : ''; }
   /** 이 로봇에서 눈여겨볼 것 */
   note({ r }) { return !r ? '' : [r.lost && `놓침 ${r.lost}`, r.worst > 80 && `늦음 ${Math.round(r.worst / 50) * 50}ms`, r.rssi < -85 && '신호 약함', r.restarts && `다시 켜짐 ${r.restarts}`].filter(Boolean).join(' · '); }
   paint() {

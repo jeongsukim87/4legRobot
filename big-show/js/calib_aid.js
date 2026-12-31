@@ -19,7 +19,7 @@ export class Overlay {
     this.root.innerHTML = '<svg aria-hidden="true"><line/><line/><circle r="9"/><circle r="9"/><circle r="9"/></svg>';
     this.svg = this.root.firstChild; this.lines = [...this.svg.querySelectorAll('line')]; this.dots = [...this.svg.querySelectorAll('circle')];
     this.boxes = joints.map((name, j) => {
-      const input = h('input', { type: 'number', step: 1, onfocus: () => input.select(), onchange: () => { const i = this.servo(j); if (input.value.trim() !== '') calib.type(i, calib.std[i] + +input.value); this.paint(); } });
+      const input = h('input', { type: 'number', step: 1, onfocus: () => input.select(), onchange: () => { const i = this.servo(j); if (input.value.trim() !== '') calib.type(i, calib.std[i] + +input.value); const d = String(Math.round(calib.cal[i] - calib.std[i])); input.value = d; input.setAttribute('data-cal', d); this.paint(); } });
       const no = h('b'), el = h('label', { class: 'calBox' }, no, 'Δ', input, '°');
       el.addEventListener('pointerenter', () => this.hover(this.shown)); el.addEventListener('pointerleave', () => this.hover(null));
       return { el, input, no };

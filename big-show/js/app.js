@@ -497,7 +497,7 @@ async function makeBots(total) {
 /** 이 로봇이 지금 공연할 수 있는가. 컨트롤러가 있으면 로봇의 대답을, 없으면 이 컴퓨터에서 넣은 기록을 본다 */
 function botState(r, bots) {
   const b = bots?.find(x => x.no === r.no), put = r.id ? putState({ ...r, team: concert.team }) : '';
-  if (b) return { tag: { ok: 'ok', go: 'on', bad: 'bad' }[b.cls] || '', say: b.say, note: [concert.note(b), !concert.fake && put === 'old' && '바뀐 값을 로봇에 다시 넣어야 해요'].filter(Boolean).join(' · ') };
+  if (b) return { tag: { ok: 'ok', go: 'on', bad: 'bad' }[b.cls] || '', say: b.say, note: [concert.note(b), !concert.fake && put === 'old' && '바뀐 값을 로봇에 다시 넣어야 해요', !concert.fake && r.id && !b.here && put === '' && '이 컴퓨터에서 넣은 기록이 없어요. 눌러서 확인해요'].filter(Boolean).join(' · ') };
   return { same: { tag: 'ok', say: '프로그램 넣음', note: '' }, old: { tag: 'bad', say: '다시 넣어야 해요', note: '프로그램이나 값, 팀 번호가 바뀌었어요' }, '': { tag: '', say: '넣은 기록 없음', note: '' } }[put];
 }
 /** 컨트롤러 아래에 달린 로봇 칸. 상황만 바뀌면 글자만, 로봇이 늘거나 줄면 칸을 다시 만든다 */
@@ -527,7 +527,7 @@ async function findBot() {
 }
 async function robots() {
   const list = roster, show = await store.show(), free = noList().filter(n => !list.some(r => r.no === n)), teacher = me.role === 'teacher';
-  const addCals = async cals => { const left = [...free], todo = []; for (const c of cals) { const same = list.find(r => r.name === c.name); if (same) todo.push({ ...same, cal: c.cal }); else if (left.length) todo.push({ no: left.shift(), name: c.name, cal: c.cal }); } const n = todo.length, over = todo.filter(r => r.id && r.cal.some((v, i) => Math.round(v) !== Math.round(list.find(x => x.id === r.id).cal[i]))); if (over.length && !confirmIdle(`이름이 같은 로봇의 보정값이 바뀌어요: ${over.map(r => `${r.no}번 «${r.name}»`).join(', ')}. 다른 모둠 로봇이 아닌지 봐요. 바꿀까요?`)) return; if (n) await store.saveRobots(todo); else throw new Error(cals.length ? `로봇 번호 1~${store.most}번이 모두 찼어요` : '저장된 보정값을 찾지 못했어요. 스튜디오 보정 탭에서 저장하거나 «파일로 내보내기»한 뒤 «📂 파일»로 가져와 주세요.'); toast(`로봇 ${n}대의 보정값을 가져왔어요`); await draw(); };
+  const addCals = async cals => { const left = [...free], todo = [], missed = []; for (const c of cals) { const same = list.find(r => r.name === c.name); if (same) todo.push({ ...same, cal: c.cal }); else if (left.length) todo.push({ no: left.shift(), name: c.name, cal: c.cal }); else missed.push(c.name); } const n = todo.length, names = missed.join(', '), over = todo.filter(r => r.id && r.cal.some((v, i) => Math.round(v) !== Math.round(list.find(x => x.id === r.id).cal[i]))); if (n && missed.length && !confirmIdle(`빈 번호가 모자라 ${missed.length}대는 못 가져와요: ${names.length > 48 ? names.slice(0, 48) + "…" : names}. 나머지만 가져올까요?`)) return; if (over.length && !confirmIdle(`이름이 같은 로봇의 보정값이 바뀌어요: ${over.map(r => `${r.no}번 «${r.name}»`).join(', ')}. 다른 모둠 로봇이 아닌지 봐요. 바꿀까요?`)) return; if (n) await store.saveRobots(todo); else throw new Error(cals.length ? `로봇 번호 1~${store.most}번이 모두 찼어요` : '저장된 보정값을 찾지 못했어요. 스튜디오 보정 탭에서 저장하거나 «파일로 내보내기»한 뒤 «📂 파일»로 가져와 주세요.'); toast(`로봇 ${n}대의 보정값을 가져왔어요`); await draw(); };
   const team = teacher ? h('select', { 'aria-label': '팀 번호', onchange: act(async e => { if (list.length && !confirmIdle('팀 번호는 로봇 번호가 아니라, 우리 로봇 모두가 함께 쓰는 번호예요. 바꾸면 모든 로봇에 프로그램을 다시 넣어야 해요. 바꿀까요?')) { e.target.value = show.team; return; } show.team = +e.target.value; await store.saveShow(show); await draw(); toast('팀 번호를 바꿨어요. 로봇마다 프로그램을 다시 넣어야 해요'); }) }, [...Array(51)].map((_, i) => h('option', { value: i, selected: i === show.team }, i + '번'))) : h('b', {}, show.team + '번');
   program = { key: 'robots', tracks: [], robots: [...list].sort((a, b) => a.no - b.no).map(r => ({ no: r.no, tag: r.name === plainName(r.no) ? '' : r.name.slice(0, 7), track: 0 })) };
   concert.onShow = teacher ? () => goTab('show') : null;
@@ -537,7 +537,7 @@ async function robots() {
   }
   concert.teamSelect = team;
   kidsKey = ''; kidsBox = h('div', { class: 'cards' }); concert.paint();
-  const hint = !list.length && h('section', { class: 'sbSec hint small' }, '① 로봇 추가 → ② 컨트롤러 연결 → ③ 로봇 켜기');
+  const hint = !list.length && h('section', { class: 'sbSec hint small' }, '① 로봇 추가 → ② 로봇마다 자세 맞추고 넣기 → ③ 컨트롤러 연결 → ④ 로봇 켜기');
   const hub = h('section', { class: 'sbSec hub' }, h('h2', {}, '🎛 컨트롤러'), h('div', { class: 'stack' }, concert.el,
     fold('teamBox', `팀 번호 ${show.team}번`, h('div', { class: 'row small' }, team, h('span', { class: 'dim' }, teacher ? '옆 반과 신호가 섞일 때만 바꿔요.' : '선생님이 정해요.'))), !teacher && concert.tune));
   /* 로봇이 없으면 «로봇 추가»부터 보이게 컨트롤러 칸 위에 둔다 */
@@ -559,7 +559,7 @@ async function robots() {
 
 /* ---- 로봇 한 대: 이름 · 보정 · 프로그램 넣기 ---- */
 async function bot() {
-  const list = roster, r = calib.robot, used = new Set(list.map(x => x.no)), old = list.find(x => x.id === r.id); if (r.id && !old) { r.id = null; r.dirty = true; } if (!r.id && (!r.no || used.has(r.no))) r.no = noList.find(n => !used.has(n)) || null;
+  const list = roster, r = calib.robot, used = new Set(list.map(x => x.no)), old = list.find(x => x.id === r.id); if (r.id && !old) { r.id = null; r.dirty = true; } if (!r.id && (!noList().includes(r.no) || used.has(r.no))) r.no = noList().find(n => !used.has(n)) || null;
   const sameView = calib.parts?.[0].isConnected, focus = document.activeElement;
   const summary = h('span', { class: 'calBrief' });
   const describe = () => { summary.textContent = `— ${r.name.trim() || '새 로봇'} · ${r.no || '?'}번 · 역할 ${r.role}`; };
@@ -590,14 +590,14 @@ async function bot() {
   calib.saved = old ? old.cal : null;
   const more = calib.more = h('details', { class: 'tune', open: sameView && calib.more.open }, h('summary', {}, '더 보기'),
     calib.followBox, calib.fold, calib.level.fold, calib.transfer = h('details', { class: 'tune', open: sameView && calib.transfer.open }, h('summary', {}, '다른 데서 맞춘 값 넣기 · 복사'), h('div', { class: 'stack' }, h('div', { class: 'row' }, btn('🕷 스튜디오', async () => offer((await readHere()).cals), 'big'), filePick('📂 파일', '.json', async ([f]) => offer(readFile(f.name, await f.text()).cals), false, 'big')), found, h('div', { class: 'row' }, typed, h('button', { type: 'button', onclick: fill }, '넣기')),
-      h('div', { class: 'row' }, btn('📋 값 12개 복사', async () => { await copyText(calib.cal.map(Math.round).join(', ')); toast('복사했어요. 스튜디오 «각도 12개 붙여넣기»에도 넣을 수 있어요'); }, 'small'), btn('↺ 표준값으로', () => { if (confirmIdle('12개 값을 모두 표준값으로 되돌릴까요?')) use(STD.slice(), false); }, 'small')))));
+      h('div', { class: 'row' }, btn('📋 값 12개 복사', async () => { await copyText(calib.cal.map(Math.round).join(', ')); toast('복사했어요. 스튜디오 «각도 12개 붙여넣기»에도 넣을 수 있어요'); }, 'small'), btn('↺ 표준값으로', () => { if (confirmIdle((calib.ready && STD.some((v, i) => Math.abs(v - calib.cal[i]) > 15) ? '로봇이 크게 움직이니 몸통을 받치고 손가락을 떼요. ' : '') + '12개 값을 모두 표준값으로 되돌릴까요?')) use(STD.slice(), false); }, 'small')))));
   calib.found = found;
   calib.typed = typed;
   calib.brief = h('span', { class: 'calBrief row' });
   const body = [h('div', { class: 'botHead' }, h('button', { type: 'button', onclick: back }, '← 로봇들'), h('b', { class: 'grow' }, old ? botTitle(old) : '새 로봇'), calib.chip),
     part('① 이름', summary, h('div', { class: 'row' }, ln, h('label', { class: 'f', style: 'flex:0 1 76px' }, '번호', no), h('label', { class: 'f', style: 'flex:0 1 60px' }, '역할', role)), h('p', { class: 'small dim' }, '모두 같은 춤이면 A 그대로 둬요.')), part('② 연결', calib.brief, calib.head),
     part('③ 자세 맞추기', null, calib.steps, calib.numbers, calib.tools, calib.savedBox, calib.warn, calib.nav, more),
-    part('④ 저장', st && h('span', { class: 'calBrief' }, '— ' + st.say), h('p', { class: 'small dim' }, '안에 있던 프로그램은 지워져요. 끝날 때까지 USB를 빼지 않아요.'), h('div', { class: 'row' }, calib.saveButton = btn('💾 저장하고 로봇에 넣기', async () => { check(); if (calib.state === 'opening' || !calib.link && !await calib.open(true)) return; if (!await calib.sure()) return; await keepIt(); if (r.dirty) throw new Error('저장하는 사이에 값이 바뀌었어요. 한 번 더 눌러 주세요.'); await calib.flash(); await draw(); toast(`${calib.robot.no}번 로봇에 넣고 확인했어요`); }, 'big'), btn('화면에만 저장', async () => { await keepIt(); await draw(); if (r.dirty) toast('저장하는 사이에 고친 값이 있어요. 한 번 더 눌러 저장해요.', true); else toast('저장했어요'); }, 'big')),
+    part('④ 저장', st && h('span', { class: 'calBrief' }, '— ' + st.say), h('p', { class: 'small dim' }, '안에 있던 프로그램은 지워져요. 끝날 때까지 USB를 빼지 않아요.'), h('div', { class: 'row' }, calib.saveButton = btn('💾 저장하고 로봇에 넣기', async () => { check(); if (calib.state === 'opening' || !calib.link && !await calib.open(true)) return; const link = calib.link; if (!await calib.sure()) return; await keepIt(); if (!link || calib.link !== link) throw new Error('저장은 했어요. 그 사이 연결이 바뀌어 로봇에는 넣지 않았어요. 다시 눌러 주세요.'); if (r.dirty) throw new Error('저장하는 사이에 값이 바뀌었어요. 한 번 더 눌러 주세요.'); await calib.flash(); await draw(); toast(`${calib.robot.no}번 로봇에 넣고 확인했어요. 배터리를 끄고 USB를 빼요`); }, 'big'), btn('화면에만 저장', async () => { await keepIt(); await draw(); if (r.dirty) toast('저장하는 사이에 고친 값이 있어요. 한 번 더 눌러 저장해요.', true); else toast('저장했어요'); }, 'big')),
       old && (calib.files = h('details', { class: 'tune', open: sameView && calib.files?.open }, h('summary', {}, me.role === 'teacher' ? '파일로 로봇에 넣기 · 지우기' : '파일로 로봇에 넣기'), h('p', { class: 'small dim' }, '앱에서 연결이 안 되면 프로그램 파일(.hex)을 내려받아요. USB로 꽂은 마이크로비트의 폴더에 파일을 끌어 넣어요. 복사가 끝날 때까지 USB 케이블을 빼지 않아요.'), h('div', { class: 'row' }, btn('📥 로봇 프로그램 파일(.hex) 내려받기', async () => { if (r.dirty) throw new Error('먼저 저장해 주세요'); save(`빅공연_${old.no}번로봇.hex`, await robotHex(await readyHex('robot'), { ...old, team: concert.team }, await links())); }, '', { title: '내려받은 파일을 마이크로비트 폴더에 끌어 넣어요' }), me.role === 'teacher' && btn('🗑 이 로봇 지우기', async () => { if (confirmIdle(`${old.no}번 «${old.name}»을 지울까요?`)) { await store.removeRobot(old.id); calib.take(calib.fresh()); inBot = false; await draw(); } }, 'warn')))))];
   if (sameView) {
     const input = [calib.name, calib.no, calib.role].indexOf(focus);
@@ -727,6 +727,7 @@ function stored(s, by, bots) {
     h('p', { class: 'small dim' }, '춤을 로봇에 미리 넣어요. 곡을 바꾸면 로봇마다 다시 넣어요.'),
     h('div', {}, h('div', { class: 'row small' }, h('b', {}, `로봇에 담은 양 ${Math.round(used / FREE * 100)}%`), h('span', { class: 'grow' }), h('span', { class: over ? 'issue' : 'dim' }, over ? `${Math.ceil((used - FREE) / 80)}줄쯤 넘쳐요. 곡을 빼거나 줄여 주세요` : `약 ${(left / 15400).toFixed(1)}분 더 담을 수 있어요`)),
       h('div', { class: 'meter' + (over ? ' over' : ''), role: 'img', 'aria-label': `담은 양 ${Math.round(used / FREE * 100)}%` }, cost.map((c, i) => h('i', { style: `width:${Math.min(100, c / FREE * 100)}%;background:${COLORS[i % 10]}`, title: `${i + 1}번 ${by[s.slots[i].a].title}` })))),
+    bad > 0 && h('p', { class: 'small issue' }, `못 넣는 줄이 ${bad}개 있어요. «🎵 곡» 탭에서 고치면 만들 수 있어요.`),
     h('div', { class: 'row' }, btn('🔥 곡까지 담은 로봇 프로그램 만들기', make, 'big', { disabled: !s.slots.length || over || bad > 0 })),
     built && [h('p', { class: 'small dim' }, `동작 ${built.works.toLocaleString()}개를 담았어요. 만드는 데 ${built.sec.toFixed(0)}초 걸렸어요. MakeCode는 마이크로비트 코딩 사이트예요. 여기서 내려받은 파일(.hex)을 열면 곡마다 동작 코드를 볼 수 있어요.`),
       h('div', { class: 'cards' }, bots.length ? bots.map(r => card(false, null, h('span', { class: 'no' }, r.no), h('div', { class: 't' }, h('b', {}, r.name), h('span', { class: 'small dim' }, '역할 ' + r.role)), btn('🔌 USB', () => putIn(r, () => forBot(r)), '', { title: 'USB 로 이 로봇에 넣기' }), btn('💾 파일', async () => save(`빅공연_${r.no}번로봇.hex`, await forBot(r)), '', { title: '로봇 프로그램 파일(.hex) 내려받기' }))) : card(false, null, h('div', { class: 't' }, h('b', {}, '기본 보정값을 담은 로봇 프로그램(.hex)'), h('span', { class: 'small dim' }, '«🤖 로봇» 탭에 로봇을 추가하면 로봇마다 따로 만들어 줘요.')), btn('💾 파일', async () => save('빅공연_표준.hex', await robotHex(built.hex, { cal: STD, team: s.team, no: 1, role: 'A' }, await links())))))]));
