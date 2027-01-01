@@ -32,15 +32,16 @@ export function setRoomUI(store, { box, card, field, draw, leave, enter }) {
     if (!store.connected) return box('👑 방장', h('p', {}, '갤러리 시트를 열고 «🖼 갤러리 → 🎪 빅 공연 선생님 링크»를 눌러 다시 들어와요.'), h('div', { class: 'row' }, help('#path-class'), alone()));
     const rooms = await store.rooms(), { classes } = await store.links();
     const [label, title] = field('공연 이름', { required: true, maxLength: 40, placeholder: '우리 공연' });
+    let busy = false; const once = async go => { if (busy) return; busy = true; try { await go(); } finally { busy = false; } };      // 방 둘을 잇달아 눌러도 한 곳에만
     const ban = h('select', {}, classes.map(c => h('option', { value: c.ban }, c.ban)));
-    return h('div', {}, rooms.length > 0 && box('들어갈 방을 골라요', choices(rooms, async r => {
+    return h('div', {}, rooms.length > 0 && box('들어갈 방을 골라요', choices(rooms, r => once(async () => {
       await store.enter(r.room);
       await enter();
-    })), box('새 방', classes.length ? h('form', { onsubmit: act(async () => {
+    }))), box('새 방', classes.length ? h('form', { onsubmit: act(() => once(async () => {
       if (!title.value.trim()) throw new Error('공연 이름을 써요.');
       await store.openRoom(title.value.trim(), ban.value);
       await enter();
-    }) }, h('div', { class: 'row' }, label, h('label', { class: 'f' }, '반', ban)),
+    })) }, h('div', { class: 'row' }, label, h('label', { class: 'f' }, '반', ban)),
     h('button', { class: 'pri big' }, '🎪 방 열기')) : note('먼저 시트에 반을 넣어요.')),
     h('div', { class: 'row' }, help('#path-class'), alone(), h('span', { class: 'grow' }), btn('나가기', () => { if (confirmIdle('나가면 갤러리 시트의 «🎪 빅 공연 선생님 링크»로 다시 들어와야 해요. 나갈까요?')) return leave('logout'); })));
   }
