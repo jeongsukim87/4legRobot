@@ -4,10 +4,10 @@ import { prefs } from './store.js';
 
 /* 다리마다 서보 나사 셋 [마디, 자리]: 안쪽 · 바깥 아래 · 바깥 위 (robot3d.json 의 나사 머리 자리) */
 export const SCREWS = [
-  [[1, [-45.39, -57.54, -13.18]], [3, [-45.39, -123.5, 6.22]], [3, [-45.39, -95.5, 6.22]]],
-  [[4, [-45.86, 58.6, -12.69]], [6, [-45.86, 124.56, 6.71]], [6, [-45.86, 96.56, 6.71]]],
-  [[7, [45.94, -56.86, -12.69]], [9, [45.94, -122.82, 6.71]], [9, [45.94, -94.82, 6.71]]],
-  [[10, [45.47, 59.28, -13.18]], [12, [45.47, 125.24, 6.22]], [12, [45.47, 97.24, 6.22]]],
+  [[1, [-45.39, -57.54, 14.82]], [3, [-45.39, -123.5, 6.22]], [3, [-45.39, -95.5, 6.22]]],
+  [[4, [-45.86, 58.6, 15.31]], [6, [-45.86, 124.56, 6.71]], [6, [-45.86, 96.56, 6.71]]],
+  [[7, [45.94, -56.86, 15.31]], [9, [45.94, -122.82, 6.71]], [9, [45.94, -94.82, 6.71]]],
+  [[10, [45.47, 59.28, 14.82]], [12, [45.47, 125.24, 6.22]], [12, [45.47, 97.24, 6.22]]],
 ];
 
 /* ---- 화면 로봇 위: 마우스를 올리거나 숫자를 고치는 다리 하나에만 ---- */
@@ -19,7 +19,7 @@ export class Overlay {
     this.root.innerHTML = '<svg aria-hidden="true"><line/><line/><circle r="9"/><circle r="9"/><circle r="9"/></svg>';
     this.svg = this.root.firstChild; this.lines = [...this.svg.querySelectorAll('line')]; this.dots = [...this.svg.querySelectorAll('circle')];
     this.boxes = joints.map((name, j) => {
-      const input = h('input', { type: 'number', step: 1, onfocus: () => input.select(), onchange: () => { const i = this.servo(j); if (input.value.trim() !== '') calib.type(i, calib.std[i] + +input.value); const d = String(Math.round(calib.cal[i] - calib.std[i])); input.value = d; input.setAttribute('data-cal', d); this.paint(); } });
+      const input = h('input', { type: 'number', step: 1, onfocus: () => input.select(), onkeydown: e => { if (e.key === 'Enter') input.blur(); }, onchange: () => { if (this.shown == null) return; const i = this.servo(j); if (input.value.trim() !== '') calib.type(i, calib.std[i] + +input.value); const d = String(Math.round(calib.cal[i] - calib.std[i])); input.value = d; input.setAttribute('data-cal', d); this.paint(); } });
       const no = h('b'), el = h('label', { class: 'calBox' }, no, 'Δ', input, '°');
       el.addEventListener('pointerenter', () => this.hover(this.shown)); el.addEventListener('pointerleave', () => this.hover(null));
       return { el, input, no };
@@ -32,8 +32,7 @@ export class Overlay {
   hover(leg) { clearTimeout(this.wait); if (leg != null) { if (this.over !== leg) { this.over = leg; this.c.stage.dirty = true; } } else this.wait = setTimeout(() => { this.over = null; this.c.stage.dirty = true; }, 1800); }
   get leg() {
     const box = this.boxes.find(b => b.input === document.activeElement);
-    if (box && box.input.value !== box.input.getAttribute('data-cal')) return this.shown;      // 숫자를 치는 중에는 다른 다리로 옮겨 가지 않는다
-    return this.over ?? (box ? this.shown : this.c.focusLeg ?? null);
+    return (box && this.shown) ?? this.over ?? this.c.focusLeg ?? null;      // 숫자 칸을 누른 동안에는 마우스가 스쳐도 다른 다리로 옮겨 가지 않는다
   }
   paint() {
     const { c, legs } = this, s = c.stage, leg = c.touchable && s.rig ? this.leg : null;

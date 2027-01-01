@@ -67,7 +67,7 @@ $('liveSay').onclick = () => { if (player.playing || player.starting) player.pau
 /* 같은 곡을 다시 세우는 것이라 고치던 코드는 그대로 둔다 */
 concert.onLost = act(async () => { if (queue?.wait || queue?.getting) await cueSong(queue.at, 'hand'); });
 const phone = matchMedia('(max-width:560px), (max-width:760px) and (min-height:501px), (max-width:900px) and (orientation:portrait)'), flat = matchMedia('(min-width:561px) and (max-height:500px)');      // app.css 의 휴대폰 화면과 같은 조건
-player.fit = () => { const dock = $('shTl').offsetParent ? $('shTl').offsetHeight + 20 : 0, box = $('pouchBox'), barH = $('bar').offsetHeight, root = document.documentElement.style, video = !$('ytBox').hidden && (phone.matches || flat.matches) ? $('ytBox').offsetWidth + 8 : 0; root.setProperty('--dock', Math.max(12, dock) + 'px'); root.setProperty('--bar', Math.max(56, barH + 14) + 'px'); stage.resize(box.hidden || flat.matches ? 0 : box.offsetWidth + 8, dock, barH + 8, video); };      // 휴대폰에서는 유튜브 창 옆 빈 곳에 로봇이 선다
+player.fit = () => { const dock = $('shTl').offsetParent ? $('shTl').offsetHeight + 20 : 0, box = $('pouchBox'), barH = $('bar').offsetHeight, root = document.documentElement.style, video = !$('ytBox').hidden && (phone.matches || flat.matches) ? $('ytBox').offsetWidth + 8 : 0, yt = $('ytBox'); root.setProperty('--dock', Math.max(12, dock) + 'px'); root.setProperty('--bar', Math.max(56, barH + 14) + 'px'); stage.resize(box.hidden || flat.matches ? 0 : box.offsetWidth + 8, dock, barH + 8, video, yt.hidden || video ? null : [yt.offsetLeft - 8, yt.offsetTop - 8]); };      // 휴대폰에서는 유튜브 창 옆 빈 곳에 로봇이 선다
 const fitObs = new ResizeObserver(() => player.fit()); fitObs.observe($('shTl')); fitObs.observe($('bar'));
 addEventListener('resize', () => { player.redraw = true; player.fit(); });
 const ready3d = stage.init().then(() => { $('noStage').hidden = true; calib.bind(stage.renderer.domElement); player.last = null; stage.key = null; player.robots(); player.fit(); player.apply(); }).catch(e => { console.error(e); $('noStage').textContent = '이 컴퓨터에서는 3D 화면을 띄우지 못했어요. 코드와 시간표는 그대로 쓸 수 있어요.'; if (!stage.scene) setInterval(() => player.tick(), 40); });      // 3D 가 돌리던 시계를 대신한다
@@ -181,7 +181,7 @@ async function leaveSet(action) {
   if (dialogBlocked() || !leaving()) return;
   if (calib.robot.dirty && !confirmIdle('맞추던 로봇 보정값을 아직 저장하지 않았어요. 그냥 나갈까요?')) return;
   player.pause();
-  await player.flushDelay();
+  try { await player.flushDelay(); } catch { /* 저장 실패는 시차 입력칸에서 알려 줘요. */ }
   if (concert.state !== 'off') await concert.close();
   await store[action]();
   if (calib.robot.dirty) { calib.take(calib.fresh()); prefs.removeItem('bigshow.cal'); }
@@ -311,7 +311,7 @@ async function goTab(k) {
 }
 const field = (label, props) => { const i = h('input', props); return [h('label', { class: 'f' }, label, i), i]; };
 const box = (title, ...kids) => h('section', { class: 'sbSec' }, title && h('h2', {}, title), h('div', { class: 'stack' }, kids));
-const card = (on, choose, ...kids) => { const c = h('div', { class: 'card' + (on ? ' sel' : '') }, kids); if (choose) c.onclick = e => { if (!e.target.closest('button,select,input,label,a')) act(choose)(); }; return c; };
+const card = (on, choose, ...kids) => { const c = h('div', { class: 'card' + (on ? ' sel' : '') }, kids); if (choose) c.onclick = e => { if (!e.target.closest('button,select,input,label,a,summary')) act(choose)(); }; return c; };
 const songCard = (s, key, more, detail) => { const on = sel[key] === s.id, go = async () => { if (on) { await player.toggle(); return; } if (!leaving()) return; player.drop(); sel[key] = s.id; await draw(); };
   return card(on, go, h('button', { type: 'button', class: 't', 'aria-pressed': on, title: on ? '재생 / 멈춤' : '무대에 올리기', onclick: act(go) }, h('b', {}, s.title), key === 'shared' && !inSet && h('span', { class: 'small' }, s.author + ' · '), songInfo(s)), more, on && detail && h('div', { class: 'more' }, detail)); };
 
@@ -429,6 +429,7 @@ async function galleryList() {
   const current = () => {
     if (!here()) return false;
     if (!scoped || key && key === galleryKey()) return true;
+    if (!key) return false;      // 읽지 못했다는 안내를 그대로 둔다
     player.peek(null);
     body.replaceChildren(retry('반이 바뀌었어요. 다시 읽어 주세요.'));
     return false;
@@ -560,7 +561,7 @@ async function robots() {
 /* ---- 로봇 한 대: 이름 · 보정 · 프로그램 넣기 ---- */
 async function bot() {
   const list = roster, r = calib.robot, used = new Set(list.map(x => x.no)), old = list.find(x => x.id === r.id); if (r.id && !old) { r.id = null; r.dirty = true; } if (!r.id && (!noList().includes(r.no) || used.has(r.no))) r.no = noList().find(n => !used.has(n)) || null;
-  const sameView = calib.parts?.[0].isConnected, focus = document.activeElement;
+  const sameView = calib.parts?.[0].isConnected && (calib.shown === r || calib.shown?.id === r.id), focus = document.activeElement;      // 다른 로봇으로 바로 넘어가면 펼친 칸과 적던 값을 새로 시작한다
   const summary = h('span', { class: 'calBrief' });
   const describe = () => { summary.textContent = `— ${r.name.trim() || '새 로봇'} · ${r.no || '?'}번 · 역할 ${r.role}`; };
   describe();
@@ -602,14 +603,14 @@ async function bot() {
   if (sameView) {
     const input = [calib.name, calib.no, calib.role].indexOf(focus);
     const target = [name, no, role][input] || focus;
-    const start = focus.selectionStart, end = focus.selectionEnd;
-    if (focus.matches('input, select')) requestAnimationFrame(() => {
+    const start = focus?.selectionStart, end = focus?.selectionEnd;
+    if (focus?.matches('input, select')) requestAnimationFrame(() => {
       if (document.activeElement !== document.body || !target.isConnected) return;
       target.focus({ preventScroll: true });
       if (start != null) target.setSelectionRange(start, end);
     });
   }
-  Object.assign(calib, { parts, name, no, role });
+  Object.assign(calib, { parts, name, no, role, shown: r });
   calib.frame(); calib.paint();
   return body;
 }

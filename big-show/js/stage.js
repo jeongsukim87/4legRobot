@@ -113,21 +113,30 @@ export class Stage {
   }
   /** 보는 방향: iso 비스듬히 · top 위 · front 앞 · side 옆 */
   view(dir) {
-    if (!this.camera) return; this.dir = dir; this.moved = false; const { T, orbit: o, camera: c } = this, N = this.robots.length, look = new T.Vector3(...(N > 1 && dir === 'iso' ? [-.93, -.2, .4] : this.M.studioViewDirections[dir])).normalize(), go = d => { c.position.copy(o.target).addScaledVector(look, d); c.lookAt(o.target); c.updateMatrixWorld(); };
+    if (!this.camera) return; this.dir = dir; this.moved = false; const { T, orbit: o, camera: c } = this, N = this.robots.length, look = new T.Vector3(...(N > 1 && dir === 'iso' ? [-.93, -.2, .4] : this.M.studioViewDirections[dir])).normalize(), go = d => { c.position.copy(o.target).addScaledVector(look, d); c.lookAt(o.target); c.updateMatrixWorld(); }; this.gap = [0, 0];
     if (N < 2) { const wide = (this.host.clientWidth - (this.free || 0)) / (this.host.clientHeight || 1) / c.zoom; if (dir === 'iso') { o.target.set(-60, -40, 0); go(560); } else { o.target.set(0, 0, dir === 'top' ? 0 : 30); go(Math.max(560, 640 / wide)); } } /* 좁은 화면에서도 다리 끝까지 */ else {      // 여러 대: 모두 보이는 가장 가까운 자리
-      o.target.set(-20, 0, 30); const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1, k = Math.tan(20 * Math.PI / 180) / c.zoom, kx = k * (w - this.free) / h, ky = k * (h - this.bottom - this.top - 20) / h, p = new T.Vector3(), pts = this.spots.flatMap(([x, y]) => [-1, 1].flatMap(a => [-1, 1].flatMap(b => [0, 150].map(z => [x + a * 165, y + b * 185, z]))));
-      let d = 500; for (; d < 6000; d *= 1.04) { go(d); if (pts.every(q => { p.set(...q).applyMatrix4(c.matrixWorldInverse); return p.z < -50 && Math.abs(p.x) < -p.z * kx && Math.abs(p.y) < -p.z * ky; })) break; } }
-    o.update(); this.dirty = true;
+      o.target.set(-20, 0, 30); const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1, k = Math.tan(20 * Math.PI / 180) / c.zoom, p = new T.Vector3(), pts = this.spots.flatMap(([x, y]) => [-1, 1].flatMap(a => [-1, 1].flatMap(b => [0, 150].map(z => [x + a * 165, y + b * 185, z]))));
+      const v = this.video, mid = [(w + this.free - 2 * this.right) / 2, (h + this.top - this.bottom) / 2], far = v && [(v[0] - mid[0]) * 2 * k / h, (mid[1] - v[1]) * 2 * k / h];
+      /** 오른쪽 r · 아래쪽 b 만큼 더 비워 둘 때, 모두 들어오는 가장 가까운 거리. corner = 영상 창 모서리만 피한다 */
+      const near = (r, b, corner) => { const kx = k * (w - this.free - r) / h, ky = k * (h - this.bottom - this.top - 20 - b) / h; let d = 500; for (; d < 6000; d *= 1.04) { go(d); if (pts.every(q => { p.set(...q).applyMatrix4(c.matrixWorldInverse); return p.z < -50 && Math.abs(p.x) < -p.z * kx && Math.abs(p.y) < -p.z * ky && !(corner && p.x > -p.z * far[0] && p.y < -p.z * far[1]); })) break; } return { d, gap: [r, b] }; };
+      /* 영상이 있으면 가운데 · 영상 왼쪽 · 영상 위쪽 중에서 로봇이 가장 크게 보이는 곳에 세운다 */
+      const best = (v ? [near(0, 0, true), near(Math.max(0, w - this.right - v[0]), 0), near(0, Math.max(0, h - this.bottom - v[1]))] : [near(0, 0)]).reduce((a, b) => b.d < a.d ? b : a); this.gap = best.gap; go(best.d); this.tagScale(Math.min(2.2, 34 * 2 * k * best.d / h / 112)); }
+    this.offset(); o.update(); this.dirty = true;
   }
+  /** 번호표 크기. 로봇이 멀리 작게 보일 때는 번호를 읽을 만큼 키운다 */
+  tagScale(least = 1) { const s = Math.max(this.tagSize || 1, least); this.tags?.forEach(t => t.scale.set(112 * s, 28 * s, 1)); }
+  /** 가려지지 않은 빈 곳의 가운데가 화면 가운데가 되게 옮긴다 */
+  offset() { const c = this.camera, w = Math.max(1, this.host.clientWidth), h = Math.max(100, this.host.clientHeight), [r, b] = this.gap || [0, 0], right = this.right || 0; c.setViewOffset(w, h, (2 * right - (this.free || 0) + r) / 2, ((this.bottom || 0) - (this.top || 0) + b) / 2, w, h); }
   /** 떠 있는 창(코드 주머니)과 아래 시간표를 피해, 남은 빈 곳 가운데에 로봇이 보이게 — 스튜디오와 같은 방법 */
-  resize(left = this.left || 0, bottom = this.bottom || 0, top = this.top || 0, right = this.right || 0) {
+  resize(left = this.left || 0, bottom = this.bottom || 0, top = this.top || 0, right = this.right || 0, video = this.video) {
+    this.video = video;      // 오른쪽 아래 영상 창의 왼쪽 위 모서리. 여러 대일 때 로봇과 번호가 그 뒤에 숨지 않게 한다
     this.left = left; this.bottom = bottom; this.top = top; this.right = right; if (left > this.host.clientWidth * .7) left = 0; const side = left + right; this.free = side; if (!this.renderer) return; const w = Math.max(1, this.host.clientWidth), h = Math.max(100, this.host.clientHeight), c = this.camera;
     const z = this.uiZoom, dpr = Math.min(devicePixelRatio * z, 2), rect = z === 1 ? null : this.host.getBoundingClientRect();
     const rw = rect ? rect.width / z : w, rh = rect ? rect.height / z : h, size = [rw, rh, dpr].join(), fresh = size !== this.size;
     this.orbit.rotateSpeed = this.orbit.panSpeed = 1 / z;      // 마우스 이동은 화면 px
     if (fresh) { this.size = size; this.renderer.setDrawingBufferSize(rw, rh, dpr); }
     c.aspect = w / h; this.tagSize = Math.max(1, Math.min(1.8, 620 / (w - side))); this.tags?.forEach(s => s.scale.set(112 * this.tagSize, 28 * this.tagSize, 1));
-    c.setViewOffset(w, h, (right - left) / 2, (bottom - top) / 2, w, h); c.zoom = Math.max(.4, Math.min(1, (w - side) / w + .25, (h - bottom - top) / h + .25, (w - side) / 430, (h - bottom - top) / 260)); c.updateProjectionMatrix(); const now = [w, h, left, right, bottom, top].join(); if (this.robots.length > 1 && now !== this.was && !this.moved) this.view(this.dir); this.was = now; this.haloMat.size = 15 / Math.tan(20 * Math.PI / 180) * c.zoom; this.dirty = true;
+    this.offset(); c.zoom = Math.max(.4, Math.min(1, (w - side) / w + .25, (h - bottom - top) / h + .25, (w - side) / 430, (h - bottom - top) / 260)); c.updateProjectionMatrix(); const now = [w, h, left, right, bottom, top, video].join(); if (this.robots.length > 1 && now !== this.was && !this.moved) this.view(this.dir); this.was = now; this.haloMat.size = 15 / Math.tan(20 * Math.PI / 180) * c.zoom; this.dirty = true;
     if (fresh) this.renderer.render(this.scene, c);      // 크기를 바꾸면 그림이 지워진다. 까맣게 깜박이지 않게 바로 다시 그린다
   }
 }

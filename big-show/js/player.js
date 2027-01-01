@@ -6,7 +6,8 @@ export class Player {
   constructor(stage, M) {
     Object.assign(this, { stage, M, t: 0, playing: false, rate: 1, tracks: [], neoOn: null, cur: 0, track: 0, codeOpen: {}, drafts: [], turn: 0 }); this.file = new Audio(); this.file.preload = 'auto'; this.audio = this.file;
     stage.onTick = () => this.tick(); this.build(); this.editor();
-    addEventListener('keydown', e => { if (e.code === 'Space' && this.tracks.length && !/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(document.activeElement?.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); Promise.resolve(this.toggle()).catch(x => { console.error(x); toast(x.message || String(x), true); }); } });
+    addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && e.target?.tagName === 'BUTTON') e.preventDefault(); });      // 단추 위에서 Enter 를 길게 눌러도 한 번만
+    addEventListener('keydown', e => { if (e.code === 'Space' && this.tracks.length && !/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(document.activeElement?.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); if (e.repeat) return;      /* 길게 눌러도 한 번만 */ Promise.resolve(this.toggle()).catch(x => { console.error(x); toast(x.message || String(x), true); }); } });
   }
   build() {
     const speed = v => [v, h('button', { type: 'button', class: v === 1 ? 'on' : null, 'aria-pressed': v === 1, onclick: () => this.setRate(v) }, { 1: '1배', .75: '¾배', .5: '½배' }[v])];

@@ -178,7 +178,7 @@ export class Calib {
     await this.redraw(); if (this.ready && !this.asking) this.push();
   }
   /** 고르는 것은 보정값뿐이다. 번호는 지금 보고 있는 로봇의 것 그대로 — 여기서 번호까지 바꾸면 두 대가 같은 번호가 된다 */
-  async choose(robotSide) { const i = this.info; if (!robotSide && !this.#jump(i.cal)) return; if (robotSide) { if (!same(i.cal, this.cal)) this.remember(); const kept = (await this.store.robots()).find(r => r.id === this.robot.id); this.robot.cal = i.cal.slice(); this.robot.dirty ||= !kept || !same(kept.cal, i.cal); this.keep(); } this.asking = this.spare = false; await this.redraw(); this.push(); }
+  async choose(robotSide) { const i = this.info; if ((!robotSide || this.spare) && !this.#jump(i.cal)) return; if (robotSide) { if (!same(i.cal, this.cal)) this.remember(); const kept = (await this.store.robots()).find(r => r.id === this.robot.id); this.robot.cal = i.cal.slice(); this.robot.dirty ||= !kept || !same(kept.cal, i.cal); this.keep(); } this.asking = this.spare = false; await this.redraw(); this.push(); }
   /** 로봇 안의 값과 화면의 값이 어디가 다른지 */
   #gap(i) { const d = i ? i.cal.map((v, k) => [k, v, this.cal[k]]).filter(([, v, w]) => Math.round(v) !== Math.round(w)) : []; return d.length > 0 && (this.gap = h('details', { class: 'tune', open: this.gap?.open }, h('summary', {}, `값이 다른 관절 ${d.length}개`), h('p', { class: 'small' }, '로봇 → 화면: ' + d.map(([k, v, w]) => `${nameOf(k)} ${Math.round(v)}° → ${Math.round(w)}°`).join(', ')))); }
   async close() { const l = this.link; this.link = null; this.state = 'off'; this.asking = this.spare = false; this.stood = this.checked = false; this.gap = this.had = null; this.wasCtrl = false; this.level.reset(); this.answer?.(null); this.extra = zero; clearTimeout(this.checkT); this.checking = null; this.frame(); this.show(); await l?.close(); }
@@ -204,6 +204,7 @@ export class Calib {
     this.flashing = true;
     this.asking = this.spare = false;
     this.state = 'flash';
+    this.stage.dirty = true;      // 3D 위의 각도 칸을 바로 치운다
     this.frame();
     try {
       const { RobotLink } = await import('../vendor/studio/robot_link.js');
@@ -215,6 +216,7 @@ export class Calib {
       const i = await this.hello(10000);
       if (this.state !== 'on') throw new Error('프로그램은 넣었는데 로봇이 대답하지 않아요. USB 를 뽑았다 꽂고 다시 연결해 주세요.');
       if (i.no !== r.no || i.role !== r.role || i.team !== r.team || !same(i.cal, r.cal)) throw new Error('로봇에 들어간 값이 화면과 달라요. 다시 한 번 넣어 주세요.');
+      this.level.reset();      // 새 프로그램은 기울기에 답한다
     } catch (e) {
       if (this.link === link) await this.close();
       throw e;
