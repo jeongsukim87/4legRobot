@@ -150,7 +150,7 @@
   `;
   document.head.append(css);
 
-  const hasColor = code => /\bstrip\.showColor\s*\(/.test(code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,''));
+  const hasColor = code => /\b(?:strip\.showColor|neo\.(?:color|play))\s*\(/.test(code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,''));
   let addedBar = false;
   /* 동작 사전 코드를 가져올 때: 네오픽셀 단추를 «직접» 켜 둔 때만 색 줄(strip.showColor)을 같이 넣는다.
      꺼 두었으면 색 줄만 빼고 움직임만 넣는다. (미리보기가 잠깐 켠 것은 켠 걸로 치지 않는다) */
@@ -702,7 +702,7 @@
     const count = Math.min(40, steps.length + 1);
     const shots = new Set(Array.from({length:count}, (_,i) => Math.round(i * steps.length / Math.max(1, count - 1))));
     const poses = [];
-    let angles = Array(12).fill(0), color = hasColor(code) ? 'black' : null;
+    let angles = Array(12).fill(0), color = steps.some(s => s.t === 'led') ? 'black' : null;
     for (let i = 0; i <= steps.length; i++) {
       const step = steps[i-1];
       if (step?.t === 'work') angles = angles.map((v,j) => v + step.d[j]);
@@ -1614,7 +1614,11 @@
       }, response => response.json());
       if (!checkRoom()) return;
       if (result.ok) {
-        if(sharingShow){source='class';kind='galShow';opened=false;}
+        if(sharingShow){
+          source='class';kind='galShow';
+          opened=document.body.dataset.mode==='gallery';
+          if(opened)load();
+        }
         if (result.id) {
           try {
             const groups = submissionHistory(), key = historyKey(team);
