@@ -7,7 +7,7 @@ export class Player {
     Object.assign(this, { stage, M, t: 0, playing: false, rate: 1, tracks: [], neoOn: null, cur: 0, track: 0, codeOpen: {}, drafts: [], turn: 0 }); this.file = new Audio(); this.file.preload = 'auto'; this.audio = this.file;
     stage.onTick = () => this.tick(); this.build(); this.editor();
     addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && e.target?.tagName === 'BUTTON') e.preventDefault(); });      // 단추 위에서 Enter 를 길게 눌러도 한 번만
-    addEventListener('keydown', e => { if (e.code === 'Space' && this.tracks.length && !/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(document.activeElement?.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); if (e.repeat) return;      /* 길게 눌러도 한 번만 */ Promise.resolve(this.toggle()).catch(x => { console.error(x); toast(x.message || String(x), true); }); } });
+    addEventListener('keydown', e => { if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey && this.tracks.length && !/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(document.activeElement?.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); if (e.repeat) return;      /* 길게 눌러도 한 번만 */ Promise.resolve(this.toggle()).catch(x => { console.error(x); toast(x.message || String(x), true); }); } });
   }
   build() {
     const speed = v => [v, h('button', { type: 'button', class: v === 1 ? 'on' : null, 'aria-pressed': v === 1, onclick: () => this.setRate(v) }, { 1: '1배', .75: '¾배', .5: '½배' }[v])];
@@ -25,7 +25,7 @@ export class Player {
     const at = e => { const r = this.cv.getBoundingClientRect(); return Math.max(0, Math.min(this.dur, (e.clientX - r.left) / r.width * this.dur)); };
     const rowY = e => (e.clientY - this.cv.getBoundingClientRect().top) / this.stage.uiZoom;
     this.cv.onpointerdown = e => { this.cv.setPointerCapture(e.pointerId); this.drag = true; const y = rowY(e), all = y >= this.allY, sec = !all && y >= this.secY; if (all || sec) this.setWhole(all); this.go(at(e)); if (all) this.openCode(true); }; this.cv.onpointermove = e => { if (this.drag) this.go(at(e)); else if (rowY(e) >= this.allY) this.cv.title = '구간을 모두 이어 붙인 코드를 봐요'; else { const s = this.sections[this.sectionAt(at(e) - this.gap)]; this.cv.title = s ? `${s.name} · ${f1(s.start)}초부터` : ''; } }; this.cv.onpointerup = this.cv.onpointercancel = () => { this.drag = false; };
-    this.cv.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1, Home: -this.t, End: this.dur - this.t }[e.key]; if (d !== undefined) { e.preventDefault(); this.go(this.t + d); } };      // 스페이스는 위의 keydown 하나가 맡는다
+    this.cv.onkeydown = e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const d = { ArrowLeft: -1, ArrowRight: 1, Home: -this.t, End: this.dur - this.t }[e.key]; if (d !== undefined) { e.preventDefault(); this.go(this.t + d); } };      // 스페이스는 위의 keydown 하나가 맡는다
     new ResizeObserver(() => { this.redraw = true; }).observe($('shTl'));
   }
   setRate(v) { if (v !== 1 && this.live?.on) { toast('진짜 로봇과 함께할 때는 1배로만 움직여요'); return; } this.rate = v; this.file.playbackRate = v; this.yt && (this.yt.playbackRate = v); this.mark(); this.speeds.forEach(([n, x]) => { x.classList.toggle('on', n === v); x.setAttribute('aria-pressed', n === v); }); }
@@ -155,7 +155,7 @@ export class Player {
   /* ---- 코드 주머니: 스튜디오의 블록 편집기(vendor/studio/blocks.js)가 #pText 를 블록으로 보여 주고 고친다 ---- */
   editor() {
     window.__flushDraft = () => queueMicrotask(() => this.flushDraft());      // 블록 편집기가 글을 다 넣은 바로 뒤에 — 도중에 구간이 바뀌면 블록 화면이 못 따라온다
-    const ta = this.ta = $('pText'), box = ta.parentElement; this.pre = box.querySelector('.hl'); this.gut = box.querySelector('.gut'); this.bar = box.querySelector('.runLineBar'); $('codeClose').onclick = () => this.openCode(false); $('pRun').onclick = () => this.toggle();
+    const ta = this.ta = $('pText'), box = ta.parentElement; this.pre = box.querySelector('.hl'); this.gut = box.querySelector('.gut'); this.bar = box.querySelector('.runLineBar'); $('codeClose').onclick = () => this.openCode(false); $('pRun').onclick = act(() => this.toggle());
     this.secSel = h('select', { 'aria-label': '구간', onchange: e => { if (e.target.value === 'all') { this.setWhole(true); return; } const i = +e.target.value; this.setWhole(false); this.pick(i); this.seek((this.sections[i]?.from ?? 0) + this.gap); } }); this.trackSel = h('select', { 'aria-label': '역할', onchange: e => { this.flushDraft(); this.track = +e.target.value; this.cur = Math.min(this.cur, this.sections.length - 1); this.showCode(); this.redraw = true; } });
     const b = (label, title, fn) => h('button', { type: 'button', class: 'pcWinB', title, 'aria-label': title, onclick: fn }, label); this.moreB = b('⋯', '구간 고치기 (이름·시작·나누기·지우기)', () => { this.more = !this.more; this.showMore(); }); this.moreBox = h('div', { class: 'codeMore', hidden: true });
     $('codeSec').append(this.trackSel, b('‹', '앞 구간', () => this.step(-1)), this.secSel, b('›', '다음 구간', () => this.step(1)), this.moreB, this.moreBox);
@@ -192,7 +192,11 @@ export class Player {
   footer() {
     const k = this.tracks[this.track]; if (!k) return; const d = this.drafts[this.track], bad = this.bad?.size ? [...this.bad][0] : null, blocks = !$('codeBlocks').hidden, loose = blocks && $('codeBlockList').querySelectorAll(':scope > .codeBlockItems > .codeBlock:not([data-kind="bundle"]):not([data-kind="repeat"])').length > 14, note = k.readOnly ? k.note : this.whole ? '보기만 해요. 고치려면 시간표에서 구간을 눌러요' : k.note;
     $('codeFoot').replaceChildren(...[bad && h('div', { class: 'issue' }, `${bad[0] + 1}번째 줄 — ${bad[1]}`), h('div', { class: 'row' },
-      d && [btn(k.saveLabel || '💾 저장', async () => { clearTimeout(this.wait); this.typed(this.ta.value); await k.save(this.drafts[this.track]); }, 'pri'), btn('버리기', () => { if (!confirmIdle('이 곡에서 고친 코드를 버리고 저장된 코드로 돌아갈까요?')) return; this.drafts[this.track] = null; k.song = this.p.tracks[this.track].song; this.cur = Math.min(this.cur, k.song.sections.length - 1); this.plan(k); this.robots(); this.shown = null; this.showCode(); this.apply(); this.redraw = true; this.onDraft?.(); }, 'warn', { title: '고친 것을 버리고 저장된 곡으로 돌아가요' })],
+      d && [btn(k.saveLabel || '💾 저장', async () => {
+        if (this.saving) return;
+        clearTimeout(this.wait); this.typed(this.ta.value); this.saving = true; this.footer();
+        try { await k.save(this.drafts[this.track]); } finally { this.saving = false; this.footer(); }
+      }, 'pri', { disabled: !!this.saving }), btn('버리기', () => { if (!confirmIdle('이 곡에서 고친 코드를 버리고 저장된 코드로 돌아갈까요?')) return; this.drafts[this.track] = null; k.song = this.p.tracks[this.track].song; this.cur = Math.min(this.cur, k.song.sections.length - 1); this.plan(k); this.robots(); this.shown = null; this.showCode(); this.apply(); this.redraw = true; this.onDraft?.(); }, 'warn', { disabled: !!this.saving, title: '고친 것을 버리고 저장된 곡으로 돌아가요' })],
       (this.whole || !d) && note && h('span', { class: 'small dim' }, note), h('span', { class: 'grow' }), loose && btn('🧺 동작끼리 묶기', () => { window.applyCodeEditorText(window.groupSongExample({ n: '', t: this.ta.value })); }, '', { title: 'Work 여러 줄을 동작 하나로 묶어 짧게 보여 줘요. 움직임은 그대로예요' }), blocks && [btn('↶', () => { window.canvasHistory(false); }, '', { title: '되돌리기 (Ctrl+Z)', 'aria-label': '되돌리기' }), btn('↷', () => { window.canvasHistory(true); }, '', { title: '다시 하기 (Ctrl+Y)', 'aria-label': '다시 하기' })],
       btn('📋', async () => { await copyText(this.ta.value); toast(`${this.whole ? '전체' : '이 구간의'} 코드를 복사했어요. 스튜디오에 붙여 넣을 수 있어요`); }, '', { title: this.whole ? '전체 코드 복사' : '이 구간의 코드 복사', 'aria-label': '코드 복사' }))].filter(Boolean));
   }

@@ -22,5 +22,5 @@ export async function copyText(text) {
   throw Object.assign(new Error('복사하지 못했어요. 창에 나온 글을 직접 복사해 주세요.'), { told: true });
 }
 /* 단추 하나 = 일 하나: 끝날 때까지 잠그고, 오류는 말로 알려 준다 */
-export const act = fn => async e => { e?.preventDefault?.(); const b = e?.submitter || e?.currentTarget; if (b?.tagName === 'BUTTON') b.disabled = true; try { await fn(e); } catch (x) { console.error(x); if (!x.told) toast(x.message || String(x), true); } finally { if (b?.tagName === 'BUTTON') b.disabled = false; } };
+export const act = fn => async e => { e?.preventDefault?.(); const b = e?.submitter || e?.currentTarget, lock = b?.tagName === 'BUTTON' || b?.tagName === 'SELECT' || b?.type === 'checkbox'; if (lock) b.disabled = true; try { await fn(e); } catch (x) { console.error(x); if (!x.told) toast(x.message || String(x), true); } finally { if (lock) b.disabled = false; } };
 export const btn = (label, fn, cls, more) => h('button', { type: 'button', class: cls, onclick: act(fn), ...more }, label);
