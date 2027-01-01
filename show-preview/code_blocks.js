@@ -874,7 +874,7 @@
         node.args = node.args.map((value, i) => value.replace(numberToken, rgb[i]));
         node.suffix = node.suffix.replace(/(\/\/\s*)#[0-9a-f]{6}\b/i, '$1' + hex);
         node.raw = node.prefix + node.args.join(',') + node.suffix;
-        syncBundleName(owner, node, '불빛 ' + (window.NeoPalette?.colors.find(([, value]) => value === hex)?.[0] || hex));
+        syncBundleName(owner, node, '불빛 ' + (window.NeoPalette?.colors.find(([, value]) => value === hex)?.[0] || hex) + (node.pin ? ' P' + node.pin : ''));
         changed();
         target.dispatchEvent(new Event('change', {bubbles: true}));
       };

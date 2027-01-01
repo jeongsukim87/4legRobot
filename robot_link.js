@@ -577,6 +577,9 @@ export class RobotLink {
     this.watch = null;
     clearInterval(this.waitPing);
     clearTimeout(w.timer);
+    this.emit('trace', this._traceItem(w, reason, failed));
+  }
+  _traceItem(w, reason, failed = false) {
     const summary = reason + ' · 보낸 단계 ' + w.tx + ' · 수신 확인 ' + w.ack + ' · 시작 확인 ' + w.run;
     // A command can be queued hundreds of messages before its RUN report.
     const ids = [...w.times.keys()];
@@ -591,7 +594,7 @@ export class RobotLink {
       '단계 | 전송 시도 | 수신 확인 | 시작 보고 (완료 여부는 알 수 없음)', ...focus,
       '', '[마지막 시작 보고 전후 통신 각 10건]', ...w.around,
       '', '[최근 통신 최대 120건]', ...w.rows].join('\n');
-    this.emit('trace', { date:w.date, failed, summary, text });
+    return { date:w.date, failed, summary, text };
   }
   _armProgress(w, ms) {
     clearTimeout(w.timer);
