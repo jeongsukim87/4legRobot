@@ -15,7 +15,7 @@ export function pickMusic({ title = '', now = null, dur = 0, cloud = false, inSe
     const lines = [line('시작', a, '⏱ 여기부터'), line('끝', b, '⏱ 여기까지')];
     const ytPart = h('div', { hidden: true }, lines, h('div', { class: 'row' }, hear, h('span', { class: 'grow' }), use));
     async function open(first) {
-      const want = videoId(url.value), n = ++turn; if (want && want === id && !first) return; id = ''; ready = false; yt?.destroy?.(); yt = null; frame.hidden = true; look(); if (!want) { say.textContent = url.value.trim() ? '유튜브 영상 주소를 끝까지 붙여 넣어 주세요.' : '유튜브에서 «공유 → 복사»한 주소를 붙여 넣어요.'; return; }
+      const want = videoId(url.value); if (want && want === id && !first) return; const n = ++turn; id = ''; ready = false; yt?.destroy?.(); yt = null; frame.hidden = true; look(); if (!want) { say.textContent = url.value.trim() ? '유튜브 영상 주소를 끝까지 붙여 넣어 주세요.' : '유튜브에서 «공유 → 복사»한 주소를 붙여 넣어요.'; return; }
       say.textContent = '영상을 여는 중…'; frame.hidden = false; id = want;
       let p;
       try { const got = await mount(frame, want, { onReady: e => { if (n !== turn) return; yt = p || e?.target; ready = true; name = yt?.getVideoData?.().title || ''; const long = yt?.getDuration?.() || 0; if (!first || !cur) { a.value = clock(0); b.value = long ? clock(Math.min(long, dur ? dur + 2 : 180)) : ''; } look(); }, onError: e => { if (n === turn) { id = ''; ready = false; look(); say.textContent = '⚠ ' + why(e.data); } }, onStateChange: () => { if (n === turn && !b.value && yt?.getDuration?.()) { b.value = clock(Math.min(180, yt.getDuration())); look(); } } }); p = got; if (n !== turn) p.destroy(); else { yt = p; if (ready) look(); } } catch (e) { if (n === turn) { id = ''; ready = false; look(); say.textContent = '⚠ ' + e.message; } }
