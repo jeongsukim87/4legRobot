@@ -1922,6 +1922,7 @@ body.sg-active #msnCard{display:none!important}
       stop(false);
       return;
     }
+    window.dispatchEvent(new Event('studio:show-guide'));      // 열려 있던 말풍선 안내는 닫는다
     runTok++;
     running = true;
     btn.textContent = '■ 닫기';
@@ -1981,6 +1982,9 @@ body.sg-active #msnCard{display:none!important}
   new MutationObserver(() => {
     if (running && document.body.dataset.mode !== 'show') stop(true);
   }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+
+  /* 다른 안내(말풍선)를 켜면 이 안내는 닫는다 — 둘이 겹치면 시간표가 숨은 채로 남았다 (공통검토 #492) */
+  window.addEventListener('studio:guide', () => { if (running) stop(true); });
 
   /* Esc 로 닫기 · ←/→ 로 단계 넘기기 */
   addEventListener('keydown', e => {

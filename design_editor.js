@@ -371,6 +371,16 @@ function DesignEditor({scene,view,d,gen,history,mount,tools,toggle,refresh,resto
    const e=document.createElement('details');e.className='dzPop';e.id=id;
    e.innerHTML='<summary></summary><div></div>';e.firstChild.textContent=label;parent.append(e);
    e.firstChild.addEventListener('click',x=>{if(e.classList.contains('off'))x.preventDefault();});
+   /* 펼친 메뉴는 3D 화면 안으로 밀어 넣고, 다른 창보다 앞에 둔다 — 좁은 화면에서 가장자리가 잘리고 아래 막대에 가렸다 (공통검토 #490·#491) */
+   const fitPop=()=>{
+     topbar.classList.toggle('dzPopOpen',!!topbar.querySelector('.dzPop[open]'));
+     const p=e.lastChild;p.style.translate=p.style.maxHeight=p.style.overflowY='';
+     if(!e.open)return;
+     const r=p.getBoundingClientRect(),m=main.getBoundingClientRect(),dx=r.left<m.left+4?m.left+4-r.left:Math.min(0,m.right-4-r.right);
+     if(dx)p.style.translate=Math.round(dx)+'px 0';
+     if(r.bottom>m.bottom-4){p.style.maxHeight=Math.max(120,Math.floor(m.bottom-r.top-4))+'px';p.style.overflowY='auto';}
+   };
+   e.addEventListener('toggle',fitPop);addEventListener('resize',fitPop);
    document.addEventListener('pointerdown',x=>{if(!e.contains(x.target)&&!((id==='dzAlign'||id==='dzFlip')&&x.target.closest?.('#dzView,#dzCube')))e.open=false;});      // 정렬은 3D 의 점을 누르는 동안 열려 있다
    return e;
  }

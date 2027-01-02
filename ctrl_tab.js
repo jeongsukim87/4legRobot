@@ -30,7 +30,7 @@
 #side #ctPad.direct ~ #ctSec2 #ctDirs{gap:3px}
 #side #ctPad.direct ~ #ctSec2 #ctDirs .mid{font-size:12px}
 #ctSource pre{margin:0;max-height:min(calc(19vh / var(--z)),155px);border:0;border-top:1px solid #334362;border-radius:0 0 9px 9px}
-#ctSource pre{position:relative;background:#05070b;border:1px solid #334362;border-radius:7px;max-height:155px;overflow:auto;margin:5px 0;padding:5px 0;font:12px/1.55 Consolas,monospace;color:#a0e0ff;counter-reset:line}
+#ctSource pre{position:relative;background:#05070b;overflow:auto;padding:5px 0;font:12px/1.55 Consolas,monospace;color:#a0e0ff;counter-reset:line}
 #ctSource pre span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 6px 0 34px;text-indent:-28px}
 #ctSource pre span:before{counter-increment:line;content:counter(line);display:inline-block;width:23px;margin-right:5px;text-align:right;color:#8192ab;text-indent:0}
 #ctSource pre .current{background:#16465d;color:white;box-shadow:inset 3px 0 #54debb}
@@ -435,7 +435,7 @@
 #ctOv .tag b{color:#ffd166}#ctOv .tag.a{border-color:#4f9cff}#ctOv .tag.b{border-color:#54debb}
 #ctOv .spd{position:absolute;transform:translate(-100%,0);padding:4px 10px;border-radius:12px;background:#101626cc;border:1px solid #3a4a6e;color:#bcd4ef;font-size:12px;white-space:nowrap}
 #ctOv .spd i{font-style:normal;letter-spacing:2px;color:#ffd166}
-#ctOv .sub{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:12px;color:#8fa0c4;opacity:.8;text-shadow:0 1px 3px #000}
+#ctOv .sub{position:absolute;transform:translate(-50%,-100%);width:max-content;text-align:center;word-break:keep-all;font-size:12px;color:#8fa0c4;opacity:.8;text-shadow:0 1px 3px #000}
 #ctOv .ar{position:absolute;transform:translate(-50%,-50%);min-width:26px;padding:2px 5px;border-radius:9px;background:#10162699;border:1px solid #3a4a6e;color:#9fb4d8;font-size:12px;text-align:center;white-space:nowrap}
 #ctOv .abBtn{position:absolute;transform:translate(-50%,0);pointer-events:auto;cursor:pointer;padding:5px 16px;border-radius:14px;background:#ffd166;border:2px solid #fff;color:#241a00;font-size:14px;font-weight:800;animation:ctAB 1.1s ease-in-out infinite}
 @keyframes ctAB{50%{box-shadow:0 0 14px 4px #ffd166bb}}
@@ -457,6 +457,8 @@
     if (!pos) { if (ov._tour) { ov.replaceChildren(); ov._h = ''; ov._tour = false; } ov.style.display = 'none'; return; }
     ov.style.display = 'block';
     ov._tour = !!tour;
+    { const r = $('cv').getBoundingClientRect(), clip = 'polygon('+[[r.left,r.top],[r.right,r.top],[r.right,r.bottom],[r.left,r.bottom]].map(p => p.map(v => Math.round(v)+'px').join(' ')).join(',')+')';
+      if (ov._clip !== clip) ov.style.clipPath = ov._clip = clip; }      // 3D 화면을 옆으로 밀어도 설명이 왼쪽 창 위로 나오지 않게 (공통검토 #492)
     if (tour) {
       const r = $('cv').getBoundingClientRect();
       const x = (pos.A.x + pos.B.x)/2, y = (pos.A.y + pos.B.y)/2;
@@ -469,11 +471,11 @@
     const tag = (n, cls, dx, html) => parts.push('<div class="tag '+cls+'" style="left:'+(pos[n].x+dx)+'px;top:'+(pos[n].y-92)+'px">'+html+'</div>');
     {
       const r = $('cv').getBoundingClientRect();
-      parts.push('<div class="spd" title="B 를 짧게 4번 누르면 바뀌어요" style="left:'+(r.right-14)+'px;top:'+(r.top+56)+'px">속도 <i>'+'●'.repeat(spd+1)+'○'.repeat(2-spd)+'</i> '+SPD[spd].nm+'</div>');
+      parts.push('<div class="spd" title="B 를 짧게 4번 누르면 바뀌어요" style="left:'+(r.right-14)+'px;top:calc(var(--barB,50px) + 7px)">속도 <i>'+'●'.repeat(spd+1)+'○'.repeat(2-spd)+'</i> '+SPD[spd].nm+'</div>');
     }
     if (!drag) {
       const r = $('cv').getBoundingClientRect();
-      parts.push('<div class="sub" style="left:'+(r.left+r.width/2)+'px;top:'+(r.bottom-30)+'px">🖱 버튼을 누른 채 끌면 조종기가 기울어져요 · 로봇을 연결하면 진짜 로봇이 움직여요</div>');
+      parts.push('<div class="sub" style="left:'+(r.left+r.width/2)+'px;top:'+(r.bottom-12)+'px;max-width:'+(r.width-16)+'px">🖱 버튼을 누른 채 끌면 조종기가 기울어져요 · 로봇을 연결하면 진짜 로봇이 움직여요</div>');
     }
     if (pending != null && !tapN) parts.push('<button type="button" class="abBtn" style="left:'+pos.B.x+'px;top:'+(pos.B.y+30)+'px">A+B</button>');
     if (!btn) {

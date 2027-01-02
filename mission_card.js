@@ -9,7 +9,7 @@
   if (!main || window.MissionCard) return;
   const css = document.createElement('style');
   css.textContent = `
-.mCard{position:absolute;z-index:30;top:56px;left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 24px));background:#17213aee;border:1px solid #4a63a0;border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px #0008;display:none}
+.mCard{position:absolute;z-index:30;top:calc(var(--barB,50px) + 6px);left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 24px));background:#17213aee;border:1px solid #4a63a0;border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px #0008;display:none}
 .mCard.win{border-color:#3fbf7a;background:#173528ee}.mCard .top{display:flex;align-items:center;gap:6px}.mCard .top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mCard .top button{padding:1px 7px}.mCard .meta{display:flex;gap:6px;margin-top:4px}.mCard .learn{font-size:11px;color:#9fd4ff;border:1px solid #3d5d8f;border-radius:9px;padding:0 6px;flex:none}
 .mCard .story{color:#a9b8d8;margin:4px 0 2px;font-size:12px}.mCard .story.who{display:flex;gap:7px;align-items:flex-start}.mCard .story .pxFace{width:36px;height:36px;border-width:1px}

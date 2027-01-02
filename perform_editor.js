@@ -131,7 +131,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   const emptyLabel = '동작 없음', emptyButton = document.createElement('button'); emptyButton.type = 'button'; emptyButton.className = 'edNoMotion'; emptyButton.textContent = emptyLabel; emptyButton.hidden = true; $('edClipPosition').after(emptyButton);
   const cv = $('tlCv'), sc = $('tlScroll'), g = cv.getContext('2d');
   /* 시간표 높이: 위쪽 손잡이를 끌어서 키운다 (기억해 둔다) */
-  const HK = 'show_tl_height', H0 = 150, minH=106; let tall = H0; try { const h = Number(localStorage.getItem(HK)); if (h >= minH && h <= 900) tall = h; } catch (_) { } const visibleHeight = () => Math.min(tall, Math.max(H0, main.clientHeight - 170));
+  const HK = 'show_tl_height', H0 = 150, minH=106; let tall = H0; try { const h = Number(localStorage.getItem(HK)); if (h >= minH && h <= 900) tall = h; } catch (_) { } const upright=matchMedia('(max-width:900px) and (orientation:portrait)'); const visibleHeight = () => upright.matches ? minH : Math.min(tall, Math.max(H0, main.clientHeight - 170));      // 세운 휴대폰은 낮은 시간표로
   let timelineWidth=300, timelineHeight=visibleHeight(), drawnDpr=0; cv.style.height=timelineHeight+"px";      // tall: 소리 모양 줄까지 넣은 높이
   function fitPouch(){
     const box=$('pouchBox');
@@ -639,7 +639,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     syncRepeat(sec); emptyButton.hidden = !sec || !!sec.hasMotion;
     const no = !sec || !!window.CoopUI?.locked(sec); set('edName', no || !!window.CoopUI?.guest()); ['edOffM1', 'edOffM2', 'edOffP2', 'edOffP1', 'edOffHere'].forEach(i => set(i, no));
     showTerms();
-    tl.classList.toggle('noSong', !au.getAttribute('src'));      // 곡이 없을 때 빈 시간표가 3D 로봇을 가렸다 (공통검토 #62)
+    tl.classList.toggle('noSong', !au.getAttribute('src')); document.body.classList.toggle('songOpen', !!au.getAttribute('src'));      // 곡이 없을 때 빈 시간표가 3D 로봇을 가렸다 (공통검토 #62)
     const host=tl.classList.contains('noSong')?tl.querySelector('.tlHead'):playGroup;
     if(lights.parentElement!==host)host.append(lights);
     const hasMusic = Boolean(au.getAttribute('src')) && !S.bad;

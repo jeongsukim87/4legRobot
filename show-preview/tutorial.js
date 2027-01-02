@@ -167,6 +167,18 @@
       const pos=rect(pointer);const ring=part('tourClick',pos.left-13,pos.top-13);
       ring.animate([{transform:'scale(.3)',opacity:1},{transform:'scale(1.7)',opacity:0}],{duration:450}).onfinish=()=>ring.remove();
     }
+    /* 설명 그림 자리: 말풍선 위 → 아래 → 옆. 좁은 화면에서는 그림을 줄여 잘리지 않게 한다 (공통검토 #492) */
+    function floorSpot(W,H){
+      const br=rect(box), k=Math.min(1,(innerWidth-16)/W), fw=Math.round(W*k), fh=Math.round(H*k);
+      let left=br.left+(br.width-fw)/2, top=br.top-fh-10;
+      if(top<8)top=br.bottom+10;
+      if(top+fh>innerHeight-8){
+        if(br.right+10+fw<=innerWidth-8)left=br.right+10;
+        else if(br.left-10-fw>=8)left=br.left-10-fw;
+        top=innerHeight-fh-8;
+      }
+      return {left:Math.max(8,Math.min(innerWidth-fw-8,left)),top:Math.max(8,top),fw,fh};
+    }
     function part(cls,x,y,text=''){
       const e=document.createElement('div');
       e.className=cls; e.textContent=text;
@@ -672,15 +684,13 @@
     // 조종 탭: «안 움직일 때» 확인 순서(번호·A+B·건전지·USB)를 위에서부터 하나씩 확인하는 모습
     // 전체 안내: 화면이 어떤 구역으로 나뉘는지 하나씩 짚어 준다
     async function layoutDemo(){
-      const br=rect(box), W=360, H=200;
-      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
-      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const W=360, H=200, {left,top,fw,fh}=floorSpot(W,H);
       const pn=part('tourFloor',left,top);
-      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      pn.style.cssText+=';width:'+fw+'px;height:'+fh+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
       const zone=(id,x,y,w,h,label,extra)=>'<g class="z'+id+'"><rect class="zr" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="#1d2944" stroke="#3b4d78" stroke-width="2"/>'
         +'<text x="'+(x+w/2)+'" y="'+(id===3?y+22:y+h/2+5)+'" text-anchor="middle" fill="#cfe0ff" font-size="13" font-weight="700">'+label+'</text>'+(extra||'')+'</g>';
       const chips=['🧭','🎮','🎯','📤'].map((c,i)=>'<text x="'+(150+i*40)+'" y="31" font-size="15">'+c+'</text>').join('');
-      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
+      pn.innerHTML='<svg width="'+fw+'" height="'+fh+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
         +zone(1,10,10,100,40,'🔧 🎚 🎮 ⌨ …')
         +zone(2,10,56,100,106,'왼쪽 도구')
         +zone(3,120,40,230,122,'3D 로봇','<g transform="translate(235,118)"><rect x="-24" y="-12" width="48" height="24" rx="6" fill="#2b4a86"/><g stroke="#9fb7e6" stroke-width="4" stroke-linecap="round"><line x1="-22" y1="-10" x2="-36" y2="-22"/><line x1="22" y1="-10" x2="36" y2="-22"/><line x1="-22" y1="10" x2="-36" y2="22"/><line x1="22" y1="10" x2="36" y2="22"/></g></g>')
@@ -696,13 +706,11 @@
     }
     // 자바스크립트 안내: for 반복 — r 이 0,1,2,3 으로 늘어나며 한 번씩 돈다
     async function loopDemo(){
-      const br=rect(box), W=360, H=200;
-      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
-      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const W=360, H=200, {left,top,fw,fh}=floorSpot(W,H);
       const pn=part('tourFloor',left,top);
-      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      pn.style.cssText+=';width:'+fw+'px;height:'+fh+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
       let slots='';for(let i=0;i<4;i++)slots+='<g transform="translate('+(34+i*78)+',100)"><rect class="sl'+i+'" width="64" height="44" rx="10" fill="#1d2944" stroke="#3b4d78" stroke-width="2"/><text class="sn'+i+'" x="32" y="29" text-anchor="middle" font-size="16" font-weight="800" fill="#6b7ba0">'+(i+1)+'번째</text></g>';
-      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
+      pn.innerHTML='<svg width="'+fw+'" height="'+fh+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
         +'<text x="'+(W/2)+'" y="30" text-anchor="middle" fill="#cfe0ff" font-size="14" font-family="monospace">for (let r = 0; r &lt; 4; r++)</text>'
         +'<rect x="125" y="42" width="110" height="38" rx="10" fill="#27324d" stroke="#6e86b8" stroke-width="2"/><text class="rv" x="'+(W/2)+'" y="68" text-anchor="middle" fill="#ffd166" font-size="22" font-weight="800">r = 0</text>'
         +slots
@@ -722,13 +730,11 @@
     }
     // 자바스크립트 안내: neo.color 세 숫자가 빨강·초록·파랑 밝기
     async function rgbDemo(){
-      const br=rect(box), W=360, H=200;
-      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
-      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const W=360, H=200, {left,top,fw,fh}=floorSpot(W,H);
       const pn=part('tourFloor',left,top);
-      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      pn.style.cssText+=';width:'+fw+'px;height:'+fh+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
       const bars=[['빨강','#ff5a5f'],['초록','#4ade80'],['파랑','#5aa8ff']].map((b,i)=>'<g transform="translate(18,'+(46+i*34)+')"><text x="0" y="14" fill="#cfe0ff" font-size="13" font-weight="700">'+b[0]+'</text><rect x="46" y="2" width="150" height="16" rx="8" fill="#1d2944"/><rect class="b'+i+'" x="46" y="2" width="0" height="16" rx="8" fill="'+b[1]+'"/></g>').join('');
-      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
+      pn.innerHTML='<svg width="'+fw+'" height="'+fh+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
         +'<text class="code" x="'+(W/2)+'" y="30" text-anchor="middle" fill="#cfe0ff" font-size="14" font-family="monospace"></text>'
         +bars+'<circle class="sw" cx="290" cy="92" r="40" fill="#0b1222" stroke="#6e86b8" stroke-width="3"/>'
         +'<rect x="0" y="166" width="'+W+'" height="34" fill="#0b1222cc"/><text class="cap" x="'+(W/2)+'" y="188" text-anchor="middle" fill="#fff" font-size="15" font-weight="700"></text></svg>';
@@ -740,17 +746,15 @@
       }
     }
     async function troubleDemo(){
-      const br=rect(box), W=360, H=200;
-      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
-      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const W=360, H=200, {left,top,fw,fh}=floorSpot(W,H);
       const pn=part('tourFloor',left,top);
-      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      pn.style.cssText+=';width:'+fw+'px;height:'+fh+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
       const rows=[['🔢','LED 에 같은 번호'],['🅰🅱','A+B 로 확정 ✓'],['🔋','건전지는 새것'],['🔌','USB 는 끊기']];
       let g='';rows.forEach((r,i)=>{const y=14+i*38;
         g+='<g transform="translate(0,'+y+')"><rect x="14" y="0" width="332" height="32" rx="8" fill="#1d2944"/><text x="30" y="22" font-size="18">'+r[0]+'</text>'
          +'<text x="76" y="22" fill="#e6eeff" font-size="15" font-weight="700">'+r[1]+'</text>'
          +'<circle class="st'+i+'" cx="322" cy="16" r="11" fill="#39465f"/><text class="mk'+i+'" x="322" y="22" text-anchor="middle" font-size="16" font-weight="800" fill="#fff"></text></g>';});
-      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'+g
+      pn.innerHTML='<svg width="'+fw+'" height="'+fh+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'+g
         +'<rect x="0" y="166" width="'+W+'" height="34" fill="#0b1222cc"/><text class="cap" x="'+(W/2)+'" y="188" text-anchor="middle" fill="#fff" font-size="15" font-weight="700"></text></svg>';
       const q=c=>pn.querySelector(c), cap=q('.cap');
       const mark=(i,col,t)=>{q('.st'+i).setAttribute('fill',col);q('.mk'+i).textContent=t};
@@ -767,13 +771,11 @@
     }
     // 처음 안내: 마우스로 3D 화면을 돌리고·옮기고·확대하는 모습
     async function mouse3dDemo(){
-      const br=rect(box), W=360, H=200;
-      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
-      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const W=360, H=200, {left,top,fw,fh}=floorSpot(W,H);
       const pn=part('tourFloor',left,top);
-      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      pn.style.cssText+=';width:'+fw+'px;height:'+fh+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
       let grid='';for(let g=0;g<=W;g+=30)grid+='<line x1="'+g+'" y1="0" x2="'+g+'" y2="'+H+'"/>';for(let g=0;g<=H;g+=30)grid+='<line x1="0" y1="'+g+'" x2="'+W+'" y2="'+g+'"/>';
-      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
+      pn.innerHTML='<svg width="'+fw+'" height="'+fh+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
         +'<g stroke="#1f2b45" stroke-width="1">'+grid+'</g>'
         // 마우스
         +'<g transform="translate(40,28)"><rect width="76" height="112" rx="36" fill="#27324d" stroke="#6e86b8" stroke-width="2"/>'
@@ -808,17 +810,15 @@
     }
     // 조종 탭: 조종기와 로봇의 «우리 번호» 가 같아야 명령이 전해지는 모습
     async function numberDemo(){
-      const br=rect(box), W=360, H=200;
-      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
-      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const W=360, H=200, {left,top,fw,fh}=floorSpot(W,H);
       const pn=part('tourFloor',left,top);
-      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      pn.style.cssText+=';width:'+fw+'px;height:'+fh+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
       const dev=(x,name,cls)=>'<g transform="translate('+x+',34)"><rect width="100" height="84" rx="12" fill="#222c44" stroke="#5a6f9c" stroke-width="2"/>'
         +'<rect x="14" y="12" width="72" height="42" rx="6" fill="#0a0f1c"/><text class="'+cls+'" x="50" y="46" text-anchor="middle" fill="#ff4d5e" font-size="34" font-weight="800" font-family="ui-monospace,Consolas,monospace">5</text>'
         +'<circle class="'+cls+'A" cx="26" cy="68" r="10" fill="#39465f"/><circle class="'+cls+'B" cx="74" cy="68" r="10" fill="#39465f"/>'
         +'<g font-size="13" font-weight="800" text-anchor="middle" fill="#fff" stroke="#0b1222" stroke-width="3" paint-order="stroke" font-family="system-ui,sans-serif"><text x="26" y="73">A</text><text x="74" y="73">B</text></g>'
         +'<text x="50" y="106" text-anchor="middle" fill="#cfe0ff" font-size="14" font-weight="700">'+name+'</text></g>';
-      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
+      pn.innerHTML='<svg width="'+fw+'" height="'+fh+'" viewBox="0 0 '+W+' '+H+'" style="display:block">'
         +dev(20,'🎮 조종기','nc')+dev(240,'🤖 로봇','nr')
         +'<g class="msg" opacity="0"><line x1="124" y1="76" x2="236" y2="76" stroke="#5cc8ff" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round"/><polygon points="236,68 252,76 236,84" fill="#5cc8ff"/></g>'
         +'<g class="no" opacity="0"><text x="180" y="86" text-anchor="middle" font-size="40" fill="#ff5a5f" font-weight="800">✕</text></g>'
@@ -841,13 +841,11 @@
     }
     // 조종 탭: 바닥에 그려지는 선·점(안정 영역·무게중심·미끄러짐·이동선)을 위에서 본 그림으로 차례로 보여 준다
     async function floorDemo(){
-      const br=rect(box), W=360, H=200;
-      let left=br.left+(br.width-W)/2, top=br.top-H-10; if(top<8)top=br.bottom+10;
-      left=Math.max(8,Math.min(innerWidth-W-8,left));
+      const W=360, H=200, {left,top,fw,fh}=floorSpot(W,H);
       const pn=part('tourFloor',left,top);
-      pn.style.cssText+=';width:'+W+'px;height:'+H+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
+      pn.style.cssText+=';width:'+fw+'px;height:'+fh+'px;background:#141d30;border:2px solid #5a86d6;border-radius:12px;box-shadow:0 8px 24px #000a;overflow:hidden';
       let grid='';for(let g=0;g<=W;g+=30)grid+='<line x1="'+g+'" y1="0" x2="'+g+'" y2="'+H+'"/>';for(let g=0;g<=H;g+=30)grid+='<line x1="0" y1="'+g+'" x2="'+W+'" y2="'+g+'"/>';
-      pn.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block"><g stroke="#243250" stroke-width="1">'+grid+'</g>'
+      pn.innerHTML='<svg width="'+fw+'" height="'+fh+'" viewBox="0 0 '+W+' '+H+'" style="display:block"><g stroke="#243250" stroke-width="1">'+grid+'</g>'
         +'<polyline class="tr" fill="none" stroke="#5cc8ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="" opacity="0"/>'
         +'<g class="rb"><rect x="-30" y="-24" width="60" height="48" rx="10" fill="#2b4a86" opacity=".85"/>'
         +'<polygon class="pg" points="" fill="#4ade8030" stroke="#4ade80" stroke-width="3" opacity="0"/>'
@@ -1278,8 +1276,8 @@ neo.color(0, 0, 0)`,
     const cleanup = () => {
       stopExample?.(); stopExample=null; clearExample(); closeTourPanel?.(); closeTourPanel=null;
 
-      removeEventListener('studio:editor-change', onEditorChange);
-      removeEventListener('click', onTabClick, true);
+      removeEventListener('studio:editor-change', onEditorChange); removeEventListener('studio:show-guide', onEditorChange);
+      removeEventListener('click', onTabClick, true); modeWatch.disconnect();
       busy = false; curPlace = null;
       removeEventListener('resize', onMove);
       if (sideEl) sideEl.removeEventListener('scroll', onMove);
@@ -1290,10 +1288,14 @@ neo.color(0, 0, 0)`,
       restorePouch?.();
     };
     const onEditorChange = () => finish(false);
-    addEventListener('studio:editor-change', onEditorChange);
+    addEventListener('studio:editor-change', onEditorChange); addEventListener('studio:show-guide', onEditorChange);
     /* 탭별 안내는 선생님·학생이 위쪽 탭을 직접 눌러 다른 탭으로 가면 끝낸다 (전체 안내는 단계가 탭을 옮기니 제외) */
     const onTabClick = e => { const b = e.target.closest?.('#modeTabs button[data-m],#libTab'); if (b && name !== 'all' && b.dataset.m !== curTab()) finish(false); };
     if (name !== 'all') addEventListener('click', onTabClick, true);
+    /* 탭 단추 말고 «공연에 쓰기»·화살표 키로 탭이 바뀌어도 끝낸다 — 앞 탭의 말풍선이 남았다 (공통검토 #492) */
+    const tourModes = new Set(steps.map(s => s.mode).filter(Boolean)); if (!tourModes.size) tourModes.add(startMode);
+    const modeWatch = new MutationObserver(() => { if (activeBox === box && !tourModes.has(document.body.dataset.mode)) finish(false); });
+    if (name !== 'all') modeWatch.observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
     activeEnd = cleanup;
     const finish = done => {
       const ae = document.activeElement, back = !ae || ae === document.body || box.contains(ae);
