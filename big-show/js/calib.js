@@ -28,7 +28,7 @@ export class Calib {
     this.motion = h('p', { class: 'small', hidden: true }, '값을 바꾸면 진짜 로봇이 바로 움직여요.');
     this.grid.append(this.motion);
     this.followBox = h('label', { class: 'row small', title: '끄면 화면 로봇은 목표 모양 그대로 있어요' }, h('input', { type: 'checkbox', checked: this.follow, onchange: e => { this.follow = e.target.checked; this.show(); } }), '화면 로봇도 같이 움직이기 (방향 확인용)');
-    let k = null; try { k = JSON.parse(prefs.getItem(KEEP)); } catch { /* 없음 */ } this.robot = okCal(k?.cal) ? k : this.fresh(); this.rows = [];
+    let k = null; try { k = JSON.parse(prefs.getItem(KEEP)); } catch { /* 없음 */ } const { from, ...was } = k || {}; this.from = from; this.robot = okCal(was.cal) ? was : this.fresh(); this.rows = [];
     this.undoB = btn('↶ 되돌리기', () => this.undo(), 'small', { title: 'Ctrl+Z' }); this.redoB = btn('↷ 다시 하기', () => this.undo(true), 'small', { title: 'Ctrl+Y' }); this.tools.append(this.undoB, this.redoB);
     this.savedBox.append(h('p', { class: 'small grow' }, '저장한 값과 달라요.'), btn('저장한 값으로', () => { if (this.replace(this.saved)) toast('저장한 값을 불러왔어요'); }, 'small'));
     this.pullB = btn('🤖 로봇에 있던 값 가져오기', () => { if (this.replace(this.had)) toast('로봇에 있던 값을 가져왔어요. 저장해야 남아요'); }, 'small', { hidden: true, title: '이 로봇을 연결했을 때 들어 있던 보정값이에요' });
@@ -41,7 +41,10 @@ export class Calib {
   get ready() { return this.state === 'on'; }
   /** 지금 화면에서 값을 바꿔도 되는가 */
   get touchable() { return this.active && !this.asking && !this.flashing && !this.checking; }
-  keep() { prefs.setItem(KEEP, JSON.stringify(this.robot)); }
+  get place() { return (this.store?.mode || '') + ':' + (this.store?.roomId || ''); }
+  keep() { this.from = this.place; prefs.setItem(KEEP, JSON.stringify({ ...this.robot, from: this.from })); }
+  /** 다른 방에 들어왔으면 앞 방에서 맞추던 값을 이어 쓰지 않는다 */
+  moved() { if (this.from && this.from !== this.place) this.take(this.fresh()); }
   /** 화면 로봇의 자세 — player 가 그릴 때마다 묻는다 */
   pose() { return { D: this.extra.map((v, i) => v + (this.follow || this.hold != null ? this.cal[i] - this.std[i] : 0)), ...(this.hold != null && { z: this.hold }) }; }
   show() { if (this.active) this.stage.pose?.([{ ...this.pose(), idle: true }]); }

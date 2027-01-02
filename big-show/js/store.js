@@ -13,10 +13,12 @@ const from64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 async function digest(pin, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, k, 256)); }
 /* 로그인 표를 두는 곳: 보통은 탭을 닫으면 사라지고, «로그인 유지»를 켰으면 이 브라우저에 남는다 */
 const ticket = {
-  get: () => sessionStorage.getItem(TICKET) || localStorage.getItem(TICKET) || '',
-  kept: () => !sessionStorage.getItem(TICKET) && !!localStorage.getItem(TICKET),
-  clear() { sessionStorage.removeItem(TICKET); localStorage.removeItem(TICKET); },
-  set(t, keep) { this.clear(); (keep ? localStorage : sessionStorage).setItem(TICKET, t); },
+  held: '',      // 브라우저가 저장을 막으면 이 창에서만 쓴다
+  read(where) { try { return globalThis[where].getItem(TICKET) || ''; } catch { return ''; } },
+  get() { return this.held || this.read('sessionStorage') || this.read('localStorage'); },
+  kept() { return !this.read('sessionStorage') && !!this.read('localStorage'); },
+  clear() { this.held = ''; for (const where of ['sessionStorage', 'localStorage']) try { globalThis[where].removeItem(TICKET); } catch { /* 막혀 있으면 남은 것도 없다 */ } },
+  set(t, keep) { this.clear(); try { globalThis[keep ? 'localStorage' : 'sessionStorage'].setItem(TICKET, t); } catch { this.held = t; } },
 };
 const no = m => { throw new Error(m); };
 const READS = new Set(['pull', 'hello', 'host', 'rooms', 'lobby', 'links', 'getMusic']);
@@ -118,6 +120,7 @@ export class SheetStore {
   get busy() { return this.#busy > 0; }
   #writes = 0;      // 끝난 저장의 수
   #turn = Promise.resolve();
+  #songTurn = Promise.resolve();
   #session = 0;
 
   /* 글(text/plain)로 보내야 구글 서버가 다른 주소의 화면을 받아 준다 */
@@ -182,7 +185,15 @@ export class SheetStore {
     for (let i = 0; i < add.length; i += 10) { const part = add.slice(i, i + 10); (await this._post('addSongs', { songs: part })).forEach((s, k) => this.#put({ ...s, sections: part[k].sections })); } return add.map(s => s.id);
   }
   async addSong(s) { return (await this.addSongs([s]))[0]; }
-  async updateSong(id, f) { await this.#data(); const base = this.#d.songs.find(s => s.id === id)?.updated; this.#put({ ...await this._post('updateSong', { id, f, base }), ...('sections' in f ? { sections: structuredClone(f.sections) } : {}) }); }
+  /* 시차와 코드를 거의 함께 저장하면 둘째가 «먼저 고친 곡»으로 막힌다 → 앞 저장이 끝난 뒤의 판으로 보낸다 */
+  updateSong(id, f) {
+    const session = this.#session, job = this.#songTurn.then(async () => {
+      if (session !== this.#session) no('방을 나가서 이전 요청을 멈췄어요.');
+      await this.#data(); const base = this.#d.songs.find(s => s.id === id)?.updated;
+      this.#put({ ...await this._post('updateSong', { id, f, base }), ...('sections' in f ? { sections: structuredClone(f.sections) } : {}) });
+    });
+    this.#songTurn = job.catch(() => {}); return job;
+  }
   async removeSong(id) { await this._post('removeSong', { id }); this.#d.songs = this.#d.songs.filter(s => s.id !== id); }
 
   /** 음악 파일: 선생님 드라이브의 «빅 공연 음악» 폴더. 권한은 서버가 확인한다 */
