@@ -84,7 +84,29 @@
   async function post(url, p) { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); try { const r = await (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(p), signal: c.signal })).json(); return r.bad ? null : r; } catch { return null; } finally { clearTimeout(t); } }
   /* 가려진 창에서도 느려지지 않는 시계 */
   let clock; const wake = new Map(); let wid = 0;
-  function nap(ms) { if (!clock) { clock = new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])']))); clock.onmessage = e => { wake.get(e.data)?.(); wake.delete(e.data); }; } return new Promise(r => { wake.set(++wid, r); clock.postMessage([wid, ms]); }); }
+  function useTimers() {
+    clock?.terminate?.();
+    clock = null;
+    for (const { resolve, end } of wake.values()) setTimeout(resolve, Math.max(0, end - performance.now()));
+    wake.clear();
+  }
+  function nap(ms) {
+    if (clock === undefined) {
+      let url;
+      try {
+        url = URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])']));
+        clock = new Worker(url);
+        clock.onmessage = e => { wake.get(e.data)?.resolve(); wake.delete(e.data); };
+        clock.onerror = e => { e.preventDefault?.(); useTimers(); };
+      } catch { useTimers(); }
+      finally { if (url) URL.revokeObjectURL(url); }
+    }
+    return new Promise(resolve => {
+      if (!clock) return setTimeout(resolve, ms);
+      wake.set(++wid, { resolve, end: performance.now() + ms });
+      try { clock.postMessage([wid, ms]); } catch { useTimers(); }
+    });
+  }
   /* 닫혀도 이어서: 방마다 이 컴퓨터에 남긴다 (6시간). 다른 창에서 쓰고 있는 자리는 빼고 보여 준다 */
   const hold = who => navigator.locks ? new Promise(ok => navigator.locks.request('coop.' + who, { ifAvailable: true }, l => l ? new Promise(free => ok(free)) : ok(null)).catch(() => ok(() => { }))) : Promise.resolve(() => { });
   async function saved(all) {

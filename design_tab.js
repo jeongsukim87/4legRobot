@@ -476,7 +476,7 @@
         const key=id||c.geometry;
         if(!cache.has(key))cache.set(key,samples(id?{attributes:{position:new THREE.BufferAttribute(parts[id],3)}}:c.geometry));
         const local=flat.clone().multiply(inv).multiply(c.matrixWorld);
-        meshes.push({id,tag,group,local,points:cache.get(key)});
+        meshes.push({id,tag,group,local,points:cache.get(key),geometry:c.geometry});
       });
     }
     return meshes;
@@ -494,7 +494,12 @@
       if(LEGTAGS.some(t=>!legs.some(x=>x.tag===t)||!jointPoints(t)))throw Error('조립 탭에서 네 다리를 먼저 완성해 주세요.');
       const solids={},refs={};
       for(const id of ['G','H']){
-        solids[id]=F.solid(parts[id]); refs[id]=F.solid(stock[id]);
+        solids[id]=F.solid(parts[id],false,DesignGeom.bounds(stock[id]).min); refs[id]=F.solid(stock[id]);
+      }
+      const added={},bounds={},obstacles=new Map();
+      if(own)for(const {id,points} of legs)if(!added[id]){
+        added[id]=F.additions(points,refs[id]);
+        bounds[id]=new THREE.Box3().setFromArray(added[id]);
       }
       let pose=Array(12).fill(0);
       const frames=[pose];
@@ -517,7 +522,16 @@
           for(const other of meshes){
             if(leg===other)continue;
             const mat=inv.clone().multiply(other.world);
-            const depth=F.overlap(other.points,mat.elements,solids[leg.id],refs[leg.id]);
+            let depth=F.overlap(other.points,mat.elements,solids[leg.id],refs[leg.id]);
+            // 얇은 판은 두께의 절반보다 깊게 잴 수 없어 상대 부품 안으로 들어간 깊이도 잰다.
+            if(added[leg.id]?.length&&!other.id){
+              const g=other.geometry;
+              if(!g.boundingBox)g.computeBoundingBox();
+              if(bounds[leg.id].intersectsBox(g.boundingBox.clone().applyMatrix4(mat))){
+                if(!obstacles.has(g))obstacles.set(g,F.solid((g.index?g.toNonIndexed():g).attributes.position.array,true));
+                depth=Math.max(depth,F.overlap(added[leg.id],mat.invert().elements,obstacles.get(g)));
+              }
+            }
             if(depth>=GRAZE){tags.add(leg.tag);worst=Math.max(worst,depth);}
           }
         }

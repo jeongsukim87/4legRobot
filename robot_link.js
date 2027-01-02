@@ -36,6 +36,8 @@ class MockRobot {
     const mk = globalThis.__mockKind || (/[?&]mockrobot=ctrl/.test(location.search) ? 'ctrl' : 'robot');      // 시험용: 'ctrl' = 가짜 조종기 · 'none' = 코드 없는 마이크로비트 (바꿔 꽂기 시험은 RobotUI.__sim)
     if (mk === 'none') return;
     if (mk === 'ctrl') { if (c === 'CHECK') this.emit('READY'); return; }      // «가짜 조종기»: HELLO 에는 답하지 않고 CHECK 에만 READY      // 시험용 «가짜 조종기»: HELLO 에는 답하지 않고 CHECK 에만 READY
+    if (!(c.length === 1 || c === 'SLOTCHK' || c === 'ACC')) this.lastLine = '';
+    else if (this.lastLine && this.ver >= 26122301 && line.trim() === this.lastLine) return this.emit('OK,' + num(1) + ',' + this.free());      // 진짜 로봇처럼: 다시 온 줄은 대답만 한다
     if (c === 'HELLO') this.emit('HI,' + this.ver + ',' +      // 시험용: ?mockold=1 이면 예전 로봇 프로그램(버전 1)
        this.limit + ',' + this.cal.join(','));
     else if (c === 'SLOTCHK') {
@@ -94,7 +96,7 @@ class MockRobot {
       }
       if (this.q.length >= this.limit) return this.emit('ERR,FULL,' + num(1));
       if (c === 'W' && p.length < 15) return this.emit('ERR,W,' + num(1));
-      this.q.push({ c, n: num(1), v: p.slice(2).map(Number), input:p[2] }); this.emit('OK,' + num(1) + ',' + this.free());
+      this.q.push({ c, n: num(1), v: p.slice(2).map(Number), input:p[2] }); this.lastLine = line.trim(); this.emit('OK,' + num(1) + ',' + this.free());
       if (this.running && !this.busy) this.next();
     }
     else if (c === 'GO') { if (!this.running) { this.running = true; this.fin = false; this.late = false; this.t0 = performance.now(); this.due = 0; this.next(); } this.emit('OK,0,' + this.free() + ',' + c); }
@@ -125,9 +127,9 @@ class MockRobot {
     this.late = false; const e = this.q.shift(); this.busy = true;
     this.emit('RUN,' + e.n + ',' + Math.round(performance.now() - this.t0) + ',' + this.free());
     if(e.c==='U'){this.waitInput=e.input;return;}
-    let ms = 0;
-    if (e.c === 'W') { const sp = Math.max(1, e.v[12]); ms = (Math.floor(sp) + 1) * (this.delay + 2.1 + e.v.slice(0, 12).filter(x => x).length * 0.6); }
-    else if (e.c === 'P') ms = e.v[0]; else if (e.c === 'H') ms = 5 * (this.delay + 9.3);
+    let ms = 0; const iter = n => globalThis.iterMs ? globalThis.iterMs(this.delay, n) : this.delay + 2.1 + n * 0.6;      // 화면과 같은 시간표
+    if (e.c === 'W') { const sp = Math.max(1, e.v[12]); ms = (Math.floor(sp) + 1) * iter(e.v.slice(0, 12).filter(x => x).length); }
+    else if (e.c === 'P') ms = e.v[0]; else if (e.c === 'H') ms = 5 * iter(12);
     ms += globalThis.__mockLag || 0;      /* 시험용: 단계마다 이만큼(ms) 늦는 로봇 흉내 */
     const now = performance.now(); this.due = Math.max(this.due || 0, now - 60) + ms;      /* 브라우저 타이머가 늦는 만큼은 다음 단계에서 되찾는다 (진짜 로봇 시계처럼) */
     this.timer = setTimeout(() => { if(e.c==='W'||e.c==='H')this.soundReady=performance.now()+300; this.busy = false; this.next(); }, Math.max(0, this.due - now));
@@ -460,9 +462,9 @@ export class RobotLink {
     finally { clearTimeout(timer); if (this.waitHello === mine) this.waitHello = null; }
   }
   /* 연결 직후: 제어 코드가 있는지 보고, V2 인지 알려 준다. 반환: {ok, info} 또는 {ok:false, why} */
-  async handshake() {
+  async handshake(onHello) {
     if (this.board === 'V1') return { ok: false, why: 'v1' };
-    const info = await this.hello(); if (!info) return { ok: false, why: 'noresponse' };
+    const info = await this.hello(); if (!info) return { ok: false, why: 'noresponse' }; onHello?.();
     if (info.limit < 200) await this.send('BOARD,2', true, 15000);     // 200칸을 만드는 데 몇 초 걸려서 넉넉히 기다린다 (이미 200칸이면 다시 보내지 않는다)
     this.limit = 200; info.limit = 200; return { ok: true, info };   // V2 는 200칸
   }

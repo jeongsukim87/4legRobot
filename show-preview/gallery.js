@@ -365,12 +365,13 @@
   }
   /* 공연 «같이 만들기» 도 우리 반 연결을 그대로 쓴다 */
   window.classLink = () => connected ? { url: room.url, ban: room.ban, key: room.key, local: !!room.localOnly, school: callSchool } : null;
+  const readOk = response => { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); };
   window.classRobot = async payload => {
     if (!connected || !sameRoom()) throw new Error();
     return room.localOnly ? callSchool(payload) : timedFetch(room.url, {
       method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({...payload,ban:room.ban,key:room.key})
-    }, response => response.json());
+    }, readOk);
   };
   const template = document.getElementById('galleryTab');
   template.replaceWith(template.content);
@@ -1492,6 +1493,10 @@
   fields.motion.oninput = count;
   fields.allow.onchange = () => { document.getElementById('galWorldUse').hidden = !fields.allow.checked; };
   document.getElementById('galCross').onclick = document.getElementById('galClose').onclick = () => dialog.close();
+  let sending = false;      // 보내는 동안에는 창을 닫거나 다시 열지 않는다
+  const lockSend = on => { sending = on; send.disabled = open.disabled = localSave.disabled = on; for (const id of ['galCross','galClose']) document.getElementById(id).disabled = on; };
+  dialog.oncancel = e => { if (sending) e.preventDefault(); };
+  dialog.onclose = () => { if (sending) dialog.showModal(); };
   const roomChanged = '반 연결이 바뀌었어요. 작업을 저장한 뒤 새로고침하고 반을 확인해 주세요.';
   function sameRoom() {
     try { return JSON.stringify(JSON.parse(localStorage.getItem('robot_gallery'))) === JSON.stringify(room ?? null); }
@@ -1557,7 +1562,7 @@
   };
   open.onclick = () => startSend(showMode());
   function startSend(show) {
-    if (!checkRoom()) return;
+    if (sending || !checkRoom()) return;
     if (show && !window.ShowCtl?.snapshot?.()?.youtube) { toast(NEED_YT); return; }      // 이름을 다 적은 뒤에야 못 보낸다고 하지 않게
     sharingShow=show;
     if (!connected && !sharingShow) {
@@ -1603,7 +1608,7 @@
     if (first) { error.style.whiteSpace = 'pre-line'; error.textContent = [first.ln + '번째 줄을 먼저 고쳐요', first.msg, first.fix].filter(Boolean).join('\n'); return; }
     if (!name) { error.textContent = sharingShow?'공연 이름을 써 주세요':'동작 이름을 써 주세요'; fields.motion.focus(); return; }
     if (code.length > 6000) { error.textContent = '코드가 너무 길어요'; return; }
-    send.disabled = open.disabled = true;
+    lockSend(true);
     error.textContent = '';
     const doneBusy = window.studioBusy?.('⬆ 보내는 중…');
     try {
@@ -1611,8 +1616,9 @@
       const result = room.localOnly ? await callSchool(payload) : await timedFetch(room.url, {
         method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
         body:JSON.stringify({...payload,ban:room.ban,key:room.key})
-      }, response => response.json());
+      }, readOk);
       if (!checkRoom()) return;
+      if (!result) throw new Error();
       if (result.ok) {
         if(sharingShow){
           source='class';kind='galShow';
@@ -1640,7 +1646,7 @@
       error.textContent = connectionHelp(err);
     } finally {
       doneBusy?.();
-      send.disabled = open.disabled = false;
+      lockSend(false);
     }
   };
 })();

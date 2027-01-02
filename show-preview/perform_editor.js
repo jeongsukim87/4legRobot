@@ -598,7 +598,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
   };
   document.addEventListener('keydown',event=>{
     if(!inShow()||event.defaultPrevented||event.altKey||
-       !(event.ctrlKey||event.metaKey)||document.querySelector('dialog[open]')||
+       !(event.ctrlKey||event.metaKey)||window.studioPopup?.()||
        event.target.closest?.('input,textarea,select,[contenteditable],#pouchBox.editingMine'))return;
     const key=event.key.toLowerCase();
     if(key!=='z'&&key!=='y')return;
@@ -1491,7 +1491,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     { const b = $('mCtlConn'); if (b) b.textContent = MC.ok ? '🔌 조종기 다시 연결' : '🔌 조종기 연결'; }
     if (go) go.disabled = !(MC.ok && MC.ready) || MC.busy;
   }
-  const mSend = async cmd => { if (!MC.c || MC.c.status !== 'Connected') throw new Error('조종기가 연결되지 않았어요'); await MC.c.serialWrite(cmd + '\n'); };
+  const mSend = async cmd => { if (!MC.c || MC.c.status !== 'Connected') throw new Error('조종기가 연결되지 않았어요'); await StudioUSB.bounded(MC.c.serialWrite(cmd + '\n'), 3000); };
   /* 시험용(?mockrobot): 진짜 USB 대신 «가짜 조종기» — CHECK 에 READY, GROUP:n 에 같은 번호로 답한다 */
   function mockCtl() {
     const h = {}, c = { status: 'NoAuthorizedDevice', deviceSelectionMode: 'AlwaysAsk', addEventListener: (k, f) => { (h[k] = h[k] || []).push(f); }, fire: (k, d) => (h[k] || []).forEach(f => f(d)),
@@ -1562,7 +1562,7 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     MC.c = null; MC.ok = false; MC.ready = false; MC.buf = '';
     if (connection) {
       connection.dispose?.();
-      await connection.disconnect().catch(() => {});
+      await StudioUSB.bounded(connection.disconnect(), 1500).catch(() => {});
       if(connection.lease)await StudioUSB.release(connection.lease);
     }
     mStat();
@@ -2022,8 +2022,8 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
       const side = e.code === 'ArrowLeft' ? -1 : e.code === 'ArrowRight' ? 1 : 0, many = e.shiftKey ? 5 : 1;
       if (e.altKey || e.metaKey || e.ctrlKey && !side || tag === 'AUDIO' || modalOpen()) return; if (e.code === 'Space' && (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return;      // 단추·접기 제목은 스페이스로 눌리게, 팝업 뒤에서는 재생 안 되게 (공통검토 #100 #116)
       if (document.querySelector('dialog[open]')) return;
-      if (!au.src) { if (e.code === 'Space' && tag !== 'BUTTON') { e.preventDefault(); noMusic(); } return; }      // 음악이 없으면 스페이스바도 안내 (공통검토 #27 보충)
-      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      if (!au.src) { if (e.code === 'Space' && tag !== 'BUTTON') { e.preventDefault(); if (!e.repeat) noMusic(); } return; }      // 음악이 없으면 스페이스바도 안내 (공통검토 #27 보충)
+      if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) togglePlay(); }
       else if (side) { e.preventDefault(); (e.ctrlKey ? nudgeEdge : stepBy)(side * many); }
       else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); hop(e.code === 'ArrowUp' ? -1 : 1); }
       else if (e.code === 'End') { e.preventDefault(); hop(0); }
@@ -2049,20 +2049,20 @@ body[data-mode="show"] #shSecMusic{order:1}body[data-mode="show"] #shSecEd{order
     for (const b of $('tlFine').querySelectorAll('[data-go],[data-edge]')) b.onclick = e => (b.dataset.go ? stepBy : nudgeEdge)((b.dataset.go || b.dataset.edge) * (e.shiftKey ? 5 : 1));
     $('edName').onchange = () => { const s = curSec(); if (s) { s.name = $('edName').value.trim() || s.name; S.dirty = true; syncUI(); autosaveSoon(); } };
     $('edOffM1').onclick = () => offBy(-100); $('edOffM2').onclick = () => offBy(-20); $('edOffP2').onclick = () => offBy(20); $('edOffP1').onclick = () => offBy(100); $('edOffHere').onclick = () => offHere();
-    $('edPhys').onclick = async () => { if (!au.paused) return; const was = physOn();      // 재생 중에 켜면 시뮬이 음악·로봇과 어긋나서, 일시정지한 뒤에만 켜고 끈다
+    $('edPhys').onclick = async () => { if (starting || !au.paused) return; const was = physOn();      // 재생 중에 켜면 시뮬이 음악·로봇과 어긋나서, 일시정지한 뒤에만 켜고 끈다
       try { localStorage.setItem('show_phys_on', was ? '0' : '1'); } catch (e) { } const b = document.getElementById('pPhys'); if (b) b.click(); await new Promise(r => setTimeout(r, 900)); if (physOn()) physSeekSoon(simT()); S.dirty = true; };      // 켜고 끄는 건 이 컴퓨터에 기억
     setInterval(() => { const g = $('edLag'); if (g) { if (physOn() && PH.run && S.playing) { const lag = au.currentTime - (PH.sim - PH.run.t0); g.textContent = '⏱ 로봇이 음악보다 ' + (lag >= 0 ? lag.toFixed(1) + '초 느림' : (-lag).toFixed(1) + '초 빠름'); g.style.color = Math.abs(lag) > 0.3 ? '#ff9a8a' : '#7CFC9a'; } else g.textContent = ''; } }, 300);
     setInterval(() => { try { paintScale(); } catch (e) { } }, 700);
 
     let robotWas = false; setInterval(() => { try { const c = !!(window.RobotUI && RobotUI.connected && RobotUI.connected()), cb = $('edRobotOn'); if (c && !robotWas && cb && au===audio) { cb.checked = true; cb.dispatchEvent(new Event('change')); } robotWas = c; } catch (e) { } }, 500);      // 로봇이 연결되면 «로봇도 함께» 가 저절로 켜진다 (끄고 싶으면 직접 끈다 — 다시 연결될 때까지 유지)
-    setInterval(() => { const b = $('edPhys'); if (b) { const on = physOn(), run = !au.paused; b.disabled = run; b.title = run ? '재생 중에는 바꿀 수 없어요 — 일시정지한 뒤에 켜고 꺼 주세요 (중간에 켜면 음악·로봇과 어긋나요)' : ''; b.classList.toggle('on', on); b.textContent = on ? '⚖️ 물리 모드 켜짐' : '⚖️ 물리 모드 꺼짐'; } }, 400);
+    setInterval(() => { const b = $('edPhys'); if (b) { const on = physOn(), run = starting || !au.paused; b.disabled = run; b.title = run ? '재생 중에는 바꿀 수 없어요 — 일시정지한 뒤에 켜고 꺼 주세요 (중간에 켜면 음악·로봇과 어긋나요)' : ''; b.classList.toggle('on', on); b.textContent = on ? '⚖️ 물리 모드 켜짐' : '⚖️ 물리 모드 꺼짐'; } }, 400);
     for(const [id,rate] of [['edOne',1],['edThree',.75],['edHalf',.5]]){
       const b=$(id);
-      b.onclick=()=>{if(au.paused)au.playbackRate=rate;};
+      b.onclick=()=>{if(!starting&&au.paused)au.playbackRate=rate;};
       setInterval(()=>{
-        b.disabled=!au.paused || (au!==audio && !au.rates().includes(rate));
+        b.disabled=starting || !au.paused || (au!==audio && !au.rates().includes(rate));
         b.classList.toggle('on',au.playbackRate===rate);
-        b.title=!au.paused?'멈춘 뒤 속도를 바꿔요':b.disabled?'이 영상에서 지원하지 않는 속도예요':'연습 재생 속도';
+        b.title=starting||!au.paused?'멈춘 뒤 속도를 바꿔요':b.disabled?'이 영상에서 지원하지 않는 속도예요':'연습 재생 속도';
       },250);
     }
     if ($('edFitRobot')) $('edFitRobot').onclick = fitToRobot;

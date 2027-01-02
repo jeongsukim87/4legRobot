@@ -1595,7 +1595,8 @@
     myMenu.style.left=Math.max(8,Math.min(x,innerWidth-myMenu.offsetWidth-8))+'px';
     myMenu.style.top=Math.max(8,Math.min(y,innerHeight-myMenu.offsetHeight-8))+'px';
     myMenu.querySelector('button').focus();
-    myMenu.addEventListener('keydown',e=>{if(e.key==='Escape')closeMyMenu();});
+    const opener=event.currentTarget;
+    myMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeMyMenu();opener?.focus?.();}});
   }
   let draftSnap='';
   const draftKey=()=>JSON.stringify([$('pocketName').value.trim(),customDraft?.children||[]]);
@@ -1779,14 +1780,15 @@
     tst('📥 주머니 카드 '+cards.length+'개를 '+(place?place.label+'에 넣었어요':'맨 뒤에 붙였어요'));
   }
   function askPlace(anchor, question, addTip, cursorTip, run, second = '커서 위치에 넣기') {      /* 맨 뒤 또는 커서 위치 */
-    const old = $('exPick'); if (old) old.remove();
+    const old = $('exPick'); if (old) old.closePick ? old.closePick() : old.remove();
     const pop = document.createElement('div'); pop.id = 'exPick'; pop.setAttribute('role', 'dialog');
     pop.innerHTML = '<div class="exT">' + question + '</div>'
       + '<button type="button" class="pri" data-a="add" title="' + addTip + '">뒤에 붙이기</button><button type="button" data-a="cursor" title="' + cursorTip + '">' + second + '</button><button type="button" data-c="no" style="grid-column:1/-1">취소</button>';
     document.body.appendChild(pop); const r = anchor.getBoundingClientRect();
     pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left)) + 'px'; pop.style.top = Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, r.bottom + 6)) + 'px';
     const close = () => { pop.remove(); removeEventListener('pointerdown', outside, true); removeEventListener('keydown', esc1, true); }, outside = e => { if (!pop.contains(e.target)) close(); }, esc1 = e => { if (e.key === 'Escape') { close(); anchor.focus(); } };
-    setTimeout(() => { addEventListener('pointerdown', outside, true); addEventListener('keydown', esc1, true); }, 0);
+    pop.closePick = close;
+    setTimeout(() => { if (!pop.isConnected) return; addEventListener('pointerdown', outside, true); addEventListener('keydown', esc1, true); }, 0);
     pop.onclick = e => { const d = e.target.dataset || {}; if (d.c) { close(); anchor.focus(); return; } const a = d.a; if (!a) return; close(); if (a === 'add' || a === 'cursor') run(a); };
     const f = pop.querySelector('button.pri'); if (f) f.focus();
   }

@@ -13,8 +13,10 @@ const DesignFit=(()=>{
     return z;
   }
   // Rasterize triangle intersections with vertical rays in leg-local millimetres.
-  function solid(p){
-    const {min,size}=G.bounds(p), step=Math.max(1,...size.map(x=>x/300));
+  // origin 을 주면 모눈을 그 점에 맞춘다. 발을 붙여 크기가 바뀌어도 원래 다리와 같은 자리를 재야 꼭 맞는 서보를 겹쳤다고 보지 않는다.
+  function solid(p,closedOnly=false,origin=null){
+    const {min:low,size}=G.bounds(p), step=Math.max(1,...size.map(x=>x/300));
+    const min=origin?low.map((v,i)=>origin[i]-Math.ceil((origin[i]-v)/step-1e-6)*step):low;
     const cols=new Map(), key=(x,y)=>x+512*y;
     for(let i=0;i<p.length;i+=9){
       const x=p[i],y=p[i+1],u=p[i+3]-x,v=p[i+4]-y,s=p[i+6]-x,t=p[i+7]-y,d=u*t-v*s;
@@ -33,13 +35,13 @@ const DesignFit=(()=>{
     // 짝·홀로 세면 겹친 도형 안쪽을 빈 곳으로 본다 — 들어가고(+1) 나간(-1) 횟수로 실제 속이 찬 구간을 만든다.
     for(const [id,hits] of cols){
       hits.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);
-      if(hits.reduce((n,h)=>n+h[1],0)!==0){cols.set(id,hits.map(h=>h[0]));continue;}      // 닫히지 않은 모양은 예전 방식으로
+      if(hits.reduce((n,h)=>n+h[1],0)!==0){cols.set(id,closedOnly?[]:hits.map(h=>h[0]));continue;}      // 닫히지 않은 모양은 예전 방식으로
       const spans=[];let w=0;
       for(const [z,s] of hits){if(w===0)spans.push(z);w+=s;if(w===0)spans.push(z);}
       cols.set(id,spans);
     }
     function inside(x,y,z){
-      if(x<0||x>300||y<0||y>300)return 0;
+      if(x<0||x>301||y<0||y>301)return 0;
       const zs=cols.get(key(x,y));
       if(zs)for(let i=1;i<zs.length;i+=2)if(z>zs[i-1]&&z<zs[i])return Math.min(z-zs[i-1],zs[i]-z);
       return 0;
@@ -54,6 +56,18 @@ const DesignFit=(()=>{
       return depth;
     };
   }
+  // 반대 방향은 원래 다리 표면과 그 주변(격자 한 칸)을 뺀 점만 검사한다.
+  function additions(points,stock){
+    const out=[];
+    outer:for(let i=0;i<points.length;i+=3){
+      const x=points[i],y=points[i+1],z=points[i+2];
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
+        if(stock(x+a,y+b,z+c)>0)continue outer;
+      }
+      out.push(x,y,z);
+    }
+    return new Float32Array(out);
+  }
   function overlap(points,m,solid,stock=()=>0){
     let max=0;
     for(let i=0;i<points.length;i+=3){
@@ -64,6 +78,6 @@ const DesignFit=(()=>{
     }
     return max;
   }
-  return {place,bottom,solid,overlap};
+  return {place,bottom,solid,additions,overlap};
 })();
 if(typeof module!=='undefined')module.exports=DesignFit;

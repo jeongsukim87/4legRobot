@@ -207,7 +207,7 @@
   let noResponse = false, checking = false;
   let needReload = false;      // 연결이 막혀서 새로고침이 필요한 상태 — 맨 위 연결 줄에 «새로고침» 을 띄운다
 
-  const RL_URL = './robot_link.js?v=rb0101';
+  const RL_URL = './robot_link.js?v=rb0102';
   let ecWait = null;
   const slotSum = t => { let h = 0; t = String(t || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 65521; return { len: t.length, sum: t.length ? h : 0 }; };      // 로봇 프로그램의 SLOTCHK 와 같은 계산
   /* 로봇의 코드 칸 E 가 어떤 코드인지 로봇에게 직접 묻는다. 돌려주는 값: {len,sum} · 로봇 프로그램이 예전 것이면 null · 다른 일을 하는 중이면 undefined */
@@ -635,7 +635,8 @@
       for (let i = 0; i < 8 && !(hs && hs.ok); i++) {
         try { if (i === 0 || i === 4) await reconnect(); } catch (e) { log('다시 연결 실패: ' + (e && e.message || e)); }
         N('로봇 응답을 기다리는 중… (' + (i + 1) + '/8)');
-        hs = await Promise.race([link.handshake().catch(() => null), sleep(5000).then(() => null)]);       // 글자를 못 보내 멈춰도 다음 시도로 넘어간다
+        let heard = false;
+        hs = await Promise.race([link.handshake(() => { heard = true; }).catch(() => null), sleep(5000).then(() => heard ? sleep(13000) : 0).then(() => null)]);       // 글자를 못 보내 멈춰도 다음 시도로 넘어간다. 대답한 로봇은 준비(BOARD, 최대 15초)를 기다린다
         if (!(hs && hs.ok)) await sleep(1000);
       }
       if (hs && hs.ok) {
@@ -1338,6 +1339,7 @@
     calPending=true;
     document.body.append(pick);
     pick.oncancel=e=>e.preventDefault();
+    pick.onclose=()=>{ if(calPending && robot===info && link?.ready && !pick.open && !el('calAsk').open)pick.showModal(); };
     error.textContent='';
     list.replaceChildren();
     entries.forEach((entry,i)=>{
@@ -1457,6 +1459,7 @@
     error.textContent=auto?'자동으로 적용하지 못했어요. USB 연결을 확인해 주세요.':'';
     useRobot.disabled=useWeb.disabled=false;
     ask.oncancel=e=>e.preventDefault();
+    ask.onclose=()=>{ if(calPending && robot===info && link?.ready && !ask.open && !el('calPick').open)ask.showModal(); };      // 크롬은 Esc 를 두 번 누르면 막아도 닫는다 — 고르기 전이면 다시 연다
     el('calChoiceDisconnect').onclick=()=>disconnectClick();
     useRobot.onclick=()=>{
       if(robot!==info||!calPending)return;
@@ -1762,9 +1765,13 @@
       run.stop = new Promise(resolve => { run.resolveStop = resolve; });
       run.stopTimer = setTimeout(() => { if (slotRun === run) finishE(); }, 3000);
     }
-    try { if (link?.ready) link.stop().catch(() => { if (run && slotRun === run) finishE(); }); }
-    catch (_) { if (run && slotRun === run) finishE(); }
-    return run?.stop || false;
+    if (!run) {
+      if (!link?.ready || !link.firmware) return false;
+      try { await StudioUSB.bounded(link.stop(), 3500); return true; } catch (_) { return false; }
+    }
+    try { if (link?.ready) link.stop().catch(() => { if (slotRun === run) finishE(); }); }
+    catch (_) { if (slotRun === run) finishE(); }
+    return run.stop;
   }
   /* 로봇이 «RUNE» 을 받고 실제로 첫 동작을 시작하기까지 걸리는 시간(ms): LED 모양을 보여 주는 0.3초 + 통신. 진짜 로봇 3번 재서 338~377ms (2026-12-01).
      음악·시뮬은 이만큼 늦게 시작해서 로봇과 같은 순간에 출발하게 한다. 컴퓨터마다 달라서 숫자를 바꿔 쓸 수 있다(RobotUI.startLatency(숫자)). */

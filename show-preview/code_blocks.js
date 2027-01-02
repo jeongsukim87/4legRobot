@@ -1372,6 +1372,7 @@
   document.addEventListener('keydown',event=>{
     const key=event.key.toLowerCase();      /* Ctrl+Z 되돌리기 · Ctrl+Shift+Z / Ctrl+Y 다시 하기 */
     if(!(event.ctrlKey||event.metaKey)||event.altKey||(key!=='z'&&key!=='y'))return;
+    if(event.defaultPrevented||window.studioPopup?.())return;
     const redo=event.shiftKey||key==='y';
     const target=event.target;
     if(target.closest('#pocketCustomDraft')||document.querySelector('#pouchBox.editingMine'))return;      // 내 블록 만들기 칸에서 누른 Ctrl+Z 가 본 코드를 되돌리던 것 (Codex 전체 검토 #6)
@@ -1388,7 +1389,7 @@
   window.pouchStep=reapply=>restoreClip(true,Boolean(reapply));
   window.canvasHistory=reapply=>restoreClip(false,Boolean(reapply),true);
   function selectedBlock(target){
-    if(!visible()||!['code','lab'].includes(document.body.dataset.mode)||document.querySelector('#pouchBox.editingMine'))return null;
+    if(!visible()||!['code','lab'].includes(document.body.dataset.mode)||document.querySelector('#pouchBox.editingMine')||window.studioPopup?.())return null;
     if(!(area.contains(target)||target===document.body))return null;
     if(target.closest?.('input,textarea,select,[contenteditable]'))return null;
     return target.closest?.('.codeBlock')||(activeBlock?.isConnected?activeBlock:null);

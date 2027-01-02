@@ -625,3 +625,25 @@ function DesignDraw(panel,view,base,setDrawing,download,scene){
    d.objects.push(o);d.selection=[o.id];flat=false;refresh();goStep(1);desk.openFiles();
  }};
 }
+
+/* JSON으로 읽은 설계만 풀어 브라우저에 저장하기 전에 원래 형식으로 돌린다. */
+DesignDraw.fromFile=function(data){
+ const meshes=Array.isArray(data.meshes)?data.meshes:[];
+ function restore(doc){
+   if(!Array.isArray(doc?.objects))return null;
+   for(const o of doc.objects){
+     if(!o?.params)return null;
+     const ref=o.params.meshRef;
+     if(ref===undefined){
+       if(['stl','text','draw'].includes(o.type)&&!Array.isArray(o.params.vertices))return null;
+       continue;
+     }
+     const a=Number.isSafeInteger(ref)&&ref>=0&&meshes[ref];
+     if(!Array.isArray(a)||!a.length||a.length%9||!a.every(Number.isFinite))return null;
+     o.params.vertices=a;
+     delete o.params.meshRef;
+   }
+   return doc;
+ }
+ return {doc:restore(data.doc),shelf:Array.isArray(data.shelf)?data.shelf.filter(it=>restore(it?.doc)):[]};
+};

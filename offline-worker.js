@@ -1,7 +1,8 @@
 const root = new URL(self.registration.scope);
 const STORE = 'robot-studio-offline-v1:' + root.pathname;
 const page = new URL('index.html', root);
-const modules = ['microbit-connection.js', 'robot_link.js'];
+const modules = ['microbit-connection.js', 'robot_link.js', 'mp3-worker.js', 'lamejs/dist/lamejs.js'];
+const songs = ['songs/kankan_remix.wav', 'songs/turkish_remix.wav'].map(path => new URL(path, root).href);
 
 function scriptUrls(html) {
   const source = html.replace(/<!--[\s\S]*?-->/g, '');
@@ -31,10 +32,14 @@ function prepareOffline(revalidate = false) {
     if (updates.length) await cache.addAll(updates.map(url => new Request(url, { cache: 'reload' })));
     await cache.put(page, html.clone());
     if (changed) {
-      const keep = new Set([...urls, ...scriptUrls(oldSource), page.href]);
+      const keep = new Set([...urls, ...scriptUrls(oldSource), ...songs, page.href]);
       const entries = await cache.keys();
       await Promise.all(entries.filter(item => !keep.has(item.url)).map(item => cache.delete(item)));
     }
+    // 연습 음원은 따로 담아 한 곡이 실패해도 화면과 다른 곡은 남긴다.
+    await Promise.allSettled(songs.map(async url => {
+      if (!await cache.match(url)) await cache.add(url);
+    }));
     return html;
   })().finally(() => { refresh = null; });
   return refresh;
@@ -76,10 +81,24 @@ self.addEventListener('fetch', event => {
     })());
     return;
   }
-  if (request.destination !== 'script') return;
+  // 연습 음원은 fetch로 통째로 받아 Blob 주소로 재생한다.
+  const song = songs.includes(url.href) && ['', 'audio'].includes(request.destination);
+  if (!song && !['script', 'worker'].includes(request.destination)) return;      // 워커가 import 하는 파일도 'worker' 로 온다
   event.respondWith((async () => {
     const cache = await caches.open(STORE);
     const cached = await cache.match(request);
+    if (cached && song && request.headers.has('Range')) {
+      const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range'));
+      if (range && (range[1] || range[2])) {
+        const blob = await cached.blob(), size = blob.size;
+        const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+        const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+        if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+        return new Response(blob.slice(start, end + 1, blob.type), { status: 206, headers: {
+          'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Content-Range': 'bytes ' + start + '-' + end + '/' + size
+        } });
+      }
+    }
     if (cached) return cached;
     try {
       const online = await fetch(request);
