@@ -427,7 +427,7 @@ button.sm{padding:1px 7px}
 body:not([data-mode="lib"]) #libGuide{display:none}
 #libGuide{font-size:14px;line-height:1.5;word-break:keep-all}
 #bar>*{pointer-events:auto}
-#viewOptions{position:relative;z-index:19;margin-top:5px}
+#viewOptions{position:relative;z-index:19;margin-top:5px}#viewOptions[open]{z-index:35}
 #viewOptions summary{display:grid;place-items:center;min-width:32px;height:29px;box-sizing:border-box;cursor:pointer;list-style:none;border:1px solid #415578;border-radius:7px;background:#263348;font-size:15px;line-height:1}
 #viewOptions summary::-webkit-details-marker{display:none}
 #viewOptions[open] summary{background:#344e72;border-color:#80b1f5}
@@ -727,6 +727,7 @@ body.compactScr #sideFold{display:none!important}      /* 좁은 화면은 «왼
   #sideFold,body[data-mode] #sideFold{display:none!important}
   body.codeCanvasAvailable .codeEditorTools{position:sticky;top:var(--sbTopH,0px);z-index:5;background:#1b2233}
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:44% minmax(0,1fr)}
+  body.songOpen[data-mode=show] #app{grid-template-rows:56% minmax(0,1fr)}      /* 시간표가 3D 로봇과 위쪽 단추를 다 덮지 않게 (공통검토 #491) */
   #main{grid-column:1;grid-row:1}#side{grid-column:1;grid-row:2}#split{display:none}
   #side #labWrap{position:static;width:auto;max-width:none;margin-top:8px;transform:none!important}#side #labBox{max-height:none}#side #labTab{display:none}
   #bar button{white-space:nowrap;padding:4px 6px;font-size:12.5px}#bar{gap:4px}
@@ -1552,10 +1553,10 @@ tc.setTranslationSnap(1); tc.setRotationSnap(Math.PI/2); tc.setSize(.8);
 /* 3D 위 툴바의 높이와 무대 가운데를 재서 알림과 조종 안내(HUD)가 겹치지 않게 한다 — 툴바가 두 줄, 재생 막대가 두 줄이 되면 고정 숫자로는 가렸다 (공통검토 #44) */
 (function(){ const fit=()=>{ const b=$('#bar'), m=$('#main'); if(!m)return;
   const mr=m.getBoundingClientRect(); document.documentElement.style.setProperty('--mainCX',Math.round(mr.left+mr.width/2)+'px');      // 알림은 3D 화면 가운데에 — 좁은 화면에서 왼쪽 창 단추를 덮었다
-  const pb=$('#playBar'); if(pb&&pb.offsetParent)document.documentElement.style.setProperty('--dockT',Math.round(pb.getBoundingClientRect().top-mr.top)+'px');      // 떠 있는 창이 재생 막대를 덮지 않게
+  const tops=['#playBar','#pLoadBox'].map(s=>$(s)).filter(e=>e&&e.offsetParent).map(e=>e.getBoundingClientRect().top-mr.top); if(tops.length)document.documentElement.style.setProperty('--dockT',Math.round(Math.min(...tops))+'px');      // 떠 있는 창이 재생 막대를 덮지 않게
   document.documentElement.style.setProperty('--barB',(b&&b.offsetParent?Math.round(b.getBoundingClientRect().bottom):6)+'px');
   };
-  const go=()=>{ fit(); if(window.ResizeObserver){ const ro=new ResizeObserver(fit); ro.observe($('#bar')); if($('#playBar'))ro.observe($('#playBar')); } addEventListener('resize',fit); };
+  const go=()=>{ fit(); if(window.ResizeObserver){ const ro=new ResizeObserver(fit); ro.observe($('#bar')); for(const s of ['#playBar','#pLoadBox'])if($(s))ro.observe($(s)); } addEventListener('resize',fit); };
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',go); else setTimeout(go,0); })();
 const TOAST_ERR_SYM=/^(?:⚠\uFE0F?|❌|🛑)/, TOAST_ERR_WORDS=/못했어요|실패|끊어졌|끊겼|잘못/;
 function toast(t,bad){ const raw=String(t??''); if((document.body.classList.contains('galWatch')||document.body.dataset.mode==='ctrl')&&/^동작 끝/.test(raw))return;      /* 갤러리에서 작품을 볼 때와 조종 탭에는 «아래 요약» 이 없다 */
@@ -6655,12 +6656,12 @@ function restoreScreen(){ syncScreen(); drawScreen(); }
 </script>
  <script src="work_backup.js?v=m0102"></script>
 <script src="how_strip.js?v=m1230b"></script>
-<script src="tutorial.js?v=ar1227"></script>
+<script src="tutorial.js?v=m0102b"></script>
 <script src="motion_dict.js?v=cn1226"></script>
 <script src="pouch.js?v=m0102"></script>
 <script src="code_blocks.js?v=m0102"></script>
 <script src="robot_suggest.js?v=m1230b"></script>
-<script src="gallery.js?v=m0102"></script>
+<script src="gallery.js?v=m0102b"></script>
 <script src="lab_view.js?v=m1230b"></script>
  <script src="missions.js?v=m1230b"></script>
 <script src="feedback.js?v=m1230b"></script>
@@ -6682,15 +6683,15 @@ function restoreScreen(){ syncScreen(); drawScreen(); }
 <script src="design_support.js?v=i1225"></script>
 <script src="design_show.js?v=m1230b"></script>
 <script src="design_magnet.js?v=rv1227"></script>
-<script src="design_editor.js?v=m1230b"></script>
+<script src="design_editor.js?v=m0102b"></script>
 <script src="design_shelf.js?v=m0102"></script>
 <script src="design_draw.js?v=m0102"></script>
 <script src="design_fit.js?v=m0102"></script>
 <script src="design_race.js?v=rv1227"></script>
-<script src="design_tab.js?v=m0102"></script>
-<script src="ctrl_tab.js?v=m0102"></script>
+<script src="design_tab.js?v=m0102b"></script>
+<script src="ctrl_tab.js?v=m0102b"></script>
 <script src="mission_art.js?v=m1224"></script>
-<script src="mission_card.js?v=m1230b"></script>
+<script src="mission_card.js?v=m0102b"></script>
 <script src="ctrl_mission.js?v=m1225"></script>
 <script src="lab_mission.js?v=lb1225"></script>
 <script src="design_mission.js?v=m1230b"></script>
@@ -6774,12 +6775,12 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 </style>
 <script src="music_cut.js?v=m1230b"></script>
 <script src="usb_owner.js?v=m1230b"></script>
-<script src="perform_editor.js?v=m0102"></script>
+<script src="perform_editor.js?v=m0102b"></script>
 <script src="coop.js?v=rv1227"></script>
 <script src="coop_link.js?v=m0102"></script>
 <script src="coop_ui.js?v=m0102"></script>
 <script src="show_mission.js?v=m1230b"></script>
-<script src="show_guide.js?v=audit1216" defer></script>
+<script src="show_guide.js?v=m0102b" defer></script>
 <script src="robot_ui.js?v=m0102"></script>
 <script src="connect_help.js?v=cn1226" defer></script>
 <script>

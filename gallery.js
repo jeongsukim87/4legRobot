@@ -144,7 +144,7 @@
       min-width:0;padding:0;cursor:nwse-resize;touch-action:none;border-radius:6px 0 11px 0;color:#bdccee}
     @media(max-width:699px){#galWin:not(.fold,.pouchPair){position:fixed;inset:0!important;width:100%!important;height:100%!important;resize:none}}
     @media(max-width:699px) and (orientation:portrait){
-      #main.dictPaired>#pouchBox,#galWin.pouchPair:not(.fold){top:8px}
+      #main.dictPaired>#pouchBox{top:8px!important}#galWin.pouchPair:not(.fold){top:8px}
       #main.dictPaired>#pouchBox,#galWin.pouchPair:not(.fold){height:calc(100% - 8px - var(--dict-bottom,58px));max-height:calc(100% - 8px - var(--dict-bottom,58px))}
     }
   `;

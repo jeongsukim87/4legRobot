@@ -15,11 +15,11 @@
     #bar #dzLegSwitch[hidden],body[data-mode=design] #dzView[hidden]{display:none!important}
     #dzView{display:none}
     body[data-mode=design] #main>[data-dz=restore-leg]{right:190px!important;bottom:calc(var(--dzFlow,60px) + 24px)!important}
-    @media(max-width:900px){body[data-mode=design] #main>[data-dz=restore-leg]{right:10px!important;bottom:auto!important;top:56px}}
+    @media(max-width:900px){body[data-mode=design] #main>[data-dz=restore-leg]{right:10px!important;bottom:auto!important;top:calc(var(--barB,50px) + 6px)}}
     body[data-mode=design] #dzView{display:block;position:absolute;inset:0;touch-action:none;z-index:5;cursor:grab}
     body[data-mode=design] #main>#cv{height:100%}
     body[data-mode=design] #main>:is(#info,#mBadge,#pLoadBox,#pStabBox,#playBar){display:none!important}
-    body[data-mode=design] #bar{z-index:10}
+    body[data-mode=design] #bar{z-index:10}body[data-mode=design] #bar.dzPopOpen{z-index:35}
     body[data-mode=design] #bar>:not(#layoutSideToggle,.dzBar,.tourGrp){display:none!important}
     body:not([data-mode=design]) #bar>.dzBar{display:none!important}
   `;
