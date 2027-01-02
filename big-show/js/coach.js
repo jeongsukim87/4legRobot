@@ -95,7 +95,8 @@ const setRoom = [
 const allSongs = { ...share, txt: '«👀 방의 모든 곡»을 열어요. 이 방의 춤을 모두 볼 수 있어요.' };
 const claim = step('.cards .card button.pri', '아직 아무도 맡지 않은 곡에서 «🙋 내가 맡기»를 눌러요. 맡은 곡은 «그만 맡기»로 돌려줘요.');
 
-const visible = el => el?.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+/* 접힌 칸 안에 있는 것도 자리는 있다고 나오므로 checkVisibility 로 한 번 더 본다 */
+const visible = el => el?.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && el.checkVisibility?.() !== false;
 function reveal(el) {
   for (let d = el?.closest?.('details'); d; d = d.parentElement?.closest?.('details')) {
     if (d.hidden) break;
@@ -304,6 +305,7 @@ export function coach({ goTab, say = () => {}, blocked, screen, practice, alone 
         if (direction > 0 && current === choose && state.playing) return tour(name, from, steps.indexOf(music));
         if (name === 'others' && i === last && !student && !el)
           txt = '«🎵 곡»에서 춤이 있는 곡을 먼저 가져와요.';
+        if (el?.closest?.('#side') && document.body.classList.contains('folded')) find('#fold')?.click();      // 접어 둔 왼쪽 창 안의 단추를 알려 줄 때는 창을 편다
         if (el && !visible(el) && el !== openedEl) { openedEl = el; reveal(el); }
         if (!visible(el)) {
           if (steps[i + direction]) return move(i + direction);
@@ -385,6 +387,8 @@ function place(panel, el) {
   const left = phone ? 8 : r.right + w + 20 <= innerWidth / z ? r.right + 12 : Math.max(8, r.left - w - 12);
   let top = phone ? bottom : Math.max(8, Math.min(bottom, r.top));
   if (phone && el.closest('#pouchBox') && r.bottom > top - 8) top = Math.max(8, r.top - h - 12);
+  const side = phone && el.closest('#side') && rect(find('#side')).top;
+  if (side && top - side < r.height + 16) top = Math.max(8, side - h - 12);      // 아래 창이 낮으면 말풍선을 그 위로 올려 단추를 비워 둔다
   if (!phone && left + w > r.left && left < r.right) top = r.top > h + 16 ? r.top - h - 12 : Math.min(bottom, r.bottom + 12);
   const stop = rect(find('#liveStop'));
   if (stop.width && left < stop.right && left + w > stop.left && top < stop.bottom && top + h > stop.top)

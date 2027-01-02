@@ -126,6 +126,7 @@ player.onMusic = async () => {
   pickingMusic = true;
   try { await changeMusic(); } finally { pickingMusic = false; player.songB.disabled = songLock(); }
 };
+player.songB.locked = songLock;
 async function changeMusic() {
   if (queue) return toast('공연 중에는 음원을 못 바꿔요. 먼저 «⏹ 공연 끝내기»를 눌러 주세요.', true);      // 창이 비상 멈춤 단추를 가린다
   const k = player.tracks[0]; if (!k || k.readOnly) return; if (player.playing || player.starting) player.pause(); const old = music.parse(k.song.audioName), got = await pickMusic({ title: k.song.title, now: player.music || old, dur: k.tl.dur, cloud: store.mode === 'sheet', inSet }); if (got === undefined) return; if (got) got.delay ||= 0;
