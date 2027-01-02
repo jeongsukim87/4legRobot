@@ -59,7 +59,7 @@ export class Stage {
     const w = Math.max(400, Math.ceil((per * 400) / 200) * 200 + (N > 1 ? 200 : 0)), grid = new T.GridHelper(w, w / 10, 0x4a5570, 0x2c3446); grid.rotation.x = Math.PI / 2; R.add(grid); this.own.push(grid.geometry, grid.material);
     const front = Math.min(...this.spots.map(s => s[0])), arrow = new T.ArrowHelper(new T.Vector3(-1, 0, 0), new T.Vector3(front - 70, 0, -22), 45, 0xff3030, 10, 6); R.add(arrow); this.own.push(arrow.line.material, arrow.cone.material);
     this.tags = []; if (N > 1) list.forEach((r, i) => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = 'bold 34px "Malgun Gothic"'; const text = `${r.no ?? i + 1}번` + (r.tag ? ' ' + r.tag : ''), tw = Math.min(250, g.measureText(text).width + 30); g.fillStyle = '#10151fdd'; g.beginPath(); g.arc(128 - tw / 2 + 30, 32, 30, Math.PI / 2, Math.PI * 1.5); g.arc(128 + tw / 2 - 30, 32, 30, -Math.PI / 2, Math.PI / 2); g.fill(); g.fillStyle = '#ffd166'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34);
-      const map = new T.CanvasTexture(c), mat = new T.SpriteMaterial({ map, depthTest: false }), sp = new T.Sprite(mat); sp.scale.set(112 * (this.tagSize || 1), 28 * (this.tagSize || 1), 1); this.tags.push(sp); sp.position.set(this.spots[i][0], this.spots[i][1], 135); sp.renderOrder = 5; R.add(sp); this.own.push(map, mat); });
+      const map = new T.CanvasTexture(c), mat = new T.SpriteMaterial({ map, depthTest: false }), sp = new T.Sprite(mat); this.tags.push(sp); sp.position.set(this.spots[i][0], this.spots[i][1], 135); sp.renderOrder = 5; R.add(sp); this.own.push(map, mat); }); this.tagScale();
     if (many || !this.framed) { this.framed = true; this.view(this.dir || 'iso'); } this.frames = []; this.pose([{ D: new Array(12).fill(0), idle: true }]);
   }
   /** 트랙마다의 모습 — [{ D:변화값 12개, neo:불빛, bits:표정, idle:기다리는 중 }]. 로봇은 자기 트랙(track)의 모습을 따른다 */
@@ -123,8 +123,8 @@ export class Stage {
       const best = (v ? [near(0, 0, true), near(Math.max(0, w - this.right - v[0]), 0), near(0, Math.max(0, h - this.bottom - v[1]))] : [near(0, 0)]).reduce((a, b) => b.d < a.d ? b : a); this.gap = best.gap; go(best.d); this.tagScale(Math.min(2.2, 34 * 2 * k * best.d / h / 112)); }
     this.offset(); o.update(); this.dirty = true;
   }
-  /** 번호표 크기. 로봇이 멀리 작게 보일 때는 번호를 읽을 만큼 키운다 */
-  tagScale(least = 1) { const s = Math.max(this.tagSize || 1, least); this.tags?.forEach(t => t.scale.set(112 * s, 28 * s, 1)); }
+  /** 번호표 크기. 로봇이 멀리 작게 보일 때는 번호를 읽을 만큼 키운다. 창 크기만 바뀔 때도 그 크기를 지킨다 */
+  tagScale(least = this.tagLeast || 1) { this.tagLeast = least; const s = Math.max(this.tagSize || 1, least); this.tags?.forEach(t => t.scale.set(112 * s, 28 * s, 1)); }
   /** 가려지지 않은 빈 곳의 가운데가 화면 가운데가 되게 옮긴다 */
   offset() { const c = this.camera, w = Math.max(1, this.host.clientWidth), h = Math.max(100, this.host.clientHeight), [r, b] = this.gap || [0, 0], right = this.right || 0; c.setViewOffset(w, h, (2 * right - (this.free || 0) + r) / 2, ((this.bottom || 0) - (this.top || 0) + b) / 2, w, h); }
   /** 떠 있는 창(코드 주머니)과 아래 시간표를 피해, 남은 빈 곳 가운데에 로봇이 보이게 — 스튜디오와 같은 방법 */
@@ -135,7 +135,8 @@ export class Stage {
     const rw = rect ? rect.width / z : w, rh = rect ? rect.height / z : h, size = [rw, rh, dpr].join(), fresh = size !== this.size;
     this.orbit.rotateSpeed = this.orbit.panSpeed = 1 / z;      // 마우스 이동은 화면 px
     if (fresh) { this.size = size; this.renderer.setDrawingBufferSize(rw, rh, dpr); }
-    c.aspect = w / h; this.tagSize = Math.max(1, Math.min(1.8, 620 / (w - side))); this.tags?.forEach(s => s.scale.set(112 * this.tagSize, 28 * this.tagSize, 1));
+    c.aspect = w / h; this.tagSize = Math.max(1, Math.min(1.8, 620 / (w - side))); this.tagScale();
+    if (!video) this.gap = [0, 0];      // 영상을 닫으면, 돌려 보던 중이어도 비켜 서 있지 않는다
     this.offset(); c.zoom = Math.max(.4, Math.min(1, (w - side) / w + .25, (h - bottom - top) / h + .25, (w - side) / 430, (h - bottom - top) / 260)); c.updateProjectionMatrix(); const now = [w, h, left, right, bottom, top, video].join(); if (this.robots.length > 1 && now !== this.was && !this.moved) this.view(this.dir); this.was = now; this.haloMat.size = 15 / Math.tan(20 * Math.PI / 180) * c.zoom; this.dirty = true;
     if (fresh) this.renderer.render(this.scene, c);      // 크기를 바꾸면 그림이 지워진다. 까맣게 깜박이지 않게 바로 다시 그린다
   }
