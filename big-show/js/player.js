@@ -88,8 +88,10 @@ export class Player {
     if (withMusic && this.yt) { this.playB.textContent = '⏳ 여는 중…'; try { await this.yt.ready; } catch (e) { if (this.starting === n) { this.starting = null; this.playB.textContent = '▶ 재생'; } throw e; } } if (this.starting !== n) return;
     this.playing = true; this.playB.textContent = '⏸ 멈춤'; this.hold = null; this.peek(null);
     if (live) { if (this.rate !== 1) this.setRate(1); let at; try { at = live.begin(this.t - this.gap); } catch (e) { this.pause(); throw e; } this.hold = at; this.mark(); await new Promise(r => setTimeout(r, Math.max(0, at - performance.now() - (withMusic && !this.lag ? 60 : 0)))); if (this.starting !== n || !this.playing) return; this.hold = null; }
-    this.mark(); if (withMusic) { const wait = this.lag - this.t; if (wait > .02) { await new Promise(r => setTimeout(r, wait / this.rate * 1000)); if (this.starting !== n || !this.playing) return; }
-      this.audio.currentTime = Math.max(0, this.t - this.lag); try { await this.audio.play(); } catch (e) { if (this.starting !== n || !this.playing) return; toast(this.yt ? e.message : '이 음악 파일은 재생할 수 없어요. 소리 없이 움직여요.', true); this.music = { ...this.music, missing: true }; } this.mark(); }
+    this.mark(); if (withMusic) {
+      /* 기다리는 동안 배속이 바뀔 수 있으니 조금씩 다시 잰다 */
+      for (let left; (left = (this.lag - this.base) / this.rate * 1000 - (performance.now() - this.clock)) > 1;) { await new Promise(r => setTimeout(r, Math.min(100, left))); if (this.starting !== n || !this.playing) return; }
+      this.audio.currentTime = Math.max(0, this.t - this.lag); try { await this.audio.play(); } catch (e) { if (this.starting !== n || !this.playing) return; if (e.name === 'NotAllowedError') { toast('브라우저가 소리를 막았어요. 화면에서 ⏸ 멈춤을 누른 뒤 ▶ 재생을 눌러 주세요.', true); return; } toast(this.yt ? e.message : '이 음악 파일은 재생할 수 없어요. 소리 없이 움직여요.', true); this.music = { ...this.music, missing: true }; } this.mark(); }
   }
   pause(end) {
     this.starting = null; if (this.playing && this.sound && !this.audio.paused && !this.audio.ended && this.audio.currentTime + this.lag > this.t) this.t = Math.min(this.dur, this.audio.currentTime + this.lag);

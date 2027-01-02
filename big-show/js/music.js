@@ -14,7 +14,8 @@ export const pack = m => !m ? '' : (m.kind === 'yt' ? `yt|${m.id}|${+(+m.start).
 
 /* ---- 내 파일을 이 브라우저에 두기 ---- */
 let dbP; const db = () => dbP ??= new Promise((ok, no) => { const q = indexedDB.open('bigshow_audio', 1); q.onupgradeneeded = () => q.result.createObjectStore('files', { keyPath: 'name' }); q.onsuccess = () => ok(q.result); q.onerror = () => { dbP = null; no(q.error); }; });
-const file = async (mode, fn) => { const s = (await db()).transaction('files', mode).objectStore('files'); return new Promise((ok, no) => { const q = fn(s); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); };
+/* 쓰기는 끝까지 들어가야 끝난 것이다 — 자리가 모자라면 q 가 된 뒤에도 취소(abort)될 수 있다 */
+const file = async (mode, fn) => { const t = (await db()).transaction('files', mode); return new Promise((ok, no) => { const q = fn(t.objectStore('files')); q.onsuccess = () => { if (mode === 'readonly') ok(q.result); }; q.onerror = () => no(q.error); t.oncomplete = () => ok(q.result); t.onabort = () => no(t.error || new Error('저장하지 못했어요')); }); };
 const cut = name => String(name).slice(0, 60), idOf = m => m.unlinked ? null : m.key ? '#' + m.key : cut(m.name);
 export const sha = async blob => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('');
 /** 드라이브에서 받는 길 (app.js 가 채운다). has(번호) · get(번호) → Blob */

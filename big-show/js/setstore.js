@@ -119,6 +119,9 @@ export class SetStore extends SheetStore {
     await this.join(room, nick);
     return true;
   }
+  /* 반 링크를 새로 만들면 열쇠가 바뀐다 → 방에 들어가거나 다시 읽을 때 새로 받는다 */
+  forgetGallery() { this.#gallery = null; }
+  _reset() { super._reset(); this.forgetGallery(); }
   rooms() { return this._post('rooms'); }
   links() { return this._post('links'); }
   /** 이 방 반의 갤러리 주소. 방장은 방의 반, 학생은 들어온 링크의 반 */

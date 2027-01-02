@@ -43,7 +43,7 @@ const songInfo = (s, short) => { const m = measure(s); return [h('span', { class
 
 store.onBusy = on => { $('busy').hidden = !on; }; store.onError = e => toast('공연 순서를 저장하지 못했어요. ' + e.message, true);
 if (inSet) store.onShowChange = act(async () => { if (tab === 'show' && !queue) await draw(); });
-store.onLogin = () => { if (!me) return; if (player.draft) toast('로그인이 풀렸어요. 고친 코드를 복사해 둔 뒤 «나가기»를 눌러 다시 들어가 주세요.', true); else { endQueue(); player.pause(); if (inSet) { resetView(); toast(store.isHost ? '방장 링크로 다시 들어와요.' : '방에서 나왔어요. 들어갈 방을 다시 골라요.', true); start(); } else draw(); } };
+store.onLogin = () => { if (!me) return; if (player.draft) toast('로그인이 풀렸어요. 고친 코드를 복사해 둔 뒤 «나가기»를 눌러 다시 들어가 주세요.', true); else { endQueue(); player.pause(); if (inSet) { if (concert.state !== 'off') concert.close(); resetView(); toast(store.isHost ? '방장 링크로 다시 들어와요.' : '방에서 나왔어요. 들어갈 방을 다시 골라요.', true); start(); } else draw(); } };
 store.onGone = () => {
   if (!me) return;
   if (player.draft) return toast('이 방이 지워졌어요. 고친 코드를 복사해 둔 뒤 화면을 새로 고쳐요.', true);
@@ -134,7 +134,8 @@ async function changeMusic() {
 }
 /* 내 음악 파일을 선생님 드라이브에도 둔다. 한 번에 하나씩 뒤에서 올리고, 공연 중에는 하지 않는다 */
 music.remote.has = k => store.hasMusic(k); music.remote.get = k => store.getMusic(k);
-music.remote.full = () => toast('음악을 이 브라우저에 저장하지 못했어요. 창을 닫으면 사라져요. 저장 공간을 비운 뒤 음악을 다시 골라 주세요.', true);
+let unkept = 0; const UNKEPT = '음악을 이 브라우저에 저장하지 못했어요. 창을 닫으면 사라져요. 저장 공간을 비운 뒤 음악을 다시 골라 주세요.';
+music.remote.full = () => { unkept++; toast(UNKEPT, true); };
 let sending = Promise.resolve(); const tried = new Set();
 function syncMusic(s) {
   if (store.mode !== 'sheet') return;
@@ -143,7 +144,7 @@ function syncMusic(s) {
     const got = await music.find(s); if (!got?.blob) return; let key = m.key;
     if (!key) { const k = await music.keepFile(new File([got.blob], m.name, { type: got.blob.type }), got.delay), audioName = music.pack(k); key = k.key; tried.add(s.id + audioName); if (player.tracks[0]?.song.id === s.id) player.musicText = audioName; await store.updateSong(s.id, { audioName }); }
     if (!store.hasMusic(key)) await store.sendMusic(got.blob, m.name, await music.sha(got.blob), (i, n) => toast(`☁ «${s.title}» 음악을 드라이브에 저장하는 중… ${i + 1}/${n}`));
-    toast(`☁ «${s.title}» 음악을 드라이브에 저장했어요`); if (!player.draft && !player.playing && !player.starting && !queue && !open && !document.querySelector('dialog[open]')) await draw();
+    toast(`☁ «${s.title}» 음악을 드라이브에 저장했어요`); if (!player.draft && !player.playing && !player.starting && !queue && !open && !inBot && !calib.putting && !document.querySelector('dialog[open]') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) await draw();
   }).catch(e => { console.error(e); tried.delete(id); toast('음악을 드라이브에 저장하지 못했어요. 곡을 다시 열어 주세요. ' + e.message, true); });
 }
 const leaving = () => { player.flushDraft(); return !player.draft || confirmIdle('고친 코드를 아직 저장하지 않았어요. 그냥 넘어갈까요?'); };
@@ -169,6 +170,7 @@ async function reloadRoom() {
   if (inSet) { await store.flush(); if (!store.roomId) return; }      // 못 보낸 공연 순서가 남아 있으면 먼저 보낸다
   if (inSet && !idle()) return toast('재생과 편집을 마친 뒤 다시 눌러요.');
   for (const k of Object.keys(shelf)) delete shelf[k];
+  store.forgetGallery?.();
   await store.refresh(true, inSet ? idle : undefined);
   if (inSet && !idle()) return;
   await draw();
@@ -211,7 +213,8 @@ function draw() {
 }
 async function drawNow(turn) {
   if (inSet) setUI.stop();
-  me = await store.me(); if (!me && store.mode === 'local' && (opening || !store.people().length)) { await store.enter(); me = await store.me(); } opening = false; roster = me ? await store.robots() : []; if (me) concert.team = (await store.show()).team; if (me && me.role !== 'teacher' && ['show', 'room'].includes(tab)) tab = 'songs'; if (stale(turn)) return drawing;
+  await player.flushDelay()?.catch(() => {});      // 시차를 저장하는 중이면 앞 시차로 그리지 않게 기다린다. 실패는 시차 칸에서 알린다
+  me = await store.me(); if (!me && store.mode === 'local' && (opening || !store.people().length)) { await store.enter(); me = await store.me(); } opening = false; roster = me ? await store.robots() : []; if (me) { calib.moved(); concert.team = (await store.show()).team; } if (me && me.role !== 'teacher' && ['show', 'room'].includes(tab)) tab = 'songs'; if (stale(turn)) return drawing;
   const teacher = me?.role === 'teacher', y = $('side').scrollTop; program = null;
   const was = document.body.dataset.tab, at = !me ? '' : tab === 'robots' && inBot ? 'cal' : tab; document.body.dataset.tab = at; if (at !== 'cal') { if ((calib.link || calib.state === 'opening') && !calib.putting) await calib.close(); stage.mark([]); if (was === 'cal') calib.view('iso'); }
   const galleryView = open?.kind === 'gallery' && open;
@@ -223,8 +226,8 @@ async function drawNow(turn) {
     me && h('nav', { class: 'modeTabs', 'aria-label': '할 일' }, Object.entries(TABS).filter(([k]) => teacher || !['show', 'room'].includes(k)).map(([k, t]) => h('button', { type: 'button', 'aria-current': k === tab ? 'page' : null, onclick: act(async () => { await goTab(k); }) }, t))),
     me && h('div', { class: 'who' }, h('b', {}, inSet && teacher ? '👑 방장' : alone() ? '🧪 연습 모드' : me.nick), inSet && h('span', { class: 'small dim' }, place(store.roomId)), store.mode === 'local' && h('span', { class: 'small dim' }, '이 브라우저에만 저장돼요'), teacher && me.nick !== '선생님' && h('span', { class: 'tag' }, '선생님'), h('span', { class: 'grow' }), help.button(), store.mode !== 'local' && at !== 'cal' && btn('🔄', reloadRoom, '', { title: '다른 컴퓨터에서 바뀐 것 불러오기', 'aria-label': '새로 고침' }), !alone() && btn('나가기', async () => {
       if (inSet) {
-        const kept = store.isHost ? 0 : (await store.songs()).filter(s => s.owner === me.id).length;
-        if (store.isHost && !confirmIdle('나가면 방장 링크로 다시 들어와야 해요. 나갈까요?')) return;
+        const kept = store.isHost || !store.connected ? 0 : (await store.songs()).filter(s => s.owner === me.id).length;
+        if (store.isHost && store.connected && !confirmIdle('나가면 방장 링크로 다시 들어와야 해요. 나갈까요?')) return;
         if (kept && !confirmIdle(`맡은 곡이 ${kept}개 있어요. 나갔다 오면 다른 사람이 되어서 이 곡들을 못 고쳐요. 잠깐 쉬는 거라면 나가지 말고 창만 닫아요. 그래도 나갈까요?`)) return;
         return leaveSet('logout');
       }
@@ -293,7 +296,7 @@ async function openFile(f, body) {
   const file = backup.read(body); if (!file) throw new Error('빅 공연에서 저장한 파일이 아니에요. 스튜디오 공연 파일은 «🎵 곡 → 📂 파일»로 가져와요.');
   if (!leaving()) return;
   if (calib.robot.dirty && !confirmIdle('맞추던 로봇 보정값을 아직 저장하지 않았어요. 그냥 불러올까요?')) return;
-  let prepared; lock(true);
+  let prepared; const before = unkept; lock(true);
   try {
     const go = await askLoad(file); if (!go) return;
     if (store.mode !== 'local') await store.refresh(true);
@@ -301,10 +304,11 @@ async function openFile(f, body) {
     player.drop(); open = null; toast('불러오는 중…');
     const got = await backup.load(store, file, go, prepared); prefs.setItem('bigshow.rest', file.show.rest); if (go.adjust) concert.setAdjust(file.show.adjust); if (go.robots) addChips(file.memory.chips);
     if (go.robots && calib.robot.dirty) { calib.take(calib.fresh()); prefs.removeItem('bigshow.cal'); }
-    const now = await everything(), gone = await backup.noMusic(prepared.ids.map(id => now.songs.find(s => s.id === id)).filter(Boolean), undefined, k => store.hasMusic(k));
-    if (!got.broken && !gone.length && backup.matches(now, file, prepared.ids)) setFiled(now);
+    const now = await everything(), loaded = prepared.ids.map(id => now.songs.find(s => s.id === id)).filter(Boolean), lost = unkept > before, gone = await backup.noMusic(loaded, undefined, k => store.hasMusic(k));
+    if (!got.broken && !gone.length && !lost && backup.matches(now, file, prepared.ids)) setFiled(now);
     tab = 'show'; inBot = false; sel.show = 0; built = null; player.musicText = null; await draw();      // 음악 파일이 새로 생겼을 수 있으니 다시 찾는다
-    toast(got.broken ? `불러왔지만 음악 파일 ${got.broken}개는 깨져 있어요. 그 곡은 음악을 다시 골라 주세요.` : gone.length ? `불러왔어요. 파일에 음악이 들어 있지 않은 곡이 있어요. 음악을 다시 골라 주세요: ${gone.join(', ')}` : `불러왔어요. 곡 ${got.added}개를 새로 넣었어요` + (got.robots ? `, 로봇 ${got.robots}대를 맞췄어요` : ''), got.broken > 0 || gone.length > 0);
+    loaded.forEach(syncMusic);
+    toast(lost ? '곡은 불러왔지만 ' + UNKEPT : got.broken ? `불러왔지만 음악 파일 ${got.broken}개는 깨져 있어요. 그 곡은 음악을 다시 골라 주세요.` : gone.length ? `불러왔어요. 파일에 음악이 들어 있지 않은 곡이 있어요. 음악을 다시 골라 주세요: ${gone.join(', ')}` : `불러왔어요. 곡 ${got.added}개를 새로 넣었어요` + (got.robots ? `, 로봇 ${got.robots}대를 맞췄어요` : ''), lost || got.broken > 0 || gone.length > 0);
   } catch (e) {
     await draw();
     const retry = /곡까지|곡이 너무 (많|길)/.test(e.message) ? '' : ' 같은 파일을 다시 불러오면 이어서 넣어요.';
@@ -363,9 +367,7 @@ async function addSongs(list, say) {
   if (list.length) {
     for (const s of list) if (s.studioAudio) await music.find(s);
     const added = await store.addSongs(list);
-    const mineNow = (await store.songs()).filter(s => inSet
-      ? added.includes(s.id)
-      : s.owner === me.id && list.some(x => x.title === s.title));
+    const mineNow = (await store.songs()).filter(s => added.includes(s.id));
     if (mineNow.length && !player.draft) sel.mine = mineNow.sort((a, b) => b.updated - a.updated)[0].id;
     toast(say || `${list.length}곡을 가져왔어요`);
     mineNow.forEach(syncMusic);
@@ -468,7 +470,7 @@ async function galleryList() {
     if (!current()) return;
     if (!fresh && at.where !== 'mine') shelf[at.where] = { id, key, list: r, at: Date.now() };
     list = r; fill();
-  }).catch(e => { if (current()) body.replaceChildren(retry(e.message)); });
+  }).catch(e => { store.forgetGallery?.(); if (current()) body.replaceChildren(retry(e.message)); });
   return [h('div', { class: 'row' }, Object.entries(tabs).map(([k, t]) => h('button', { type: 'button', class: k === at.where ? 'on' : null, 'aria-pressed': k === at.where, onclick: act(() => { open = { kind: 'gallery', where: k }; return draw(); }) }, t)), h('span', { style: 'flex:1;display:grid;min-width:110px' }, find)), !scoped && warning, body, h('div', { class: 'row' }, close())];
 }
 function detail(s) {
