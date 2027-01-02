@@ -4636,7 +4636,8 @@ function codeFocusView(on){
   if(on)$('#pcode').open=true;
 }
 $('#bBig').onclick=()=>codeFocusView(!$('#app').classList.contains('bigSide'));
-setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=(typeof PH!=='undefined'&&PH.run)||(typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||!!(window.RobotUI&&RobotUI.active&&RobotUI.active())||!!(window.MUSKIN&&window.MUSKIN.tok===motionTok);      /* 물리 · 보통 실행 · 진짜 로봇 실행 · 음악 맞춰 단순 재생(#162) 모두 */ const paused=PH.run?PH.paused:RUNINFO?.tok===motionTok&&RUNPOS.active&&RUNINFO.paused; const L=inputRun?.tok===motionTok?inputRun.listening:[], wait={logo:'👆 로고 누르기',sound:'👏 큰 소리'}; const t=run?(paused?'일시정지':L.length?L.map(k=>wait[k]||k).join('나 ')+'를 기다려요':inputRun?.tok===motionTok?'실행 중 ▶ · 물리 없이':'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기');      /* 2026-12-11: 실행했는데 조용한 이유를 막대에서 바로 */ statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(paused?' pz':' go'):'');
+window.studioRunning=()=>!!((typeof PH!=='undefined'&&PH.run)||(typeof RUNPOS!=='undefined'&&RUNPOS.active&&RUNINFO&&RUNINFO.tok===motionTok)||!!(window.RobotUI&&RobotUI.active&&RobotUI.active())||(window.MUSKIN&&window.MUSKIN.tok===motionTok));
+setInterval(()=>{ const st=$('#runStat'); if(!st)return; const run=window.studioRunning();      /* 물리 · 보통 실행 · 진짜 로봇 실행 · 음악 맞춰 단순 재생(#162) 모두 */ const paused=PH.run?PH.paused:RUNINFO?.tok===motionTok&&RUNPOS.active&&RUNINFO.paused; const L=inputRun?.tok===motionTok?inputRun.listening:[], wait={logo:'👆 로고 누르기',sound:'👏 큰 소리'}; const t=run?(paused?'일시정지':L.length?L.map(k=>wait[k]||k).join('나 ')+'를 기다려요':inputRun?.tok===motionTok?'실행 중 ▶ · 물리 없이':'실행 중 ▶'):(statLast==='run'?'실행 완료':'실행 대기');      /* 2026-12-11: 실행했는데 조용한 이유를 막대에서 바로 */ statLast=run?'run':(statLast==='run'?'done':statLast); st.textContent=t; st.className='runStat'+(run?(paused?' pz':' go'):'');
   const label=!run?'▶ 실행':paused?'↻ 처음부터 실행':'↻ 다시 실행';
   for(const button of [$('#pRun'),$('#pRun2')]){
     if(button && button.textContent!==label) button.textContent=label;
@@ -5313,7 +5314,9 @@ function labSettingText(){
 }
 /* ---------- 실험 실행 · 기록 ---------- */
 function labDone(S){ if(!LAB.pending||!S)return; const top=S.top&&S.top[0]; LAB.rows.push({exp:LAB.pending.exp,tag:LAB.pending.tag,set:LAB.pending.set,code:LAB.pending.code,fwd:S.fwd,right:S.right,slip:S.slip,tilt:S.tilt,load:top?top.v/LD.stall*100:0,loadAbs:top?top.v:0,mg:S.mgMin,end:S.end,en:S.en,dur:S.dur}); LAB.pending=null; labRender(); }
-async function labRun(){ if(LAB.busy||!ensureRobot())return; PH.userOff=false; if(!PH.on)await phOn(true); LAB.lifts=[0,0,0,0]; LAB.pose=0; labRebuild(); const c=LAB.codeBy[LAB.exp], text=labCode(c); if(c!=='cur'){ if(typeof exMine==='function'&&exMine())window.EXPREVIEW=true; else { showCode(text); if(typeof exMark==='function')exMark(); } }      // 내가 쓴 코드가 있으면 입력창은 그대로 두고 실험 코드만 돌린다
+async function labReady(){ if(LAB.starting||!ensureRobot())return false; LAB.starting=true;      // 준비하는 동안 또 누르거나 다른 탭으로 가면 시작하지 않는다
+  try{ PH.userOff=false; if(!PH.on)await phOn(true); }finally{ LAB.starting=false; } return document.body.dataset.mode==='lab'&&LAB.open; }
+async function labRun(){ if(LAB.busy||LAB.all||!await labReady())return; LAB.lifts=[0,0,0,0]; LAB.pose=0; labRebuild(); const c=LAB.codeBy[LAB.exp], text=labCode(c); if(c!=='cur'){ if(typeof exMine==='function'&&exMine())window.EXPREVIEW=true; else { showCode(text); if(typeof exMark==='function')exMark(); } }      // 내가 쓴 코드가 있으면 입력창은 그대로 두고 실험 코드만 돌린다
   const delay=LAB.exp==='speed'?LAB.delay:(Number($('#pDelay').value)||25);
   if(runBlocked(text,delay)){ LAB.pending=null; LAB.armed=null; labRender(); return; }      // 고칠 곳이 있으면 시작하지 않는다 (안내는 runBlocked 가 띄운다)
   labArm({exp:LAB.exp,set:labSettingText(),code:labCodeName(c)});      // 기록 칸은 «물리 실행이 실제로 시작된 순간» 에만 연다 (labArm → phRun)
@@ -5331,7 +5334,7 @@ function labSnap(){ if(!PH.on||!PH.body){ toast('물리 모드가 아직 켜지�
 async function labSteps(n){ for(let i=0;i<n;i++){ if(!PH.on||!PH.world)throw new Error('물리 모드가 꺼져 측정을 멈췄어요'); if(LAB.stopReq)throw new Error('측정을 멈췄어요'); phControl(PH.dt);      /* 측정 중 물리가 꺼지면 TypeError 로 죽었다 (공통검토 #108 #119) */ PH.world.step(); PH.sim+=PH.dt; PH.nextLog=1e9; if(i%400===399)await labSleep(); } }
 async function labLegsTest(){ const res=[]; for(let i=0;i<4;i++){ LAB.lifts=[0,0,0,0]; phReset(true); await labSteps(300); LAB.lifts[i]=100; labApplyTargets(); await labSteps(1500);       // 다리를 «하나씩» 100% 들어 서 있을 수 있는지 잰다 (발 3개 이상 · 몸통이 안 닿음 · 무게중심이 발 삼각형 안 · 기울기 8° 미만)
     const m=phMeasure(), F=labFeet(), st=F.length>=3?ldStab(m.cg,F):null, mgF=st?st.margin*10:-9999; res.push({ok:m.feet>=3&&!m.bodyTouch&&mgF>=0&&m.tilt<8,tilt:m.tilt,mg:mgF,feet:m.feet}); } return res; }
-async function labScan(kind){ if(LAB.busy)return; if(!ensureRobot())return; PH.userOff=false; if(!PH.on)await phOn(true); if(document.body.dataset.mode!=='lab')return; LAB.scan=kind; LAB.busy=true; LAB.stopReq=false; const wasPaused=PH.paused; PH.paused=true; labRender();
+async function labScan(kind){ if(LAB.busy||!await labReady())return; LAB.scan=kind; LAB.busy=true; LAB.stopReq=false; const wasPaused=PH.paused; PH.paused=true; labRender();
   const keepSlope=LAB.slope, keepLifts=LAB.lifts.slice(), keepPose=LAB.pose; LabView.hideMarks();      /* 측정 도중 멈춰도 되돌린다 (공통검토 #192) */
   try{ if(kind==='slope'){ labRunId=Date.now(); LAB.rows=LAB.rows.filter(r=>r.exp!=='slope'||r.slide==null); for(const a of [0,5,10,15,20,25,30,35,40]){ if(LAB.rows.filter(r=>r.exp==='slope'&&r.run===labRunId&&Math.abs(r.slide)>15).length>1)break; PH.slope=a; phReset(true); await labSteps(300); const p0=phPos(PH.body.rb); await labSteps(1500); const p1=phPos(PH.body.rb), m=phMeasure();
         LAB.rows.push({exp:'slope',run:labRunId,tag:a+'°',on:LAB_MU.find(x=>Math.abs(x[1]-PH.mu)<1e-6)?.[0],plain:labChanged().every(x=>x[0]==='⛰'),grip:PH.mu*PH.tipK,set:labSettingText(),slide:(p1.x-p0.x)*10,tilt:m.tilt,state:PH.state,theory:Math.atan(PH.mu*PH.tipK)*180/Math.PI}); labRender(); }
@@ -5354,7 +5357,7 @@ let labRunId=0;
 const LAB_ALL={ grav:()=>Object.keys(LAB_G).map(k=>()=>{ LAB.gName=k; PH.gK=LAB_G[k]/9.81; }), mu:()=>LAB_MU.map(a=>()=>{ PH.mu=LD.mu=a[1]; }), tip:()=>LAB_TIPS.map(t=>()=>{ LAB.tip=t[0]; PH.tipK=t[2]; PH.padR=t[3]; }), mass:()=>LAB_MASS.map(k=>()=>{ PH.massK=k; }), motor:()=>LAB_MOTORS.map(m=>()=>{ LAB.motor=m[0]; LD.stall=m[1]; PH_OMEGA=Math.PI/3/m[2]; PH_IS=m[3]; }), speed:()=>LAB_DELAYS.map(d=>()=>{ LAB.delay=d[0]; }), energy:()=>['서서 벌리기','앞으로 걷기 2번','일어나 만세'].map(c=>()=>{ LAB.codeBy.energy=c; }) };
 async function labAll(){
   if(LAB.busy||LAB.all||LAB.pending||LAB.armed||!ensureRobot())return; const e=LAB.exp; if(!LAB_ALL[e])return;
-  PH.userOff=false; if(!PH.on)await phOn(true); if(document.body.dataset.mode!=='lab')return; labRemember(); const code=LAB.codeBy[e]; const was=LAB.rows.filter(r=>r.exp===e); LAB.all=true; LAB.rows=LAB.rows.filter(r=>r.exp!==e); LAB.lifts=[0,0,0,0]; LAB.pose=0;
+  if(!await labReady())return; labRemember(); const code=LAB.codeBy[e]; const was=LAB.rows.filter(r=>r.exp===e); LAB.all=true; LAB.rows=LAB.rows.filter(r=>r.exp!==e); LAB.lifts=[0,0,0,0]; LAB.pose=0;
   try{ for(const set of LAB_ALL[e]()){ set(); labRebuild(); const text=labCode(LAB.codeBy[e]), delay=e==='speed'?LAB.delay:(Number($('#pDelay').value)||25); if(runBlocked(text,delay))break; labArm({exp:e,set:labSettingText(),code:labCodeName(LAB.codeBy[e])}); await labRunFast(text,delay); if(LAB.stopReq||!PH.on)break; } }
   finally{ if(!LAB.rows.some(r=>r.exp===e))LAB.rows.push(...was);      /* 하나도 재지 못했으면 전에 잰 기록을 돌려놓는다 */
     LAB.all=false; LAB.pending=null; LAB.armed=null; LAB.codeBy[e]=code; labRestore(LAB_SETTINGS.get(e)); labCenter(); labFinishDisplay(); }
@@ -5710,6 +5713,8 @@ try{ Object.keys(localStorage).filter(k=>/^mus_off_/.test(k)).forEach(k=>localSt
 function musSlow(){
   const el=$('#musSlow'), on=$('#musOn'), box=$('#musBox'); if(!el)return; const sp=window.PLAYSPEED||1, show=sp!==1&&!!on&&on.checked&&!!box&&!box.hidden;
   el.hidden=!show; }
+/* 창·안내가 떠 있을 때는 단축키가 뒤쪽 로봇·코드에 닿지 않게 한다 (갤러리 창은 코드 옆에 띄워 쓰므로 뺀다) */
+window.studioPopup=()=>[...document.querySelectorAll('dialog[open],[aria-modal="true"],#codeView,#dlg,#exPick')].some(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden');
 function musMsg(t,bad,localFile=false,wait){
   if(!bad&&MUS.slowRequest===musicRequest&&(window.PLAYSPEED||1)!==1&&$('#musOn').checked)return;
   if(wait)wait.text=t;
@@ -5766,7 +5771,7 @@ function musFileNote(){        // 파일로 열었을 때(또는 오류 153): �
   const p=$('#musPlayer'); if(p&&!MUS.yt)p.innerHTML='<div style="height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center;font-size:13px;color:#ffd166">이 화면은 파일로 열려 있어서<br>유튜브 음악을 재생할 수 없어요<a href="'+MUS_WEB+'" target="_blank" rel="noopener" style="padding:6px 12px;border-radius:8px;background:#4a9eff;color:#fff;text-decoration:none;font-weight:700">🌐 인터넷 주소로 열기</a></div>';
   musMsg('파일(더블클릭)로 열면 유튜브가 재생을 막아요 — 인터넷 주소로 열면 음악과 함께 재생돼요',true,true);
 }
-function musStop(cueChange=false){ MUS.endProbe?.(); if(!cueChange)musicRequest++; MUS.generation=(MUS.generation||0)+1; MUS.usbStarted=false; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; MUS.active=false; MUS.vidOn=false; MUS.run=null; try{ if(MUS.ready&&MUS.yt)MUS.yt.pauseVideo(); }catch(e){} }
+function musStop(cueChange=false){ MUS.endProbe?.(); if(!cueChange)musicRequest++; MUS.generation=(MUS.generation||0)+1; MUS.usbStarted=false; (MUS.armT||[]).forEach(clearTimeout); MUS.armT=[]; MUS.active=false; MUS.vidOn=false; MUS.moved=false; MUS.run=null; try{ if(MUS.ready&&MUS.yt)MUS.yt.pauseVideo(); }catch(e){} }
 function musCodeEnd(){ try{ return parseMotion($('#pText').value,Number($('#pDelay').value)||25).reduce((a,s)=>a+(s.t==='work'||s.t==='home'?Math.max(s.ms,30):(s.ms||0)),0)/1000; }catch(e){ return 0; } }       // 지금 코드가 끝나는 시간(초)
 function musArm(usb=false,wait){             // «실행»을 누른 순간: 영상을 처음으로 돌리고(필요하면 조금 늦게) 재생, 로봇 시계를 영상에 묶는다
   const v=musVideo(); if(document.body.dataset.mode!=='code'||!v||!$('#musOn').checked||!MUS.ready||!/^https?:$/.test(location.protocol))return false;
@@ -5860,17 +5865,19 @@ function musStartHint(st,wait){
 }
 // 양수 보정은 GO 전에 무음으로 실제 재생과 되감기를 확인한다.
 async function musProbe(v,valid,start,wait){
+  MUS.endProbe?.();
   const yt=MUS.yt;
-  let muted, ready=false;
+  let muted=performance.now()-(MUS.mutedAt??-1e9)<1500?MUS.wasMuted:undefined, ready=false;      // 방금 끝낸 확인이 잠깐 끈 소리를 «원래 꺼짐» 으로 읽지 않게
   const finish=()=>{
     if(MUS.endProbe!==finish)return;
     try{ yt.pauseVideo(); }catch(e){ ready=false; }
     try{ if(muted===false)yt.unMute(); else if(muted)yt.mute(); }catch(e){ ready=false; }
+    if(typeof muted==='boolean'){ MUS.wasMuted=muted; MUS.mutedAt=performance.now(); }
     MUS.endProbe=null;
   };
   MUS.endProbe=finish;
   try{
-    muted=yt.isMuted();
+    if(typeof muted!=='boolean')muted=yt.isMuted();
     if(typeof muted!=='boolean')return false;
     yt.mute(); yt.seekTo(0,true); yt.playVideo();
     let prior=-1, hint=performance.now()+4000, rewind=null, nextSeek=performance.now()+1500, nextPause;
@@ -5991,6 +5998,7 @@ $('#musMark').addEventListener('click',()=>{ const n=musSongNo(); if(!n||!MUS.ac
 $('#pText').addEventListener('input',()=>{musicRequest++;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ musicRequest++; MUS.endProbe?.(); }});
 $('#musPlay').addEventListener('click',async()=>{
+  MUS.endProbe?.();
   if(MUS.startWait){ MUS.startWait=null; musMsg(''); }
   const request=++musicRequest, code=$('#pText').value, song=$('#songSel').value, id=musVideo()?.id;
   const valid=()=>(window.PLAYSPEED||1)===1 && (!id||MUS.badId!==id) && request===musicRequest && !document.hidden && document.body.dataset.mode==='code' &&
@@ -6015,7 +6023,10 @@ $('#musOn').addEventListener('change',()=>{ if(!$('#musOn').checked)musStop(); m
 /* 3D 화면 위 안내: 음악과 함께 재생 중임을 크게 보여 준다 */
 (function(){ const b=document.createElement('div'); b.id='musBadge'; b.style.cssText='position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:20;padding:6px 14px;border-radius:999px;background:#1b2236e6;border:1px solid #ffd166;color:#ffd166;font-weight:700;font-size:14px;pointer-events:none;display:none;white-space:nowrap';
   ($('#main')||document.body).appendChild(b);
-  setInterval(()=>{ let on=false; try{ on=MUS.active&&MUS.vidOn&&MUS.yt&&MUS.yt.getPlayerState()===1; }catch(e){} const s=musSongNo(); b.style.display=on?'block':'none'; if(on)b.textContent='🎵 음악에 맞춰 춤추는 중 · '+((SONGS.find(x=>(x.n||'').startsWith(s+'.'))||{}).n||''); },300); })();
+  const DANCE='음악에 맞춰 춤추는 중 ♪', TAIL='동작이 끝났어요. 음악은 계속 나와요.';
+  setInterval(()=>{ let on=false, run=false; try{ on=MUS.active&&MUS.vidOn&&MUS.yt&&MUS.yt.getPlayerState()===1; run=window.studioRunning(); }catch(e){} const s=musSongNo(), t=$('#musMsg')?.textContent;
+    if(run&&MUS.vidOn)MUS.moved=true;
+    if(MUS.vidOn&&MUS.moved&&!run&&(t===DANCE||t===TAIL)){ on=false; const next=MUS.active?TAIL:'다 끝났어요.'; if(t!==next)musMsg(next); }      /* 동작이 끝난 뒤에도 «춤추는 중» 이 남았다 */ b.style.display=on?'block':'none'; if(on)b.textContent='🎵 음악에 맞춰 춤추는 중 · '+((SONGS.find(x=>(x.n||'').startsWith(s+'.'))||{}).n||''); },300); })();
 /* ---------- 화면 정리 (2026-11-26) — 중고등학생이 한 번에 보는 정보를 줄인다 ----------
    · 모드 탭: 🔧 조립 · 🎚 보정 · ⌨ 코드 · 🔬 실험 · 📁 자료 — 고른 탭의 사이드바 구역만 보인다 (이 컴퓨터에 기억)
    · 재생 막대: ▶ ⏸ ■ 를 3D 화면 아래 가운데로 — 로봇을 보면서 누른다. 진행 막대·시간
@@ -6299,7 +6310,7 @@ let RUNINFO=null;      // 화면 실행(물리 아님)의 시작 시각·전체 
 
 /* --- 입력창 바로 아래 실행 단추 · Ctrl+Enter (코드를 쓰다가 멀리 가지 않게) --- */
 (function(){ const r=$('#pRun2'), st=$('#pStop2'), ta=$('#pText'); if(r)r.onclick=()=>$('#pRun').click(); if(st)st.onclick=()=>$('#pStop').click();
-  if(ta)ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); $('#pRun').click(); } }); })();
+  if(ta)ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); $(document.body.dataset.mode==='show'?'#edPlay':'#pRun').click(); } }); })();
 
 /* --- 예시 가져오기: 내가 쓴 코드를 지킨다 (2026-11-26 — 이 도구의 목적은 «코드 창작») ---
    입력창이 비었거나 방금 불러온 예시 그대로면 → 예전처럼 바로 넣고 실행
@@ -6642,19 +6653,19 @@ function restoreScreen(){ syncScreen(); drawScreen(); }
     TeamNo.onChange(showHexTeam);
   }
 </script>
- <script src="work_backup.js?v=m1230b"></script>
+ <script src="work_backup.js?v=m0102"></script>
 <script src="how_strip.js?v=m1230b"></script>
 <script src="tutorial.js?v=ar1227"></script>
 <script src="motion_dict.js?v=cn1226"></script>
-<script src="pouch.js?v=m1230b"></script>
-<script src="code_blocks.js?v=m0101"></script>
+<script src="pouch.js?v=m0102"></script>
+<script src="code_blocks.js?v=m0102"></script>
 <script src="robot_suggest.js?v=m1230b"></script>
-<script src="gallery.js?v=m0101"></script>
+<script src="gallery.js?v=m0102"></script>
 <script src="lab_view.js?v=m1230b"></script>
  <script src="missions.js?v=m1230b"></script>
 <script src="feedback.js?v=m1230b"></script>
 <script src="errors.js?v=m1230b"></script>
-<script src="studio_ui.js?v=m1230b"></script>
+<script src="studio_ui.js?v=m0102"></script>
 <script src="design_geom.js?v=dz20_1220"></script>
 <script src="design_data.js?v=dz1_1219"></script>
 <script src="design_check.js?v=m1230b"></script>
@@ -6672,12 +6683,12 @@ function restoreScreen(){ syncScreen(); drawScreen(); }
 <script src="design_show.js?v=m1230b"></script>
 <script src="design_magnet.js?v=rv1227"></script>
 <script src="design_editor.js?v=m1230b"></script>
-<script src="design_shelf.js?v=m1230b"></script>
-<script src="design_draw.js?v=m1230b"></script>
-<script src="design_fit.js?v=a1224"></script>
+<script src="design_shelf.js?v=m0102"></script>
+<script src="design_draw.js?v=m0102"></script>
+<script src="design_fit.js?v=m0102"></script>
 <script src="design_race.js?v=rv1227"></script>
-<script src="design_tab.js?v=m1230b"></script>
-<script src="ctrl_tab.js?v=m1230b"></script>
+<script src="design_tab.js?v=m0102"></script>
+<script src="ctrl_tab.js?v=m0102"></script>
 <script src="mission_art.js?v=m1224"></script>
 <script src="mission_card.js?v=m1230b"></script>
 <script src="ctrl_mission.js?v=m1225"></script>
@@ -6763,13 +6774,13 @@ body[data-mode=show] #main #pouchBox .pcBody{flex:1 1 auto;height:100%;max-heigh
 </style>
 <script src="music_cut.js?v=m1230b"></script>
 <script src="usb_owner.js?v=m1230b"></script>
-<script src="perform_editor.js?v=m1230b"></script>
+<script src="perform_editor.js?v=m0102"></script>
 <script src="coop.js?v=rv1227"></script>
-<script src="coop_link.js?v=pc1226"></script>
-<script src="coop_ui.js?v=m1230b"></script>
+<script src="coop_link.js?v=m0102"></script>
+<script src="coop_ui.js?v=m0102"></script>
 <script src="show_mission.js?v=m1230b"></script>
 <script src="show_guide.js?v=audit1216" defer></script>
-<script src="robot_ui.js?v=m0101"></script>
+<script src="robot_ui.js?v=m0102"></script>
 <script src="connect_help.js?v=cn1226" defer></script>
 <script>
 /* CSS 의 :has( ) 는 쓰지 않는다 — 글자 하나만 바뀌어도 화면 전체의 꾸밈을 다시 계산해서, 코드를 실행할 때 로봇이 버벅거렸다 (2026-12-25 실측 1초에 13번 → 49번).

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const W = window.WorkStorage;
-  const FMT = '4leg-work', VER = 1, DOCDB = 'robot_doc';
+  const FMT = '4leg-work', VER = 2, DOCDB = 'robot_doc';
   const SEAT_LOCAL = ['robot_known_v1', 'robot_cal_dev', 'robot_cal_recent_usb_v1', 'robot_gallery', 'robot_gallery_cid', 'robot_gallery_sent', 'robot_gallery_total', 'robot_gallery_bag', 'robot_err_auto', 'fb_draft', 'fb_last'];
   const SEAT_SESSION = ['fb_draft', 'fb_sent', 'robot_seat_ok', 'coopVia'];
   const $ = id => document.getElementById(id);
@@ -152,9 +152,10 @@
       if (!audioOmitted && !state.audioOmitted) return row;
       return { ...row, value: { ...value, state: { ...state, audioOmitted } } };
     });
+    const design = draft.design && DesignShelf.toFile(draft.design);
     return {
-      format: FMT, version: VER, workId: draft.id, revision: draft.rev, savedAt: new Date().toISOString(), ls: draft.ls,
-      idb: await encode({ projects: list, audio: selected }), design: draft.design, missions: draft.missions
+      format: FMT, version: design?.meshes ? VER : 1, workId: draft.id, revision: draft.rev, savedAt: new Date().toISOString(), ls: draft.ls,
+      idb: await encode({ projects: list, audio: selected }), design, missions: draft.missions
     };
   }
   async function collect(includeAudio = false) {
@@ -170,7 +171,7 @@
     let cals = 0, pouch = 0;
     try { cals = Object.keys(JSON.parse(ls.robot_cal_saved || '{}')).length; } catch (_) {}
     try { pouch = JSON.parse(ls.robot_pouch || '[]').length; } catch (_) {}
-    return { 보정저장: cals, 초안: ls.robot_code_draft?.trim() ? 1 : 0, 코드칸: ls.robot_slot_code ? 1 : 0, 공연작업: idb.projects?.length || 0, 음악: idb.audio?.length || 0, 주머니: pouch, 설정: Object.keys(ls).length, 설계: data.design ? 1 + (data.design.shelf?.length || 0) : 0 };
+    return { 보정저장: cals, 초안: ls.robot_code_draft?.trim() ? 1 : 0, 코드칸: ls.robot_slot_code ? 1 : 0, 공연작업: idb.projects?.length || 0, 음악: idb.audio?.length || 0, 주머니: pouch, 설정: Object.keys(ls).length, 설계: data.design ? (data.design.doc ? 1 : 0) + (data.design.shelf?.length || 0) : 0 };
   };
   const summaryText = s => '보정 ' + s.보정저장 + '개 · 공연 ' + s.공연작업 + '개 · 음악 ' + s.음악 + '개 · 코딩 초안 ' + (s.초안 ? '있음' : '없음') + ' · 코드 칸 ' + (s.코드칸 ? '있음' : '없음') + (s.주머니 ? ' · 주머니 ' + s.주머니 + '개' : '') + (s.설계 ? ' · 설계 ' + s.설계 + '개' : '');
   function parse(text) {
@@ -379,6 +380,7 @@
 
   async function importText(text, options = {}) {
     const data = parse(text);
+    if (data.version === 2 && data.design) data.design = DesignDraw.fromFile(data.design);
     if (!options.skipConfirm && !confirm('이 탭에서 선택한 작업 파일을 열까요?')) return { cancelled: true };
     let id = W.validId(data.workId) ? data.workId : W.sid();
     let rev = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;

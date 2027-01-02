@@ -125,3 +125,20 @@ function DesignShelf({validDraft,d,box,gen,mount,colorOf,store,load,changed}){
  document.head.append(css);draw();
  return {report,memo,name:tell,list:()=>list,set(v){list=(Array.isArray(v)?v:[]).filter(x=>validDraft(x?.doc)&&Number.isFinite(x.stats?.weight)&&Number.isFinite(x.stats.length)&&(!x.stats.strong||Number.isFinite(x.stats.strong))&&/^data:image\//.test(x.pic)).slice(0,MAX);draw();}};
 }
+
+/* 작업 파일에서만 같은 좌표를 공유한다. 브라우저 복구 기록은 건드리지 않는다. */
+DesignShelf.toFile=function(data){
+ const meshes=[];
+ function pack(doc){
+   if(!doc)return doc;
+   return {...doc,objects:doc.objects.map(o=>{
+     const {vertices,...params}=o.params;
+     if(!Array.isArray(vertices))return o;
+     let ref=meshes.findIndex(a=>a===vertices||a.length===vertices.length&&a.every((x,i)=>x===vertices[i]));
+     if(ref<0)ref=meshes.push(vertices)-1;
+     return {...o,params:{...params,meshRef:ref}};
+   })};
+ }
+ const doc=pack(data.doc),shelf=data.shelf.map(it=>({...it,doc:pack(it.doc)}));
+ return meshes.length?{doc,shelf,meshes}:data;
+};

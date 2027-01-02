@@ -648,11 +648,15 @@
       b.onclick = ()=>press(f.id,()=>playFn(f));
     }
     const keys = {ArrowUp:'1',ArrowDown:'2',ArrowLeft:'3',ArrowRight:'4'};
+    let tabByKey = false;      // 탭 줄을 키보드로 옮기는 중인가
+    window.addEventListener('pointerdown',()=>{ tabByKey = false; },true);
     window.addEventListener('keydown',e=>{
+      if (e.key==='Tab' || !inCtrl() && e.target.closest?.('[role="tablist"]')) tabByKey = true;
       if (drag && e.key==='Escape') { drop(false); return; }
       if (!inCtrl() || (!direct && !window.RobotUI?.connected?.()) || e.isComposing || e.ctrlKey || e.altKey || e.metaKey ||
           e.target.closest?.('input,select,textarea,[contenteditable="true"]') ||
-          Array.from(document.querySelectorAll('dialog[open], [aria-modal="true"], #coach')).some(x=>x.getClientRects().length)) return;
+          window.studioPopup?.() || document.getElementById('coach')?.getClientRects().length) return;
+      if (keys[e.code] && (e.target.closest?.('[role="menu"]') || tabByKey && e.target.closest?.('[role="tablist"]'))) return;      // 키보드로 탭을 고르는 화살표가 진짜 로봇을 움직였다 (마우스로 탭을 누른 뒤의 화살표는 로봇 조종)
       const key = keys[e.code] || (/^Key[A-G]$/.test(e.code) && e.code.slice(3));
       if (!key && !(e.code==='Enter' && e.target.closest?.('#ctDirs,#ctFns'))) return;
       if (!key && !e.repeat) return;

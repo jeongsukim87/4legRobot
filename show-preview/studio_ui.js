@@ -222,7 +222,7 @@
     const readyText = '담아 두었어요 ✓ 인터넷 없이도 코딩·시뮬레이션·작업 파일 저장을 할 수 있어요.';
     const offlineRoot = new URL('./', document.baseURI);
     const cacheName = 'robot-studio-offline-v1:' + offlineRoot.pathname;
-    async function hasOfflineFiles(matchCurrent = true) {
+    async function hasOfflineFiles(matchCurrent = true, includeSongs = true) {
       const page = await caches.match(new URL('index.html', offlineRoot), { cacheName });
       if (!page) return false;
       const html = new DOMParser().parseFromString(await page.text(), 'text/html');
@@ -235,8 +235,15 @@
       };
       const scripts = localScripts(html), current = localScripts(document);
       if (!scripts.length || (matchCurrent && (current.length !== scripts.length || current.some(url => !scripts.includes(url))))) return false;
-      const files = [...scripts, new URL('microbit-connection.js', offlineRoot).href, new URL('robot_link.js', offlineRoot).href];
+      const extra = ['microbit-connection.js', 'robot_link.js', 'mp3-worker.js', 'lamejs/dist/lamejs.js'];
+      if (includeSongs) extra.push('songs/kankan_remix.wav', 'songs/turkish_remix.wav');
+      const files = [...scripts, ...extra.map(path => new URL(path, offlineRoot).href)];
       return (await Promise.all(files.map(url => caches.match(url, { cacheName })))).every(Boolean);
+    }
+    const partialText = '화면은 담았어요. 연습 음악은 다시 담아 주세요.';
+    async function offlineStatus(matchCurrent = true) {
+      if (await hasOfflineFiles(matchCurrent)) return readyText;
+      return await hasOfflineFiles(matchCurrent, false) ? partialText : '';
     }
     const serviceWorkers = navigator.serviceWorker;
     const workerUrl = new URL('offline-worker.js', offlineRoot);
@@ -258,8 +265,8 @@
         checkControl();
       });
     }
-    if (isControlled()) hasOfflineFiles().then(ready => {
-      if (ready && !prepare.disabled) status.textContent = readyText;
+    if (isControlled()) offlineStatus().then(message => {
+      if (message && !prepare.disabled) status.textContent = message;
     }).catch(() => {});
     prepare.onclick = async () => {
       prepare.disabled = true;
@@ -301,12 +308,13 @@
           });
         }
         await waitForControl();
-        if (!(await hasOfflineFiles(false))) throw new Error('Offline files unavailable');
-        status.textContent = await hasOfflineFiles() ? readyText : readyText + ' 새로고침하면 최신 화면을 열 수 있어요.';
+        const message = await offlineStatus(false);
+        if (!message) throw new Error('Offline files unavailable');
+        status.textContent = message + (await hasOfflineFiles(true, false) ? '' : ' 새로고침하면 최신 화면을 열 수 있어요.');
       } catch (error) {
         // 서비스워커가 화면을 제어하고 지금 화면의 파일이 다 저장돼 있으면 준비는 된 것
-        if (isControlled() && await hasOfflineFiles().catch(() => false)) status.textContent = readyText;
-        else status.textContent = '다 담지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
+        const message = isControlled() && await offlineStatus().catch(() => '');
+        status.textContent = message || '다 담지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.';
       } finally {
         prepare.disabled = false;
       }
